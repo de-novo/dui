@@ -3151,6 +3151,34 @@ fn memory_cap_marks_execution_failed_and_static_fallback_is_labelled() {
 }
 
 #[test]
+fn memory_cap_reclaims_temporary_external_buffers_before_the_verdict() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+        (() => {
+            const scratch = new Uint8Array(128 * 1024 * 1024);
+            scratch[0] = 17;
+            const main = document.createElement('main');
+            main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+            main.textContent = String(scratch[0]);
+            document.getElementById('root').appendChild(main);
+        })();
+        "#,
+    );
+    let out = directory.path().join("released.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &["--execute", "--execute-memory-mb", "128"],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+}
+
+#[test]
 fn memory_cap_decision_is_deterministic_for_the_same_input() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(

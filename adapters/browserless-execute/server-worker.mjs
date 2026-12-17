@@ -8,7 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import Module, { registerHooks } from 'node:module';
 import vm from 'node:vm';
 import { fixedDate } from './clock.mjs';
-import { getHeapStatistics, setFlagsFromString } from 'node:v8';
+import { createMemoryCheckpoint } from './memory-checkpoint.mjs';
+import { setFlagsFromString } from 'node:v8';
 
 function opt(name) {
   const i = process.argv.indexOf(name);
@@ -91,26 +92,10 @@ function writeMemoryCapFailure(entry) {
   originalFs.writeFileSync(out, `${JSON.stringify(report)}\n`);
   process.exit(0);
 }
-async function memoryCheckpoint(checkpoint) {
-  if (!heapCapBytes) return null;
-  for (let round = 0; round < 3; round += 1) {
-    collectGarbageNow();
-    await new Promise((resolve) => setImmediate(resolve));
-  }
-  const heap = getHeapStatistics();
-  const usage = process.memoryUsage();
-  const entry = {
-    checkpoint,
-    heapBytes: heap.used_heap_size,
-    externalBytes: heap.external_memory,
-    measuredBytes: heap.used_heap_size + heap.external_memory,
-    rssBytes: usage.rss,
-    capBytes: heapCapBytes,
-  };
-  memoryCheckpoints.push(entry);
-  if (entry.measuredBytes > heapCapBytes) writeMemoryCapFailure(entry);
-  return entry;
-}
+const memoryCheckpoint = createMemoryCheckpoint(
+  heapCapBytes, collectGarbageNow, () => new Promise((resolve) => setImmediate(resolve)),
+  memoryCheckpoints, writeMemoryCapFailure,
+);
 const readRoots = (Array.isArray(state.serverReadRoots) ? state.serverReadRoots : [root])
   .map((value) => path.resolve(String(value)))
   .map((value) => {

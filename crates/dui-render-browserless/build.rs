@@ -47,6 +47,11 @@ fn main() {
         root.join("adapters/browserless-execute/clock.mjs")
             .display()
     );
+    println!(
+        "cargo:rerun-if-changed={}",
+        root.join("adapters/browserless-execute/memory-checkpoint.mjs")
+            .display()
+    );
     let bundled = out_dir.join("browserless-worker.js");
     let status = Command::new(&esbuild)
         .arg(&worker)

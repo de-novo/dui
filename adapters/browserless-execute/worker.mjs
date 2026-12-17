@@ -9,7 +9,8 @@ import { deflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { CanvasFrame, observeCanvasCalls, observePaths } from './canvas-frame.mjs';
 import { defaultNow, fixedDate } from './clock.mjs';
-import { getHeapStatistics, promiseHooks, setFlagsFromString } from 'node:v8';
+import { createMemoryCheckpoint } from './memory-checkpoint.mjs';
+import { promiseHooks, setFlagsFromString } from 'node:v8';
 import { readSync, writeSync, readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync, statSync, lstatSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -256,26 +257,10 @@ function writeMemoryCapFailure(entry) {
   writeFileSync(out, `${JSON.stringify(report)}\n`);
   process.exit(0);
 }
-async function memoryCheckpoint(checkpoint) {
-  if (!heapCapBytes) return null;
-  for (let round = 0; round < 3; round += 1) {
-    collectGarbageNow();
-    await hostTaskBoundary();
-  }
-  const heap = getHeapStatistics();
-  const usage = process.memoryUsage();
-  const entry = {
-    checkpoint,
-    heapBytes: heap.used_heap_size,
-    externalBytes: heap.external_memory,
-    measuredBytes: heap.used_heap_size + heap.external_memory,
-    rssBytes: usage.rss,
-    capBytes: heapCapBytes,
-  };
-  memoryCheckpoints.push(entry);
-  if (entry.measuredBytes > heapCapBytes) writeMemoryCapFailure(entry);
-  return entry;
-}
+const memoryCheckpoint = createMemoryCheckpoint(
+  heapCapBytes, collectGarbageNow, hostTaskBoundary,
+  memoryCheckpoints, writeMemoryCapFailure,
+);
 
 // Errors the module loader raises itself because a requested module file cannot be
 // loaded (missing, or outside the artifact root). They carry a structured phase so the
