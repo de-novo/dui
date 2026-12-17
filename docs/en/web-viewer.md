@@ -249,6 +249,10 @@ npm run --silent measure:viewer-load -- inventory.json /path/to/dui > load.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=load.json > load-decision.json
 ```
 
+The load check rejects a different report inventory before starting. It compares file contents and metadata around each map and checks the copied project throughout reloads, allowing only the intended fixture edits. These comparisons run outside the latency timers and can warm the filesystem cache. `workload.checkedMaps` counts completed map comparisons. They cannot rule out transient writes, so `sourceWrites` remains unmeasured.
+
+Append `--map-rss` after the binary path to run four additional maps on fresh inputs. `workload.mapRssBytes` reports peak resident bytes for 10, 100 and 1,000 pages and one page with 10,000 items, using `/usr/bin/time` on macOS or GNU time on Linux. Missing or invalid readings abort this option. The peaks cover individual map commands. They exclude viewer sessions and cannot establish `normalPeakBytes` or `largePeakBytes`.
+
 ### Plan languages by path
 
 In a web manifest (`dui.json`), root-level `routeLocales` selects one language per exact pathname. It creates no routes. Query strings and fragments do not change the binding. Each value must be a language tag in `locales` if that list is nonempty. Unbound paths retain the usual language choices.

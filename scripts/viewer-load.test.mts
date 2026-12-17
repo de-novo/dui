@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { measureLoad, verifyLoad } from "./viewer-load.mts";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync, renameSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { measureLoad, verifyLoad, mapPeakBytes, snapshotInputs } from "./viewer-load.mts";
 
 function fixture() {
   const id = "view-0.html#document";
@@ -43,4 +46,45 @@ test("the load runner checks binary identity and repeat bounds before launching"
   await assert.rejects(measureLoad(import.meta.filename, "0".repeat(64), 1), /CLI differs/);
   for (const n of [0, 1.5, 1001])
     await assert.rejects(measureLoad(import.meta.filename, "", n), assert.AssertionError);
+});
+
+test("map peak RSS has platform-specific units and exactly one positive reading", () => {
+  const stats =
+    " 0.15 real  0.11 user  0.01 sys\n  4096  maximum resident set size\n  0 page faults\n";
+  assert.equal(mapPeakBytes("darwin", stats), 4096);
+  assert.equal(mapPeakBytes("linux", "4096\n"), 4194304);
+  for (const text of ["", "0", "-1", "1.25", "123 kB", "9999999999999999", "1\n2", stats])
+    assert.throws(() => mapPeakBytes("linux", text));
+  for (const text of [
+    stats + stats,
+    "  4096",
+    "x 9 maximum resident set size",
+    "0 maximum resident set size",
+  ])
+    assert.throws(() => mapPeakBytes("darwin", text));
+  assert.throws(() => mapPeakBytes("other", "100"));
+});
+test("input snapshots detect changed contents and replacements without following links", () => {
+  const root = mkdtempSync(join(tmpdir(), "dui-input-test-"));
+  try {
+    const file = join(root, "index.html");
+    writeFileSync(file, "alpha");
+    const editable = snapshotInputs(root, file);
+    const before = snapshotInputs(root);
+    assert.equal(snapshotInputs(root), before);
+    writeFileSync(file, "bravo");
+    const changed = snapshotInputs(root);
+    assert.notEqual(changed, before);
+    assert.equal(snapshotInputs(root, file), editable);
+    writeFileSync(join(root, "next"), "bravo");
+    renameSync(join(root, "next"), file);
+    assert.notEqual(snapshotInputs(root), changed);
+    assert.notEqual(snapshotInputs(root, file), editable);
+    if (process.platform !== "win32") {
+      symlinkSync(file, join(root, "other"));
+      assert.throws(() => snapshotInputs(root), /file type/);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

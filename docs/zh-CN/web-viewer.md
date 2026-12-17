@@ -264,6 +264,10 @@ npm run --silent measure:viewer-load -- inventory.json /path/to/dui > load.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=load.json > load-decision.json
 ```
 
+负载检查开始前会核对报告与清单，不一致时中止。每次生成地图前后都会比较文件内容和元数据，重新加载时只允许对项目副本进行预期的测试文件修改。比较耗时不计入延迟，但可能预热文件系统缓存。`workload.checkedMaps` 记录已完成的地图比较次数。这种方法无法排除临时写入，因此 `sourceWrites` 仍未测量。
+
+在可执行文件路径后添加 `--map-rss`，使用新输入额外生成四次地图。`workload.mapRssBytes` 以字节为单位记录 10、100、1,000 个页面以及含 10,000 个条目的单页的峰值常驻内存。macOS 使用 `/usr/bin/time`，Linux 使用 GNU time。读数缺失或无效时中止。峰值只覆盖单次地图生成命令，不包括查看器会话，因此不能用于判定 `normalPeakBytes` 或 `largePeakBytes`。
+
 ### 按路径规划语言
 
 在 Web 清单（`dui.json`）的顶层使用 `routeLocales` 为每个精确匹配的路径选择一种语言。它不会创建路径。查询字符串和片段不改变绑定。每个值必须是语言标签，且当 `locales` 列表非空时必须在其中。未绑定的路径保留原有语言选项。
