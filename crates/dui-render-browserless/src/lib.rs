@@ -1131,6 +1131,7 @@ window.scrollTo({});
             r#"
 window.addEventListener('scroll', () => mark(scrollX + ',' + scrollY));
 window.scrollTo({left: 2, top: 3, behavior: 'instant'});
+window.scrollTo({left: 2, behavior: 'smooth'});
 window.scrollTo({top: 40, behavior: 'smooth'});
 window.scrollTo(0, Infinity);
 window.scrollTo({left: NaN});

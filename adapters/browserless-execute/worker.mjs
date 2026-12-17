@@ -5341,12 +5341,21 @@ function notifyViewportScroll() {
   const pending = Array.from(intersectionObservers, observer => [observer, [...observer.observed]]);
   deliverIntersections(pending);
 }
-function setViewportScroll(x, y) {
+function setViewportScroll(x, y, mode = 'instant') {
+  // A non-finite argument can itself be an unanswered geometry read.
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    unresolvedScrolls++;
+    return;
+  }
   const left = Math.max(0, x);
   const top = Math.max(0, y);
   // The sweep visits the initial position too. Visiting a checkpoint
   // alone must not start a listener, delayed task or new screen state.
   if (left === viewportScroll.x && top === viewportScroll.y) return;
+  if (mode === 'smooth') {
+    unresolvedScrolls++;
+    return;
+  }
   viewportScroll.x = left;
   viewportScroll.y = top;
   // CSSOM View: a viewport scroll fires `scroll` at the Document, bubbling to the Window,
@@ -5610,12 +5619,7 @@ define('scrollTo', (...args) => {
   const coordinate = value => !pair && value === undefined ? undefined : +value;
   const left = coordinate(options.left) ?? viewportScroll.x;
   const top = coordinate(options.top) ?? viewportScroll.y;
-  // A non-finite argument can itself be an unanswered geometry read.
-  if (mode === 'smooth' || !Number.isFinite(left) || !Number.isFinite(top)) {
-    unresolvedScrolls++;
-    return;
-  }
-  setViewportScroll(left, top);
+  setViewportScroll(left, top, mode);
 });
 Object.defineProperty(window, 'scrollX', { configurable: true, get: () => viewportScroll.x });
 Object.defineProperty(window, 'scrollY', { configurable: true, get: () => viewportScroll.y });
