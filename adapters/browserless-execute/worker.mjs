@@ -5341,13 +5341,32 @@ function notifyViewportScroll() {
   const pending = Array.from(intersectionObservers, observer => [observer, [...observer.observed]]);
   deliverIntersections(pending);
 }
-function setViewportScroll(x, y) {
-  viewportScroll.x = Math.max(0, Number(x) || 0);
-  viewportScroll.y = Math.max(0, Number(y) || 0);
+function setViewportScroll(x, y, mode = 'instant') {
+  // A non-finite argument can itself be an unanswered geometry read.
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    unresolvedScrolls++;
+    return;
+  }
+  const left = Math.max(0, x);
+  const top = Math.max(0, y);
+  // The sweep visits the initial position too. Visiting a checkpoint
+  // alone must not start a listener, delayed task or new screen state.
+  if (left === viewportScroll.x && top === viewportScroll.y) return;
+  if (mode === 'smooth') {
+    unresolvedScrolls++;
+    return;
+  }
+  viewportScroll.x = left;
+  viewportScroll.y = top;
   // CSSOM View: a viewport scroll fires `scroll` at the Document, bubbling to the Window,
   // so listeners on either observe the document as the event target.
+  const outer = dispatchingViewportScroll;
   dispatchingViewportScroll = true;
-  try { window.document.dispatchEvent(new window.Event('scroll', { bubbles: true })); } catch { /* listener errors are reported by jsdom */ } finally { dispatchingViewportScroll = false; }
+  try {
+    window.document.dispatchEvent(new window.Event('scroll', { bubbles: true }));
+  } finally {
+    dispatchingViewportScroll = outer;
+  }
   notifyViewportScroll();
 }
 // Only move the viewport when the layout bridge can locate the target. A
@@ -5588,9 +5607,19 @@ if (!('scrollIntoView' in window.Element.prototype)) {
     },
   });
 }
-define('scrollTo', (xOrOptions, yValue) => {
-  if (typeof xOrOptions === 'object' && xOrOptions !== null) setViewportScroll(xOrOptions.left, xOrOptions.top);
-  else setViewportScroll(xOrOptions, yValue);
+define('scrollTo', (...args) => {
+  const pair = args.length >= 2;
+  const options = pair ? { left: args[0], top: args[1] } : args[0] ?? {};
+  if (typeof options !== 'object' && typeof options !== 'function') {
+    throw new window.TypeError('Invalid scroll options');
+  }
+  const behavior = options.behavior;
+  const mode = behavior === undefined ? 'auto' : String(behavior);
+  if (!['auto', 'instant', 'smooth'].includes(mode)) throw new window.TypeError('Invalid scroll behavior');
+  const coordinate = value => !pair && value === undefined ? undefined : +value;
+  const left = coordinate(options.left) ?? viewportScroll.x;
+  const top = coordinate(options.top) ?? viewportScroll.y;
+  setViewportScroll(left, top, mode);
 });
 Object.defineProperty(window, 'scrollX', { configurable: true, get: () => viewportScroll.x });
 Object.defineProperty(window, 'scrollY', { configurable: true, get: () => viewportScroll.y });
