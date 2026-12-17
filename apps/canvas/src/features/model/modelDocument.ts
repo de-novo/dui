@@ -372,6 +372,9 @@ const sourceStateDataAttribute = /^data-[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * boolean false on non-ARIA attributes, and unknown values.
  */
 export function mountedAttributeValue(name: string, raw: unknown): string | null {
+  if (name === "lang") return typeof raw === "string" ? raw : null;
+  if (name === "dir")
+    return typeof raw === "string" && /^(ltr|rtl|auto)$/i.test(raw) ? raw.toLowerCase() : null;
   if (reservedViewerAttribute.test(name.toLowerCase())) return null;
   if (sourceStateDataAttribute.test(name)) {
     if (typeof raw === "boolean") return raw ? "true" : null;
@@ -2093,7 +2096,56 @@ function prepareDrawing(
       stack: string[],
       target: ParentNode,
     ) {
-      for (const child of children ?? []) target.append(draw(child, scope, stack));
+      for (const child of children ?? []) {
+        if (
+          child.kind === "element" &&
+          !child.module &&
+          (child.tag === "title" || child.tag === "desc") &&
+          "namespaceURI" in target &&
+          target.namespaceURI === SVG_NAMESPACE
+        ) {
+          // SVG descriptions are text-only here. Never turn a placeholder or
+          // arbitrary descendants into visible HTML at an integration point.
+          if (--budget < 0) throw Error("Model exceeds preview capacity");
+          const description = doc.createElementNS(SVG_NAMESPACE, child.tag);
+          description.dataset.modelNode = child.id;
+          for (const part of child.children ?? []) {
+            if (--budget < 0) throw Error("Model exceeds preview capacity");
+            if (part.kind !== "text") {
+              note(part, "Unsupported SVG description content");
+              continue;
+            }
+            for (const expression of part.parts ?? []) {
+              const value = resolveExpr(expression, scope);
+              if (
+                value.known &&
+                (typeof value.value === "string" || typeof value.value === "number")
+              )
+                description.append(String(value.value));
+              else note(part, "Unresolved SVG description text");
+            }
+          }
+          target.append(description);
+        } else target.append(draw(child, scope, stack));
+      }
+    }
+
+    // The modeled document does not own the viewer's HTML element. Keep its
+    // inheritance boundary inside the shadow tree, or on the detached document.
+    function documentChildren(n: Node, scope: Scope, stack: string[]) {
+      if (n === components.get(componentId)?.root) {
+        for (const name of ["lang", "dir"]) {
+          const expr = n.props?.[name];
+          if (!expr || Object.keys(n.props ?? {}).some((key) => key.startsWith("..."))) continue;
+          const result = resolveExpr(expr, scope);
+          if (!result.known) continue;
+          const value = mountedAttributeValue(name, result.value);
+          if (value !== null) documentRoot.setAttribute(name, value);
+        }
+      }
+      const group = doc.createDocumentFragment();
+      drawChildren(n.children, scope, stack, group);
+      return group;
     }
 
     function component(
@@ -2315,11 +2367,7 @@ function prepareDrawing(
         const rawTag =
           resolved.known && typeof resolved.value === "string" ? resolved.value : undefined;
         if (rawTag === "head") return doc.createDocumentFragment();
-        if (rawTag === "html") {
-          const group = doc.createDocumentFragment();
-          drawChildren(n.children, scope, stack, group);
-          return group;
-        }
+        if (rawTag === "html") return documentChildren(n, scope, stack);
         const tag = safeModelElementTag(rawTag);
         if (!tag) {
           const subject = tagExpr ? exprLabel(tagExpr) : "createElement";
@@ -2333,11 +2381,7 @@ function prepareDrawing(
       }
       if (n.kind !== "element") return placeholder(n.reason ?? n.kind, n.subject ?? "placeholder");
       if (n.tag === "script" || n.tag === "head") return doc.createDocumentFragment();
-      if (n.tag === "html") {
-        const group = doc.createDocumentFragment();
-        drawChildren(n.children, scope, stack, group);
-        return group;
-      }
+      if (n.tag === "html") return documentChildren(n, scope, stack);
       if (n.module) {
         const el = doc.createElement("span");
         el.dataset.modelNode = n.id;
@@ -2441,12 +2485,12 @@ function prepareDrawing(
       return el;
     }
 
+    const documentRoot = isolated ? doc.createElement("div") : doc.documentElement;
     const root = component(componentId, new Map(), []);
     if (isolated) {
-      const body = doc.createElement("div");
-      body.className = "dui-document-body";
-      body.append(root);
-      doc.body.append(body);
+      documentRoot.className = "dui-document-body";
+      documentRoot.append(root);
+      doc.body.append(documentRoot);
     } else {
       doc.body.append(root);
     }

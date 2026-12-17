@@ -302,6 +302,46 @@ try {
       "new Promise((r) => { const t = () => window.__READY ? r(true) : setTimeout(t, 10); t(); })",
     );
 
+    const documents = await evaluate<string[]>(
+      page,
+      `(() => {
+        const literal = value => ({ kind: "literal", value });
+        const element = (tag, props = {}, children = []) => ({ kind: "element", id: tag, tag, props, children });
+        const text = value => ({ kind: "text", id: "text", parts: [literal(value)] });
+        const root = element("html", { lang: literal("ar"), dir: literal("RTL"), onclick: literal("bad") }, [
+          element("body", {}, [
+            element("p", { lang: literal("ko"), dir: literal("ltr") }, [text("서울")]),
+            element("svg", {}, [
+              element("title", { onload: literal("bad") }, [text("Sales </title><script>bad</script>")]),
+              element("desc", {}, [text("Chart"), element("img", { src: literal("/bad") })]),
+              element("path"),
+            ]),
+            element("html", {lang: literal("ja"), dir: literal("ltr")}),
+          ]),
+        ]);
+        const model = {schemaVersion: 1, components: [{id: "doc", root}, {id:"other", root:element("html")}]};
+        const original = document.documentElement.lang;
+        const a = window.__M.drawModel(model, "doc", { width: 390, height: 844 });
+        const host = document.createElement("div");
+        const shadow = host.attachShadow({mode:"open"});
+        shadow.innerHTML = a.markup;
+        const parser = new DOMParser();
+        const other = parser.parseFromString(window.__M.drawModel(model, "other").html, "text/html");
+        const errors = [];
+        for (const target of [shadow.querySelector(".dui-document-body"), parser.parseFromString(a.html, "text/html").documentElement]) {
+          if (target.lang !== "ar" || target.dir !== "rtl") errors.push("document");
+          if (target.querySelector("p").lang !== "ko" || target.querySelector("p").dir !== "ltr") errors.push("override");
+          const title = target.querySelector("svg title");
+          if (title?.namespaceURI !== "http://www.w3.org/2000/svg" || title.textContent !== "Sales </title><script>bad</script>") errors.push("title");
+          if (target.querySelector("svg desc")?.textContent !== "Chart") errors.push("desc");
+          if (target.hasAttribute("onclick") || target.querySelector("img, script, [onload], .dui-placeholder")) errors.push("unsafe");
+        }
+        if (document.documentElement.lang !== original || other.documentElement.hasAttribute("lang") || other.documentElement.hasAttribute("dir")) errors.push("leak");
+        return errors;
+      })()`,
+    );
+    assert.deepEqual(documents, [], "isolated document language and inert SVG text");
+
     const mountingChecks = await evaluate<{
       createElementBody: {
         shadowNodeTag: string | null;

@@ -50,3 +50,15 @@ test("existing visual attributes keep their boolean and string behavior", () => 
   assert.equal(mountedAttributeValue("open", true), "");
   assert.equal(mountedAttributeValue("title", 3), "3");
 });
+
+test("only string language and recognized direction values reach inert elements", () => {
+  assert.equal(mountedAttributeValue("lang", "ko-KR"), "ko-KR");
+  assert.equal(mountedAttributeValue("lang", ""), "");
+  assert.equal(mountedAttributeValue("dir", "RTL"), "rtl");
+  assert.equal(mountedAttributeValue("dir", "auto"), "auto");
+  for (const raw of [true, false, 3, null, undefined, {}]) {
+    assert.equal(mountedAttributeValue("lang", raw), null);
+    assert.equal(mountedAttributeValue("dir", raw), null);
+  }
+  for (const dir of ["right", "rtl x", ""]) assert.equal(mountedAttributeValue("dir", dir), null);
+});
