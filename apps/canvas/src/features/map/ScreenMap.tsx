@@ -16,6 +16,7 @@ import {
 
 import { Maximize, Map as MapIcon, Minus, Plus, Search } from "lucide-react";
 import { useI18n } from "../../i18n/LocaleContext";
+import { prioritizeMapInput } from "../model/cardMount";
 import { MapGuideOptions } from "./MapCardGuides";
 import { CaptureCard } from "./CaptureCard";
 import { clearLane, layoutMap } from "./layout";
@@ -80,7 +81,9 @@ type Point = { x: number; y: number };
 type SceneNode = NonNullable<Canvas2DSceneInput["nodes"]>[number];
 type Camera = { width: number; height: number; view: Canvas2DViewState };
 
-const minMapZoom = 0.02;
+// A fixed 2% floor clips large maps even after Fit. Keep room for
+// overview navigation down to about one pixel per phone-width card.
+const minMapZoom = 0.0025;
 
 function cssColor(name: string, fallback: string): string {
   if (typeof getComputedStyle !== "function") return fallback;
@@ -386,6 +389,13 @@ function wantsSnapshotFrame(
 }
 
 const MeasuredCard = memo(function MeasuredCard({
+  position,
+  height,
+  tile,
+  onCardClick,
+  onCardKeyDown,
+  onCardPointerEnter,
+  onCardPointerLeave,
   id,
   cardWidth,
   cell,
@@ -416,6 +426,13 @@ const MeasuredCard = memo(function MeasuredCard({
   modelNavigationNodeIds,
   onModelAnchors,
 }: {
+  position: Point;
+  height: number;
+  tile: boolean;
+  onCardClick: (event: ReactMouseEvent<HTMLDivElement>) => void;
+  onCardKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onCardPointerEnter: (event: ReactPointerEvent<HTMLDivElement>) => void;
+  onCardPointerLeave: (event: ReactPointerEvent<HTMLDivElement>) => void;
   id: string;
   cardWidth: number;
   cell?: Cell;
@@ -459,48 +476,67 @@ const MeasuredCard = memo(function MeasuredCard({
   useLayoutEffect(() => {
     const element = root.current;
     if (!element) return;
-    const outer = element.parentElement;
-    outer?.classList.toggle("selected-screen", selected);
-    outer?.classList.toggle("related-screen", related);
-  }, [selected, related]);
-
-  useLayoutEffect(() => {
-    const element = root.current;
-    if (!element) return;
     return observeHeight(element);
   }, [observeHeight]);
 
   return (
-    <div ref={root} className="denovo-html-scaler" style={{ width: cardWidth }}>
-      <CaptureCard
-        screen={screen}
-        cell={cell}
-        imageUrl={imageUrl}
-        snapshotUrl={granted && cell?.snapshot ? imageUrl(cell.snapshot.file) : undefined}
-        small={small}
-        overlay={anchors && <LinkAnchors anchors={anchors} selected={selected} />}
-        live={live ? { ...liveFrame, request: () => setRequested(true) } : undefined}
-        sourceModel={sourceModel}
-        modelRenderer={modelRenderer}
-        selected={selected}
-        related={related}
-        dimmed={dimmed}
-        cardWidth={cardWidth}
-        frameHeight={frameHeight}
-        modelWidth={width}
-        modelHeight={modelHeight}
-        modelInput={modelInput}
-        sourceInputs={sourceInputs}
-        requestedState={requestedState}
-        onSelectSourceState={onSelectSourceState}
-        modelNavigationNodeIds={modelNavigationNodeIds}
-        onModelAnchors={onModelAnchors ? reportModelAnchors : undefined}
-        openComments={openComments}
-        screenDiff={screenDiff}
-        diffVisualMode={diffVisualMode}
-        beforeRunKey={beforeRunKey}
-        afterRunKey={afterRunKey}
-      />
+    <div
+      className={[
+        "react-flow__node denovo-html-node",
+        selected && "selected-screen",
+        related && "related-screen",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      data-id={id}
+      data-overview-tile={tile || undefined}
+      // Card bodies can contain their own controls, so a native button would nest them.
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      role="button"
+      tabIndex={0}
+      aria-label={id}
+      onClick={onCardClick}
+      onKeyDown={onCardKeyDown}
+      onPointerEnter={onCardPointerEnter}
+      onPointerLeave={onCardPointerLeave}
+      style={{
+        width: cardWidth,
+        height,
+        willChange: tile ? "transform" : undefined,
+        transform: `translate(${position.x}px, ${position.y}px)`,
+      }}
+    >
+      <div ref={root} className="denovo-html-scaler" style={{ width: cardWidth }}>
+        <CaptureCard
+          screen={screen}
+          cell={cell}
+          imageUrl={imageUrl}
+          snapshotUrl={granted && cell?.snapshot ? imageUrl(cell.snapshot.file) : undefined}
+          small={small}
+          overlay={anchors && <LinkAnchors anchors={anchors} selected={selected} />}
+          live={live ? { ...liveFrame, request: () => setRequested(true) } : undefined}
+          sourceModel={sourceModel}
+          modelRenderer={modelRenderer}
+          selected={selected}
+          related={related}
+          dimmed={dimmed}
+          cardWidth={cardWidth}
+          frameHeight={frameHeight}
+          modelWidth={width}
+          modelHeight={modelHeight}
+          modelInput={modelInput}
+          sourceInputs={sourceInputs}
+          requestedState={requestedState}
+          onSelectSourceState={onSelectSourceState}
+          modelNavigationNodeIds={modelNavigationNodeIds}
+          onModelAnchors={onModelAnchors ? reportModelAnchors : undefined}
+          openComments={openComments}
+          screenDiff={screenDiff}
+          diffVisualMode={diffVisualMode}
+          beforeRunKey={beforeRunKey}
+          afterRunKey={afterRunKey}
+        />
+      </div>
     </div>
   );
 });
@@ -686,7 +722,10 @@ export function ScreenMap({
   );
 
   useLayoutEffect(() => {
-    selectRef.current = select;
+    selectRef.current = (...args) => {
+      prioritizeMapInput();
+      select(...args);
+    };
   });
 
   useEffect(() => {
@@ -1239,6 +1278,7 @@ export function ScreenMap({
         current.view.offset[0] !== next.view.offset[0] ||
         current.view.offset[1] !== next.view.offset[1]
       ) {
+        if (current) prioritizeMapInput();
         applyEdgeCamera(next.view);
         latest = next;
         moving = true;
@@ -1473,66 +1513,52 @@ export function ScreenMap({
                 placed.position.y * cameraZoom + camera.view.offset[1] < camera.height * 1.5;
               const cell = cardCell(placed.screen, width);
               return (
-                <div
+                <MeasuredCard
                   key={placed.screen.id}
-                  className="react-flow__node denovo-html-node"
-                  data-id={placed.screen.id}
-                  data-overview-tile={tile || undefined}
-                  // Card bodies can contain their own controls, so a native button would nest them.
-                  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-                  role="button"
-                  tabIndex={0}
-                  aria-label={placed.screen.id}
-                  onClick={onCardClick}
-                  onKeyDown={onCardKeyDown}
-                  onPointerEnter={onCardPointerEnter}
-                  onPointerLeave={onCardPointerLeave}
-                  style={{
-                    width: cardWidth,
+                  position={placed.position}
+                  height={height}
+                  tile={Boolean(tile)}
+                  onCardClick={onCardClick}
+                  onCardKeyDown={onCardKeyDown}
+                  onCardPointerEnter={onCardPointerEnter}
+                  onCardPointerLeave={onCardPointerLeave}
+                  id={placed.screen.id}
+                  cardWidth={cardWidth}
+                  cell={cell}
+                  snapshotWanted={wantsSnapshotFrame(
+                    cell,
+                    screenDiff,
+                    camera,
+                    cardWidth,
+                    placed.position,
                     height,
-                    willChange: tile ? "transform" : undefined,
-                    transform: `translate(${placed.position.x}px, ${placed.position.y}px)`,
-                  }}
-                >
-                  <MeasuredCard
-                    id={placed.screen.id}
-                    cardWidth={cardWidth}
-                    cell={cell}
-                    snapshotWanted={wantsSnapshotFrame(
-                      cell,
-                      screenDiff,
-                      camera,
-                      cardWidth,
-                      placed.position,
-                      height,
-                    )}
-                    small={cardWidth * cameraZoom * devicePixelRatio <= THUMBNAIL_WIDTH}
-                    selected={isSelected}
-                    related={isRelated}
-                    anchors={anchors.get(placed.screen.id)}
-                    screen={placed.screen}
-                    width={width}
-                    liveRun={liveRun}
-                    sourceModel={sourceModel}
-                    modelRenderer={modelRenderer}
-                    modelHeight={modelHeight}
-                    modelInput={modelInput}
-                    sourceInputs={sourceInputs}
-                    requestedState={requestedState}
-                    onSelectSourceState={onSelectSourceState}
-                    dimmed={Boolean(diffActive && !screenDiff)}
-                    openComments={openCommentsByPath?.[placed.screen.path] ?? 0}
-                    imageUrl={imageUrl}
-                    screenDiff={screenDiff}
-                    diffVisualMode={diffVisualMode}
-                    beforeRunKey={beforeRunKey}
-                    afterRunKey={afterRunKey}
-                    frameHeight={placed.frameHeight}
-                    observeHeight={observeHeight}
-                    modelNavigationNodeIds={navigation}
-                    onModelAnchors={navigation ? onModelAnchors : undefined}
-                  />
-                </div>
+                  )}
+                  small={cardWidth * cameraZoom * devicePixelRatio <= THUMBNAIL_WIDTH}
+                  selected={isSelected}
+                  related={isRelated}
+                  anchors={anchors.get(placed.screen.id)}
+                  screen={placed.screen}
+                  width={width}
+                  liveRun={liveRun}
+                  sourceModel={sourceModel}
+                  modelRenderer={modelRenderer}
+                  modelHeight={modelHeight}
+                  modelInput={modelInput}
+                  sourceInputs={sourceInputs}
+                  requestedState={requestedState}
+                  onSelectSourceState={onSelectSourceState}
+                  dimmed={Boolean(diffActive && !screenDiff)}
+                  openComments={openCommentsByPath?.[placed.screen.path] ?? 0}
+                  imageUrl={imageUrl}
+                  screenDiff={screenDiff}
+                  diffVisualMode={diffVisualMode}
+                  beforeRunKey={beforeRunKey}
+                  afterRunKey={afterRunKey}
+                  frameHeight={placed.frameHeight}
+                  observeHeight={observeHeight}
+                  modelNavigationNodeIds={navigation}
+                  onModelAnchors={navigation ? onModelAnchors : undefined}
+                />
               );
             })}
           </div>

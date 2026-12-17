@@ -8,11 +8,18 @@ export function createMountQueue(
   const pending = new Set<() => void>();
   let frame: number | undefined;
   let remaining = 16;
+  let interactiveUntil = 0;
+
+  // Charge a smaller batch during input. Even sustained movement must make
+  // progress, and the selected preview bypasses this queue entirely.
+  function interact() {
+    if (pending.size) interactiveUntil = now() + 100;
+  }
 
   function flush() {
     frame = undefined;
-    remaining = 16;
     const start = now();
+    remaining = start < interactiveUntil ? 1 : 16;
     for (const draw of pending) {
       pending.delete(draw);
       remaining--;
@@ -22,7 +29,7 @@ export function createMountQueue(
     if (pending.size) frame = schedule(flush);
   }
 
-  return (draw: () => void) => {
+  function enqueue(draw: () => void) {
     if (frame === undefined) frame = schedule(flush);
     if (remaining > 0 && pending.size === 0) {
       remaining--;
@@ -37,10 +44,11 @@ export function createMountQueue(
         remaining = 16;
       }
     };
-  };
+  }
+  return { enqueue, interact };
 }
 
-export const mountPreview = createMountQueue(
+export const { enqueue: mountPreview, interact: prioritizeMapInput } = createMountQueue(
   (callback) => requestAnimationFrame(callback),
   (handle) => cancelAnimationFrame(handle),
   () => performance.now(),
