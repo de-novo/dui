@@ -43,6 +43,10 @@ fn write_fixture(root: &Path, script: &str) {
 }
 
 fn write_static_fixture(root: &Path, script: &str, script_tag: &str) {
+    write_static_heading_fixture(root, script, script_tag, "<h1>Example page</h1>");
+}
+
+fn write_static_heading_fixture(root: &Path, script: &str, script_tag: &str, headings: &str) {
     let project = root.join("static-project");
     fs::create_dir_all(&project).expect("static project");
     fs::write(project.join("site.js"), script).expect("document script");
@@ -56,7 +60,7 @@ fn write_static_fixture(root: &Path, script: &str, script_tag: &str) {
     fs::write(
         project.join("examples.html"),
         format!(
-            r#"<!doctype html><html lang="en"><head><title>Examples fixture</title></head><body><main><h1>Example page</h1><button id="tab" aria-selected="false" style="margin-top: 10px">Static</button></main>{script_tag}</body></html>"#
+            r#"<!doctype html><html lang="en"><head><title>Examples fixture</title></head><body><main>{headings}<button id="tab" aria-selected="false" style="margin-top: 10px">Static</button></main>{script_tag}</body></html>"#
         ),
     )
     .expect("examples document");
@@ -17129,6 +17133,189 @@ fn static_directory_mount_binds_relative_and_absolute_scripts_before_classificat
         run("--execute-site-prefix")["execution"]["status"],
         "execution-failed"
     );
+}
+
+#[test]
+fn selected_document_cannot_borrow_a_later_mount() {
+    let dir = tempfile::tempdir().expect("fixture");
+    let root = dir.path();
+    write_fixture(
+        root,
+        r#"
+setTimeout(() => {
+  const host = document.body.appendChild(document.createElement('main'));
+  host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+  host.textContent = 'Later';
+}, 900);"#,
+    );
+    let out = root.join("expanded.json");
+    let (early, stderr) = run_expand(root, &out, &["--execute", "--execute-time-ms", "500"]);
+    assert!(
+        early.to_string().contains("execution-mount-unproven"),
+        "{early} {stderr}"
+    );
+    let (late, stderr) = run_expand(root, &out, &["--execute", "--execute-time-ms", "900"]);
+    assert_eq!(late["execution"]["status"], "executed", "{late} {stderr}");
+}
+
+#[test]
+fn selected_document_binds_hydration_and_requests_before_later_navigation() {
+    let dir = tempfile::tempdir().expect("fixture");
+    let root = dir.path();
+    let project = root.join("static-project");
+    write_static_fixture(
+        root,
+        r#"
+window.addEventListener('hashchange', () => {});
+localStorage.getItem('theme');
+fetch('/site/v2/first.json');
+setTimeout(() => {
+  document.querySelector('main').replaceWith(document.querySelector('main').cloneNode(true));
+  history.replaceState({}, '', '/site/v2/other.html');
+  window.onpopstate = () => {};
+  localStorage.getItem('theme');
+  fetch('/site/v2/late.json');
+  fetch('/unavailable');
+}, 900);
+"#,
+        r#"<script type="application/json">{"boot":true}</script><script type="module" src="/site/v2/site.js"></script>"#,
+    );
+    for name in ["first.json", "late.json"] {
+        fs::write(project.join(name), "{}").expect("data");
+    }
+    let report = root.join("route.json");
+    let run = |time: &str| {
+        run_static_expand_component(
+            root,
+            "examples.html#document",
+            &root.join("out.json"),
+            &[
+                "--execute",
+                "--execute-root",
+                project.to_str().expect("root"),
+                "--execute-site-prefix",
+                "/site/v2/",
+                "--execute-time-ms",
+                time,
+                "--execution-report",
+                report.to_str().expect("report"),
+            ],
+        )
+        .0
+    };
+    let early = run("500");
+    assert_eq!(early["execution"]["status"], "executed", "{early}");
+    let d = report_json(&report);
+    assert_eq!(d["routing"]["retainedMappedRoute"], "/examples.html");
+    assert_eq!(d["routing"]["pathHistoryCalls"], 0);
+    assert_eq!(d["routing"]["popstateListeners"], 0);
+    assert_eq!(d["routing"]["documentBinding"]["retainedMain"], true);
+    assert_eq!(d["storageReads"][0]["count"], 1);
+    assert!(d["network"]["answered"].to_string().contains("first.json"));
+    assert!(!d["network"].to_string().contains("late.json"));
+    assert_eq!(d["network"]["pending"], serde_json::json!([]));
+    let late = run("900");
+    assert_eq!(late["execution"]["status"], "execution-failed", "{late}");
+    let d = report_json(&report);
+    assert_eq!(d["routing"]["pathHistoryCalls"], 1);
+    assert_eq!(d["routing"]["documentBinding"]["retainedMain"], false);
+    assert!(d["network"]["answered"].to_string().contains("late.json"));
+    assert_eq!(d["storageReads"][0]["count"], 2);
+    // Keep the URL and text identical. Restoring the original element
+    // after settle cannot retroactively prove a clone at the earlier time.
+    fs::write(
+        project.join("site.js"),
+        r#"
+window.addEventListener('hashchange', () => {});
+const original = document.querySelector('main');
+const copy = original.cloneNode(true);
+original.replaceWith(copy);
+setTimeout(() => copy.replaceWith(original), 900);
+"#,
+    )
+    .expect("module");
+    let cloned = run("500");
+    assert_eq!(
+        cloned["execution"]["status"], "execution-failed",
+        "{cloned}"
+    );
+    assert_eq!(
+        report_json(&report)["routing"]["documentBinding"]["retainedMain"],
+        false
+    );
+    let restored = run("900");
+    assert_eq!(restored["execution"]["status"], "executed", "{restored}");
+    assert_eq!(
+        report_json(&report)["routing"]["documentBinding"]["retainedMain"],
+        true
+    );
+}
+
+#[test]
+fn selected_document_keeps_article_headings_bound_to_their_original_owners() {
+    let dir = tempfile::tempdir().expect("fixture");
+    let root = dir.path();
+    let project = root.join("static-project");
+    let markup = r#"<script type="application/json">{"boot":true}</script><script type="module" src="/site/v2/site.js"></script>"#;
+    let cards = "<h1>Directory</h1><article><h1>Person</h1><p>Role</p></article><article><h1>Person</h1><p>Role</p></article>";
+    let report = root.join("route.json");
+    let run = |html: &str, script: &str| {
+        write_static_heading_fixture(
+            root,
+            &format!(
+                "window.addEventListener('hashchange', () => {{}}); const main=document.querySelector('main'); const cards=main.querySelectorAll('article'); {script}"
+            ),
+            markup,
+            html,
+        );
+        run_static_expand_component(
+            root,
+            "examples.html#document",
+            &root.join("out.json"),
+            &[
+                "--execute",
+                "--execute-root",
+                project.to_str().expect("root"),
+                "--execute-site-prefix",
+                "/site/v2/",
+                "--execute-time-ms",
+                "500",
+                "--execution-report",
+                report.to_str().expect("report"),
+            ],
+        )
+        .0
+    };
+    let ok = run(cards, "");
+    assert_eq!(ok["execution"]["status"], "executed", "{ok}");
+    assert_eq!(
+        report_json(&report)["routing"]["documentBinding"]["retainedHeading"],
+        true
+    );
+    for script in [
+        "cards[0].querySelector('h1').replaceWith(cards[0].querySelector('h1').cloneNode(true));",
+        "cards[1].before(cards[0].cloneNode(true)); cards[0].remove();",
+        "cards[0].before(cards[1]);",
+        "const other=document.createElement('article'); cards[0].replaceWith(other); other.append(...cards[0].childNodes);",
+        "cards[1].setAttribute('aria-hidden','TRUE');",
+        "main.append(cards[0].querySelector('h1'));",
+    ] {
+        let rejected = run(cards, script);
+        assert_eq!(
+            rejected["execution"]["status"], "execution-failed",
+            "{script} {rejected}"
+        );
+    }
+    for ambiguous in [
+        "<h1>Heading</h1><h1>Peer</h1>",
+        "<article><h1>Card</h1></article><article><h1>Card</h1></article>",
+    ] {
+        let rejected = run(ambiguous, "");
+        assert_eq!(
+            rejected["execution"]["status"], "execution-failed",
+            "{ambiguous} {rejected}"
+        );
+    }
 }
 
 #[test]
