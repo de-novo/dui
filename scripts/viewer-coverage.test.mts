@@ -67,7 +67,8 @@ const details = {
       { tag: "button" },
     ],
   },
-  network: { failed: [], pending: [] },
+  network: { answered: [], failed: [], pending: [] },
+  stylesheets: [],
   measurementReads: { count: 0, nonFiniteAnswers: { count: 0 }, pendingResizes: 0 },
 };
 const raw = { job: item.job, component: "root", status: "executed", expanded: true, details };
@@ -79,6 +80,38 @@ function row(change: Record<string, unknown> = {}, config = item): Record<string
     "build",
   );
 }
+
+test("declared network and stylesheet answers cannot verify the unmodified screen", () => {
+  const local = { source: "local-file", type: "fetch" };
+  const sheet = { kind: "link", source: "local-file" };
+  const network = { ...details.network, answered: [local] };
+  const direct = row({ network, stylesheets: [sheet] });
+  assert.equal(direct.mockedResources, false);
+  assert.equal(direct.stateMatch, "matched");
+  for (const input of [
+    {
+      network: { ...network, answered: [{ ...local, provenance: "mock", url: "private-marker" }] },
+    },
+    {
+      network: {
+        ...network,
+        answered: [{ source: "declared", type: "img", body: "private-marker" }],
+      },
+    },
+    { stylesheets: [{ ...sheet, source: "declared-resource", cssText: "private-marker" }] },
+  ]) {
+    const result = row(input);
+    assert.equal(result.mockedResources, true);
+    assert.equal(result.stateMatch, "unverified");
+    assert.ok(result.blockers.includes("mocked-resource"));
+    assert.ok(!JSON.stringify(result).includes("private-marker"));
+  }
+  for (const answered of [undefined, {}, [null], [{}]]) {
+    const result = row({ network: { ...network, answered } });
+    assert.equal(result.mockedResources, null);
+    assert.ok(result.blockers.includes("resource-evidence-missing"));
+  }
+});
 
 test("session retries retain only aggregate evidence and never prove the default state", () => {
   const session = {

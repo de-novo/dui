@@ -458,6 +458,10 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
               problems.add("unverified-content");
             if (!Array.isArray(r.blockers)) problems.add("missing-diagnostics");
             else for (const reason of r.blockers) problems.add(reason);
+            if (r.mockedResources !== false)
+              problems.add(
+                r.mockedResources === true ? "mocked-resource" : "resource-evidence-missing",
+              );
             if (r.truncatedStates) problems.add("truncated-states");
           }
           if (eligible && problems.size) withDiagnostics++;

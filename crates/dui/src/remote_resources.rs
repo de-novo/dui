@@ -521,6 +521,14 @@ pub fn sort_remote_records(records: &mut Vec<sm::RemoteResource>) {
 /// non-safelisted header would make a browser send a CORS preflight whose outcome is not
 /// modeled. Such a request stays pending with its reason.
 fn request_has_author_headers(entry: &Value) -> bool {
+    // Older workers reported an array. An ambiguous flag or conflicting
+    // legacy record must never authorize replay.
+    if entry
+        .get("hasAuthorHeaders")
+        .is_some_and(|flag| flag != false)
+    {
+        return true;
+    }
     match entry.get("headers") {
         None | Some(Value::Null) => false,
         Some(Value::Array(headers)) => !headers.is_empty(),
@@ -556,6 +564,9 @@ fn eligible_runtime_request(
     let raw = entry.get("url").and_then(Value::as_str)?;
     let mut url = base.join(raw).or_else(|_| url::Url::parse(raw)).ok()?;
     url.set_fragment(None);
+    if !url.username().is_empty() || url.password().is_some() {
+        return None;
+    }
     if !matches!(url.scheme(), "http" | "https") || !cross_origin(&url, base) {
         return None;
     }
@@ -917,6 +928,22 @@ mod tests {
             (
                 "body",
                 json!({"type":"img","url":"https://cdn.example/x","method":"GET","hasBody":true}),
+            ),
+            (
+                "private header facts",
+                json!({"type":"fetch","url":"https://cdn.example/x","hasAuthorHeaders":true}),
+            ),
+            (
+                "invalid header facts",
+                json!({"type":"XMLHttpRequest","url":"https://cdn.example/x","hasAuthorHeaders":"false"}),
+            ),
+            (
+                "conflicting header facts",
+                json!({"type":"fetch","url":"https://cdn.example/x","hasAuthorHeaders":false,"headers":[{}]}),
+            ),
+            (
+                "embedded credentials",
+                runtime_request("https://user:private@cdn.example/x"),
             ),
             ("same origin", runtime_request("https://app.example/x")),
             (
