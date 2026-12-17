@@ -1,6 +1,6 @@
 //! Measure runs only when the selected screen proves a unique face for each character.
 //! This refines advances, never font loading history, visibility or scroll authority.
-use crate::expand_font_assets::read_font_asset;
+use crate::expand_font_assets::{read_font_asset, recorded_font};
 use dui_built_css::woff2::Tables;
 use dui_core::source_model as sm;
 use dui_layout::{
@@ -154,6 +154,7 @@ struct Candidate<'a> {
 /// independently verifies the current asset and resolves the current screen's faces.
 pub(crate) struct FontSession<'a> {
     pub(crate) path: &'a Path,
+    execution_cache: Option<std::path::PathBuf>,
     advances: BTreeMap<(String, u16, bool, String), f64>,
     decoded: BTreeMap<String, Arc<FontData>>,
 }
@@ -162,26 +163,75 @@ impl<'a> FontSession<'a> {
     pub(crate) fn new(path: &'a Path) -> Self {
         Self {
             path,
+            execution_cache: None,
             decoded: BTreeMap::new(),
             advances: BTreeMap::new(),
         }
     }
-    fn load(&mut self, face: &sm::FontFace) -> Option<(Loaded, bool)> {
-        let [
-            sm::FontSource::Asset {
-                asset,
-                bytes,
-                sha256,
-                ..
-            },
-        ] = face.sources.as_slice()
-        else {
-            return None;
+    pub(crate) fn executing(path: &'a Path) -> Self {
+        Self {
+            execution_cache: dui_built_css::remote::cache_root(),
+            ..Self::new(path)
+        }
+    }
+
+    fn load(
+        &mut self,
+        face: &sm::FontFace,
+        records: &[sm::RemoteResource],
+    ) -> Option<(Loaded, bool)> {
+        let (asset, bytes, sha256, external) = match face.sources.as_slice() {
+            [
+                sm::FontSource::Asset {
+                    asset,
+                    bytes,
+                    sha256,
+                    ..
+                },
+            ] => (asset, bytes, sha256, false),
+            [
+                sm::FontSource::External {
+                    url,
+                    format,
+                    asset: Some(asset),
+                    bytes: Some(bytes),
+                    sha256: Some(sha256),
+                    retrieved_url: Some(final_url),
+                    ..
+                },
+            ] => {
+                let mut matches = records
+                    .iter()
+                    .filter(|r| r.kind == sm::RemoteResourceKind::Font && &r.url == url);
+                let record = matches.next()?;
+                let (ext, hint) = crate::remote_resources::font_container(record)?;
+                if matches.next().is_some()
+                    || !url.starts_with("https://")
+                    || !final_url.starts_with("https://")
+                    || &record.final_url != final_url
+                    || &record.sha256 != sha256
+                    || record.bytes != *bytes
+                    || record.access_control_allow_origin.as_deref() != Some("*")
+                    || *asset != format!("asset-{sha256}.{ext}")
+                    || format
+                        .as_ref()
+                        .is_some_and(|f| !f.eq_ignore_ascii_case(hint))
+                {
+                    return None;
+                }
+                (asset, bytes, sha256, true)
+            }
+            _ => return None,
         };
         if asset.strip_prefix("asset-")?.split_once('.')?.0 != sha256 {
             return None;
         }
-        let data = read_font_asset(self.path, asset)?;
+        // Live execution has not materialized its output yet. A standalone
+        // archive must be self-contained and cannot consult a user's cache.
+        let data = match (external, self.execution_cache.as_deref()) {
+            (true, Some(root)) => recorded_font(root, asset, *bytes)?,
+            _ => read_font_asset(self.path, asset)?,
+        };
         if data.len() as u64 != *bytes {
             return None;
         }
@@ -244,6 +294,7 @@ struct Loaded {
 
 pub(crate) struct ArchiveText<'a, 's> {
     session: &'a mut FontSession<'s>,
+    records: &'a [sm::RemoteResource],
     families: BTreeMap<String, Vec<Candidate<'a>>>,
     fonts: BTreeMap<usize, Option<Loaded>>,
     reused_assets: usize,
@@ -293,6 +344,10 @@ impl<'a, 's> ArchiveText<'a, 's> {
         }
         Self {
             session,
+            records: model
+                .executed_document
+                .as_ref()
+                .map_or(&[], |doc| doc.remote_resources.as_slice()),
             families,
             fonts: BTreeMap::new(),
             reused_assets: 0,
@@ -405,7 +460,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
                 .fonts
                 .entry(index)
                 .or_insert_with(|| {
-                    let (loaded, hit) = self.session.load(candidate.face)?;
+                    let (loaded, hit) = self.session.load(candidate.face, self.records)?;
                     self.verified += 1;
                     self.reused_assets += usize::from(hit);
                     Some(loaded)
@@ -698,6 +753,67 @@ mod tests {
         }
         style.font.family = "Missing, Example".to_owned();
         assert!(m.local("a", &style, None).is_err());
+    }
+
+    #[test]
+    fn external_face_requires_the_current_response_before_reusing_its_advances() {
+        let dir = tempfile::tempdir().expect("dir");
+        let root = dir.path();
+        let path = root.join("model.json");
+        let (mut raw, style) = fixture(root);
+        let bytes = font();
+        let hash = format!("{:x}", Sha256::digest(&bytes));
+        let asset = format!("asset-{hash}.ttf");
+        let url = "https://assets.example.test/font";
+        let retrieved = "https://static.example.test/file.ttf";
+        let record = json!({"kind":"font","url":url,"finalUrl":retrieved,
+            "sha256":hash,"bytes":bytes.len(),"contentType":"font/ttf",
+            "accessControlAllowOrigin":"*","asset":format!("remote-{hash}"),"fetchedAt":"2026-01-01T00:00:00Z"});
+        raw["documentStyle"]["fontFaces"][0]["sources"] = json!([{
+            "kind":"external","url":url,"retrievedUrl":retrieved,"format":"truetype",
+            "asset":asset,"sha256":hash,"bytes":bytes.len()
+        }]);
+        raw["executedDocument"] = json!({"url":"https://app.example.test/","servedRoot":"file:///app/","remoteResources":[record]});
+        let measure = |value, session: &mut FontSession<'_>| {
+            let model = serde_json::from_value(value).expect("model");
+            ArchiveText::new(&model, session).local("aa", &style, None)
+        };
+        let mut archive = FontSession::new(&path);
+        let archived = measure(raw.clone(), &mut archive).expect("archived");
+        std::fs::create_dir(root.join("blobs")).expect("cache");
+        let blob = root.join("blobs").join(&hash);
+        std::fs::rename(root.join(&asset), &blob).expect("move to cache");
+        assert_eq!(measure(raw.clone(), &mut archive), Err("unavailable-asset"));
+        let mut live = FontSession::new(&path);
+        live.execution_cache = Some(root.to_path_buf());
+        assert_eq!(measure(raw.clone(), &mut live), Ok(archived));
+        for change in [
+            json!({"url":retrieved}),
+            json!({"finalUrl":url}),
+            json!({"sha256":"0".repeat(64)}),
+            json!({"bytes":bytes.len()+1}),
+            json!({"accessControlAllowOrigin":null}),
+            json!({"contentType":"font/otf"}),
+            json!({"kind":"stylesheet"}),
+        ] {
+            let mut changed = raw.clone();
+            changed["executedDocument"]["remoteResources"][0]
+                .as_object_mut()
+                .expect("record")
+                .extend(change.as_object().expect("change").clone());
+            assert_eq!(measure(changed, &mut live), Err("unavailable-asset"));
+        }
+        for records in [json!([]), json!([record, record])] {
+            let mut changed = raw.clone();
+            changed["executedDocument"]["remoteResources"] = records;
+            assert_eq!(measure(changed, &mut live), Err("unavailable-asset"));
+        }
+        let mut damaged = bytes;
+        damaged[10] ^= 1;
+        std::fs::write(&blob, damaged).expect("tamper");
+        assert_eq!(measure(raw.clone(), &mut live), Err("unavailable-asset"));
+        std::fs::remove_file(blob).expect("remove");
+        assert_eq!(measure(raw, &mut live), Err("unavailable-asset"));
     }
 
     #[test]

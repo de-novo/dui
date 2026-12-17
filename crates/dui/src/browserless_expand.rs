@@ -5821,37 +5821,7 @@ fn execute_probe_detailed(
             });
         }
     };
-    let empty_remote = Map::new();
-    let remote = context.state["environment"]["remoteResources"]
-        .as_object()
-        .unwrap_or(&empty_remote);
-    apply_runtime_stylesheet_cascade(
-        &mut converted,
-        &execution.output,
-        &context.project_root,
-        &context.html,
-        remote,
-        f64::from(context.width),
-        Some(f64::from(context.height)),
-    );
-    remote_fonts::bind(
-        &mut converted,
-        &execution.output,
-        remote,
-        context.font_inputs.as_ref(),
-        f64::from(context.width),
-        f64::from(context.height),
-    );
-    converted.executed_document =
-        executed_document(&execution.output, &context.base_url, &context.artifact_root).map(
-            |mut document| {
-                document.remote_resources = crate::remote_resources::records_read_by_execution(
-                    context.remote_records.as_ref(),
-                    &execution.output,
-                );
-                document
-            },
-        );
+    bind_executed_styles(&mut converted, &execution.output, context);
     for unavailable in context.remote_unavailable.iter() {
         if !converted.diagnostics.iter().any(|diagnostic| {
             diagnostic.code == "remote-resource-unavailable" && &diagnostic.message == unavailable
@@ -5917,6 +5887,40 @@ fn execution_time_evidence(execution: &Value) -> Option<sm::ExecutionTimeEvidenc
             .and_then(Value::as_bool)
             .unwrap_or(false),
     })
+}
+
+// Intermediate layout reads and the published tree must resolve the same
+// stylesheet ownership and recorded responses for their respective snapshots.
+fn bind_executed_styles(converted: &mut SourceModel, output: &Value, context: &ProbeContext) {
+    let empty_remote = Map::new();
+    let remote = context.state["environment"]["remoteResources"]
+        .as_object()
+        .unwrap_or(&empty_remote);
+    apply_runtime_stylesheet_cascade(
+        converted,
+        output,
+        &context.project_root,
+        &context.html,
+        remote,
+        f64::from(context.width),
+        Some(f64::from(context.height)),
+    );
+    remote_fonts::bind(
+        converted,
+        output,
+        remote,
+        context.font_inputs.as_ref(),
+        f64::from(context.width),
+        f64::from(context.height),
+    );
+    converted.executed_document =
+        executed_document(output, &context.base_url, &context.artifact_root).map(|mut document| {
+            document.remote_resources = crate::remote_resources::records_read_by_execution(
+                context.remote_records.as_ref(),
+                output,
+            );
+            document
+        });
 }
 
 fn executed_document(
@@ -8220,23 +8224,9 @@ fn snapshot_feedback(
         context.static_document,
     )
     .ok()?;
-    let empty = Map::new();
-    let remote = context.state["environment"]["remoteResources"]
-        .as_object()
-        .unwrap_or(&empty);
     let width = f64::from(context.width);
     let height = f64::from(context.height);
-    apply_runtime_stylesheet_cascade(
-        &mut converted,
-        snapshot,
-        &context.project_root,
-        &context.html,
-        remote,
-        width,
-        Some(height),
-    );
-    converted.executed_document =
-        executed_document(snapshot, &context.base_url, &context.artifact_root);
+    bind_executed_styles(&mut converted, snapshot, context);
     let mut expanded = dui_expand::expand_model(&converted, options).ok()?;
     // This snapshot is never published, so its nodes can be annotated in place.
     if !reads["probeTexts"].is_array() {
@@ -9706,7 +9696,7 @@ pub fn prepare_model<'a>(
             detect_hash_routing,
             |failure| {
                 let options = layout_options(expand_options?, &context);
-                let mut fonts = crate::archive_text::FontSession::new(model_path);
+                let mut fonts = crate::archive_text::FontSession::executing(model_path);
                 let (output, converted, sites) = retry_document_rectangles(
                     &context,
                     model,
@@ -9822,7 +9812,7 @@ pub fn prepare_model<'a>(
         let mut input_boxes: Option<Value> = None;
         let mut input_lookups = Value::Array(Vec::new());
         let mut input_round = 0u32;
-        let mut fonts = crate::archive_text::FontSession::new(model_path);
+        let mut fonts = crate::archive_text::FontSession::executing(model_path);
         let mut rounds = Vec::new();
         let mut converged = false;
         let mut limit_evidence = None;
