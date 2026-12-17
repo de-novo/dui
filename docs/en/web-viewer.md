@@ -269,7 +269,7 @@ Append `--viewer-session` to the same load command for an explicit desktop check
 
 In each session, 12 synthetic pointer selections must reach a different card with the expected rendered text. Timing ends after the selected marker survives another animation frame. This measures selection on a loaded map, excluding cold navigation and physical display latency. Separate wheel and Ctrl-wheel traces each last at least 2 seconds. Count frames with changed horizontal position or scale over the entire interval, including stalls. Use the slowest rate across both maps. These are observed transform updates, not hardware presentation timestamps.
 
-`workload.session` retains the traces, browser version and RSS sampling details. From before navigation through interaction, sample the server and browser process trees together every 100 ms using `ps`. Report each session’s largest observed sum in bytes. Shared pages can count twice, and short spikes between samples can be missed. Missing samples or unconfirmed interactions abort collection. This check provides no independent pixel or safety evidence.
+`workload.session` retains the traces, browser version and RSS sampling details. From before navigation through interaction, sample the server and browser process trees together every 100 ms using `ps`. Report each session’s largest observed sum in bytes. Shared pages can count twice, and short spikes between samples can be missed. Missing samples or unconfirmed interactions abort collection. This check provides no independent pixel or safety evidence. Before finishing, the session checks every generated card for its own heading, 60 list items and the first and last labels. Memory sampling continues until queued previews finish.
 
 ### Plan languages by path
 
@@ -459,6 +459,8 @@ The MCP tool `inspect` accepts `directory` and the same `selection` object. Each
 ## 4. Live edits and failure handling
 
 An unknown state, invalid archive input or input change while queued keeps the static view. The CLI and viewer resolve named states identically. The viewer keys jobs by hydrated inputs and host language as well as selection and revision. On success, `execution.origin` distinguishes a disk cache hit (`cache`) from a fresh execution (`run`). `execution.mocked` indicates modeled mock values.
+
+The map and deck draw card previews without building a second document for the workbench. Large groups of new fixed-size previews mount in batches of up to 16 per frame. Selected cards, updates to mounted content, navigation anchors and recorded scroll positions bypass the queue. Pending previews show an ellipsis. Overview tiles skip the focus transition.
 
 The viewer subscribes from the archived model at revision zero. It applies a patch only to its declared base revision. After a missed update, the full model and graph replace the local projection together.
 

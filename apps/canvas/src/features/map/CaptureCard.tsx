@@ -273,6 +273,7 @@ export function CaptureCard({
           />
         ) : modelCard ? (
           <ApproximateModelFrame
+            selected={selected}
             render={modelCard}
             unresolvedLabel={
               modelCard.unresolved.length > 0

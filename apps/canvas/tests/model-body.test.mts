@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { restoreElementScroll } from "../../../adapters/render-web/src/element-scroll.ts";
 import {
+  createDomModelRenderer,
   drawModel,
   safeModelElementTag,
   type Model,
@@ -1247,5 +1248,32 @@ test("scroll restoration requires both bounds and supported ancestry and rolls b
     assert.equal(restoreElementScroll(target, expected), true);
     assert.deepEqual([node.scrollLeft, node.scrollTop], [60, 100]);
     assert.equal(writes.length, 3);
+  });
+});
+
+test("card rendering builds only one document and indexes each immutable model separately", () => {
+  const renderer = createDomModelRenderer();
+  const page = "src/Page.tsx#Page";
+  const model = modelWithRoot({ kind: "element", id: "first", tag: "article", children: [] });
+  const changed = modelWithRoot({ kind: "element", id: "next", tag: "section", children: [] });
+  withMockDom(() => {
+    const full = renderer.render(model, page, { width: 390, height: 844 });
+    let documents = 0;
+    Object.assign(document.implementation, {
+      createHTMLDocument: () => {
+        documents++;
+        return createFakeDocument();
+      },
+    });
+    const card = renderer.renderCard(model, page, { width: 390, height: 844 });
+    assert.equal(documents, 1);
+    assert.equal("html" in card, false);
+    assert.equal(card.markup, full.markup);
+    assert.deepEqual(card.unresolved, full.unresolved);
+    assert.match(full.html, /Content-Security-Policy/);
+    const next = renderer.renderCard(changed, page, { width: 1440, height: 920 });
+    assert.notEqual(card.markup, next.markup);
+    assert.equal(next.viewport.width, 1440);
+    assert.equal(renderer.renderCard(model, page, { width: 390, height: 844 }).markup, card.markup);
   });
 });

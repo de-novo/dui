@@ -1,6 +1,7 @@
 import { createContext, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { mountPreview } from "./cardMount";
 import { restoreElementScroll } from "../../../../../adapters/render-web/src/element-scroll.ts";
-import type { Model, ModelRenderResult, SourceModelRenderer } from "./modelDocument";
+import type { Model, CardRenderResult, SourceModelRenderer } from "./modelDocument";
 import type { SourceInputRenderContext } from "./sourceInputs";
 import { measureModelAnchorCandidates, type ModelAnchorCandidate } from "../../model/linkAnchors";
 
@@ -40,17 +41,20 @@ export function useApproximateModelRender(
   height?: number,
   assetUrl?: (asset: string) => string,
   input?: SourceInputRenderContext,
-): ModelRenderResult | undefined {
+): CardRenderResult | undefined {
   return useMemo(() => {
     if (!renderer || !model || !componentId) return undefined;
     try {
-      return renderer.render(model, componentId, {
+      const context = {
         width,
         height,
         assetUrl,
         slotValues: input?.slotValues,
         expressionValues: input?.expressionValues,
-      });
+      };
+      return renderer.renderCard
+        ? renderer.renderCard(model, componentId, context)
+        : renderer.render(model, componentId, context);
     } catch {
       return undefined;
     }
@@ -62,13 +66,15 @@ export function ApproximateModelFrame({
   render,
   unresolvedLabel,
   showUnresolved = true,
+  selected = false,
   navigationNodeIds = noNavigationNodeIds,
   onNavigationAnchors,
 }: {
-  render: ModelRenderResult;
+  render: CardRenderResult;
   unresolvedLabel?: string;
   /** Mobile cards have no caption, so they keep the compact unresolved pill in the frame. */
   showUnresolved?: boolean;
+  selected?: boolean;
   navigationNodeIds?: ReadonlySet<string>;
   onNavigationAnchors?: (candidates: ModelAnchorCandidate[]) => void;
 }) {
@@ -83,14 +89,34 @@ export function ApproximateModelFrame({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  const mounted = useRef<Pick<CardRenderResult, "markup" | "scrollPositions"> | null>(null);
+  const eager =
+    selected ||
+    Boolean(onNavigationAnchors || render.scrollPositions) ||
+    render.viewport.height === undefined;
   useLayoutEffect(() => acquireModelFonts(render.fontCss), [render.fontCss]);
   useLayoutEffect(() => {
     const element = host.current;
     if (!element) return;
     (element as HTMLElement & { inert: boolean }).inert = true;
+    if (
+      mounted.current?.markup === render.markup &&
+      mounted.current.scrollPositions === render.scrollPositions
+    )
+      return;
     const shadow = element.shadowRoot ?? element.attachShadow({ mode: "open" });
-    shadow.innerHTML = render.markup;
-  }, [render.markup, render.scrollPositions]);
+    const draw = () => {
+      shadow.innerHTML = render.markup;
+      mounted.current = { markup: render.markup, scrollPositions: render.scrollPositions };
+      element.removeAttribute("aria-busy");
+    };
+    if (eager || shadow.hasChildNodes()) {
+      draw();
+      return;
+    }
+    element.setAttribute("aria-busy", "true");
+    return mountPreview(draw);
+  }, [render.markup, render.scrollPositions, eager]);
   useLayoutEffect(() => {
     const element = host.current;
     if (!element || (!onNavigationAnchors && !render.scrollPositions)) return;

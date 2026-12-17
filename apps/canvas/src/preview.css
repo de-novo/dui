@@ -337,6 +337,18 @@ h2 {
   opacity: 0.62;
   filter: saturate(0.8);
 }
+/* At overview scale the map can dim hundreds of thumbnails in one frame.
+   Keep the selected and related states, without animating all those filters. */
+.map .react-flow__node[data-overview-tile] .screen-card {
+  transition: none;
+}
+.approximate-model-content[aria-busy]::before {
+  content: "…";
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #525252;
+}
 .native-empty {
   align-self: center;
   margin: auto;
