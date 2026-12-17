@@ -2270,7 +2270,8 @@ fn validate_static_document_execution(
                 .get("initialShellMarkupReplaced")
                 .and_then(Value::as_bool)
                 != Some(false)
-                || count("removedElementCount")? != 0
+                || count("removedElementCount")? != json_u64(scripts.get("runtimeIconCount"))
+                || (json_u64(scripts.get("runtimeIconCount")) > 0 && moved != 0)
                 || execution["settled"] != true
             {
                 return Err(invalid());
@@ -2880,6 +2881,7 @@ fn has_runtime_additions(scripts: &Map<String, Value>) -> bool {
         "runtimeOnlyLeafCount",
         "runtimeAccessibilityCount",
         "runtimeContainerCount",
+        "runtimeIconCount",
     ]
     .iter()
     .any(|key| json_u64(scripts.get(*key)) > 0)
@@ -3145,6 +3147,92 @@ fn runtime_container_nodes<'a>(
     Some(count)
 }
 
+// The observer attests to an empty placeholder removed at the same child
+// slot. Independently check the two live paths and consume the old identity
+// exactly once, without putting it in the source-location map.
+fn runtime_vector<'a>(
+    svg: &'a Value,
+    parent: &Value,
+    ordinal: usize,
+    paths: &mut std::collections::BTreeSet<&'a str>,
+    seen: &mut std::collections::BTreeSet<&'a str>,
+) -> Option<()> {
+    let owner = parent["shippedXpath"].as_str()?;
+    let replaced = svg["provenance"]["replaced"].as_str()?;
+    let (base, slot) = replaced.rsplit_once('/')?;
+    let (tag, index) = slot.strip_suffix(']')?.split_once('[')?;
+    let index = index.parse::<usize>().ok()?;
+    let [path] = svg["children"].as_array()?.as_slice() else {
+        return None;
+    };
+    let address = svg["xpath"].as_str()?;
+    let shape = path["xpath"].as_str()?;
+    if base != owner
+        || !owner.starts_with("/html[1]/body[1]/")
+        || parent["attributes"].get("is").is_some()
+        || !matches!(tag, "span" | "i")
+        || index == 0
+        || slot != format!("{tag}[{index}]")
+        || !seen.insert(replaced)
+        || svg["tag"] != "svg"
+        || path["tag"] != "path"
+        || !path["children"].as_array()?.is_empty()
+        || address != format!("{}/svg[{ordinal}]", parent["xpath"].as_str()?)
+        || shape != format!("{address}/path[1]")
+        || !paths.insert(address)
+        || !paths.insert(shape)
+    {
+        return None;
+    }
+    for node in [svg, path] {
+        let proof = &node["provenance"];
+        if node["kind"] != "element"
+            || !node["shippedXpath"].is_null()
+            || proof["mechanism"] != "createElementNS"
+            || proof["runtimeOnly"] != true
+            || proof["label"] != "runtime-created"
+            || proof["replaced"] != replaced
+            || proof.get("runtimeOwner").is_some()
+            || node.get("shadowBoundary").is_some()
+        {
+            return None;
+        }
+    }
+    let attrs = svg["attributes"].as_object()?;
+    if svg["attributes"]["aria-hidden"] != "true"
+        || svg["attributes"]["focusable"] != "false"
+        || !attrs.iter().all(|(name, value)| {
+            value.is_string()
+                && match name.as_str() {
+                    "class" | "aria-hidden" | "focusable" | "viewBox" => true,
+                    "role" => value == "img",
+                    "xmlns" => value == "http://www.w3.org/2000/svg",
+                    key => {
+                        key.starts_with("data-")
+                            && !key.starts_with("data-dui-")
+                            && !key.starts_with("data-model-")
+                            && key
+                                .bytes()
+                                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+                    }
+                }
+        })
+    {
+        return None;
+    }
+    let data = path["attributes"]["d"].as_str()?;
+    if data.trim().is_empty()
+        || data.len() > 65536
+        || !path["attributes"]
+            .as_object()?
+            .iter()
+            .all(|(k, v)| k == "d" || (k == "fill" && v == "currentColor"))
+    {
+        return None;
+    }
+    Some(())
+}
+
 // Index only the worker's own fields. Attributes supplied by the application
 // are never proof, and a shipped element may occur at most once in a snapshot.
 fn shipped_paths(
@@ -3155,6 +3243,7 @@ fn shipped_paths(
     let mut leaves = 0;
     let mut accessibility = 0;
     let mut additions = 0;
+    let mut icons = 0;
     let mut current_paths = std::collections::BTreeSet::new();
     let mut sheets = std::collections::BTreeMap::new();
     for sheet in execution["stylesheets"].as_array().into_iter().flatten() {
@@ -3231,12 +3320,19 @@ fn shipped_paths(
                 additions += runtime_container_nodes(node, original, &mut current_paths)
                     .ok_or("execution-proof-missing: invalid runtime container subtree")?;
             }
-            remaining.extend(
-                children
-                    .iter()
-                    .filter(|child| !has_owner(child))
-                    .map(|child| (child, Some(original))),
-            );
+            let mut ordinal = 0;
+            for child in children {
+                if child["tag"] == "svg" {
+                    ordinal += 1;
+                }
+                if child["provenance"].get("replaced").is_some() {
+                    runtime_vector(child, node, ordinal, &mut current_paths, &mut seen)
+                        .ok_or("execution-proof-missing: invalid vector replacement")?;
+                    icons += 1;
+                } else if !has_owner(child) {
+                    remaining.push((child, Some(original)));
+                }
+            }
         }
     }
     if leaves != json_u64(execution["documentScripts"].get("runtimeOnlyLeafCount")) {
@@ -3248,7 +3344,13 @@ fn shipped_paths(
     if additions != json_u64(execution["documentScripts"].get("runtimeContainerCount")) {
         return Err("execution-proof-missing: inconsistent runtime container evidence".into());
     }
-    Ok((paths, styles + leaves + accessibility + additions))
+    if icons != json_u64(execution["documentScripts"].get("runtimeIconCount")) {
+        return Err("execution-proof-missing: inconsistent vector replacement evidence".into());
+    }
+    Ok((
+        paths,
+        styles + leaves + accessibility + additions + 2 * icons,
+    ))
 }
 
 fn html_attribute_string(expression: &Value) -> Option<String> {
@@ -10252,6 +10354,54 @@ mod tests {
         let mut bad = valid;
         bad["tree"]["children"][0]["children"][1]["attributes"]["slot"] = json!("named");
         assert!(validate_shadow_boundaries(&bad).is_err());
+    }
+
+    #[test]
+    fn vector_witness_binds_shipped_slot_and_both_runtime_nodes() {
+        let owner = "/html[1]/body[1]/button[1]";
+        let old = format!("{owner}/span[1]");
+        let live = format!("{owner}/svg[1]");
+        let proof = json!({"runtimeOnly":true,"label":"runtime-created","mechanism":"createElementNS","replaced":old});
+        let report = json!({
+            "documentScripts":{"runtimeIconCount":1},
+            "tree":{"kind":"element","tag":"button","xpath":owner,"shippedXpath":owner,"attributes":{},
+                "children":[{"kind":"element","tag":"svg","xpath":live,"provenance":proof,
+                "attributes":{"aria-hidden":"true","focusable":"false"},
+                "children":[{"kind":"element","tag":"path","xpath":format!("{live}/path[1]"),
+                    "provenance":proof,"attributes":{"d":"M0 0L2 2Z"},"children":[]}]}]}
+        });
+        let (paths, count) = shipped_paths(&report).expect("bound vector");
+        assert_eq!((paths.len(), count), (1, 2));
+        assert!(!paths.contains_key(live.as_str()));
+        for (pointer, value) in [
+            ("/documentScripts/runtimeIconCount", json!(2)),
+            ("/tree/children/0/xpath", json!(format!("{owner}/svg[2]"))),
+            (
+                "/tree/children/0/provenance/replaced",
+                json!("/html[1]/body[1]/i[1]"),
+            ),
+            (
+                "/tree/children/0/children/0/xpath",
+                json!(format!("{live}/path[2]")),
+            ),
+            (
+                "/tree/children/0/children/0/provenance/replaced",
+                json!(format!("{owner}/i[2]")),
+            ),
+            (
+                "/tree/children/0/children/0/provenance/mechanism",
+                json!("cloneNode"),
+            ),
+        ] {
+            let mut changed = report.clone();
+            *changed.pointer_mut(pointer).expect("test field") = value;
+            assert!(shipped_paths(&changed).is_err(), "{pointer}");
+        }
+        let mut reused = report.clone();
+        reused["tree"]["children"].as_array_mut().expect("children").push(json!({
+            "kind":"element","tag":"span","xpath":old,"shippedXpath":old,"attributes":{},"children":[]
+        }));
+        assert!(shipped_paths(&reused).is_err());
     }
 
     #[test]
