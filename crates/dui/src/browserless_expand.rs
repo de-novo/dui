@@ -2982,26 +2982,86 @@ fn runtime_only_leaf(node: &Value, current: &str, parent: Option<&str>) -> bool 
 // Reconstruct sibling ordinals from the selected tree. A runtime fragment
 // must account for every element under its root, including nested markup.
 // Unlike a fragment, a directly created empty box can have shipped siblings.
+// The worker witnesses the unchanged prefix by object identity. Check the
+// selected tree independently, including the final ordinal among like tags.
+fn runtime_annotation<'a>(
+    container: &'a Value,
+    owner: &str,
+    paths: &mut std::collections::BTreeSet<&'a str>,
+) -> Option<u64> {
+    let (node, prefix) = container["children"].as_array()?.split_last()?;
+    let tag = node["tag"].as_str()?;
+    let provenance = &node["provenance"];
+    if !matches!(
+        container["tag"].as_str()?,
+        "label"
+            | "legend"
+            | "caption"
+            | "figcaption"
+            | "dt"
+            | "th"
+            | "p"
+            | "h1"
+            | "h2"
+            | "h3"
+            | "h4"
+            | "h5"
+            | "h6"
+    ) || !prefix
+        .iter()
+        .any(|n| n["kind"] == "text" && n["value"].as_str().is_some_and(|s| !s.trim().is_empty()))
+        || prefix.iter().any(|n| {
+            n["provenance"].get("runtimeOwner").is_some()
+                || (n["kind"] != "text"
+                    && (n["kind"] != "element" || n["shippedXpath"].as_str().is_none()))
+        })
+        || node["kind"] != "element"
+        || !directly_created(node)
+        || provenance["runtimeAnnotation"] != true
+        || provenance["runtimeOwner"].as_str()? != owner
+        || !matches!(
+            tag,
+            "span" | "small" | "strong" | "em" | "mark" | "sup" | "sub"
+        )
+        || !node["attributes"]
+            .as_object()?
+            .iter()
+            .all(|(k, v)| k == "class" && v.is_string())
+    {
+        return None;
+    }
+    let [text] = node["children"].as_array()?.as_slice() else {
+        return None;
+    };
+    let ordinal = 1 + prefix.iter().filter(|n| n["tag"] == tag).count();
+    let path = node["xpath"].as_str()?;
+    let current = container["xpath"].as_str()?;
+    (text["kind"] == "text"
+        && !text["value"].as_str()?.trim().is_empty()
+        && path == format!("{current}/{tag}[{ordinal}]")
+        && paths.insert(path))
+    .then_some(1)
+}
+
 fn runtime_container_nodes<'a>(
     container: &'a Value,
     owner: &str,
     paths: &mut std::collections::BTreeSet<&'a str>,
 ) -> Option<u64> {
-    if !owner.starts_with("/html[1]/body[1]/")
-        || !matches!(
-            container["tag"].as_str()?,
-            "div"
-                | "span"
-                | "main"
-                | "section"
-                | "article"
-                | "aside"
-                | "header"
-                | "footer"
-                | "output"
-        )
-        || container["attributes"].get("is").is_some()
+    if !owner.starts_with("/html[1]/body[1]/") || container["attributes"].get("is").is_some() {
+        return None;
+    }
+    if container["children"]
+        .as_array()?
+        .iter()
+        .any(|node| node["provenance"].get("runtimeAnnotation").is_some())
     {
+        return runtime_annotation(container, owner, paths);
+    }
+    if !matches!(
+        container["tag"].as_str()?,
+        "div" | "span" | "main" | "section" | "article" | "aside" | "header" | "footer" | "output"
+    ) {
         return None;
     }
     let fragment = container["children"]
@@ -10192,6 +10252,41 @@ mod tests {
         let mut bad = valid;
         bad["tree"]["children"][0]["children"][1]["attributes"]["slot"] = json!("named");
         assert!(validate_shadow_boundaries(&bad).is_err());
+    }
+
+    #[test]
+    fn annotation_witness_needs_matching_owner_ordinal_and_text() {
+        let owner = "/html[1]/body[1]/label[1]";
+        let report = json!({
+            "documentScripts":{"runtimeContainerCount":1},
+            "tree":{"kind":"element","tag":"label","xpath":owner,"shippedXpath":owner,"attributes":{},
+                "children":[{"kind":"text","value":"Name"},
+                   {"kind":"element","tag":"span","attributes":{},"xpath":format!("{owner}/span[1]"),
+                   "provenance":{"runtimeOnly":true,"runtimeOwner":owner,"runtimeAnnotation":true,"mechanism":"createElement","label":"runtime-created"},
+                   "children":[{"kind":"text","value":"Hint"}]}]}
+        });
+        let (paths, count) = shipped_paths(&report).expect("bound annotation");
+        assert_eq!((paths.len(), count), (1, 1));
+        for (path, value) in [
+            ("/tree/children/0/value", json!(" ")),
+            ("/tree/children/1/tag", json!("button")),
+            ("/tree/children/1/provenance/runtimeOwner", json!("foreign")),
+            (
+                "/tree/children/1/provenance/runtimeAnnotation",
+                json!(false),
+            ),
+            ("/tree/children/1/xpath", json!(format!("{owner}/span[2]"))),
+            (
+                "/tree/children/1/attributes",
+                json!({"onclick":"return true"}),
+            ),
+            ("/tree/children/1/children/0/kind", json!("element")),
+            ("/tree/children/1/provenance/mechanism", json!("cloneNode")),
+        ] {
+            let mut bad = report.clone();
+            *bad.pointer_mut(path).expect("pointer") = value;
+            assert!(shipped_paths(&bad).is_err(), "{path}");
+        }
     }
 
     #[test]
