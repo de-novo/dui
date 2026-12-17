@@ -52,7 +52,7 @@ export function snapshotInputs(root: string, editedFile?: string) {
 
 // Only parse the private statistics file, never the process's stderr.
 export function mapPeakBytes(system: string, output: string) {
-  assert.ok(system === "darwin" || system === "linux", "Unsupported map RSS platform");
+  assert.ok(system === "darwin" || system === "linux", "Unsupported RSS platform");
   const mac = system === "darwin";
   const records = output
     .split("\n")
@@ -111,11 +111,12 @@ type Hot = {
   watch?: { status: string };
   patch?: { changedFiles?: string[]; components?: { upsert?: unknown[] } };
 };
-async function reload(binary: string, archive: string, project: string, env: NodeJS.ProcessEnv) {
-  const file = join(project, "src/Orders.tsx");
-  const original = snapshotInputs(project, file);
-  const source = readFileSync(file, "utf8");
-  let previous = source;
+async function withViewer<T>(
+  binary: string,
+  archive: string,
+  env: NodeJS.ProcessEnv,
+  run: (url: string, pid: number) => Promise<T>,
+) {
   const server = spawn(binary, ["open", archive, "--no-open"], {
     env,
     stdio: ["ignore", "pipe", "inherit"],
@@ -142,60 +143,74 @@ async function reload(binary: string, archive: string, project: string, env: Nod
         fail(Error("Viewer exited"));
       });
     });
-    const get = async (path: string) => {
-      const response = await fetch(url + path, {
-        redirect: "error",
-        signal: AbortSignal.timeout(10000),
-      });
-      assert.ok(response.ok);
-      return response.json();
-    };
-    const runs = (await get("/archive/runs.json")) as { key: string }[];
-    assert.equal(runs.length, 1);
-    const api = "/api/source-model?run=" + encodeURIComponent(runs[0].key);
-    async function waitFor(revision?: number) {
-      const end = performance.now() + 15000;
-      do {
-        const hot = (await get(
-          api + (revision === undefined ? "" : "&revision=" + revision),
-        )) as Hot;
-        if (
-          hot.watch?.status === "ready" &&
-          Number.isSafeInteger(hot.revision) &&
-          (revision === undefined || hot.revision > revision)
-        )
-          return hot;
-        await pause(10);
-      } while (performance.now() < end);
-      throw Error("Viewer did not publish the next revision");
-    }
-    let state = await waitFor();
-
-    const reloadMs: number[] = [];
-    for (let i = 0; i < 30; i++) {
-      const marker = "Bench-" + i + "-complete";
-      const next = source.replace(">Orders</h1>", ">" + marker + "</h1>");
-      assert.notEqual(next, source);
-      assert.equal(snapshotInputs(project, file), original, "Fixture changed between reloads");
-      assert.equal(readFileSync(file, "utf8"), previous, "Edited file changed between reloads");
-      writeFileSync(file, next);
-      previous = next;
-      const t = performance.now();
-      state = await waitFor(state.revision);
-      reloadMs.push(performance.now() - t);
-      assert.equal(readFileSync(file, "utf8"), next, "Fixture changed during reload");
-      assert.deepEqual(state.patch?.changedFiles, ["src/Orders.tsx"]);
-      assert.ok(
-        JSON.stringify(state.patch?.components?.upsert ?? []).includes(JSON.stringify(marker)),
-        "Revision did not include the saved literal",
-      );
-    }
-    return { reloadMs, missedUpdates: 0 };
+    assert.ok(server.pid);
+    return await run(url, server.pid);
   } finally {
     server.kill("SIGTERM");
     const timer = setTimeout(() => server.kill("SIGKILL"), 3000);
     await closed;
     clearTimeout(timer);
+  }
+}
+
+async function reload(binary: string, archive: string, project: string, env: NodeJS.ProcessEnv) {
+  const file = join(project, "src/Orders.tsx");
+  const original = snapshotInputs(project, file);
+  const source = readFileSync(file, "utf8");
+  let previous = source;
+  try {
+    return await withViewer(binary, archive, env, async (url) => {
+      const get = async (path: string) => {
+        const response = await fetch(url + path, {
+          redirect: "error",
+          signal: AbortSignal.timeout(10000),
+        });
+        assert.ok(response.ok);
+        return response.json();
+      };
+      const runs = (await get("/archive/runs.json")) as { key: string }[];
+      assert.equal(runs.length, 1);
+      const api = "/api/source-model?run=" + encodeURIComponent(runs[0].key);
+      async function waitFor(revision?: number) {
+        const end = performance.now() + 15000;
+        do {
+          const hot = (await get(
+            api + (revision === undefined ? "" : "&revision=" + revision),
+          )) as Hot;
+          if (
+            hot.watch?.status === "ready" &&
+            Number.isSafeInteger(hot.revision) &&
+            (revision === undefined || hot.revision > revision)
+          )
+            return hot;
+          await pause(10);
+        } while (performance.now() < end);
+        throw Error("Viewer did not publish the next revision");
+      }
+      let state = await waitFor();
+
+      const reloadMs: number[] = [];
+      for (let i = 0; i < 30; i++) {
+        const marker = "Bench-" + i + "-complete";
+        const next = source.replace(">Orders</h1>", ">" + marker + "</h1>");
+        assert.notEqual(next, source);
+        assert.equal(snapshotInputs(project, file), original, "Fixture changed between reloads");
+        assert.equal(readFileSync(file, "utf8"), previous, "Edited file changed between reloads");
+        writeFileSync(file, next);
+        previous = next;
+        const t = performance.now();
+        state = await waitFor(state.revision);
+        reloadMs.push(performance.now() - t);
+        assert.equal(readFileSync(file, "utf8"), next, "Fixture changed during reload");
+        assert.deepEqual(state.patch?.changedFiles, ["src/Orders.tsx"]);
+        assert.ok(
+          JSON.stringify(state.patch?.components?.upsert ?? []).includes(JSON.stringify(marker)),
+          "Revision did not include the saved literal",
+        );
+      }
+      return { reloadMs, missedUpdates: 0 };
+    });
+  } finally {
     assert.equal(
       snapshotInputs(project, file),
       original,
@@ -210,11 +225,12 @@ export async function measureLoad(
   binaryHash: string,
   repeats: number,
   profileMaps = false,
+  sessions = false,
 ) {
   assert.ok(Number.isSafeInteger(repeats) && repeats >= 1 && repeats <= 1000);
   assert.equal(digest(binary), binaryHash, "CLI differs from the replay inventory");
-  if (profileMaps)
-    assert.ok(["darwin", "linux"].includes(platform()), "Unsupported map RSS platform");
+  if (profileMaps || sessions)
+    assert.ok(["darwin", "linux"].includes(platform()), "Unsupported RSS platform");
   const scratch = mkdtempSync(join(tmpdir(), "dui-load-"));
   try {
     const home = join(scratch, "home");
@@ -243,6 +259,7 @@ export async function measureLoad(
       const output = JSON.parse(raw).output;
       return { output, ms };
     }
+    const archives = new Map<number, { root: string; output: string }>();
     function scale(screens: number, items: number, count = 1, profile?: string) {
       const root = join(scratch, profile ?? "html-" + screens);
       mkdirSync(root);
@@ -263,6 +280,7 @@ export async function measureLoad(
         writePage(0, i);
         const { output, ms } = map(root, ["--html-dir", "."], profile);
         verifyLoad(read(join(output, "source-model.json")), screens, items, i);
+        if (sessions && !profile) archives.set(screens, { root, output });
         times.push(ms);
       }
       return times;
@@ -286,6 +304,24 @@ export async function measureLoad(
       scale(1000, 60, 1, "thousandPages");
       scale(1, 10000, 1, "densePage");
     }
+    const session = sessions
+      ? await (async () => {
+          const { measureSession } = await import("./viewer-session.mts");
+          async function run(screens: number) {
+            const fixture = archives.get(screens);
+            assert.ok(fixture);
+            const before = snapshotInputs(fixture.root);
+            const trace = await withViewer(binary, fixture.output, env, (url, pid) =>
+              measureSession(url, pid, screens),
+            );
+            assert.equal(snapshotInputs(fixture.root), before, "Viewer changed the fixture");
+            return trace;
+          }
+          const normal = await run(10);
+          const large = await run(1000);
+          return { normal, large };
+        })()
+      : undefined;
     assert.equal(digest(binary), binaryHash, "CLI changed during measurement");
     return {
       benchmark: {
@@ -296,6 +332,14 @@ export async function measureLoad(
         largeProjectScreens: 1000,
         elementsOnScreen: 10000,
         ...updates,
+        ...(session
+          ? {
+              switchMs: [...session.normal.switchMs, ...session.large.switchMs],
+              panZoomFps: Math.min(session.normal.fps, session.large.fps),
+              normalPeakBytes: session.normal.rss.peakBytes,
+              largePeakBytes: session.large.rss.peakBytes,
+            }
+          : {}),
         runs: repeatedMs.length,
         crashes: 0,
       },
@@ -305,6 +349,7 @@ export async function measureLoad(
         denseMs,
         repeatedMs,
         checkedMaps,
+        session,
         ...(profileMaps ? { mapRssBytes } : {}),
       },
     };
@@ -316,8 +361,11 @@ export async function measureLoad(
 if (import.meta.main) {
   const [spec, binary, ...rest] = process.argv.slice(2);
   assert.ok(
-    spec && binary && (!rest.length || (rest.length === 1 && rest[0] === "--map-rss")),
-    "Usage: node scripts/viewer-load.mts INVENTORY.json DUI [--map-rss]",
+    spec &&
+      binary &&
+      new Set(rest).size === rest.length &&
+      rest.every((x) => x === "--map-rss" || x === "--viewer-session"),
+    "Usage: node scripts/viewer-load.mts INVENTORY.json DUI [--map-rss] [--viewer-session]",
   );
   const inventory = read(spec);
   const reports = inventory.reports.map((p: string) => read(resolve(dirname(spec), p)));
@@ -326,6 +374,12 @@ if (import.meta.main) {
     "Reports do not match the load inventory",
   );
   const { campaign } = evaluate(inventory, reports);
-  const result = await measureLoad(resolve(binary), inventory.binaryHash, 1000, rest.length === 1);
+  const result = await measureLoad(
+    resolve(binary),
+    inventory.binaryHash,
+    1000,
+    rest.includes("--map-rss"),
+    rest.includes("--viewer-session"),
+  );
   console.log(JSON.stringify({ version: 1, campaign, cases: [], ...result }));
 }
