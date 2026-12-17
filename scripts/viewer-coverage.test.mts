@@ -80,6 +80,32 @@ function row(change: Record<string, unknown> = {}, config = item): Record<string
   );
 }
 
+test("session retries retain only aggregate evidence and never prove the default state", () => {
+  const session = {
+    state: "private-profile",
+    source: "declared",
+    keys: { storage: ["private-key"] },
+    mockValues: [{ value: "private-value" }],
+  };
+  for (const fields of [
+    { authenticatedSession: session },
+    { metrics: { authenticatedSession: session } },
+  ]) {
+    const result = row(fields);
+    assert.equal(result.execution, "executed");
+    assert.equal(result.authentication, "untested");
+    assert.equal(result.stateMatch, "unverified");
+    assert.deepEqual(result.sessionEvidence, { source: "declared", mocked: true });
+    assert.ok(result.blockers.includes("mocked-session"));
+    assert.doesNotMatch(JSON.stringify(result), /private-/);
+  }
+  const unknown = row({ authenticatedSession: { source: "private-profile" } });
+  assert.deepEqual(unknown.sessionEvidence, { source: "unknown", mocked: null });
+  assert.ok(unknown.blockers.includes("session-unverified"));
+  assert.equal(row().stateMatch, "matched");
+  assert.equal(row().sessionEvidence, undefined);
+});
+
 test("route inventory distinguishes missing, dynamic and conflicting evidence", () => {
   const cases = plan(
     { ...app, expect: { "/absent": {} } },

@@ -549,6 +549,18 @@ export function assess(
     pending = d.network?.pending?.length ?? null;
   const layout = measurement(d);
   const blockers = new Set<string>();
+  // Session recovery changes the default state. Keep the evidence useful
+  // without copying any storage keys, profile names, values or provenance.
+  const session = d.authenticatedSession ?? d.metrics?.authenticatedSession;
+  const sessionEvidence =
+    session == null
+      ? undefined
+      : {
+          source: ["declared", "derived"].includes(session.source) ? session.source : "unknown",
+          mocked: Array.isArray(session.mockValues) ? session.mockValues.length > 0 : null,
+        };
+  if (sessionEvidence)
+    blockers.add(sessionEvidence.mocked ? "mocked-session" : "session-unverified");
   if (!dom.signature) blockers.add("no-content-evidence");
   if (base.sourceMatch === "mismatch" || !item.source) blockers.add("source-" + base.sourceMatch);
   if (localeMatch !== "matched") blockers.add("locale-" + localeMatch);
@@ -598,7 +610,8 @@ export function assess(
     signature: dom.signature,
     localeMatch,
     documentLanguage: lang ?? null,
-    stateMatch: "matched",
+    stateMatch: sessionEvidence ? "unverified" : "matched",
+    ...(sessionEvidence ? { sessionEvidence } : {}),
     offeredTimes: d.timeStates.offered?.map((s: Raw) => s.timeMs) ?? [],
     truncatedStates: Boolean(d.timeStates.capped || d.timeStates.beyondHorizon),
     controls: [...dom.controls].sort(),

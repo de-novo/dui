@@ -10191,6 +10191,119 @@ host.appendChild(view);
 }
 
 #[test]
+fn redirected_session_requires_one_observed_declared_mock_and_proves_replay() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path();
+    let script = r#"
+const demo = localStorage.getItem('ui-mode') === 'sample';
+if (!demo) history.replaceState({}, '', '/start');
+const host = document.querySelector('app-root');
+const view = document.createElement('section');
+view.textContent = demo ? 'Review detail' : 'Welcome';
+host.replaceChildren(document.createElement('router-outlet'), view);
+view.getBoundingClientRect();
+"#;
+    write_route_inventory_shell_fixture(
+        root,
+        r#"{"version":1,"projects":{"app":{"projectType":"application","root":"","architect":{"build":{"options":{"outputPath":{"base":"dist/app","browser":"client"},"index":"src/index.html"}}}}}}"#,
+        Some("dist/app/client/index.html"),
+        script,
+        &[("/detail", "src/app/detail.component.ts", "DetailComponent")],
+        "./",
+    );
+    let inputs = root.join("inputs.json");
+    let report = root.join("report.json");
+    let out = root.join("out.json");
+    let fixture = serde_json::json!({
+        "execution":{"storage":{"ui-mode":"sample"}},
+        "provenance":{"execution":{"storage":{"ui-mode":"mock: offline demo"}}}
+    });
+    let run = |states: Value, state: &str| {
+        let mut inputs_json = serde_json::json!({"defaultState":"default","states":states});
+        inputs_json["states"]["default"] = serde_json::json!({});
+        fs::write(&inputs, inputs_json.to_string()).expect("inputs");
+        let (summary, err) = run_expand_component(
+            &root.join("model/source-model.json"),
+            "src/app/detail.component.ts#DetailComponent",
+            &out,
+            &[
+                "--execute",
+                "--state",
+                state,
+                "--inputs",
+                inputs.to_str().expect("inputs"),
+                "--execution-report",
+                report.to_str().expect("report"),
+            ],
+        );
+        assert_eq!(summary["status"], "ok", "{summary} {err}");
+        summary["execution"].clone()
+    };
+    let accepted = serde_json::json!({"mock:demo":fixture});
+    let execution = run(accepted.clone(), "default");
+    assert_eq!(execution["status"], "executed", "{execution}");
+    let details: Value = serde_json::from_slice(&fs::read(&report).expect("report")).expect("json");
+    assert_eq!(details["authenticatedSession"]["source"], "declared");
+    assert_eq!(details["authenticatedSession"]["redirectRecovery"], true);
+    assert_eq!(
+        details["metrics"]["authenticatedSession"],
+        details["authenticatedSession"]
+    );
+    assert_eq!(
+        details["authenticatedSession"]["mockValues"]
+            .as_array()
+            .expect("mock")
+            .len(),
+        1
+    );
+    assert!(
+        fs::read_to_string(&out)
+            .expect("expanded")
+            .contains("Review detail")
+    );
+    let mut other = accepted.clone();
+    other["other"] = serde_json::json!({});
+    assert_eq!(run(other, "other")["status"], "execution-failed");
+    for states in [
+        serde_json::json!({}),
+        serde_json::json!({"mock:a":fixture,"mock:b":fixture}),
+        serde_json::json!({"ordinary":fixture}),
+        serde_json::json!({"mock:demo":{"execution":{"sessionStorage":{"ui-mode":"sample"}},"provenance":{"execution":{"sessionStorage":{"ui-mode":"mock: other area"}}}}}),
+        serde_json::json!({"mock:demo":{"execution":{"storage":{"ui-mode":"sample"},"cookies":{"other":"x"}},"provenance":fixture["provenance"]}}),
+        serde_json::json!({"mock:demo":{"execution":fixture["execution"]}}),
+        serde_json::json!({"mock:demo":{"generated":true,"execution":fixture["execution"],"provenance":fixture["provenance"]}}),
+        serde_json::json!({"mock:demo":{"execution":{"storage":{"ui-mode":"sample","other":"unused"}},"provenance":{"execution":{"storage":{"ui-mode":"mock: demo","other":"mock: test"}}}}}),
+    ] {
+        let failure = run(states, "default");
+        assert_eq!(failure["status"], "execution-failed", "{failure}");
+        assert!(
+            failure["reason"]
+                .as_str()
+                .is_some_and(|s| s.starts_with("execution-route-mismatch")),
+            "{failure}"
+        );
+    }
+    fs::write(
+        root.join("project/dist/app/client/main.js"),
+        script.replace(
+            "const host =",
+            "if (demo) history.replaceState({}, '', '/detail?other'); const host =",
+        ),
+    )
+    .expect("changed query");
+    assert_eq!(
+        run(accepted.clone(), "default")["status"],
+        "execution-failed"
+    );
+    fs::write(
+        root.join("project/dist/app/client/main.js"),
+        script.replace("if (!demo)", "if (true)"),
+    )
+    .expect("still redirected");
+    assert_eq!(run(accepted, "default")["status"], "execution-failed");
+}
+
+#[test]
 fn wrong_route_redirect_or_wrong_component_is_never_accepted() {
     let angular_json = r#"{
   "version": 1,
