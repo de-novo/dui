@@ -1,5 +1,7 @@
 //! Pure per-instance evaluation of additive built-CSS cascade evidence.
 
+mod grid_areas;
+
 use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
 use serde::{Deserialize, Serialize};
@@ -14524,6 +14526,13 @@ fn decide_with_merged_table(
         color_scheme,
         &mut wrapping,
     );
+    if table.unknown_sheets.is_empty()
+        && unmodeled_props
+            .iter()
+            .any(|(property, _, _)| property == "grid-template-areas")
+    {
+        grid_areas::apply(root, &mut unmodeled_decisions);
+    }
     apply_unmodeled_decisions(
         root,
         &unmodeled_decisions,

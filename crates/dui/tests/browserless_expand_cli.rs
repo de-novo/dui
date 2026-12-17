@@ -6489,6 +6489,37 @@ if (probe.getBoundingClientRect().left === probe.getBoundingClientRect().left) {
 }
 
 #[test]
+fn named_areas_position_grid_items_across_explicit_tracks() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = 'html,body{margin:0;padding:0} main{display:grid;width:180px;grid-template-columns:40px 1fr;grid-template-rows:30px 50px;grid-template-areas:"rail banner" "rail content"} aside{grid-area:rail} header{grid-area:banner} section{grid-area:content}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+root.className = 'host';
+root.innerHTML = '<section></section> <aside></aside><header></header>';
+document.body.appendChild(root);
+const content = root.querySelector('section').getBoundingClientRect();
+const rail = root.querySelector('aside').getBoundingClientRect();
+root.dataset.probe = [content.x,content.y,content.width,content.height,rail.width,rail.height].join(',');
+"#,
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = find_element_by_class(&root, "host").expect("host");
+    assert_eq!(host["props"]["data-probe"]["value"], "40,30,140,50,40,80");
+}
+
+#[test]
 fn inherited_dimensions_use_parent_font_and_preserve_auto_height() {
     let directory = tempfile::tempdir().expect("fixture");
     write_fixture(

@@ -9219,3 +9219,78 @@ fn animated_variable_keeps_legacy_unknown_and_direct_keyframe_effects() {
         Some(sm::StyleValue::Unresolved { .. })
     ));
 }
+
+#[test]
+fn named_grid_areas_require_an_exact_rectangular_explicit_grid() {
+    use sm::StyleProperty as P;
+    let run = |raw: &str, area: &str, columns: &str, unknown: bool, extra_area: Option<&str>| {
+        let child = element("target@0", "article", "card", vec![], vec![]);
+        let mut items = vec![child];
+        if extra_area.is_some() {
+            items.push(element("unplaced@0", "aside", "unplaced", vec![], vec![]));
+        }
+        let parent = element("root@0", "section", "shell", items, vec![]);
+        let mut rules = vec![grid_rule("a", 1, "grid-area", area)];
+        rules[0]["declarations"][0]["from"]["text"] = json!(format!("grid-area: {area};"));
+        for (id, order, css, value) in [
+            ("d", 2, "display", "grid"),
+            ("r", 3, "grid-template-rows", "40px 60px"),
+            ("s", 4, "grid-template-columns", columns),
+            ("t", 5, "grid-template-areas", raw),
+        ] {
+            let mut rule = grid_rule(id, order, css, value);
+            rule["declarations"][0]["from"]["text"] = json!(format!("{css}: {value};"));
+            rule["selector"] = json!(".shell");
+            rule["selectorAst"] = json!({"compounds":[class(&["shell"])]});
+            rules.push(rule);
+        }
+        if let Some(name) = extra_area.filter(|name| !name.is_empty()) {
+            let mut rule = grid_rule("u", 6, "grid-area", name);
+            rule["declarations"][0]["from"]["text"] = json!(format!("grid-area: {name};"));
+            rule["selector"] = json!(".unplaced");
+            rule["selectorAst"] = json!({"compounds":[class(&["unplaced"])]});
+            rules.push(rule);
+        }
+        let mut source = model(parent, rules, vec![]);
+        source.extractor.name = "dui-lang-html".into();
+        if unknown {
+            source = with_unknown_sheets(source, unbounded_unknown_sheet());
+        }
+        target(&expand(&source, Some(800.)).model)
+    };
+    let good = r#""nav body" "nav .""#;
+    let blocked = run(good, "nav", "30px 1fr", false, Some("missing"));
+    assert!(matches!(
+        style_value(&blocked, P::GridRowStart),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+    let child = run(good, "nav", "30px 1fr", false, Some(""));
+    for (property, line) in [
+        (P::GridColumnStart, 1.),
+        (P::GridColumnEnd, 2.),
+        (P::GridRowStart, 1.),
+        (P::GridRowEnd, 3.),
+    ] {
+        assert_eq!(
+            style_value(&child, property),
+            Some(&sm::StyleValue::Number { value: line }),
+            "{property:?}"
+        );
+    }
+    for (template, area, columns, unknown) in [
+        (good, "nav", "30px 1fr", true),
+        (good, "Nav", "30px 1fr", false),
+        (good, "nav", "30px 1fr 1fr", false),
+        (r#""nav nav" "nav .""#, "nav", "30px 1fr", false),
+        (r#""nav body" "nav""#, "nav", "30px 1fr", false),
+    ] {
+        let child = run(template, area, columns, unknown, None);
+        assert!(
+            !matches!(
+                style_value(&child, P::GridColumnStart),
+                Some(sm::StyleValue::Number { .. })
+            ),
+            "{template}"
+        );
+    }
+}
