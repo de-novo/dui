@@ -12,6 +12,7 @@ use dui_ports::{BrowserlessExecutionJob, BrowserlessServerRenderJob};
 use serde_json::{Map, Number, Value, json};
 use sha2::{Digest, Sha256};
 use std::{
+    borrow::Cow,
     collections::BTreeSet,
     fs,
     io::Read,
@@ -65,9 +66,9 @@ pub enum PreparedExpansion {
     Cached { model: Value, report: Value },
 }
 
-pub struct ExecutionPreparation {
+pub struct ExecutionPreparation<'a> {
     pub dependencies: build_evidence::Hashes,
-    pub model: SourceModel,
+    pub model: Cow<'a, SourceModel>,
     pub evidence: Option<Value>,
     pub failure: Option<String>,
     pub expanded: Option<PreparedExpansion>,
@@ -9066,8 +9067,8 @@ fn write_execution_report(path: Option<&Path>, report: &Value) -> Result<(), (u8
     .map_err(|error| failure(3, &error.to_string()))
 }
 
-pub fn prepare_model(
-    model: &SourceModel,
+pub fn prepare_model<'a>(
+    model: &'a SourceModel,
     model_path: &Path,
     component: &str,
     inputs: Option<&Value>,
@@ -9077,11 +9078,11 @@ pub fn prepare_model(
     model_sha256: Option<&str>,
     options: &ExecuteOptions,
     expand_options: Option<&dui_expand::ExpandOptions>,
-) -> Result<ExecutionPreparation, (u8, Value)> {
+) -> Result<ExecutionPreparation<'a>, (u8, Value)> {
     if !options.enabled {
         return Ok(ExecutionPreparation {
             dependencies: Default::default(),
-            model: model.clone(),
+            model: Cow::Borrowed(model),
             evidence: None,
             failure: None,
             expanded: None,
@@ -9089,7 +9090,7 @@ pub fn prepare_model(
     }
     let fallback = |reason: String| ExecutionPreparation {
         dependencies: Default::default(),
-        model: model.clone(),
+        model: Cow::Borrowed(model),
         evidence: None,
         failure: Some(reason),
         expanded: None,
@@ -9677,7 +9678,7 @@ pub fn prepare_model(
         write_execution_report(options.report_path.as_deref(), &entry.execution_output)?;
         return Ok(ExecutionPreparation {
             dependencies,
-            model: model.clone(),
+            model: Cow::Borrowed(model),
             evidence: entry.execution_output.get("metrics").cloned(),
             failure: None,
             expanded: Some(PreparedExpansion::Cached {
@@ -9741,7 +9742,7 @@ pub fn prepare_model(
                 }
                 return Ok(ExecutionPreparation {
                     dependencies: Default::default(),
-                    model: model.clone(),
+                    model: Cow::Borrowed(model),
                     evidence: probe_failure.evidence,
                     failure: Some(probe_failure.reason),
                     expanded: None,
@@ -9789,7 +9790,7 @@ pub fn prepare_model(
         write_execution_report(options.report_path.as_deref(), &entry.execution_output)?;
         return Ok(ExecutionPreparation {
             dependencies,
-            model: model.clone(),
+            model: Cow::Borrowed(model),
             evidence: entry.execution_output.get("metrics").cloned(),
             failure: None,
             expanded: Some(PreparedExpansion::Cached {
@@ -10126,7 +10127,7 @@ pub fn prepare_model(
                     }
                     return Ok(ExecutionPreparation {
                         dependencies: Default::default(),
-                        model: model.clone(),
+                        model: Cow::Borrowed(model),
                         evidence: probe_failure.evidence,
                         failure: Some(probe_failure.reason),
                         expanded: None,
@@ -10141,7 +10142,7 @@ pub fn prepare_model(
             write_execution_report(options.report_path.as_deref(), &execution_output)?;
             return Ok(ExecutionPreparation {
                 dependencies: Default::default(),
-                model: model.clone(),
+                model: Cow::Borrowed(model),
                 evidence: execution_output.get("timeStates").cloned(),
                 failure: Some(format!(
                     "execution-time-state-unavailable: {selection_error}"
@@ -10270,7 +10271,7 @@ pub fn prepare_model(
     dependencies.extend(context.build.pinned.clone());
     Ok(ExecutionPreparation {
         dependencies,
-        model: executed_model,
+        model: Cow::Owned(executed_model),
         evidence: execution_output.get("metrics").cloned(),
         failure: None,
         expanded: final_expanded.map(PreparedExpansion::Expanded),

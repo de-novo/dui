@@ -12,7 +12,7 @@ use std::{
     fs,
     path::PathBuf,
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread,
@@ -51,11 +51,43 @@ struct JobEntry {
     result: Option<(Value, Arc<Hashes>)>,
 }
 
+/// The digest belongs to these immutable bytes, never to a path or a
+/// revision number shared by unrelated maps. Hash lazily off the viewer lock.
+pub(crate) struct ExecutionModel {
+    source: Arc<SourceModel>,
+    digest: OnceLock<Result<String, String>>,
+}
+
+impl ExecutionModel {
+    pub(super) fn new(source: Arc<SourceModel>) -> Arc<Self> {
+        Arc::new(Self {
+            source,
+            digest: OnceLock::new(),
+        })
+    }
+
+    pub(super) fn source(&self) -> &SourceModel {
+        &self.source
+    }
+
+    fn sha256(&self) -> Result<&str, &str> {
+        self.digest
+            .get_or_init(|| {
+                let mut hasher = Sha256::new();
+                serde_json::to_writer(&mut hasher, self.source())
+                    .map_err(|error| error.to_string())?;
+                Ok(format!("{:x}", hasher.finalize()))
+            })
+            .as_deref()
+            .map_err(String::as_str)
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct ExecutionWork {
     pub archive_root: PathBuf,
     pub asset_root: PathBuf,
-    pub model: Arc<SourceModel>,
+    pub model: Arc<ExecutionModel>,
     pub revision: u64,
     pub source_edit_ns: u128,
     pub host_language: Option<String>,
@@ -372,25 +404,24 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hash
         cancellation: Some(cancel.clone()),
         ..browserless_expand::ExecuteOptions::default()
     };
-    let model_bytes = match serde_json::to_vec(work.model.as_ref()) {
-        Ok(bytes) => bytes,
+    let model_sha256 = match work.model.sha256() {
+        Ok(digest) => digest,
         Err(error) => {
             return error_response(work, &format!("execution-output-invalid: {error}"));
         }
     };
-    let model_sha256 = format!("{:x}", Sha256::digest(&model_bytes));
     if cancel.load(Ordering::SeqCst) {
         return error_response(work, "execution-cancelled: stale hot-reload generation");
     }
     let preparation = browserless_expand::prepare_model(
-        work.model.as_ref(),
+        work.model.source(),
         &model_path,
         &work.component,
         inputs_json.as_ref(),
         work.state.as_deref(),
         Some(work.width),
         work.height,
-        Some(&model_sha256),
+        Some(model_sha256),
         &execute,
         Some(&expand_options),
     );
@@ -496,11 +527,59 @@ mod tests {
         .expect("valid test source model")
     }
 
+    #[test]
+    fn immutable_jobs_share_the_exact_digest_until_the_model_changes() {
+        let snapshot = ExecutionModel::new(Arc::new(test_model()));
+        assert!(snapshot.digest.get().is_none());
+        let expected = format!(
+            "{:x}",
+            Sha256::digest(serde_json::to_vec(snapshot.source()).expect("serialize"))
+        );
+        thread::scope(|scope| {
+            let first = scope.spawn(|| snapshot.sha256().expect("first worker"));
+            let second = snapshot.sha256().expect("second worker");
+            assert_eq!(second, expected);
+            assert!(std::ptr::eq(first.join().expect("joined"), second));
+        });
+        let mut changed = test_model();
+        changed.components[0].name.push_str(" changed");
+        let next = ExecutionModel::new(Arc::new(changed));
+        assert!(next.digest.get().is_none());
+        assert_ne!(next.sha256().expect("updated"), expected);
+        assert_eq!(snapshot.sha256().expect("original"), expected);
+    }
+
+    #[test]
+    fn unchanged_preparations_borrow_the_exact_input_tree() {
+        let model = test_model();
+        for enabled in [false, true] {
+            let options = browserless_expand::ExecuteOptions {
+                enabled,
+                ..Default::default()
+            };
+            let preparation = browserless_expand::prepare_model(
+                &model,
+                std::path::Path::new("unused"),
+                "root",
+                None,
+                Some("missing"),
+                None,
+                None,
+                None,
+                &options,
+                None,
+            )
+            .expect("prepare");
+            assert_eq!(preparation.failure.is_some(), enabled);
+            assert!(std::ptr::eq(preparation.model.as_ref(), &model));
+        }
+    }
+
     fn work(revision: u64, component: &str) -> ExecutionWork {
         ExecutionWork {
             archive_root: PathBuf::new(),
             asset_root: PathBuf::new(),
-            model: Arc::new(test_model()),
+            model: ExecutionModel::new(Arc::new(test_model())),
             revision,
             source_edit_ns: 0,
             host_language: None,
@@ -601,7 +680,7 @@ mod tests {
     fn screen_route_is_part_of_the_job_key_and_reaches_preparation() {
         let cancel = Arc::new(AtomicBool::new(false));
         let mut alpha = work(0, "root");
-        alpha.model = Arc::new(shared_route_model());
+        alpha.model = ExecutionModel::new(Arc::new(shared_route_model()));
         alpha.route = Some("/alpha".to_owned());
         let mut beta = alpha.clone();
         beta.route = Some("/beta".to_owned());
