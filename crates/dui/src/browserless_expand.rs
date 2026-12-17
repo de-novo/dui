@@ -5256,6 +5256,10 @@ fn server_document_html(
 
 #[derive(Clone)]
 struct ProbeContext {
+    // Kept outside worker input. Every later layout/resource replay still
+    // uses the accepted fixture, even though the redirect no longer occurs.
+    session_evidence: Option<Value>,
+    default_state: bool,
     build: Arc<build_evidence::Evidence>,
     artifact_root: PathBuf,
     html: PathBuf,
@@ -5535,6 +5539,21 @@ fn execute_probe_detailed(
             });
         }
     };
+    if let Some(evidence) = &context.session_evidence {
+        if evidence["redirectRecovery"] == true
+            && !confirmed_fixture(&execution.output, &context.base_url, evidence)
+        {
+            return Err(ProbeFailure {
+                reason: "execution-proof-missing: redirected fixture was not confirmed on replay"
+                    .into(),
+                output: Some(execution.output),
+                evidence: None,
+                observed_routing_mode: observed_mode,
+                module_error,
+            });
+        }
+        attach_session_evidence(&mut execution.output, evidence);
+    }
     if let Some(redirect) = &context.redirect {
         // Proven: the request for the declared source settled at the declared target.
         let settled_url = execution
@@ -5957,6 +5976,7 @@ fn material_from_derived_session(
 }
 
 struct SessionExecutionCandidate {
+    derived: bool,
     name: String,
     material: Map<String, Value>,
     provenance: Value,
@@ -5977,12 +5997,7 @@ fn derived_session_key_names(derived: &session_state::DerivedSession) -> Vec<Str
     out
 }
 
-fn session_execution_materials_for(
-    inputs: Option<&Value>,
-    model: &SourceModel,
-    context: &ProbeContext,
-    default_output: &Value,
-) -> Vec<SessionExecutionCandidate> {
+fn declared_session_candidates(inputs: Option<&Value>) -> Vec<SessionExecutionCandidate> {
     let mut out = Vec::new();
     if let Some(states) = inputs
         .and_then(|inputs| inputs.get("states"))
@@ -6023,6 +6038,7 @@ fn session_execution_materials_for(
                     .cloned()
                     .unwrap_or_else(|| json!({}));
                 out.push(SessionExecutionCandidate {
+                    derived: false,
                     name,
                     material: execution.clone(),
                     provenance,
@@ -6032,8 +6048,19 @@ fn session_execution_materials_for(
             }
         }
     }
+    out
+}
+
+fn session_execution_materials_for(
+    inputs: Option<&Value>,
+    model: &SourceModel,
+    context: &ProbeContext,
+    default_output: &Value,
+) -> Vec<SessionExecutionCandidate> {
+    let mut out = declared_session_candidates(inputs);
     if let Some(manifest) = manifest_execution_material(&context.app_root) {
         out.push(SessionExecutionCandidate {
+            derived: false,
             name: manifest.0,
             material: manifest.1,
             provenance: manifest.2,
@@ -6102,6 +6129,7 @@ fn session_execution_materials_for(
         }
         if !execution.is_empty() {
             out.push(SessionExecutionCandidate {
+                derived: true,
                 name: "mock:authenticated-session".into(),
                 material: execution,
                 provenance,
@@ -6118,6 +6146,7 @@ fn session_execution_materials_for(
         if out.is_empty() {
             let (material, provenance) = material_from_derived_session(&observed);
             out.push(SessionExecutionCandidate {
+                derived: true,
                 name: "mock:authenticated-session".into(),
                 material,
                 provenance,
@@ -6165,6 +6194,114 @@ fn context_with_execution(context: &ProbeContext, material: &Map<String, Value>)
     next
 }
 
+fn confirmed_fixture(output: &Value, requested: &str, evidence: &Value) -> bool {
+    let (Ok(base), Some(settled), Some(reads)) = (
+        url::Url::parse(requested),
+        output["settledUrl"]
+            .as_str()
+            .and_then(|url| url::Url::parse(url).ok()),
+        output["storageReads"].as_array(),
+    ) else {
+        return false;
+    };
+    output["settled"] == true
+        && base == settled
+        && evidence["mockValues"]
+            .as_array()
+            .is_some_and(|values| !values.is_empty())
+        && [
+            ("storage", "localStorage"),
+            ("sessionStorage", "sessionStorage"),
+        ]
+        .iter()
+        .all(|(field, area)| {
+            evidence["keys"][*field].as_array().is_some_and(|keys| {
+                keys.iter().all(|key| {
+                    reads
+                        .iter()
+                        .any(|r| r["area"] == *area && &r["key"] == key && r["present"] == true)
+                })
+            })
+        })
+}
+
+fn attach_session_evidence(output: &mut Value, evidence: &Value) {
+    output["authenticatedSession"] = evidence.clone();
+    if let Some(metrics) = output.get_mut("metrics").and_then(Value::as_object_mut) {
+        metrics.insert("authenticatedSession".into(), evidence.clone());
+    }
+}
+
+// A redirect by itself is not an authentication signal. Only try one
+// explicitly supplied mock fixture, limited to absent storage reads at
+// this origin. Never derive a value, replace a present key or try several
+// profiles to find one that happens to produce a different destination.
+fn redirected_fixture(
+    inputs: Option<&Value>,
+    model: &SourceModel,
+    component: &str,
+    context: &ProbeContext,
+    output: &Value,
+) -> Option<SessionExecutionCandidate> {
+    let base = url::Url::parse(&context.base_url).ok()?;
+    let settled = url::Url::parse(output["settledUrl"].as_str()?).ok()?;
+    if !context.default_state
+        || context.static_document
+        || context.redirect.is_some()
+        || context.session_evidence.is_some()
+        || !settled.username().is_empty()
+        || settled.password().is_some()
+        || output["settled"] != true
+        || output["completedWithoutFatalError"] != true
+        || !matches!(base.scheme(), "http" | "https")
+        || settled.origin() != base.origin()
+        || settled_url_matches_route(output, &context.base_url)
+        || bound_screens_for_url(model, component, &context.base_url)
+            .1
+            .len()
+            != 1
+    {
+        return None;
+    }
+    let reads = output["storageReads"].as_array()?;
+    let mut matches = declared_session_candidates(inputs)
+        .into_iter()
+        .filter(|candidate| {
+            candidate.name.starts_with("mock:")
+                && inputs.is_some_and(|i| i["states"][&candidate.name]["generated"] != true)
+                && candidate.material.iter().all(|(field, group)| {
+                    let area = match field.as_str() {
+                        "storage" => "localStorage",
+                        "sessionStorage" => "sessionStorage",
+                        _ => return false,
+                    };
+                    group.as_object().is_some_and(|values| {
+                        !values.is_empty()
+                            && values.iter().all(|(key, value)| {
+                                !key.is_empty()
+                                    && value.is_string()
+                                    && context.state["environment"][field].get(key).is_none()
+                                    && candidate.provenance[field][key]
+                                        .as_str()
+                                        .is_some_and(|p| p.starts_with("mock:"))
+                                    && reads.iter().any(|r| {
+                                        r["area"] == area
+                                            && r["key"] == key.as_str()
+                                            && r["present"] == false
+                                    })
+                                    && !reads.iter().any(|r| {
+                                        r["area"] == area
+                                            && r["key"] == key.as_str()
+                                            && r["present"] != false
+                                    })
+                            })
+                    })
+                })
+        });
+    let only = matches.next()?;
+    matches.next().is_none().then_some(only)
+}
+
 fn session_retry(
     context: &ProbeContext,
     model: &SourceModel,
@@ -6174,10 +6311,22 @@ fn session_retry(
     reason: &str,
     input_provenance: &str,
 ) -> Result<(ProbeContext, Value, SourceModel), String> {
-    if !reason.starts_with("execution-proof-missing") || !executed_tree_has_content(output) {
+    if context.session_evidence.is_some() || !executed_tree_has_content(output) {
         return Err(reason.to_owned());
     }
-    let candidates = session_execution_materials_for(inputs, model, context, output);
+    let redirected = reason.starts_with("execution-route-mismatch: requested route ")
+        && reason.contains(" settled at ");
+    if !redirected && !reason.starts_with("execution-proof-missing") {
+        return Err(reason.to_owned());
+    }
+    let candidates = if redirected {
+        let Some(candidate) = redirected_fixture(inputs, model, component, context, output) else {
+            return Err(reason.to_owned());
+        };
+        vec![candidate]
+    } else {
+        session_execution_materials_for(inputs, model, context, output)
+    };
     if candidates.is_empty() {
         return Err(format!(
             "{reason}; authenticated-session-unresolved: no declared or derivable storage, cookie, or typed response material"
@@ -6186,6 +6335,7 @@ fn session_retry(
     let mut unresolved = Vec::new();
     for candidate in candidates.into_iter().take(4) {
         let SessionExecutionCandidate {
+            derived,
             name,
             mut material,
             mut provenance,
@@ -6196,7 +6346,7 @@ fn session_retry(
         let mut runtime_seeded_keys = runtime_observed_keys;
         let mut seeding_rounds = 0u32;
         for round in 0..3 {
-            let candidate_context = context_with_execution(context, &material);
+            let mut candidate_context = context_with_execution(context, &material);
             match execute_probe(&candidate_context, model, component, None, input_provenance) {
                 Ok((mut accepted, converted)) => {
                     let mut key_names = Map::new();
@@ -6213,8 +6363,9 @@ fn session_retry(
                     let mocked_values = mocked_execution_values(&material, &provenance);
                     let evidence = json!({
                         "state": name,
-                        "source": if name.starts_with("mock:") { "derived" } else { "declared" },
+                        "source": if derived { "derived" } else { "declared" },
                         "gate": "behavioral: default execution failed requested-route proof",
+                        "redirectRecovery": redirected,
                         "keys": key_names,
                         "provenance": provenance,
                         "mockValues": mocked_values,
@@ -6222,14 +6373,14 @@ fn session_retry(
                         "runtimeObservedKeys": runtime_seeded_keys,
                         "runtimeSeedingRounds": seeding_rounds,
                     });
-                    accepted["authenticatedSession"] = evidence.clone();
-                    if let Some(metrics) =
-                        accepted.get_mut("metrics").and_then(Value::as_object_mut)
-                    {
-                        metrics.insert("authenticatedSession".into(), evidence);
+                    if redirected && !confirmed_fixture(&accepted, &context.base_url, &evidence) {
+                        return Err(reason.to_owned());
                     }
+                    attach_session_evidence(&mut accepted, &evidence);
+                    candidate_context.session_evidence = Some(evidence);
                     return Ok((candidate_context, accepted, converted));
                 }
+                Err(_) if redirected => return Err(reason.to_owned()),
                 Err(error) => {
                     let can_seed_more = error.reason.starts_with("execution-proof-missing")
                         && round + 1 < 3
@@ -6630,7 +6781,10 @@ fn execute_context_with_session_recovery(
                     _ => {}
                 }
             }
-            if probe_failure.reason.starts_with("execution-proof-missing")
+            if (probe_failure.reason.starts_with("execution-proof-missing")
+                || probe_failure
+                    .reason
+                    .starts_with("execution-route-mismatch:"))
                 && probe_failure.output.is_some()
             {
                 let ProbeFailure {
@@ -8947,6 +9101,11 @@ pub fn prepare_model(
         ));
     };
     let context = ProbeContext {
+        session_evidence: None,
+        default_state: inputs
+            .and_then(|i| i["defaultState"].as_str())
+            .unwrap_or("default")
+            == selected,
         build,
         artifact_root: artifact,
         html,
