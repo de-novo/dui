@@ -1442,3 +1442,77 @@ test("viewport controls add to shared checks at exact sizes across time states",
     assert.ok(!result.controls.includes("input"));
   }
 });
+
+test("rejected document mutations expose joint structure only for a matched snapshot", () => {
+  const scripts = {
+    connectedGeneratedCount: 3,
+    detachedGeneratedCount: 2,
+    removedElementCount: 1,
+    reinsertedElementCount: 0,
+    shadowHostCount: 0,
+  };
+  const tree = {
+    kind: "element",
+    tag: "html",
+    shippedXpath: "/html[1]",
+    children: [
+      {
+        kind: "element",
+        tag: "script",
+        attributes: { src: "https://private.invalid/" },
+        children: [],
+      },
+      {
+        kind: "element",
+        tag: "private-tag",
+        provenance: { mechanism: "cloneNode" },
+        children: [
+          { kind: "element", tag: "canvas", children: [{ kind: "text", value: "private value" }] },
+        ],
+      },
+    ],
+  };
+  const failure = {
+    ...raw,
+    status: "execution-failed",
+    failure: "execution-proof-missing",
+    executionCause: "unproven-document-mutation",
+    details: { ...details, tree, documentScripts: scripts },
+  };
+  const classify = (changes: Record<string, unknown>) =>
+    assess(item, { ...failure, ...changes }, paths, "build");
+  const result = classify({});
+  assert.equal(result.execution, "blocked");
+  assert.deepEqual("mutationPattern" in result && result.mutationPattern, [
+    "clone",
+    "detached",
+    "graphics",
+    "other",
+    "removed",
+    "script",
+  ]);
+  assert.doesNotMatch(JSON.stringify(result), /private/);
+  for (const changed of [
+    {
+      details: { ...failure.details, documentScripts: { ...scripts, connectedGeneratedCount: 4 } },
+    },
+    { details: { ...failure.details, documentScripts: { ...scripts, removedElementCount: -1 } } },
+    { details: { ...failure.details, input: { ...details.input, width: 1 } } },
+    { details: { ...failure.details, tree: { ...tree, children: [null] } } },
+    { executionCause: "script-file" },
+    { failure: "execution-input-missing" },
+    { details: null },
+  ]) {
+    const row = classify(changed);
+    assert.equal(row.execution, "blocked");
+    assert.deepEqual(summarize([row]).mutationGroups, {});
+  }
+  assert.deepEqual(
+    summarize([
+      result,
+      { ...result, mutationPattern: ["private"] },
+      { ...result, mutationPattern: ["script", "script"] },
+    ]).mutationGroups,
+    { "clone+detached+graphics+other+removed+script": 1 },
+  );
+});

@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
-import { knownExecutionCause, recordScriptGroup } from "./viewer-replay.mts";
+import { knownExecutionCause, recordMutationGroup, recordScriptGroup } from "./viewer-replay.mts";
 
 type RecordData = Record<string, any>;
 type Status = "pass" | "fail" | "unmeasured";
@@ -232,6 +232,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
   const checks: Record<string, Check> = {};
   const causes = new Map<string, number>();
   const groupsByScript = new Map<string, number>();
+  const groupsByMutation = new Map<string, number>();
   const impact = new Map<string, { apps: Set<string>; screens: Set<string>; cases: number }>();
   const cases: RecordData[] = [];
   const byProject = [];
@@ -362,6 +363,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
             problems.add(r.reason ?? r.execution);
             if (r.execution === "blocked") {
               detail = knownExecutionCause(r.executionCause);
+              recordMutationGroup(groupsByMutation, r);
               if (r.reason === "execution-input-missing")
                 recordScriptGroup(groupsByScript, detail, r.scriptBlockers);
             }
@@ -537,6 +539,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
       byProject,
       screens: discovery.statuses.size,
       scriptGroups: Object.fromEntries([...groupsByScript].sort()),
+      mutationGroups: Object.fromEntries([...groupsByMutation].sort()),
       impact: [...impact]
         .map(([reason, group]) => ({
           reason,
