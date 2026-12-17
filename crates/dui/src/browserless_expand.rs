@@ -6780,6 +6780,80 @@ fn failed_rectangle_sites(output: &Value) -> Option<BTreeSet<String>> {
     (!sites.is_empty() && sites.len() <= 256).then_some(sites)
 }
 
+// Report only bounded counts and CSS property names. The
+// underlying trace can contain selectors, node identities and source data.
+#[derive(Default)]
+struct RectangleTrace {
+    issues: BTreeSet<&'static str>,
+    modeled: BTreeSet<sm::StyleProperty>,
+    properties: BTreeSet<String>,
+    unresolved: usize,
+    truncated: bool,
+}
+
+impl RectangleTrace {
+    fn observe(&mut self, feedback: &Value, sites: &BTreeSet<String>) {
+        for row in feedback["unresolved"].as_array().into_iter().flatten() {
+            if !row["xpath"]
+                .as_str()
+                .is_some_and(|path| sites.contains(path))
+            {
+                continue;
+            }
+            self.unresolved += 1;
+            self.truncated |= row["blockersTruncated"] == true;
+            for reason in row["blockingBoxes"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|group| &group["reason"])
+                .chain(row["reasons"].as_array().into_iter().flatten())
+            {
+                let Some(text) = reason.as_str() else {
+                    continue;
+                };
+                let text = text.strip_prefix("an ancestor's ").unwrap_or(text);
+                let category = match text {
+                    "display is unresolved" => "display",
+                    "element was not laid out" | "an ancestor was not laid out" => "absent-box",
+                    "overflow-wrap emergency wrapping is not proven" => "text-wrap",
+                    "table column boxes are not laid out" => "table-column",
+                    "box is not finite" => "non-finite-box",
+                    _ if text.contains("replaced element size is unknown") => "intrinsic-size",
+                    _ if text.starts_with("unmodeled property ") => "unmodeled-style",
+                    _ => {
+                        if let Some(property) = dui_layout::unresolved_entry_property(text) {
+                            self.modeled.insert(property);
+                            "unresolved-style"
+                        } else {
+                            "other"
+                        }
+                    }
+                };
+                self.issues.insert(category);
+                if let Some(property) = text
+                    .strip_prefix("unmodeled property ")
+                    .and_then(|text| text.strip_suffix(" may affect layout"))
+                    .filter(|prop| {
+                        !prop.is_empty()
+                            && prop.len() <= 64
+                            && !prop.starts_with("--")
+                            && prop
+                                .bytes()
+                                .all(|byte| byte.is_ascii_lowercase() || byte == b'-')
+                    })
+                {
+                    if self.properties.len() < 32 {
+                        self.properties.insert(property.to_owned());
+                    } else if !self.properties.contains(property) {
+                        self.truncated = true;
+                    }
+                }
+            }
+        }
+    }
+}
+
 fn retry_document_rectangles(
     context: &ProbeContext,
     model: &SourceModel,
@@ -6787,8 +6861,9 @@ fn retry_document_rectangles(
     input_provenance: &str,
     options: &dui_expand::ExpandOptions,
     fonts: &mut crate::archive_text::FontSession<'_>,
-    sites: &BTreeSet<String>,
-) -> Option<(Value, SourceModel)> {
+    original: &mut Value,
+) -> Option<(Value, SourceModel, BTreeSet<String>)> {
+    let sites = failed_rectangle_sites(original)?;
     let dir = tempfile::tempdir().ok()?;
     let path = dir.path().join("rectangles.json");
     fs::write(
@@ -6798,14 +6873,25 @@ fn retry_document_rectangles(
     .ok()?;
     let mut measured = BTreeSet::new();
     let mut requests = 0;
+    let mut replies = 0;
+    let mut trace = RectangleTrace::default();
     let mut measure = |snapshot: &Value| {
         // No callbacks or final-state estimates from the failed execution.
         if snapshot["rectangle"] != true || requests >= 6 {
             return None;
         }
         requests += 1;
-        let boxes = snapshot_boxes(snapshot, context, model, component, fonts, options)?;
-        let reply = rectangle_reply(boxes, sites)?;
+        let boxes = snapshot_boxes(
+            snapshot,
+            context,
+            model,
+            component,
+            fonts,
+            options,
+            Some((&sites, &mut trace)),
+        )?;
+        let reply = rectangle_reply(boxes, &sites)?;
+        replies += 1;
         measured.extend(
             sites
                 .iter()
@@ -6821,9 +6907,43 @@ fn retry_document_rectangles(
         Some(path),
         input_provenance,
         Some(&mut measure),
-    )
-    .ok()?;
-    (measured == *sites && live_rectangles_confirmed(&result.0, sites)).then_some(result)
+    );
+    if let Ok((output, _)) = &result
+        && measured == sites
+        && live_rectangles_confirmed(output, &sites)
+    {
+        return result.ok().map(|(output, model)| (output, model, sites));
+    }
+    // Preserve the original failure. Summarize only the independent attempt,
+    // without exposing its DOM, script messages, addresses or geometry.
+    let retry = match &result {
+        Ok((output, _)) => Some(output),
+        Err(failure) => failure.output.as_ref(),
+    };
+    let confirmed = retry
+        .and_then(|output| output.pointer("/measurementReads/lookups"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["measuredAtRead"] == true)
+        .filter_map(|entry| entry["xpath"].as_str())
+        .filter(|path| sites.contains(*path))
+        .collect::<BTreeSet<_>>()
+        .len();
+    original["layoutBridge"]["rectangleRetry"] = json!({
+        "requestedSites": sites.len(),
+        "snapshots": requests,
+        "replies": replies,
+        "confirmedSites": confirmed,
+        "unresolvedSiteSnapshots": trace.unresolved,
+        "layoutIssues": trace.issues,
+        "unresolvedProperties": trace.modeled,
+        "unmodeledProperties": trace.properties,
+        "traceTruncated": trace.truncated,
+        "probeSucceeded": result.is_ok(),
+        "nonFiniteAnswers": retry.and_then(|output| output.pointer("/measurementReads/nonFiniteAnswers/count")).and_then(Value::as_u64),
+    });
+    None
 }
 
 // The layout bridge may replay again with settled boxes. A recovery remains
@@ -6849,7 +6969,7 @@ fn execute_context_with_runtime_resources(
     inputs: Option<&Value>,
     input_provenance: &str,
     detect_hash_routing: bool,
-    mut recover: impl FnMut(&ProbeFailure) -> Option<(Value, SourceModel)>,
+    mut recover: impl FnMut(&mut ProbeFailure) -> Option<(Value, SourceModel)>,
 ) -> Result<(ProbeContext, Value, SourceModel), ProbeFailure> {
     let mut active = context.clone();
     let mut rounds = Vec::new();
@@ -6862,11 +6982,11 @@ fn execute_context_with_runtime_resources(
             input_provenance,
             detect_hash_routing,
         )
-        .or_else(|failure| {
+        .or_else(|mut failure| {
             if round == 0
                 && context.static_document
                 && !failure.module_error
-                && let Some((output, converted)) = recover(&failure)
+                && let Some((output, converted)) = recover(&mut failure)
             {
                 return Ok((active.clone(), output, converted));
             }
@@ -8113,6 +8233,7 @@ fn snapshot_boxes(
     component: &str,
     fonts: &mut crate::archive_text::FontSession<'_>,
     options: &dui_expand::ExpandOptions,
+    retry: Option<(&BTreeSet<String>, &mut RectangleTrace)>,
 ) -> Option<Value> {
     let paths = snapshot["targets"].as_array()?;
     if (paths.is_empty() && snapshot["rectangle"] != true)
@@ -8121,11 +8242,20 @@ fn snapshot_boxes(
     {
         return None;
     }
-    let reads: Vec<_> = paths
+    let mut reads: Vec<_> = paths
         .iter()
         .filter_map(Value::as_str)
         .map(|path| json!({"status":"unknown","xpath":path,"api":"ResizeObserver"}))
         .collect();
+    // Rectangle frames have no ResizeObserver targets. Trace scheduled
+    // reads independently without changing the boxes sent to the worker.
+    if let Some((sites, _)) = &retry {
+        reads.extend(
+            sites
+                .iter()
+                .map(|path| json!({"status":"unknown","xpath":path,"api":"getBoundingClientRect"})),
+        );
+    }
     let mut feedback = snapshot_feedback(
         snapshot,
         json!({"reads":reads,"probeTexts":snapshot.get("probeTexts")}),
@@ -8135,6 +8265,9 @@ fn snapshot_boxes(
         fonts,
         options,
     )?;
+    if let Some((sites, trace)) = retry {
+        trace.observe(&feedback, sites);
+    }
     if snapshot.get("probeTexts").is_some() {
         return feedback.get_mut("probes").map(Value::take);
     }
@@ -9425,20 +9558,19 @@ pub fn prepare_model(
             input_provenance,
             detect_hash_routing,
             |failure| {
-                let sites = failed_rectangle_sites(failure.output.as_ref()?)?;
                 let options = layout_options(expand_options?, &context);
                 let mut fonts = crate::archive_text::FontSession::new(model_path);
-                let result = retry_document_rectangles(
+                let (output, converted, sites) = retry_document_rectangles(
                     &context,
                     model,
                     component,
                     input_provenance,
                     &options,
                     &mut fonts,
-                    &sites,
+                    failure.output.as_mut()?,
                 )?;
                 bootstrap_sites = sites;
-                Some(result)
+                Some((output, converted))
             },
         ) {
             Ok(success) => success,
@@ -9791,6 +9923,7 @@ pub fn prepare_model(
                     component,
                     &mut fonts,
                     &execution_expand_options,
+                    None,
                 );
                 if rectangle {
                     if snapshot.get("probeTexts").is_none() {
@@ -10354,6 +10487,52 @@ mod tests {
         let mut bad = valid;
         bad["tree"]["children"][0]["children"][1]["attributes"]["slot"] = json!("named");
         assert!(validate_shadow_boundaries(&bad).is_err());
+    }
+
+    #[test]
+    fn rectangle_retry_keeps_bounded_property_names_only_at_requested_sites() {
+        let mut trace = RectangleTrace::default();
+        let rows = json!({"unresolved":[
+            {"xpath":"/other","reasons":["unmodeled property width may affect layout"]},
+            {"xpath":"/panel","blockersTruncated":true,
+             "reasons":["unmodeled property zoom may affect layout"],
+             "blockingBoxes":[
+                 {"reason":"unmodeled property zoom may affect layout","exampleNodeId":"private"},
+                 {"reason":"unmodeled property --private may affect layout"},
+                 {"reason":"unmodeled property text-indent may affect layout"},
+                 {"reason":"unknown declaration from https://private.example"},
+                 {"reason":"width: unproven value"},
+                 {"reason":"an ancestor's display is unresolved"}
+             ]}
+        ]});
+        let sites = BTreeSet::from(["/panel".to_owned()]);
+        trace.observe(&rows, &sites);
+        assert_eq!(trace.unresolved, 1);
+        assert_eq!(
+            trace.issues,
+            BTreeSet::from(["display", "unmodeled-style", "unresolved-style", "other"])
+        );
+        assert_eq!(trace.modeled, BTreeSet::from([sm::StyleProperty::Width]));
+        assert!(trace.truncated);
+        assert_eq!(
+            trace.properties,
+            BTreeSet::from(["zoom".to_owned(), "text-indent".to_owned()])
+        );
+        let mut many = RectangleTrace::default();
+        for suffix in b'a'..=b'z' {
+            for prefix in ["one-", "two-"] {
+                let reason = format!(
+                    "unmodeled property {prefix}{} may affect layout",
+                    char::from(suffix)
+                );
+                many.observe(
+                    &json!({"unresolved":[{"xpath":"/panel","reasons":[reason]}]}),
+                    &sites,
+                );
+            }
+        }
+        assert_eq!(many.properties.len(), 32);
+        assert!(many.truncated);
     }
 
     #[test]

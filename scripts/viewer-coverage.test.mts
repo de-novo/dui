@@ -1516,3 +1516,58 @@ test("rejected document mutations expose joint structure only for a matched snap
     { "clone+detached+graphics+other+removed+script": 1 },
   );
 });
+
+test("script failures keep bounded counts and known categories from the matching rectangle retry", () => {
+  const trace = {
+    requestedSites: 2,
+    snapshots: 4,
+    replies: 4,
+    confirmedSites: 0,
+    nonFiniteAnswers: 4,
+    probeSucceeded: false,
+    layoutIssues: ["absent-box", "display"],
+    unresolvedSiteSnapshots: 8,
+    traceTruncated: false,
+  };
+  const run = (changes: Record<string, unknown>, root = "build", cause = "script-execution") =>
+    assess(
+      item,
+      {
+        ...raw,
+        status: "execution-failed",
+        failure: "execution-input-missing",
+        executionCause: cause,
+        details: {
+          ...details,
+          tree: { ...details.tree, shippedXpath: "/html[1]" },
+          documentScripts: { failures: [{ type: "inline-script-error", message: "private" }] },
+          layoutBridge: {
+            rectangleRetry: {
+              ...trace,
+              private: "private",
+              unmodeledProperties: ["private"],
+              ...changes,
+            },
+          },
+        },
+      },
+      paths,
+      root,
+    );
+  const result = run({});
+  assert.equal(result.execution, "blocked");
+  assert.deepEqual("rectangleRetry" in result && result.rectangleRetry, trace);
+  assert.doesNotMatch(JSON.stringify(result), /private/);
+  for (const row of [
+    run({}, "other"),
+    run({}, "build", "script-origin"),
+    run({ replies: 5 }),
+    run({ snapshots: 7 }),
+    run({ confirmedSites: 3 }),
+    run({ unresolvedSiteSnapshots: 9 }),
+    run({ layoutIssues: ["private"] }),
+    run({ nonFiniteAnswers: "private" }),
+  ]) {
+    assert.equal("rectangleRetry" in row && row.rectangleRetry, undefined);
+  }
+});

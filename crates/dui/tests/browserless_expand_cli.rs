@@ -2199,6 +2199,7 @@ fn static_document_retries_script_failures_only_with_live_finite_rectangles() {
                 raw["measurementReads"]
             );
             assert_eq!(raw["layoutBridge"]["recoveredRectangleSites"], 1);
+            assert!(raw["layoutBridge"].get("rectangleRetry").is_none());
             assert_eq!(raw["documentScripts"]["runtimeContainerCount"], 1);
             assert_eq!(raw["documentScripts"]["runtimeAccessibilityCount"], 1);
             assert_eq!(
@@ -2218,6 +2219,25 @@ fn static_document_retries_script_failures_only_with_live_finite_rectangles() {
             );
             assert_eq!(response["execution"]["fallback"], "static-labelled");
             assert!(raw["layoutBridge"]["recoveredRectangleSites"].is_null());
+            let retry = &raw["layoutBridge"]["rectangleRetry"];
+            assert_eq!(retry["requestedSites"], 1, "{retry}");
+            assert_eq!(retry["probeSucceeded"], false, "{retry}");
+            assert_eq!(
+                retry["confirmedSites"],
+                u64::from(!extra.is_empty()),
+                "{retry}"
+            );
+            assert_eq!(
+                retry["nonFiniteAnswers"],
+                u64::from(extra.is_empty()),
+                "{retry}"
+            );
+            assert!(
+                raw["documentScripts"]["failures"][0]["message"]
+                    .as_str()
+                    .is_some_and(|s| s.contains("createLinearGradient"))
+            );
+            assert!(!retry.to_string().contains("unrelated"));
         }
     }
 }
