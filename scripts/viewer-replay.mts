@@ -424,6 +424,14 @@ export function recordMutationGroup(counts: Map<string, number>, row: Record<str
   counts.set(key, (counts.get(key) ?? 0) + 1);
 }
 
+// The selected cascade knows about failed imports and inactive media that
+// cannot be inferred from the runtime request ledger.
+export function stylesheetProblem(count: unknown) {
+  if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0)
+    return "stylesheet-evidence-missing";
+  return count > 0 ? "unreadable-stylesheet" : undefined;
+}
+
 export async function replay(
   binary: string,
   model: string,
@@ -491,6 +499,7 @@ export async function replay(
           }
         : {}),
       component: summary.component,
+      unknownSheetCount: summary.unknownSheetCount,
       status: summary.execution?.status ?? "unknown",
       verification: summary.execution?.verification?.reason,
       expanded: existsSync(out) && statSync(out).size > 0,

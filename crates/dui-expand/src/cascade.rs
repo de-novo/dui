@@ -20,6 +20,10 @@ const FONT_WEIGHT_CSS_PROPERTY: &str = "font-weight";
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuiltCssCascadeReport {
+    /// Unknown sheets that could apply in this expansion. Absent in older
+    /// reports and when the selected screen lacks style evidence.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unknown_sheet_count: Option<usize>,
     pub decided_winner: u64,
     pub decided_absent: u64,
     pub still_unresolved: u64,
@@ -15139,6 +15143,8 @@ pub(crate) fn decide_built_css_cascade(
     let missing_evidence = web_input
         && (screen_style_evidence_missing(root, source_model, component)
             || screen_stylesheet_evidence_missing(source_model, component));
+    let unknown_sheet_count = (!missing_evidence)
+        .then(|| applicable_unknown_sheets(&merged_table, viewport, color_scheme).len());
     let mut report = decide_with_merged_table(
         root,
         source_model,
@@ -15151,6 +15157,7 @@ pub(crate) fn decide_built_css_cascade(
         settled_execution && !before_observer_delivery,
         font_minimums,
     );
+    report.unknown_sheet_count = unknown_sheet_count;
     if web_input {
         apply_chromium_select_control_values(root);
     }

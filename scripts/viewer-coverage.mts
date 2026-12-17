@@ -9,6 +9,7 @@ import {
   rectangleTrace,
   recordRectangleGroup,
   recordMutationGroup,
+  stylesheetProblem,
   recordScriptGroup,
   scriptBlockers,
   replay,
@@ -680,6 +681,8 @@ export function assess(
       ? answered.some((entry) => entry.source === "declared" || entry.provenance === "mock") ||
         sheets.some((entry) => entry.source === "declared-resource")
       : null;
+  const styleProblem = stylesheetProblem(raw.unknownSheetCount);
+  if (styleProblem) blockers.add(styleProblem);
   if (mockedResources === null) blockers.add("resource-evidence-missing");
   if (mockedResources) blockers.add("mocked-resource");
   if (!dom.signature) blockers.add("no-content-evidence");
@@ -733,6 +736,8 @@ export function assess(
     documentLanguage: lang ?? null,
     stateMatch: sessionEvidence || mockedResources !== false ? "unverified" : "matched",
     mockedResources,
+    unknownSheetCount:
+      styleProblem === "stylesheet-evidence-missing" ? null : raw.unknownSheetCount,
     ...(sessionEvidence ? { sessionEvidence } : {}),
     offeredTimes: d.timeStates.offered?.map((s: Raw) => s.timeMs) ?? [],
     truncatedStates: Boolean(d.timeStates.capped || d.timeStates.beyondHorizon),
