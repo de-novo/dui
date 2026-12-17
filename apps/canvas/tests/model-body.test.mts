@@ -1421,3 +1421,65 @@ test("compiled generated text is inert in card and iframe output", () => {
     assert.doesNotMatch(markup, /<img|spoofed/);
   }
 });
+
+test("passive phrasing elements preserve text and direction without enabling markup", () => {
+  const tags = [
+    "abbr",
+    "b",
+    "bdi",
+    "bdo",
+    "cite",
+    "data",
+    "del",
+    "dfn",
+    "ins",
+    "kbd",
+    "mark",
+    "q",
+    "rp",
+    "rt",
+    "ruby",
+    "s",
+    "samp",
+    "u",
+    "var",
+    "wbr",
+  ];
+  for (const tag of tags) assert.equal(safeModelElementTag(tag), tag);
+  const model = modelWithRoot({
+    id: "hint",
+    kind: "element",
+    tag: "p",
+    children: [
+      {
+        id: "key",
+        kind: "element",
+        tag: "kbd",
+        props: { onclick: { kind: "literal", value: "shouldNeverRun()" } },
+        children: [
+          {
+            id: "glyph",
+            kind: "element",
+            tag: "b",
+            children: [{ id: "shortcut", kind: "text", parts: [{ kind: "literal", value: "⌘K" }] }],
+          },
+        ],
+      },
+      {
+        id: "owner",
+        kind: "element",
+        tag: "bdi",
+        props: { dir: { kind: "literal", value: "rtl" } },
+        children: [{ id: "name", kind: "text", parts: [{ kind: "literal", value: "שלום" }] }],
+      },
+      { id: "wrap", kind: "element", tag: "wbr" },
+    ],
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 1440 }));
+  for (const markup of [result.html, result.markup]) {
+    assert.match(markup, /<kbd\b[^>]*><b\b[^>]*>⌘K<\/b><\/kbd>/);
+    assert.match(markup, /<bdi\b[^>]*dir="rtl"[^>]*>שלום<\/bdi>/);
+    assert.match(markup, /<wbr\b/);
+    assert.doesNotMatch(markup, /shouldNeverRun|onclick=/);
+  }
+});

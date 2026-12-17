@@ -320,11 +320,20 @@ export interface SourceModelRenderer {
   render(model: Model, componentId: string, context?: ModelRenderContext): ModelRenderResult;
 }
 
-const tags = new Set(
-  "main section article header footer nav aside div span blockquote details summary strong em i time sup sub h1 h2 h3 h4 h5 h6 p code pre a button label input textarea select option progress meter ul ol li dl dt dd small form output dialog table caption thead tbody tfoot tr th td br hr figure figcaption img".split(
+// Preserve native text semantics (including bidi isolation and ruby) without
+// promoting arbitrary source tags to elements. Props stay separately filtered.
+const tags = new Set([
+  ..."main section article header footer nav aside div blockquote details summary h1 h2 h3 h4 h5 h6 p pre".split(
     " ",
   ),
-);
+  ..."a abbr b bdi bdo br cite code data del dfn em i ins kbd mark q rp rt ruby s samp small span strong sub sup time u var wbr".split(
+    " ",
+  ),
+  ..."button label input textarea select option progress meter ul ol li dl dt dd form output dialog".split(
+    " ",
+  ),
+  ..."table caption thead tbody tfoot tr th td hr figure figcaption img".split(" "),
+]);
 
 /** Map a modeled HTML tag to a safe body-descendant container, or `undefined` if unsupported. */
 export function safeModelElementTag(tag: string | undefined): string | undefined {
