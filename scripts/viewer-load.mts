@@ -16,6 +16,7 @@ import {
 import { cpus, platform, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
+import { observeInputs } from "./viewer-input-watch.mts";
 import { compareInputs, evaluate } from "./viewer-readiness.mts";
 
 const read = (file: string) => JSON.parse(readFileSync(file, "utf8"));
@@ -158,6 +159,13 @@ async function reload(binary: string, archive: string, project: string, env: Nod
   const original = snapshotInputs(project, file);
   const source = readFileSync(file, "utf8");
   let previous = source;
+  // Events for this exact file include the harness writes. Also check its
+  // replacement and modification metadata across each reload and shutdown.
+  const stamp = () => {
+    const stat = lstatSync(file, { bigint: true });
+    return [stat.ino, stat.mode, stat.ctimeNs, stat.mtimeNs, stat.size];
+  };
+  let expected = stamp();
   try {
     return await withViewer(binary, archive, env, async (url) => {
       const get = async (path: string) => {
@@ -196,8 +204,10 @@ async function reload(binary: string, archive: string, project: string, env: Nod
         assert.notEqual(next, source);
         assert.equal(snapshotInputs(project, file), original, "Fixture changed between reloads");
         assert.equal(readFileSync(file, "utf8"), previous, "Edited file changed between reloads");
+        assert.deepEqual(stamp(), expected);
         writeFileSync(file, next);
         previous = next;
+        expected = stamp();
         const t = performance.now();
         state = await waitFor(state.revision);
         reloadMs.push(performance.now() - t);
@@ -216,6 +226,7 @@ async function reload(binary: string, archive: string, project: string, env: Nod
       original,
       "Fixture changed while the viewer was open",
     );
+    assert.deepEqual(stamp(), expected);
     assert.equal(readFileSync(file, "utf8"), previous, "Fixture changed during shutdown");
   }
 }
@@ -226,6 +237,7 @@ export async function measureLoad(
   repeats: number,
   profileMaps = false,
   sessions = false,
+  monitor = false,
 ) {
   assert.ok(Number.isSafeInteger(repeats) && repeats >= 1 && repeats <= 1000);
   assert.equal(digest(binary), binaryHash, "CLI differs from the replay inventory");
@@ -238,6 +250,16 @@ export async function measureLoad(
     const env = { ...process.env, HOME: home, DUI_OFFLINE: "1" };
     const mapRssBytes: Record<string, number> = {};
     let checkedMaps = 0;
+    let observedWindows = 0;
+    function fixturePath(name: string) {
+      return monitor ? join(scratch, name, "input") : join(scratch, name);
+    }
+    async function observed<T>(root: string, edit: string | undefined, run: () => T | Promise<T>) {
+      if (!monitor) return run();
+      const result = await observeInputs(root, edit, run);
+      observedWindows++;
+      return result;
+    }
     function map(project: string, args: string[], profile?: string) {
       const before = snapshotInputs(project);
       const stats = join(scratch, "rss-" + profile);
@@ -260,9 +282,9 @@ export async function measureLoad(
       return { output, ms };
     }
     const archives = new Map<number, { root: string; output: string }>();
-    function scale(screens: number, items: number, count = 1, profile?: string) {
-      const root = join(scratch, profile ?? "html-" + screens);
-      mkdirSync(root);
+    async function scale(screens: number, items: number, count = 1, profile?: string) {
+      const root = fixturePath(profile ?? "html-" + screens);
+      mkdirSync(root, { recursive: true });
       const list = Array.from(
         { length: items },
         (_, i) => '<li data-key="' + i + '">Record ' + i + "</li>",
@@ -272,37 +294,42 @@ export async function measureLoad(
           join(root, "view-" + i + ".html"),
           `<!doctype html><html lang="en"><head><title>Records ${i} run ${run}</title></head><body><main><h1>Screen ${i}</h1><ol>${list}</ol></main></body></html>`,
         );
-      for (let i = 1; i < screens; i++) writePage(i, 0);
-      const times = [];
-      for (let i = 0; i < count; i++) {
-        // Change the first page on every pass. An earlier archive can never
-        // satisfy the next measurement by having the right totals alone.
-        writePage(0, i);
-        const { output, ms } = map(root, ["--html-dir", "."], profile);
-        verifyLoad(read(join(output, "source-model.json")), screens, items, i);
-        if (sessions && !profile) archives.set(screens, { root, output });
-        times.push(ms);
-      }
-      return times;
+      for (let i = 0; i < screens; i++) writePage(i, 0);
+      return observed(root, count > 1 ? join(root, "view-0.html") : undefined, async () => {
+        const times = [];
+        for (let i = 0; i < count; i++) {
+          // Change the first page on every pass. An earlier archive can never
+          // satisfy the next measurement by having the right totals alone.
+          if (i > 0) writePage(0, i);
+          if (monitor && i % 32 === 31) await pause(0);
+          const { output, ms } = map(root, ["--html-dir", "."], profile);
+          verifyLoad(read(join(output, "source-model.json")), screens, items, i);
+          if (sessions && !profile) archives.set(screens, { root, output });
+          times.push(ms);
+        }
+        return times;
+      });
     }
-    const firstMapMs = scale(10, 60);
-    const hundredScreensMs = scale(100, 60);
-    const thousandMs = scale(1000, 60);
-    const denseMs = scale(1, 10000);
-    const project = join(scratch, "project");
+    const firstMapMs = await scale(10, 60);
+    const hundredScreensMs = await scale(100, 60);
+    const thousandMs = await scale(1000, 60);
+    const denseMs = await scale(1, 10000);
+    const project = fixturePath("project");
     cpSync(join(import.meta.dirname, "../fixtures/source-model/src"), join(project, "src"), {
       recursive: true,
     });
-    const hot = map(project, ["--entry", "src/App.tsx"]);
+    const hot = await observed(project, undefined, () => map(project, ["--entry", "src/App.tsx"]));
     firstMapMs.push(hot.ms);
-    const updates = await reload(binary, hot.output, project, env);
-    const repeatedMs = scale(2, 60, repeats);
+    const updates = await observed(project, join(project, "src/Orders.tsx"), () =>
+      reload(binary, hot.output, project, env),
+    );
+    const repeatedMs = await scale(2, 60, repeats);
     if (profileMaps) {
       // Separate fresh inputs keep the timer wrapper out of latency samples.
-      scale(10, 60, 1, "tenPages");
-      scale(100, 60, 1, "hundredPages");
-      scale(1000, 60, 1, "thousandPages");
-      scale(1, 10000, 1, "densePage");
+      await scale(10, 60, 1, "tenPages");
+      await scale(100, 60, 1, "hundredPages");
+      await scale(1000, 60, 1, "thousandPages");
+      await scale(1, 10000, 1, "densePage");
     }
     const session = sessions
       ? await (async () => {
@@ -311,8 +338,10 @@ export async function measureLoad(
             const fixture = archives.get(screens);
             assert.ok(fixture);
             const before = snapshotInputs(fixture.root);
-            const trace = await withViewer(binary, fixture.output, env, (url, pid) =>
-              measureSession(url, pid, screens),
+            const trace = await observed(fixture.root, undefined, () =>
+              withViewer(binary, fixture.output, env, (url, pid) =>
+                measureSession(url, pid, screens),
+              ),
             );
             assert.equal(snapshotInputs(fixture.root), before, "Viewer changed the fixture");
             return trace;
@@ -349,6 +378,9 @@ export async function measureLoad(
         denseMs,
         repeatedMs,
         checkedMaps,
+        ...(monitor
+          ? { inputWatch: { observedWindows, transientProbes: observedWindows * 2 } }
+          : {}),
         session,
         ...(profileMaps ? { mapRssBytes } : {}),
       },
@@ -364,8 +396,8 @@ if (import.meta.main) {
     spec &&
       binary &&
       new Set(rest).size === rest.length &&
-      rest.every((x) => x === "--map-rss" || x === "--viewer-session"),
-    "Usage: node scripts/viewer-load.mts INVENTORY.json DUI [--map-rss] [--viewer-session]",
+      rest.every((x) => x === "--map-rss" || x === "--viewer-session" || x === "--observe-inputs"),
+    "Usage: node scripts/viewer-load.mts INVENTORY.json DUI [--map-rss] [--viewer-session] [--observe-inputs]",
   );
   const inventory = read(spec);
   const reports = inventory.reports.map((p: string) => read(resolve(dirname(spec), p)));
@@ -380,6 +412,7 @@ if (import.meta.main) {
     1000,
     rest.includes("--map-rss"),
     rest.includes("--viewer-session"),
+    rest.includes("--observe-inputs"),
   );
   console.log(JSON.stringify({ version: 1, campaign, cases: [], ...result }));
 }
