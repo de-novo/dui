@@ -297,9 +297,11 @@ export type ModelRenderContext = {
   /** Resolve a content-addressed archive asset for same-run font bytes. */
   assetUrl?: (asset: string) => string;
 };
-export type ModelRenderResult = {
+export type ModelRenderResult = CardRenderResult & {
   /** Full inert document, for the sandboxed model workbench iframe. */
   html: string;
+};
+export type CardRenderResult = {
   /** Style and body markup, for mounting in a shadow root inside a map card. */
   markup: string;
   /** Card-only evidence, indexed by the renderer's reserved markup attributes. */
@@ -313,6 +315,7 @@ export type ModelRenderResult = {
 
 /** The replaceable renderer boundary: a frozen versioned model in, inert drawing out. */
 export interface SourceModelRenderer {
+  renderCard?(model: Model, componentId: string, context?: ModelRenderContext): CardRenderResult;
   render(model: Model, componentId: string, context?: ModelRenderContext): ModelRenderResult;
 }
 
@@ -1543,7 +1546,38 @@ export function resolveModelColorScheme(
   return { colorScheme: "light", unproven: true };
 }
 
-function renderDom(model: Model, componentId: string, context: ModelRenderContext = {}) {
+function indexModel(model: Model) {
+  const components = new Map(model.components?.map((c) => [c.id, c]));
+  const screens = new Map<string, Set<string>>();
+  if (model.documentStyle?.styleEvidence?.length) {
+    for (const screen of model.screens ?? []) {
+      const ids = screens.get(screen.component) ?? new Set<string>();
+      ids.add(screen.id);
+      screens.set(screen.component, ids);
+    }
+  }
+  const translationProblems = new Map<string, { start: number; message: string }[]>();
+  for (const diagnostic of model.diagnostics ?? []) {
+    const d = diagnostic as {
+      code?: string;
+      message?: string;
+      location?: { file: string; start: number };
+    } | null;
+    if (d?.code !== "unresolved-translation" || !d.location || !d.message) continue;
+    const entries = translationProblems.get(d.location.file) ?? [];
+    entries.push({ start: d.location.start, message: d.message });
+    translationProblems.set(d.location.file, entries);
+  }
+  return { components, screens, translationProblems };
+}
+
+function prepareDrawing(
+  model: Model,
+  componentId: string,
+  context: ModelRenderContext,
+  index: ReturnType<typeof indexModel>,
+) {
+  const { components, screens, translationProblems } = index;
   const width = context.width && context.width > 0 ? context.width : 390;
   const height = context.height && context.height > 0 ? context.height : undefined;
   const viewerInitialFont = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -1560,44 +1594,18 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
   });
   const colorScheme = scheme.colorScheme;
 
-  const renderDocument = (isolated: boolean) => {
+  const fontCss = fontFacesCss(model, context);
+  return (isolated: boolean) => {
     const doc = document.implementation.createHTMLDocument("");
-    const policy = doc.createElement("meta");
-    policy.httpEquiv = "Content-Security-Policy";
-    const fontCss = fontFacesCss(model, context);
-    policy.content = fontCss
-      ? "default-src 'none'; style-src 'unsafe-inline'; font-src data: http:; img-src data: http:; base-uri 'none'; form-action 'none'"
-      : "default-src 'none'; style-src 'unsafe-inline'; img-src data: http:; base-uri 'none'; form-action 'none'";
-    doc.head.append(policy);
-    const style = doc.createElement("style");
-    style.textContent = baseCss;
-    doc.head.append(style);
-    const components = new Map(model.components?.map((c) => [c.id, c]));
     const unresolved = new Set<string>();
     const canvasBudget = { remaining: 8 };
     const scrollPositions: ElementScroll[] = [];
-    const targetScreens = new Set(
-      model.screens
-        ?.filter((screen) => screen.component === componentId)
-        .map((screen) => screen.id),
-    );
+    const targetScreens = screens.get(componentId);
     for (const evidence of model.documentStyle?.styleEvidence ?? []) {
-      if (!targetScreens.has(evidence.screen)) continue;
+      if (!targetScreens?.has(evidence.screen)) continue;
       for (const sheet of evidence.unreadableStylesheets ?? []) {
         unresolved.add(`Style evidence incomplete: ${sheet.href} — ${sheet.reason}`);
       }
-    }
-    const translationProblems = new Map<string, { start: number; message: string }[]>();
-    for (const diagnostic of model.diagnostics ?? []) {
-      const d = diagnostic as {
-        code?: string;
-        message?: string;
-        location?: { file: string; start: number };
-      } | null;
-      if (d?.code !== "unresolved-translation" || !d.location || !d.message) continue;
-      const entries = translationProblems.get(d.location.file) ?? [];
-      entries.push({ start: d.location.start, message: d.message });
-      translationProblems.set(d.location.file, entries);
     }
     let budget = 10000;
     const note = (node: Node | undefined, text: string) => {
@@ -1663,7 +1671,17 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     const documentCss = isolated
       ? `:host{${[rootBase, rootCss, fallbackCss].filter(Boolean).join(";")}}.dui-document-body{${bodyCss}}`
       : `html{${[rootBase, rootCss, fallbackCss].filter(Boolean).join(";")}}body{${["margin:0", bodyCss].filter(Boolean).join(";")}}`;
-    style.textContent = baseCss + fontCss + documentCss;
+    const policy = doc.createElement("meta");
+    policy.httpEquiv = "Content-Security-Policy";
+    policy.content = fontCss
+      ? "default-src 'none'; style-src 'unsafe-inline'; font-src data: http:; img-src data: http:; base-uri 'none'; form-action 'none'"
+      : "default-src 'none'; style-src 'unsafe-inline'; img-src data: http:; base-uri 'none'; form-action 'none'";
+    doc.head.append(policy);
+    if (!isolated) {
+      const style = doc.createElement("style");
+      style.textContent = baseCss + fontCss + documentCss;
+      doc.head.append(style);
+    }
 
     function conditionStatus(when: Condition | undefined, scope: Scope): "yes" | "no" | "unknown" {
       if (!when) return "yes";
@@ -2432,32 +2450,50 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     } else {
       doc.body.append(root);
     }
-    const markup = `<style>${baseCss}${fontCss}${documentCss}</style>` + doc.body.innerHTML;
     return {
-      html: "<!doctype html>" + doc.documentElement.outerHTML,
-      markup,
+      doc,
+      css: baseCss + fontCss + documentCss,
       viewport: { width, ...(height === undefined ? {} : { height }) },
       fontCss,
       unresolved: [...unresolved],
       ...(scrollPositions.length ? { scrollPositions } : {}),
     };
   };
+}
 
-  const iframe = renderDocument(false);
-  const card = renderDocument(true);
-  return {
-    html: iframe.html,
-    markup: card.markup,
-    ...(card.scrollPositions ? { scrollPositions: card.scrollPositions } : {}),
-    viewport: card.viewport,
-    fontCss: card.fontCss,
-    unresolved: [...new Set([...iframe.unresolved, ...card.unresolved])],
-  };
+function cardResult({
+  doc,
+  css,
+  ...result
+}: ReturnType<ReturnType<typeof prepareDrawing>>): CardRenderResult {
+  return { ...result, markup: `<style>${css}</style>` + doc.body.innerHTML };
 }
 
 /** The v0.3.0 approximate renderer: TypeScript/DOM, model-only, and replaceable. */
-export function createDomModelRenderer(): SourceModelRenderer {
-  return { render: renderDom };
+export function createDomModelRenderer() {
+  // Hot reload replaces the frozen model. No DOM, markup, viewport-specific
+  // result or user input is retained by this index.
+  const indexes = new WeakMap<Model, ReturnType<typeof indexModel>>();
+  return {
+    renderCard(model, componentId, context = {}) {
+      let index = indexes.get(model);
+      if (!index) {
+        index = indexModel(model);
+        indexes.set(model, index);
+      }
+      return cardResult(prepareDrawing(model, componentId, context, index)(true));
+    },
+    render(model, componentId, context = {}) {
+      const draw = prepareDrawing(model, componentId, context, indexModel(model));
+      const iframe = draw(false);
+      const card = cardResult(draw(true));
+      return {
+        ...card,
+        html: "<!doctype html>" + iframe.doc.documentElement.outerHTML,
+        unresolved: [...new Set([...iframe.unresolved, ...card.unresolved])],
+      };
+    },
+  } satisfies SourceModelRenderer;
 }
 
 const defaultRenderer = createDomModelRenderer();

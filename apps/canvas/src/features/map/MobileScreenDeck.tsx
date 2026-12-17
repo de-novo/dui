@@ -123,7 +123,7 @@ const MobileApproximateCard = memo(function MobileApproximateCard({
         </output>
       </div>
       <div className="mobile-deck-frame mobile-deck-frame-model" data-showing="model">
-        <ApproximateModelFrame render={render} showUnresolved={false} />
+        <ApproximateModelFrame selected={selected} render={render} showUnresolved={false} />
       </div>
       {render.unresolved.length > 0 && (
         <div

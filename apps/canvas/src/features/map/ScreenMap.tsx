@@ -1477,6 +1477,7 @@ export function ScreenMap({
                   key={placed.screen.id}
                   className="react-flow__node denovo-html-node"
                   data-id={placed.screen.id}
+                  data-overview-tile={tile || undefined}
                   // Card bodies can contain their own controls, so a native button would nest them.
                   // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
                   role="button"

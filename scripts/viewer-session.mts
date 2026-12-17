@@ -145,7 +145,34 @@ async function exercise(screens: number) {
     }
     return points;
   }
-  return { switchMs, pan: await trace(false), zoom: await trace(true) };
+  const pan = await trace(false);
+  const zoom = await trace(true);
+  // Do not credit a fast foreground if deferred work lost cards. Keep RSS
+  // sampling active through the last preview, including any final drain.
+  while (document.querySelector(".approximate-model-content[aria-busy=true]")) {
+    if (performance.now() - start > 60000) throw Error("Preview work did not drain");
+    await frame();
+  }
+  const rendered = new Set<number>();
+  for (const card of document.querySelectorAll<HTMLElement>(selector)) {
+    const id = Number(card.dataset.id?.match(/^route:\/view-(\d+)\.html$/)?.[1]);
+    const content = card.querySelector(".approximate-model-content")?.shadowRoot;
+    const items = content?.querySelectorAll("li");
+    if (
+      !Number.isInteger(id) ||
+      id < 0 ||
+      id >= screens ||
+      rendered.has(id) ||
+      content?.querySelector("h1")?.textContent !== "Screen " + id ||
+      items?.length !== 60 ||
+      items[0].textContent !== "Record 0" ||
+      items[59].textContent !== "Record 59"
+    )
+      throw Error("Incomplete rendered card " + id);
+    rendered.add(id);
+  }
+  if (rendered.size !== screens) throw Error("Missing rendered cards");
+  return { switchMs, pan, zoom, renderedScreens: rendered.size };
 }
 
 export async function measureSession(url: string, server: number, screens: number) {
