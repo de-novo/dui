@@ -58,6 +58,18 @@ fn reference_model_is_valid_and_canonical() {
     assert_eq!(model.to_json().expect("serializes"), REFERENCE);
 }
 
+#[test]
+fn replacing_a_root_preserves_the_selected_metadata_and_all_shared_evidence() {
+    let source = SourceModel::from_json(REFERENCE).expect("reference model");
+    let target = &source.components[1];
+    let replacement = source.components[0].root.clone();
+    let mut expected = source.clone();
+    expected.components = vec![target.clone()];
+    expected.components[0].root = replacement.clone();
+    assert_eq!(source.with_component_root(target, replacement), expected);
+    assert_eq!(source.to_json().expect("unchanged library"), REFERENCE);
+}
+
 fn additive_v1_document() -> Value {
     let mut document = reference();
     let location = document["components"][0]["root"]["location"].clone();
