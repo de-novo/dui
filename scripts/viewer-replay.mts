@@ -493,7 +493,7 @@ export function timeLimitGroup(row: Record<string, any>) {
     return "missing";
   for (const [i, ms] of times.entries()) {
     if (
-      !Number.isFinite(ms) ||
+      !Number.isSafeInteger(ms) ||
       ms < 0 ||
       ms - t.settleMs > t.horizonMs ||
       (i > 0 && ms <= times[i - 1])

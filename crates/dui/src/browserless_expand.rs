@@ -5869,23 +5869,31 @@ fn execution_time_state(value: &Value) -> Option<sm::ExecutionTimeState> {
 fn execution_time_evidence(execution: &Value) -> Option<sm::ExecutionTimeEvidence> {
     let value = execution.get("timeStates")?;
     let bounds = value.get("bounds")?;
+    // A partial list could make a later state disappear without either
+    // truncation flag. Keep the raw report, but withhold the whole projection.
+    let offered = value
+        .get("offered")?
+        .as_array()?
+        .iter()
+        .map(execution_time_state)
+        .collect::<Option<Vec<_>>>()?;
+    let selection = match value.get("selection")? {
+        Value::Null => None,
+        selected => {
+            let state = execution_time_state(selected)?;
+            if !offered.contains(&state) {
+                return None;
+            }
+            Some(state)
+        }
+    };
     Some(sm::ExecutionTimeEvidence {
-        selection: value.get("selection").and_then(execution_time_state),
-        offered: value
-            .get("offered")
-            .and_then(Value::as_array)
-            .map(|states| states.iter().filter_map(execution_time_state).collect())
-            .unwrap_or_default(),
+        selection,
+        offered,
         max_states: bounds.get("maxStates")?.as_u64()?,
         horizon_ms: bounds.get("horizonMs")?.as_u64()?,
-        capped: value
-            .get("capped")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
-        beyond_horizon: value
-            .get("beyondHorizon")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
+        capped: value.get("capped")?.as_bool()?,
+        beyond_horizon: value.get("beyondHorizon")?.as_bool()?,
     })
 }
 
@@ -10401,6 +10409,29 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn invalid_time_evidence_cannot_become_a_partial_offer() {
+        let state = json!({"id":"settle","kind":"settle","timeMs":500,"afterSettleMs":0,"provenance":"time:settle"});
+        let good = json!({"timeStates":{"selection":null,"offered":[state],"bounds":{"maxStates":8,"horizonMs":10000},"capped":false,"beyondHorizon":false}});
+        assert!(execution_time_evidence(&good).is_some());
+        for field in ["capped", "beyondHorizon", "selection", "offered"] {
+            let mut bad = good.clone();
+            bad["timeStates"]
+                .as_object_mut()
+                .expect("states")
+                .remove(field);
+            assert!(execution_time_evidence(&bad).is_none(), "{field}");
+        }
+        let mut bad = good.clone();
+        bad["timeStates"]["selection"] = json!({"timeMs":700});
+        assert!(execution_time_evidence(&bad).is_none());
+        let mut late = state.clone();
+        late["timeMs"] = json!(1000.2);
+        bad["timeStates"]["selection"] = Value::Null;
+        bad["timeStates"]["offered"] = json!([state, late]);
+        assert!(execution_time_evidence(&bad).is_none());
+    }
 
     #[test]
     fn moved_size_scheduling_only_requests_missing_connected_geometry() {
