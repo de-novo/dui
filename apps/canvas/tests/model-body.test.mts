@@ -949,6 +949,126 @@ test("implicit grid declarations leave unsupported flow and incomplete tracks un
   assert.equal(result.unresolved.length, 3);
 });
 
+test("inherited document declarations stay inside the preview style element", () => {
+  const model = modelWithRoot(
+    { id: "page", kind: "element", tag: "main" },
+    {
+      root: {
+        style: [
+          {
+            property: "writingDirection",
+            value: { kind: "keyword", value: "rtl" },
+            from: { text: "direction:rtl" },
+          },
+        ],
+      },
+      body: {
+        style: [
+          {
+            property: "captionSide",
+            value: { kind: "keyword", value: "bottom" },
+            from: { text: "caption-side:bottom" },
+          },
+          {
+            property: "listStyleType",
+            value: { kind: "keyword", value: "none" },
+            from: { text: "list-style:none" },
+          },
+          {
+            property: "listStyleType",
+            value: { kind: "keyword", value: '"</style><div>escaped</div>"' },
+            from: { text: "invalid marker" },
+          },
+        ],
+      },
+    },
+  );
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page"));
+  for (const output of [result.markup, result.html]) {
+    assert.match(output, /direction:rtl/);
+    assert.match(output, /caption-side:bottom;list-style-type:none/);
+    assert.doesNotMatch(output, /escaped/);
+  }
+  assert.equal(result.unresolved.length, 1);
+});
+
+test("modeled flow, alignment and paint reach both documents without adding list markers", () => {
+  const keyword = (property: string, value: string) => ({
+    property,
+    value: { kind: "keyword" as const, value },
+    from: { text: property },
+  });
+  const model = modelWithRoot({
+    id: "navigation",
+    kind: "element",
+    tag: "ol",
+    style: [
+      keyword("display", "grid"),
+      keyword("listStyleType", "none"),
+      keyword("writingDirection", "rtl"),
+      keyword("justifyItems", "end"),
+      keyword("alignContent", "spaceBetween"),
+      keyword("isolation", "isolate"),
+      keyword("captionSide", "bottom"),
+      { property: "aspectRatio", value: { kind: "number", value: 2 }, from: { text: "ratio" } },
+    ],
+    children: [
+      {
+        id: "item",
+        kind: "element",
+        tag: "li",
+        style: [
+          keyword("justifySelf", "start"),
+          keyword("alignSelf", "center"),
+          keyword("float", "right"),
+          keyword("clear", "both"),
+          keyword("listStyleType", "square"),
+        ],
+      },
+      {
+        id: "button",
+        kind: "element",
+        tag: "button",
+        style: [
+          keyword("appearance", "none"),
+          {
+            property: "listStyleType",
+            value: { kind: "unresolved", text: "var(--type)", reason: "unknown marker" },
+            from: { text: "list-style-type:var(--type)" },
+          },
+        ],
+      },
+    ],
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page"));
+  for (const output of [result.markup, result.html]) {
+    const declarations = (id: string) =>
+      output.match(new RegExp('data-model-node="' + id + '"[^>]*'))?.[0] ?? "";
+    const list = declarations("navigation");
+    for (const css of [
+      "list-style-type:none",
+      "direction:rtl",
+      "justify-items:end",
+      "align-content:space-between",
+      "isolation:isolate",
+      "caption-side:bottom",
+      "aspect-ratio:2",
+    ])
+      assert.ok(list.includes(css), css);
+    for (const css of [
+      "float:right",
+      "clear:both",
+      "justify-self:start",
+      "align-self:center",
+      "list-style-type:square",
+    ])
+      assert.ok(declarations("item").includes(css), css);
+    assert.match(declarations("button"), /appearance:none/);
+    assert.doesNotMatch(declarations("button"), /list-style-type:/);
+  }
+  assert.equal(result.unresolved.length, 1);
+});
+
 test("word-break reaches both canvas documents without inventing an unresolved value", () => {
   const model = modelWithRoot({
     id: "line",
