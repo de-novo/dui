@@ -165,6 +165,12 @@ node scripts/viewer-coverage.mts --summary coverage.json
 npm run --silent check:viewer-readiness -- inventory.json --preflight > scope.json
 ```
 
+독립적으로 계획한 조합만 실행하려면 `--collect`를 사용한다. `DUI_BIN`은 고정된 CLI로 지정한다. 모든 커버리지 명세를 파일마다 `--coverage` 하나씩 함께 전달한다. 실행 전과 결과 보고서에서 입력과 조합 식별자가 모두 일치해야 한다. 화면 탐색과 링크 검사에는 매핑된 경로를 모두 사용한다. 계획 밖의 실행 가능한 조합은 미검사로, 누락된 경로는 차단으로 남는다. 별도 평가를 수행할 때 목록의 `reports`에 통합 보고서를 지정한다.
+
+```sh
+npm run --silent check:viewer-readiness -- inventory.json --collect --coverage=spec.json --jobs=2 > coverage.json
+```
+
 ```sh
 npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json

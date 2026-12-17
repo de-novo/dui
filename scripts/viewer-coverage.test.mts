@@ -1,3 +1,4 @@
+import { collectPlanned, evaluate } from "./viewer-readiness.mts";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -1272,4 +1273,83 @@ test("guards, literal strings and conflicting snapshots cannot promote a reviewe
     arrival(end, "path", { moduleError: { message: "bad" } }),
   ])
     assert.equal(r.observedNavigation, undefined);
+});
+
+test("planned collection prunes extra work without erasing discovery or missing routes", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "viewer-planned-"));
+  const old = process.env.DUI_BIN;
+  process.env.DUI_BIN = process.execPath;
+  t.after(() => {
+    if (old === undefined) delete process.env.DUI_BIN;
+    else process.env.DUI_BIN = old;
+    rmSync(root, { recursive: true, force: true });
+  });
+  const put = (name: string, data: unknown) =>
+    writeFileSync(join(root, name), JSON.stringify(data));
+  mkdirSync(join(root, "browserless-next"));
+  put("browserless-next/index.html", "app");
+  const revision = "b".repeat(40);
+  put("map.json", { output: root, cells, snapshot: { commit: revision } });
+  put("source-model.json", {
+    screens: [page, { ...page, id: "other", route: "/extra" }],
+    components: [{ id: "root", root: {} }],
+  });
+  put("spec.json", {
+    viewports: [
+      [390, 844],
+      [768, 1024],
+      [1440, 920],
+    ],
+    apps: [{ ...app, times: [0, 100], expect: { "/absent": { source: "src/missing" } } }],
+  });
+  const spec = join(root, "spec.json");
+  const hashFile = (name: string) => createHash("sha256").update(readFileSync(name)).digest("hex");
+  const project = {
+    app: app.id,
+    repository: "test/sample",
+    revision,
+    build: digest(join(root, "browserless-next")),
+    modelHash: hashFile(join(root, "source-model.json")),
+    screens: [
+      { id: "first", route: page.route, locale: "ko", times: [0] },
+      { id: "missing", route: "/absent", locale: "en" },
+    ],
+  };
+  const inventory = { version: 1, binaryHash: hashFile(process.execPath), projects: [project] };
+  const seen: string[] = [];
+  const run: Parameters<typeof collect>[2] = async (_, _model, job) => {
+    seen.push([job.route, job.locale, job.width, job.timeMs ?? "combined"].join(" "));
+    return { job, elapsedMs: 1, status: "failed", details: null };
+  };
+  const report = await collectPlanned(inventory, [spec], 2, run);
+  assert.deepEqual(
+    seen.sort(),
+    [390, 768, 1440]
+      .flatMap((w) => ["combined", 0].map((time) => page.route + " ko " + w + " " + time))
+      .sort(),
+  );
+  assert.equal(report.projects[0].inventory.length, 2);
+  assert.equal(
+    report.rows.filter((r) => r.route === "/extra" && r.execution === "untested").length,
+    9,
+  );
+  assert.equal(
+    report.rows.filter((r) => r.route === "/absent" && r.execution === "blocked").length,
+    9,
+  );
+  const assessment = evaluate(inventory, [report]);
+  assert.equal(assessment.cases.length, 9);
+  assert.equal(assessment.cases.filter((c) => c.route === "/absent").length, 3);
+  assert.equal(assessment.ready, false);
+  seen.length = 0;
+  await assert.rejects(
+    collectPlanned({ ...inventory, binaryHash: "a".repeat(64) }, [spec], 1, run),
+    /preflight/,
+  );
+  project.screens[0].times = [99];
+  await assert.rejects(collectPlanned(inventory, [spec], 1, run), /preflight/);
+  project.screens[0].times = [0];
+  project.modelHash = "c".repeat(64);
+  await assert.rejects(collectPlanned(inventory, [spec], 1, run), /preflight/);
+  assert.deepEqual(seen, []);
 });
