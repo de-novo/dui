@@ -243,6 +243,13 @@ npm run --silent measure:viewer -- assessment.json pairs.json > pixels.json
 
 在 `benchmark` 中以毫秒数组记录首次地图、100 个屏幕分析、切换和重新加载耗时。`firstMapMs`、`hundredScreensMs` 和 `switchMs` 的最大值依次不超过 3,000、30,000 和 100。`reloadMs` 按最近秩计算的 p95 须 ≤ 500，且 `missedUpdates` 为 0。要求 `panZoomFps` ≥ 60，十进制单位下 `normalPeakBytes` ≤ 1 GB 且 `largePeakBytes` ≤ 3 GB。要求 `largeProjectScreens` ≥ 1,000、`elementsOnScreen` ≥ 10,000、`runs` ≥ 1,000。`crashes`、`sourceWrites`、`unauthorizedRequests`、`sensitiveDataLeaks` 和 `defaultBrowserLaunches` 均须为 0。只记录实际观测值，未测量的字段留空。
 
+使用生成报告的同一可执行文件进行可选的 CLI 和服务器负载检查。该命令只输出本轮测试的部分证据，保留已审查项目的原始内容。它检查生成的 10 个 HTML 页面和复制的 TSX 示例的首次建图、100 和 1,000 个页面，以及单页中 10,000 个列表项的顺序。每次重新加载的计时从写入示例完成开始，直到服务器返回包含新文本的补丁，共 30 次。稳定性检查分别启动 1,000 个进程为两个页面建图，每次都在模型中核对不同的标题。遇到崩溃、遗漏更新、过期输出或可执行文件不匹配时停止收集。浏览器绘制、切换、帧率、内存峰值、安全监控和独立的用例观测仍未测量。请将已有测量结果保存在其他文件中。
+
+```sh
+npm run --silent measure:viewer-load -- inventory.json /path/to/dui > load.json
+npm run --silent check:viewer-readiness -- inventory.json --proof=load.json > load-decision.json
+```
+
 ### 按路径规划语言
 
 在 Web 清单（`dui.json`）的顶层使用 `routeLocales` 为每个精确匹配的路径选择一种语言。它不会创建路径。查询字符串和片段不改变绑定。每个值必须是语言标签，且当 `locales` 列表非空时必须在其中。未绑定的路径保留原有语言选项。
