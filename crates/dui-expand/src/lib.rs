@@ -8571,7 +8571,6 @@ fn expand_model_inner(
         expanded.remove(0)
     };
     expander.report.synthetic_root = synthetic_root;
-    let mut output = model.clone();
     let mut root = root;
     let (id_map, dom_attrs_closed) = assign_expanded_ids(
         &mut root,
@@ -8580,6 +8579,22 @@ fn expand_model_inner(
         &expander.dom_attrs_closed,
     );
     drop_empty_unresolved_values(&mut root);
+    expander.report.built_css_cascade = cascade::decide_built_css_cascade(
+        &mut root,
+        model,
+        &options.component,
+        options.viewport,
+        base_initial_font_size,
+        proven_color_scheme,
+        &dom_attrs_closed,
+        options.settled_execution,
+        before_observer_delivery,
+        options.values.environment.font_minimums,
+    );
+    simplify_proven_equality_conditions(&mut root);
+    drop_empty_unresolved_values(&mut root);
+    // Match against the full library above, then publish only the selected tree.
+    let mut output = model.with_component_root(target, root);
     for motion in &mut output.motion {
         if let Some(mapped) = id_map.get(&motion.target) {
             motion.target = mapped.clone();
@@ -8595,35 +8610,6 @@ fn expand_model_inner(
             edge.from = mapped.clone();
         }
     }
-    let Some(component) = output
-        .components
-        .iter_mut()
-        .find(|component| component.id == options.component)
-    else {
-        return Err(error("target component disappeared while expanding"));
-    };
-    component.root = root;
-    expander.report.built_css_cascade = cascade::decide_built_css_cascade(
-        &mut component.root,
-        model,
-        &options.component,
-        options.viewport,
-        base_initial_font_size,
-        proven_color_scheme,
-        &dom_attrs_closed,
-        options.settled_execution,
-        before_observer_delivery,
-        options.values.environment.font_minimums,
-    );
-    simplify_proven_equality_conditions(&mut component.root);
-    drop_empty_unresolved_values(&mut component.root);
-    // Renderer inputs are target-specific. Keeping the source component library would
-    // make first-component native hosts render the wrong tree and would force expanded
-    // node identifiers to compete with their uninlined sources. The expanded artifact
-    // therefore keeps the target component, target screens, and facts that still resolve.
-    output
-        .components
-        .retain(|component| component.id == options.component);
     output
         .screens
         .retain(|screen| screen.component == options.component);

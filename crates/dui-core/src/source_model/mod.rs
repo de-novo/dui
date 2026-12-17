@@ -3104,6 +3104,40 @@ fn number<S: serde::Serializer>(value: &f64, serializer: S) -> Result<S::Ok, S::
 }
 
 impl SourceModel {
+    /// Build a working model for a replacement tree without copying the source
+    /// component library. Keep cross-screen evidence for expansion. The caller
+    /// must scope references to the selected component before serialization.
+    pub fn with_component_root(&self, selected: &Component, root: Node) -> Self {
+        let component = Component {
+            id: selected.id.clone(),
+            name: selected.name.clone(),
+            location: selected.location.clone(),
+            slots: selected.slots.clone(),
+            root,
+        };
+        Self {
+            schema_version: self.schema_version,
+            extractor: self.extractor.clone(),
+            files: self.files.clone(),
+            screens: self.screens.clone(),
+            components: vec![component],
+            document_style: self.document_style.clone(),
+            built_css_cascade: self.built_css_cascade.clone(),
+            motion: self.motion.clone(),
+            item_schemas: self.item_schemas.clone(),
+            session_reads: self.session_reads.clone(),
+            fetch_reads: self.fetch_reads.clone(),
+            tokens: self.tokens.clone(),
+            edges: self.edges.clone(),
+            redirect_edges: self.redirect_edges.clone(),
+            diagnostics: self.diagnostics.clone(),
+            mock_values: self.mock_values.clone(),
+            viewport_values: self.viewport_values.clone(),
+            environment: self.environment.clone(),
+            executed_document: self.executed_document.clone(),
+        }
+    }
+
     /// Parses and validates a model document for a reader that supports every v1 addition
     /// known to this crate.
     pub fn from_json(text: &str) -> Result<Self, Vec<ModelError>> {

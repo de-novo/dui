@@ -3691,36 +3691,9 @@ fn model_with_executed_root(
     // Hash the same wire representation as before decoding the untrusted root.
     // Other screens and the compiled cascade never need a JSON round trip.
     let execution_bytes = serde_json::to_vec(&root).map_err(|error| error.to_string())?;
-    let synthetic = sm::Component {
-        id: selected.id.clone(),
-        name: selected.name.clone(),
-        location: selected.location.clone(),
-        slots: selected.slots.clone(),
-        root: serde_json::from_value(root).map_err(|error| {
-            format!("executed DOM does not form a valid schema-v1 model: {error}")
-        })?,
-    };
-    let mut converted = SourceModel {
-        schema_version: model.schema_version,
-        extractor: model.extractor.clone(),
-        files: model.files.clone(),
-        screens: model.screens.clone(),
-        components: vec![synthetic],
-        document_style: model.document_style.clone(),
-        built_css_cascade: model.built_css_cascade.clone(),
-        motion: model.motion.clone(),
-        item_schemas: model.item_schemas.clone(),
-        session_reads: model.session_reads.clone(),
-        fetch_reads: model.fetch_reads.clone(),
-        tokens: model.tokens.clone(),
-        edges: model.edges.clone(),
-        redirect_edges: model.redirect_edges.clone(),
-        diagnostics: model.diagnostics.clone(),
-        mock_values: model.mock_values.clone(),
-        viewport_values: model.viewport_values.clone(),
-        environment: model.environment.clone(),
-        executed_document: model.executed_document.clone(),
-    };
+    let root = serde_json::from_value(root)
+        .map_err(|error| format!("executed DOM does not form a valid schema-v1 model: {error}"))?;
+    let mut converted = model.with_component_root(selected, root);
     append_file_if_missing(&mut converted.files, &execution_bytes);
     dui_expand::select_page_styles(&mut converted, &selected.id).map_err(|e| e.to_string())?;
     // A proven static document can deliberately disable every sheet. The

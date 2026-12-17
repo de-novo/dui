@@ -418,8 +418,8 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
         if root.join("source-model.json").is_file() {
             obj.insert("sourceModel".into(), json!("source-model.json"));
             images.insert("source-model.json".into());
-            // Source-model adapters archive bounded local media beside the model under the same
-            // content-addressed contract as snapshot resources.
+            // Fonts and other local media share the same flat, content-addressed
+            // manifest. No model tree is needed to discover these files.
             for entry in fs::read_dir(root).into_iter().flatten().flatten() {
                 let name = entry.file_name().to_string_lossy().into_owned();
                 if crate::snapshot_assets::is_asset_name(&name) && entry.path().is_file() {
@@ -432,24 +432,6 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
                     json!(crate::source_inputs::ARCHIVE_FILE),
                 );
                 images.insert(crate::source_inputs::ARCHIVE_FILE.into());
-            }
-            if let Ok(text) = fs::read_to_string(root.join("source-model.json"))
-                && let Ok(model) = serde_json::from_str::<Value>(&text)
-            {
-                for face in model["documentStyle"]["fontFaces"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                {
-                    for source in face["sources"].as_array().into_iter().flatten() {
-                        if let Some(asset) = source["asset"].as_str()
-                            && crate::snapshot_assets::is_asset_name(asset)
-                            && root.join(asset).is_file()
-                        {
-                            images.insert(asset.to_owned());
-                        }
-                    }
-                }
             }
         }
     }
@@ -1656,6 +1638,30 @@ pub fn serve(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn source_archive_exposes_only_present_flat_media_without_loading_the_model() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        let font = format!("asset-{}.woff2", "a".repeat(64));
+        let image = format!("asset-{}.png", "b".repeat(64));
+        let missing = format!("asset-{}.woff2", "c".repeat(64));
+        fs::write(root.join("graph.json"), b"{}").expect("graph");
+        for name in [&font[..], &image, "private.woff2", "asset-bad.png"] {
+            fs::write(root.join(name), b"data").expect("asset");
+        }
+        let model = json!({"documentStyle": {"fontFaces": [{"sources": [
+            {"asset": font}, {"asset": missing}, {"asset": "private.woff2"}
+        ]}]}});
+        fs::write(root.join("source-model.json"), model.to_string()).expect("model");
+        let (graph, assets) = open_archive(root).expect("open");
+        let graph: Value = serde_json::from_slice(&graph.response().expect("body")).expect("json");
+        assert_eq!(graph["sourceModel"], "source-model.json");
+        assert_eq!(
+            assets,
+            BTreeSet::from([font, image, "source-model.json".into()])
+        );
+    }
 
     #[test]
     fn archive_projects_report_trees_and_preserves_snapshot_evidence() {
