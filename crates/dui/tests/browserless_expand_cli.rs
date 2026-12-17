@@ -8810,6 +8810,49 @@ setTimeout(() => { target.textContent += '/already-queued/'; }, 2000);
 }
 
 #[test]
+fn fractional_window_timers_share_one_selectable_millisecond_in_the_model() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let root = directory.path();
+    write_fixture(
+        root,
+        &runtime_target_script(
+            r#"
+target.id = 'ticks';
+target.textContent = '';
+const interval = setInterval(() => {
+  target.textContent += 'first';
+  clearInterval(interval);
+}, 1000.8);
+setTimeout(() => { target.textContent += '/second'; }, 1000.2);
+"#,
+        ),
+    );
+    let out = root.join("expanded.json");
+    let report = root.join("report.json");
+    let (reply, stderr) = run_expand(
+        root,
+        &out,
+        &[
+            "--execute",
+            "--execute-time-ms",
+            "1000",
+            "--execution-report",
+            report.to_str().expect("path"),
+        ],
+    );
+    assert_eq!(reply["execution"]["status"], "executed", "{stderr}");
+    let raw = report_json(&report);
+    let model = report_json(&out);
+    let time = &model["executedDocument"]["time"];
+    assert_eq!(time["offered"], raw["timeStates"]["offered"]);
+    assert_eq!(time["offered"].as_array().expect("times").len(), 2);
+    assert_eq!(time["selection"]["timeMs"], 1000);
+    let tree = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let target = expanded_element_by_id(&tree, "ticks").expect("target");
+    assert_eq!(expanded_text(target), "first/second");
+}
+
+#[test]
 fn cancelled_interval_does_not_invent_a_state_beyond_the_horizon() {
     let directory = tempfile::tempdir().expect("tempdir");
     let root = directory.path();

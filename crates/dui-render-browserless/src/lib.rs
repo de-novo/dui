@@ -1938,6 +1938,35 @@ setTimeout(() => { document.body.dataset.overtook = 'yes'; }, 30000 * 514);
     }
 
     #[test]
+    fn window_timer_delays_convert_once_before_ordering_and_requeue() {
+        let output = run_timer_fixture(
+            r#"
+const log = [];
+let conversions = 0;
+const timer = setInterval((label) => {
+  log.push(label);
+  if (log.filter(s => s === label).length === 2) clearTimeout(String(timer));
+}, {valueOf() { conversions++; return 1000.8; }}, 'tick');
+setTimeout(() => log.push('timeout'), '1000.2');
+setTimeout(() => log.push('overflow'), 2147483648);
+setTimeout(() => log.push('infinite'), Infinity);
+setTimeout(() => log.push('wrapped'), 4294967297);
+setTimeout(() => log.push('zero'), -1);
+setTimeout(() => {
+  document.body.dataset.result = conversions + ':' + log.join(',');
+}, 2001);
+"#,
+        );
+        let html = output["html"].as_str().expect("html");
+        assert!(
+            html.contains("1:overflow,infinite,zero,wrapped,tick,timeout,tick"),
+            "{html}"
+        );
+        assert_eq!(output["timerDrain"]["remaining"], 0);
+        assert_eq!(output["timeStates"]["beyondHorizon"], false);
+    }
+
+    #[test]
     fn late_one_shot_continuations_and_independent_timers_still_run() {
         let output = run_timer_fixture(
             r#"

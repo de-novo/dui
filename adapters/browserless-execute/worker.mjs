@@ -1025,10 +1025,15 @@ function cancelVirtualTask(id, kinds) {
   const task = virtualTimers.get(id);
   if (task && kinds.includes(task.kind)) virtualTimers.delete(id);
 }
-define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, false));
-define('setInterval', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, true));
-define('clearTimeout', (id) => cancelVirtualTask(id, [TASK_KIND_TIMER]));
-define('clearInterval', (id) => cancelVirtualTask(id, [TASK_KIND_TIMER]));
+// Window timer delays and handles are Web IDL signed longs. Convert once,
+// before computing the due time. Other task sources have their own clocks.
+function timerLong(value) {
+  return value | 0;
+}
+define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, timerLong(delay), args, false));
+define('setInterval', (callback, delay, ...args) => scheduleVirtual(callback, timerLong(delay), args, true));
+define('clearTimeout', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]));
+define('clearInterval', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]));
 define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [], false, true));
 define('cancelAnimationFrame', (id) => cancelVirtualTask(id, [TASK_KIND_ANIMATION_FRAME]));
 
