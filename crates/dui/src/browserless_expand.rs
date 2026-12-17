@@ -6788,19 +6788,23 @@ struct RectangleTrace {
     modeled: BTreeSet<sm::StyleProperty>,
     properties: BTreeSet<String>,
     unresolved: usize,
+    dependent_unresolved: usize,
     truncated: bool,
 }
 
 impl RectangleTrace {
-    fn observe(&mut self, feedback: &Value, sites: &BTreeSet<String>) {
+    fn observe(&mut self, feedback: &Value, sites: &BTreeSet<String>, dependent: Option<&str>) {
         for row in feedback["unresolved"].as_array().into_iter().flatten() {
-            if !row["xpath"]
-                .as_str()
-                .is_some_and(|path| sites.contains(path))
-            {
+            let Some(path) = row["xpath"].as_str() else {
+                continue;
+            };
+            if sites.contains(path) {
+                self.unresolved += 1;
+            } else if dependent == Some(path) {
+                self.dependent_unresolved += 1;
+            } else {
                 continue;
             }
-            self.unresolved += 1;
             self.truncated |= row["blockersTruncated"] == true;
             for reason in row["blockingBoxes"]
                 .as_array()
@@ -6854,6 +6858,20 @@ impl RectangleTrace {
     }
 }
 
+// The worker can try at most 128 live lookups. Never forward raw worker
+// fields, paths, or counts inconsistent with that attempt budget.
+fn rectangle_misses(output: &Value) -> Option<Value> {
+    let misses = output.pointer("/measurementReads/rectangleMisses")?;
+    let mut counts = Map::new();
+    let mut remaining = 128_u64;
+    for key in ["layoutLimit", "noReply", "missingBox"] {
+        let count = misses[key].as_u64()?;
+        remaining = remaining.checked_sub(count)?;
+        counts.insert(key.to_owned(), json!(count));
+    }
+    Some(Value::Object(counts))
+}
+
 fn retry_document_rectangles(
     context: &ProbeContext,
     model: &SourceModel,
@@ -6884,6 +6902,13 @@ fn retry_document_rectangles(
             return None;
         }
         requests += 1;
+        if let Some(path) = snapshot.get("rectanglePath") {
+            let path = path.as_str()?;
+            if !path.starts_with('/') || (priority.len() >= 256 && !priority.contains(path)) {
+                return None;
+            }
+            priority.insert(path.to_owned());
+        }
         let boxes = snapshot_boxes(
             snapshot,
             context,
@@ -6893,13 +6918,6 @@ fn retry_document_rectangles(
             options,
             Some((&sites, &mut trace)),
         )?;
-        if let Some(path) = snapshot.get("rectanglePath") {
-            let path = path.as_str()?;
-            if !path.starts_with('/') || (priority.len() >= 256 && !priority.contains(path)) {
-                return None;
-            }
-            priority.insert(path.to_owned());
-        }
         let reply = rectangle_reply(boxes, &priority)?;
         replies += 1;
         measured.extend(
@@ -6960,6 +6978,8 @@ fn retry_document_rectangles(
         "replies": replies,
         "confirmedSites": confirmed,
         "unresolvedSiteSnapshots": trace.unresolved,
+        "unresolvedDependentSnapshots": trace.dependent_unresolved,
+        "rectangleMisses": retry.and_then(rectangle_misses),
         "layoutIssues": trace.issues,
         "unresolvedProperties": trace.modeled,
         "unmodeledProperties": trace.properties,
@@ -8310,12 +8330,17 @@ fn snapshot_boxes(
         .filter_map(Value::as_str)
         .map(|path| json!({"status":"unknown","xpath":path,"api":"ResizeObserver"}))
         .collect();
+    // The dependent path belongs only to this snapshot. Do not attribute
+    // uncertainties on earlier or later snapshots to that call.
+    let dependent = snapshot.get("rectanglePath").and_then(Value::as_str);
     // Rectangle frames have no ResizeObserver targets. Trace scheduled
     // reads independently without changing the boxes sent to the worker.
     if let Some((sites, _)) = &retry {
         reads.extend(
             sites
                 .iter()
+                .map(String::as_str)
+                .chain(dependent.filter(|path| !sites.contains(*path)))
                 .map(|path| json!({"status":"unknown","xpath":path,"api":"getBoundingClientRect"})),
         );
     }
@@ -8329,7 +8354,7 @@ fn snapshot_boxes(
         options,
     )?;
     if let Some((sites, trace)) = retry {
-        trace.observe(&feedback, sites);
+        trace.observe(&feedback, sites, dependent);
     }
     if snapshot.get("probeTexts").is_some() {
         return feedback.get_mut("probes").map(Value::take);
@@ -10589,6 +10614,23 @@ mod tests {
     }
 
     #[test]
+    fn live_miss_counts_reject_out_of_budget_totals_and_discard_private_fields() {
+        let mut output = json!({"measurementReads":{"rectangleMisses":{
+            "layoutLimit":12,"noReply":16,"missingBox":100,"secret":"private"
+        }}});
+        assert_eq!(
+            rectangle_misses(&output),
+            Some(json!({
+                "layoutLimit":12,"noReply":16,"missingBox":100
+            }))
+        );
+        for bad in [json!(101), json!(-1), json!("private"), Value::Null] {
+            output["measurementReads"]["rectangleMisses"]["missingBox"] = bad;
+            assert!(rectangle_misses(&output).is_none());
+        }
+    }
+
+    #[test]
     fn rectangle_retry_keeps_bounded_property_names_only_at_requested_sites() {
         let mut trace = RectangleTrace::default();
         let rows = json!({"unresolved":[
@@ -10605,7 +10647,7 @@ mod tests {
              ]}
         ]});
         let sites = BTreeSet::from(["/panel".to_owned()]);
-        trace.observe(&rows, &sites);
+        trace.observe(&rows, &sites, None);
         assert_eq!(trace.unresolved, 1);
         assert_eq!(
             trace.issues,
@@ -10627,6 +10669,7 @@ mod tests {
                 many.observe(
                     &json!({"unresolved":[{"xpath":"/panel","reasons":[reason]}]}),
                     &sites,
+                    None,
                 );
             }
         }

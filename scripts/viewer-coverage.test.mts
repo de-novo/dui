@@ -1558,7 +1558,30 @@ test("script failures keep bounded counts and known categories from the matching
   assert.equal(result.execution, "blocked");
   assert.deepEqual("rectangleRetry" in result && result.rectangleRetry, trace);
   assert.doesNotMatch(JSON.stringify(result), /private/);
+  const misses = { layoutLimit: 0, noReply: 0, missingBox: 2 };
+  const extra = { unresolvedDependentSnapshots: 1, rectangleMisses: misses };
+  assert.deepEqual(summarize([run({}), run(extra)]).rectangleGroups, { missingBox: 1 });
+  const dependent = run({ ...extra, rectangleMisses: { ...misses, private: "private" } });
+  assert.equal(dependent.execution, "blocked");
+  assert.deepEqual("rectangleRetry" in dependent && dependent.rectangleRetry, {
+    ...trace,
+    ...extra,
+  });
+  assert.doesNotMatch(JSON.stringify(dependent), /private/);
+  const absent = run({ ...extra, rectangleMisses: null });
+  assert.deepEqual("rectangleRetry" in absent && absent.rectangleRetry, {
+    ...trace,
+    ...extra,
+    rectangleMisses: null,
+  });
   for (const row of [
+    run({ ...extra, unresolvedDependentSnapshots: 5 }),
+    run({ ...extra, rectangleMisses: { ...misses, missingBox: -1 } }),
+    run({ ...extra, rectangleMisses: { ...misses, noReply: 127 } }),
+    run({ ...extra, rectangleMisses: { ...misses, layoutLimit: "private" } }),
+    run({ ...extra, requestedSites: 256 }),
+    run({ unresolvedDependentSnapshots: 1 }),
+    run({ rectangleMisses: misses }),
     run({}, "other"),
     run({}, "build", "script-origin"),
     run({ replies: 5 }),

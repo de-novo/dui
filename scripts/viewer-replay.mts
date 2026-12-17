@@ -271,6 +271,107 @@ export function recordScriptGroup(counts: Map<string, number>, primary: unknown,
   if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
 }
 
+// Revalidate saved rows too. A retry is diagnostic evidence only.
+export function rectangleTrace(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return;
+  const t = value as Record<string, any>;
+  const {
+    requestedSites,
+    snapshots,
+    replies,
+    confirmedSites,
+    nonFiniteAnswers,
+    probeSucceeded,
+    unresolvedSiteSnapshots,
+    traceTruncated,
+    layoutIssues,
+  } = t;
+  const allowed = new Set([
+    "display",
+    "absent-box",
+    "text-wrap",
+    "table-column",
+    "non-finite-box",
+    "intrinsic-size",
+    "unmodeled-style",
+    "unresolved-style",
+    "other",
+  ]);
+  const count = (v: number) => Number.isSafeInteger(v) && v >= 0;
+  if (
+    !Array.isArray(layoutIssues) ||
+    layoutIssues.length > allowed.size ||
+    new Set(layoutIssues).size !== layoutIssues.length ||
+    !layoutIssues.every((issue) => allowed.has(issue)) ||
+    ![requestedSites, snapshots, replies, confirmedSites, unresolvedSiteSnapshots].every(count) ||
+    !requestedSites ||
+    requestedSites > 256 ||
+    snapshots > 6 ||
+    replies > snapshots ||
+    confirmedSites > requestedSites ||
+    unresolvedSiteSnapshots > requestedSites * snapshots ||
+    !(nonFiniteAnswers === null || count(nonFiniteAnswers)) ||
+    typeof probeSucceeded !== "boolean" ||
+    typeof traceTruncated !== "boolean"
+  )
+    return;
+  // Older reports lack this extension. Accept it only as a coherent set
+  // and never export arbitrary fields supplied by a runtime report.
+  const { unresolvedDependentSnapshots, rectangleMisses } = t;
+  const extended = unresolvedDependentSnapshots !== undefined || rectangleMisses !== undefined;
+  if (
+    extended &&
+    (!count(unresolvedDependentSnapshots) ||
+      unresolvedDependentSnapshots > snapshots ||
+      (requestedSites === 256 && unresolvedDependentSnapshots > 0))
+  )
+    return;
+  let misses = null;
+  if (extended && rectangleMisses !== null) {
+    if (!rectangleMisses || typeof rectangleMisses !== "object" || Array.isArray(rectangleMisses))
+      return;
+    const { layoutLimit, noReply, missingBox } = rectangleMisses;
+    if (
+      ![layoutLimit, noReply, missingBox].every(count) ||
+      layoutLimit + noReply + missingBox > 128
+    )
+      return;
+    misses = { layoutLimit, noReply, missingBox };
+  }
+  return {
+    ...(extended ? { unresolvedDependentSnapshots, rectangleMisses: misses } : {}),
+    requestedSites,
+    snapshots,
+    replies,
+    confirmedSites,
+    nonFiniteAnswers,
+    probeSucceeded,
+    unresolvedSiteSnapshots,
+    traceTruncated,
+    layoutIssues,
+  };
+}
+
+// Count each blocked case once, even if the same site was read repeatedly.
+// A missing rectangle may accompany an unrelated script exception.
+export function recordRectangleGroup(counts: Map<string, number>, row: Record<string, unknown>) {
+  if (
+    row.execution !== "blocked" ||
+    row.reason !== "execution-input-missing" ||
+    row.executionCause !== "script-execution"
+  )
+    return;
+  const trace = rectangleTrace(row.rectangleRetry);
+  const misses = trace?.rectangleMisses;
+  if (!misses) return;
+  const keys = Object.entries(misses)
+    .filter(([, n]) => n > 0)
+    .map(([k]) => k);
+  if (!keys.length) return;
+  const key = keys.sort().join("+");
+  counts.set(key, (counts.get(key) ?? 0) + 1);
+}
+
 // These describe co-occurring structures in a rejected snapshot. They do
 // not identify a culprit or establish that any mutation is safe.
 const mutationKinds = new Set([

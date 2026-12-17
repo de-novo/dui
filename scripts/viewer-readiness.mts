@@ -3,7 +3,12 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
-import { knownExecutionCause, recordMutationGroup, recordScriptGroup } from "./viewer-replay.mts";
+import {
+  knownExecutionCause,
+  recordRectangleGroup,
+  recordMutationGroup,
+  recordScriptGroup,
+} from "./viewer-replay.mts";
 
 type RecordData = Record<string, any>;
 type Status = "pass" | "fail" | "unmeasured";
@@ -289,6 +294,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
   const checks: Record<string, Check> = {};
   const causes = new Map<string, number>();
   const groupsByScript = new Map<string, number>();
+  const groupsByRectangle = new Map<string, number>();
   const groupsByMutation = new Map<string, number>();
   const impact = new Map<string, { apps: Set<string>; screens: Set<string>; cases: number }>();
   const cases: RecordData[] = [];
@@ -421,6 +427,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
             if (r.execution === "blocked") {
               detail = knownExecutionCause(r.executionCause);
               recordMutationGroup(groupsByMutation, r);
+              recordRectangleGroup(groupsByRectangle, r);
               if (r.reason === "execution-input-missing")
                 recordScriptGroup(groupsByScript, detail, r.scriptBlockers);
             }
@@ -597,6 +604,7 @@ export function evaluate(plan: RecordData, reports: RecordData[], proof?: Record
       screens: discovery.statuses.size,
       scriptGroups: Object.fromEntries([...groupsByScript].sort()),
       mutationGroups: Object.fromEntries([...groupsByMutation].sort()),
+      rectangleGroups: Object.fromEntries([...groupsByRectangle].sort()),
       impact: [...impact]
         .map(([reason, group]) => ({
           reason,

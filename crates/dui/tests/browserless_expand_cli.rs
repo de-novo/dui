@@ -2228,6 +2228,16 @@ fn dependent_rectangle_reads_need_fresh_evidence_for_each_path() {
             let second;
             for (let i = 0; i < {repeats}; i++) {{
                 next.style.height = (first.height + 7 + i) + 'px';
+                if (i === 5) {{
+                    next.setAttribute('data-new', '1');
+                    next.getBoundingClientRect();
+                    next.removeAttribute('data-new');
+                    next.style.height = (first.height + 7) + 'px';
+                    // Restoring a known document must still recover its box.
+                    const restored = next.getBoundingClientRect();
+                    ctx.createLinearGradient(0,0,restored.width,restored.height);
+                    next.style.height = (first.height + 7 + i) + 'px';
+                }}
                 second = next.getBoundingClientRect();
                 ctx.createLinearGradient(0,0,second.width,second.height);
             }}
@@ -2263,8 +2273,25 @@ fn dependent_rectangle_reads_need_fresh_evidence_for_each_path() {
             );
         } else {
             assert_eq!(response["execution"]["status"], "execution-failed");
+            let retry = &raw["layoutBridge"]["rectangleRetry"];
+            let misses = &retry["rectangleMisses"];
+            assert_eq!(misses["noReply"], 0, "{retry}");
             if repeats > 6 {
-                assert_eq!(raw["layoutBridge"]["rectangleRetry"]["snapshots"], 6);
+                assert_eq!(retry["snapshots"], 6);
+                assert_eq!(misses["layoutLimit"], 2, "{retry}");
+                assert_eq!(misses["missingBox"], 0, "{retry}");
+                assert_eq!(retry["unresolvedDependentSnapshots"], 0, "{retry}");
+            } else {
+                assert_eq!(misses["layoutLimit"], 0, "{retry}");
+                assert_eq!(misses["missingBox"], 1, "{retry}");
+                assert_eq!(retry["unresolvedDependentSnapshots"], 1, "{retry}");
+                assert_eq!(retry["unresolvedSiteSnapshots"], 0, "{retry}");
+                assert!(
+                    retry["layoutIssues"]
+                        .as_array()
+                        .is_some_and(|issues| !issues.is_empty()),
+                    "{retry}"
+                );
             }
             assert!(raw["layoutBridge"].get("recoveredRectangleSites").is_none());
         }
