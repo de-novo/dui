@@ -165,6 +165,12 @@ node scripts/viewer-coverage.mts --summary coverage.json
 npm run --silent check:viewer-readiness -- inventory.json --preflight > scope.json
 ```
 
+使用 `--collect` 仅执行独立清单中计划的组合。将 `DUI_BIN` 指向已固定的 CLI。一次传入所有覆盖率规格，每个文件使用一个 `--coverage`。执行前以及结果报告中的输入和组合标识都必须匹配。发现屏幕和检查链接仍会使用所有映射的路径。计划外可执行的组合保持未测试，缺失的路径仍处于阻塞状态。将清单的 `reports` 指向合并报告，再单独评估。
+
+```sh
+npm run --silent check:viewer-readiness -- inventory.json --collect --coverage=spec.json --jobs=2 > coverage.json
+```
+
 ```sh
 npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json

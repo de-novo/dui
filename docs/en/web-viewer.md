@@ -150,6 +150,12 @@ To check the actual local inputs before replay, add one `--coverage=SPEC.json` p
 npm run --silent check:viewer-readiness -- inventory.json --preflight > scope.json
 ```
 
+Use `--collect` to run only the independently planned cases. Set `DUI_BIN` to the pinned CLI. Pass all coverage specifications together, one `--coverage` per file. Inputs and case identities must match before execution and in the resulting report. Discovery and link checks still see all mapped routes. Runnable cases outside the plan stay untested. Missing routes remain blocked. Point the inventory’s `reports` at the combined report for the separate assessment.
+
+```sh
+npm run --silent check:viewer-readiness -- inventory.json --collect --coverage=spec.json --jobs=2 > coverage.json
+```
+
 ```sh
 npm run --silent check:viewer-readiness -- inventory.json > assessment.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=proof.json > decision.json

@@ -406,6 +406,8 @@ function observedNavigation(job: Job, raw: Raw, root: string, app: App) {
   }
 }
 
+const stateName = (job: Job) => (job.timeMs === undefined ? "combined" : "time:" + job.timeMs);
+
 export function assess(
   item: Plan,
   raw: Raw | undefined,
@@ -416,7 +418,7 @@ export function assess(
   const { job, expected } = item;
   const base = {
     ...job,
-    state: job.timeMs === undefined ? "combined" : "time:" + job.timeMs,
+    state: stateName(job),
     expectations: Object.keys(expected).sort(),
     screen: item.screen,
     source: item.source,
@@ -795,7 +797,16 @@ function previousRows(file?: string) {
   return previous;
 }
 
-type Filter = { app?: string; route?: string; jobs?: number; reuse?: string; planOnly?: boolean };
+type Filter = {
+  // Apply this only to execution. Discovery, same-origin link checks and
+  // model inventories still need the complete set of paths.
+  selectedCase?: (row: Job & { app: string; state: string }) => boolean;
+  app?: string;
+  route?: string;
+  jobs?: number;
+  reuse?: string;
+  planOnly?: boolean;
+};
 export async function collect(file: string, filter: Filter = {}, execute: typeof replay = replay) {
   const spec = read(file);
   const dir = dirname(file);
@@ -970,7 +981,9 @@ export async function collect(file: string, filter: Filter = {}, execute: typeof
         const entry = plans[index];
         const active =
           (!filter.app || app.id === filter.app) &&
-          (!filter.route || entry.job.route === filter.route);
+          (!filter.route || entry.job.route === filter.route) &&
+          (!filter.selectedCase ||
+            filter.selectedCase({ app: app.id, ...entry.job, state: stateName(entry.job) }));
         if (active) selected++;
         if (!entry.blocked && !byComponent.has(entry.job.component))
           entry.blocked = "missing-component";

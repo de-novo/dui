@@ -662,15 +662,70 @@ export function compareInputs(plan: RecordData, inventories: RecordData[]) {
   };
 }
 
+// Limit execution to independently planned cases. Retain every discovered
+// screen and dependency for route, link and build checks. A blocked case is
+// still a row and never gets replaced by a runnable neighbour.
+export async function collectPlanned(
+  plan: RecordData,
+  specs: string[],
+  jobs = 1,
+  execute?: typeof import("./viewer-replay.mts").replay,
+) {
+  const { collect, summarize } = await import("./viewer-coverage.mts");
+  const { cases } = evaluate(plan, []);
+  const selected = new Set(cases.map(identity));
+  const match = (inventories: RecordData[]) => {
+    const check = compareInputs(plan, inventories);
+    if (!check.inputsMatch)
+      throw Error("Coverage does not match inventory. Run --preflight for mismatches.");
+  };
+  const inputs = [];
+  for (const spec of specs) inputs.push(await collect(spec, { jobs, planOnly: true }));
+  match(inputs);
+  inputs.length = 0;
+  const projects = [],
+    rows = [];
+  for (const spec of specs) {
+    const report = await collect(
+      spec,
+      { jobs, selectedCase: (r) => selected.has(identity(r)) },
+      execute,
+    );
+    if (report.binaryHash !== plan.binaryHash) throw Error("Viewer binary changed after preflight");
+    projects.push(...report.projects);
+    rows.push(...report.rows);
+  }
+  const report = { version: 1, binaryHash: plan.binaryHash, projects, rows };
+  match([report]);
+  return { ...report, summary: summarize(rows, projects) };
+}
+
 if (import.meta.main) {
   const [spec, ...args] = process.argv.slice(2);
   if (!spec)
     throw new Error(
-      "Usage: node scripts/viewer-readiness.mts INVENTORY.json [--preflight [--coverage=SPEC.json ...] | --proof=MEASUREMENTS.json]",
+      "Usage: node scripts/viewer-readiness.mts INVENTORY.json [--preflight [--coverage=SPEC.json ...] | --collect --coverage=SPEC.json ... [--jobs=1|2|3] | --proof=MEASUREMENTS.json]",
     );
   const read = (p: string) => JSON.parse(readFileSync(p, "utf8"));
   const plan = read(spec);
-  if (args[0] === "--preflight" && args.slice(1).every((arg) => /^--coverage=.+/.test(arg))) {
+  if (args[0] === "--collect") {
+    const jobs = args.filter((a) => a.startsWith("--jobs="));
+    const specs = args
+      .filter((a) => /^--coverage=.+/.test(a))
+      .map((a) => resolve(a.slice("--coverage=".length)));
+    requireValue(
+      jobs.length <= 1 &&
+        jobs.every((arg) => /^--jobs=[123]$/.test(arg)) &&
+        specs.length > 0 &&
+        args.length === 1 + jobs.length + specs.length,
+      "Expected --collect --coverage=SPEC.json ... [--jobs=1|2|3]",
+    );
+    const result = await collectPlanned(plan, specs, Number(jobs[0]?.slice(7) ?? 1));
+    console.log(JSON.stringify(result));
+  } else if (
+    args[0] === "--preflight" &&
+    args.slice(1).every((arg) => /^--coverage=.+/.test(arg))
+  ) {
     const scope = preflight(plan);
     let inputs;
     if (args.length > 1) {
