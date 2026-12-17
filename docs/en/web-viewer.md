@@ -468,7 +468,7 @@ The MCP tool `inspect` accepts `directory` and the same `selection` object. Each
 
 An unknown state, invalid archive input or input change while queued keeps the static view. The CLI and viewer resolve named states identically. The viewer keys jobs by hydrated inputs and host language as well as selection and revision. On success, `execution.origin` distinguishes a disk cache hit (`cache`) from a fresh execution (`run`). `execution.mocked` indicates modeled mock values.
 
-The map and deck draw card previews without building a second document for the workbench. Large groups of new fixed-size previews mount in batches of up to 16 per frame. Selected cards, updates to mounted content, navigation anchors and recorded scroll positions bypass the queue. Pending previews show an ellipsis. Overview tiles skip the focus transition.
+The map and deck draw card previews without building a second document for the workbench. Large groups of new fixed-size previews mount in batches of up to 16 per frame. During map movement or card selection, the queue draws one waiting preview per frame and returns to normal batches after 100 ms without input. Fit can zoom out to 0.25% for large maps. On phones a model preview shows its logical width even when the archive has no captured cells. Selected cards, updates to mounted content, navigation anchors and recorded scroll positions bypass the queue. Pending previews show an ellipsis. Overview tiles skip the focus transition.
 
 The viewer subscribes from the archived model at revision zero. It applies a patch only to its declared base revision. After a missed update, the full model and graph replace the local projection together.
 

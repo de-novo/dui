@@ -6,20 +6,23 @@ function fixture(cost = 0) {
   const frames = new Map<number, () => void>();
   const drawn: number[] = [];
   let seq = 0;
-  const enqueue = createMountQueue(
+  let elapsed = 0;
+  const { enqueue, interact } = createMountQueue(
     (fn) => {
       frames.set(++seq, fn);
       return seq;
     },
     (id) => frames.delete(id),
-    () => drawn.length * cost,
+    () => elapsed + drawn.length * cost,
   );
   return {
     add: (id: number) =>
       enqueue(() => {
         drawn.push(id);
       }),
-    advance() {
+    interact,
+    advance(ms = 0) {
+      elapsed += ms;
       assert.equal(frames.size, 1);
       const [id, fn] = [...frames][0];
       frames.delete(id);
@@ -53,5 +56,24 @@ test("slow draws yield and a replaced or unmounted preview cannot write later", 
   assert.equal(q.drawn.length, 17);
   assert.equal(q.drawn.at(-1), 17);
   last?.();
+  assert.equal(q.frames.size, 0);
+});
+
+test("continued map interaction leaves room for input and does not starve previews", () => {
+  const q = fixture();
+  for (let i = 0; i < 64; i++) q.add(i);
+  for (let i = 0; i < 8; i++) {
+    q.interact();
+    q.advance(17);
+    assert.equal(q.drawn.length, 17 + i);
+  }
+  q.advance(110);
+  assert.equal(q.drawn.length, 40);
+  q.advance();
+  q.advance();
+  assert.deepEqual(
+    q.drawn,
+    Array.from({ length: 64 }, (_, i) => i),
+  );
   assert.equal(q.frames.size, 0);
 });

@@ -202,6 +202,7 @@ export function MobileScreenDeck({
   onSelectScreen: (id: string) => void;
 }) {
   const { t } = useI18n();
+  const modelWidth = width && width > 0 ? width : 390;
   const destinations = useMemo(
     () => deckLinks(archive.screens, archive.links),
     [archive.screens, archive.links],
@@ -269,6 +270,7 @@ export function MobileScreenDeck({
                 fallbackSrc,
               )
             : fallbackSrc;
+          const previewWidth = !src && sourceModel && screen.component ? modelWidth : cell?.width;
           const { notCaptured, unverifiedAfterCapture, unavailable } = captureBadgeCounts(
             screen.cells,
           );
@@ -306,8 +308,8 @@ export function MobileScreenDeck({
                             : t.diffChanged}
                       </span>
                     )}
-                    {cell?.width
-                      ? `${cell.width}px`
+                    {previewWidth
+                      ? `${previewWidth}px`
                       : screen.nativeSource
                         ? null
                         : screen.cells.length}
@@ -348,13 +350,10 @@ export function MobileScreenDeck({
                     renderer={modelRenderer}
                     model={sourceModel}
                     screen={screen}
-                    width={width && width > 0 ? width : 390}
+                    width={modelWidth}
                     height={
                       viewportHeight ??
-                      defaultModelViewportHeight(
-                        width && width > 0 ? width : 390,
-                        Math.round((width && width > 0 ? width : 390) * 1.6),
-                      )
+                      defaultModelViewportHeight(modelWidth, Math.round(modelWidth * 1.6))
                     }
                     imageUrl={imageUrl}
                     input={modelInput}
