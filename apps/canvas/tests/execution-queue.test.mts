@@ -83,3 +83,50 @@ test("an aborted delay and a failed job both allow the next reservation", async 
   await tick();
   assert.deepEqual(started, [1, 2, 3]);
 });
+
+test("a newly selected card takes the spare place without cancelling background work", async () => {
+  assert.throws(() => executionQueue(1, true));
+  const schedule = executionQueue(4, true);
+  let selected = -1;
+  let reads = 0;
+  const started: number[] = [];
+  const release = new Map<number, () => void>();
+  const controllers = Array.from({ length: 1000 }, () => new AbortController());
+  for (const [id, controller] of controllers.entries()) {
+    schedule({
+      signal: controller.signal,
+      selected: () => {
+        reads++;
+        return id === selected;
+      },
+      run: async () => {
+        started.push(id);
+        await new Promise<void>((done) => release.set(id, done));
+      },
+    });
+  }
+  assert.ok(reads < 2000, "ordinary registration should not scan the backlog");
+  assert.deepEqual(started, [0, 1, 2]);
+  selected = 999;
+  schedule.reprioritize();
+  schedule.reprioritize();
+  assert.deepEqual(started, [0, 1, 2, 999]);
+  selected = 998;
+  schedule.reprioritize();
+  assert.equal(started.length, 4);
+  release.get(999)?.();
+  await tick();
+  assert.deepEqual(started, [0, 1, 2, 999, 998]);
+  selected = -1;
+  release.get(998)?.();
+  await tick();
+  assert.equal(started.length, 5);
+  controllers[3].abort();
+  release.get(0)?.();
+  await tick();
+  assert.deepEqual(started, [0, 1, 2, 999, 998, 4]);
+  for (const controller of controllers) controller.abort();
+  for (const done of release.values()) done();
+  await tick();
+  assert.equal(started.length, 6);
+});

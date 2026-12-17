@@ -38,6 +38,7 @@ struct ServiceInner {
 struct ServiceState {
     jobs: BTreeMap<String, JobEntry>,
     queued: VecDeque<String>,
+    background_running: bool,
     running: usize,
     next_sequence: u64,
 }
@@ -85,6 +86,8 @@ impl ExecutionModel {
 
 #[derive(Clone)]
 pub(crate) struct ExecutionWork {
+    /// Scheduling hint only. Selecting a queued card must reuse its execution key.
+    pub background: bool,
     pub archive_root: PathBuf,
     pub asset_root: PathBuf,
     pub model: Arc<ExecutionModel>,
@@ -155,7 +158,15 @@ impl ExecutionService {
             let Ok(mut state) = self.inner.state.lock() else {
                 return error_response(&work, "execution-state-poisoned");
             };
-            if let Some(job) = state.jobs.get(&key) {
+            if let Some(job) = state.jobs.get_mut(&key) {
+                if !work.background && job.work.background && !job.running && job.result.is_none() {
+                    // A new foreground poll can start a queued card immediately.
+                    // Never restart a running job or change its worker accounting.
+                    job.work.background = false;
+                    drop(state);
+                    self.pump();
+                    return pending_response(&work);
+                }
                 match (&job.result, checked) {
                     (Some((value, _)), Some((seq, true))) if seq == job.sequence => {
                         return value.clone();
@@ -206,6 +217,9 @@ impl ExecutionService {
                 let result = (inner.runner)(&work, &cancel, &mut files);
                 if let Ok(mut state) = inner.state.lock() {
                     state.running = state.running.saturating_sub(1);
+                    if work.background {
+                        state.background_running = false;
+                    }
                     let current = inner.generation.load(Ordering::SeqCst) == generation
                         && !cancel.load(Ordering::SeqCst);
                     if current && let Some(job) = state.jobs.get_mut(&key) {
@@ -223,7 +237,18 @@ impl ExecutionService {
 }
 
 fn take_next(state: &mut ServiceState) -> Option<(String, ExecutionWork, Arc<AtomicBool>, u64)> {
-    while let Some(key) = state.queued.pop_front() {
+    while !state.queued.is_empty() {
+        // One worker drains the background queue continuously, even while the
+        // tab is between polls. Only foreground requests may overlap that job.
+        let index = if state.background_running {
+            state
+                .queued
+                .iter()
+                .position(|key| state.jobs.get(key).is_none_or(|job| !job.work.background))?
+        } else {
+            0
+        };
+        let key = state.queued.remove(index)?;
         enum Action {
             Remove,
             Start(String, ExecutionWork, Arc<AtomicBool>, u64),
@@ -250,6 +275,7 @@ fn take_next(state: &mut ServiceState) -> Option<(String, ExecutionWork, Arc<Ato
                 }
             }
             Action::Start(key, work, cancel, generation) => {
+                state.background_running |= work.background;
                 state.running = state.running.saturating_add(1);
                 return Some((key, work, cancel, generation));
             }
@@ -588,6 +614,7 @@ mod tests {
 
     fn work(revision: u64, component: &str) -> ExecutionWork {
         ExecutionWork {
+            background: false,
             archive_root: PathBuf::new(),
             asset_root: PathBuf::new(),
             model: ExecutionModel::new(Arc::new(test_model())),
@@ -822,6 +849,56 @@ mod tests {
             }
             assert_eq!(service.request(work(3, "same"))["text"], expected);
         }
+    }
+
+    #[test]
+    fn selected_poll_promotes_one_queued_job_and_background_drains_without_polling() {
+        use std::sync::mpsc;
+        use std::time::Duration;
+        let (events, started) = mpsc::channel();
+        let (resume, wait) = mpsc::channel();
+        let wait = Mutex::new(wait);
+        let service = ExecutionService::with_runner(Arc::new(move |job, _, _| {
+            events.send(job.component.clone()).expect("report start");
+            if job.component == "first" {
+                wait.lock()
+                    .expect("gate")
+                    .recv_timeout(Duration::from_secs(5))
+                    .expect("release");
+            }
+            json!({"status":"ok"})
+        }));
+        let background = |name| ExecutionWork {
+            background: true,
+            ..work(0, name)
+        };
+        let next = || {
+            started
+                .recv_timeout(Duration::from_secs(2))
+                .expect("job started")
+        };
+        service.request(background("first"));
+        assert_eq!(next(), "first");
+        service.request(background("second"));
+        service.request(background("third"));
+        {
+            let state = service.inner.state.lock().expect("state");
+            assert_eq!(state.running, 1);
+            assert_eq!(state.queued.len(), 2);
+        }
+        assert_eq!(job_key(&work(0, "third")), job_key(&background("third")));
+        service.request(work(0, "third"));
+        assert_eq!(next(), "third");
+        service.request(work(0, "third"));
+        service.request(work(0, "first"));
+        {
+            let state = service.inner.state.lock().expect("state");
+            assert_eq!(state.jobs.len(), 3);
+            assert_eq!(state.queued.len(), 1);
+            assert!(state.background_running);
+        }
+        resume.send(()).expect("release first");
+        assert_eq!(next(), "second");
     }
 
     #[test]

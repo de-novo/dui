@@ -61,6 +61,7 @@ export function useExecutedExpansion({
   const priority = useRef(selected);
   useEffect(() => {
     priority.current = selected;
+    if (selected) scheduleExecution.reprioritize();
   }, [selected]);
 
   useEffect(() => {
@@ -82,7 +83,7 @@ export function useExecutedExpansion({
     async function poll() {
       while (!signal.aborted) {
         try {
-          const response = await fetch(url, {
+          const response = await fetch(priority.current ? url : url + "&background=1", {
             cache: "no-store",
             signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
           });
