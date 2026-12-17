@@ -1040,6 +1040,7 @@ const update = () => {
   }
 };
 document.addEventListener('scroll', () => {
+  bar.dataset.positions = (bar.dataset.positions || '') + scrollY + ',';
   if (!queued) {
     queued = true;
     requestAnimationFrame(update);
@@ -1090,6 +1091,7 @@ setTimeout(() => {}, 600);
             bar.get("timeDependent").is_none(),
             "scroll-frame callback was stamped as time-dependent: {bar}"
         );
+        assert_eq!(bar["attributes"]["data-positions"], "300,600,900,0,");
         assert_eq!(bar["attributes"]["class"], serde_json::json!(""), "{bar}");
         // A frame requested from that frame callback is the next frame of an animation:
         // it is a later state and stays time-dependent.
@@ -1100,6 +1102,69 @@ setTimeout(() => {}, 600);
             Some(&serde_json::json!(true)),
             "{animated}"
         );
+    }
+
+    #[test]
+    fn unchanged_viewport_does_not_start_a_timed_screen() {
+        let result = run_timer_fixture(&order_recorder(
+            r#"
+mark('boot');
+window.addEventListener('scroll', () => setTimeout(() => mark('spurious'), 1200));
+window.scrollTo(0, 0);
+window.scrollTo({left: -2});
+window.scrollTo({});
+"#,
+        ));
+        assert_eq!(order_attribute(&result), "boot;");
+        assert_eq!(
+            result["timeStates"]["offered"]
+                .as_array()
+                .expect("states")
+                .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn unsupported_viewport_scroll_does_not_report_instant_motion() {
+        let result = run_timer_fixture(&order_recorder(
+            r#"
+window.addEventListener('scroll', () => mark(scrollX + ',' + scrollY));
+window.scrollTo({left: 2, top: 3, behavior: 'instant'});
+window.scrollTo({top: 40, behavior: 'smooth'});
+window.scrollTo(0, Infinity);
+window.scrollTo({left: NaN});
+mark('final:' + pageXOffset + ',' + pageYOffset);
+"#,
+        ));
+        assert_eq!(order_attribute(&result), "2,3;final:2,3;");
+        assert_eq!(result["measurementReads"]["unresolvedScrolls"], 3);
+    }
+
+    #[test]
+    fn viewport_scroll_preserves_omitted_axes_and_reentrant_listener_context() {
+        let result = run_timer_fixture(&order_recorder(
+            r#"
+window.addEventListener('scroll', e => {
+  if (e.target !== document) throw Error('target');
+  mark(scrollX + ',' + scrollY);
+  if (scrollY === 15) {
+    scrollTo({top: 18});
+    requestAnimationFrame(() => mark('frame'));
+  }
+});
+setTimeout(() => {
+  scrollTo(4, 6);
+  scrollTo({top: 15});
+  scrollTo({top: 18});
+  scrollTo({left: 0});
+}, 800);
+"#,
+        ));
+        assert_eq!(order_attribute(&result), "4,6;4,15;4,18;0,18;frame;");
+        let times = result["timeStates"]["offered"].as_array().expect("states");
+        assert_eq!(times.len(), 2, "{times:?}");
+        assert_eq!(times[1]["timeMs"], 800);
     }
 
     fn run_timer_fixture(script: &str) -> serde_json::Value {
