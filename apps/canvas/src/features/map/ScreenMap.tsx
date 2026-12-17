@@ -2,6 +2,7 @@ import {
   Fragment,
   memo,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -15,6 +16,7 @@ import {
 
 import { Maximize, Map as MapIcon, Minus, Plus, Search } from "lucide-react";
 import { useI18n } from "../../i18n/LocaleContext";
+import { MapGuideOptions } from "./MapCardGuides";
 import { CaptureCard } from "./CaptureCard";
 import { clearLane, layoutMap } from "./layout";
 import { cardCell, type EdgeStart } from "../../model/selection";
@@ -464,16 +466,13 @@ const MeasuredCard = memo(function MeasuredCard({
   useLayoutEffect(() => {
     const element = root.current;
     if (!element) return;
-    const measure = () => {
-      const liveZoom = Number.parseFloat(
-        getComputedStyle(element).getPropertyValue("--dc-html-zoom"),
-      );
-      const scale = Number.isFinite(liveZoom) && liveZoom > 0 ? liveZoom : 1;
-      const next = element.getBoundingClientRect().height / Math.max(0.0001, scale);
-      if (Number.isFinite(next) && next > 0) onHeight(id, next);
+    // The scaler has no padding or border. Its logical height is independent
+    // of the map transform, including during interactive zoom.
+    const measure = (height: number) => {
+      if (Number.isFinite(height) && height > 0) onHeight(id, height);
     };
-    measure();
-    const observer = new ResizeObserver(measure);
+    measure(Number.parseFloat(getComputedStyle(element).height));
+    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.height));
     observer.observe(element);
     return () => observer.disconnect();
   }, [id, onHeight]);
@@ -667,23 +666,31 @@ export function ScreenMap({
   const dimming = Boolean(focusActive && selectedId);
   const edgeFocusActive = Boolean(activeFocusId);
 
-  const applyEdgeCamera = useCallback((view: Canvas2DViewState) => {
-    const cssTransform = `translate(${view.offset[0]}px, ${view.offset[1]}px) scale(${view.zoom})`;
-    for (const ref of [edgeBackContentRef, edgeFrontContentRef]) {
-      if (ref.current) ref.current.style.transform = cssTransform;
-    }
-    if (edgeLabelContentRef.current) {
-      edgeLabelContentRef.current.style.transform = cssTransform;
-    }
-    if (cardContentRef.current) {
-      cardContentRef.current.style.transform = cssTransform;
-      cardContentRef.current.style.setProperty("--dc-html-zoom", String(view.zoom));
-      cardContentRef.current.style.setProperty(
-        "--map-guide-unit",
-        `${1 / Math.max(view.zoom, minMapZoom)}px`,
-      );
-    }
-  }, []);
+  const { frames, guides } = useContext(MapGuideOptions);
+  const showGuides = frames || guides;
+  const applyEdgeCamera = useCallback(
+    (view: Canvas2DViewState) => {
+      const cssTransform = `translate(${view.offset[0]}px, ${view.offset[1]}px) scale(${view.zoom})`;
+      for (const ref of [edgeBackContentRef, edgeFrontContentRef]) {
+        if (ref.current) ref.current.style.transform = cssTransform;
+      }
+      if (edgeLabelContentRef.current) {
+        edgeLabelContentRef.current.style.transform = cssTransform;
+      }
+      if (cardContentRef.current) {
+        cardContentRef.current.style.transform = cssTransform;
+        // A changing inherited variable invalidates every model descendant.
+        // Only guide strokes depend on the inverse zoom.
+        if (showGuides)
+          cardContentRef.current.style.setProperty(
+            "--map-guide-unit",
+            `${1 / Math.max(view.zoom, minMapZoom)}px`,
+          );
+        else cardContentRef.current.style.removeProperty("--map-guide-unit");
+      }
+    },
+    [showGuides],
+  );
 
   useLayoutEffect(() => {
     selectRef.current = select;
@@ -1072,6 +1079,12 @@ export function ScreenMap({
     if (!runtime) return;
     const next = fitCamera(runtime, sceneBounds, padding);
     runtime.current.setViewState(next);
+    if (!lastFit.current) {
+      // Make the initial overview ready with the first fit. Later navigation
+      // still waits for the camera to settle before changing tile residency.
+      const { width, height } = runtime.canvas.getBoundingClientRect();
+      setCamera({ width, height, view: next });
+    }
     lastFit.current = next;
   }, [sceneBounds, padding]);
 
@@ -1189,6 +1202,7 @@ export function ScreenMap({
     let raf = 0;
     let changedAt = 0;
     let latest: Camera | null = null;
+    let moving = false;
     const tick = (now: number) => {
       const rect = runtime.canvas.getBoundingClientRect();
       const next: Camera = {
@@ -1196,7 +1210,6 @@ export function ScreenMap({
         height: rect.height,
         view: runtime.current.viewState,
       };
-      applyEdgeCamera(next.view);
       const current = latest;
       if (
         !current ||
@@ -1206,11 +1219,13 @@ export function ScreenMap({
         current.view.offset[0] !== next.view.offset[0] ||
         current.view.offset[1] !== next.view.offset[1]
       ) {
+        applyEdgeCamera(next.view);
         latest = next;
+        moving = true;
         changedAt = now;
-      } else if (latest && now - changedAt > 90) {
+      } else if (moving && latest && now - changedAt > 90) {
         const settled = latest;
-        latest = null;
+        moving = false;
         setCamera((previous) =>
           previous &&
           previous.width === settled.width &&
@@ -1428,6 +1443,18 @@ export function ScreenMap({
               );
               const screenDiff = diffsByPath?.[placed.screen.path];
               const height = heights.get(placed.screen.id) ?? placed.frameHeight + 64;
+              // At overview scale a card occupies only a small tile. Let the
+              // compositor reuse its pixels during movement. Do not pin full
+              // resolution or distant tiles for the lifetime of the archive.
+              const tile =
+                camera &&
+                Math.max(cardWidth, height) * cameraZoom * devicePixelRatio <= 128 &&
+                (placed.position.x + cardWidth) * cameraZoom + camera.view.offset[0] >
+                  -camera.width / 2 &&
+                placed.position.x * cameraZoom + camera.view.offset[0] < camera.width * 1.5 &&
+                (placed.position.y + height) * cameraZoom + camera.view.offset[1] >
+                  -camera.height / 2 &&
+                placed.position.y * cameraZoom + camera.view.offset[1] < camera.height * 1.5;
               const cell = cardCell(placed.screen, width);
               return (
                 <div
@@ -1446,6 +1473,7 @@ export function ScreenMap({
                   style={{
                     width: cardWidth,
                     height,
+                    willChange: tile ? "transform" : undefined,
                     transform: `translate(${placed.position.x}px, ${placed.position.y}px)`,
                   }}
                 >
