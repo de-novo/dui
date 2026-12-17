@@ -73,6 +73,12 @@ try {
     ]),
   );
   let state = await waitReady();
+  const since = async (revision: number) => (await fetch(`${api}&revision=${revision}`)).json();
+  const initial = state.revision;
+  const unchanged = await since(initial);
+  assert.equal(unchanged.kind, "unchanged");
+  assert.equal(unchanged.model, undefined);
+  assert.equal(unchanged.graph, undefined);
   const ordersPath = join(project, "src/Orders.tsx");
   const original = readFileSync(ordersPath, "utf8");
   const latencies: number[] = [];
@@ -101,6 +107,19 @@ try {
     assert.deepEqual(result.hot.patch?.changedFiles, ["src/Orders.tsx"]);
     assert.ok(result.hot.patch?.affectedScreens?.includes("route:/"));
     assert.ok(!result.hot.patch?.affectedScreens?.includes("route:/settings"));
+    if (i === 0) {
+      const delta = await since(initial);
+      assert.equal(delta.kind, "patch");
+      assert.equal(delta.patch.baseRevision, initial);
+      assert.equal(delta.model, undefined);
+    } else if (i === 1) {
+      const recovered = await since(initial);
+      assert.equal(recovered.kind, "snapshot");
+      assert.equal(recovered.patch.baseRevision, initial + 1);
+      assert.ok(Array.isArray(recovered.graph.nodes));
+      assert.ok(Array.isArray(recovered.graph.edges));
+      assert.ok(JSON.stringify(recovered.model.components).includes(JSON.stringify(marker)));
+    }
     state = result.hot;
   }
 

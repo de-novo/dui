@@ -1,5 +1,5 @@
 import type { Screen, ScreenLink, ScreenMap } from "../../data/overview";
-import type { Model } from "./modelDocument";
+import { decodeTrustedModel, type Model } from "./modelDocument.ts";
 
 type Raw = Record<string, unknown>;
 type EntityPatch = { upsert?: Raw[]; remove?: string[] };
@@ -148,12 +148,11 @@ export function applySourceGraphPatch(
 /** Rare recovery path after a client missed more than one server revision. */
 export function replaceSourceGraph(archive: ScreenMap, graph: Raw): ScreenMap {
   const nodes = Array.isArray(graph.nodes) ? graph.nodes.filter(record) : [];
+  const ids = new Set(nodes.map((node) => node.id));
   const patch: SourceGraphPatch = {
     screens: {
       upsert: nodes,
-      remove: archive.screens
-        .filter((screen) => !nodes.some((node) => node.id === screen.id))
-        .map((screen) => screen.id),
+      remove: archive.screens.filter((screen) => !ids.has(screen.id)).map((screen) => screen.id),
     },
     links: {
       upsert: Array.isArray(graph.edges) ? graph.edges.filter(record) : [],
@@ -163,8 +162,47 @@ export function replaceSourceGraph(archive: ScreenMap, graph: Raw): ScreenMap {
   };
   // A snapshot has no per-revision invalidation metadata; clone every remaining screen once.
   return applySourceGraphPatch(
-    archive,
+    { ...archive, screenDiscovery: undefined },
     patch,
     archive.screens.map((screen) => screen.id),
   );
+}
+
+export type LiveModel = { archive: ScreenMap; model: Model; revision: number };
+
+type Update = {
+  kind: string;
+  revision: number;
+  graph?: Raw;
+  model?: unknown;
+  patch?: SourceModelPatch;
+  graphPatch?: SourceGraphPatch;
+};
+
+// A snapshot may also include the most recent delta for diagnostics. That delta
+// can start after the client's revision, so never use it for recovery.
+export function applyHotUpdate(current: LiveModel, update: Update): LiveModel | undefined {
+  const { revision, patch } = update;
+  if (!Number.isSafeInteger(revision) || revision < 0) return;
+  if (update.kind === "unchanged") return current.revision === revision ? current : undefined;
+  if (update.kind === "snapshot") {
+    if (!Array.isArray(update.graph?.nodes) || !Array.isArray(update.graph.edges)) return;
+    return {
+      revision,
+      model: decodeTrustedModel(update.model),
+      archive: replaceSourceGraph(current.archive, update.graph),
+    };
+  }
+  if (
+    update.kind !== "patch" ||
+    !patch ||
+    patch.baseRevision !== current.revision ||
+    revision !== current.revision + 1
+  )
+    return;
+  return {
+    revision,
+    model: applyModelPatch(current.model, patch),
+    archive: applySourceGraphPatch(current.archive, update.graphPatch ?? {}, patch.affectedScreens),
+  };
 }

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyModelPatch, applySourceGraphPatch } from "../src/features/model/hotReload.ts";
+import {
+  applyHotUpdate,
+  applyModelPatch,
+  applySourceGraphPatch,
+} from "../src/features/model/hotReload.ts";
 import type { Model } from "../src/features/model/modelDocument.ts";
 
 test("model patches preserve unchanged entity object identity", () => {
@@ -70,4 +74,53 @@ test("graph patches clone only invalidated screens and preserve capture cells", 
   assert.equal(patched.screens.find((s) => s.id === "route:/")?.cells, orders.cells);
   assert.equal(patched.links[0].source, "route:/");
   assert.equal(patched.links[0].modelEdge, "edge-1");
+});
+
+const archived = {
+  revision: 0,
+  archive: {
+    screens: [{ id: "old", path: "/old", cells: [] }],
+    links: [],
+    screenDiscovery: { kind: "old", limitations: ["archived"] },
+  },
+  model: { schemaVersion: 1, files: [], components: [{ id: "old" }] } as unknown as Model,
+};
+
+test("revision zero stays shared and only the exact next delta can replace it", () => {
+  const patch = { baseRevision: 0, components: { upsert: [{ id: "one" }] } };
+  assert.equal(applyHotUpdate(archived, { kind: "unchanged", revision: 0, patch }), archived);
+  const next = applyHotUpdate(archived, { kind: "patch", revision: 1, patch });
+  assert.equal(next?.revision, 1);
+  assert.equal(next?.model.components.length, 2);
+  assert.equal(next?.archive.screens[0], archived.archive.screens[0]);
+  assert.equal(applyHotUpdate(archived, { kind: "unchanged", revision: 1 }), undefined);
+  assert.equal(applyHotUpdate(archived, { kind: "patch", revision: 2, patch }), undefined);
+  assert.equal(
+    applyHotUpdate(archived, { kind: "patch", revision: 1, patch: { baseRevision: 1 } }),
+    undefined,
+  );
+});
+
+test("a snapshot recovers all missing changes even when the server includes its latest delta", () => {
+  const model = { schemaVersion: 1, files: [], components: [{ id: "one" }, { id: "two" }] };
+  const nodes = [
+    { id: "one", label: "/one" },
+    { id: "two", label: "/two" },
+  ];
+  const next = applyHotUpdate(archived, {
+    kind: "snapshot",
+    revision: 2,
+    model,
+    graph: { nodes, edges: [{ source: "one", target: "two" }] },
+    patch: { baseRevision: 1, components: { upsert: [model.components[1]] } },
+    graphPatch: { screens: { upsert: [nodes[1]] } },
+  });
+  assert.equal(next?.model, model);
+  assert.deepEqual(
+    next?.archive.screens.map((s) => s.id),
+    ["one", "two"],
+  );
+  assert.equal(next?.archive.links[0].source, "one");
+  assert.equal(next?.archive.screenDiscovery, undefined);
+  assert.equal(applyHotUpdate(archived, { kind: "snapshot", revision: 2, model }), undefined);
 });
