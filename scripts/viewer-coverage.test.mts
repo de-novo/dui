@@ -55,7 +55,15 @@ const details = {
   location: { href: start },
   settled: true,
   completedWithoutFatalError: true,
-  timeStates: { selection: null, offered: [{ timeMs: 500 }] },
+  settle: { virtualTime: 500 },
+  timeStates: {
+    selection: null,
+    selectionError: null,
+    offered: [{ timeMs: 500 }],
+    bounds: { maxStates: 8, horizonMs: 10000 },
+    capped: false,
+    beyondHorizon: false,
+  },
   tree: {
     kind: "element",
     tag: "html",
@@ -313,6 +321,43 @@ test("hidden text, script, fallback image and hidden controls cannot prove page 
   assert.equal(empty.content, "unknown");
   for (const reason of ["heading-mismatch", "missing-link", "missing-control"])
     assert.ok(empty.blockers.includes(reason));
+});
+
+test("distinguish time limits and refuse missing or contradictory schedule evidence", () => {
+  const time = details.timeStates;
+  const full = Array.from({ length: 8 }, (_, i) => ({ timeMs: 500 + i }));
+  const rows = [
+    row(),
+    row({ timeStates: { ...time, beyondHorizon: true } }),
+    row({ timeStates: { ...time, offered: full, capped: true } }),
+    row({ timeStates: { ...time, offered: full, capped: true, beyondHorizon: true } }),
+  ];
+  assert.deepEqual(summarize(rows).timeGroups, { count: 1, horizon: 1, "count+horizon": 1 });
+  for (const patch of [
+    { offered: [] },
+    { offered: {} },
+    { offered: [null] },
+    { capped: undefined },
+    { beyondHorizon: 0 },
+    { bounds: { maxStates: 9, horizonMs: 10000 } },
+    { offered: [{ timeMs: 501 }] },
+    { offered: [{ timeMs: 500 }, { timeMs: 10501 }] },
+    { offered: [...full, { timeMs: 508 }] },
+    { offered: [...full, { timeMs: 507 }] },
+    { capped: true },
+  ]) {
+    const result = row({ timeStates: { ...time, ...patch } });
+    assert.ok(result.blockers.includes("time-evidence-missing"));
+    assert.equal(result.stateMatch, "unverified");
+  }
+  const selected = { ...item, job: { ...item.job, timeMs: 10500 } };
+  const selection = { timeMs: 10500 };
+  assert.equal(row({ timeStates: { ...time, selection } }, selected).stateMatch, "unverified");
+  assert.equal(
+    row({ timeStates: { ...time, selection, offered: [...time.offered, selection] } }, selected)
+      .stateMatch,
+    "matched",
+  );
 });
 
 test("explicit time is not interchangeable with combined evidence", () => {

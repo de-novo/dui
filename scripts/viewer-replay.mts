@@ -474,6 +474,37 @@ export function recordMutationGroup(counts: Map<string, number>, row: Record<str
   counts.set(key, (counts.get(key) ?? 0) + 1);
 }
 
+// Validate the worker's time-state contract again at the report boundary.
+// A successful exit cannot establish which other times were available.
+export function timeLimitGroup(row: Record<string, any>) {
+  const { timeEvidence: t, offeredTimes: times, state, truncatedStates } = row;
+  if (
+    t?.maxStates !== 8 ||
+    t.horizonMs !== 10000 ||
+    typeof t.capped !== "boolean" ||
+    typeof t.beyondHorizon !== "boolean" ||
+    truncatedStates !== (t.capped || t.beyondHorizon) ||
+    !Array.isArray(times) ||
+    !times.length ||
+    times.length > t.maxStates ||
+    (t.capped && times.length !== t.maxStates) ||
+    times[0] !== t.settleMs
+  )
+    return "missing";
+  for (const [i, ms] of times.entries()) {
+    if (
+      !Number.isFinite(ms) ||
+      ms < 0 ||
+      ms - t.settleMs > t.horizonMs ||
+      (i > 0 && ms <= times[i - 1])
+    )
+      return "missing";
+  }
+  if (state !== "combined" && !times.some((ms) => state === "time:" + ms)) return "missing";
+  if (t.capped) return t.beyondHorizon ? "count+horizon" : "count";
+  return t.beyondHorizon ? "horizon" : undefined;
+}
+
 // The selected cascade knows about failed imports and inactive media that
 // cannot be inferred from the runtime request ledger.
 export function stylesheetProblem(count: unknown) {
