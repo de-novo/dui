@@ -3,14 +3,67 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  lstatSync,
+  readdirSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { cpus, platform, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
-import { evaluate } from "./viewer-readiness.mts";
+import { compareInputs, evaluate } from "./viewer-readiness.mts";
 
 const read = (file: string) => JSON.parse(readFileSync(file, "utf8"));
 const digest = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
+// Capture both contents and replacement metadata. This is an end-point
+// comparison on generated inputs, not a monitor of all filesystem writes.
+export function snapshotInputs(root: string, editedFile?: string) {
+  const hash = createHash("sha256");
+  function visit(relative: string) {
+    const file = join(root, relative);
+    const stat = lstatSync(file, { bigint: true });
+    if (file === editedFile) {
+      assert.ok(stat.isFile(), "Expected a regular fixture file");
+      hash.update(JSON.stringify([relative, String(stat.ino), stat.mode.toString()]));
+      return;
+    }
+    assert.ok(stat.isFile() || stat.isDirectory(), "Unexpected input file type");
+    hash.update(
+      JSON.stringify([
+        relative,
+        String(stat.ino),
+        String(stat.ctimeNs),
+        String(stat.mtimeNs),
+        stat.mode.toString(),
+        stat.isFile() ? digest(file) : null,
+      ]),
+    );
+    if (stat.isDirectory())
+      for (const name of readdirSync(file).sort()) visit(join(relative, name));
+  }
+  visit("");
+  return hash.digest("hex");
+}
+
+// Only parse the private statistics file, never the process's stderr.
+export function mapPeakBytes(system: string, output: string) {
+  assert.ok(system === "darwin" || system === "linux", "Unsupported map RSS platform");
+  const mac = system === "darwin";
+  const records = output
+    .split("\n")
+    .filter((line) => (mac ? line.includes("maximum resident set size") : line.trim().length));
+  assert.equal(records.length, 1, "Expected one map peak");
+  const match = (mac ? /^\s*(\d+)\s+maximum resident set size\s*$/ : /^(\d+)$/).exec(records[0]);
+  const bytes = Number(match?.[1]) * (mac ? 1 : 1024);
+  assert.ok(Number.isSafeInteger(bytes) && bytes > 0, "Invalid map peak");
+  return bytes;
+}
+
 type Node = {
   kind: string;
   tag?: string;
@@ -59,6 +112,10 @@ type Hot = {
   patch?: { changedFiles?: string[]; components?: { upsert?: unknown[] } };
 };
 async function reload(binary: string, archive: string, project: string, env: NodeJS.ProcessEnv) {
+  const file = join(project, "src/Orders.tsx");
+  const original = snapshotInputs(project, file);
+  const source = readFileSync(file, "utf8");
+  let previous = source;
   const server = spawn(binary, ["open", archive, "--no-open"], {
     env,
     stdio: ["ignore", "pipe", "inherit"],
@@ -113,17 +170,20 @@ async function reload(binary: string, archive: string, project: string, env: Nod
       throw Error("Viewer did not publish the next revision");
     }
     let state = await waitFor();
-    const file = join(project, "src/Orders.tsx");
-    const source = readFileSync(file, "utf8");
+
     const reloadMs: number[] = [];
     for (let i = 0; i < 30; i++) {
       const marker = "Bench-" + i + "-complete";
       const next = source.replace(">Orders</h1>", ">" + marker + "</h1>");
       assert.notEqual(next, source);
+      assert.equal(snapshotInputs(project, file), original, "Fixture changed between reloads");
+      assert.equal(readFileSync(file, "utf8"), previous, "Edited file changed between reloads");
       writeFileSync(file, next);
+      previous = next;
       const t = performance.now();
       state = await waitFor(state.revision);
       reloadMs.push(performance.now() - t);
+      assert.equal(readFileSync(file, "utf8"), next, "Fixture changed during reload");
       assert.deepEqual(state.patch?.changedFiles, ["src/Orders.tsx"]);
       assert.ok(
         JSON.stringify(state.patch?.components?.upsert ?? []).includes(JSON.stringify(marker)),
@@ -136,32 +196,55 @@ async function reload(binary: string, archive: string, project: string, env: Nod
     const timer = setTimeout(() => server.kill("SIGKILL"), 3000);
     await closed;
     clearTimeout(timer);
+    assert.equal(
+      snapshotInputs(project, file),
+      original,
+      "Fixture changed while the viewer was open",
+    );
+    assert.equal(readFileSync(file, "utf8"), previous, "Fixture changed during shutdown");
   }
 }
 
-export async function measureLoad(binary: string, binaryHash: string, repeats: number) {
+export async function measureLoad(
+  binary: string,
+  binaryHash: string,
+  repeats: number,
+  profileMaps = false,
+) {
   assert.ok(Number.isSafeInteger(repeats) && repeats >= 1 && repeats <= 1000);
   assert.equal(digest(binary), binaryHash, "CLI differs from the replay inventory");
+  if (profileMaps)
+    assert.ok(["darwin", "linux"].includes(platform()), "Unsupported map RSS platform");
   const scratch = mkdtempSync(join(tmpdir(), "dui-load-"));
   try {
     const home = join(scratch, "home");
     mkdirSync(home);
     const env = { ...process.env, HOME: home, DUI_OFFLINE: "1" };
-    function map(project: string, args: string[]) {
+    const mapRssBytes: Record<string, number> = {};
+    let checkedMaps = 0;
+    function map(project: string, args: string[], profile?: string) {
+      const before = snapshotInputs(project);
+      const stats = join(scratch, "rss-" + profile);
+      const timing = platform() === "darwin" ? ["-l", "-o", stats] : ["-f", "%M", "-o", stats];
+      const command = profile ? "/usr/bin/time" : binary;
+      const prefix = profile ? [...timing, binary] : [];
       const start = performance.now();
-      const raw = execFileSync(binary, ["map", project, ...args], {
-        env,
+      const raw = execFileSync(command, [...prefix, "map", project, ...args], {
+        env: profile ? { ...env, LC_ALL: "C" } : env,
         encoding: "utf8",
         timeout: 120000,
         maxBuffer: 32 * 1024 * 1024,
         stdio: ["ignore", "pipe", "pipe"],
       });
       const ms = performance.now() - start;
+      assert.equal(snapshotInputs(project), before, "Map changed its input tree");
+      checkedMaps++;
+      if (profile) mapRssBytes[profile] = mapPeakBytes(platform(), readFileSync(stats, "utf8"));
       const output = JSON.parse(raw).output;
       return { output, ms };
     }
-    function scale(screens: number, items: number, count = 1) {
-      const root = join(scratch, "html-" + screens);
+    function scale(screens: number, items: number, count = 1, profile?: string) {
+      const root = join(scratch, profile ?? "html-" + screens);
       mkdirSync(root);
       const list = Array.from(
         { length: items },
@@ -178,7 +261,7 @@ export async function measureLoad(binary: string, binaryHash: string, repeats: n
         // Change the first page on every pass. An earlier archive can never
         // satisfy the next measurement by having the right totals alone.
         writePage(0, i);
-        const { output, ms } = map(root, ["--html-dir", "."]);
+        const { output, ms } = map(root, ["--html-dir", "."], profile);
         verifyLoad(read(join(output, "source-model.json")), screens, items, i);
         times.push(ms);
       }
@@ -196,6 +279,13 @@ export async function measureLoad(binary: string, binaryHash: string, repeats: n
     firstMapMs.push(hot.ms);
     const updates = await reload(binary, hot.output, project, env);
     const repeatedMs = scale(2, 60, repeats);
+    if (profileMaps) {
+      // Separate fresh inputs keep the timer wrapper out of latency samples.
+      scale(10, 60, 1, "tenPages");
+      scale(100, 60, 1, "hundredPages");
+      scale(1000, 60, 1, "thousandPages");
+      scale(1, 10000, 1, "densePage");
+    }
     assert.equal(digest(binary), binaryHash, "CLI changed during measurement");
     return {
       benchmark: {
@@ -209,7 +299,14 @@ export async function measureLoad(binary: string, binaryHash: string, repeats: n
         runs: repeatedMs.length,
         crashes: 0,
       },
-      workload: { binaryHash, thousandMs, denseMs, repeatedMs },
+      workload: {
+        binaryHash,
+        thousandMs,
+        denseMs,
+        repeatedMs,
+        checkedMaps,
+        ...(profileMaps ? { mapRssBytes } : {}),
+      },
     };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
@@ -219,12 +316,16 @@ export async function measureLoad(binary: string, binaryHash: string, repeats: n
 if (import.meta.main) {
   const [spec, binary, ...rest] = process.argv.slice(2);
   assert.ok(
-    spec && binary && !rest.length,
-    "Usage: node scripts/viewer-load.mts INVENTORY.json DUI",
+    spec && binary && (!rest.length || (rest.length === 1 && rest[0] === "--map-rss")),
+    "Usage: node scripts/viewer-load.mts INVENTORY.json DUI [--map-rss]",
   );
   const inventory = read(spec);
   const reports = inventory.reports.map((p: string) => read(resolve(dirname(spec), p)));
+  assert.ok(
+    compareInputs(inventory, reports).inputsMatch,
+    "Reports do not match the load inventory",
+  );
   const { campaign } = evaluate(inventory, reports);
-  const result = await measureLoad(resolve(binary), inventory.binaryHash, 1000);
+  const result = await measureLoad(resolve(binary), inventory.binaryHash, 1000, rest.length === 1);
   console.log(JSON.stringify({ version: 1, campaign, cases: [], ...result }));
 }

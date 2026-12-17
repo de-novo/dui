@@ -264,6 +264,10 @@ npm run --silent measure:viewer-load -- inventory.json /path/to/dui > load.json
 npm run --silent check:viewer-readiness -- inventory.json --proof=load.json > load-decision.json
 ```
 
+부하 검사 시작 전 보고서와 검증 목록이 다르면 중단합니다. 지도 생성 전후에 파일 내용과 메타데이터를 비교하고 새로고침 중에는 복사한 프로젝트에서 의도한 테스트 파일 변경만 허용합니다. 비교 시간은 지연 시간에서 제외되지만 파일 시스템 캐시가 미리 채워질 수 있습니다. `workload.checkedMaps`는 완료한 지도 비교 횟수입니다. 일시적인 쓰기까지 배제할 수 없어 `sourceWrites`는 미측정으로 둡니다.
+
+실행 파일 경로 뒤에 `--map-rss`를 추가하면 새 입력으로 지도를 네 번 더 생성합니다. `workload.mapRssBytes`에 10, 100, 1,000페이지와 항목 10,000개인 한 페이지의 최대 상주 메모리를 바이트로 기록합니다. macOS에서는 `/usr/bin/time`, Linux에서는 GNU time을 사용합니다. 측정값이 없거나 잘못되면 중단합니다. 각 지도 생성 명령만 측정하므로 뷰어 세션은 제외됩니다. 이 값으로 `normalPeakBytes`나 `largePeakBytes`를 판정하지 않습니다.
+
 ### 경로별 언어 계획
 
 웹 매니페스트(`dui.json`) 최상위의 `routeLocales`는 정확히 일치하는 경로마다 언어 하나를 선택한다. 새 경로를 만들지 않는다. 쿼리 문자열과 프래그먼트는 연결에 영향을 주지 않는다. 값은 언어 태그여야 하며 `locales` 목록이 비어 있지 않으면 그 목록에 있어야 한다. 연결하지 않은 경로는 기존 언어 선택지를 유지한다.
