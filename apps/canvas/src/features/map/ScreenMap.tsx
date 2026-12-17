@@ -1262,11 +1262,19 @@ export function ScreenMap({
     let changedAt = 0;
     let latest: Camera | null = null;
     let moving = false;
+    // The canvas is untransformed. A layout read on every animation frame
+    // also forces pending preview and inspector layout during input.
+    let { width, height } = runtime.canvas.getBoundingClientRect();
+    const size = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      width = entry.contentRect.width;
+      height = entry.contentRect.height;
+    });
+    size.observe(runtime.canvas);
     const tick = (now: number) => {
-      const rect = runtime.canvas.getBoundingClientRect();
       const next: Camera = {
-        width: rect.width,
-        height: rect.height,
+        width,
+        height,
         view: runtime.current.viewState,
       };
       const current = latest;
@@ -1300,7 +1308,10 @@ export function ScreenMap({
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      size.disconnect();
+      cancelAnimationFrame(raf);
+    };
   }, [applyEdgeCamera, runtimeVersion]);
 
   useEffect(() => {

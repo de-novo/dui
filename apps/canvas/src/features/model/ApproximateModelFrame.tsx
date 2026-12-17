@@ -1,4 +1,5 @@
-import { createContext, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, useLayoutEffect, useMemo, useRef } from "react";
+import { observePreviewSize } from "./previewSize";
 import { mountPreview } from "./cardMount";
 import { restoreElementScroll } from "../../../../../adapters/render-web/src/element-scroll.ts";
 import type { Model, CardRenderResult, SourceModelRenderer } from "./modelDocument";
@@ -80,15 +81,7 @@ export function ApproximateModelFrame({
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
-  const [fitWidth, setFitWidth] = useState(0);
-  useLayoutEffect(() => {
-    const element = frame.current;
-    if (!element) return;
-    const measure = ([entry]: ResizeObserverEntry[]) => setFitWidth(entry?.contentRect.width ?? 0);
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
+  const logicalWidth = render.viewport.width;
   const mounted = useRef<Pick<CardRenderResult, "markup" | "scrollPositions"> | null>(null);
   const eager =
     selected ||
@@ -171,10 +164,13 @@ export function ApproximateModelFrame({
     navigationNodeIds,
     onNavigationAnchors,
   ]);
+  useLayoutEffect(() => {
+    const element = frame.current;
+    const content = host.current;
+    if (element && content) return observePreviewSize(element, content, logicalWidth);
+  }, [logicalWidth]);
   const unresolvedTitle = render.unresolved.join("\n");
-  const logicalWidth = render.viewport.width;
   const logicalHeight = render.viewport.height;
-  const scale = logicalWidth > 0 && fitWidth > 0 ? Math.min(1, fitWidth / logicalWidth) : 1;
   return (
     <div
       ref={frame}
@@ -195,7 +191,6 @@ export function ApproximateModelFrame({
         style={{
           width: `${logicalWidth}px`,
           height: logicalHeight === undefined ? undefined : `${logicalHeight}px`,
-          transform: scale === 1 ? undefined : `scale(${scale})`,
         }}
       />
       {showUnresolved && render.unresolved.length > 0 && unresolvedLabel && (
