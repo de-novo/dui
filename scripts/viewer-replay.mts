@@ -68,8 +68,18 @@ function directFontUrl(url: string) {
   );
 }
 
+// Runtime resource budgets of the CLI loader (`crates/dui/src/remote_resources.rs`):
+// images, icons and script reads that execution fetched into the same v1 cache.
+export const runtimeResourceBudget = {
+  count: 96, // MAX_RUNTIME_RESOURCES
+  bytes: 8 * 1024 * 1024, // MAX_RUNTIME_RESOURCE_BYTES
+  totalBytes: 32 * 1024 * 1024, // MAX_TOTAL_RUNTIME_RESOURCE_BYTES
+};
+
 // Read a deliberately small subset of the v1 remote cache. Hold the exact
 // bytes we hashed so parallel jobs cannot observe different cache generations.
+// Stylesheets and direct fonts keep their own rules; every other successful
+// response is a runtime resource bounded by the runtime loader's budgets.
 export function stylesheetSnapshot(root: string) {
   const invalid = () => new Error("Expected a bounded, intact stylesheet cache");
   const files = new Map<string, Buffer>();
@@ -90,10 +100,17 @@ export function stylesheetSnapshot(root: string) {
   if (directory(root).sort().join(",") !== "blobs,entries") throw invalid();
   const entries = directory(join(root, "entries"));
   const blobs = new Set(directory(join(root, "blobs")));
-  if (!entries.length || entries.length > 32 + 96 || blobs.size > entries.length) throw invalid();
+  if (
+    !entries.length ||
+    entries.length > 32 + 96 + runtimeResourceBudget.count ||
+    blobs.size > entries.length
+  )
+    throw invalid();
   let sheets = 0,
     fonts = 0,
-    fontBytes = 0;
+    fontBytes = 0,
+    runtime = 0,
+    runtimeBytes = 0;
   const kinds = new Map<string, string>();
   for (const name of entries) {
     if (!/^[a-f0-9]{64}\.json$/.test(name)) throw invalid();
@@ -106,20 +123,30 @@ export function stylesheetSnapshot(root: string) {
     }
     if (
       entry?.version !== 1 ||
-      entry.status !== 200 ||
+      !Number.isInteger(entry.status) ||
+      entry.status < 200 ||
+      entry.status > 299 ||
       typeof entry.url !== "string" ||
       !/^https?:\/\//.test(entry.url) ||
       name !== sha("remote-resource-v1\n" + entry.url) + ".json" ||
-      typeof entry.contentType !== "string" ||
+      (typeof entry.contentType !== "string" && entry.contentType != null) ||
       typeof entry.sha256 !== "string" ||
       !/^[a-f0-9]{64}$/.test(entry.sha256)
     )
       throw invalid();
-    const mime = entry.contentType.split(";")[0].trim().toLowerCase();
+    const mime = (entry.contentType ?? "").split(";")[0].trim().toLowerCase();
     const signature = fontSignatures.get(mime);
-    const limit = signature === undefined ? 1024 * 1024 : 4 * 1024 * 1024;
-    if (signature === undefined) {
-      if (mime !== "text/css" || ++sheets > 32) throw invalid();
+    const isRuntime = signature === undefined && mime !== "text/css";
+    const limit = isRuntime
+      ? runtimeResourceBudget.bytes
+      : signature === undefined
+        ? 1024 * 1024
+        : 4 * 1024 * 1024;
+    if (!isRuntime && entry.status !== 200) throw invalid();
+    if (isRuntime) {
+      if (++runtime > runtimeResourceBudget.count) throw invalid();
+    } else if (signature === undefined) {
+      if (++sheets > 32) throw invalid();
     } else if (
       ++fonts > 96 ||
       !directFontUrl(entry.url) ||
@@ -136,7 +163,12 @@ export function stylesheetSnapshot(root: string) {
       kinds.set(blob, mime);
     }
     if (kinds.get(blob) !== mime || data.length > limit) throw invalid();
-    if (signature !== undefined) {
+    if (isRuntime) {
+      // Like fonts, the runtime loader budgets each URL, including aliases of a shared blob.
+      runtimeBytes += data.length;
+      if (entry.bytes !== data.length || runtimeBytes > runtimeResourceBudget.totalBytes)
+        throw invalid();
+    } else if (signature !== undefined) {
       // The remote loader budgets each URL, including aliases of a shared blob.
       fontBytes += data.length;
       if (
@@ -148,7 +180,7 @@ export function stylesheetSnapshot(root: string) {
         throw invalid();
     }
   }
-  if (!sheets || blobs.size) throw invalid();
+  if (blobs.size) throw invalid();
   const hash = createHash("sha256");
   for (const name of [...files.keys()].sort()) {
     const data = files.get(name)!;

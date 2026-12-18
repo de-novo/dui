@@ -6288,6 +6288,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.wordBreak=break-all"
     },
     {
+      "cell": "style.wordBreak=break-word",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for wordBreak",
+      "fixture": "adapters/render-web/fixtures/cells/style.wordBreak--break-word.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.wordBreak=break-word"
+    },
+    {
       "cell": "style.wordBreak=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for wordBreak",

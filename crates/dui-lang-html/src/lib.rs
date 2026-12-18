@@ -413,6 +413,28 @@ fn inline_style_declarations(
     let mut style = Vec::new();
     let mut unsupported = Vec::new();
     let mut unmodeled = Vec::new();
+    let mut background_input = dui_css::cascade::BackgroundInput::default();
+    for piece in dui_css::split_declarations(inline) {
+        let piece = piece.trim();
+        let Some((name, value)) = piece.split_once(':') else {
+            continue;
+        };
+        let Some(name) = dui_css::supports::declaration_property_name(name.trim()) else {
+            continue;
+        };
+        let raw_value = value.trim();
+        let (value_without_importance, importance) =
+            dui_css::syntax::split_declaration_importance(raw_value);
+        let value = if importance == Some(true) {
+            value_without_importance
+        } else {
+            raw_value
+        };
+        background_input.push(&name, value);
+    }
+    let has_background_input = background_input.present();
+    let mut background_values =
+        has_background_input.then(|| dui_css::cascade::compose_background(&background_input));
     for piece in dui_css::split_declarations(inline) {
         let piece = piece.trim();
         if piece.is_empty() {
@@ -446,6 +468,8 @@ fn inline_style_declarations(
             location: location.clone(),
         };
         let declaration = dui_css::expand_declaration(&name, &value, important, from);
+        let shared_background =
+            has_background_input && dui_css::cascade::background_input_property(&name);
         let mut emitted = false;
         for longhand in declaration
             .longhands
@@ -453,6 +477,11 @@ fn inline_style_declarations(
             .chain(declaration.omitted_longhand_resets.iter())
         {
             for property in model_properties(&longhand.css_property, &longhand.value) {
+                if shared_background
+                    && dui_css::cascade::background_composed_model_property(property)
+                {
+                    continue;
+                }
                 emitted = true;
                 let value =
                     if dui_core::source_model::accepts_style_value(property, &longhand.value) {
@@ -476,6 +505,23 @@ fn inline_style_declarations(
                     font_size_evidence: None,
                     from: declaration.from.clone(),
                 });
+            }
+        }
+        if shared_background {
+            emitted = true;
+            if let Some(values) = background_values.take() {
+                for (property, value) in values {
+                    style.push(m::StyleDeclaration {
+                        important: importance,
+                        property,
+                        value,
+                        when: None,
+                        provenance: None,
+                        cascade: None,
+                        font_size_evidence: None,
+                        from: declaration.from.clone(),
+                    });
+                }
             }
         }
         if !emitted && !name.starts_with("--") {
@@ -2467,6 +2513,66 @@ mod tests {
                 "{unresolved:?}"
             );
         }
+    }
+
+    #[test]
+    fn inline_background_uses_shared_layered_fill_composition() {
+        use m::StyleProperty as P;
+        let location = m::Location {
+            file: "index.html".into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 1,
+        };
+        let declarations = inline_style_declarations(
+            "background-color: rgb(17, 24, 39); background-image: radial-gradient(#cecece 0.8px, transparent 0.8px); background-size: 20px 20px",
+            &location,
+        )
+        .0;
+        let value = |property| {
+            declarations
+                .iter()
+                .find(|declaration| declaration.property == property)
+                .map(|declaration| &declaration.value)
+        };
+        assert!(
+            matches!(
+                value(P::Background),
+                Some(m::StyleValue::Color { value, .. }) if value == "#111827"
+            ),
+            "background color: {declarations:?}"
+        );
+        let Some(m::StyleValue::FillLayers { layers }) = value(P::FillLayers) else {
+            panic!("background shorthand must compose fill layers: {declarations:?}")
+        };
+        assert_eq!(layers.len(), 1);
+        assert!(matches!(
+            layers[0].size,
+            Some(m::FillSize::Explicit {
+                width: Some(m::Length { value: 20.0, .. }),
+                height: Some(m::Length { value: 20.0, .. }),
+            })
+        ));
+        assert!(matches!(
+            value(P::DotColor),
+            Some(m::StyleValue::Color { value, .. }) if value == "#cecece"
+        ));
+        assert!(matches!(
+            value(P::TileWidth),
+            Some(m::StyleValue::Length {
+                value: 20.0,
+                unit: m::LengthUnit::Px
+            })
+        ));
+        assert!(
+            !declarations.iter().any(|declaration| matches!(
+                &declaration.value,
+                m::StyleValue::Unresolved { reason, .. }
+                    if reason == "CSS value has no neutral typed representation for this property"
+            )),
+            "composition must not emit cross-projection placeholders: {declarations:?}"
+        );
     }
 
     #[test]

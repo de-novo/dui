@@ -1,4 +1,6 @@
 # dui 소스 모델
+> 2026-12-18: 영어판에 인라인 `style` 선언 목록과 실행 런타임 style 객체의 `background`/`background-*` 값이 built stylesheet와 같은 bounded layered-fill composition을 사용한다는 설명이 추가되었다(#1509). 이 번역은 아직 반영하지 않았다.
+> 2026-12-18: 영어판의 `wordBreak` 키워드에 더 이상 권장되지 않는 `break-word`가 추가되었다. `normal`에 `overflow-wrap: anywhere`를 더한 효과를 낸다(CSS Text 3 §5.2). 이 번역은 아직 반영하지 않았다.
 > 2026-12-18: 영어판에 `lab()`/`lch()` 색을 CSS Color 4 변환식으로 모델 sRGB 값으로 바꾸는 규칙이 추가되었다(#1498). 이 번역은 아직 반영하지 않았다.
 > 2026-12-18: 영어판에 모델 스타일 어휘가 플랫폼 공통 부분이 아니라 화면에 보이는 플랫폼 개념의 합집합이며, 모델이 아직 표현하지 못하는 승자는 `unmodeledStyle`에 추적되는 빈칸으로 남고 원문 그대로 적용되지 않는다는 결정이 추가되었다(#1491). 이 번역은 아직 반영하지 않았다.
 > 2026-12-11: 영어판이 browserless 실행 메모리 상한을 고정 checkpoint에서 강제 GC 후 측정한 V8 heap+external 바이트로 바꾸고 더 큰 RSS 안전 상한을 유지하는 규칙을 추가했다(#1023). 이 번역은 아직 반영하지 않았다.

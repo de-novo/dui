@@ -4453,7 +4453,7 @@
         },
         "gpui": {
           "supported": 0,
-          "total": 5
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -4472,8 +4472,8 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
-          "total": 5
+          "supported": 5,
+          "total": 6
         }
       },
       "viewerCssProperty": "word-break"
@@ -15014,7 +15014,7 @@
       },
       "gpui": {
         "supported": 368,
-        "total": 1916
+        "total": 1917
       },
       "gtk": {
         "supported": 448,
@@ -15033,8 +15033,8 @@
         "total": 1357
       },
       "web": {
-        "supported": 1773,
-        "total": 1913
+        "supported": 1774,
+        "total": 1914
       }
     },
     "unmappedChromeProperties": 515
