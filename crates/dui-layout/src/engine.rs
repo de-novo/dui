@@ -72,8 +72,31 @@ pub struct BoxNode {
     pub unresolved: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub text_lines: Vec<TextLineFragment>,
+    /// Where the block overflow ellipsis of a clamped line-clamp container starts
+    /// (CSS Overflow 4 §block-ellipsis): the inline end of the content of the last line
+    /// box before the clamp point. Absent when nothing was clamped or the box has
+    /// `blockEllipsis: no-ellipsis`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block_ellipsis: Option<BlockEllipsisAnchor>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
+}
+
+/// The position of a block overflow ellipsis, in the same coordinates as text fragments.
+/// `available` is the inline space left between the anchor and the line box end; an
+/// ellipsis wider than that displaces content at the end of the line (CSS Overflow 4
+/// §block-ellipsis), which a renderer must do with its own font metrics.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BlockEllipsisAnchor {
+    /// Zero-based index of the line box that carries the ellipsis.
+    pub line: usize,
+    pub x: f64,
+    pub y: f64,
+    pub height: f64,
+    pub baseline: f64,
+    pub available: f64,
+    pub style: TextStyle,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -114,9 +137,10 @@ pub struct NodeLayoutFacts {
     /// The leaf used the measured pretty wrapping pass without external exclusions.
     #[serde(skip)]
     pub pretty_wrapped: bool,
-    /// Complete inline flow for an unresolved block display. Measurement only.
-    #[serde(skip)]
-    pub unresolved_display_lines: Option<usize>,
+    /// `maxLines` of a laid-out line-clamp container (CSS Overflow 4 §max-lines). Such a
+    /// box establishes an independent block formatting context.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_lines: Option<usize>,
     /// Resolved metrics of a textarea leaf, before native control sizing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub textarea_style: Option<TextStyle>,
@@ -167,6 +191,9 @@ struct LeafContext {
     /// The element has no content at all and lays out no line box: its content size is
     /// zero rather than one empty line.
     no_content: bool,
+    /// Line clamp of a line-clamp container: content after this many line boxes does
+    /// not count toward the automatic block size (CSS Overflow 4 §line-clamp-containers).
+    max_lines: Option<usize>,
 }
 
 #[derive(Clone, Debug)]
@@ -417,6 +444,8 @@ struct Record {
     container_type: Option<String>,
     container_type_unknown: bool,
     overrides: StyleOverrideFacts,
+    max_lines: Option<usize>,
+    block_ellipsis: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -4843,6 +4872,9 @@ fn inline_content_for_parts(
                         if physical_float_side(&style).is_some() {
                             push_float_inside_inline_unknown(&mut unresolved);
                         }
+                        if atomic && line_clamp_lines(&style, Some(display)).is_some() {
+                            unresolved.push(LINE_CLAMP_ATOMIC_INLINE.to_owned());
+                        }
                         let margins = inline_item_physical_margins(&style, env, font_size);
                         if let Err(reason) = &margins {
                             unresolved.push(reason.clone());
@@ -6014,6 +6046,13 @@ impl<'a> Builder<'a> {
         };
         let inline_align = flex_horizontal_align.or(inline_align);
         let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
+        let leaf_max_lines = line_clamp_lines(
+            style,
+            keyword(&style.values, sm::StyleProperty::Display)
+                .or_else(|| tag.as_deref().map(default_display)),
+        );
+        let clamp_untokenized =
+            leaf_max_lines.is_some() && inline_tokens.is_empty() && !text.is_empty();
         let context = LeafContext {
             text,
             style: text_style,
@@ -6028,6 +6067,7 @@ impl<'a> Builder<'a> {
             measure_insets,
             inline_tokens: inline_tokens.clone(),
             no_content: false,
+            max_lines: leaf_max_lines,
         };
         let node = self
             .tree
@@ -6059,6 +6099,9 @@ impl<'a> Builder<'a> {
                 .any(|token| has_anywhere(token) && anywhere_min_width(token).is_none())
         {
             unresolved.push("overflow-wrap anywhere has unproven intrinsic breaks".to_owned());
+        }
+        if clamp_untokenized {
+            unresolved.push(LINE_CLAMP_UNTOKENIZED.to_owned());
         }
         self.records.push(Record {
             model_id: id,
@@ -6123,6 +6166,8 @@ impl<'a> Builder<'a> {
                 .unresolved_values
                 .contains_key(&sm::StyleProperty::ContainerType),
             overrides: style_override_facts(style),
+            max_lines: leaf_max_lines,
+            block_ellipsis: block_ellipsis(style),
         });
         node
     }
@@ -6334,6 +6379,8 @@ impl<'a> Builder<'a> {
             container_type: None,
             container_type_unknown: false,
             overrides: StyleOverrideFacts::default(),
+            max_lines: None,
+            block_ellipsis: false,
         });
         if use_outer_table && let Some(table_context) = self.table_columns.as_mut() {
             table_context.rows.push(node);
@@ -6403,6 +6450,8 @@ impl<'a> Builder<'a> {
             container_type: None,
             container_type_unknown: false,
             overrides: StyleOverrideFacts::default(),
+            max_lines: None,
+            block_ellipsis: false,
         });
         self.tables.push(TableLayoutPlan {
             fixed: None,
@@ -6864,13 +6913,25 @@ impl<'a> Builder<'a> {
                 record.parent = Some(node);
             }
         }
+        let mut unresolved = style.unresolved.clone();
+        if line_clamp_lines(
+            &style,
+            Some(
+                keyword(&style.values, sm::StyleProperty::Display)
+                    .unwrap_or_else(|| default_display(&element.tag)),
+            ),
+        )
+        .is_some()
+        {
+            unresolved.push(LINE_CLAMP_BLOCK_CHILDREN.to_owned());
+        }
         self.records.push(Record {
             model_id: element.id.clone(),
             kind: "element".to_owned(),
             tag: Some(element.tag.clone()),
             taffy: node,
             parent,
-            unresolved: style.unresolved.clone(),
+            unresolved,
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
             inline_align: None,
@@ -6931,6 +6992,8 @@ impl<'a> Builder<'a> {
                 .unresolved_values
                 .contains_key(&sm::StyleProperty::ContainerType),
             overrides: style_override_facts(&style),
+            max_lines: None,
+            block_ellipsis: false,
         });
         if role == Some(TableRole::Row)
             && let Some(table_context) = self.table_columns.as_mut()
@@ -7250,6 +7313,29 @@ fn measure_inline_tokens(
     fallback_line_height: f64,
     floats: &[FloatRect],
 ) -> (f64, f64) {
+    measure_clamped_inline_tokens(
+        tokens,
+        width_limit,
+        min_content,
+        no_wrap,
+        fallback_line_height,
+        floats,
+        None,
+    )
+}
+
+/// Inline sizes always count every line box: Chrome 158 sizes a shrink-to-fit clamped
+/// box from all of its content (a 1-line clamp of `aa<br>bbbbbbbbbb` is as wide as the
+/// suppressed second line). Only the block size stops at the clamp point.
+fn measure_clamped_inline_tokens(
+    tokens: &[InlineToken],
+    width_limit: Option<f64>,
+    min_content: bool,
+    no_wrap: bool,
+    fallback_line_height: f64,
+    floats: &[FloatRect],
+    max_lines: Option<usize>,
+) -> (f64, f64) {
     if tokens.is_empty() {
         return (0.0, 0.0);
     }
@@ -7262,16 +7348,20 @@ fn measure_inline_tokens(
             .filter(|token| !token.space || token.preserved_space)
             .map(|token| anywhere_min_width(token).unwrap_or(token.width))
             .fold(0.0f64, f64::max);
-        return measure_inline_tokens(tokens, Some(width), false, false, fallback_line_height, &[]);
+        return measure_clamped_inline_tokens(
+            tokens,
+            Some(width),
+            false,
+            false,
+            fallback_line_height,
+            &[],
+            max_lines,
+        );
     }
     let tokens = prepare_inline_tokens(tokens, width_limit, no_wrap, floats);
     let lines = layout_inline_tokens(&tokens, width_limit, no_wrap, fallback_line_height, floats);
     let width = lines.iter().map(|line| line.width).fold(0.0f64, f64::max);
-    let height = lines
-        .iter()
-        .map(|line| line.y + line.line_height)
-        .fold(0.0f64, f64::max);
-    (width, height)
+    (width, clamped_lines_height(&lines, max_lines))
 }
 
 #[cfg(test)]
@@ -7594,6 +7684,7 @@ fn absolute_box(
         },
         unresolved: record.unresolved.clone(),
         text_lines: Vec::new(),
+        block_ellipsis: None,
         children: Vec::new(),
     };
     if let Some(ids) = children.get(&u64::from(record.taffy)) {
@@ -7656,6 +7747,16 @@ fn absolute_box(
                 fragment
             })
             .collect();
+        if let Some(limit) = record.max_lines {
+            // CSS Overflow 4 §line-clamp-containers: line boxes after the clamp point are
+            // visually suppressed. With `limit` or fewer lines there is no clamp point.
+            let clamped = out.text_lines.iter().any(|fragment| fragment.line >= limit);
+            out.text_lines.retain(|fragment| fragment.line < limit);
+            if clamped && record.block_ellipsis {
+                out.block_ellipsis =
+                    block_ellipsis_anchor(&out.text_lines, limit, fragment_x + content_width);
+            }
+        }
         if !record.inline_items.is_empty() {
             let bounds = inline_item_bounds_with_items(
                 &record.inline_tokens,
@@ -7684,6 +7785,7 @@ fn absolute_box(
                         padding: EdgeSizes::default(),
                         unresolved: item.unresolved.clone(),
                         text_lines: Vec::new(),
+                        block_ellipsis: None,
                         children: Vec::new(),
                     };
                     if let Some(subtree) = &item.subtree
@@ -8127,13 +8229,14 @@ fn compute_tree_layout(
                     let mut measured = if context.inline_tokens.is_empty() {
                         measurer.measure(&context.text, &context.style, width_limit)
                     } else {
-                        let (width, height) = measure_inline_tokens(
+                        let (width, height) = measure_clamped_inline_tokens(
                             &context.inline_tokens,
                             width_limit,
                             min_content,
                             context.no_wrap,
                             fallback_line_height,
                             &context.float_rects,
+                            context.max_lines,
                         );
                         TextMeasure {
                             width,
@@ -9823,6 +9926,8 @@ fn box_establishes_bfc(
         return false;
     };
     float_applies(fact, parent_display)
+        // CSS Overflow 4 §continue: a line-clamp container is an independent BFC.
+        || fact.max_lines.is_some()
         || matches!(fact.position.as_deref(), Some("absolute" | "fixed"))
         || matches!(
             fact.display.as_deref(),
@@ -10965,48 +11070,85 @@ fn apply_multicol_postprocess(node: &mut BoxNode, facts: &BTreeMap<String, Multi
     }
 }
 
-// Text fragments alone miss lines consisting only of atomic inlines. For
-// an unrepresentable display, report the complete, unclipped line count
-// only when this block consists of one in-flow inline formatting context.
-fn unresolved_display_lines(builder: &Builder<'_>, record: &Record) -> Option<usize> {
-    if record.inline_tokens.is_empty()
-        || !record
-            .unresolved_values
-            .contains_key(&sm::StyleProperty::Display)
-        || record.display.as_deref() != Some("block")
-        || record.column_count.is_some()
-        || record.column_width.is_some()
-        || builder.tree.child_count(record.taffy) != 0
-        || !builder
-            .tree
-            .get_node_context(record.taffy)?
-            .float_rects
-            .is_empty()
-    {
-        return None;
-    }
-    let layout = builder.tree.layout(record.taffy).ok()?;
-    let width = layout_content_width(layout);
-    if !width.is_finite() || width <= 0.0 {
-        return None;
-    }
-    let height = record
-        .inline_tokens
+/// CSS Overflow 4 §block-ellipsis: the ellipsis goes at the end of the last line box
+/// before the clamp point, after that line's content.
+fn block_ellipsis_anchor(
+    fragments: &[TextLineFragment],
+    limit: usize,
+    line_end: f64,
+) -> Option<BlockEllipsisAnchor> {
+    let line = limit.checked_sub(1)?;
+    let last = fragments
         .iter()
-        .map(|t| t.line_height)
-        .fold(0.0, f64::max);
-    let tokens = prepare_inline_tokens(
-        &record.inline_tokens,
-        Some(width),
-        record.inline_no_wrap,
-        &[],
-    );
-    let lines = layout_inline_tokens(&tokens, Some(width), record.inline_no_wrap, height, &[]);
-    (!lines.is_empty()
-        && lines
-            .iter()
-            .all(|line| line.width.is_finite() && line.width <= width + 0.001))
-    .then_some(lines.len())
+        .filter(|fragment| fragment.line == line)
+        .max_by(|a, b| (a.x + a.width).total_cmp(&(b.x + b.width)))?;
+    let x = last.x + last.width;
+    Some(BlockEllipsisAnchor {
+        line,
+        x,
+        y: last.y,
+        height: last.height,
+        baseline: last.baseline,
+        available: (line_end - x).max(0.0),
+        style: last.style.clone(),
+    })
+}
+
+/// A line-clamp container with block-level boxes: CSS Overflow 4 §max-lines counts the
+/// line boxes of nested blocks in the same block formatting context (Chrome 158 agrees),
+/// but this engine clamps only one inline formatting context so far.
+const LINE_CLAMP_BLOCK_CHILDREN: &str =
+    "maxLines: line clamping across block-level descendants is not laid out yet";
+/// An inline-level line-clamp container (`-webkit-inline-box` computes to
+/// `inline-block`; Chrome 158 clamps it like a block) is laid out inside its parent's
+/// inline formatting context, where this engine does not clamp yet.
+const LINE_CLAMP_ATOMIC_INLINE: &str =
+    "maxLines: line clamping inside an atomic inline box is not laid out yet";
+/// A clamped leaf whose text was not tokenized into line boxes.
+const LINE_CLAMP_UNTOKENIZED: &str = "maxLines: the clamped text has no measured line boxes";
+
+/// The line limit of a line-clamp container. `max-lines` applies to block containers
+/// only (CSS Overflow 4 §max-lines, §continue), so flex, grid and table boxes ignore it.
+fn line_clamp_lines(style: &ComputedStyle, display: Option<&str>) -> Option<usize> {
+    if matches!(
+        display,
+        Some(
+            "flex"
+                | "inline-flex"
+                | "grid"
+                | "inline-grid"
+                | "table"
+                | "inline-table"
+                | "table-row"
+                | "table-row-group"
+                | "table-header-group"
+                | "table-footer-group"
+                | "contents"
+                | "none"
+                | "inline"
+        )
+    ) {
+        return None;
+    }
+    let lines = number(&style.values, sm::StyleProperty::MaxLines)?;
+    (lines.is_finite() && lines >= 1.0 && lines.fract() == 0.0).then_some(lines as usize)
+}
+
+/// CSS Overflow 4 §block-ellipsis (inherited): only `ellipsis` inserts an ellipsis.
+fn block_ellipsis(style: &ComputedStyle) -> bool {
+    keyword(&style.values, sm::StyleProperty::BlockEllipsis) == Some("ellipsis")
+}
+
+/// The automatic block size of an inline formatting context whose line boxes after the
+/// `max_lines`th are suppressed: content after the clamp point does not count
+/// (CSS Overflow 4 §line-clamp-containers). With `max_lines` or fewer line boxes there
+/// is no clamp point and nothing changes.
+fn clamped_lines_height(lines: &[InlineLine], max_lines: Option<usize>) -> f64 {
+    let shown = max_lines.map_or(lines.len(), |limit| limit.min(lines.len()));
+    lines[..shown]
+        .iter()
+        .map(|line| line.y + line.line_height)
+        .fold(0.0f64, f64::max)
 }
 
 fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
@@ -11035,7 +11177,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     || record.translate_y.is_some(),
                 margin,
                 inline_item: None,
-                unresolved_display_lines: unresolved_display_lines(builder, record),
+                max_lines: record.max_lines,
                 pretty_wrapped: record.inline_tokens.first().is_some_and(|t| t.pretty)
                     && record.column_count.is_none()
                     && record.column_width.is_none()
@@ -11066,7 +11208,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     moved: false,
                     margin: EdgeSizes::default(),
                     inline_item: Some(item.atomic),
-                    unresolved_display_lines: None,
+                    max_lines: None,
                     pretty_wrapped: false,
                     inline_size_contained: false,
                     textarea_style: None,
@@ -14885,6 +15027,177 @@ mod tests {
             declaration(sm::StyleProperty::Height, px(height)),
         ]);
         float_box
+    }
+
+    /// CSS Overflow 4 §max-lines / §line-clamp-containers. Chrome 158 numbers for the
+    /// same structure (`-webkit-box`, `-webkit-box-orient: vertical`, `overflow:
+    /// hidden`, 50px wide, 16px/20px, one word per line), measured as a dev fact check:
+    /// 1, 2, 3 line clamps 20/40/60; two lines under a 3- or 2-line clamp 40/40;
+    /// `aa<br>bb <b>cc</b><br>dd` under 2 lines 40; inline box 40 wide 50; padding 3 +
+    /// border 2 with a 1-line clamp 60x30; unclamped 80.
+    #[test]
+    fn line_clamp_ends_the_block_size_after_the_nth_line_like_chrome() {
+        let clamp = |id: &str, lines: f64, display: &str, children: Vec<sm::Node>| {
+            let mut node = element(id, "div", children);
+            node.style.extend([
+                declaration(sm::StyleProperty::Display, keyword(display)),
+                declaration(sm::StyleProperty::Width, px(50.0)),
+                declaration(sm::StyleProperty::LineHeight, px(20.0)),
+                declaration(sm::StyleProperty::OverflowX, keyword("hidden")),
+                declaration(sm::StyleProperty::OverflowY, keyword("hidden")),
+                declaration(
+                    sm::StyleProperty::MaxLines,
+                    sm::StyleValue::Number { value: lines },
+                ),
+                declaration(sm::StyleProperty::BlockEllipsis, keyword("ellipsis")),
+            ]);
+            node
+        };
+        let words = |id: &str, value: &str| vec![text(id, value)];
+        let br = |id: &str| sm::Node::Element(element(id, "br", vec![]));
+        let mut padded = clamp("pad", 1.0, "block", words("pad-t", "aaaa bbbb cccc"));
+        padded.style.extend([
+            declaration(sm::StyleProperty::PaddingTop, px(3.0)),
+            declaration(sm::StyleProperty::PaddingBottom, px(3.0)),
+            declaration(sm::StyleProperty::PaddingStart, px(3.0)),
+            declaration(sm::StyleProperty::PaddingEnd, px(3.0)),
+            declaration(sm::StyleProperty::BoxSizing, keyword("content-box")),
+            declaration(sm::StyleProperty::BorderTopWidth, px(2.0)),
+            declaration(sm::StyleProperty::BorderBottomWidth, px(2.0)),
+            declaration(sm::StyleProperty::BorderLeftWidth, px(2.0)),
+            declaration(sm::StyleProperty::BorderRightWidth, px(2.0)),
+            declaration(sm::StyleProperty::BorderTopStyle, keyword("solid")),
+            declaration(sm::StyleProperty::BorderBottomStyle, keyword("solid")),
+            declaration(sm::StyleProperty::BorderLeftStyle, keyword("solid")),
+            declaration(sm::StyleProperty::BorderRightStyle, keyword("solid")),
+        ]);
+        let mut unclamped = clamp("none", 1.0, "block", words("none-t", "aaaa bbbb cccc dddd"));
+        unclamped
+            .style
+            .retain(|d| d.property != sm::StyleProperty::MaxLines);
+        let mixed = vec![
+            text("br-a", "aa"),
+            br("br-1"),
+            text("br-b", "bb "),
+            sm::Node::Element(element("br-bold", "b", vec![text("br-c", "cc")])),
+            br("br-2"),
+            text("br-d", "dd"),
+        ];
+        let inline_host = element(
+            "inline-host",
+            "div",
+            vec![sm::Node::Element(clamp(
+                "inl",
+                2.0,
+                "inline-block",
+                words("inl-t", "aaaa bbbb cccc dddd"),
+            ))],
+        );
+        let root = element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(clamp(
+                    "c1",
+                    1.0,
+                    "block",
+                    words("c1-t", "aaaa bbbb cccc dddd"),
+                )),
+                sm::Node::Element(clamp(
+                    "c2",
+                    2.0,
+                    "block",
+                    words("c2-t", "aaaa bbbb cccc dddd"),
+                )),
+                sm::Node::Element(clamp(
+                    "c3",
+                    3.0,
+                    "block",
+                    words("c3-t", "aaaa bbbb cccc dddd"),
+                )),
+                sm::Node::Element(clamp("fit", 3.0, "block", words("fit-t", "aaaa bbbb"))),
+                sm::Node::Element(clamp("exact", 2.0, "block", words("exact-t", "aaaa bbbb"))),
+                sm::Node::Element(clamp("br", 2.0, "block", mixed)),
+                sm::Node::Element(inline_host),
+                sm::Node::Element(padded),
+                sm::Node::Element(unclamped),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        let size = |id: &str| {
+            let node = box_by_id(&tree, id);
+            (node.width, node.height)
+        };
+        assert_eq!(size("c1"), (50.0, 20.0));
+        assert_eq!(size("c2"), (50.0, 40.0));
+        assert_eq!(size("c3"), (50.0, 60.0));
+        assert_eq!(size("fit"), (50.0, 40.0));
+        assert_eq!(size("exact"), (50.0, 40.0));
+        assert_eq!(size("br"), (50.0, 40.0));
+        // Chrome: 50x40. An atomic inline clamp is not laid out yet: it says so.
+        assert!(
+            box_by_id(&tree, "inl")
+                .unresolved
+                .iter()
+                .any(|entry| entry == LINE_CLAMP_ATOMIC_INLINE)
+        );
+        assert_eq!(size("pad"), (60.0, 30.0));
+        assert_eq!(size("none"), (50.0, 80.0));
+
+        // Suppressed lines are not painted; the ellipsis follows the last shown line.
+        let c2 = box_by_id(&tree, "c2");
+        assert!(c2.text_lines.iter().all(|f| f.line < 2), "{c2:#?}");
+        let anchor = c2.block_ellipsis.as_ref().expect("ellipsis anchor");
+        assert_eq!(anchor.line, 1);
+        assert_eq!(anchor.y, 20.0);
+        let last = c2
+            .text_lines
+            .iter()
+            .filter(|f| f.line == 1)
+            .map(|f| f.x + f.width)
+            .fold(0.0f64, f64::max);
+        assert_eq!(anchor.x, last);
+        assert!((anchor.available - (50.0 - last)).abs() < 1e-9);
+        // Nothing was clamped: no clamp point, no ellipsis.
+        assert!(box_by_id(&tree, "fit").block_ellipsis.is_none());
+        assert!(box_by_id(&tree, "exact").block_ellipsis.is_none());
+        assert!(box_by_id(&tree, "c1").unresolved.is_empty());
+    }
+
+    /// Lines of nested blocks count toward the clamp (CSS Overflow 4 §max-lines; Chrome
+    /// 158 clamps three 20px paragraphs to 40px), but this engine clamps one inline
+    /// formatting context only, so the container reports the limit as unresolved.
+    #[test]
+    fn line_clamp_across_block_children_stays_unresolved() {
+        let paragraph = |id: &str, value: &str| {
+            sm::Node::Element(element(id, "p", vec![text(&format!("{id}-t"), value)]))
+        };
+        let mut clamp = element(
+            "blk",
+            "div",
+            vec![
+                paragraph("p1", "aaaa"),
+                paragraph("p2", "bbbb"),
+                paragraph("p3", "cccc"),
+            ],
+        );
+        clamp.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(sm::StyleProperty::OverflowY, keyword("hidden")),
+            declaration(
+                sm::StyleProperty::MaxLines,
+                sm::StyleValue::Number { value: 2.0 },
+            ),
+        ]);
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(clamp)]));
+        let node = box_by_id(&tree, "blk");
+        assert!(
+            node.unresolved
+                .iter()
+                .any(|entry| crate::unresolved_entry_property(entry)
+                    == Some(sm::StyleProperty::MaxLines)),
+            "{node:#?}"
+        );
     }
 
     #[test]

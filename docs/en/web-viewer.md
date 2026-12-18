@@ -136,7 +136,7 @@ When a live resize snapshot exceeds a budget, `pendingReason` and `layout.pendin
 
 For browserless layout reads, a single unconditional compiled `text-indent: 0` or `text-indent: 0px` declaration can establish zero indentation when its source matches the winning declaration on the executed HTML element. The model keeps the original style diagnostic. Competing or ambiguous sources and other layout uncertainties still block the affected measurements.
 
-Browserless reads can use a clipped vertical `display: -webkit-box` when the compiled winner is unambiguous and every line in a single inline flow fits within `-webkit-line-clamp`. The count includes inline objects and forced breaks such as `<br>`. Truncation, uncertain layout and mixed block content remain unverified. This uses the viewer’s line measurements and keeps the source diagnostics.
+Browserless reads answer a clipped vertical `display: -webkit-box` clamp from `dui-layout` once expansion has mapped it to `maxLines` ([source model](source-model.md)). This covers truncated text as well as text that fits. The line count includes inline objects and forced breaks such as `<br>`. Scroll extents of a clamped box stay unknown, because Chrome counts the suppressed lines in `scrollHeight` while the specification does not. Clamps across block children, inline-level clamps, visible block-axis overflow and every other legacy box stay unverified.
 
 ### Read-only viewer release criteria
 
