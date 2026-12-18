@@ -77,10 +77,63 @@ impl FontData {
                 avar: t.get(b"avar"),
                 hvar: t.get(b"HVAR"),
                 mvar: t.get(b"MVAR"),
+                name: t.get(b"name"),
                 ..Default::default()
             })
             .ok(),
         }
+    }
+
+    fn raw_table(&self, wanted: &[u8; 4]) -> Option<&[u8]> {
+        match self {
+            Self::Sfnt(data) => {
+                let be16 = |offset: usize| -> Option<u16> {
+                    Some(u16::from_be_bytes([
+                        *data.get(offset)?,
+                        *data.get(offset + 1)?,
+                    ]))
+                };
+                let be32 = |offset: usize| -> Option<u32> {
+                    Some(u32::from_be_bytes([
+                        *data.get(offset)?,
+                        *data.get(offset + 1)?,
+                        *data.get(offset + 2)?,
+                        *data.get(offset + 3)?,
+                    ]))
+                };
+                let base = if data.first_chunk::<4>() == Some(b"ttcf") {
+                    usize::try_from(be32(12)?).ok()?
+                } else {
+                    0
+                };
+                let count = usize::from(be16(base + 4)?);
+                for index in 0..count {
+                    let record = base + 12 + index.checked_mul(16)?;
+                    if data.get(record..record + 4)? == wanted {
+                        let start = usize::try_from(be32(record + 8)?).ok()?;
+                        let len = usize::try_from(be32(record + 12)?).ok()?;
+                        return data.get(start..start.checked_add(len)?);
+                    }
+                }
+                None
+            }
+            Self::Woff2(tables) => tables.get(wanted),
+        }
+    }
+
+    fn uses_non_system_metrics_backend(&self) -> bool {
+        let colr = self.raw_table(b"COLR").is_some_and(|colr| {
+            let version = colr
+                .first_chunk::<2>()
+                .map(|bytes| u16::from_be_bytes(*bytes));
+            colr.len() >= 14 && matches!(version, Some(0 | 1))
+        });
+        let cbdt_cblc = self.raw_table(b"CBDT").is_some() && self.raw_table(b"CBLC").is_some();
+        let avar2 = self.raw_table(b"avar").is_some_and(|avar| {
+            avar.first_chunk::<2>()
+                .is_some_and(|major| u16::from_be_bytes(*major) >= 2)
+        });
+        colr || cbdt_cblc || avar2 || self.raw_table(b"CFF2").is_some()
     }
 
     fn face_at_weight(&self, weight: u16, variable: bool) -> Option<Face<'_>> {
@@ -104,29 +157,111 @@ impl FontData {
         Some(face)
     }
 
-    fn vertical_metrics(&self, weight: u16, variable: bool) -> Option<VerticalMetrics> {
-        let face = self.face_at_weight(weight, variable)?;
+    fn vertical_metrics(
+        &self,
+        weight: u16,
+        variable: bool,
+    ) -> Result<VerticalMetrics, &'static str> {
+        let face = self
+            .face_at_weight(weight, variable)
+            .ok_or("unsupported-vertical-metrics")?;
         let units = f64::from(face.units_per_em());
         if units <= 0.0 {
-            return None;
+            return Err("unsupported-vertical-metrics");
         }
-        if face.has_non_default_variation_coordinates()
+        let fontations_backend = self.uses_non_system_metrics_backend();
+        // One platform adjusts the ascent of font data whose own family-name
+        // record is one of three exact legacy names. Name-keyed metric values
+        // are outside the font-table rule implemented here, so such a face has
+        // no proven normal line height rather than a deliberately wrong one.
+        if face.names().into_iter().any(|name| {
+            if name.name_id != 1 {
+                return false;
+            }
+            let text = name
+                .to_string()
+                .or_else(|| std::str::from_utf8(name.name).ok().map(str::to_owned));
+            text.is_some_and(|text| matches!(text.as_str(), "Times" | "Helvetica" | "Courier"))
+        }) {
+            return Err("platform-metric-adjustment");
+        }
+        let non_default_variation_mvar = face.has_non_default_variation_coordinates()
             && face.tables().mvar.is_some_and(|mvar| {
                 [b"hasc", b"hdsc", b"hlgp"].into_iter().any(|tag| {
                     mvar.metric_offset(Tag::from_bytes(tag), face.variation_coordinates())
                         .is_some_and(|delta| delta != 0.0)
                 })
-            })
-        {
-            return None;
+            });
+        if !fontations_backend && non_default_variation_mvar {
+            return Err("variable-vertical-metrics");
         }
-        // Chromium on macOS takes vertical metrics from the horizontal header
-        // even when the OS/2 fsSelection USE_TYPO_METRICS bit is set.
+
         let hhea = face.tables().hhea;
-        Some(VerticalMetrics {
-            ascent: f64::from(hhea.ascender) / units,
-            descent: -f64::from(hhea.descender) / units,
-            line_gap: f64::from(hhea.line_gap) / units,
+        let (mut ascent, mut descent, mut line_gap) = if fontations_backend {
+            // Color, CFF2, and avar2 web faces use a FreeType-compatible
+            // metric source order; conventional faces on macOS use the
+            // horizontal header directly.
+            let os2 = face.tables().os2;
+            let hhea_values = (
+                f64::from(hhea.ascender),
+                f64::from(hhea.descender),
+                f64::from(hhea.line_gap),
+            );
+            let typo_values = os2.map(|os2| {
+                (
+                    f64::from(os2.typographic_ascender()),
+                    f64::from(os2.typographic_descender()),
+                    f64::from(os2.typographic_line_gap()),
+                )
+            });
+            let mut values = if os2.is_some_and(|os2| os2.use_typographic_metrics()) {
+                typo_values.unwrap_or(hhea_values)
+            } else {
+                hhea_values
+            };
+            if values.0 == 0.0 && values.1 == 0.0 {
+                values = match typo_values {
+                    Some(typo) if typo.0 != 0.0 || typo.1 != 0.0 => typo,
+                    _ => os2.map_or(values, |os2| {
+                        (
+                            f64::from(os2.windows_ascender()),
+                            f64::from(os2.windows_descender()),
+                            0.0,
+                        )
+                    }),
+                };
+            }
+            values
+        } else {
+            (
+                f64::from(hhea.ascender),
+                f64::from(hhea.descender),
+                f64::from(hhea.line_gap),
+            )
+        };
+        if fontations_backend && !face.variation_coordinates().is_empty() {
+            if let Some(mvar) = face.tables().mvar {
+                for (tag, value) in [
+                    (b"hasc", &mut ascent),
+                    (b"hdsc", &mut descent),
+                    (b"hlgp", &mut line_gap),
+                ] {
+                    if let Some(delta) =
+                        mvar.metric_offset(Tag::from_bytes(tag), face.variation_coordinates())
+                    {
+                        *value += f64::from(delta);
+                    }
+                }
+            }
+        }
+        if fontations_backend {
+            ascent = ascent.abs();
+            descent = -descent.abs();
+        }
+        Ok(VerticalMetrics {
+            ascent: ascent / units,
+            descent: -descent / units,
+            line_gap: line_gap / units,
         })
     }
 
@@ -409,6 +544,8 @@ fn archived_vertical_error(reason: Reason) -> bool {
             | "unverified-cmap"
             | "selection-limit"
             | "unsupported-vertical-metrics"
+            | "platform-metric-adjustment"
+            | "variable-vertical-metrics"
     )
 }
 
@@ -704,9 +841,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
             .get(&choice.index)
             .and_then(Option::as_ref)
             .ok_or("unavailable-asset")?;
-        font.data
-            .vertical_metrics(weight, choice.variable)
-            .ok_or("unsupported-vertical-metrics")
+        font.data.vertical_metrics(weight, choice.variable)
     }
 
     fn first_available_vertical(&mut self, family: &str, weight: u16) -> FirstAvailableVertical {
@@ -980,12 +1115,49 @@ mod tests {
         sfnt_with_metrics(cmap, advance, 905, -212, 33)
     }
 
+    fn name_table(family: &str) -> Vec<u8> {
+        let encoded = family
+            .encode_utf16()
+            .flat_map(u16::to_be_bytes)
+            .collect::<Vec<_>>();
+        let mut table = vec![0, 0, 0, 1, 0, 18];
+        table.extend([0, 3, 0, 1, 4, 9, 0, 1]);
+        table.extend((encoded.len() as u16).to_be_bytes());
+        table.extend([0, 0]);
+        table.extend(encoded);
+        table
+    }
+
     fn sfnt_with_metrics(
         cmap: Vec<u8>,
         advance: u16,
         ascender: i16,
         descender: i16,
         line_gap: i16,
+    ) -> Vec<u8> {
+        sfnt_with_metrics_and_family(cmap, advance, ascender, descender, line_gap, "Example")
+    }
+
+    fn sfnt_with_metrics_and_family(
+        cmap: Vec<u8>,
+        advance: u16,
+        ascender: i16,
+        descender: i16,
+        line_gap: i16,
+        family: &str,
+    ) -> Vec<u8> {
+        sfnt_with_tables(cmap, advance, ascender, descender, line_gap, family, &[])
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn sfnt_with_tables(
+        cmap: Vec<u8>,
+        advance: u16,
+        ascender: i16,
+        descender: i16,
+        line_gap: i16,
+        family: &str,
+        extra_tables: &[(&'static [u8; 4], Vec<u8>)],
     ) -> Vec<u8> {
         let [high, low] = advance.to_be_bytes();
         let mut head = vec![0; 54];
@@ -995,13 +1167,19 @@ mod tests {
         hhea[6..8].copy_from_slice(&descender.to_be_bytes());
         hhea[8..10].copy_from_slice(&line_gap.to_be_bytes());
         hhea[35] = 2;
-        let tables = [
+        let mut tables = vec![
             (b"cmap", cmap),
             (b"head", head),
             (b"hhea", hhea),
             (b"hmtx", vec![0, 0, 0, 0, high, low, 0, 0]),
             (b"maxp", vec![0, 0, 80, 0, 0, 2]),
+            (b"name", name_table(family)),
         ];
+        tables.extend(
+            extra_tables
+                .iter()
+                .map(|(tag, table)| (*tag, table.clone())),
+        );
         let mut data = vec![0; 12 + 16 * tables.len()];
         data[1] = 1;
         data[5] = tables.len() as u8;
@@ -1014,6 +1192,18 @@ mod tests {
             data.extend(table);
         }
         data
+    }
+
+    fn os2_table(use_typo_metrics: bool, typo: [i16; 3], win: [u16; 2]) -> Vec<u8> {
+        let mut table = vec![0; 96];
+        table[0..2].copy_from_slice(&4u16.to_be_bytes());
+        table[62..64].copy_from_slice(&(u16::from(use_typo_metrics) << 7).to_be_bytes());
+        for (offset, value) in [(68, typo[0]), (70, typo[1]), (72, typo[2])] {
+            table[offset..offset + 2].copy_from_slice(&value.to_be_bytes());
+        }
+        table[74..76].copy_from_slice(&win[0].to_be_bytes());
+        table[76..78].copy_from_slice(&win[1].to_be_bytes());
+        table
     }
 
     fn fixture_with_data(path: &Path, data: Vec<u8>) -> (serde_json::Value, TextStyle) {
@@ -1124,19 +1314,38 @@ mod tests {
     }
 
     #[test]
+    fn color_face_metrics_follow_the_non_system_metric_source_order() {
+        for (family_has_color, expected) in [(false, 18.0), (true, 13.0)] {
+            let dir = tempfile::tempdir().expect("dir");
+            let path = dir.path().join("model.json");
+            let mut extra = vec![(b"OS/2", os2_table(true, [700, -100, 0], [900, 300]))];
+            if family_has_color {
+                extra.push((b"COLR", vec![0; 14]));
+            }
+            let data = sfnt_with_tables(ascii_cmap(), 300, 905, -212, 33, "Example", &extra);
+            let (model, mut style) = fixture_with_data(dir.path(), data);
+            let model = serde_json::from_value(model).expect("model");
+            let mut session = FontSession::new(&path);
+            let mut m = ArchiveText::new(&model, &mut session);
+            style.line_height = None;
+            style.font.size = 16.0;
+
+            assert_eq!(
+                m.font_metrics(&style).normal_line_height,
+                Some(expected),
+                "color={family_has_color}"
+            );
+        }
+    }
+
+    #[test]
     fn first_available_metrics_do_not_require_a_space_glyph() {
         let dir = tempfile::tempdir().expect("dir");
         let path = dir.path().join("model.json");
-        let (mut raw, mut style) = fixture(dir.path());
-        let mut data = font();
-        data[18 + 32] = 0;
-        let sha = format!("{:x}", Sha256::digest(&data));
-        let asset = format!("asset-{sha}.ttf");
-        std::fs::write(dir.path().join(&asset), &data).expect("write fixture");
-        raw["documentStyle"]["fontFaces"][0]["sources"][0]["asset"] = json!(asset);
-        raw["documentStyle"]["fontFaces"][0]["sources"][0]["sha256"] = json!(sha);
-        raw["documentStyle"]["fontFaces"][0]["sources"][0]["bytes"] = json!(data.len());
-        let model = serde_json::from_value(raw).expect("model");
+        let mut cmap = ascii_cmap();
+        cmap[18 + 32] = 0;
+        let (model, mut style) = fixture_with_data(dir.path(), sfnt(cmap, 300));
+        let model = serde_json::from_value(model).expect("model");
         let mut session = FontSession::new(&path);
         let mut m = ArchiveText::new(&model, &mut session);
         style.line_height = None;
@@ -1144,6 +1353,32 @@ mod tests {
 
         assert!(m.first_available_font_metrics(&style).is_some());
         assert_eq!(m.measure("aa", &style, None).height, 18.0);
+    }
+
+    #[test]
+    fn platform_adjusted_family_names_keep_normal_line_height_unknown() {
+        for family in ["Times", "Helvetica", "Courier", "helvetica"] {
+            let dir = tempfile::tempdir().expect("dir");
+            let path = dir.path().join("model.json");
+            let data = sfnt_with_metrics_and_family(ascii_cmap(), 300, 800, -200, 0, family);
+            let (model, mut style) = fixture_with_data(dir.path(), data);
+            let model = serde_json::from_value(model).expect("model");
+            let mut session = FontSession::new(&path);
+            let mut m = ArchiveText::new(&model, &mut session);
+            style.line_height = None;
+
+            assert_eq!(
+                m.font_metrics(&style).normal_line_height.is_none(),
+                matches!(family, "Times" | "Helvetica" | "Courier"),
+                "{family}"
+            );
+            if family == "Helvetica" {
+                assert_eq!(
+                    m.normal_line_height_unknown_reason(&style).as_deref(),
+                    Some("archived font normal line height is unknown: platform-metric-adjustment")
+                );
+            }
+        }
     }
 
     #[test]
