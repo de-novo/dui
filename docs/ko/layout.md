@@ -2,6 +2,7 @@
 
 > 컨테이너 쿼리 길이 단위 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax`의 레이아웃 해석(축별 가장 가까운 적격 쿼리 컨테이너의 content box, 없으면 small-viewport 대체)은 아직 동기화되지 않았습니다.
 > 또한 박스 트리에 추가된 `border`/`padding` 가장자리 크기 출력은 아직 동기화되지 않았습니다.
+> 또한 텍스트 입력 컨트롤(text entry input과 textarea)의 고유 크기를 기본 글꼴의 평균/최대 문자 폭에서 유도하는 규칙은 아직 동기화되지 않았습니다.
 
 [English](../en/layout.md) | [简体中文](../zh-CN/layout.md) | 한국어
 
