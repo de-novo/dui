@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>1523 chrome facts</title>
+<style>
+  body { margin: 8px; }
+  p { margin: 0 0 4px; }
+  .serif-text { font-family: "Times New Roman", serif; font-size: 16px; line-height: normal; }
+  .arial-text { font-family: Arial, sans-serif; font-size: 16px; line-height: normal; }
+  .helvetica-text { font-family: Helvetica, sans-serif; font-size: 16px; line-height: normal; }
+  .menlo-text { font-family: Menlo, monospace; font-size: 16px; line-height: normal; }
+
+  #indent-px20 { text-indent: 20px; width: 300px; }
+  #indent-neg10 { text-indent: -10px; width: 300px; }
+  #indent-pct25 { text-indent: 25%; width: 300px; }
+
+  #balance-w320 { width: 320px; text-wrap: balance; }
+  #balance-w240 { width: 240px; text-wrap: balance; }
+  #balance-w180 { width: 180px; text-wrap: balance; }
+  #balance-short-w200 { width: 200px; text-wrap: balance; }
+  #nowrap-control-w240 { width: 240px; }
+
+  .control-probe { font-family: Arial, sans-serif; font-size: 16px; line-height: normal; margin: 0 0 4px; }
+  #fs-input-ua { field-sizing: content; }
+  #fs-input-clean { field-sizing: content; padding: 0; border: 0; }
+  #fs-textarea-ua { field-sizing: content; }
+  #fs-textarea-clean { field-sizing: content; padding: 0; border: 0; }
+</style>
+</head>
+<body>
+<p id="indent-px20" class="arial-text">Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau</p>
+<p id="indent-neg10" class="arial-text">Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau</p>
+<p id="indent-pct25" class="arial-text">Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau</p>
+
+<p id="balance-w320" class="arial-text">Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega</p>
+<p id="balance-w240" class="serif-text">Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega</p>
+<p id="balance-w180" class="menlo-text">Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau</p>
+<p id="balance-short-w200" class="helvetica-text">Alpha beta gamma delta epsilon zeta eta theta iota</p>
+<p id="nowrap-control-w240" class="serif-text">Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega</p>
+
+<input id="fs-input-ua" class="control-probe" type="text" value="Alpha beta gamma">
+<input id="fs-input-clean" class="control-probe" type="text" value="Alpha beta gamma">
+<textarea id="fs-textarea-ua" class="control-probe">Alpha beta gamma delta epsilon zeta</textarea>
+<textarea id="fs-textarea-clean" class="control-probe">Alpha beta gamma delta epsilon zeta</textarea>
+
+<script>
+(function () {
+  function rectOf(el) {
+    var r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  }
+  function lineRectsOf(el) {
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var rects = range.getClientRects();
+    var out = [];
+    for (var i = 0; i < rects.length; i++) {
+      var r = typeof rects.item === "function" ? rects.item(i) : rects[i];
+      if (!r) continue;
+      out.push({ x: r.x, y: r.y, width: r.width, height: r.height });
+    }
+    return out;
+  }
+  var textIds = [
+    "indent-px20",
+    "indent-neg10",
+    "indent-pct25",
+    "balance-w320",
+    "balance-w240",
+    "balance-w180",
+    "balance-short-w200",
+    "nowrap-control-w240"
+  ];
+  var controlIds = [
+    "fs-input-ua",
+    "fs-input-clean",
+    "fs-textarea-ua",
+    "fs-textarea-clean"
+  ];
+  function collect() {
+    var answer = {};
+    var i;
+    for (i = 0; i < textIds.length; i++) {
+      var el = document.getElementById(textIds[i]);
+      if (!el) continue;
+      answer[textIds[i]] = { rect: rectOf(el), lines: lineRectsOf(el) };
+    }
+    for (i = 0; i < controlIds.length; i++) {
+      var control = document.getElementById(controlIds[i]);
+      if (!control) continue;
+      answer[controlIds[i]] = { rect: rectOf(control) };
+    }
+    document.body.dataset.answer = JSON.stringify(answer);
+  }
+  if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
+    document.fonts.ready.then(collect);
+  } else {
+    collect();
+  }
+})();
+</script>
+</body>
+</html>

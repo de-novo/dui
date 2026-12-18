@@ -1,0 +1,162 @@
+{
+  "balance-short-w200": {
+    "lines": [
+      {
+        "height": "unknown",
+        "width": "unknown",
+        "x": "unknown",
+        "y": "unknown"
+      }
+    ],
+    "rect": {
+      "height": 38.400001525878906,
+      "width": 200,
+      "x": 8,
+      "y": 454.4000244140625
+    }
+  },
+  "balance-w180": {
+    "lines": [
+      {
+        "height": "unknown",
+        "width": "unknown",
+        "x": "unknown",
+        "y": "unknown"
+      }
+    ],
+    "rect": {
+      "height": 115.1999969482422,
+      "width": 180,
+      "x": 8,
+      "y": 335.20001220703125
+    }
+  },
+  "balance-w240": {
+    "lines": [
+      {
+        "height": "unknown",
+        "width": "unknown",
+        "x": "unknown",
+        "y": "unknown"
+      }
+    ],
+    "rect": {
+      "height": 76.80000305175781,
+      "width": 240,
+      "x": 8,
+      "y": 254.3999938964844
+    }
+  },
+  "balance-w320": {
+    "lines": [
+      {
+        "height": "unknown",
+        "width": "unknown",
+        "x": "unknown",
+        "y": "unknown"
+      }
+    ],
+    "rect": {
+      "height": 57.599998474121094,
+      "width": 320,
+      "x": 8,
+      "y": 192.79998779296875
+    }
+  },
+  "fs-input-clean": {
+    "rect": {
+      "height": 19.2,
+      "width": 134.30468750000003,
+      "x": 154.7846875,
+      "y": 583.6000366210938
+    }
+  },
+  "fs-input-ua": {
+    "rect": {
+      "height": 25.2,
+      "width": 142.3046875,
+      "x": 8,
+      "y": 577.6000366210938
+    }
+  },
+  "fs-textarea-clean": {
+    "rect": {
+      "height": 19.199999999999996,
+      "width": 263.28125,
+      "x": 8,
+      "y": 620.6400366210937
+    }
+  },
+  "fs-textarea-ua": {
+    "rect": {
+      "height": 25.2,
+      "width": 269.28125,
+      "x": 293.56937500000004,
+      "y": 588.4400366210938
+    }
+  },
+  "indent-neg10": {
+    "lines": [
+      {
+        "height": "unknown",
+        "width": "unknown",
+        "x": "unknown",
+        "y": "unknown"
+      }
+    ],
+    "rect": {
+      "height": 57.599998474121094,
+      "width": 300,
+      "x": 8,
+      "y": 69.5999984741211
+    }
+  },
+  "indent-pct25": {
+    "lines": [
+      {
+        "height": "unknown",
+        "width": "unknown",
+        "x": "unknown",
+        "y": "unknown"
+      }
+    ],
+    "rect": {
+      "height": 57.599998474121094,
+      "width": 300,
+      "x": 8,
+      "y": 131.1999969482422
+    }
+  },
+  "indent-px20": {
+    "lines": [
+      {
+        "height": "unknown",
+        "width": "unknown",
+        "x": "unknown",
+        "y": "unknown"
+      }
+    ],
+    "rect": {
+      "height": 57.599998474121094,
+      "width": 300,
+      "x": 8,
+      "y": 8
+    }
+  },
+  "nowrap-control-w240": {
+    "lines": [
+      {
+        "height": "unknown",
+        "width": "unknown",
+        "x": "unknown",
+        "y": "unknown"
+      }
+    ],
+    "rect": {
+      "height": 76.80000305175781,
+      "width": 240,
+      "x": 8,
+      "y": 496.8000183105469
+    }
+  }
+}
