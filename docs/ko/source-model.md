@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-18: 영어판에 컨테이너 쿼리 길이 단위 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax`와 `containerType` 속성이 추가되고, 레이아웃에서 각 단위를 해당 축의 가장 가까운 적격 조상 쿼리 컨테이너의 content box에 대해 small-viewport 대체 값과 함께 해석한다는 규칙이 추가되었다(#1511). 이 번역은 아직 반영하지 않았다.
 > 2026-12-18: 영어판에 CSS border-width 키워드 `thin`/`medium`/`thick`가 각각 1/3/5px로 계산되고 해당 변의 border-style이 `none`/`hidden`이면 계산 width가 0이며 스타일이 불확실하면 width가 unresolved로 남는다는 규칙이 추가되었다(#1510). 이 번역은 아직 반영하지 않았다.
 > 2026-12-18: 영어판에 인라인 `style` 선언 목록과 실행 런타임 style 객체의 `background`/`background-*` 값이 built stylesheet와 같은 bounded layered-fill composition을 사용한다는 설명이 추가되었다(#1509). 이 번역은 아직 반영하지 않았다.
 > 2026-12-18: 영어판의 `wordBreak` 키워드에 더 이상 권장되지 않는 `break-word`가 추가되었다. `normal`에 `overflow-wrap: anywhere`를 더한 효과를 낸다(CSS Text 3 §5.2). 이 번역은 아직 반영하지 않았다.
