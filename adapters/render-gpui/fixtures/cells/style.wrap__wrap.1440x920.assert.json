@@ -1,90 +1,18 @@
 {
   "width": 2880,
   "height": 1840,
-  "samples": [
+  "probes": [
     {
-      "x": 39,
-      "y": 70,
-      "rgb": "#ffffff",
-      "tolerance": 2
+      "type": "rectEdges",
+      "node": "node:first",
+      "inside": "#123456",
+      "outside": "#ffffff"
     },
     {
-      "x": 40,
-      "y": 70,
-      "rgb": "#123456",
-      "tolerance": 2
-    },
-    {
-      "x": 159,
-      "y": 70,
-      "rgb": "#123456",
-      "tolerance": 2
-    },
-    {
-      "x": 160,
-      "y": 70,
-      "rgb": "#ffffff",
-      "tolerance": 2
-    },
-    {
-      "x": 100,
-      "y": 39,
-      "rgb": "#ffffff",
-      "tolerance": 2
-    },
-    {
-      "x": 100,
-      "y": 40,
-      "rgb": "#123456",
-      "tolerance": 2
-    },
-    {
-      "x": 100,
-      "y": 99,
-      "rgb": "#123456",
-      "tolerance": 2
-    },
-    {
-      "x": 39,
-      "y": 130,
-      "rgb": "#ffffff",
-      "tolerance": 2
-    },
-    {
-      "x": 40,
-      "y": 130,
-      "rgb": "#2563eb",
-      "tolerance": 2
-    },
-    {
-      "x": 159,
-      "y": 130,
-      "rgb": "#2563eb",
-      "tolerance": 2
-    },
-    {
-      "x": 160,
-      "y": 130,
-      "rgb": "#ffffff",
-      "tolerance": 2
-    },
-    {
-      "x": 100,
-      "y": 100,
-      "rgb": "#2563eb",
-      "tolerance": 2
-    },
-    {
-      "x": 100,
-      "y": 159,
-      "rgb": "#2563eb",
-      "tolerance": 2
-    },
-    {
-      "x": 100,
-      "y": 160,
-      "rgb": "#ffffff",
-      "tolerance": 2
+      "type": "rectEdges",
+      "node": "node:second",
+      "inside": "#2563eb",
+      "outside": "#ffffff"
     }
   ]
 }
