@@ -102,6 +102,16 @@
   <div class="line"><button id="svg-button" data-measure class="container" style="display:inline-block;padding:8px;border:0;font-family:monospace;font-size:16px;line-height:24px"><svg id="svg-icon" data-measure width="20" height="20" viewBox="0 0 24 24" style="display:block"></svg></button></div>
 </section>
 
+<section class="case">
+  <span class="label">calc-child-percentless: percentless calc width 30px and height 9px on the direct child</span>
+  <div class="line"><div id="calc-child-container" data-measure class="container" style="display:inline-block"><div id="calc-child-probe" data-measure class="probe" style="width:calc(20px + 10px);height:calc(5px + 4px)"></div></div></div>
+</section>
+
+<section class="case">
+  <span class="label">calc-unknown-basis: dui keeps this calc unknown when the container has only max-height</span>
+  <div class="line"><div id="calc-unknown-container" data-measure class="container" style="display:inline-flex;max-height:36px;box-sizing:border-box"><div id="calc-unknown-probe" data-measure class="probe" style="height:calc(100% - 1px);width:10px"></div></div></div>
+</section>
+
 <pre id="results">pending</pre>
 <script>
 const measured = {};
@@ -116,11 +126,6 @@ for (const element of document.querySelectorAll('[data-measure]')) {
 }
 document.getElementById('results').textContent = JSON.stringify(measured, null, 2);
 </script>
-
-<section class="case">
-  <span class="label">calc-unknown-basis: dui keeps this calc unknown when the container has only max-height</span>
-  <div class="line"><div id="calc-unknown-container" data-measure class="container" style="display:inline-flex;max-height:36px;box-sizing:border-box"><div id="calc-unknown-probe" data-measure class="probe" style="height:calc(100% - 1px);width:10px"></div></div></div>
-</section>
 
 </body>
 </html>
