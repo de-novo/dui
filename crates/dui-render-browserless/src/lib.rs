@@ -1295,7 +1295,11 @@ setTimeout(() => {
         let build = directory.path().join("build");
         fs::create_dir_all(&build).expect("build");
         for (name, bytes) in files {
-            fs::write(build.join(name), bytes).expect("resource");
+            let file = build.join(name);
+            if let Some(parent) = file.parent() {
+                fs::create_dir_all(parent).expect("resource directory");
+            }
+            fs::write(file, bytes).expect("resource");
         }
         let html = build.join("index.html");
         fs::write(
@@ -1404,6 +1408,94 @@ request('/unknown','blob');
         assert_eq!(
             result["network"]["pending"][0]["url"],
             "https://dui.local/unknown"
+        );
+    }
+
+    #[test]
+    fn link_relations_answer_the_reference_engine_supported_tokens() {
+        let result = run_timer_fixture(
+            r#"
+const link = document.createElement('link').relList;
+const anchor = document.createElement('a').relList;
+const area = document.createElement('area').relList;
+const supported = ['alternate', 'apple-touch-icon', 'apple-touch-icon-precomposed', 'canonical',
+  'compression-dictionary', 'dns-prefetch', 'icon', 'manifest', 'modulepreload', 'next', 'preconnect',
+  'prefetch', 'preload', 'prerender', 'stylesheet', 'STYLESHEET', 'Prefetch'];
+const unsupported = ['author', 'bookmark', 'expect', 'help', 'license', 'nofollow', 'noopener', 'prev',
+  'search', 'shortcut', 'mask-icon', 'serviceworker', ''];
+let thrown = '';
+try { document.createElement('div').classList.supports('x'); } catch (error) { thrown = error.name; }
+const checks = [
+  supported.every(token => link.supports(token)),
+  unsupported.every(token => !link.supports(token)),
+  ['noopener', 'noreferrer', 'opener', 'NoOpener'].every(token => anchor.supports(token) && area.supports(token)),
+  !anchor.supports('prefetch') && !area.supports('stylesheet'),
+  thrown === 'TypeError',
+];
+document.body.textContent = checks.every(Boolean) ? 'reference tokens' : checks.join(',');
+"#,
+        );
+        assert!(
+            result["html"]
+                .as_str()
+                .is_some_and(|h| h.contains("<body>reference tokens</body>")),
+            "{} {}",
+            result["html"],
+            result["errors"]
+        );
+    }
+
+    #[test]
+    fn prefetch_links_load_build_files_and_keep_other_targets_pending() {
+        let result = run_resource_fixture(
+            r#"
+const events = [];
+function link(rel, href) {
+  const element = document.createElement('link');
+  element.rel = rel;
+  element.href = href;
+  element.onload = () => events.push('load ' + href);
+  element.onerror = () => events.push('error ' + href);
+  document.head.appendChild(element);
+}
+link('prefetch', '/page.html');
+link('prefetch', '/docs');
+link('prefetch', '/missing.html');
+link('prefetch', 'https://cdn.example/next.html');
+link('next prefetch', '/second.html');
+setTimeout(() => { document.body.dataset.events = events.join('|') || 'none'; }, 50);
+"#,
+            serde_json::json!({"resources": {}}),
+            &[
+                ("page.html", b"<p>page</p>"),
+                ("second.html", b"<p>second</p>"),
+                ("docs/index.html", b"<p>docs</p>"),
+            ],
+        );
+        assert!(
+            result["html"]
+                .as_str()
+                .is_some_and(|h| h.contains("data-events=\"load /page.html|load /second.html\"")),
+            "{} {}",
+            result["html"],
+            result["errors"]
+        );
+        let pending: Vec<&str> = result["network"]["pending"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["type"] == "prefetch")
+            .filter_map(|entry| entry["url"].as_str())
+            .collect();
+        assert_eq!(
+            pending,
+            vec![
+                "https://dui.local/docs",
+                "https://dui.local/missing.html",
+                "https://cdn.example/next.html"
+            ],
+            "{}",
+            result["network"]
         );
     }
 
