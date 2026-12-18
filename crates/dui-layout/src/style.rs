@@ -23,6 +23,10 @@ pub struct FontUnitMetrics {
     pub ic: Option<f64>,
     pub lh: Option<f64>,
     pub rlh: Option<f64>,
+    pub average_character_width: Option<f64>,
+    pub maximum_character_width: Option<f64>,
+    pub normal_line_height: Option<f64>,
+    pub proven_normal_line_height: Option<f64>,
 }
 
 impl FontUnitMetrics {
@@ -38,6 +42,10 @@ impl FontUnitMetrics {
             ic: metrics.water_advance,
             lh: line_height,
             rlh: root_line_height,
+            average_character_width: metrics.average_character_width,
+            maximum_character_width: metrics.maximum_character_width,
+            normal_line_height: metrics.normal_line_height,
+            proven_normal_line_height: metrics.proven_normal_line_height,
         }
     }
 }
