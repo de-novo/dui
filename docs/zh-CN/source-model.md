@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-19：英文版新增 `textIndent`、`lineBreakStrategy`（`greedy`/`balance`/`pretty`）与 `fieldSizing`（`fixed`/`content`）三个模型属性：`text-wrap` 简写现在级联展开为已建模的长手写边距，`balance`/`pretty` 换行策略、首行缩进与表单控件内容尺寸在共享布局中实现；无法测量的子集保持 unresolved 而不是静默回退为 greedy（#1523）。本译文尚未同步。
 > 2026-12-18：英文版新增容器查询长度单位 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax` 与 `containerType` 属性；布局中每个单位按轴对最近的可接受尺寸查询的祖先查询容器的 content box 解析，无合格容器时使用 small-viewport 回退（#1511）。本译文尚未同步。
 > 2026-12-18：英文版新增规则：CSS border-width 关键字 `thin`/`medium`/`thick` 分别计算为 1/3/5px；当该边的 border-style 为 `none`/`hidden` 时计算宽度为 0，样式不确定时宽度保持 unresolved（#1510）。本译文尚未同步。
 > 2026-12-18：英文版新增说明：内联 `style` 声明列表和运行时 style 对象中的 `background`/`background-*` 值使用与构建后样式表相同的有界 layered-fill 合成（#1509）。本译文尚未同步。

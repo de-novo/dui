@@ -10660,6 +10660,216 @@
         }
       },
       "viewerCssProperty": "container-type"
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "text-indent",
+      "cssInputNames": [
+        "all",
+        "text-indent"
+      ],
+      "directChromeCssInputNames": [
+        "text-indent"
+      ],
+      "effectClasses": [
+        "conservative"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "text-indent"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-indent"
+      ],
+      "inherited": true,
+      "property": "textIndent",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 0
+        }
+      },
+      "viewerCssProperty": "text-indent"
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "text-wrap-style",
+      "cssInputNames": [
+        "all",
+        "text-wrap",
+        "text-wrap-style"
+      ],
+      "directChromeCssInputNames": [
+        "text-wrap-style"
+      ],
+      "effectClasses": [
+        "conservative"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "text-wrap"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "text-wrap-style"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-wrap",
+        "text-wrap-style"
+      ],
+      "inherited": true,
+      "property": "lineBreakStrategy",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 0
+        }
+      },
+      "viewerCssProperty": "text-wrap-style"
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "field-sizing",
+      "cssInputNames": [
+        "all",
+        "field-sizing"
+      ],
+      "directChromeCssInputNames": [
+        "field-sizing"
+      ],
+      "effectClasses": [
+        "conservative"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "field-sizing"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "field-sizing"
+      ],
+      "inherited": false,
+      "property": "fieldSizing",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 0
+        }
+      },
+      "viewerCssProperty": "field-sizing"
     }
   ],
   "nonStyleCells": [
@@ -13216,13 +13426,6 @@
       "cssProperty": "empty-cells"
     },
     {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "field-sizing"
-    },
-    {
       "affectsLayout": false,
       "affectsPaint": true,
       "category": "paint",
@@ -14697,13 +14900,6 @@
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
-      "cssProperty": "text-indent"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
       "cssProperty": "text-justify"
     },
     {
@@ -14767,21 +14963,7 @@
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
-      "cssProperty": "text-wrap"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
       "cssProperty": "text-wrap-mode"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "text-wrap-style"
     },
     {
       "affectsLayout": true,
@@ -15067,8 +15249,8 @@
   "summary": {
     "chromePropertiesMeasured": 716,
     "inputConverterRegistryEntries": 0,
-    "modelProperties": 123,
-    "modelPropertiesWithoutRendererSupport": 1,
+    "modelProperties": 126,
+    "modelPropertiesWithoutRendererSupport": 4,
     "renderers": {
       "android": {
         "supported": 211,
@@ -15099,6 +15281,6 @@
         "total": 2226
       }
     },
-    "unmappedChromeProperties": 513
+    "unmappedChromeProperties": 509
   }
 }
