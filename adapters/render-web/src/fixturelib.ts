@@ -682,6 +682,17 @@ export function referenceCssFor(
     case "listStyleType":
       pushKeyword(css, "list-style-type", value);
       break;
+    case "maxLines":
+      if (value.kind === "number") {
+        const inline = keywordOf(allValues.display) === "inline-block";
+        push(css, "display", inline ? "-webkit-inline-box" : "-webkit-box");
+        push(css, "-webkit-box-orient", "vertical");
+        push(css, "-webkit-line-clamp", String(value.value));
+      }
+      break;
+    case "blockEllipsis":
+      // The legacy clamp always draws its ellipsis.
+      break;
     case "aspectRatio":
       if (value.kind === "number") push(css, "aspect-ratio", String(value.value));
       else pushKeyword(css, "aspect-ratio", value);
@@ -705,6 +716,7 @@ const INHERITED_PROPERTIES = new Set([
   "letterSpacing",
   "lineHeight",
   "listStyleType",
+  "blockEllipsis",
   "overflowWrap",
   "textAlign",
   "textTransform",

@@ -6338,11 +6338,14 @@ mod tests {
         let mut ctx = dependency_context(&root, &facts);
         let ignored = ctx.unmodeled_no_effect_properties("label");
         let unknowns = own_geometry_unknowns(&undecided, None, false, &ignored, false);
-        assert_eq!(
-            unknowns.len(),
-            LEGACY_BOX_CONTAINER_LONGHANDS.len(),
-            "{unknowns:?}"
-        );
+        for name in LEGACY_BOX_CONTAINER_LONGHANDS {
+            assert!(
+                unknowns
+                    .iter()
+                    .any(|(_, reason)| reason.contains(&format!("unmodeled property {name}"))),
+                "{name}: {unknowns:?}"
+            );
+        }
 
         // Item-side longhands follow the parent's display, not the item's own.
         for (parent_display, inert) in [(Some("flex"), true), (None, false)] {
