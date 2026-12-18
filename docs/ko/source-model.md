@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-18: 영어판에 CSS border-width 키워드 `thin`/`medium`/`thick`가 각각 1/3/5px로 계산되고 해당 변의 border-style이 `none`/`hidden`이면 계산 width가 0이며 스타일이 불확실하면 width가 unresolved로 남는다는 규칙이 추가되었다(#1510). 이 번역은 아직 반영하지 않았다.
 > 2026-12-18: 영어판에 인라인 `style` 선언 목록과 실행 런타임 style 객체의 `background`/`background-*` 값이 built stylesheet와 같은 bounded layered-fill composition을 사용한다는 설명이 추가되었다(#1509). 이 번역은 아직 반영하지 않았다.
 > 2026-12-18: 영어판의 `wordBreak` 키워드에 더 이상 권장되지 않는 `break-word`가 추가되었다. `normal`에 `overflow-wrap: anywhere`를 더한 효과를 낸다(CSS Text 3 §5.2). 이 번역은 아직 반영하지 않았다.
 > 2026-12-18: 영어판에 `lab()`/`lch()` 색을 CSS Color 4 변환식으로 모델 sRGB 값으로 바꾸는 규칙이 추가되었다(#1498). 이 번역은 아직 반영하지 않았다.
