@@ -133,8 +133,6 @@ struct Context<'a> {
     estimated_advances_only: bool,
     marker_content_possible: bool,
     placeholder_metrics_unknown: bool,
-    animation_cascade_safe: bool,
-    paint_animations: BTreeSet<String>,
     animation_effects: BTreeMap<String, animation::AnimationLayoutEffect>,
     size_containment_excluded: bool,
     zero_indent: Option<sm::StyleSource>,
@@ -1010,147 +1008,6 @@ fn selector_has_marker_subject(ast: &sm::CssSelectorAst) -> bool {
             .pseudo_classes
             .iter()
             .any(|pseudo| pseudo.element && pseudo.name == "marker")
-    })
-}
-
-// Keep paint diagnostics. Geometry can ignore a named effect only when
-// every definition, including conditional duplicates, is paint-only.
-fn paint_animations(cascade: Option<&sm::BuiltCssCascade>) -> BTreeSet<String> {
-    let Some(table) = cascade.filter(|table| table.unknown_sheets.is_empty()) else {
-        return BTreeSet::new();
-    };
-    let mut names = BTreeSet::new();
-    let mut unsafe_names = BTreeSet::new();
-    for frame in &table.keyframes {
-        if !frame.properties_unknown
-            && !frame.properties.is_empty()
-            && frame.properties.iter().all(|p| {
-                matches!(
-                    p.as_str(),
-                    "box-shadow"
-                        | "opacity"
-                        | "color"
-                        | "background-color"
-                        | "border-left-color"
-                        | "border-right-color"
-                        | "border-top-color"
-                        | "border-bottom-color"
-                )
-            })
-        {
-            names.insert(frame.name.clone());
-        } else {
-            unsafe_names.insert(&frame.name);
-        }
-    }
-    names.retain(|name| !unsafe_names.contains(name));
-    names
-}
-
-// CSS Animations 1 §3.2. Check the original executed inline style too.
-// A style object alone loses duplicates and priorities.
-fn geometry_safe_animation<'a>(
-    element: &'a sm::Element,
-    safe: &BTreeSet<String>,
-) -> Option<&'a str> {
-    let mut entries = element.unmodeled_style.iter().filter(|entry| {
-        matches!(
-            entry.css_property.as_str(),
-            "animation" | "animation-name" | "-webkit-animation" | "-webkit-animation-name" | "all"
-        )
-    });
-    let winner = entries.next()?;
-    if entries.next().is_some() || winner.css_property == "all" {
-        return None;
-    }
-    let declared = declaration_value_text(&winner.text);
-    let reset = winner.syntax == sm::StyleSyntax::Inline
-        && matches!(
-            winner.css_property.as_str(),
-            "animation-name" | "-webkit-animation-name"
-        )
-        && declared.eq_ignore_ascii_case("none");
-    if !reset && safe.is_empty() {
-        return None;
-    }
-    if winner.syntax == sm::StyleSyntax::Inline {
-        let sm::Expr::Literal {
-            value: Value::String(raw),
-        } = element.props.get("data-dui-execution-inline-style")?
-        else {
-            return None;
-        };
-        if raw.contains("/*") || raw.contains('\\') {
-            return None;
-        }
-        let mut matching = false;
-        for part in dui_css::split_declarations(raw) {
-            let (key, value) = part.split_once(':')?;
-            let key = key.trim().to_ascii_lowercase();
-            if matches!(
-                key.as_str(),
-                "animation"
-                    | "animation-name"
-                    | "-webkit-animation"
-                    | "-webkit-animation-name"
-                    | "all"
-            ) {
-                if matching
-                    || key != winner.css_property
-                    || !(value.trim() == declared
-                        || (reset && value.trim().eq_ignore_ascii_case("none")))
-                {
-                    return None;
-                }
-                matching = true;
-            }
-        }
-        if !matching {
-            return None;
-        }
-    } else if winner.syntax != sm::StyleSyntax::Stylesheet {
-        return None;
-    }
-    if reset {
-        return Some(&winner.css_property);
-    }
-    let (name, _) = winner.text.split_once(':')?;
-    if !name.trim().eq_ignore_ascii_case(&winner.css_property) {
-        return None;
-    }
-    let dui_css::animation::AnimationNames::Names(names) =
-        dui_css::animation::animation_names(&winner.css_property, declared)
-    else {
-        return None;
-    };
-    (!names.is_empty() && names.is_subset(safe)).then_some(&winner.css_property)
-}
-
-// CSS Cascade 5 §6.1. A normal inline reset wins over ordinary rules.
-// Keep this check independent of selector matching: even one potentially
-// active important animation anywhere in the sheet prevents the shortcut.
-fn animation_cascade_safe(cascade: Option<&sm::BuiltCssCascade>) -> bool {
-    cascade.is_some_and(|table| {
-        table.unknown_sheets.is_empty()
-            && !table.rules.iter().any(|rule| {
-                rule.declarations.iter().any(|declaration| {
-                    if !rule.important && !declaration.important {
-                        return false;
-                    }
-                    match declaration
-                        .css_property
-                        .strip_prefix("-webkit-")
-                        .unwrap_or(&declaration.css_property)
-                    {
-                        "all" => true,
-                        "animation" | "animation-name" => {
-                            !declaration_value_text(&declaration.from.text)
-                                .eq_ignore_ascii_case("none")
-                        }
-                        _ => false,
-                    }
-                })
-            })
     })
 }
 
@@ -5464,8 +5321,6 @@ pub(crate) fn measurement_boxes(
         estimated_advances_only,
         marker_content_possible: marker_content_may_override(cascade),
         placeholder_metrics_unknown: controls::placeholder_metrics_unknown(cascade),
-        animation_cascade_safe: animation_cascade_safe(cascade),
-        paint_animations: paint_animations(cascade),
         animation_effects: index.animation_effects,
         size_containment_excluded: size_containment_excluded(cascade),
         zero_indent: compiled_zero_indent(cascade),
@@ -5665,8 +5520,6 @@ mod tests {
             estimated_advances_only: true,
             marker_content_possible: false,
             placeholder_metrics_unknown: false,
-            animation_cascade_safe: false,
-            paint_animations: BTreeSet::new(),
             animation_effects: BTreeMap::new(),
             size_containment_excluded: false,
             zero_indent: None,
@@ -5793,7 +5646,10 @@ mod tests {
             affects_paint: true,
             location: location(),
         });
-        assert_eq!(geometry_safe_animation(&row, &BTreeSet::new()), None);
+        assert_eq!(
+            animation::animation_effect(&row, None, None),
+            animation::AnimationLayoutEffect::Inert
+        );
         for raw in [
             "animation-name: var(--name);",
             "animation-name: none, grow;",
@@ -5807,8 +5663,8 @@ mod tests {
             row.props
                 .insert("data-dui-execution-inline-style".into(), literal(raw));
             assert_eq!(
-                geometry_safe_animation(&row, &BTreeSet::new()),
-                None,
+                animation::animation_effect(&row, None, None),
+                animation::AnimationLayoutEffect::Layout,
                 "{raw}"
             );
         }
@@ -5817,8 +5673,8 @@ mod tests {
             literal("color:red;animation-name:NONE"),
         );
         assert_eq!(
-            geometry_safe_animation(&row, &BTreeSet::new()),
-            Some("animation-name")
+            animation::animation_effect(&row, None, None),
+            animation::AnimationLayoutEffect::Inert
         );
     }
 

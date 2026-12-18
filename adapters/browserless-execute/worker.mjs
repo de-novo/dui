@@ -868,6 +868,10 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     kind,
     timeMs,
     afterSettleMs: kind === 'settle' || settleTime === null ? 0 : Math.max(0, timeMs - settleTime),
+    // Animations and transitions can only start or change at a document mutation (or the
+    // initial parse), so the mutation-quiet window ending at this capture is the proven
+    // minimum age of every effect visible in it.
+    quietMs: Math.max(0, timeMs - lastMutationTime),
     provenance: executionTimeProvenance(kind, timeMs),
     settledUrl: window.location?.href ?? baseUrl,
     location: {
@@ -9055,6 +9059,7 @@ const timeStateOptions = settleTime === null
         kind: 'settle',
         timeMs: settleTime,
         afterSettleMs: 0,
+        quietMs: SETTLE_QUIET_MS,
         provenance: 'time:settle',
       },
       ...offeredPostSettleTimes.map((timeMs) => ({
@@ -9176,6 +9181,7 @@ const result = {
           kind: selectedSnapshot.kind,
           timeMs: selectedSnapshot.timeMs,
           afterSettleMs: selectedSnapshot.afterSettleMs,
+          quietMs: selectedSnapshot.quietMs,
           provenance: selectedSnapshot.provenance,
         }
       : null,

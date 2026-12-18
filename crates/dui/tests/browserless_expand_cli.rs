@@ -15571,6 +15571,116 @@ root.dataset.measured=[row.getBoundingClientRect().width,after.getBoundingClient
 }
 
 #[test]
+fn finished_longhand_layout_animation_has_no_effect() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const style=document.createElement('style');
+style.textContent='.row{width:73px;height:10px;animation-name:grow;animation-duration:200ms;} .after{width:29px;height:10px;} @keyframes grow{from{width:1px}to{width:150px}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('div');
+row.className='row';
+const after=document.createElement('div');
+after.className='after';
+root.appendChild(row);
+root.appendChild(after);
+document.body.appendChild(root);
+root.dataset.measured=[row.getBoundingClientRect().width,after.getBoundingClientRect().width].join(',');
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-measured"]["value"],
+        "73,29",
+        "{}",
+        report_json(&report)["measurementReads"]
+    );
+}
+
+#[test]
+fn competing_longhand_timing_keeps_the_layout_guard() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const style=document.createElement('style');
+style.textContent='.row{width:73px;height:10px;animation:grow 200ms;} .slower{animation-duration:1000000s;} @keyframes grow{from{width:1px}to{width:150px}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('div');
+row.className='row slower';
+root.appendChild(row);
+document.body.appendChild(root);
+root.dataset.measured=String(row.getBoundingClientRect().width);
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-measured"]["value"],
+        "NaN",
+        "{}",
+        report_json(&report)["measurementReads"]
+    );
+}
+
+#[test]
+fn animation_finishedness_is_bounded_by_the_mutation_quiet_window() {
+    // The element is inserted by a timer at virtual time 400, so its animation starts at
+    // 400 and the screen settles at 900. The 400ms animation ends at 800 (before settle)
+    // while the 800ms one ends at 1200 (still running at settle) even though both end
+    // before the absolute settle clock in delay+time arithmetic that ignores the start.
+    for (duration, expected) in [("400ms", "73"), ("800ms", "NaN")] {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style=document.createElement('style');
+style.textContent='.row{{width:73px;height:10px;animation:grow {duration};}} @keyframes grow{{from{{width:1px}}to{{width:150px}}}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+setTimeout(()=>{{
+  const row=document.createElement('div');
+  row.className='row';
+  root.appendChild(row);
+  root.dataset.measured=String(row.getBoundingClientRect().width);
+}},400);
+"#
+            ),
+        );
+        let out = directory.path().join("out.json");
+        let report = directory.path().join("report.json");
+        let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(result["execution"]["status"], "executed", "{err}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            main["props"]["data-measured"]["value"],
+            expected,
+            "{duration}: reads={} timeStates={}",
+            report_json(&report)["measurementReads"],
+            report_json(&report)["timeStates"]
+        );
+    }
+}
+
+#[test]
 fn active_layout_property_animation_keeps_the_broad_layout_guard() {
     let directory = tempfile::tempdir().expect("fixture");
     write_fixture(

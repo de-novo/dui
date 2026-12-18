@@ -58,6 +58,11 @@ fn recognized_animation_property(property: &str) -> bool {
     )
 }
 
+fn inline_animation_value_matches(declared: &str, actual: &str) -> bool {
+    actual == declared
+        || (declared.eq_ignore_ascii_case("none") && actual.eq_ignore_ascii_case("none"))
+}
+
 fn strip_inline_importance(value: &str) -> &str {
     let trimmed = value.trim();
     let suffix = "!important";
@@ -101,7 +106,7 @@ fn inline_animation_evidence_valid(element: &sm::Element, entries: &[&sm::Unmode
         if animation_css_property(&key) || key == "all" {
             if matching
                 || key != winner.css_property.as_str()
-                || strip_inline_importance(value) != declared
+                || !inline_animation_value_matches(declared, strip_inline_importance(value))
             {
                 return false;
             }
@@ -285,23 +290,25 @@ fn element_timings(values: &BTreeMap<&str, String>) -> Option<Vec<TimedAnimation
     longhand_timings(values)
 }
 
-/// The virtual document time represented by this expansion. An exact selected state is
-/// authoritative; combined execution includes every post-settle state, so only the first
-/// settle state is a safe lower bound for a monotonic finished check.
-fn execution_time_ms(time: Option<&sm::ExecutionTimeEvidence>) -> Option<u64> {
+/// The proven minimum age of every animation visible in the measured state. Effects start
+/// or change only at document mutations, so the mutation-quiet window ending at the
+/// capture — not the absolute document clock — bounds how long any animation can have run.
+/// An exact selected state carries its measured window; combined execution describes the
+/// settled document, whose offered settle state carries the quiet window by construction.
+fn execution_quiet_ms(time: Option<&sm::ExecutionTimeEvidence>) -> Option<u64> {
     if let Some(selection) = time.and_then(|time| time.selection.as_ref()) {
-        return Some(selection.time_ms);
+        return selection.quiet_ms;
     }
     time.and_then(|time| time.offered.first())
         .filter(|state| state.kind == "settle")
-        .map(|state| state.time_ms)
+        .and_then(|state| state.quiet_ms)
 }
 
 /// CSS Animations 1 §4.4/§4.7/§4.8: active duration is duration times iteration count,
-/// shifted by delay. The browserless document timeline starts when document execution
-/// begins. Paused animations and non-document timelines never count as finished here.
-fn finished_on_document_clock(animation: &TimedAnimation, time_ms: Option<u64>) -> bool {
-    let Some(time_ms) = time_ms else {
+/// shifted by delay. Paused animations and non-document timelines never count as finished
+/// here.
+fn finished_on_document_clock(animation: &TimedAnimation, quiet_ms: Option<u64>) -> bool {
+    let Some(quiet_ms) = quiet_ms else {
         return false;
     };
     if !animation.timing_proven
@@ -314,19 +321,19 @@ fn finished_on_document_clock(animation: &TimedAnimation, time_ms: Option<u64>) 
         return false;
     };
     let end_ms = animation.timing.delay_ms + animation.timing.duration_ms * count;
-    end_ms <= time_ms as f64 + 1e-6
+    end_ms <= quiet_ms as f64 + 1e-6
 }
 
 fn item_effect(
     animation: &TimedAnimation,
     cascade: Option<&sm::BuiltCssCascade>,
-    time_ms: Option<u64>,
+    quiet_ms: Option<u64>,
 ) -> AnimationLayoutEffect {
     let Some(name) = animation.timing.name.as_deref() else {
         return AnimationLayoutEffect::Inert;
     };
     let class = keyframes_effect(cascade, name);
-    if finished_on_document_clock(animation, time_ms)
+    if finished_on_document_clock(animation, quiet_ms)
         && matches!(
             animation.timing.fill_mode,
             AnimationFillMode::None | AnimationFillMode::Backwards
@@ -423,10 +430,10 @@ pub(crate) fn animation_effect(
     let Some(items) = element_timings(&values) else {
         return AnimationLayoutEffect::Layout;
     };
-    let time_ms = execution_time_ms(time);
+    let quiet_ms = execution_quiet_ms(time);
     items
         .iter()
-        .map(|item| item_effect(item, cascade, time_ms))
+        .map(|item| item_effect(item, cascade, quiet_ms))
         .fold(AnimationLayoutEffect::Inert, combine_effect)
 }
 

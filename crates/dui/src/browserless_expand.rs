@@ -5926,6 +5926,7 @@ fn execution_time_state(value: &Value) -> Option<sm::ExecutionTimeState> {
         kind: value.get("kind")?.as_str()?.to_owned(),
         time_ms: value.get("timeMs")?.as_u64()?,
         after_settle_ms: value.get("afterSettleMs")?.as_u64()?,
+        quiet_ms: value.get("quietMs").and_then(Value::as_u64),
         provenance: value.get("provenance")?.as_str()?.to_owned(),
     })
 }
@@ -5945,7 +5946,17 @@ fn execution_time_evidence(execution: &Value) -> Option<sm::ExecutionTimeEvidenc
         Value::Null => None,
         selected => {
             let state = execution_time_state(selected)?;
-            if !offered.contains(&state) {
+            // The quiet window is measured at the capture, so the offered metadata for the
+            // same state does not repeat it. Identity is the state's position in virtual
+            // time, not that measurement.
+            let identity_matches = |offered_state: &sm::ExecutionTimeState| {
+                offered_state.id == state.id
+                    && offered_state.kind == state.kind
+                    && offered_state.time_ms == state.time_ms
+                    && offered_state.after_settle_ms == state.after_settle_ms
+                    && offered_state.provenance == state.provenance
+            };
+            if !offered.iter().any(identity_matches) {
                 return None;
             }
             Some(state)
