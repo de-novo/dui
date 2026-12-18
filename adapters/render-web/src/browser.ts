@@ -2092,12 +2092,11 @@ function applyResolvedStyle(
   setKeyword("word-break", "wordBreak");
   setLength("text-indent", "textIndent");
   if (values.lineBreakStrategy?.kind === "keyword") {
-    // The model's `greedy` is the initial `auto` behavior; only the explicit
-    // break-selection strategies need emission.
+    // The model's `greedy` is the initial `auto` behavior. It emits explicitly
+    // because `text-wrap-style` is inherited: an element whose winner is greedy
+    // must reset a balance/pretty value it would otherwise inherit.
     const strategy = String(values.lineBreakStrategy.value);
-    if (strategy === "balance" || strategy === "pretty") {
-      style.setProperty("text-wrap-style", strategy);
-    }
+    style.setProperty("text-wrap-style", strategy === "greedy" ? "auto" : strategy);
   }
   if (values.fieldSizing?.kind === "keyword") {
     style.setProperty("field-sizing", String(values.fieldSizing.value));
