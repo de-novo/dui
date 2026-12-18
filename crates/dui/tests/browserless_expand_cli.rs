@@ -16675,42 +16675,67 @@ read('abcd');
 
 #[test]
 fn flattened_block_order_uses_the_actual_container_for_measurements() {
-    // Keep "several" wider than the column. Ordinary pretty wrapping now
-    // handles the non-overflowing case and would remove the intended blocker.
+    // The article needs a permanently unproven blocker so the header
+    // measurement exercises the flattened-order fallback. An atomic inline
+    // box is outside the measured pretty/balance subset, so its element keeps
+    // an unresolved line-break strategy instead of silently greedy geometry.
+    let blocker = "<span style='display:inline-block;width:4px;height:4px'></span>";
+    let article = |tail: &str| format!("Many words need{blocker}several lines{tail}");
     for (layout, content, known) in [
         (
             "",
-            "<div><div><header></header></div></div><article>Many words need several lines</article>",
+            format!(
+                "<div><div><header></header></div></div><article>{}</article>",
+                article("")
+            ),
             true,
         ),
         (
             "",
-            "<div><header></header><div><article>Many words need several lines</article></div></div>",
+            format!(
+                "<div><header></header><div><article>{}</article></div></div>",
+                article("")
+            ),
             true,
         ),
         (
             "",
-            "<div><article>Many words need several lines</article></div><header></header>",
+            format!(
+                "<div><article>{}</article></div><header></header>",
+                article("")
+            ),
             false,
         ),
         (
             "display:flex",
-            "<div><header></header><article>Many words need several lines</article></div>",
+            format!(
+                "<div><header></header><article>{}</article></div>",
+                article("")
+            ),
             false,
         ),
         (
             "display:grid",
-            "<div><header></header><article>Many words need several lines</article></div>",
+            format!(
+                "<div><header></header><article>{}</article></div>",
+                article("")
+            ),
             false,
         ),
         (
             "",
-            "<div><header style='float:left'></header></div><article>Many words need several lines</article>",
+            format!(
+                "<div><header style='float:left'></header></div><article>{}</article>",
+                article("")
+            ),
             false,
         ),
         (
             "",
-            "<div><header style='position:absolute'></header></div><article>Many words need several lines</article>",
+            format!(
+                "<div><header style='position:absolute'></header></div><article>{}</article>",
+                article("")
+            ),
             false,
         ),
     ] {

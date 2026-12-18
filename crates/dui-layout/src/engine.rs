@@ -4301,6 +4301,17 @@ enum ReplacedParent<'a> {
 /// CSS UI 4 § field-sizing intrinsic content size of a form control. A textarea
 /// measures its child text; a single-line input measures its literal value and never
 /// wraps. Empty content proves nothing and stays on the unknown-size path.
+/// The text a single-line control currently shows: the executed control value when
+/// the runtime observed one, otherwise the static `value` attribute.
+fn control_value_text(element: &sm::Element) -> String {
+    element
+        .props
+        .get("data-dui-control-value")
+        .and_then(literal_expr)
+        .or_else(|| element.props.get("value").and_then(literal_expr))
+        .unwrap_or_default()
+}
+
 fn control_content_size(
     element: &sm::Element,
     style: &ComputedStyle,
@@ -4315,13 +4326,13 @@ fn control_content_size(
         return None;
     }
     let content = if is_textarea {
-        subtree_text(&element.children)
-    } else {
         element
             .props
-            .get("value")
+            .get("data-dui-control-value")
             .and_then(literal_expr)
-            .unwrap_or_default()
+            .unwrap_or_else(|| subtree_text(&element.children))
+    } else {
+        control_value_text(element)
     };
     if content.is_empty() {
         return None;
@@ -6851,13 +6862,13 @@ impl<'a> Builder<'a> {
         {
             let is_textarea = element.tag.as_str() == "textarea";
             let content = if is_textarea {
-                subtree_text(&element.children)
-            } else {
                 element
                     .props
-                    .get("value")
+                    .get("data-dui-control-value")
                     .and_then(literal_expr)
-                    .unwrap_or_default()
+                    .unwrap_or_else(|| subtree_text(&element.children))
+            } else {
+                control_value_text(element)
             };
             if !content.is_empty() {
                 let mut text_style = text_style(&style, self.env);
@@ -13680,6 +13691,7 @@ mod tests {
         assert!((node.height - 28.0).abs() < 0.01, "{node:?}");
         assert!(node.unresolved.is_empty(), "{node:?}");
     }
+
 
     #[test]
     fn field_sizing_fixed_and_empty_content_keep_the_unknown_size_path() {
