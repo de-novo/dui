@@ -4153,10 +4153,15 @@ pub fn expand_declaration(
                 };
                 let type_value = match type_ {
                     None => "normal",
-                    Some(keyword) if matches!(keyword, "normal" | "size" | "inline-size") => {
-                        keyword
+                    Some(keyword) => {
+                        let keyword = keyword.to_ascii_lowercase();
+                        match keyword.as_str() {
+                            "normal" => "normal",
+                            "size" => "size",
+                            "inline-size" => "inline-size",
+                            _ => return None,
+                        }
                     }
-                    Some(_) => return None,
                 };
                 let names_value = if names.eq_ignore_ascii_case("none") || names.is_empty() {
                     if names.is_empty() {
@@ -4172,7 +4177,9 @@ pub fn expand_declaration(
                                     .bytes()
                                     .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
                                 || ident.bytes().next().is_some_and(|b| b.is_ascii_digit())
-                                || matches!(*ident, "none" | "and" | "not" | "or")
+                                || ["none", "and", "not", "or"]
+                                    .iter()
+                                    .any(|reserved| ident.eq_ignore_ascii_case(reserved))
                         })
                     {
                         return None;
@@ -4922,6 +4929,54 @@ mod tests {
                     value: "none".into()
                 },
                 "{property}"
+            );
+        }
+    }
+
+    #[test]
+    fn container_shorthand_keywords_are_ascii_insensitive() {
+        let declaration = expand_declaration(
+            "container",
+            "Panel / INLINE-SIZE",
+            false,
+            source("container: Panel / INLINE-SIZE;"),
+        );
+        let value = |property: &str| {
+            declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .map(|longhand| &longhand.value)
+        };
+        assert_eq!(
+            value("container-name"),
+            Some(&m::StyleValue::Keyword {
+                value: "Panel".into()
+            })
+        );
+        assert_eq!(
+            value("container-type"),
+            Some(&m::StyleValue::Keyword {
+                value: "inline-size".into()
+            })
+        );
+
+        for reserved in ["AND", "Not", "oR"] {
+            let invalid = expand_declaration(
+                "container",
+                &format!("{reserved} / inline-size"),
+                false,
+                source(&format!("container: {reserved} / inline-size;")),
+            );
+            assert!(
+                invalid.longhands.iter().all(|longhand| {
+                    !matches!(
+                        &longhand.value,
+                        m::StyleValue::Keyword { value }
+                            if value == "inline-size" || value.eq_ignore_ascii_case(reserved)
+                    )
+                }),
+                "reserved container name {reserved} must invalidate the shorthand: {invalid:#?}"
             );
         }
     }

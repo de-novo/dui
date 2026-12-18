@@ -4196,7 +4196,7 @@ fn proven_container_content_width(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Option<f64> {
-    let length_of = |decision: Decision| -> Option<Option<f64>> {
+    let length_of = |decision: Decision, none_is_absent: bool| -> Option<Option<f64>> {
         // Outer None: unproven. Inner None: no declaration applies (zero or absent).
         match decision {
             Decision::Absent => Some(None),
@@ -4207,7 +4207,7 @@ fn proven_container_content_width(
             Decision::Winner {
                 value: sm::StyleValue::Keyword { value },
                 ..
-            } if value == "none" => Some(Some(0.0)),
+            } if none_is_absent && value == "none" => Some(None),
             _ => None,
         }
     };
@@ -4285,21 +4285,28 @@ fn proven_container_content_width(
         }
     }
     let mut width = width;
+    let mut minimum = None;
+    let mut maximum = None;
     for (property, is_min) in [("min-width", true), ("max-width", false)] {
         match container_side_decision(table, tree, container, property, viewport, color_scheme) {
             Decision::Absent => {}
             decision => {
-                if let Some(Some(limit)) = length_of(decision) {
-                    width = if is_min {
-                        width.max(limit)
-                    } else {
-                        width.min(limit)
-                    };
-                } else {
+                let Some(limit) = length_of(decision, !is_min) else {
                     return None;
+                };
+                if is_min {
+                    minimum = limit;
+                } else {
+                    maximum = limit;
                 }
             }
         }
+    }
+    if let Some(maximum) = maximum {
+        width = width.min(maximum);
+    }
+    if let Some(minimum) = minimum {
+        width = width.max(minimum);
     }
     let sizing =
         container_side_decision(table, tree, container, "box-sizing", viewport, color_scheme);
@@ -4340,14 +4347,17 @@ fn proven_container_content_width(
                         ..
                     } if matches!(value.as_str(), "none" | "hidden") => Some(0.0),
                     Decision::Winner { .. } => {
-                        match length_of(container_side_decision(
-                            table,
-                            tree,
-                            container,
-                            property,
-                            viewport,
-                            color_scheme,
-                        )) {
+                        match length_of(
+                            container_side_decision(
+                                table,
+                                tree,
+                                container,
+                                property,
+                                viewport,
+                                color_scheme,
+                            ),
+                            false,
+                        ) {
                             Some(length) => length.or(Some(0.0)),
                             None => None,
                         }
@@ -4355,14 +4365,17 @@ fn proven_container_content_width(
                     Decision::Unresolved { .. } => None,
                 }
             } else {
-                match length_of(container_side_decision(
-                    table,
-                    tree,
-                    container,
-                    property,
-                    viewport,
-                    color_scheme,
-                )) {
+                match length_of(
+                    container_side_decision(
+                        table,
+                        tree,
+                        container,
+                        property,
+                        viewport,
+                        color_scheme,
+                    ),
+                    false,
+                ) {
                     Some(length) => length.or(Some(0.0)),
                     None => None,
                 }
@@ -4610,13 +4623,16 @@ fn container_condition_state(
                         ],
                     );
                 }
-                Decision::Unresolved { .. } => {
+                Decision::Winner {
+                    value: sm::StyleValue::Keyword { .. },
+                    ..
+                } => {}
+                Decision::Winner { .. } | Decision::Absent | Decision::Unresolved { .. } => {
                     return ContainerConditionEvidence::new(
                         Tri::Maybe,
                         vec!["query container display is unproven".into()],
                     );
                 }
-                Decision::Winner { .. } | Decision::Absent => {}
             }
             let mut state = Tri::Yes;
             let needs_width = condition.min_width.is_some()
