@@ -1622,11 +1622,11 @@ impl<'a> ContainerQueryParser<'a> {
         if queries.len() == 1 {
             return queries.pop();
         }
-        return match operator {
+        match operator {
             Some("and") => Some(m::BuiltCssContainerLogic::And { queries }),
             Some("or") => Some(m::BuiltCssContainerLogic::Or { queries }),
             _ => None,
-        };
+        }
     }
 
     fn parse(mut self) -> Option<m::BuiltCssContainerLogic> {
