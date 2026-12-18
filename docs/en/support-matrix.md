@@ -131,7 +131,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `borderLeftColor` | `all`, `border`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-start`, `border-inline-start-color`, `border-left`, `border-left-color` | conservative | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
 | `borderLeftStyle` | `all`, `border`, `border-inline`, `border-inline-start`, `border-inline-start-style`, `border-inline-style`, `border-left`, `border-left-style`, `border-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | yes |
 | `borderRadius` | `all`, `border-bottom-left-radius`, `border-bottom-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-left-radius`, `border-top-right-radius` | conservative | no | no | 0/21 | 17/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | yes |
-| `borderWidth` | `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-bottom`, `border-bottom-width`, `border-image-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-left`, `border-left-width`, `border-right`, `border-right-width`, `border-top`, `border-top-width`, `border-width` | conservative | yes | no | 8/21 | 16/27 | 7/21 | 0/21 | 18/21 | 18/21 | 31/33 | yes |
+| `borderWidth` | `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-bottom`, `border-bottom-width`, `border-image-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-left`, `border-left-width`, `border-right`, `border-right-width`, `border-top`, `border-top-width`, `border-width` | conservative, paint | yes | no | 8/21 | 16/27 | 7/21 | 0/21 | 18/21 | 18/21 | 31/33 | yes |
 | `overflowY` | `all`, `overflow`, `overflow-block`, `overflow-y` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | yes |
 | `writingDirection` | `direction` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | yes |
 | `boxSizing` | `all`, `box-sizing` | conservative | yes | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | yes |
@@ -349,13 +349,13 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `background-position-y` | conservative |
 | `baseline-shift` | conservative |
 | `baseline-source` | conservative |
-| `border-image` | conservative |
-| `border-image-outset` | conservative |
-| `border-image-repeat` | conservative |
-| `border-image-slice` | conservative |
-| `border-image-source` | conservative |
+| `border-image` | paint |
+| `border-image-outset` | paint |
+| `border-image-repeat` | paint |
+| `border-image-slice` | paint |
+| `border-image-source` | paint |
 | `border-shape` | conservative |
-| `border-spacing` | conservative |
+| `border-spacing` | table |
 | `box-decoration-break` | conservative |
 | `break-after` | conservative |
 | `break-before` | conservative |
@@ -465,7 +465,7 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `interest-delay-start` | conservative |
 | `interpolate-size` | conservative |
 | `lighting-color` | conservative |
-| `line-break` | conservative |
+| `line-break` | text-layout |
 | `list-style-image` | list |
 | `list-style-position` | list |
 | `margin-trim` | conservative |
@@ -633,7 +633,7 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-emphasis-position` | conservative |
 | `text-emphasis-style` | conservative |
 | `text-fit` | conservative |
-| `text-indent` | conservative |
+| `text-indent` | text-layout |
 | `text-justify` | conservative |
 | `text-orientation` | conservative |
 | `text-overflow` | paint |
