@@ -6681,6 +6681,168 @@ if (Number.isFinite(measured)) probe.setAttribute('data-width', String(measured)
     }
 }
 
+/// Spec-inert unmodeled winners remain cascade evidence, but they no longer make an
+/// otherwise proven box unreadable. `spacing-leaf` also covers display applicability:
+/// a non-initial inherited value on a leaf cannot inherit into any element descendant.
+#[test]
+fn spec_inert_unmodeled_declarations_unblock_layout_reads() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = [
+  '.paint{width:40px;height:10px;border-image:none}',
+  '.line{width:41px;height:10px;line-break:auto}',
+  '.indent{width:42px;height:10px;text-indent:0}',
+  '.spacing-zero{width:43px;height:10px;border-spacing:0px}',
+  '.spacing-leaf{display:block;width:44px;height:10px;border-spacing:2px}'
+].join('');
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+for (const className of ['paint', 'line', 'indent', 'spacing-zero', 'spacing-leaf']) {
+  const probe = document.createElement('div');
+  probe.className = className;
+  root.appendChild(probe);
+}
+for (const probe of root.children) {
+  const width = probe.offsetWidth;
+  if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
+}
+"#,
+    );
+    let out = directory.path().join("spec-inert.json");
+    let report = directory.path().join("spec-inert-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    assert_eq!(
+        evidence["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        evidence["measurementReads"]
+    );
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let reads = evidence["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    assert_eq!(reads.len(), 5, "{reads:?}");
+    for (read, answer) in reads.iter().zip([40.0, 41.0, 42.0, 43.0, 44.0]) {
+        assert_eq!(read["api"], "offsetWidth");
+        assert_eq!(read["status"], "known", "{read}");
+        assert_eq!(read["answer"], answer, "{read}");
+    }
+
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    for (class, property, layout_evidence, width) in [
+        ("paint", "border-image", false, "40"),
+        ("line", "line-break", true, "41"),
+        ("indent", "text-indent", true, "42"),
+        ("spacing-zero", "border-spacing", true, "43"),
+        ("spacing-leaf", "border-spacing", true, "44"),
+    ] {
+        let element = find_element_by_class(&root, class).expect(class);
+        assert_eq!(element["props"]["data-width"]["value"], width, "{element}");
+        let entries: Vec<&Value> = element["unmodeledStyle"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["cssProperty"] == property)
+            .collect();
+        assert_eq!(entries.len(), 1, "{class}: {element}");
+        assert_eq!(entries[0]["affectsLayout"], layout_evidence, "{entries:?}");
+    }
+}
+
+/// Values that merely look close to the spec initial value still guard. So do a
+/// non-initial inherited value on an ancestor and every CSS-wide or substituted form.
+#[test]
+fn non_initial_substituted_and_inherited_values_keep_layout_guards() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = [
+  '.strict{width:50px;height:10px;line-break:strict}',
+  '.spacing-var{width:51px;height:10px;--amount:0px;border-spacing:var(--amount)}',
+  '.indent-inherit{width:52px;height:10px;text-indent:inherit}',
+  '.indent-unset{width:53px;height:10px;text-indent:unset}',
+  '.indent-revert{width:54px;height:10px;text-indent:revert}',
+  '.indent-initial{width:55px;height:10px;text-indent:initial}',
+  '.spacing-table{display:table;width:56px;height:10px;border-spacing:2px}',
+  '.spacing-parent{display:block;border-spacing:2px}',
+  '.spacing-parent .child{display:table;width:57px;height:10px}'
+].join('');
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+const reads = [];
+for (const className of [
+  'strict',
+  'spacing-var',
+  'indent-inherit',
+  'indent-unset',
+  'indent-revert',
+  'indent-initial',
+  'spacing-table'
+]) {
+  const probe = document.createElement('div');
+  probe.className = className;
+  root.appendChild(probe);
+  reads.push(probe);
+}
+const parent = document.createElement('div');
+parent.className = 'spacing-parent';
+const child = document.createElement('div');
+child.className = 'child';
+parent.appendChild(child);
+root.appendChild(parent);
+reads.push(child);
+for (const probe of reads) void probe.offsetWidth;
+"#,
+    );
+    let out = directory.path().join("still-guarded.json");
+    let report = directory.path().join("still-guarded-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    let reads = evidence["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    assert_eq!(reads.len(), 8, "{reads:?}");
+    for read in reads {
+        assert_eq!(read["api"], "offsetWidth");
+        assert_eq!(read["status"], "unknown", "{read}");
+    }
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{response}"
+    );
+
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let substituted = find_element_by_class(&root, "spacing-var").expect("spacing-var");
+    let entries: Vec<&Value> = substituted["unmodeledStyle"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["cssProperty"] == "border-spacing")
+        .collect();
+    assert_eq!(entries.len(), 1, "{substituted}");
+    assert!(
+        entries[0]["text"]
+            .as_str()
+            .is_some_and(|text| text.contains("var(--amount")),
+        "{entries:?}"
+    );
+    assert_eq!(entries[0]["substitutedValue"], "0px", "{entries:?}");
+}
+
 /// Dependency-scoped taint: a later in-flow block sibling cannot move an earlier block.
 /// The list and overflow-wrap declarations before the probe are independently proven
 /// inapplicable here (`list-style:none` creates no marker, and every measured word fits).
@@ -18470,5 +18632,90 @@ fn remote_font_binding_tracks_font_only_changes_across_executions() {
             assert_eq!(fs::read(file).expect("output asset"), bytes);
             assert!(!root.join("model").join(asset).exists());
         }
+    }
+}
+
+/// Runs a generated document whose module script reads `#probe`'s height and returns the
+/// recorded answer together with the execution report.
+fn percentage_calc_probe(body: &str) -> (String, Value) {
+    let html = r#"<!doctype html><html><head><style>body{margin:0}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = format!(
+        r#"
+document.querySelector('main').innerHTML = {body:?};
+const probe = document.getElementById('probe');
+const height = probe.getBoundingClientRect().height;
+document.body.dataset.answer = Number.isFinite(height) ? String(height) : 'unknown';
+"#
+    );
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, &script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    let answer = document
+        .split("data-answer=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("answer attribute")
+        .to_owned();
+    (answer, report)
+}
+
+#[test]
+fn percentage_calc_height_resolves_for_a_flex_item_in_a_definite_container() {
+    // CSS Flexbox 1 §9.8 item 1 and CSS2 §10.5: the inline-flex container's height is a
+    // definite 36px border box, so the button's `calc(100% - 1px)` resolves against the
+    // 30px content box. Chrome answers 29px.
+    let (answer, report) = percentage_calc_probe(
+        r#"<div style="display:inline-flex;height:36px;padding:3px;box-sizing:border-box"><button id="probe" style="display:inline-flex;flex:1;height:calc(100% - 1px);box-sizing:border-box">A</button></div>"#,
+    );
+    assert_eq!(answer, "29", "{report}");
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{report}"
+    );
+}
+
+#[test]
+fn percentage_calc_height_resolves_in_a_block_level_definite_flex_container() {
+    // CSS Flexbox 1 §9.8: a block-level flex container with a definite 40px height gives its
+    // row items a definite percentage basis. Chrome answers 39px.
+    let (answer, report) = percentage_calc_probe(
+        r#"<div style="display:flex;height:40px"><div id="probe" style="flex:1;height:calc(100% - 1px)">A</div></div>"#,
+    );
+    assert_eq!(answer, "39", "{report}");
+}
+
+#[test]
+fn percentage_calc_height_stays_unknown_without_a_definite_container() {
+    for (label, body) in [
+        (
+            "content-sized container",
+            r#"<div style="display:inline-flex;padding:3px"><button id="probe" style="display:inline-flex;flex:1;height:calc(100% - 1px)">A</button></div>"#,
+        ),
+        (
+            "basis depends on an unresolved sibling",
+            r#"<div style="display:flex;flex-direction:column;height:80px"><div style="height:calc(10% + var(--missing))">B</div><div style="display:flex;flex:1"><div id="probe" style="height:calc(100% - 1px)">A</div></div></div>"#,
+        ),
+    ] {
+        let (answer, report) = percentage_calc_probe(body);
+        assert_eq!(answer, "unknown", "{label}: {report}");
+        assert!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"]
+                .as_u64()
+                .is_some_and(|count| count > 0),
+            "{label}: {report}"
+        );
     }
 }
