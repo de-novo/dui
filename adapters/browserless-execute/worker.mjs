@@ -3874,9 +3874,10 @@ const externalResourceLedger = new Set();
 // A link with the icon keyword is not a document resource (#1484). The HTML Standard gives it
 // fetch setup steps but no steps that process the response for the document, so no load or
 // error event reaches the element, and the icon is only used for the browser's own interface.
-// It never draws in the viewport. The reference engine was checked: headless Chrome makes no
-// request for it and runs no handler. Requesting it here would run handlers the reference
-// never runs, and an unavailable icon would block a screen it cannot change.
+// It never draws in the viewport. The reference engine was checked: headless Chrome may fetch
+// icons for its own interface, but no load or error handler at the element runs. Requesting it
+// here would run handlers the reference never runs, and an unavailable icon would block a screen
+// it cannot change.
 function externalResourceSpec(element) {
   if (!element || element.nodeType !== 1) return null;
   if (element.localName === 'image') {
