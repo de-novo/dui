@@ -59,10 +59,11 @@ pub trait TextMeasurer {
         None
     }
 
-    /// Raw ascent/descent metrics for the shaped text run, when the platform
-    /// measurer exposes them. These may include glyph fallback fonts and are
-    /// independent of the CSS line-height. They are used for `line-height:
-    /// normal` inline layout.
+    /// Ascent/descent contributions of the shaped text run for `line-height:
+    /// normal`, when the platform measurer exposes them. Each used font's own
+    /// leading is distributed before the contributions are united, so glyph
+    /// fallback fonts can independently determine the maximum ascent and
+    /// descent.
     fn shaped_font_metrics(&mut self, _text: &str, _style: &TextStyle) -> Option<(f64, f64)> {
         None
     }
@@ -80,6 +81,14 @@ pub trait TextMeasurer {
     /// Implementations leave metrics they cannot prove as `None`.
     fn font_metrics(&mut self, _style: &TextStyle) -> FontMetrics {
         FontMetrics::default()
+    }
+
+    /// Reason the platform measurer cannot prove the normal line height for
+    /// this style even though the style names font data it is responsible for.
+    /// Measurers that are instead using their documented deterministic fallback
+    /// keep the default `None`.
+    fn normal_line_height_unknown_reason(&mut self, _style: &TextStyle) -> Option<String> {
+        None
     }
 }
 
@@ -159,13 +168,50 @@ impl TextMeasurer for DeterministicTextMeasurer {
     }
 }
 
+/// Distribute the leading of one inline font contribution over its ascent and
+/// descent. The ascent half is floored and the descent receives the remainder,
+/// matching the fixed-point line-layout behavior this model verifies against.
+pub fn inline_leading_metrics(ascent: f64, descent: f64, line_height: f64) -> (f64, f64) {
+    let leading = line_height - ascent - descent;
+    let ascent_leading = (leading / 2.0).floor();
+    (ascent + ascent_leading, descent + leading - ascent_leading)
+}
+
 /// Keep whitespace, line heights and greedy word wrapping consistent for callers
 /// supplying their own advances. Missing evidence invalidates the entire run.
 pub fn measure_with_advances(
     text: &str,
     style: &TextStyle,
     available_width: Option<f64>,
+    width_of: impl FnMut(&str) -> Option<f64>,
+) -> Option<TextMeasure> {
+    let size = style.font.size.max(0.0);
+    let line_height = (size * 1.2).max(size);
+    measure_with_advances_impl(text, style, available_width, width_of, |_| {
+        Some((line_height, line_height * 0.8))
+    })
+}
+
+/// Variant of [`measure_with_advances`] for measurers that can prove the normal
+/// line box of each final line. The callback receives the exact line text after
+/// whitespace normalization, hard breaks and greedy wrapping, and returns its
+/// normal line height and ascent. Explicit CSS line heights bypass the callback.
+pub fn measure_with_advances_and_normal_metrics(
+    text: &str,
+    style: &TextStyle,
+    available_width: Option<f64>,
+    width_of: impl FnMut(&str) -> Option<f64>,
+    normal_line_metrics: impl FnMut(&str) -> Option<(f64, f64)>,
+) -> Option<TextMeasure> {
+    measure_with_advances_impl(text, style, available_width, width_of, normal_line_metrics)
+}
+
+fn measure_with_advances_impl(
+    text: &str,
+    style: &TextStyle,
+    available_width: Option<f64>,
     mut width_of: impl FnMut(&str) -> Option<f64>,
+    mut normal_line_metrics: impl FnMut(&str) -> Option<(f64, f64)>,
 ) -> Option<TextMeasure> {
     let size = style.font.size.max(0.0);
     let normalized = if style.white_space.starts_with("pre") {
@@ -200,15 +246,38 @@ pub fn measure_with_advances(
     if lines.is_empty() {
         lines.push(String::new());
     }
+    let explicit_line_height = style.line_height.map(|height| height.max(size));
     let mut max_width = 0.0f64;
+    let mut height = 0.0;
+    let mut ascent = 0.0f64;
+    let mut uniform_line_height = None;
+    let mut uniform_lines = true;
     for line in &lines {
         max_width = max_width.max(width_of(line)?);
+        let (line_height, line_ascent) = if let Some(line_height) = explicit_line_height {
+            (line_height, line_height * 0.8)
+        } else {
+            let (line_height, line_ascent) = normal_line_metrics(line)?;
+            if !line_height.is_finite() || line_height < 0.0 || !line_ascent.is_finite() {
+                return None;
+            }
+            (line_height, line_ascent)
+        };
+        match uniform_line_height {
+            None => uniform_line_height = Some(line_height),
+            Some(uniform) if uniform != line_height => uniform_lines = false,
+            Some(_) => {}
+        }
+        height += line_height;
+        ascent = ascent.max(line_ascent);
     }
-    let line_height = style.line_height.unwrap_or(size * 1.2).max(size);
+    if uniform_lines && let Some(line_height) = uniform_line_height {
+        height = line_height * lines.len() as f64;
+    }
     Some(TextMeasure {
         width: max_width,
-        height: line_height * lines.len() as f64,
-        ascent: line_height * 0.8,
+        height,
+        ascent,
     })
 }
 
@@ -250,5 +319,43 @@ mod tests {
             first.measure("deterministic text", &style, Some(80.0)),
             second.measure("deterministic text", &style, Some(80.0))
         );
+    }
+
+    #[test]
+    fn normal_metrics_apply_to_each_generated_line() {
+        let mut text_style = style(10.0, 12.0);
+        text_style.line_height = None;
+        let measured = measure_with_advances_and_normal_metrics(
+            "aa bb",
+            &text_style,
+            Some(25.0),
+            |text| Some(text.chars().count() as f64 * 10.0),
+            |line| {
+                if line == "aa" {
+                    Some((10.0, 8.0))
+                } else {
+                    Some((20.0, 16.0))
+                }
+            },
+        )
+        .expect("measurement");
+        assert_eq!(measured.width, 20.0);
+        assert_eq!(measured.height, 30.0);
+        assert_eq!(measured.ascent, 16.0);
+    }
+
+    #[test]
+    fn explicit_line_height_bypasses_normal_metrics() {
+        let text_style = style(10.0, 12.0);
+        let measured = measure_with_advances_and_normal_metrics(
+            "aa bb",
+            &text_style,
+            Some(25.0),
+            |text| Some(text.chars().count() as f64 * 10.0),
+            |_| panic!("normal metrics are not needed for an explicit line height"),
+        )
+        .expect("measurement");
+        assert_eq!(measured.height, 24.0);
+        assert_eq!(measured.ascent, 12.0 * 0.8);
     }
 }

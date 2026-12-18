@@ -1660,6 +1660,15 @@ fn font_environment(
     }
     let line_probe = text_style(style, line_env);
     let line_height = line_probe.line_height.or(own_metrics.normal_line_height);
+    if line_probe.line_height.is_none()
+        && own_metrics.normal_line_height.is_none()
+        && let Some(reason) = measurer.normal_line_height_unknown_reason(&metrics_style)
+    {
+        let message = format!("lineHeight: {reason}");
+        if !style.unresolved.contains(&message) {
+            style.unresolved.push(message);
+        }
+    }
     let resolved_root_line_height = if is_root {
         line_height.or(root_line_height)
     } else {
@@ -14134,6 +14143,57 @@ mod tests {
         assert_eq!(tokens.len(), 1);
         assert_eq!(tokens[0].line_height, 17.0);
         assert_eq!(tokens[0].segments[0].height, 17.0);
+    }
+
+    struct UnknownNormalLineHeightMeasurer {
+        fallback: DeterministicTextMeasurer,
+    }
+
+    impl TextMeasurer for UnknownNormalLineHeightMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            available_width: Option<f64>,
+        ) -> TextMeasure {
+            self.fallback.measure(text, style, available_width)
+        }
+
+        fn normal_line_height_unknown_reason(&mut self, _style: &TextStyle) -> Option<String> {
+            Some("test normal line height is unproven".to_owned())
+        }
+    }
+
+    #[test]
+    fn unknown_normal_line_height_marks_geometry_unproven() {
+        for explicit in [None, Some(20.0)] {
+            let mut root = sized_text_root("root", "normal", 100.0);
+            if let Some(line_height) = explicit {
+                root.style
+                    .push(declaration(sm::StyleProperty::LineHeight, px(line_height)));
+            }
+            let model = test_model(root);
+            let input = LayoutInput {
+                component: "component".to_owned(),
+                width: 500.0,
+                height: 500.0,
+                root_font_size: Some(16.0),
+                font_scale: None,
+                color_scheme: None,
+            };
+            let mut measurer = UnknownNormalLineHeightMeasurer {
+                fallback: DeterministicTextMeasurer::default(),
+            };
+            let tree = layout_model(&model, &input, &mut measurer).expect("layout test model");
+            let unresolved = &box_by_id(&tree, "root").unresolved;
+            assert_eq!(
+                unresolved
+                    .iter()
+                    .any(|entry| entry.starts_with("lineHeight: test normal line height")),
+                explicit.is_none(),
+                "{unresolved:?}"
+            );
+        }
     }
 
     #[test]

@@ -14,6 +14,6 @@ pub use engine::{
 };
 pub use measure::{
     DeterministicTextMeasurer, FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle,
-    measure_with_advances,
+    inline_leading_metrics, measure_with_advances, measure_with_advances_and_normal_metrics,
 };
 pub use style::{inherited, property_affects_geometry, unresolved_entry_property};

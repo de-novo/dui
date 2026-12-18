@@ -5,7 +5,7 @@ use dui_built_css::woff2::Tables;
 use dui_core::source_model as sm;
 use dui_layout::{
     DeterministicTextMeasurer, FontMetrics, TextMeasure, TextMeasurer, TextStyle,
-    measure_with_advances,
+    inline_leading_metrics, measure_with_advances_and_normal_metrics,
 };
 use rustybuzz::ttf_parser::{Face, RawFaceTables, Tag};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
@@ -20,6 +20,35 @@ type Plans = BTreeMap<(u16, rustybuzz::Script), rustybuzz::ShapePlan>;
 enum FontData {
     Sfnt(Vec<u8>),
     Woff2(Tables),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct VerticalMetrics {
+    ascent: f64,
+    descent: f64,
+    line_gap: f64,
+}
+
+impl VerticalMetrics {
+    fn scaled_ascent(self, size: f64) -> f64 {
+        self.ascent * size
+    }
+
+    fn scaled_descent(self, size: f64) -> f64 {
+        self.descent * size
+    }
+
+    fn rounded_ascent(self, size: f64) -> f64 {
+        self.scaled_ascent(size).round()
+    }
+
+    fn rounded_descent(self, size: f64) -> f64 {
+        self.scaled_descent(size).round()
+    }
+
+    fn normal_line_height(self, size: f64) -> f64 {
+        self.rounded_ascent(size) + self.rounded_descent(size) + (self.line_gap * size).round()
+    }
 }
 
 impl FontData {
@@ -47,15 +76,15 @@ impl FontData {
                 fvar: t.get(b"fvar"),
                 avar: t.get(b"avar"),
                 hvar: t.get(b"HVAR"),
+                mvar: t.get(b"MVAR"),
                 ..Default::default()
             })
             .ok(),
         }
     }
 
-    fn advance(&self, text: &str, weight: u16, variable: bool, plans: &mut Plans) -> Option<f64> {
+    fn face_at_weight(&self, weight: u16, variable: bool) -> Option<Face<'_>> {
         let mut face = self.face()?;
-        face.tables().hmtx?;
         let tag = Tag::from_bytes(b"wght");
         if let Some(axis) = face
             .variation_axes()
@@ -72,6 +101,38 @@ impl FontData {
         } else if variable {
             return None;
         }
+        Some(face)
+    }
+
+    fn vertical_metrics(&self, weight: u16, variable: bool) -> Option<VerticalMetrics> {
+        let face = self.face_at_weight(weight, variable)?;
+        let units = f64::from(face.units_per_em());
+        if units <= 0.0 {
+            return None;
+        }
+        if face.has_non_default_variation_coordinates()
+            && face.tables().mvar.is_some_and(|mvar| {
+                [b"hasc", b"hdsc", b"hlgp"].into_iter().any(|tag| {
+                    mvar.metric_offset(Tag::from_bytes(tag), face.variation_coordinates())
+                        .is_some_and(|delta| delta != 0.0)
+                })
+            })
+        {
+            return None;
+        }
+        // Chromium on macOS takes vertical metrics from the horizontal header
+        // even when the OS/2 fsSelection USE_TYPO_METRICS bit is set.
+        let hhea = face.tables().hhea;
+        Some(VerticalMetrics {
+            ascent: f64::from(hhea.ascender) / units,
+            descent: -f64::from(hhea.descender) / units,
+            line_gap: f64::from(hhea.line_gap) / units,
+        })
+    }
+
+    fn advance(&self, text: &str, weight: u16, variable: bool, plans: &mut Plans) -> Option<f64> {
+        let face = self.face_at_weight(weight, variable)?;
+        face.tables().hmtx?;
         let units = f64::from(face.units_per_em());
         let mut buf = rustybuzz::UnicodeBuffer::new();
         buf.push_str(text);
@@ -280,6 +341,78 @@ struct RunWidth {
 }
 
 #[derive(Clone, Copy)]
+struct ScaledVerticalMetrics {
+    ascent: f64,
+    descent: f64,
+    line_height: f64,
+}
+
+struct PreparedLineMetrics {
+    base: ScaledVerticalMetrics,
+    faces: BTreeMap<usize, ScaledVerticalMetrics>,
+    choices: BTreeMap<char, usize>,
+}
+
+impl PreparedLineMetrics {
+    fn for_line(&self, line: &str) -> Option<ScaledVerticalMetrics> {
+        let leaded = |metrics: ScaledVerticalMetrics| {
+            inline_leading_metrics(metrics.ascent, metrics.descent, metrics.line_height)
+        };
+        let (mut ascent, mut descent) = leaded(self.base);
+        for ch in line.chars() {
+            let index = self.choices.get(&ch)?;
+            let face = self.faces.get(index)?;
+            let (face_ascent, face_descent) = leaded(*face);
+            ascent = ascent.max(face_ascent);
+            descent = descent.max(face_descent);
+        }
+        Some(ScaledVerticalMetrics {
+            ascent,
+            descent,
+            line_height: ascent + descent,
+        })
+    }
+}
+
+#[derive(Clone, Copy)]
+enum FirstAvailableVertical {
+    Metrics {
+        choice: Choice,
+        metrics: VerticalMetrics,
+    },
+    Deterministic,
+    Unknown(Reason),
+}
+
+#[derive(Clone, Copy)]
+enum NormalLineHeight {
+    Archived(f64),
+    Deterministic,
+    Unknown(Reason),
+}
+
+/// Selection failures after the archive has named a face make its vertical
+/// metrics unproven. Plain absence, unicode-range exclusion and missing glyph
+/// coverage instead mean the browser would use unarchived font machinery, whose
+/// deterministic fallback is the documented evidence in this harness.
+fn archived_vertical_error(reason: Reason) -> bool {
+    matches!(
+        reason,
+        "unsupported-weight"
+            | "invalid-unicode-range"
+            | "ambiguous-face"
+            | "unverified-face"
+            | "unsupported-style"
+            | "face-limit"
+            | "unavailable-asset"
+            | "invalid-face"
+            | "unverified-cmap"
+            | "selection-limit"
+            | "unsupported-vertical-metrics"
+    )
+}
+
+#[derive(Clone, Copy)]
 struct Choice {
     index: usize,
     variable: bool,
@@ -377,7 +510,13 @@ impl<'a, 's> ArchiveText<'a, 's> {
         })
     }
 
-    fn select(&mut self, family: &str, weight: u16, ch: char) -> Result<Choice, Reason> {
+    fn select(
+        &mut self,
+        family: &str,
+        weight: u16,
+        ch: char,
+        require_glyph: bool,
+    ) -> Result<Choice, Reason> {
         let families = dui_css::value::font_family_parts(family).ok_or("unsupported-family")?;
         let mut reason = "unavailable-family";
         for (position, name) in families.iter().enumerate() {
@@ -479,7 +618,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
             }) {
                 return Err("unverified-cmap");
             }
-            if face.glyph_index(ch).is_none_or(|id| id.0 == 0) {
+            if require_glyph && face.glyph_index(ch).is_none_or(|id| id.0 == 0) {
                 reason = "missing-glyph";
                 continue;
             }
@@ -524,6 +663,132 @@ impl<'a, 's> ArchiveText<'a, 's> {
         result.ok_or("unsupported-shaping")
     }
 
+    fn choice_for(&mut self, family: &str, weight: u16, ch: char) -> Result<Choice, Reason> {
+        let key = (family.to_owned(), weight, ch);
+        if let Some(cached) = self.choices.get(&key) {
+            return *cached;
+        }
+        if self.choices.len() >= MAX_SHAPES {
+            return Err("selection-limit");
+        }
+        let result = self.select(family, weight, ch, true);
+        self.choices.insert(key, result);
+        result
+    }
+
+    fn metrics_weight(&self, style: &TextStyle) -> Result<u16, Reason> {
+        let font = &style.font;
+        if self.families.is_empty() {
+            return Err("unavailable-family");
+        }
+        if font.family.len() > MAX_RUN_BYTES
+            || font.family.contains('\\')
+            || font.italic
+            || font.letter_spacing != 0.0
+            || !font.size.is_finite()
+            || font.weight.fract() != 0.0
+            || !(1.0..=1000.0).contains(&font.weight)
+        {
+            return Err("unsupported-run");
+        }
+        Ok(font.weight as u16)
+    }
+
+    fn vertical_for_choice(
+        &mut self,
+        choice: Choice,
+        weight: u16,
+    ) -> Result<VerticalMetrics, Reason> {
+        let font = self
+            .fonts
+            .get(&choice.index)
+            .and_then(Option::as_ref)
+            .ok_or("unavailable-asset")?;
+        font.data
+            .vertical_metrics(weight, choice.variable)
+            .ok_or("unsupported-vertical-metrics")
+    }
+
+    fn first_available_vertical(&mut self, family: &str, weight: u16) -> FirstAvailableVertical {
+        // CSS Fonts 4 defines the first available font by the U+0020
+        // unicode-range match; whether that font actually has a space glyph
+        // does not disqualify it.
+        match self.select(family, weight, ' ', false) {
+            Ok(choice) => match self.vertical_for_choice(choice, weight) {
+                Ok(metrics) => FirstAvailableVertical::Metrics { choice, metrics },
+                Err(reason) => FirstAvailableVertical::Unknown(reason),
+            },
+            Err(reason) if archived_vertical_error(reason) => {
+                FirstAvailableVertical::Unknown(reason)
+            }
+            Err(_) => FirstAvailableVertical::Deterministic,
+        }
+    }
+
+    fn scaled_vertical(metrics: VerticalMetrics, size: f64) -> ScaledVerticalMetrics {
+        ScaledVerticalMetrics {
+            ascent: metrics.rounded_ascent(size),
+            descent: metrics.rounded_descent(size),
+            line_height: metrics.normal_line_height(size),
+        }
+    }
+
+    fn prepare_line_metrics(
+        &mut self,
+        family: &str,
+        weight: u16,
+        text: &str,
+        size: f64,
+    ) -> Result<PreparedLineMetrics, Reason> {
+        let size = size.max(0.0);
+        let deterministic_height = (size * 1.2).max(size);
+        let mut faces = BTreeMap::new();
+        let base = match self.first_available_vertical(family, weight) {
+            FirstAvailableVertical::Metrics { choice, metrics } => {
+                let scaled = Self::scaled_vertical(metrics, size);
+                faces.insert(choice.index, scaled);
+                scaled
+            }
+            FirstAvailableVertical::Deterministic => ScaledVerticalMetrics {
+                ascent: deterministic_height * 0.8,
+                descent: deterministic_height * 0.2,
+                line_height: deterministic_height,
+            },
+            FirstAvailableVertical::Unknown(reason) => return Err(reason),
+        };
+        let mut choices = BTreeMap::new();
+        for ch in text.chars() {
+            if choices.contains_key(&ch) {
+                continue;
+            }
+            let choice = self.choice_for(family, weight, ch)?;
+            choices.insert(ch, choice.index);
+            if !faces.contains_key(&choice.index) {
+                let metrics = self.vertical_for_choice(choice, weight)?;
+                faces.insert(choice.index, Self::scaled_vertical(metrics, size));
+            }
+        }
+        Ok(PreparedLineMetrics {
+            base,
+            faces,
+            choices,
+        })
+    }
+
+    fn normal_line_height_state(&mut self, style: &TextStyle) -> NormalLineHeight {
+        let Ok(weight) = self.metrics_weight(style) else {
+            return NormalLineHeight::Deterministic;
+        };
+        let size = style.font.size.max(0.0);
+        match self.first_available_vertical(&style.font.family, weight) {
+            FirstAvailableVertical::Metrics { metrics, .. } => {
+                NormalLineHeight::Archived(metrics.normal_line_height(size))
+            }
+            FirstAvailableVertical::Deterministic => NormalLineHeight::Deterministic,
+            FirstAvailableVertical::Unknown(reason) => NormalLineHeight::Unknown(reason),
+        }
+    }
+
     // Widths are in em, independent of size and line height. Cache only within
     // this pass because the same family list can resolve differently next round.
     fn run_width(&mut self, family: &str, weight: u16, run: &str) -> Result<RunWidth, Reason> {
@@ -544,19 +809,8 @@ impl<'a, 's> ArchiveText<'a, 's> {
         let mut start = 0;
         let mut total = 0.0;
         let mut secondary = false;
-        let mut key = (family.to_owned(), weight, ' ');
         for (offset, ch) in run.char_indices() {
-            key.2 = ch;
-            let choice = if let Some(cached) = self.choices.get(&key) {
-                (*cached)?
-            } else {
-                if self.choices.len() >= MAX_SHAPES {
-                    return Err("selection-limit");
-                }
-                let result = self.select(family, weight, ch);
-                self.choices.insert(key.clone(), result);
-                result?
-            };
+            let choice = self.choice_for(family, weight, ch)?;
             secondary |= choice.secondary;
             if let Some(previous) = current
                 && previous.index != choice.index
@@ -581,18 +835,10 @@ impl<'a, 's> ArchiveText<'a, 's> {
         style: &TextStyle,
         limit: Option<f64>,
     ) -> Result<TextMeasure, Reason> {
+        let weight = self.metrics_weight(style)?;
         let font = &style.font;
-        if self.families.is_empty() {
-            return Err("unavailable-family");
-        }
         if text.is_empty()
             || text.len() > MAX_RUN_BYTES
-            || font.family.len() > MAX_RUN_BYTES
-            || font.family.contains('\\')
-            || font.italic
-            || font.letter_spacing != 0.0
-            || font.weight.fract() != 0.0
-            || !(1.0..=1000.0).contains(&font.weight)
             || !text.chars().all(|c| {
                 matches!(c,' '..='~'|'가'..='힣')
                     || (c == '\u{a0}' && style.white_space == "pre" && limit.is_none())
@@ -600,23 +846,38 @@ impl<'a, 's> ArchiveText<'a, 's> {
         {
             return Err("unsupported-run");
         }
-        let weight = font.weight as u16;
+        let line_metrics = style
+            .line_height
+            .is_none()
+            .then(|| self.prepare_line_metrics(&font.family, weight, text, font.size))
+            .transpose()?;
         let mut secondary = false;
         let mut failure = "unsupported-shaping";
-        let result = measure_with_advances(text, style, limit, |run| {
-            // The wrapper can collapse a whitespace-only input to an empty
-            // line. Verify the space for attribution but keep its width zero.
-            let width = self
-                .run_width(&font.family, weight, if run.is_empty() { " " } else { run })
-                .map_err(|reason| failure = reason)
-                .ok()?;
-            secondary |= width.secondary;
-            Some(if run.is_empty() {
-                0.0
-            } else {
-                width.em * font.size
-            })
-        })
+        let result = measure_with_advances_and_normal_metrics(
+            text,
+            style,
+            limit,
+            |run| {
+                // The wrapper can collapse a whitespace-only input to an empty
+                // line. Verify the space for attribution but keep its width zero.
+                let width = self
+                    .run_width(&font.family, weight, if run.is_empty() { " " } else { run })
+                    .map_err(|reason| failure = reason)
+                    .ok()?;
+                secondary |= width.secondary;
+                Some(if run.is_empty() {
+                    0.0
+                } else {
+                    width.em * font.size
+                })
+            },
+            |line| {
+                line_metrics
+                    .as_ref()
+                    .and_then(|metrics| metrics.for_line(line))
+                    .map(|metrics| (metrics.line_height, metrics.ascent))
+            },
+        )
         .ok_or(failure)?;
         self.secondary += usize::from(secondary);
         Ok(result)
@@ -633,9 +894,56 @@ impl TextMeasurer for ArchiveText<'_, '_> {
         None
     }
 
-    fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
-        self.fallback.font_metrics(style)
+    fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+        let weight = self.metrics_weight(style).ok()?;
+        if text.len() > MAX_RUN_BYTES
+            || !text.chars().all(|c| {
+                matches!(c,' '..='~'|'가'..='힣') || (c == '\u{a0}' && style.white_space == "pre")
+            })
+        {
+            return None;
+        }
+        let prepared = self
+            .prepare_line_metrics(&style.font.family, weight, text, style.font.size)
+            .ok()?;
+        let metrics = prepared.for_line(text)?;
+        Some((metrics.ascent, metrics.descent))
     }
+
+    fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        let weight = self.metrics_weight(style).ok()?;
+        let FirstAvailableVertical::Metrics { metrics, .. } =
+            self.first_available_vertical(&style.font.family, weight)
+        else {
+            return None;
+        };
+        let size = style.font.size.max(0.0);
+        Some((metrics.scaled_ascent(size), metrics.scaled_descent(size)))
+    }
+
+    fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
+        let mut metrics = self.fallback.font_metrics(style);
+        match self.normal_line_height_state(style) {
+            NormalLineHeight::Archived(line_height) => {
+                metrics.normal_line_height = Some(line_height);
+            }
+            NormalLineHeight::Deterministic => {}
+            NormalLineHeight::Unknown(_) => {
+                metrics.normal_line_height = None;
+            }
+        }
+        metrics
+    }
+
+    fn normal_line_height_unknown_reason(&mut self, style: &TextStyle) -> Option<String> {
+        let NormalLineHeight::Unknown(reason) = self.normal_line_height_state(style) else {
+            return None;
+        };
+        Some(format!(
+            "archived font normal line height is unknown: {reason}"
+        ))
+    }
+
     fn measure(&mut self, text: &str, style: &TextStyle, limit: Option<f64>) -> TextMeasure {
         match self.local(text, style, limit) {
             Ok(result) => {
@@ -657,18 +965,35 @@ mod tests {
     use serde_json::json;
     use sha2::{Digest, Sha256};
 
-    // Two glyphs, 1000 units per em, printable ASCII mapped to a 300-unit glyph.
-    fn font() -> Vec<u8> {
+    fn ascii_cmap() -> Vec<u8> {
         let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 1, 0, 0, 0, 12, 0, 0, 1, 6, 0, 0];
         cmap.extend((0..256).map(|v| u8::from((32..127).contains(&v))));
-        sfnt(cmap, 300)
+        cmap
+    }
+
+    // Two glyphs, 1000 units per em, printable ASCII mapped to a 300-unit glyph.
+    fn font() -> Vec<u8> {
+        sfnt(ascii_cmap(), 300)
     }
 
     fn sfnt(cmap: Vec<u8>, advance: u16) -> Vec<u8> {
+        sfnt_with_metrics(cmap, advance, 905, -212, 33)
+    }
+
+    fn sfnt_with_metrics(
+        cmap: Vec<u8>,
+        advance: u16,
+        ascender: i16,
+        descender: i16,
+        line_gap: i16,
+    ) -> Vec<u8> {
         let [high, low] = advance.to_be_bytes();
         let mut head = vec![0; 54];
         head[18..20].copy_from_slice(&1000u16.to_be_bytes());
         let mut hhea = vec![0; 36];
+        hhea[4..6].copy_from_slice(&ascender.to_be_bytes());
+        hhea[6..8].copy_from_slice(&descender.to_be_bytes());
+        hhea[8..10].copy_from_slice(&line_gap.to_be_bytes());
         hhea[35] = 2;
         let tables = [
             (b"cmap", cmap),
@@ -691,8 +1016,7 @@ mod tests {
         data
     }
 
-    fn fixture(path: &Path) -> (serde_json::Value, TextStyle) {
-        let data = font();
+    fn fixture_with_data(path: &Path, data: Vec<u8>) -> (serde_json::Value, TextStyle) {
         let sha = format!("{:x}", Sha256::digest(&data));
         let name = format!("asset-{sha}.ttf");
         std::fs::write(path.join(&name), &data).expect("write fixture");
@@ -716,6 +1040,10 @@ mod tests {
             overflow_wrap: "normal".into(),
         };
         (model, style)
+    }
+
+    fn fixture(path: &Path) -> (serde_json::Value, TextStyle) {
+        fixture_with_data(path, font())
     }
 
     #[test]
@@ -753,6 +1081,105 @@ mod tests {
         }
         style.font.family = "Missing, Example".to_owned();
         assert!(m.local("a", &style, None).is_err());
+    }
+
+    #[test]
+    fn archived_face_metrics_drive_normal_line_height_with_browser_rounding() {
+        let dir = tempfile::tempdir().expect("dir");
+        let path = dir.path().join("model.json");
+        let (model, mut style) = fixture(dir.path());
+        let model = serde_json::from_value(model).expect("model");
+        let mut session = FontSession::new(&path);
+        let mut m = ArchiveText::new(&model, &mut session);
+        style.line_height = None;
+        style.font.size = 16.0;
+
+        assert_eq!(m.font_metrics(&style).normal_line_height, Some(18.0));
+        let (ascent, descent) = m.first_available_font_metrics(&style).expect("first font");
+        assert!((ascent - 14.48).abs() < 0.001, "{ascent}");
+        assert!((descent - 3.392).abs() < 0.001, "{descent}");
+        assert_eq!(m.shaped_font_metrics("aa", &style), Some((14.0, 4.0)));
+        let measured = m.measure("aa", &style, None);
+        assert_eq!(measured.height, 18.0);
+        assert_eq!(measured.ascent, 14.0);
+
+        style.font.size = 13.333;
+        assert_eq!(m.font_metrics(&style).normal_line_height, Some(15.0));
+    }
+
+    #[test]
+    fn negative_line_gap_is_part_of_the_font_metrics() {
+        let dir = tempfile::tempdir().expect("dir");
+        let path = dir.path().join("model.json");
+        let data = sfnt_with_metrics(ascii_cmap(), 300, 800, -200, -100);
+        let (model, mut style) = fixture_with_data(dir.path(), data);
+        let model = serde_json::from_value(model).expect("model");
+        let mut session = FontSession::new(&path);
+        let mut m = ArchiveText::new(&model, &mut session);
+        style.line_height = None;
+
+        assert_eq!(m.font_metrics(&style).normal_line_height, Some(9.0));
+        assert_eq!(m.shaped_font_metrics("aa", &style), Some((7.0, 2.0)));
+        assert_eq!(m.measure("aa", &style, None).height, 9.0);
+    }
+
+    #[test]
+    fn first_available_metrics_do_not_require_a_space_glyph() {
+        let dir = tempfile::tempdir().expect("dir");
+        let path = dir.path().join("model.json");
+        let (mut raw, mut style) = fixture(dir.path());
+        let mut data = font();
+        data[18 + 32] = 0;
+        let sha = format!("{:x}", Sha256::digest(&data));
+        let asset = format!("asset-{sha}.ttf");
+        std::fs::write(dir.path().join(&asset), &data).expect("write fixture");
+        raw["documentStyle"]["fontFaces"][0]["sources"][0]["asset"] = json!(asset);
+        raw["documentStyle"]["fontFaces"][0]["sources"][0]["sha256"] = json!(sha);
+        raw["documentStyle"]["fontFaces"][0]["sources"][0]["bytes"] = json!(data.len());
+        let model = serde_json::from_value(raw).expect("model");
+        let mut session = FontSession::new(&path);
+        let mut m = ArchiveText::new(&model, &mut session);
+        style.line_height = None;
+        style.font.size = 16.0;
+
+        assert!(m.first_available_font_metrics(&style).is_some());
+        assert_eq!(m.measure("aa", &style, None).height, 18.0);
+    }
+
+    #[test]
+    fn unproven_archived_face_normal_line_height_stays_unknown() {
+        let dir = tempfile::tempdir().expect("dir");
+        let path = dir.path().join("model.json");
+        let (mut raw, mut style) = fixture(dir.path());
+        raw["documentStyle"]["fontFaces"][0]["screenEvidence"] = json!({"status":"unknown"});
+        let model = serde_json::from_value(raw).expect("model");
+        let mut session = FontSession::new(&path);
+        let mut m = ArchiveText::new(&model, &mut session);
+        style.line_height = None;
+
+        assert_eq!(m.font_metrics(&style).normal_line_height, None);
+        let reason = m
+            .normal_line_height_unknown_reason(&style)
+            .expect("unknown reason");
+        assert!(reason.contains("unverified-face"), "{reason}");
+    }
+
+    #[test]
+    fn unarchived_family_keeps_deterministic_normal_line_height() {
+        let dir = tempfile::tempdir().expect("dir");
+        let path = dir.path().join("model.json");
+        let raw = json!({"schemaVersion":1,"extractor":{"name":"test","version":"0"},"files":[],
+            "documentStyle":{"fontFaces":[]}});
+        let model = serde_json::from_value(raw).expect("model");
+        let mut session = FontSession::new(&path);
+        let mut m = ArchiveText::new(&model, &mut session);
+        let mut style = fixture(dir.path()).1;
+        style.line_height = None;
+
+        assert_eq!(m.font_metrics(&style).normal_line_height, Some(12.0));
+        assert_eq!(m.normal_line_height_unknown_reason(&style), None);
+        assert_eq!(m.first_available_font_metrics(&style), None);
+        assert_eq!(m.shaped_font_metrics("aa", &style), None);
     }
 
     #[test]
@@ -873,7 +1300,7 @@ mod tests {
         for field in [28u32, 0, 1, 0xac00, 0xac00, 1] {
             cmap.extend(field.to_be_bytes());
         }
-        let data = sfnt(cmap, 800);
+        let data = sfnt_with_metrics(cmap, 800, 700, -500, 100);
         let digest = format!("{:x}", Sha256::digest(&data));
         let asset = format!("asset-{digest}.ttf");
         std::fs::write(path.join(&asset), &data).expect("write subset");
@@ -917,6 +1344,23 @@ mod tests {
             assert_eq!(pass.report()["estimatedByReason"]["missing-glyph"], 1);
             assert!(!pass.report().to_string().contains(unknown));
         }
+    }
+
+    #[test]
+    fn normal_line_height_combines_the_strut_and_fallback_face_maxima() {
+        let dir = tempfile::tempdir().expect("dir");
+        let (raw, style) = mixed(dir.path());
+        let model = serde_json::from_value(raw).expect("model");
+        let model_path = dir.path().join("model.json");
+        let mut fonts = FontSession::new(&model_path);
+        let mut pass = ArchiveText::new(&model, &mut fonts);
+        let mut normal = style.clone();
+        normal.line_height = None;
+
+        assert_eq!(pass.measure("a", &normal, None).height, 11.0);
+        assert_eq!(pass.measure("가", &normal, None).height, 15.0);
+        assert_eq!(pass.shaped_font_metrics("가", &normal), Some((9.0, 6.0)));
+        assert_eq!(pass.font_metrics(&normal).normal_line_height, Some(11.0));
     }
 
     #[test]
