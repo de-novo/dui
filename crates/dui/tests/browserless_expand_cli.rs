@@ -4151,6 +4151,168 @@ observer.observe(box);
     assert!(bridge.to_string().contains("ResizeObserver"), "{bridge}");
 }
 
+/// A generated sfnt with a proven average character width of `xavg` em-units,
+/// a maximum advance of the last `advances` entry and a line height of
+/// ascent - descent + line gap, all at 1000 units per em. Fixtures are
+/// synthetic; no real font file is ever needed here.
+fn control_font_bytes(xavg: i16, advances: &[u16], line: (i16, i16, i16)) -> Vec<u8> {
+    let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 1, 0, 0, 0, 12, 0, 0, 1, 6, 0, 0];
+    cmap.extend((0..256).map(|v| u8::from((32..127).contains(&v))));
+    let mut head = vec![0; 54];
+    head[18..20].copy_from_slice(&1000u16.to_be_bytes());
+    let mut hhea = vec![0; 36];
+    hhea[4..6].copy_from_slice(&line.0.to_be_bytes());
+    hhea[6..8].copy_from_slice(&line.1.to_be_bytes());
+    hhea[8..10].copy_from_slice(&line.2.to_be_bytes());
+    hhea[34..36].copy_from_slice(&(advances.len() as u16).to_be_bytes());
+    let mut hmtx = Vec::new();
+    for advance in advances {
+        hmtx.extend(advance.to_be_bytes());
+        hmtx.extend(0u16.to_be_bytes());
+    }
+    let mut os2 = vec![0; 78];
+    os2[2..4].copy_from_slice(&xavg.to_be_bytes());
+    let count = advances.len() as u16;
+    let tables: [(&[u8; 4], Vec<u8>); 6] = [
+        (b"OS/2", os2),
+        (b"cmap", cmap),
+        (b"head", head),
+        (b"hhea", hhea),
+        (b"hmtx", hmtx),
+        (b"maxp", vec![0, 0, 80, 0, count.to_be_bytes()[0], count.to_be_bytes()[1]]),
+    ];
+    let mut data = vec![0; 12 + 16 * tables.len()];
+    data[1] = 1;
+    data[5] = tables.len() as u8;
+    for (i, (tag, table)) in tables.into_iter().enumerate() {
+        let start = 12 + 16 * i;
+        let offset = data.len() as u32;
+        data[start..start + 4].copy_from_slice(tag);
+        data[start + 8..start + 12].copy_from_slice(&offset.to_be_bytes());
+        data[start + 12..start + 16].copy_from_slice(&(table.len() as u32).to_be_bytes());
+        data.extend(table);
+    }
+    data
+}
+
+/// Archive a generated font in the fixture model as a screen-applies face so
+/// the execution measurer can prove its character widths.
+fn archive_control_font(root: &Path, family: &str, data: &[u8]) {
+    use sha2::{Digest, Sha256};
+    let sha = format!("{:x}", Sha256::digest(data));
+    let asset = format!("asset-{sha}.ttf");
+    let model_dir = root.join("model");
+    fs::write(model_dir.join(&asset), data).expect("font asset");
+    let model_path = model_dir.join("source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("source model")).expect("model json");
+    model["documentStyle"] = serde_json::json!({"fontFaces":[{
+        "id":"control-face","family":family,"unicodeRange":"U+??",
+        "screenEvidence":{"status":"applies"},
+        "sources":[{"kind":"asset","path":"dist/font.ttf","asset":asset,"sha256":sha,"bytes":data.len()}],
+        "origin":"syntax","location":{"file":"src/routes/login.tsx","line":1,"column":1,"start":0,"end":1}
+    }]});
+    fs::write(model_path, serde_json::to_vec(&model).expect("model json"))
+        .expect("source model with control font");
+}
+
+#[test]
+fn text_entry_control_layout_reads_answer_finite_in_the_same_layout() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+const field = document.createElement('input');
+field.style.cssText = 'font-family:"Control Font";font-size:10px;padding:0;border:0;margin:0';
+const memo = document.createElement('textarea');
+memo.style.cssText = 'font-family:"Control Font";font-size:10px;padding:0;border:0;margin:0';
+const probe = document.createElement('div');
+probe.style.cssText = 'width:10px;height:10px';
+root.append(field, memo, probe);
+const fr = field.getBoundingClientRect();
+const mr = memo.getBoundingClientRect();
+const pr = probe.getBoundingClientRect();
+root.setAttribute('data-values', [fr.width, fr.height, mr.width, mr.height, pr.width].join(','));
+"#,
+    );
+    // xAvgCharWidth 280, maximum advance 500 and a 1200-unit line at 1000
+    // units per em: at 10px the average width is 2.8, the maximum 5 and the
+    // normal line height 12.
+    archive_control_font(
+        directory.path(),
+        "Control Font",
+        &control_font_bytes(280, &[100, 300, 500], (800, -200, 200)),
+    );
+    let out = directory.path().join("control-expanded.json");
+    let report = directory.path().join("control-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    let reads = &report["measurementReads"];
+    // Before the intrinsic size every read in this layout answered non-finite.
+    assert_eq!(reads["nonFiniteAnswers"]["count"], 0, "{reads}");
+    // The input converts 20 characters as 19 x 2.8 + 5 = 58.2 wide, one 12px
+    // line high; the textarea is 20 x 2.8 = 56 wide and 2 lines high.
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = find_element_by_tag(&root, "main").expect("component host");
+    let values = host["props"]["data-values"]["value"]
+        .as_str()
+        .expect("data-values")
+        .split(',')
+        .map(|part| part.parse::<f64>().expect("numeric read"))
+        .collect::<Vec<_>>();
+    let expected = [58.2, 12.0, 56.0, 24.0, 10.0];
+    assert_eq!(values.len(), expected.len(), "{values:?}");
+    for (actual, expected) in values.iter().zip(expected) {
+        assert!(
+            (actual - expected).abs() < 0.01,
+            "{values:?} != {expected:?}: {}",
+            serde_json::to_string_pretty(&reads).unwrap_or_default()
+        );
+    }
+}
+
+#[test]
+fn text_entry_control_with_an_unproven_font_keeps_layout_reads_unknown() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+// No archived font proves the UA stylesheet font of this input, so its
+// intrinsic size stays unknown and poisons every read in the same layout.
+const field = document.createElement('input');
+root.appendChild(field);
+const probe = document.createElement('div');
+probe.style.cssText = 'width:10px;height:10px';
+root.appendChild(probe);
+void field.getBoundingClientRect();
+void probe.getBoundingClientRect();
+"#,
+    );
+    let out = directory.path().join("unproven-expanded.json");
+    let report = directory.path().join("unproven-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    let reads = &report["measurementReads"];
+    assert!(
+        reads["nonFiniteAnswers"]["count"].as_u64().unwrap_or(0) > 0,
+        "{reads}"
+    );
+}
+
 #[test]
 fn resize_observer_uses_the_ratio_items_final_cross_size() {
     let directory = tempfile::tempdir().expect("tempdir");

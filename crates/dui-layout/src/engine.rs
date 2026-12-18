@@ -2,7 +2,7 @@ mod containment;
 mod fixed_table;
 mod pretty;
 
-use crate::measure::{FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle};
+use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle};
 use crate::style::{
     ComputedStyle, FontUnitMetrics, LayoutEnvironment, compute_style, font_relative_unit,
     value_length_px,
@@ -13418,7 +13418,7 @@ mod tests {
             self.inner.uniform_ascii_advance(word, style)
         }
 
-        fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
+        fn font_metrics(&mut self, style: &TextStyle) -> crate::measure::FontMetrics {
             let mut metrics = self.inner.font_metrics(style);
             metrics.average_character_width = None;
             metrics.maximum_character_width = None;
