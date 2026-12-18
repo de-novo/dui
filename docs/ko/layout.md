@@ -1,9 +1,10 @@
 # 공유 레이아웃 엔진
 
 > 2026-12-19: 영어판에 컨테이너 쿼리 width 조건의 expand→layout bounded fixed point, layout이 증명한 content-box inline size 입력, 그리고 measurement-read guard를 미결정 규칙으로 좁히는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.
-
+> spec-inert unmodeled 선언의 layout-read guard 해제 규칙(페인트 전용, 초기 리터럴 값, display 적용 범위와 상속 보호)도 아직 동기화되지 않았습니다.
 > 컨테이너 쿼리 길이 단위 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax`의 레이아웃 해석(축별 가장 가까운 적격 쿼리 컨테이너의 content box, 없으면 small-viewport 대체)은 아직 동기화되지 않았습니다.
 > 또한 박스 트리에 추가된 `border`/`padding` 가장자리 크기 출력은 아직 동기화되지 않았습니다.
+> 또한 줄 제한 컨테이너(`maxLines`)의 레이아웃 규칙과 박스 트리에 추가된 `blockEllipsis` 출력은 아직 동기화되지 않았습니다.
 
 [English](../en/layout.md) | [简体中文](../zh-CN/layout.md) | 한국어
 

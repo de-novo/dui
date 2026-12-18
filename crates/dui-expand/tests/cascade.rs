@@ -2740,6 +2740,111 @@ fn css_animation_keyframes_invalidate_only_their_animated_properties() {
     );
 }
 
+fn keyframe_var_source(css: &str) -> sm::SourceModel {
+    let sheet =
+        dui_css::StylesheetFile::parse("styles/compiled.css", css.into()).expect("stylesheet");
+    let panel = element_with_props(
+        "panel@0",
+        "div",
+        json!({
+            "className":{"kind":"literal","value":"panel"},
+            "data-state":{"kind":"literal","value":"closed"},
+            "hidden":{"kind":"literal","value":""},
+        }),
+        vec![],
+    );
+    let root = element_with_props("root@0", "main", json!({}), vec![panel]);
+    let mut source = model_components(
+        vec![json!({"id":"root","name":"root","location":location(),"root":root})],
+        vec![],
+        vec![],
+    );
+    source.extractor.name = "dui-lang-html".into();
+    let mut css_file = source.files[0].clone();
+    css_file.path = "styles/compiled.css".into();
+    source.files.push(css_file);
+    source.built_css_cascade = Some(dui_css::parse_file(&sheet).model);
+    source
+}
+
+fn keyframe_var_panel(source: &sm::SourceModel) -> sm::Element {
+    let expanded = expand(source, Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root");
+    };
+    let sm::Node::Element(panel) = &root.children[0] else {
+        panic!("panel");
+    };
+    panel.clone()
+}
+
+#[test]
+fn keyframe_var_longhand_targets_keep_unanimated_properties_proven() {
+    // Generated example: `var()` in the keyframe value changes only the value, never
+    // the animated property set (CSS Variables 1 §3.2, CSS Animations 1 §4). The
+    // static `height` declaration exists so the animated property has a winner that
+    // must stay unresolved exactly as before.
+    let css = "@keyframes slide-up { from { height: var(--content-height) } to { height: 0 } }\
+        .panel[data-state=closed] { animation: .3s ease-out slide-up; height: 120px }\
+        [hidden] { display: none }";
+    let source = keyframe_var_source(css);
+    let cascade = source.built_css_cascade.as_ref().expect("cascade");
+    let slide_up = cascade
+        .keyframes
+        .iter()
+        .find(|frames| frames.name == "slide-up")
+        .expect("slide-up keyframes");
+    assert_eq!(slide_up.properties, ["height"]);
+    assert!(!slide_up.properties_unknown);
+    let panel = keyframe_var_panel(&source);
+    assert_eq!(
+        display_of(&panel),
+        Some(sm::StyleValue::Keyword {
+            value: "none".into()
+        }),
+        "display is outside the animated property set and stays proven: {panel:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&panel, sm::StyleProperty::Height),
+            Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS animation keyframe effects are not part of the cascade proof"
+        ),
+        "height is animated and stays unresolved exactly as before: {panel:#?}"
+    );
+}
+
+#[test]
+fn keyframe_unexpanded_shorthand_var_keeps_every_property_unknown() {
+    // `outline` has no local longhand expansion, so a pending substitution in its
+    // value cannot be attributed to a proven property set.
+    let css = "@keyframes ring { to { outline: var(--ring) } }\
+        .panel[data-state=closed] { animation: .3s ease-out ring; height: 120px }\
+        [hidden] { display: none }";
+    let source = keyframe_var_source(css);
+    let cascade = source.built_css_cascade.as_ref().expect("cascade");
+    let ring = cascade
+        .keyframes
+        .iter()
+        .find(|frames| frames.name == "ring")
+        .expect("ring keyframes");
+    assert!(ring.properties_unknown);
+    let panel = keyframe_var_panel(&source);
+    assert!(
+        matches!(
+            display_of(&panel),
+            Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS animation keyframe effects are not part of the cascade proof"
+        ),
+        "an unknown keyframe property set still covers display: {panel:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&panel, sm::StyleProperty::Height),
+            Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS animation keyframe effects are not part of the cascade proof"
+        ),
+        "an unknown keyframe property set still covers height: {panel:#?}"
+    );
+}
+
 #[test]
 fn animation_name_longhand_is_animation_evidence() {
     let width_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
@@ -9998,4 +10103,163 @@ fn generated_text_does_not_turn_the_host_into_a_nonempty_element() {
     assert_eq!(text.before.expect("before").text, "A");
     assert!(text.after.is_none());
     assert!(icon.children.is_empty());
+}
+
+fn expand_stylesheet(css: &str, classes: &[&str]) -> Vec<sm::Element> {
+    let sheet =
+        dui_css::StylesheetFile::parse("styles/app.css", css.into()).expect("parse stylesheet");
+    let cascade = dui_css::parse_file(&sheet).model;
+    let children = classes
+        .iter()
+        .enumerate()
+        .map(|(index, class)| element(&format!("case@{index}"), "div", class, vec![], vec![]))
+        .collect();
+    let root = element("root@0", "main", "", children, vec![]);
+    let mut source = model_components(
+        vec![json!({"id": "root", "name": "root", "location": location(), "root": root})],
+        vec![],
+        vec![],
+    );
+    source.files.push(sm::SourceFile {
+        path: "styles/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "0".repeat(64),
+        imports: vec![],
+    });
+    source.files.sort_by(|a, b| a.path.cmp(&b.path));
+    source.built_css_cascade = Some(cascade);
+    let expanded = expand(&source, Some(1440.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root");
+    };
+    root.children
+        .iter()
+        .map(|child| match child {
+            sm::Node::Element(element) => element.clone(),
+            _ => panic!("element"),
+        })
+        .collect()
+}
+
+fn style_of(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm::StyleValue> {
+    element
+        .style
+        .iter()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| &declaration.value)
+}
+
+/// CSS Overflow 4 §webkit-line-clamp and §continue: a vertical legacy box with a clamp
+/// computes to a block container (`flow-root` / `inline-block`, measured in Chrome 158)
+/// and becomes `maxLines` + `blockEllipsis`. Everything the specification or the
+/// reference engine leaves undecided stays unresolved with a reason.
+#[test]
+fn legacy_line_clamp_maps_into_max_lines_only_when_proven() {
+    let css = "\
+        .clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}\
+        .inline{display:-webkit-inline-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:clip}\
+        .visible{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}\
+        .horizontal{display:-webkit-box;-webkit-box-orient:horizontal;-webkit-line-clamp:2;overflow:hidden}\
+        .noorient{display:-webkit-box;-webkit-line-clamp:2;overflow:hidden}\
+        .none{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:none;overflow:hidden}\
+        .standard{line-clamp:2;overflow:hidden}";
+    let elements = expand_stylesheet(
+        css,
+        &[
+            "clamp",
+            "inline",
+            "visible",
+            "horizontal",
+            "noorient",
+            "none",
+            "standard",
+        ],
+    );
+    let keyword = |value: Option<&sm::StyleValue>| match value {
+        Some(sm::StyleValue::Keyword { value }) => Some(value.clone()),
+        _ => None,
+    };
+    let unresolved = |value: Option<&sm::StyleValue>| match value {
+        Some(sm::StyleValue::Unresolved { reason, .. }) => Some(reason.clone()),
+        _ => None,
+    };
+    use sm::StyleProperty as P;
+
+    for (element, display, lines) in [
+        (&elements[0], "block", 2.0),
+        (&elements[1], "inline-block", 3.0),
+    ] {
+        assert_eq!(
+            keyword(style_of(element, P::Display)).as_deref(),
+            Some(display),
+            "{element:#?}"
+        );
+        assert_eq!(
+            number(style_of(element, P::MaxLines)),
+            Some(lines),
+            "{element:#?}"
+        );
+        assert_eq!(
+            keyword(style_of(element, P::BlockEllipsis)).as_deref(),
+            Some("ellipsis")
+        );
+        let max_lines = element
+            .style
+            .iter()
+            .find(|d| d.property == P::MaxLines)
+            .expect("maxLines");
+        assert!(
+            max_lines.from.text.contains("-webkit-line-clamp"),
+            "{max_lines:#?}"
+        );
+        assert!(
+            element
+                .unmodeled_style
+                .iter()
+                .all(|entry| !entry.css_property.starts_with("-webkit-box")
+                    && entry.css_property != "-webkit-line-clamp")
+                && element.unresolved_style.is_empty(),
+            "{element:#?}"
+        );
+    }
+
+    // Chrome 158 paints lines past the clamp point when overflow is visible.
+    let visible = &elements[2];
+    assert_eq!(
+        keyword(style_of(visible, P::Display)).as_deref(),
+        Some("block")
+    );
+    assert!(
+        unresolved(style_of(visible, P::MaxLines))
+            .is_some_and(|reason| reason.contains("block-axis overflow is hidden or clip")),
+        "{visible:#?}"
+    );
+
+    // Horizontal, undecided orientation and `none` keep the legacy box unresolved.
+    for element in &elements[3..6] {
+        assert!(
+            unresolved(style_of(element, P::Display)).is_some(),
+            "{element:#?}"
+        );
+        assert!(style_of(element, P::MaxLines).is_none(), "{element:#?}");
+        assert!(
+            element
+                .unmodeled_style
+                .iter()
+                .any(|entry| entry.css_property == "-webkit-line-clamp"),
+            "{element:#?}"
+        );
+    }
+
+    // The Chromium 158 baseline has no standard `line-clamp`; Chrome drops it at parse
+    // time (a 4-line box stays 80px tall), and so does expansion.
+    let standard = &elements[6];
+    assert!(style_of(standard, P::MaxLines).is_none(), "{standard:#?}");
+    assert!(
+        standard
+            .unmodeled_style
+            .iter()
+            .all(|entry| entry.css_property != "line-clamp"),
+        "{standard:#?}"
+    );
 }

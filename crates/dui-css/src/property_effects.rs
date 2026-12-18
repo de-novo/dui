@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 pub const CSS_PROPERTY_EFFECTS_PATH: &str = "dui-css/rules/css-property-effects.v1.json";
 pub const CSS_PROPERTY_EFFECTS_JSON: &str = include_str!("../rules/css-property-effects.v1.json");
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PropertyEffect {
     pub affects_paint: bool,
     pub affects_layout: bool,
@@ -30,6 +30,61 @@ pub struct PropertyEffect {
     /// it to one. `None` (the default, and the value for properties absent from the
     /// table) means the effect is unconditional.
     pub layout_depends_on: Option<LayoutCondition>,
+    /// The property definition's initial value when the table records one and the layout
+    /// engine already implements that initial behavior. Entries and absent properties
+    /// default to `None`; a recorded value never accepts a CSS-wide keyword, `var()`,
+    /// a substituted value, or a multi-token declaration as proof.
+    pub initial_value: Option<SpecInitialValue>,
+    /// Whether the spec property definition says the property inherits. Entries and
+    /// absent properties default conservatively to `true` unless the table records
+    /// `false`; readers must not use applicability to discard a non-initial value that
+    /// could inherit into a descendant where the property does apply.
+    pub inherited: bool,
+    /// Display keywords to which the property's applicability is restricted by its spec
+    /// property definition. `None` (the default, and the value for properties absent
+    /// from the table) means no display restriction is recorded.
+    pub applies_to_display: Option<Vec<String>>,
+}
+
+/// A literal initial value copied from a spec property definition (the table's
+/// `initialValue` tagged pair).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum SpecInitialValue {
+    /// `["keyword", value]`: one CSS keyword, matched ASCII-case-insensitively.
+    Keyword(String),
+    /// `["length", value]`: one CSS length. Literal zero lengths compare equal across
+    /// length units, including unitless zero where CSS accepts a length; percentages
+    /// are not lengths.
+    Length(String),
+}
+
+impl SpecInitialValue {
+    /// Whether one raw declaration value is exactly this literal initial value. This is
+    /// deliberately not a CSS parser: comments, functions, extra tokens and malformed
+    /// values do not match.
+    pub fn matches_literal(&self, raw: &str) -> bool {
+        let raw = raw.trim();
+        match self {
+            Self::Keyword(keyword) => raw.eq_ignore_ascii_case(keyword),
+            Self::Length(initial) => {
+                let length = |text: &str| {
+                    crate::value::numeric_length(&text.to_ascii_lowercase())
+                        .filter(|length| length.unit != dui_core::source_model::LengthUnit::Percent)
+                };
+                let Some(expected) = length(initial) else {
+                    return false;
+                };
+                let Some(actual) = length(raw) else {
+                    return false;
+                };
+                if expected.value == 0.0 && actual.value == 0.0 {
+                    true
+                } else {
+                    expected.value == actual.value && expected.unit == actual.unit
+                }
+            }
+        }
+    }
 }
 
 /// A rendering condition a property's layout effect depends on (the table's
@@ -65,9 +120,12 @@ impl PropertyEffect {
         contains_positioned: true,
         scroll_container_only: false,
         layout_depends_on: None,
+        initial_value: None,
+        inherited: true,
+        applies_to_display: None,
     };
 
-    pub fn degrades(self) -> bool {
+    pub fn degrades(&self) -> bool {
         self.affects_paint || self.affects_layout
     }
 }
@@ -84,6 +142,25 @@ pub fn visibility_declaration_is_paint_only(declaration: &sm::BuiltCssDeclaratio
             if matches!(value.as_str(), "visible" | "hidden"))
 }
 
+fn parse_string_array(value: &str) -> Option<Vec<String>> {
+    let inner = value.strip_prefix('[')?.strip_suffix(']')?.trim();
+    if inner.is_empty() {
+        return Some(Vec::new());
+    }
+    inner
+        .split(',')
+        .map(|part| {
+            let part = part.trim();
+            if part.contains('\\') {
+                return None;
+            }
+            part.strip_prefix('"')?
+                .strip_suffix('"')
+                .map(str::to_ascii_lowercase)
+        })
+        .collect()
+}
+
 fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
     let mut out = BTreeMap::new();
     let mut in_properties = false;
@@ -93,6 +170,9 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
     let mut current_contains: Option<bool> = None;
     let mut current_scroll_only: Option<bool> = None;
     let mut current_condition: Option<LayoutCondition> = None;
+    let mut current_initial: Option<SpecInitialValue> = None;
+    let mut current_inherited: Option<bool> = None;
+    let mut current_applies: Option<Vec<String>> = None;
 
     for raw_line in text.lines() {
         let line = raw_line.trim();
@@ -116,6 +196,9 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                 current_contains = None;
                 current_scroll_only = None;
                 current_condition = None;
+                current_initial = None;
+                current_inherited = None;
+                current_applies = None;
             }
             continue;
         }
@@ -129,6 +212,9 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                         contains_positioned: current_contains.unwrap_or(false),
                         scroll_container_only: current_scroll_only.unwrap_or(false),
                         layout_depends_on: current_condition,
+                        initial_value: current_initial.clone(),
+                        inherited: current_inherited.unwrap_or(true),
+                        applies_to_display: current_applies.clone(),
                     },
                 );
             }
@@ -137,6 +223,9 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
             current_contains = None;
             current_scroll_only = None;
             current_condition = None;
+            current_initial = None;
+            current_inherited = None;
+            current_applies = None;
             continue;
         }
         let cleaned = line.trim_end_matches(',');
@@ -173,6 +262,37 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                 "layoutDependsOn" => {
                     current_condition = LayoutCondition::parse(value.trim_matches('"'));
                 }
+                "initialValue" => {
+                    current_initial = parse_string_array(value).and_then(|parts| {
+                        let [kind, literal] = parts.as_slice() else {
+                            return None;
+                        };
+                        match kind.as_str() {
+                            "keyword" => Some(SpecInitialValue::Keyword(literal.clone())),
+                            "length" => Some(SpecInitialValue::Length(literal.clone())),
+                            _ => None,
+                        }
+                    });
+                }
+                "inherited" => {
+                    if value == "true" {
+                        current_inherited = Some(true);
+                    } else if value == "false" {
+                        current_inherited = Some(false);
+                    }
+                }
+                "appliesToDisplay" => {
+                    current_applies = parse_string_array(value).filter(|displays| {
+                        !displays.is_empty()
+                            && displays.iter().all(|display| {
+                                display.bytes().all(|byte| {
+                                    byte.is_ascii_lowercase()
+                                        || byte.is_ascii_digit()
+                                        || byte == b'-'
+                                })
+                            })
+                    });
+                }
                 _ => {}
             }
         }
@@ -191,7 +311,7 @@ pub fn classify(css_property: &str) -> PropertyEffect {
     let key = css_property.trim().to_ascii_lowercase();
     table()
         .get(&key)
-        .copied()
+        .cloned()
         .unwrap_or(PropertyEffect::CONSERVATIVE)
 }
 
@@ -246,10 +366,96 @@ mod tests {
                     contains_positioned: contains,
                     scroll_container_only: scroll_only,
                     layout_depends_on: condition,
+                    inherited: entry
+                        .get("inherited")
+                        .map(|value| value.as_bool().expect("inherited boolean"))
+                        .unwrap_or(true),
+                    initial_value: entry.get("initialValue").map(|value| {
+                        let parts = value.as_array().expect("initialValue array");
+                        let [kind, literal] = parts.as_slice() else {
+                            panic!("initialValue for {name} must be a tagged pair");
+                        };
+                        let kind = kind.as_str().expect("initialValue kind string");
+                        let literal = literal.as_str().expect("initialValue literal string");
+                        match kind {
+                            "keyword" => SpecInitialValue::Keyword(literal.to_owned()),
+                            "length" => SpecInitialValue::Length(literal.to_owned()),
+                            _ => panic!("unknown initialValue kind {kind} for {name}"),
+                        }
+                    }),
+                    applies_to_display: entry.get("appliesToDisplay").map(|value| {
+                        value
+                            .as_array()
+                            .expect("appliesToDisplay array")
+                            .iter()
+                            .map(|display| {
+                                display.as_str().expect("display keyword string").to_owned()
+                            })
+                            .collect()
+                    }),
                 },
                 "parser mismatch for {name}"
             );
         }
+    }
+
+    #[test]
+    fn spec_initial_values_match_only_their_literal_form() {
+        let indent = classify("text-indent");
+        let initial = indent.initial_value.as_ref().expect("text-indent initial");
+        for value in ["0", "0px", "0em", "0rem", "+0.0px", "-0px"] {
+            assert!(initial.matches_literal(value), "{value}");
+        }
+        for value in [
+            "1px",
+            "0%",
+            "0 0",
+            "0 hanging",
+            "calc(0px)",
+            "var(--indent, 0px)",
+            "inherit",
+            "unset",
+            "revert",
+            "initial",
+            "0px auto",
+        ] {
+            assert!(!initial.matches_literal(value), "{value}");
+        }
+
+        let line_break = classify("line-break");
+        let initial = line_break
+            .initial_value
+            .as_ref()
+            .expect("line-break initial");
+        assert!(initial.matches_literal("auto"));
+        assert!(initial.matches_literal("AUTO"));
+        for value in [
+            "loose", "normal", "strict", "anywhere", "inherit", "var(--x)",
+        ] {
+            assert!(!initial.matches_literal(value), "{value}");
+        }
+    }
+
+    #[test]
+    fn spec_entries_record_paint_only_family_and_applicability_facts() {
+        for property in [
+            "border-image",
+            "border-image-source",
+            "border-image-slice",
+            "border-image-width",
+            "border-image-outset",
+            "border-image-repeat",
+        ] {
+            let effect = classify(property);
+            assert!(effect.affects_paint && !effect.affects_layout, "{property}");
+        }
+        let spacing = classify("border-spacing");
+        assert!(spacing.affects_layout);
+        assert_eq!(
+            spacing.applies_to_display,
+            Some(vec!["table".to_owned(), "inline-table".to_owned()])
+        );
+        assert!(spacing.initial_value.is_some());
     }
 
     #[test]
