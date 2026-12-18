@@ -357,6 +357,7 @@ export function renderSupportMatrixMarkdown(matrix: SupportMatrix): string {
     "- CSS effect classes: `crates/dui-css/rules/css-property-effects.v1.json`.",
     "- Renderer support: `rules/render/*.json` cells. A Table 1 renderer cell shows `supported/total` for rows whose cell name starts with `style.<property>=`.",
     "- Canvas viewer mapping: `apps/canvas/src/features/model/directCss.ts`. The viewer column records only whether that direct mapping has an entry; special viewer composition outside the direct map is not counted.",
+    "- Slice boundary: runtime-input answers, silent fallback rows, source-preview primitive coverage, and real-app aggregate counts are outside this generated page.",
   ];
 
   if (matrix.inputConverters.entries.length === 0) {
@@ -426,7 +427,7 @@ export function renderSupportMatrixMarkdown(matrix: SupportMatrix): string {
     "",
     "## Table 2: measured Chrome CSS properties without a model mapping",
     "",
-    "Rows are measured Chrome CSS property names whose queried effective model-property mapping is empty, sorted by name. This is a model-vocabulary gap query; it is not a claim about whether a shorthand or evidence-only spelling participates in cascade processing.",
+    "Rows are measured Chrome CSS property names whose queried effective model-property mapping is empty, sorted by name. This is a model-vocabulary gap query; it is not a claim about whether a shorthand or evidence-only spelling participates in cascade processing. Rows preserve the measured spellings: the generator does not infer vendor-prefix equivalence outside the queried alias and mapping registries.",
     "",
     "| Chrome CSS property | Effect class |",
     "|---|---|",
