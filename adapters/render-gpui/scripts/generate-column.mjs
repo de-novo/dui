@@ -8,29 +8,27 @@ import fs from "node:fs";
 import path from "node:path";
 import { generateCellIds, repoRoot } from "./cells.mjs";
 
+function gitStdout(args) {
+  try {
+    return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" }).trim();
+  } catch {
+    return null;
+  }
+}
+
 function sourceModelCommit() {
-  try {
-    const commit = execFileSync(
-      "git",
-      [
-        "log",
-        "-1",
-        "--format=%H",
-        "--",
-        "schemas/source-model.v1.schema.json",
-        "crates/dui-core/src/source_model",
-      ],
-      { cwd: repoRoot, encoding: "utf8" },
-    ).trim();
-    if (/^[0-9a-f]{40}$/.test(commit)) return commit;
-  } catch {
-    // Fall through to the repository revision.
-  }
-  try {
-    return execFileSync("git", ["rev-parse", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).trim();
-  } catch {
-    throw new Error("unable to resolve git commit for sourceModelCommit");
-  }
+  const modelCommit = gitStdout([
+    "log",
+    "-1",
+    "--format=%H",
+    "--",
+    "schemas/source-model.v1.schema.json",
+    "crates/dui-core/src/source_model",
+  ]);
+  if (/^[0-9a-f]{40}$/.test(modelCommit ?? "")) return modelCommit;
+  const head = gitStdout(["rev-parse", "HEAD"]);
+  if (/^[0-9a-f]{40}$/.test(head ?? "")) return head;
+  throw new Error("unable to resolve git commit for sourceModelCommit");
 }
 
 const unsupportedRegardlessOfProof = new Map([

@@ -6215,6 +6215,17 @@
     }
   },
   {
+    "cell": "style.wordBreak=break-word",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
     "cell": "style.wordBreak=inherit",
     "change": "added-by-inventory-correction",
     "before": {

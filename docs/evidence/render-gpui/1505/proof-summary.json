@@ -9,7 +9,7 @@
     "strictProofFailed": 28
   },
   "final": {
-    "generatedInventoryCells": 1942,
+    "generatedInventoryCells": 1943,
     "proofFixtures": 368,
     "proofPassed": 368,
     "proofFailed": 0,
@@ -18,10 +18,10 @@
       "1440x920"
     ],
     "supportedCells": 368,
-    "unsupportedCells": 1574,
+    "unsupportedCells": 1575,
     "unsupportedReasons": {
       "no-official-renderer-proof": 41,
-      "not-implemented": 1533
+      "not-implemented": 1534
     }
   },
   "proofAudit": {
@@ -34,8 +34,8 @@
     "assertedBoxesAlignedToBackingPixels": 1086
   },
   "inventoryCorrection": {
-    "addedCells": 560,
-    "note": "cells.mjs now derives the inventory from the current schema by probing the canonical dui-core style validator; added cells are unsupported with their generated reasons"
+    "addedCells": 561,
+    "note": "cells.mjs now derives the inventory from the current schema by probing the canonical dui-core style validator; 560 cells were already missing at the baseline and one additional wordBreak=break-word cell entered through the merged upstream source model; added cells are unsupported with their generated reasons"
   },
   "statusChangesAmongPreexistingCells": 9,
   "changedCellEvidence": "changed-cells.json",
