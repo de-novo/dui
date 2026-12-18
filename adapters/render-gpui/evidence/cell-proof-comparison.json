@@ -65,7 +65,24 @@
     "stderrIdenticalCount": 27,
     "stderrDifferentCells": [
       "style.color=color"
-    ]
+    ],
+    "preupgrade": {
+      "sameFailedCellSet": true,
+      "samePassedCellSet": true,
+      "stderrIdenticalCount": 27,
+      "stderrDifferentCells": [
+        "style.color=color"
+      ],
+      "note": "Because both runs cover the same 377-cell manifest, identical failed-cell sets imply identical passed-cell complements."
+    },
+    "hybrid": {
+      "sameFailedCellSet": true,
+      "samePassedCellSet": true,
+      "stderrIdenticalCount": 27,
+      "stderrDifferentCells": [
+        "style.color=color"
+      ]
+    }
   },
   "failures": [
     {
@@ -102,7 +119,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderColor=color\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 55,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 624,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,55: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,664: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderColor=color",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 55,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 624,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,55: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,664: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderRadius=length:percent",
@@ -138,7 +172,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderRadius=length:percent\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 8 at 44,44: expected #ffffff, got #123456, delta 237,203,169\\nsample 10 at 636,44: expected #ffffff, got #123456, delta 237,203,169\\nsample 12 at 44,676: expected #ffffff, got #123456, delta 237,203,169\\nsample 14 at 636,676: expected #ffffff, got #123456, delta 237,203,169\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderRadius=length:percent",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 8 at 44,44: expected #ffffff, got #123456, delta 237,203,169\nsample 10 at 636,44: expected #ffffff, got #123456, delta 237,203,169\nsample 12 at 44,676: expected #ffffff, got #123456, delta 237,203,169\nsample 14 at 636,676: expected #ffffff, got #123456, delta 237,203,169"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=clamp",
@@ -174,7 +225,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=clamp\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 63,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 616,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,63: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,656: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=clamp",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 63,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 616,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,63: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,656: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:dp",
@@ -210,7 +278,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:dp\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 55,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 624,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,55: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,664: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:dp",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 55,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 624,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,55: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,664: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:dvh",
@@ -246,7 +331,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:dvh\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 250,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 429,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,250: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,469: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:dvh",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 250,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 429,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,250: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,469: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:dvw",
@@ -282,7 +384,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:dvw\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 78,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 601,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,78: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,641: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:dvw",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 78,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 601,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,78: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,641: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:em",
@@ -318,7 +437,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:em\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 55,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 624,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,55: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,664: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:em",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 55,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 624,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,55: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,664: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:lvh",
@@ -354,7 +490,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:lvh\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 250,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 429,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,250: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,469: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:lvh",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 250,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 429,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,250: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,469: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:lvw",
@@ -390,7 +543,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:lvw\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 78,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 601,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,78: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,641: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:lvw",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 78,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 601,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,78: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,641: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:percent",
@@ -426,7 +596,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:percent\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 78,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 601,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,78: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,641: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:percent",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 78,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 601,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,78: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,641: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:pt",
@@ -462,7 +649,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:pt\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 55,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 624,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,55: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,664: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:pt",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 55,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 624,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,55: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,664: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:px",
@@ -498,7 +702,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:px\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 55,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 624,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,55: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,664: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:px",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 55,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 624,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,55: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,664: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:rem",
@@ -534,7 +755,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:rem\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 55,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 624,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,55: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,664: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:rem",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 55,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 624,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,55: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,664: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:sp",
@@ -570,7 +808,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:sp\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 55,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 624,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,55: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,664: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:sp",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 55,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 624,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,55: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,664: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:svh",
@@ -606,7 +861,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:svh\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 250,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 429,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,250: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,469: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:svh",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 250,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 429,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,250: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,469: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:svw",
@@ -642,7 +914,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:svw\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 78,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 601,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,78: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,641: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:svw",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 78,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 601,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,78: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,641: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:vh",
@@ -678,7 +967,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:vh\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 250,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 429,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,250: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,469: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:vh",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 250,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 429,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,250: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,469: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:vmin",
@@ -714,7 +1020,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:vmin\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 78,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 601,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,78: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,641: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:vmin",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 78,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 601,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,78: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,641: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.borderWidth=length:vw",
@@ -750,7 +1073,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.borderWidth=length:vw\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 2 at 78,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 5 at 601,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\\nsample 10 at 340,78: expected #123456, got #2463eb, delta 18,47,149\\nsample 13 at 340,641: expected #123456, got #2463eb, delta 18,47,149\\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.borderWidth=length:vw",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,360: expected #123456, got #2463eb, delta 18,47,149\nsample 2 at 78,360: expected #123456, got #2463eb, delta 18,47,149\nsample 5 at 601,360: expected #123456, got #2463eb, delta 18,47,149\nsample 6 at 639,360: expected #123456, got #2463eb, delta 18,47,149\nsample 7 at 640,360: expected #ffffff, got #2463eb, delta 219,156,20\nsample 9 at 340,40: expected #123456, got #2463eb, delta 18,47,149\nsample 10 at 340,78: expected #123456, got #2463eb, delta 18,47,149\nsample 13 at 340,641: expected #123456, got #2463eb, delta 18,47,149\nsample 14 at 340,679: expected #123456, got #2463eb, delta 18,47,149\nsample 15 at 340,680: expected #ffffff, got #2463eb, delta 219,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.color=color",
@@ -786,7 +1126,24 @@
           ]
         }
       },
-      "sameStderr": false
+      "sameStderr": false,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.color=color\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 2 at 50,80: expected #123456, got #ffffff, delta 237,203,169\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.color=color",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 2 at 50,80: expected #123456, got #ffffff, delta 237,203,169"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": false
     },
     {
       "cell": "style.fontSize=clamp",
@@ -822,7 +1179,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.fontSize=clamp\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,164: expected #123456, got #ffffff, delta 237,203,169\\nsample 2 at 119,164: expected #123456, got #ffffff, delta 237,203,169\\nsample 4 at 80,143: expected #ffffff, got #123456, delta 237,203,169\\nsample 6 at 80,183: expected #123456, got #ffffff, delta 237,203,169\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.fontSize=clamp",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,164: expected #123456, got #ffffff, delta 237,203,169\nsample 2 at 119,164: expected #123456, got #ffffff, delta 237,203,169\nsample 4 at 80,143: expected #ffffff, got #123456, delta 237,203,169\nsample 6 at 80,183: expected #123456, got #ffffff, delta 237,203,169"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.fontSize=length:dp",
@@ -858,7 +1232,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.fontSize=length:dp\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,164: expected #123456, got #ffffff, delta 237,203,169\\nsample 2 at 119,164: expected #123456, got #ffffff, delta 237,203,169\\nsample 4 at 80,143: expected #ffffff, got #123456, delta 237,203,169\\nsample 6 at 80,183: expected #123456, got #ffffff, delta 237,203,169\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.fontSize=length:dp",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,164: expected #123456, got #ffffff, delta 237,203,169\nsample 2 at 119,164: expected #123456, got #ffffff, delta 237,203,169\nsample 4 at 80,143: expected #ffffff, got #123456, delta 237,203,169\nsample 6 at 80,183: expected #123456, got #ffffff, delta 237,203,169"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.fontSize=length:em",
@@ -894,7 +1285,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.fontSize=length:em\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,164: expected #123456, got #ffffff, delta 237,203,169\\nsample 2 at 119,164: expected #123456, got #ffffff, delta 237,203,169\\nsample 4 at 80,143: expected #ffffff, got #123456, delta 237,203,169\\nsample 6 at 80,183: expected #123456, got #ffffff, delta 237,203,169\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.fontSize=length:em",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,164: expected #123456, got #ffffff, delta 237,203,169\nsample 2 at 119,164: expected #123456, got #ffffff, delta 237,203,169\nsample 4 at 80,143: expected #ffffff, got #123456, delta 237,203,169\nsample 6 at 80,183: expected #123456, got #ffffff, delta 237,203,169"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.fontSize=length:pt",
@@ -930,7 +1338,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.fontSize=length:pt\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,164: expected #123456, got #ffffff, delta 237,203,169\\nsample 2 at 119,164: expected #123456, got #ffffff, delta 237,203,169\\nsample 4 at 80,143: expected #ffffff, got #123456, delta 237,203,169\\nsample 6 at 80,183: expected #123456, got #ffffff, delta 237,203,169\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.fontSize=length:pt",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,164: expected #123456, got #ffffff, delta 237,203,169\nsample 2 at 119,164: expected #123456, got #ffffff, delta 237,203,169\nsample 4 at 80,143: expected #ffffff, got #123456, delta 237,203,169\nsample 6 at 80,183: expected #123456, got #ffffff, delta 237,203,169"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.fontSize=length:px",
@@ -966,7 +1391,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.fontSize=length:px\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,164: expected #123456, got #ffffff, delta 237,203,169\\nsample 2 at 119,164: expected #123456, got #ffffff, delta 237,203,169\\nsample 4 at 80,143: expected #ffffff, got #123456, delta 237,203,169\\nsample 6 at 80,183: expected #123456, got #ffffff, delta 237,203,169\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.fontSize=length:px",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,164: expected #123456, got #ffffff, delta 237,203,169\nsample 2 at 119,164: expected #123456, got #ffffff, delta 237,203,169\nsample 4 at 80,143: expected #ffffff, got #123456, delta 237,203,169\nsample 6 at 80,183: expected #123456, got #ffffff, delta 237,203,169"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.fontSize=length:rem",
@@ -1002,7 +1444,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.fontSize=length:rem\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,164: expected #123456, got #ffffff, delta 237,203,169\\nsample 2 at 119,164: expected #123456, got #ffffff, delta 237,203,169\\nsample 4 at 80,143: expected #ffffff, got #123456, delta 237,203,169\\nsample 6 at 80,183: expected #123456, got #ffffff, delta 237,203,169\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.fontSize=length:rem",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,164: expected #123456, got #ffffff, delta 237,203,169\nsample 2 at 119,164: expected #123456, got #ffffff, delta 237,203,169\nsample 4 at 80,143: expected #ffffff, got #123456, delta 237,203,169\nsample 6 at 80,183: expected #123456, got #ffffff, delta 237,203,169"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.fontSize=length:sp",
@@ -1038,7 +1497,24 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.fontSize=length:sp\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 1 at 40,164: expected #123456, got #ffffff, delta 237,203,169\\nsample 2 at 119,164: expected #123456, got #ffffff, delta 237,203,169\\nsample 4 at 80,143: expected #ffffff, got #123456, delta 237,203,169\\nsample 6 at 80,183: expected #123456, got #ffffff, delta 237,203,169\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.fontSize=length:sp",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 1 at 40,164: expected #123456, got #ffffff, delta 237,203,169\nsample 2 at 119,164: expected #123456, got #ffffff, delta 237,203,169\nsample 4 at 80,143: expected #ffffff, got #123456, delta 237,203,169\nsample 6 at 80,183: expected #123456, got #ffffff, delta 237,203,169"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     },
     {
       "cell": "style.rowGap=length:percent",
@@ -1074,7 +1550,37 @@
           ]
         }
       },
-      "sameStderr": true
+      "sameStderr": true,
+      "gpui02PreupgradeBaseline": {
+        "status": 1,
+        "stderr": "{\n  \"cell\": \"style.rowGap=length:percent\",\n  \"ok\": false,\n  \"results\": [\n    {\n      \"viewport\": \"390x844\",\n      \"status\": 1,\n      \"stdout\": \"\",\n      \"stderr\": \"sample 3 at 44,412: expected #2563eb, got #ffffff, delta 218,156,20\"\n    }\n  ]\n}",
+        "parsed": {
+          "cell": "style.rowGap=length:percent",
+          "ok": false,
+          "results": [
+            {
+              "viewport": "390x844",
+              "status": 1,
+              "stdout": "",
+              "stderr": "sample 3 at 44,412: expected #2563eb, got #ffffff, delta 218,156,20"
+            }
+          ]
+        }
+      },
+      "preupgradeSameStderr": true
     }
-  ]
+  ],
+  "gpui02PreupgradeBaseline": {
+    "gpui": "0.2.2",
+    "sourceCommit": "8b3eb221ea13763b95e59c7138bcc8cdc3c0b99f",
+    "duiLayoutTaffy": "0.16.0",
+    "gpuiInternalTaffy": "0.9.0",
+    "reportPath": "adapters/render-gpui/target/prepupgrade/adapters/render-gpui/target/cell-proof/report.json",
+    "count": 377,
+    "passedCount": 349,
+    "failedCount": 28,
+    "complete": true,
+    "concurrency": 4,
+    "caveat": "This is the exact pre-upgrade source tree, with one compile-only repair: overflow_wrap was set to its existing normal default because the standalone adapter had already bitrotted after dui-layout added that required TextStyle field. No GPUI API backport or renderer semantics change was made."
+  }
 }

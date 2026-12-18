@@ -4,9 +4,11 @@ Date: 2026-12-18. Machine-readable failure data: `cell-proof-comparison.json`.
 
 ## Result
 
-The full generated proof run against the GPUI 0.3.0 binary completed all **377** generated cell proofs at concurrency 4: **349 passed, 28 failed**. The GPUI 0.2.2 dependency-isolation baseline also completed all 377 proofs with **the same 349 passing cells and the same 28 failing cells**. In 27 of those 28 cells the stderr was byte-for-byte identical; only `style.color=color` differed in which fixed glyph samples were hit. The baseline is not a pristine pre-upgrade binary: it is the current adapter and layout source backported to the GPUI 0.2.2 API, with GPUI 0.2.2, workspace taffy 0.16.0 and GPUI-internal taffy 0.9.0. It is still strong version-isolation evidence.
+The full generated proof run against the GPUI 0.3.0 binary completed all **377** generated cell proofs at concurrency 4: **349 passed, 28 failed**. A near-pristine pre-upgrade GPUI 0.2.2 control also completed all 377 proofs with **the same 349 passing cells and the same 28 failing cells**. In 27 of those 28 cells the stderr was byte-for-byte identical; only `style.color=color` differed in which fixed glyph samples were hit. A second GPUI 0.2.2 dependency-isolation baseline—the current adapter/layout source backported to the old GPUI API—produced the same result.
 
-Conclusion: **the GPUI 0.3 upgrade did not reduce the strict cell-proof pass count**. The important negative result is older: the render column still records 377/1382 cells as supported, but only 349 of those 377 currently pass their strict assertions in either the GPUI 0.2 hybrid or GPUI 0.3 runs. The support metadata is stale relative to the current renderer semantics. The column and docs were intentionally not regenerated in this slice because that is a maintainer/slice-2 decision, not a silent downgrade hidden inside an upgrade PR.
+The pre-upgrade control is not bit-for-bit pristine. The exact parent source (`8b3eb221ea13763b95e59c7138bcc8cdc3c0b99f`) no longer compiled because the standalone adapter had already bitrotted after `dui-layout` added the required `TextStyle.overflow_wrap` field. The control received one compile-only repair setting `overflow_wrap` to `"normal"`, the same default `dui-layout` already uses when the property is absent. No GPUI API backport or renderer-semantics change was made. This bitrot is additional evidence that the adapter and its proof metadata were not being continuously validated before the upgrade.
+
+Conclusion: **the GPUI 0.3 upgrade did not reduce the strict cell-proof pass count**. The important negative result is older: the render column still records 377/1382 cells as supported, but only 349 of those 377 currently pass their strict assertions in either the GPUI 0.2 controls or the GPUI 0.3 run. The support metadata is stale relative to the current renderer semantics. The column and docs were intentionally not regenerated in this slice because that is a maintainer/slice-2 decision, not a silent downgrade hidden inside an upgrade PR.
 
 ## Exact failing cells
 
@@ -107,7 +109,7 @@ The font-size fixtures hard-code a 52px text height for a 32px font (`scripts/ce
 
 The shared paint path is not re-laying text out: it shapes once at the fragment's font size and paints at `node.y + fragment.baseline - ascent` so the shared-layout baseline is honored exactly (`src/shared.rs:963-981`; contract in `docs/en/layout.md:64`). The failures mean the old proof oracle depends on incidental GPUI element metrics, not that the fragments are being repositioned by GPUI.
 
-`style.color=color` is additionally glyph-shape dependent: it samples five fixed points inside one rasterized letter `M` (`scripts/cell-fixtures.mjs:966-981`). Those samples depend on the selected font, fallback, glyph rasterizer and antialiasing. This was the only cell whose stderr differed between the GPUI 0.2 hybrid and GPUI 0.3 runs, although both failed. A strict slice-2 proof needs a deterministic bundled-font/line-height contract, or assertions derived from shared `textLines` geometry rather than incidental glyph coordinates.
+`style.color=color` is additionally glyph-shape dependent: it samples five fixed points inside one rasterized letter `M` (`scripts/cell-fixtures.mjs:966-981`). Those samples depend on the selected font, fallback, glyph rasterizer and antialiasing. This was the only cell whose stderr differed between either GPUI 0.2 control and the GPUI 0.3 run, although both failed. A strict slice-2 proof needs a deterministic bundled-font/line-height contract, or assertions derived from shared `textLines` geometry rather than incidental glyph coordinates.
 
 ## Why this predates the upgrade
 
@@ -118,7 +120,7 @@ Relevant history in this branch ancestry:
 - `35c75a401` (2026-12-04) moved the default viewer path to shared `dui-layout` boxes and text fragments.
 - This slice's GPUI 0.3 upgrade started after those changes.
 
-The GPUI 0.2 hybrid/full-run comparison confirms that history: GPUI 0.3 changed neither the passing set nor the failing set.
+The pre-upgrade and hybrid GPUI 0.2 full-run comparisons confirm that history: GPUI 0.3 changed neither the passing set nor the failing set.
 
 ## Slice-2 decisions needed
 
@@ -128,4 +130,5 @@ The GPUI 0.2 hybrid/full-run comparison confirms that history: GPUI 0.3 changed 
 4. Decide whether percentage border widths and percentage/elliptical border radii are implementable exactly in GPUI. Until implemented they should not be recorded as supported.
 5. Define a deterministic text-proof contract: same bundled fonts on desktop and web, explicit root font size and line height where needed, and assertions based on shared `textLines` geometry rather than incidental legacy GPUI metrics.
 6. Decide whether slice 2 should regenerate `rules/render/gpui.json` and the renderer docs from the truthful 349/377 strict-pass result, or first fix renderer/oracle defects and then regenerate. Do not leave the current 377/1382 claim unquestioned.
-7. Keep the strict assertions. Fixing this means correcting model semantics, renderer support, or proof generation; it does not mean loosening pixel tolerances or deleting inconvenient samples.
+7. Put the standalone adapter build and at least a smoke proof under continuous validation, or accept that it will bitrot again outside the workspace checks. The pre-upgrade tree already failed to compile before this slice because of `TextStyle.overflow_wrap` drift.
+8. Keep the strict assertions. Fixing this means correcting model semantics, renderer support, or proof generation; it does not mean loosening pixel tolerances or deleting inconvenient samples.
