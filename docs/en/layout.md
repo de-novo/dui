@@ -74,6 +74,8 @@ Layout consumes expanded declarations in order after evaluating viewport media a
 
 This fallback is intentionally not pixel-accurate when a winning declaration is layout-critical. For example, if grid tracks are unproven, layout uses the initial automatic grid behavior and marks the box. The spike's static-site result demonstrates that limitation; it is evidence for improving cascade proof, not for inventing values in the layout engine.
 
+For browserless measurement, an `unmodeledStyle` winner is not automatically a layout unknown when the clean-room, spec-cited effect table proves it inert. A paint-only entry never blocks geometry. An entry with a recorded initial value does not block geometry only when one winning stylesheet declaration carries exactly that literal value; literal zero lengths are equal across length units, including unitless zero where CSS accepts a length. `var()` or substituted text, CSS-wide keywords, multi-token values, duplicate or ambiguous winners, and element-attached declarations whose cascade competition cannot be reconstructed keep the guard. When the property definition restricts applicability by display type, the bridge needs a proven display outside that set; an undecided display keeps the guard. For an inherited or unknown-inheritance property, a non-initial value on an element with element descendants also keeps the guard because it can inherit into a descendant where the property applies. These proofs only release the measurement guard: the original `unmodeledStyle` and diagnostic evidence stays in the model.
+
 ## 5. Layout semantics
 
 The engine maps the expanded style data to a Taffy style tree:
