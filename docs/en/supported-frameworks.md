@@ -40,7 +40,7 @@ An adapter maps:
 - Layout elements onto the model's layout types
 - Declared state and data slots
 - Navigation (routers, links, destinations)
-- Style syntax onto neutral style properties (spacing, color, typography, radius, size, layout), keeping token names in a token layer
+- Style syntax onto the model's style properties, keeping token names in a token layer. Properties are defined by on-screen meaning and cover every supported platform's style concepts, not only those all platforms share ([#1491](https://github.com/de-novo/dui/issues/1491))
 
 Style difficulty:
 

@@ -99,7 +99,7 @@ dui’s platform-independent build and hot reload system translates source into 
 
 **Renderers are swappable.** The durable asset is the AST extraction and the versioned model. A renderer only reads that model and contains no model or business logic, so it can be replaced without changing the extractors or the schema.
 
-**Style and design tokens.** Neutral style properties are spacing, color, typography, radius, size, and layout. Each adapter maps its own style syntax onto them and keeps token names in the token layer.
+**Style and design tokens.** The model's style properties are defined by on-screen meaning. Since 2026-12-18 they cover the union of style concepts across supported platforms, not only the concepts every platform shares ([#1491](https://github.com/de-novo/dui/issues/1491)). The set started from spacing, color, typography, radius, size and layout. Each adapter maps its own style syntax onto them and keeps token names in the token layer. Coverage per concept, input platform and renderer is tracked in a generated support matrix ([#1490](https://github.com/de-novo/dui/issues/1490)).
 
 - Proven source facts, inline styles, and standard CSS declarations map directly.
 - On the web, style values come only from compiled or built CSS artifacts. Source CSS is not the built sheet.
