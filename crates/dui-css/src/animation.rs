@@ -16,6 +16,70 @@ pub enum AnimationNames {
     Unknown,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum AnimationIterationCount {
+    Finite(f64),
+    Infinite,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AnimationDirection {
+    Normal,
+    Reverse,
+    Alternate,
+    AlternateReverse,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AnimationFillMode {
+    None,
+    Forwards,
+    Backwards,
+    Both,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AnimationPlayState {
+    Running,
+    Paused,
+}
+
+/// The document-clock timing of one shorthand animation list entry. Values omitted
+/// from the shorthand carry their initial values (CSS Animations 1 §4.9). A scroll or
+/// view timeline is syntactically recognized but is not document-clock evidence.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SingleAnimationTiming {
+    pub name: Option<String>,
+    pub duration_ms: f64,
+    pub delay_ms: f64,
+    pub iteration_count: AnimationIterationCount,
+    pub direction: AnimationDirection,
+    pub fill_mode: AnimationFillMode,
+    pub play_state: AnimationPlayState,
+    pub document_timeline: bool,
+}
+
+impl Default for SingleAnimationTiming {
+    fn default() -> Self {
+        Self {
+            name: None,
+            duration_ms: 0.0,
+            delay_ms: 0.0,
+            iteration_count: AnimationIterationCount::Finite(1.0),
+            direction: AnimationDirection::Normal,
+            fill_mode: AnimationFillMode::None,
+            play_state: AnimationPlayState::Running,
+            document_timeline: true,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum AnimationTimings {
+    Items(Vec<SingleAnimationTiming>),
+    Unknown,
+}
+
 fn css_words(raw: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut start = None;
@@ -112,16 +176,17 @@ fn name_token(raw: &str) -> Option<String> {
     is_css_ident_with_escapes(raw).then(|| css_unescape(raw))
 }
 
-fn time_token(raw: &str) -> bool {
+fn parse_time_ms(raw: &str) -> Option<f64> {
     let lower = raw.to_ascii_lowercase();
-    for suffix in ["ms", "s"] {
+    for (suffix, scale) in [("ms", 1.0), ("s", 1000.0)] {
         if let Some(number) = lower.strip_suffix(suffix)
-            && number.parse::<f64>().is_ok()
+            && let Ok(value) = number.parse::<f64>()
+            && value.is_finite()
         {
-            return true;
+            return Some(value * scale);
         }
     }
-    false
+    None
 }
 
 fn timing_function_keyword(lower: &str) -> bool {
@@ -138,171 +203,321 @@ fn timing_function_token(lower: &str) -> bool {
         || lower.starts_with("linear(")
 }
 
-fn animation_name_list(raw: &str, shorthand: bool) -> AnimationNames {
-    if raw.trim().is_empty() || raw.to_ascii_lowercase().contains("var(") {
-        return AnimationNames::Unknown;
-    }
-    let Some(items) = crate::evaluation::split_top_level(raw, ',') else {
-        return AnimationNames::Unknown;
-    };
-    let mut names = BTreeSet::new();
-    for item in items.into_iter().map(str::trim) {
-        if item.is_empty() {
-            return AnimationNames::Unknown;
-        }
-        if !shorthand {
-            let lower = item.to_ascii_lowercase();
-            if lower == "none" {
-                continue;
+fn css_wide_keyword(lower: &str) -> bool {
+    matches!(
+        lower,
+        "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
+    )
+}
+
+/// Parse one shorthand item using CSS Animations' unfulfilled-longhand priority. Keyword
+/// tokens that can fill a non-name production do so first; only an otherwise unconsumed
+/// keyword can become the keyframes name.
+fn parse_single_animation_item(item: &str) -> Option<SingleAnimationTiming> {
+    let mut timing = SingleAnimationTiming::default();
+    let mut duration = false;
+    let mut delay = false;
+    let mut timing_function = false;
+    let mut iteration = false;
+    let mut direction = false;
+    let mut fill = false;
+    let mut play = false;
+    let mut timeline = false;
+    let mut none = false;
+    let mut invalid = false;
+    let claim_name =
+        |name: String, timing: &mut SingleAnimationTiming, none: bool, invalid: &mut bool| {
+            if timing.name.is_some() || none {
+                *invalid = true;
+            } else {
+                timing.name = Some(name);
             }
-            if matches!(
-                lower.as_str(),
-                "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
-            ) {
-                return AnimationNames::Unknown;
+        };
+    for word in css_words(item) {
+        let lower = word.to_ascii_lowercase();
+        if lower == "none" {
+            if !fill {
+                // `none` is also the initial animation-fill-mode keyword. Greedy shorthand
+                // parsing gives unfulfilled non-name productions priority.
+                fill = true;
+            } else if timing.name.is_some() || none {
+                invalid = true;
+            } else {
+                none = true;
             }
-            let Some(name) = name_token(item) else {
-                return AnimationNames::Unknown;
-            };
-            names.insert(name);
             continue;
         }
-
-        let mut duration = false;
-        let mut delay = false;
-        let mut timing = false;
-        let mut iteration = false;
-        let mut direction = false;
-        let mut fill = false;
-        let mut play = false;
-        let mut timeline = false;
-        let mut item_name: Option<String> = None;
-        let mut none = false;
-        let mut invalid = false;
-        let claim_name =
-            |name: String, item_name: &mut Option<String>, none: bool, invalid: &mut bool| {
-                if item_name.is_some() || none {
-                    *invalid = true;
-                } else {
-                    *item_name = Some(name);
-                }
-            };
-        for word in css_words(item) {
-            let lower = word.to_ascii_lowercase();
-            if lower == "none" {
-                if !fill {
-                    // `none` is also the initial animation-fill-mode keyword. Greedy
-                    // shorthand parsing gives unfulfilled non-name productions priority.
-                    fill = true;
-                } else if item_name.is_some() || none {
+        if css_wide_keyword(&lower) {
+            invalid = true;
+            break;
+        }
+        if let Some(time_ms) = parse_time_ms(word) {
+            if !duration {
+                if time_ms < 0.0 {
                     invalid = true;
-                } else {
-                    none = true;
+                    break;
                 }
-                continue;
-            }
-            if matches!(
-                lower.as_str(),
-                "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
-            ) {
+                timing.duration_ms = time_ms;
+                duration = true;
+            } else if !delay {
+                timing.delay_ms = time_ms;
+                delay = true;
+            } else {
                 invalid = true;
-                break;
             }
-            if time_token(word) {
-                if !duration {
-                    duration = true;
-                } else if !delay {
-                    delay = true;
+            continue;
+        }
+        if timing_function_token(&lower) {
+            if !timing_function {
+                timing_function = true;
+            } else if timing_function_keyword(&lower) {
+                claim_name(css_unescape(word), &mut timing, none, &mut invalid);
+            } else {
+                // steps() and cubic-bezier() cannot be keyframes names, so a second one
+                // cannot be reassigned to the name.
+                invalid = true;
+            }
+            continue;
+        }
+        if lower == "infinite" || lower.parse::<f64>().is_ok() {
+            if !iteration {
+                timing.iteration_count = if lower == "infinite" {
+                    AnimationIterationCount::Infinite
                 } else {
-                    invalid = true;
-                }
-                continue;
-            }
-            if timing_function_token(&lower) {
-                if !timing {
-                    timing = true;
-                } else if timing_function_keyword(&lower) {
-                    if item_name.is_some() || none {
+                    let count = lower.parse::<f64>().ok()?;
+                    if !count.is_finite() || count < 0.0 {
                         invalid = true;
-                    } else {
-                        item_name = Some(css_unescape(word));
+                        break;
                     }
-                } else {
-                    // Timing functions such as steps() and cubic-bezier() cannot be
-                    // keyframes names, so a second one cannot be reassigned to the name.
-                    invalid = true;
-                }
-                continue;
-            }
-            if lower == "infinite" || lower.parse::<f64>().is_ok() {
-                if !iteration {
-                    iteration = true;
-                } else if lower == "infinite" {
-                    claim_name(css_unescape(word), &mut item_name, none, &mut invalid);
-                } else {
-                    invalid = true;
-                }
-                continue;
-            }
-            if matches!(
-                lower.as_str(),
-                "normal" | "reverse" | "alternate" | "alternate-reverse"
-            ) {
-                if !direction {
-                    direction = true;
-                } else {
-                    claim_name(css_unescape(word), &mut item_name, none, &mut invalid);
-                }
-                continue;
-            }
-            if matches!(lower.as_str(), "forwards" | "backwards" | "both") {
-                if !fill {
-                    fill = true;
-                } else {
-                    claim_name(css_unescape(word), &mut item_name, none, &mut invalid);
-                }
-                continue;
-            }
-            if matches!(lower.as_str(), "running" | "paused") {
-                if !play {
-                    play = true;
-                } else {
-                    claim_name(css_unescape(word), &mut item_name, none, &mut invalid);
-                }
-                continue;
-            }
-            if lower == "auto" || lower.starts_with("scroll(") || lower.starts_with("view(") {
-                if !timeline {
-                    timeline = true;
-                } else if lower == "auto" {
-                    claim_name(css_unescape(word), &mut item_name, none, &mut invalid);
-                } else {
-                    invalid = true;
-                }
-                continue;
-            }
-            if word.starts_with("--") {
-                // A dashed ident can denote either a scroll-timeline name or (at least
-                // syntactically) an animation name in the shorthand. Keep that ambiguity
-                // unknown instead of choosing the wrong longhand.
+                    AnimationIterationCount::Finite(count)
+                };
+                iteration = true;
+            } else if lower == "infinite" {
+                claim_name(css_unescape(word), &mut timing, none, &mut invalid);
+            } else {
                 invalid = true;
-                break;
             }
-            let Some(name) = name_token(word) else {
-                invalid = true;
-                break;
-            };
-            claim_name(name, &mut item_name, none, &mut invalid);
-            if invalid {
-                break;
-            }
+            continue;
         }
+        if matches!(
+            lower.as_str(),
+            "normal" | "reverse" | "alternate" | "alternate-reverse"
+        ) {
+            if !direction {
+                timing.direction = match lower.as_str() {
+                    "reverse" => AnimationDirection::Reverse,
+                    "alternate" => AnimationDirection::Alternate,
+                    "alternate-reverse" => AnimationDirection::AlternateReverse,
+                    _ => AnimationDirection::Normal,
+                };
+                direction = true;
+            } else {
+                claim_name(css_unescape(word), &mut timing, none, &mut invalid);
+            }
+            continue;
+        }
+        if matches!(lower.as_str(), "forwards" | "backwards" | "both") {
+            if !fill {
+                timing.fill_mode = match lower.as_str() {
+                    "forwards" => AnimationFillMode::Forwards,
+                    "backwards" => AnimationFillMode::Backwards,
+                    _ => AnimationFillMode::Both,
+                };
+                fill = true;
+            } else {
+                claim_name(css_unescape(word), &mut timing, none, &mut invalid);
+            }
+            continue;
+        }
+        if matches!(lower.as_str(), "running" | "paused") {
+            if !play {
+                timing.play_state = if lower == "paused" {
+                    AnimationPlayState::Paused
+                } else {
+                    AnimationPlayState::Running
+                };
+                play = true;
+            } else {
+                claim_name(css_unescape(word), &mut timing, none, &mut invalid);
+            }
+            continue;
+        }
+        if lower == "auto" || lower.starts_with("scroll(") || lower.starts_with("view(") {
+            if !timeline {
+                timing.document_timeline = lower == "auto";
+                timeline = true;
+            } else if lower == "auto" {
+                claim_name(css_unescape(word), &mut timing, none, &mut invalid);
+            } else {
+                invalid = true;
+            }
+            continue;
+        }
+        if word.starts_with("--") {
+            // A dashed ident can denote either a scroll-timeline name or (at least
+            // syntactically) an animation name in the shorthand. Keep that ambiguity
+            // unknown instead of choosing the wrong longhand.
+            invalid = true;
+            break;
+        }
+        let Some(name) = name_token(word) else {
+            invalid = true;
+            break;
+        };
+        claim_name(name, &mut timing, none, &mut invalid);
         if invalid {
+            break;
+        }
+    }
+    (!invalid).then_some(timing)
+}
+
+/// Parse one `animation` shorthand value into per-item document-clock timing evidence.
+pub fn animation_shorthand_timings(raw: &str) -> AnimationTimings {
+    if raw.trim().is_empty() || raw.to_ascii_lowercase().contains("var(") {
+        return AnimationTimings::Unknown;
+    }
+    let Some(items) = crate::evaluation::split_top_level(raw, ',') else {
+        return AnimationTimings::Unknown;
+    };
+    let mut out = Vec::new();
+    for item in items.into_iter().map(str::trim) {
+        if item.is_empty() {
+            return AnimationTimings::Unknown;
+        }
+        let Some(timing) = parse_single_animation_item(item) else {
+            return AnimationTimings::Unknown;
+        };
+        out.push(timing);
+    }
+    AnimationTimings::Items(out)
+}
+
+fn simple_animation_list(raw: &str) -> Option<Vec<&str>> {
+    if raw.trim().is_empty() || raw.to_ascii_lowercase().contains("var(") {
+        return None;
+    }
+    let items = crate::evaluation::split_top_level(raw, ',')?;
+    if items.iter().any(|item| {
+        let item = item.trim();
+        item.is_empty() || css_wide_keyword(&item.to_ascii_lowercase())
+    }) {
+        return None;
+    }
+    Some(items)
+}
+
+/// Parse `animation-name` positionally. `None` is one proven no-animation entry.
+pub fn animation_name_values(raw: &str) -> Option<Vec<Option<String>>> {
+    let items = simple_animation_list(raw)?;
+    let mut out = Vec::new();
+    for item in items.into_iter().map(str::trim) {
+        if item.eq_ignore_ascii_case("none") {
+            out.push(None);
+            continue;
+        }
+        out.push(Some(name_token(item)?));
+    }
+    Some(out)
+}
+
+/// Parse `animation-duration` values in milliseconds.
+pub fn animation_duration_values(raw: &str) -> Option<Vec<f64>> {
+    simple_animation_list(raw)?
+        .into_iter()
+        .map(|item| parse_time_ms(item.trim()).filter(|value| *value >= 0.0))
+        .collect()
+}
+
+/// Parse `animation-delay` values in milliseconds.
+pub fn animation_delay_values(raw: &str) -> Option<Vec<f64>> {
+    simple_animation_list(raw)?
+        .into_iter()
+        .map(|item| parse_time_ms(item.trim()))
+        .collect()
+}
+
+/// Parse `animation-iteration-count` values.
+pub fn animation_iteration_count_values(raw: &str) -> Option<Vec<AnimationIterationCount>> {
+    simple_animation_list(raw)?
+        .into_iter()
+        .map(|item| {
+            let item = item.trim();
+            if item.eq_ignore_ascii_case("infinite") {
+                return Some(AnimationIterationCount::Infinite);
+            }
+            item.parse::<f64>()
+                .ok()
+                .filter(|value| value.is_finite() && *value >= 0.0)
+                .map(AnimationIterationCount::Finite)
+        })
+        .collect()
+}
+
+/// Parse `animation-fill-mode` values.
+pub fn animation_fill_mode_values(raw: &str) -> Option<Vec<AnimationFillMode>> {
+    simple_animation_list(raw)?
+        .into_iter()
+        .map(|item| match item.trim().to_ascii_lowercase().as_str() {
+            "none" => Some(AnimationFillMode::None),
+            "forwards" => Some(AnimationFillMode::Forwards),
+            "backwards" => Some(AnimationFillMode::Backwards),
+            "both" => Some(AnimationFillMode::Both),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Parse `animation-play-state` values.
+pub fn animation_play_state_values(raw: &str) -> Option<Vec<AnimationPlayState>> {
+    simple_animation_list(raw)?
+        .into_iter()
+        .map(|item| match item.trim().to_ascii_lowercase().as_str() {
+            "running" => Some(AnimationPlayState::Running),
+            "paused" => Some(AnimationPlayState::Paused),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Parse `animation-direction` values.
+pub fn animation_direction_values(raw: &str) -> Option<Vec<AnimationDirection>> {
+    simple_animation_list(raw)?
+        .into_iter()
+        .map(|item| match item.trim().to_ascii_lowercase().as_str() {
+            "normal" => Some(AnimationDirection::Normal),
+            "reverse" => Some(AnimationDirection::Reverse),
+            "alternate" => Some(AnimationDirection::Alternate),
+            "alternate-reverse" => Some(AnimationDirection::AlternateReverse),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether each `animation-timeline` entry is the default document timeline. Any other
+/// timeline is outside the executor's document-clock finished-state proof.
+pub fn animation_document_timeline_values(raw: &str) -> Option<Vec<bool>> {
+    simple_animation_list(raw)?
+        .into_iter()
+        .map(|item| {
+            let lower = item.trim().to_ascii_lowercase();
+            (!lower.is_empty()).then_some(lower == "auto")
+        })
+        .collect()
+}
+
+fn animation_name_list(raw: &str, shorthand: bool) -> AnimationNames {
+    let mut names = BTreeSet::new();
+    if shorthand {
+        let AnimationTimings::Items(items) = animation_shorthand_timings(raw) else {
             return AnimationNames::Unknown;
-        }
-        if let Some(name) = item_name {
-            names.insert(name);
-        }
+        };
+        names.extend(items.into_iter().filter_map(|item| item.name));
+    } else {
+        let Some(items) = animation_name_values(raw) else {
+            return AnimationNames::Unknown;
+        };
+        names.extend(items.into_iter().flatten());
     }
     if names.is_empty() {
         AnimationNames::None

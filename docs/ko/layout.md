@@ -1,5 +1,6 @@
 # 공유 레이아웃 엔진
 
+> 2026-12-19: 영어판에 애니메이션 선언의 layout-read guard 범위 규칙(키프레임 효과 분류, 치환된 `var()` 이름, 정숙 창 안의 종료 증명)이 추가되었다(#1526). 이 번역은 아직 반영하지 않았다.
 > 첫 줄 들여쓰기(`textIndent`), 줄바꿈 전략(`lineBreakStrategy`의 `balance`/`pretty`)과 폼 컨트롤 콘텐츠 크기(`fieldSizing: content`)의 레이아웃 규칙 설명도 아직 동기화되지 않았습니다(#1523).
 > spec-inert unmodeled 선언의 layout-read guard 해제 규칙(페인트 전용, 초기 리터럴 값, display 적용 범위와 상속 보호)도 아직 동기화되지 않았습니다.
 > 네이티브 텍스트 컨트롤 intrinsic 크기의 축별 규칙(너비 미증명, 높이 rows/line-height 증명)은 아직 동기화되지 않았습니다.

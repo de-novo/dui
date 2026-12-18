@@ -157,6 +157,10 @@ struct ElementTree {
     subject_index: Option<SubjectIndex>,
     #[serde(skip)]
     autofocus: OnceCell<Vec<AutofocusEvidence>>,
+    /// Style-input quiet window in milliseconds for a settled executed expansion. Static
+    /// expansions and unproven clocks carry `None`, so no animation is treated as finished.
+    #[serde(skip)]
+    execution_quiet_ms: Option<u64>,
 }
 
 #[derive(Debug)]
@@ -1758,6 +1762,7 @@ fn build_tree(
         by_id,
         table_identity: 0,
         evaluation_scope: 0,
+        execution_quiet_ms: None,
     }
 }
 
@@ -9336,20 +9341,30 @@ fn animation_candidate_rule_ids(
     {
         return cached;
     }
-    let mut ids = BTreeSet::new();
-    for property in [
-        "animation",
-        "animation-name",
-        "-webkit-animation",
-        "-webkit-animation-name",
-    ] {
-        ids.extend(
-            inferred_candidate_rule_ids(table, table_id, property)
-                .iter()
-                .cloned(),
-        );
-    }
-    let out = intern_candidate_rule_ids(table_id, ids.into_iter().collect::<Vec<_>>());
+    // Scan the rule set rather than a fixed property list: animation longhands added by
+    // newer CSS Animations levels must make the finished-state proof conservative instead
+    // of disappearing from the evidence. The result is cached once per table.
+    let ids = table
+        .rules
+        .iter()
+        .filter(|rule| {
+            rule.declarations.iter().any(|declaration| {
+                declaration
+                    .longhands
+                    .iter()
+                    .chain(declaration.omitted_longhand_resets.iter())
+                    .any(|longhand| {
+                        let property = longhand
+                            .css_property
+                            .strip_prefix("-webkit-")
+                            .unwrap_or(&longhand.css_property);
+                        property == "animation" || property.starts_with("animation-")
+                    })
+            })
+        })
+        .map(|rule| rule.id.clone())
+        .collect::<Vec<_>>();
+    let out = intern_candidate_rule_ids(table_id, ids);
     ANIMATION_CANDIDATE_IDS_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, out.clone());
     });
@@ -9363,6 +9378,55 @@ fn animation_declaration_property(css_property: &str) -> bool {
             .unwrap_or(css_property),
         "animation" | "animation-name"
     )
+}
+
+/// Animation declarations whose computed values can carry document-clock timing evidence.
+/// The shorthand is not locally decomposed, but a winning unmodeled longhand can still
+/// expose its substituted value to a consumer that coordinates the list itself.
+fn animation_timing_declaration_property(css_property: &str) -> bool {
+    matches!(
+        css_property
+            .strip_prefix("-webkit-")
+            .unwrap_or(css_property),
+        "animation"
+            | "animation-name"
+            | "animation-duration"
+            | "animation-delay"
+            | "animation-iteration-count"
+            | "animation-direction"
+            | "animation-fill-mode"
+            | "animation-play-state"
+            | "animation-timing-function"
+            | "animation-timeline"
+            | "animation-composition"
+    )
+}
+
+fn substituted_animation_value(
+    text: &str,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Option<String> {
+    let raw = custom_declaration_raw_text(text)?;
+    if !raw.to_ascii_lowercase().contains("var(") {
+        return None;
+    }
+    let Substitution::Value { text, .. } = substitute_vars(
+        raw,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        &mut BTreeSet::new(),
+        0,
+    ) else {
+        return None;
+    };
+    (text.chars().count() <= 512).then_some(text)
 }
 
 fn animation_value_text(value: &sm::StyleValue) -> Option<&str> {
@@ -9381,7 +9445,11 @@ fn animation_rule_values(rule: &sm::BuiltCssRule) -> Vec<(String, Option<String>
             .iter()
             .chain(declaration.omitted_longhand_resets.iter())
         {
-            if animation_declaration_property(&longhand.css_property) {
+            let property = longhand
+                .css_property
+                .strip_prefix("-webkit-")
+                .unwrap_or(&longhand.css_property);
+            if property == "animation" || property.starts_with("animation-") {
                 out.push((
                     longhand.css_property.clone(),
                     animation_value_text(&longhand.value).map(str::to_owned),
@@ -9443,6 +9511,238 @@ enum AnimationLookup {
     CustomProperty,
 }
 
+/// The virtual document time represented by execution evidence. An exact selected state is
+/// authoritative; combined execution includes every post-settle state, so only the first
+/// settle state is a safe lower bound for the monotonic finished check.
+/// The proven minimum age in milliseconds of every animation visible in the measured
+/// document state. Effects start or change only when an input the style system reads
+/// changes — a document mutation, a form-control IDL state change or a CSSOM write — so
+/// the quiet window ending at the capture — not the absolute document clock — is
+/// the budget a finite animation must fit into before it can be finished. Elements a
+/// post-settle callback mutated are already unresolved through the time-dependent
+/// evidence instead.
+fn execution_quiet_ms(time: &sm::ExecutionTimeEvidence) -> Option<u64> {
+    if let Some(selection) = time.selection.as_ref() {
+        return selection.quiet_ms;
+    }
+    time.offered
+        .first()
+        .filter(|state| state.kind == "settle")
+        .and_then(|state| state.quiet_ms)
+}
+
+/// CSS Animations 1 §4: active duration is duration times iteration count,
+/// shifted by delay. A shorthand item is inert after that end only when its fill mode does
+/// not retain the final or initial keyframe. `quiet_ms` is the proven minimum age of every
+/// animation in the measured state: effects start only when an input the style system
+/// reads changes, and the capture follows a quiet window of at least that length.
+fn finished_without_effect(
+    timing: &dui_css::animation::SingleAnimationTiming,
+    quiet_ms: u64,
+) -> bool {
+    use dui_css::animation::{AnimationFillMode, AnimationIterationCount, AnimationPlayState};
+    if !timing.document_timeline || timing.play_state == AnimationPlayState::Paused {
+        return false;
+    }
+    let AnimationIterationCount::Finite(count) = timing.iteration_count else {
+        return false;
+    };
+    let end_ms = timing.delay_ms + timing.duration_ms * count;
+    end_ms <= quiet_ms as f64 + 1e-6
+        && matches!(
+            timing.fill_mode,
+            AnimationFillMode::None | AnimationFillMode::Backwards
+        )
+}
+
+/// Conservative settled-execution proof. Every potentially applying animation
+/// declaration must prove that no animation effect exists at the settled document-clock
+/// time. The candidate values are a superset of what can win the cascade, so the proof
+/// takes the worst case of every candidate plus each longhand's initial value: the true
+/// computed value is one of them. Mixed shorthand and timing longhand competition,
+/// unknown sheets, inline animation evidence, an unresolved variable, an unparsed value,
+/// a paused or infinite or non-document-timeline candidate, or a fill mode that retains
+/// a value all keep the existing override evidence rather than guessing the winner.
+fn animations_finished_without_effect(
+    values: &[(String, Option<String>)],
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    evaluation_tree: &ElementTree,
+) -> bool {
+    let Some(quiet_ms) = tree.execution_quiet_ms else {
+        return false;
+    };
+    if !table.unknown_sheets.is_empty()
+        || tree.element(element).inline_style_possible
+        || values.is_empty()
+    {
+        return false;
+    }
+
+    let mut shorthand_items = Vec::new();
+    let mut has_shorthand = false;
+    let mut timing_longhand_seen = false;
+    let mut any_active_name = false;
+    // The initial values participate in every maximum: a candidate declaration can lose
+    // the cascade, in which case the longhand takes its initial value (duration 0s,
+    // delay 0s, iteration-count 1). Fill-mode, play-state and timeline initials are the
+    // inert defaults, so only explicit candidates can make them worse.
+    let mut max_duration_ms = 0.0f64;
+    let mut max_delay_ms = 0.0f64;
+    let mut max_count = 1.0f64;
+    let mut fill_may_retain = false;
+    let mut may_be_paused = false;
+    let mut may_be_non_document = false;
+
+    for (property, raw) in values {
+        let canonical = property.strip_prefix("-webkit-").unwrap_or(property);
+        let Some(raw) = raw.as_deref() else {
+            return false;
+        };
+        let substituted = if raw.to_ascii_lowercase().contains("var(") {
+            let Substitution::Value { text, .. } = substitute_vars(
+                raw,
+                table,
+                evaluation_tree,
+                element,
+                viewport,
+                color_scheme,
+                &mut BTreeSet::new(),
+                0,
+            ) else {
+                return false;
+            };
+            text
+        } else {
+            raw.to_owned()
+        };
+        match canonical {
+            "animation" => {
+                has_shorthand = true;
+                let dui_css::animation::AnimationTimings::Items(items) =
+                    dui_css::animation::animation_shorthand_timings(&substituted)
+                else {
+                    return false;
+                };
+                shorthand_items.extend(items);
+            }
+            "animation-name" => {
+                timing_longhand_seen = true;
+                let Some(names) = dui_css::animation::animation_name_values(&substituted) else {
+                    return false;
+                };
+                if names.iter().any(Option::is_some) {
+                    any_active_name = true;
+                }
+            }
+            "animation-duration" => {
+                timing_longhand_seen = true;
+                let Some(durations) = dui_css::animation::animation_duration_values(&substituted)
+                else {
+                    return false;
+                };
+                for duration in durations {
+                    max_duration_ms = max_duration_ms.max(duration);
+                }
+            }
+            "animation-delay" => {
+                timing_longhand_seen = true;
+                let Some(delays) = dui_css::animation::animation_delay_values(&substituted) else {
+                    return false;
+                };
+                for delay in delays {
+                    max_delay_ms = max_delay_ms.max(delay);
+                }
+            }
+            "animation-iteration-count" => {
+                timing_longhand_seen = true;
+                let Some(counts) =
+                    dui_css::animation::animation_iteration_count_values(&substituted)
+                else {
+                    return false;
+                };
+                for count in counts {
+                    match count {
+                        dui_css::animation::AnimationIterationCount::Finite(count) => {
+                            max_count = max_count.max(count);
+                        }
+                        dui_css::animation::AnimationIterationCount::Infinite => return false,
+                    }
+                }
+            }
+            "animation-fill-mode" => {
+                timing_longhand_seen = true;
+                let Some(modes) = dui_css::animation::animation_fill_mode_values(&substituted)
+                else {
+                    return false;
+                };
+                if modes.iter().any(|mode| {
+                    matches!(
+                        mode,
+                        dui_css::animation::AnimationFillMode::Forwards
+                            | dui_css::animation::AnimationFillMode::Both
+                    )
+                }) {
+                    fill_may_retain = true;
+                }
+            }
+            "animation-play-state" => {
+                timing_longhand_seen = true;
+                let Some(states) = dui_css::animation::animation_play_state_values(&substituted)
+                else {
+                    return false;
+                };
+                if states.contains(&dui_css::animation::AnimationPlayState::Paused) {
+                    may_be_paused = true;
+                }
+            }
+            "animation-timeline" => {
+                timing_longhand_seen = true;
+                let Some(document) =
+                    dui_css::animation::animation_document_timeline_values(&substituted)
+                else {
+                    return false;
+                };
+                if document.iter().any(|document| !document) {
+                    may_be_non_document = true;
+                }
+            }
+            // Direction, timing-function and composition change how an active effect is
+            // applied, never whether an effect exists at the settled time.
+            "animation-direction" | "animation-timing-function" | "animation-composition" => {}
+            // Future or unrecognized animation longhands (for example animation-range)
+            // are outside this proof.
+            _ => return false,
+        }
+    }
+
+    if has_shorthand {
+        // A shorthand resets every longhand at its own cascade position while a competing
+        // longhand can still win its own property. That interaction is full cascade order,
+        // which this proof does not reconstruct.
+        if timing_longhand_seen {
+            return false;
+        }
+        return shorthand_items
+            .iter()
+            .all(|timing| timing.name.is_none() || finished_without_effect(timing, quiet_ms));
+    }
+
+    if !any_active_name {
+        // No candidate names a keyframes rule: the computed animation-name is `none`
+        // either way, so there is no animation at all.
+        return true;
+    }
+    if may_be_paused || may_be_non_document || fill_may_retain {
+        return false;
+    }
+    let end_ms = max_delay_ms + max_duration_ms * max_count;
+    end_ms <= quiet_ms as f64 + 1e-6
+}
+
 fn animation_override_evidence_uncached(
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
@@ -9476,6 +9776,7 @@ fn animation_override_evidence_uncached(
             by_id: tree.by_id.clone(),
             table_identity: tree.table_identity,
             evaluation_scope: next_evaluation_scope(),
+            execution_quiet_ms: tree.execution_quiet_ms,
         };
         (table, &uncertain_tree)
     } else {
@@ -9483,6 +9784,7 @@ fn animation_override_evidence_uncached(
     };
 
     let mut merged = dui_css::animation::AnimationNames::None;
+    let mut timing_values = Vec::new();
     for rule_id in rule_ids.iter() {
         let Some(rule_index) = rule_index_by_id(table, tree.table_identity, rule_id) else {
             return AnimationOverrideEvidence::All;
@@ -9508,7 +9810,11 @@ fn animation_override_evidence_uncached(
         {
             continue;
         }
+        timing_values.extend(values.iter().cloned());
         for (property, raw) in values {
+            if !animation_declaration_property(&property) {
+                continue;
+            }
             let parsed = raw.map_or(dui_css::animation::AnimationNames::Unknown, |raw| {
                 let substituted = if raw.to_ascii_lowercase().contains("var(") {
                     if matches!(lookup, AnimationLookup::CustomProperty) {
@@ -9539,6 +9845,17 @@ fn animation_override_evidence_uncached(
                 return AnimationOverrideEvidence::All;
             }
         }
+    }
+    if animations_finished_without_effect(
+        &timing_values,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        evaluation_tree,
+    ) {
+        return AnimationOverrideEvidence::None;
     }
     match merged {
         dui_css::animation::AnimationNames::None => AnimationOverrideEvidence::None,
@@ -10754,6 +11071,15 @@ fn collect_unmodeled_decisions(
                     custom_declaration_raw_text(&from.text).and_then(|raw| {
                         substituted_spacing(raw, table, tree, element_index, viewport, color_scheme)
                     })
+                } else if animation_timing_declaration_property(css_property) {
+                    substituted_animation_value(
+                        &from.text,
+                        table,
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                    )
                 } else {
                     None
                 };
@@ -11332,6 +11658,7 @@ mod tests {
             evaluation_scope: super::next_evaluation_scope(),
             subject_index: None,
             autofocus: Default::default(),
+            execution_quiet_ms: None,
         };
         let check = |tree: &ElementTree, index, selector: &str, expected| {
             let (ast, _, _) = dui_css::parse_selector(selector);
@@ -11452,6 +11779,7 @@ mod tests {
                 by_id: Default::default(),
                 table_identity: super::next_table_identity(),
                 evaluation_scope: super::next_evaluation_scope(),
+                execution_quiet_ms: None,
             };
             for depth in [2, 32, 33, 67] {
                 assert_eq!(
@@ -11491,6 +11819,7 @@ mod tests {
             by_id: std::collections::BTreeMap::new(),
             table_identity: 0,
             evaluation_scope: 0,
+            execution_quiet_ms: None,
         };
         assert_eq!(
             element_namespace_state(&tree, 2, super::HTML_NAMESPACE),
@@ -14679,6 +15008,15 @@ fn decide_with_merged_table(
     tree.subject_index = Some(SubjectIndex::new(table));
     tree.table_identity = table_id;
     tree.evaluation_scope = next_evaluation_scope();
+    tree.execution_quiet_ms = settled_execution
+        .then(|| {
+            source_model
+                .executed_document
+                .as_ref()
+                .and_then(|document| document.time.as_ref())
+                .and_then(execution_quiet_ms)
+        })
+        .flatten();
     let relevant_attrs = cascade_relevant_attribute_names(table);
     let tree_key = tree_cascade_fingerprint(&tree, &relevant_attrs);
     let preserve_tree_caches = LAST_DECISION_TREE.with(|cached| {
@@ -15747,6 +16085,7 @@ mod cascade_determinism_tests {
             by_id: BTreeMap::from([("target".to_owned(), 0)]),
             table_identity,
             evaluation_scope: next_evaluation_scope(),
+            execution_quiet_ms: None,
         }
     }
 
