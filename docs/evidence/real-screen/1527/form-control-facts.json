@@ -1,0 +1,579 @@
+{
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+  "viewport": {
+    "innerWidth": 800,
+    "innerHeight": 1200,
+    "devicePixelRatio": 1
+  },
+  "fontSize": 16,
+  "rows": [
+    {
+      "face": "Arial",
+      "fontAvailable": true,
+      "canvasX": 8,
+      "canvas0": 8.8984375,
+      "inputSize1": {
+        "width": 14,
+        "height": 18,
+        "offsetWidth": 14,
+        "offsetHeight": 18
+      },
+      "inputSize2": {
+        "width": 22,
+        "height": 18,
+        "offsetWidth": 22,
+        "offsetHeight": 18
+      },
+      "inputSize5": {
+        "width": 46,
+        "height": 18,
+        "offsetWidth": 46,
+        "offsetHeight": 18
+      },
+      "inputSize20": {
+        "width": 166,
+        "height": 18,
+        "offsetWidth": 166,
+        "offsetHeight": 18
+      },
+      "inputStep": 8,
+      "inputExtra": 14,
+      "inputStepFrom5": 8,
+      "inputHeight": 18,
+      "area1x1": {
+        "width": 24,
+        "height": 18,
+        "offsetWidth": 24,
+        "offsetHeight": 18
+      },
+      "area2x1": {
+        "width": 32,
+        "height": 18,
+        "offsetWidth": 32,
+        "offsetHeight": 18
+      },
+      "area20x2": {
+        "width": 176,
+        "height": 36,
+        "offsetWidth": 176,
+        "offsetHeight": 36
+      },
+      "area30x4": {
+        "width": 256,
+        "height": 72,
+        "offsetWidth": 256,
+        "offsetHeight": 72
+      },
+      "areaStep": 8,
+      "areaRowStep": 18
+    },
+    {
+      "face": "Helvetica",
+      "fontAvailable": true,
+      "canvasX": 8,
+      "canvas0": 8.8984375,
+      "inputSize1": {
+        "width": 9,
+        "height": 18,
+        "offsetWidth": 9,
+        "offsetHeight": 18
+      },
+      "inputSize2": {
+        "width": 18,
+        "height": 18,
+        "offsetWidth": 18,
+        "offsetHeight": 18
+      },
+      "inputSize5": {
+        "width": 45,
+        "height": 18,
+        "offsetWidth": 45,
+        "offsetHeight": 18
+      },
+      "inputSize20": {
+        "width": 178,
+        "height": 18,
+        "offsetWidth": 178,
+        "offsetHeight": 18
+      },
+      "inputStep": 9,
+      "inputExtra": 9,
+      "inputStepFrom5": 9,
+      "inputHeight": 18,
+      "area1x1": {
+        "width": 25,
+        "height": 18,
+        "offsetWidth": 25,
+        "offsetHeight": 18
+      },
+      "area2x1": {
+        "width": 34,
+        "height": 18,
+        "offsetWidth": 34,
+        "offsetHeight": 18
+      },
+      "area20x2": {
+        "width": 194,
+        "height": 36,
+        "offsetWidth": 194,
+        "offsetHeight": 36
+      },
+      "area30x4": {
+        "width": 283,
+        "height": 72,
+        "offsetWidth": 283,
+        "offsetHeight": 72
+      },
+      "areaStep": 9,
+      "areaRowStep": 18
+    },
+    {
+      "face": "Times New Roman",
+      "fontAvailable": true,
+      "canvasX": 8,
+      "canvas0": 8,
+      "inputSize1": {
+        "width": 14,
+        "height": 18,
+        "offsetWidth": 14,
+        "offsetHeight": 18
+      },
+      "inputSize2": {
+        "width": 22,
+        "height": 18,
+        "offsetWidth": 22,
+        "offsetHeight": 18
+      },
+      "inputSize5": {
+        "width": 46,
+        "height": 18,
+        "offsetWidth": 46,
+        "offsetHeight": 18
+      },
+      "inputSize20": {
+        "width": 166,
+        "height": 18,
+        "offsetWidth": 166,
+        "offsetHeight": 18
+      },
+      "inputStep": 8,
+      "inputExtra": 14,
+      "inputStepFrom5": 8,
+      "inputHeight": 18,
+      "area1x1": {
+        "width": 24,
+        "height": 18,
+        "offsetWidth": 24,
+        "offsetHeight": 18
+      },
+      "area2x1": {
+        "width": 32,
+        "height": 18,
+        "offsetWidth": 32,
+        "offsetHeight": 18
+      },
+      "area20x2": {
+        "width": 176,
+        "height": 36,
+        "offsetWidth": 176,
+        "offsetHeight": 36
+      },
+      "area30x4": {
+        "width": 256,
+        "height": 72,
+        "offsetWidth": 256,
+        "offsetHeight": 72
+      },
+      "areaStep": 8,
+      "areaRowStep": 18
+    },
+    {
+      "face": "Menlo",
+      "fontAvailable": true,
+      "canvasX": 9.6328125,
+      "canvas0": 9.6328125,
+      "inputSize1": {
+        "width": 15,
+        "height": 19,
+        "offsetWidth": 15,
+        "offsetHeight": 19
+      },
+      "inputSize2": {
+        "width": 25,
+        "height": 19,
+        "offsetWidth": 25,
+        "offsetHeight": 19
+      },
+      "inputSize5": {
+        "width": 55,
+        "height": 19,
+        "offsetWidth": 55,
+        "offsetHeight": 19
+      },
+      "inputSize20": {
+        "width": 205,
+        "height": 19,
+        "offsetWidth": 205,
+        "offsetHeight": 19
+      },
+      "inputStep": 10,
+      "inputExtra": 15,
+      "inputStepFrom5": 10,
+      "inputHeight": 19,
+      "area1x1": {
+        "width": 26,
+        "height": 19,
+        "offsetWidth": 26,
+        "offsetHeight": 19
+      },
+      "area2x1": {
+        "width": 36,
+        "height": 19,
+        "offsetWidth": 36,
+        "offsetHeight": 19
+      },
+      "area20x2": {
+        "width": 216,
+        "height": 38,
+        "offsetWidth": 216,
+        "offsetHeight": 38
+      },
+      "area30x4": {
+        "width": 316,
+        "height": 76,
+        "offsetWidth": 316,
+        "offsetHeight": 76
+      },
+      "areaStep": 10,
+      "areaRowStep": 19
+    },
+    {
+      "face": "Courier New",
+      "fontAvailable": true,
+      "canvasX": 9.6015625,
+      "canvas0": 9.6015625,
+      "inputSize1": {
+        "width": 13,
+        "height": 18,
+        "offsetWidth": 13,
+        "offsetHeight": 18
+      },
+      "inputSize2": {
+        "width": 23,
+        "height": 18,
+        "offsetWidth": 23,
+        "offsetHeight": 18
+      },
+      "inputSize5": {
+        "width": 53,
+        "height": 18,
+        "offsetWidth": 53,
+        "offsetHeight": 18
+      },
+      "inputSize20": {
+        "width": 203,
+        "height": 18,
+        "offsetWidth": 203,
+        "offsetHeight": 18
+      },
+      "inputStep": 10,
+      "inputExtra": 13,
+      "inputStepFrom5": 10,
+      "inputHeight": 18,
+      "area1x1": {
+        "width": 26,
+        "height": 18,
+        "offsetWidth": 26,
+        "offsetHeight": 18
+      },
+      "area2x1": {
+        "width": 36,
+        "height": 18,
+        "offsetWidth": 36,
+        "offsetHeight": 18
+      },
+      "area20x2": {
+        "width": 216,
+        "height": 36,
+        "offsetWidth": 216,
+        "offsetHeight": 36
+      },
+      "area30x4": {
+        "width": 316,
+        "height": 72,
+        "offsetWidth": 316,
+        "offsetHeight": 72
+      },
+      "areaStep": 10,
+      "areaRowStep": 18
+    },
+    {
+      "face": "Verdana",
+      "fontAvailable": true,
+      "canvasX": 9.46875,
+      "canvas0": 10.171875,
+      "inputSize1": {
+        "width": 16,
+        "height": 19,
+        "offsetWidth": 16,
+        "offsetHeight": 19
+      },
+      "inputSize2": {
+        "width": 26,
+        "height": 19,
+        "offsetWidth": 26,
+        "offsetHeight": 19
+      },
+      "inputSize5": {
+        "width": 54,
+        "height": 19,
+        "offsetWidth": 54,
+        "offsetHeight": 19
+      },
+      "inputSize20": {
+        "width": 196,
+        "height": 19,
+        "offsetWidth": 196,
+        "offsetHeight": 19
+      },
+      "inputStep": 10,
+      "inputExtra": 16,
+      "inputStepFrom5": 9.5,
+      "inputHeight": 19,
+      "area1x1": {
+        "width": 26,
+        "height": 19,
+        "offsetWidth": 26,
+        "offsetHeight": 19
+      },
+      "area2x1": {
+        "width": 35,
+        "height": 19,
+        "offsetWidth": 35,
+        "offsetHeight": 19
+      },
+      "area20x2": {
+        "width": 206,
+        "height": 38,
+        "offsetWidth": 206,
+        "offsetHeight": 38
+      },
+      "area30x4": {
+        "width": 301,
+        "height": 76,
+        "offsetWidth": 301,
+        "offsetHeight": 76
+      },
+      "areaStep": 9,
+      "areaRowStep": 19
+    },
+    {
+      "face": "Georgia",
+      "fontAvailable": true,
+      "canvasX": 8.078125,
+      "canvas0": 9.8203125,
+      "inputSize1": {
+        "width": 15,
+        "height": 19,
+        "offsetWidth": 15,
+        "offsetHeight": 19
+      },
+      "inputSize2": {
+        "width": 24,
+        "height": 19,
+        "offsetWidth": 24,
+        "offsetHeight": 19
+      },
+      "inputSize5": {
+        "width": 48,
+        "height": 19,
+        "offsetWidth": 48,
+        "offsetHeight": 19
+      },
+      "inputSize20": {
+        "width": 169,
+        "height": 19,
+        "offsetWidth": 169,
+        "offsetHeight": 19
+      },
+      "inputStep": 9,
+      "inputExtra": 15,
+      "inputStepFrom5": 8.25,
+      "inputHeight": 19,
+      "area1x1": {
+        "width": 25,
+        "height": 19,
+        "offsetWidth": 25,
+        "offsetHeight": 19
+      },
+      "area2x1": {
+        "width": 33,
+        "height": 19,
+        "offsetWidth": 33,
+        "offsetHeight": 19
+      },
+      "area20x2": {
+        "width": 178,
+        "height": 38,
+        "offsetWidth": 178,
+        "offsetHeight": 38
+      },
+      "area30x4": {
+        "width": 259,
+        "height": 76,
+        "offsetWidth": 259,
+        "offsetHeight": 76
+      },
+      "areaStep": 8,
+      "areaRowStep": 19
+    },
+    {
+      "face": "Tahoma",
+      "fontAvailable": true,
+      "canvasX": 7.921875,
+      "canvas0": 8.734375,
+      "inputSize1": {
+        "width": 16,
+        "height": 19,
+        "offsetWidth": 16,
+        "offsetHeight": 19
+      },
+      "inputSize2": {
+        "width": 24,
+        "height": 19,
+        "offsetWidth": 24,
+        "offsetHeight": 19
+      },
+      "inputSize5": {
+        "width": 48,
+        "height": 19,
+        "offsetWidth": 48,
+        "offsetHeight": 19
+      },
+      "inputSize20": {
+        "width": 168,
+        "height": 19,
+        "offsetWidth": 168,
+        "offsetHeight": 19
+      },
+      "inputStep": 8,
+      "inputExtra": 16,
+      "inputStepFrom5": 8,
+      "inputHeight": 19,
+      "area1x1": {
+        "width": 24,
+        "height": 19,
+        "offsetWidth": 24,
+        "offsetHeight": 19
+      },
+      "area2x1": {
+        "width": 32,
+        "height": 19,
+        "offsetWidth": 32,
+        "offsetHeight": 19
+      },
+      "area20x2": {
+        "width": 176,
+        "height": 38,
+        "offsetWidth": 176,
+        "offsetHeight": 38
+      },
+      "area30x4": {
+        "width": 256,
+        "height": 76,
+        "offsetWidth": 256,
+        "offsetHeight": 76
+      },
+      "areaStep": 8,
+      "areaRowStep": 19
+    }
+  ],
+  "extras": {
+    "inputContentBox": {
+      "width": 184,
+      "height": 36,
+      "offsetWidth": 184,
+      "offsetHeight": 36
+    },
+    "inputBorderBox": {
+      "width": 184,
+      "height": 36,
+      "offsetWidth": 184,
+      "offsetHeight": 36
+    },
+    "textareaContentBox": {
+      "width": 194,
+      "height": 54,
+      "offsetWidth": 194,
+      "offsetHeight": 54
+    },
+    "textareaBorderBox": {
+      "width": 194,
+      "height": 54,
+      "offsetWidth": 194,
+      "offsetHeight": 54
+    }
+  },
+  "lineHeights": [
+    {
+      "tag": "input",
+      "lineHeight": "normal",
+      "width": 166,
+      "height": 18
+    },
+    {
+      "tag": "textarea",
+      "lineHeight": "normal",
+      "width": 176,
+      "height": 36
+    },
+    {
+      "tag": "input",
+      "lineHeight": "10px",
+      "width": 166,
+      "height": 18
+    },
+    {
+      "tag": "textarea",
+      "lineHeight": "10px",
+      "width": 176,
+      "height": 20
+    },
+    {
+      "tag": "input",
+      "lineHeight": "16px",
+      "width": 166,
+      "height": 18
+    },
+    {
+      "tag": "textarea",
+      "lineHeight": "16px",
+      "width": 176,
+      "height": 32
+    },
+    {
+      "tag": "input",
+      "lineHeight": "20px",
+      "width": 166,
+      "height": 20
+    },
+    {
+      "tag": "textarea",
+      "lineHeight": "20px",
+      "width": 176,
+      "height": 40
+    },
+    {
+      "tag": "input",
+      "lineHeight": "30px",
+      "width": 166,
+      "height": 30
+    },
+    {
+      "tag": "textarea",
+      "lineHeight": "30px",
+      "width": 176,
+      "height": 60
+    }
+  ]
+}
