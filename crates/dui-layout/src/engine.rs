@@ -137,9 +137,6 @@ pub struct NodeLayoutFacts {
     /// The leaf used the measured pretty wrapping pass without external exclusions.
     #[serde(skip)]
     pub pretty_wrapped: bool,
-    /// Complete inline flow for an unresolved block display. Measurement only.
-    #[serde(skip)]
-    pub unresolved_display_lines: Option<usize>,
     /// `maxLines` of a laid-out line-clamp container (CSS Overflow 4 §max-lines). Such a
     /// box establishes an independent block formatting context.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -11154,50 +11151,6 @@ fn clamped_lines_height(lines: &[InlineLine], max_lines: Option<usize>) -> f64 {
         .fold(0.0f64, f64::max)
 }
 
-// Text fragments alone miss lines consisting only of atomic inlines. For
-// an unrepresentable display, report the complete, unclipped line count
-// only when this block consists of one in-flow inline formatting context.
-fn unresolved_display_lines(builder: &Builder<'_>, record: &Record) -> Option<usize> {
-    if record.inline_tokens.is_empty()
-        || !record
-            .unresolved_values
-            .contains_key(&sm::StyleProperty::Display)
-        || record.display.as_deref() != Some("block")
-        || record.column_count.is_some()
-        || record.column_width.is_some()
-        || builder.tree.child_count(record.taffy) != 0
-        || !builder
-            .tree
-            .get_node_context(record.taffy)?
-            .float_rects
-            .is_empty()
-    {
-        return None;
-    }
-    let layout = builder.tree.layout(record.taffy).ok()?;
-    let width = layout_content_width(layout);
-    if !width.is_finite() || width <= 0.0 {
-        return None;
-    }
-    let height = record
-        .inline_tokens
-        .iter()
-        .map(|t| t.line_height)
-        .fold(0.0, f64::max);
-    let tokens = prepare_inline_tokens(
-        &record.inline_tokens,
-        Some(width),
-        record.inline_no_wrap,
-        &[],
-    );
-    let lines = layout_inline_tokens(&tokens, Some(width), record.inline_no_wrap, height, &[]);
-    (!lines.is_empty()
-        && lines
-            .iter()
-            .all(|line| line.width.is_finite() && line.width <= width + 0.001))
-    .then_some(lines.len())
-}
-
 fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
     let mut facts = builder.inline_facts.clone();
     for record in &builder.records {
@@ -11224,7 +11177,6 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     || record.translate_y.is_some(),
                 margin,
                 inline_item: None,
-                unresolved_display_lines: unresolved_display_lines(builder, record),
                 max_lines: record.max_lines,
                 pretty_wrapped: record.inline_tokens.first().is_some_and(|t| t.pretty)
                     && record.column_count.is_none()
@@ -11256,7 +11208,6 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     moved: false,
                     margin: EdgeSizes::default(),
                     inline_item: Some(item.atomic),
-                    unresolved_display_lines: None,
                     max_lines: None,
                     pretty_wrapped: false,
                     inline_size_contained: false,
