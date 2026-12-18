@@ -1990,6 +1990,18 @@ pub fn aspect_ratio(raw: &str) -> Option<V> {
     (ratio.is_finite() && ratio > 0.0).then_some(V::Number { value: ratio })
 }
 
+pub fn border_width_keyword_px(raw: &str) -> Option<f64> {
+    if raw.eq_ignore_ascii_case("thin") {
+        Some(1.0)
+    } else if raw.eq_ignore_ascii_case("medium") {
+        Some(3.0)
+    } else if raw.eq_ignore_ascii_case("thick") {
+        Some(5.0)
+    } else {
+        None
+    }
+}
+
 pub fn nonnegative_length(value: &V) -> bool {
     match value {
         V::Length { value, .. } => *value >= 0.,
