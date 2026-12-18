@@ -1,3 +1,4 @@
+mod balance;
 mod containment;
 mod fixed_table;
 mod pretty;
@@ -72,8 +73,31 @@ pub struct BoxNode {
     pub unresolved: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub text_lines: Vec<TextLineFragment>,
+    /// Where the block overflow ellipsis of a clamped line-clamp container starts
+    /// (CSS Overflow 4 §block-ellipsis): the inline end of the content of the last line
+    /// box before the clamp point. Absent when nothing was clamped or the box has
+    /// `blockEllipsis: no-ellipsis`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block_ellipsis: Option<BlockEllipsisAnchor>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
+}
+
+/// The position of a block overflow ellipsis, in the same coordinates as text fragments.
+/// `available` is the inline space left between the anchor and the line box end; an
+/// ellipsis wider than that displaces content at the end of the line (CSS Overflow 4
+/// §block-ellipsis), which a renderer must do with its own font metrics.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BlockEllipsisAnchor {
+    /// Zero-based index of the line box that carries the ellipsis.
+    pub line: usize,
+    pub x: f64,
+    pub y: f64,
+    pub height: f64,
+    pub baseline: f64,
+    pub available: f64,
+    pub style: TextStyle,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -114,9 +138,10 @@ pub struct NodeLayoutFacts {
     /// The leaf used the measured pretty wrapping pass without external exclusions.
     #[serde(skip)]
     pub pretty_wrapped: bool,
-    /// Complete inline flow for an unresolved block display. Measurement only.
-    #[serde(skip)]
-    pub unresolved_display_lines: Option<usize>,
+    /// `maxLines` of a laid-out line-clamp container (CSS Overflow 4 §max-lines). Such a
+    /// box establishes an independent block formatting context.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_lines: Option<usize>,
     /// Resolved metrics of a textarea leaf, before native control sizing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub textarea_style: Option<TextStyle>,
@@ -155,21 +180,132 @@ struct FloatRect {
 }
 
 #[derive(Clone, Debug)]
+struct TextIndent {
+    value: sm::StyleValue,
+    env: LayoutEnvironment,
+    font_size: f64,
+}
+
+impl TextIndent {
+    fn length_px(
+        length: &sm::Length,
+        env: LayoutEnvironment,
+        font_size: f64,
+        base: f64,
+        intrinsic: bool,
+    ) -> Option<f64> {
+        if intrinsic && length.unit == sm::LengthUnit::Percent {
+            return Some(0.0);
+        }
+        crate::style::length_px(length, env, font_size, base)
+    }
+
+    fn value_px(
+        value: &sm::StyleValue,
+        env: LayoutEnvironment,
+        font_size: f64,
+        base: f64,
+        intrinsic: bool,
+        depth: usize,
+    ) -> Option<f64> {
+        if depth > 8 {
+            return None;
+        }
+        match value {
+            sm::StyleValue::Length { value, unit } => Self::length_px(
+                &sm::Length {
+                    value: *value,
+                    unit: *unit,
+                },
+                env,
+                font_size,
+                base,
+                intrinsic,
+            ),
+            sm::StyleValue::Clamp {
+                min,
+                preferred,
+                max,
+            } => Some(
+                Self::length_px(preferred, env, font_size, base, intrinsic)?.clamp(
+                    Self::length_px(min, env, font_size, base, intrinsic)?,
+                    Self::length_px(max, env, font_size, base, intrinsic)?,
+                ),
+            ),
+            sm::StyleValue::Token { resolved, .. } => resolved.as_deref().and_then(|value| {
+                Self::value_px(value, env, font_size, base, intrinsic, depth + 1)
+            }),
+            sm::StyleValue::Unresolved { refinement, .. } => {
+                refinement.as_deref().and_then(|value| {
+                    Self::value_px(value, env, font_size, base, intrinsic, depth + 1)
+                })
+            }
+            sm::StyleValue::Color { .. }
+            | sm::StyleValue::Number { .. }
+            | sm::StyleValue::Keyword { .. }
+            | sm::StyleValue::Tracks { .. }
+            | sm::StyleValue::Transforms { .. }
+            | sm::StyleValue::FillLayers { .. } => None,
+        }
+    }
+
+    fn nonzero_value(value: &sm::StyleValue, depth: usize) -> bool {
+        if depth > 8 {
+            return true;
+        }
+        match value {
+            sm::StyleValue::Length { value, .. } => *value != 0.0,
+            sm::StyleValue::Clamp {
+                min,
+                preferred,
+                max,
+            } => min.value != 0.0 || preferred.value != 0.0 || max.value != 0.0,
+            sm::StyleValue::Token { resolved, .. } => resolved
+                .as_deref()
+                .is_some_and(|value| Self::nonzero_value(value, depth + 1)),
+            sm::StyleValue::Unresolved { refinement, .. } => refinement
+                .as_deref()
+                .map_or(true, |value| Self::nonzero_value(value, depth + 1)),
+            sm::StyleValue::Color { .. }
+            | sm::StyleValue::Number { .. }
+            | sm::StyleValue::Keyword { .. }
+            | sm::StyleValue::Tracks { .. }
+            | sm::StyleValue::Transforms { .. }
+            | sm::StyleValue::FillLayers { .. } => false,
+        }
+    }
+
+    fn nonzero(&self) -> bool {
+        Self::nonzero_value(&self.value, 0)
+    }
+
+    /// Used indent for one layout pass. CSS Text 3 §8.1 resolves percentages against
+    /// the block container's own inline-axis inner size and treats them as zero while
+    /// that size is being determined intrinsically.
+    fn px(&self, inner_width: Option<f64>, intrinsic: bool) -> Option<f64> {
+        let base = inner_width.unwrap_or(0.0);
+        Self::value_px(&self.value, self.env, self.font_size, base, intrinsic, 0)
+            .filter(|px| px.is_finite())
+    }
+}
+
+#[derive(Clone, Debug)]
 struct LeafContext {
     text: String,
     style: TextStyle,
     intrinsic: Option<(f64, f64)>,
-    /// The intrinsic size carries no preferred aspect ratio (text entry form
-    /// controls): one automatic axis never transfers through the other axis.
-    intrinsic_ratio_free: bool,
     float_rects: Vec<FloatRect>,
     replaced_shrink_to_available: bool,
     no_wrap: bool,
     measure_insets: Size<f64>,
     inline_tokens: Vec<InlineToken>,
+    text_indent: Option<TextIndent>,
     /// The element has no content at all and lays out no line box: its content size is
     /// zero rather than one empty line.
     no_content: bool,
+    /// Line clamp of a line-clamp container: content after this many line boxes does
+    /// not count toward the automatic block size (CSS Overflow 4 §line-clamp-containers).
+    max_lines: Option<usize>,
 }
 
 #[derive(Clone, Debug)]
@@ -207,6 +343,16 @@ struct InlineItem {
     replaced: Option<ReplacedInline>,
     border_box_width: Option<f64>,
     border_box_height: Option<f64>,
+    /// Definite content-box height an in-flow direct child resolves a percentage height
+    /// against (CSS2 §10.5), when this atomic box's own height is proven before layout.
+    percent_height_basis: Option<f64>,
+    /// Whether this box is a single-line horizontal flex container whose items sit at the
+    /// cross-start edge (`align-items` normal, stretch or start; CSS Flexbox 1 §8.3).
+    cross_start_items: bool,
+    /// Border-box height resolved from a percentage `calc()` against the containing atomic
+    /// box, and whether the box sits at that container's cross-start edge. Item bounds use
+    /// it instead of the item's text line height.
+    resolved_percent_height: Option<(f64, bool)>,
     subtree: Option<InlineSubtree>,
     style: TextStyle,
 }
@@ -315,6 +461,7 @@ struct InlineToken {
     space: bool,
     preserved_space: bool,
     pretty: bool,
+    balance: bool,
     unsupported_word_break: bool,
     hard_break: bool,
     replaced: Option<ReplacedInline>,
@@ -420,6 +567,8 @@ struct Record {
     container_type: Option<String>,
     container_type_unknown: bool,
     overrides: StyleOverrideFacts,
+    max_lines: Option<usize>,
+    block_ellipsis: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1851,6 +2000,7 @@ fn container_layout_property(property: sm::StyleProperty) -> bool {
             | P::ColumnGap
             | P::FlexBasis
             | P::ColumnWidth
+            | P::TextIndent
             | P::BorderWidth
             | P::BorderTopWidth
             | P::BorderRightWidth
@@ -2123,204 +2273,6 @@ fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
         }
         "svg" => svg_default_object_size(element),
         _ => None,
-    }
-}
-
-/// Rules for parsing non-negative integers
-/// (<https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#rules-for-parsing-non-negative-integers>).
-/// Leading ASCII whitespace and one optional plus sign are skipped, trailing
-/// non-digits are ignored, and anything else without a leading digit is an error.
-fn html_non_negative_integer(text: &str) -> Option<f64> {
-    let text = text.trim_start_matches(|ch: char| ch.is_ascii_whitespace());
-    let text = text.strip_prefix('+').unwrap_or(text);
-    let digits = text.len()
-        - text
-            .trim_start_matches(|ch: char| ch.is_ascii_digit())
-            .len();
-    if digits == 0 {
-        return None;
-    }
-    let mut value = 0.0f64;
-    for byte in text.bytes().take(digits) {
-        value = value * 10.0 + f64::from(byte - b'0');
-    }
-    Some(value)
-}
-
-/// HTML input element types whose rendering is the text entry widget of
-/// HTML Standard 15.5.6: Text, Telephone, URL, Email, Search and Password.
-/// The type attribute is enumerated with invalid and missing value defaults
-/// in the Text state, so only an exact ASCII-case-insensitive keyword of one
-/// of the other states excludes the element.
-fn text_entry_input(element: &sm::Element) -> bool {
-    let Some(raw) = element.props.get("type").and_then(literal_expr) else {
-        return true;
-    };
-    !matches!(
-        raw.to_ascii_lowercase().as_str(),
-        "hidden"
-            | "date"
-            | "month"
-            | "week"
-            | "time"
-            | "datetime-local"
-            | "number"
-            | "range"
-            | "color"
-            | "checkbox"
-            | "radio"
-            | "file"
-            | "submit"
-            | "image"
-            | "reset"
-            | "button"
-    )
-}
-
-/// The element types HTML Standard gives a default preferred size through
-/// font-derived character widths: the text entry widget input states and
-/// textarea.
-fn text_entry_control(element: &sm::Element) -> bool {
-    match element.tag.as_str() {
-        "input" => text_entry_input(element),
-        "textarea" => true,
-        _ => false,
-    }
-}
-
-/// A simple keyword value of an unmodeled winning declaration, mirroring the
-/// declaration text shape `property: value` with an optional `!important`.
-fn unmodeled_keyword(text: &str) -> Option<String> {
-    let value = text
-        .split_once(':')
-        .map(|(_, value)| value)
-        .unwrap_or(text)
-        .trim()
-        .trim_end_matches(';')
-        .trim();
-    let value = if value
-        .get(value.len().saturating_sub(10)..)
-        .is_some_and(|suffix| suffix.eq_ignore_ascii_case("!important"))
-    {
-        value[..value.len() - 10].trim_end()
-    } else {
-        value
-    };
-    let lower = value.to_ascii_lowercase();
-    (!lower.is_empty()
-        && lower
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')))
-    .then_some(lower)
-}
-
-/// HTML Standard 15.5.6 and 15.5.17: the intrinsic content-box size of a text
-/// entry widget input or a textarea, derived from its character width/height
-/// and the average and maximum character widths of its primary font.
-///
-/// Input inline size is `(size-1) x avg + max` for the size attribute's value
-/// or 20 when absent or unparsable. Textarea effective width is `cols x avg +
-/// sbw` and its effective height is rows lines plus the height of a scrollbar.
-/// The reference environment lays out overlay scrollbars, so both scrollbar
-/// thicknesses are zero here. The element's letter-spacing does not affect the
-/// result. A size the primary font cannot prove stays unknown with a reason;
-/// `appearance` other than native and `field-sizing: content` do not use this
-/// rule at all.
-fn form_control_intrinsic_size(
-    element: &sm::Element,
-    style: &ComputedStyle,
-    env: LayoutEnvironment,
-    measurer: &mut dyn TextMeasurer,
-) -> Result<(f64, f64), String> {
-    if style
-        .unresolved_values
-        .contains_key(&sm::StyleProperty::Appearance)
-    {
-        return Err("appearance is not proven".to_owned());
-    }
-    // CSS UI 4 initializes appearance to none; only the UA/author-declared auto
-    // value keeps the native widget rendering this size rule belongs to.
-    if keyword(&style.values, sm::StyleProperty::Appearance) != Some("auto") {
-        return Err("control does not use its native appearance".to_owned());
-    }
-    let field_sizing = element
-        .unmodeled_style
-        .iter()
-        .filter(|entry| entry.css_property == "field-sizing")
-        .collect::<Vec<_>>();
-    if !field_sizing.is_empty() {
-        let [entry] = field_sizing.as_slice() else {
-            return Err("field-sizing is not proven".to_owned());
-        };
-        match unmodeled_keyword(&entry.text).as_deref() {
-            Some("fixed") => {}
-            Some("content") => {
-                return Err("field-sizing: content sizes the control from its text".to_owned());
-            }
-            _ => return Err("field-sizing is not proven".to_owned()),
-        }
-    }
-    if style
-        .unresolved_values
-        .contains_key(&sm::StyleProperty::LineHeight)
-    {
-        return Err("line-height is not a proven length".to_owned());
-    }
-    let text = text_style(style, env);
-    let metrics = measurer.font_metrics(&text);
-    let average = metrics
-        .average_character_width
-        .filter(|width| width.is_finite() && *width >= 0.0);
-    let maximum = metrics
-        .maximum_character_width
-        .filter(|width| width.is_finite() && *width >= 0.0);
-    let specified_line_height = text.line_height.filter(|height| height.is_finite());
-    let normal_line_height = metrics
-        .proven_normal_line_height
-        .filter(|height| height.is_finite() && *height > 0.0);
-    let attribute = |name: &str| {
-        element
-            .props
-            .get(name)
-            .and_then(literal_expr)
-            .and_then(|raw| html_non_negative_integer(&raw))
-    };
-    let width = if element.tag == "input" {
-        // HTML 15.5.6: with a size attribute that parses without error use its
-        // value, otherwise 20, then convert a character width to pixels.
-        let size = attribute("size").unwrap_or(20.0);
-        match (average, maximum) {
-            (Some(avg), Some(max)) => Ok(((size - 1.0) * avg + max).max(0.0)),
-            (None, _) => Err("average character width of the primary font is unknown"),
-            (_, None) => Err("maximum character width of the primary font is unknown"),
-        }
-    } else {
-        // HTML form-elements: a positive parsed cols value is the character
-        // width, otherwise 20. The effective width adds the scrollbar width,
-        // which is zero for the overlay scrollbars of this environment.
-        let cols = attribute("cols").filter(|cols| *cols > 0.0).unwrap_or(20.0);
-        match average {
-            Some(avg) => Ok((cols * avg).max(0.0)),
-            None => Err("average character width of the primary font is unknown"),
-        }
-    };
-    let height = if element.tag == "input" {
-        // A one-line control: the used line-height is no smaller than normal.
-        match normal_line_height {
-            Some(normal) => Ok(specified_line_height.map_or(normal, |line| line.max(normal))),
-            None => Err("normal line height of the primary font is unknown"),
-        }
-    } else {
-        let rows = attribute("rows").filter(|rows| *rows > 0.0).unwrap_or(2.0);
-        match specified_line_height.or(normal_line_height) {
-            Some(line) => Ok((rows * line).max(0.0)),
-            None => Err("line height of the control text is unknown"),
-        }
-    };
-    match (width, height) {
-        (Ok(width), Ok(height)) => Ok((width, height)),
-        (Err(reason), _) => Err(format!("width: {reason}")),
-        (_, Err(reason)) => Err(format!("height: {reason}")),
     }
 }
 
@@ -3680,16 +3632,30 @@ fn definite_block_content_width(
 /// Used content size of an inline-level replaced element (CSS 2.1 §10.3.2, §10.4, §10.6.2,
 /// §10.7; CSS Sizing 4 `aspect-ratio`). Percentages of the containing block width stay
 /// symbolic for line layout. Anything that cannot be proven returns the reason.
+/// The placement and content evidence a replaced inline size query needs beyond the
+/// element and its style: font metrics, padding-like extras, baseline offset, the
+/// block parent style and any measured intrinsic content size.
+struct ReplacedInlineQuery<'a> {
+    font_size: f64,
+    extras: (f64, f64),
+    vertical_offset: f64,
+    block_parent: Option<&'a ComputedStyle>,
+    content_natural: Option<(f64, f64)>,
+}
+
 fn replaced_inline_size(
     element: &sm::Element,
     style: &ComputedStyle,
     env: LayoutEnvironment,
-    font_size: f64,
-    extras: (f64, f64),
-    vertical_offset: f64,
-    block_parent: Option<&ComputedStyle>,
-    measurer: &mut dyn TextMeasurer,
+    query: ReplacedInlineQuery<'_>,
 ) -> Result<ReplacedInline, String> {
+    let ReplacedInlineQuery {
+        font_size,
+        extras,
+        vertical_offset,
+        block_parent,
+        content_natural,
+    } = query;
     let (horizontal_extras, vertical_extras) = extras;
     let tag = element.tag.as_str();
     if matches!(tag, "input" | "textarea")
@@ -3706,6 +3672,7 @@ fn replaced_inline_size(
             number_prop(element, "intrinsicHeight"),
         ),
         "canvas" => replaced_intrinsic(element),
+        "input" | "textarea" => content_natural,
         _ => None,
     };
     let attribute_ratio = match tag {
@@ -3729,9 +3696,16 @@ fn replaced_inline_size(
             }),
         _ => None,
     };
+    // Content-sized form controls carry independent intrinsic dimensions, not an
+    // intrinsic ratio: an automatic height stays the content height at any width.
+    let natural_ratio = if matches!(tag, "input" | "textarea") {
+        attribute_ratio.map(|(w, h)| w / h)
+    } else {
+        natural.or(attribute_ratio).map(|(w, h)| w / h)
+    };
     let ratio = number(&style.values, sm::StyleProperty::AspectRatio)
         .filter(|ratio| ratio.is_finite() && *ratio > 0.0)
-        .or_else(|| natural.or(attribute_ratio).map(|(w, h)| w / h));
+        .or(natural_ratio);
     if let Some(reason) = unproven_replaced_size_reason(element, style, env, font_size) {
         return Err(reason);
     }
@@ -3774,33 +3748,17 @@ fn replaced_inline_size(
         }
     };
     let height_auto = height.is_none();
-    // A text entry control has no intrinsic aspect ratio: its font-derived
-    // size fills each automatic axis independently of the other axis.
-    let control = text_entry_control(element)
-        .then(|| form_control_intrinsic_size(element, style, env, measurer));
     if width.is_none() {
         width = height
             .zip(ratio)
             .map(|(height, ratio)| height * ratio)
-            .or(natural.map(|(width, _)| width))
-            .or_else(|| {
-                control
-                    .as_ref()
-                    .and_then(|size| size.as_ref().ok())
-                    .map(|(width, _)| *width)
-            });
+            .or(natural.map(|(width, _)| width));
     }
     if height.is_none() {
         height = width
             .zip(ratio)
             .map(|(width, ratio)| width / ratio)
-            .or(natural.map(|(_, height)| height))
-            .or_else(|| {
-                control
-                    .as_ref()
-                    .and_then(|size| size.as_ref().ok())
-                    .map(|(_, height)| *height)
-            });
+            .or(natural.map(|(_, height)| height));
     }
     if tag == "svg" {
         // CSS Images 3 §4.3.1: with no intrinsic dimension for a missing axis, the axis
@@ -3840,9 +3798,6 @@ fn replaced_inline_size(
         width = Some(content(fraction * basis, horizontal_extras));
     }
     let (Some(mut width), Some(mut height)) = (width, height) else {
-        if let Some(Err(reason)) = control {
-            return Err(reason);
-        }
         return Err("no natural size and no definite CSS size".to_owned());
     };
     let mut percent_max_width = None;
@@ -3873,9 +3828,7 @@ fn replaced_inline_size(
     let min_width = definite(sm::StyleProperty::MinWidth, horizontal_extras)?;
     let max_height = definite(sm::StyleProperty::MaxHeight, vertical_extras)?;
     let min_height = definite(sm::StyleProperty::MinHeight, vertical_extras)?;
-    // A text entry control has no intrinsic aspect ratio: width and height
-    // constraints never transfer across its axes.
-    let ratio = ratio.or_else(|| (control.is_none() && height > 0.0).then(|| width / height));
+    let ratio = ratio.or_else(|| (height > 0.0).then(|| width / height));
     if let Some(limit) = max_width.filter(|limit| width > *limit) {
         width = limit;
         if height_auto && let Some(ratio) = ratio {
@@ -4028,6 +3981,139 @@ fn proven_non_auto_inset(
         },
         _ => false,
     }
+}
+
+/// Whether a vertical padding or border length is proven without a percentage. Percentage
+/// padding resolves against the containing block's width, which the inline path does not
+/// know when it builds items, so it is not a proven edge.
+fn proven_vertical_edge(value: Option<&sm::StyleValue>) -> bool {
+    match value {
+        None => true,
+        Some(sm::StyleValue::Number { value }) => *value == 0.0,
+        Some(value @ (sm::StyleValue::Length { .. } | sm::StyleValue::Clamp { .. })) => {
+            !length_contains_percentage(value)
+        }
+        Some(sm::StyleValue::Token {
+            resolved: Some(resolved),
+            ..
+        }) => proven_vertical_edge(Some(resolved)),
+        Some(_) => false,
+    }
+}
+
+fn proven_vertical_edges(values: &BTreeMap<sm::StyleProperty, sm::StyleValue>) -> bool {
+    [
+        sm::StyleProperty::PaddingTop,
+        sm::StyleProperty::PaddingBottom,
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderBottomWidth,
+    ]
+    .iter()
+    .all(|property| proven_vertical_edge(values.get(property)))
+}
+
+/// Whether `min-height` / `max-height` leave the specified height unchanged: absent, or
+/// their initial values. Other limits stay out of this proof rather than being clamped
+/// against an unverified basis.
+fn no_vertical_size_limit(values: &BTreeMap<sm::StyleProperty, sm::StyleValue>) -> bool {
+    let min = match values.get(&sm::StyleProperty::MinHeight) {
+        None => true,
+        Some(sm::StyleValue::Keyword { value }) => value == "auto",
+        Some(sm::StyleValue::Number { value }) | Some(sm::StyleValue::Length { value, .. }) => {
+            *value == 0.0
+        }
+        Some(_) => false,
+    };
+    let max = match values.get(&sm::StyleProperty::MaxHeight) {
+        None => true,
+        Some(sm::StyleValue::Keyword { value }) => value == "none",
+        Some(_) => false,
+    };
+    min && max
+}
+
+/// The content-box height an atomic inline box offers its in-flow children as a percentage
+/// basis. CSS2 §10.5 resolves a percentage height against the containing block's height
+/// when that height does not depend on content; for an atomic inline-block or inline-flex
+/// box that is its content box. The proof needs a specified, non-percentage height, no
+/// min/max limit, proven non-percentage vertical padding and borders, and no unresolved
+/// geometry on the box itself. For a flex container the basis is the definite cross size
+/// of its items only on a horizontal main axis (CSS Flexbox 1 §9.8); in a column container
+/// the item's height is its flexible main size, so that case stays unproven. A grid item
+/// resolves against its grid area (CSS Grid 1 §9), which needs track sizing, so an
+/// inline-grid offers no basis here.
+fn atomic_percent_height_basis(
+    style: &ComputedStyle,
+    unresolved: &[String],
+    border_box_height: Option<f64>,
+    vertical_extras: f64,
+) -> Option<f64> {
+    let display = keyword(&style.values, sm::StyleProperty::Display)?;
+    let horizontal_flex = display == "inline-flex"
+        && keyword(&style.values, sm::StyleProperty::Direction)
+            .is_none_or(|direction| matches!(direction, "row" | "row-reverse"));
+    if !(display == "inline-block" || horizontal_flex)
+        || !no_vertical_size_limit(&style.values)
+        || !proven_vertical_edges(&style.values)
+        || style
+            .unresolved_values
+            .contains_key(&sm::StyleProperty::Direction)
+        || unresolved.iter().any(|entry| {
+            crate::unresolved_entry_property(entry).is_none_or(crate::property_affects_geometry)
+        })
+    {
+        return None;
+    }
+    let basis = border_box_height? - vertical_extras;
+    (basis.is_finite() && basis >= 0.0).then_some(basis)
+}
+
+/// Whether `align-items` / `align-self` places a flex item with a definite cross size at the
+/// cross-start edge: `normal` and `stretch` behave as `flex-start` for such an item
+/// (CSS Flexbox 1 §8.3, §9.4 step 11), as do the start keywords. `align-self: auto`
+/// defers to the container.
+fn flex_cross_start(style: &ComputedStyle, property: sm::StyleProperty) -> bool {
+    !style.unresolved_values.contains_key(&property)
+        && match style.values.get(&property) {
+            None => true,
+            Some(sm::StyleValue::Keyword { value }) => matches!(
+                value.as_str(),
+                "auto" | "normal" | "stretch" | "flex-start" | "start" | "self-start"
+            ),
+            Some(_) => false,
+        }
+}
+
+/// CSS Values 4 §10.9 resolves a `<length-percentage>` calc against the same basis as a
+/// bare percentage. Only a pending calc with a percentage term resolves here. The item's
+/// own font metrics are not known in this path, so `ch`, `ex`, `lh` and similar units
+/// leave the value unresolved.
+fn atomic_percentage_calc_height(
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    font_size: f64,
+    basis: f64,
+) -> Option<f64> {
+    let sm::StyleValue::Unresolved { text, reason, .. } =
+        style.unresolved_values.get(&sm::StyleProperty::Height)?
+    else {
+        return None;
+    };
+    if !text.contains('%')
+        || reason != sm::PENDING_CSS_CALCULATION
+        || !no_vertical_size_limit(&style.values)
+        || !proven_vertical_edges(&style.values)
+        || style
+            .unresolved
+            .iter()
+            .any(|entry| entry.starts_with("position:") || entry.starts_with("display:"))
+    {
+        return None;
+    }
+    let mut env = env;
+    env.font = FontUnitMetrics::default();
+    let height = parse_calc_length(text, env, font_size, basis)?.max(0.0);
+    height.is_finite().then_some(height)
 }
 
 fn atomic_inline_border_sizes(
@@ -4398,6 +4484,66 @@ enum ReplacedParent<'a> {
     Inline { index: usize, direct: bool },
 }
 
+/// CSS UI 4 § field-sizing intrinsic content size of a form control. A textarea
+/// measures its child text; a single-line input measures its literal value and never
+/// wraps. Empty content proves nothing and stays on the unknown-size path.
+/// The text a single-line control currently shows: the executed control value when
+/// the runtime observed one, otherwise the static `value` attribute.
+fn control_value_text(element: &sm::Element) -> String {
+    element
+        .props
+        .get("data-dui-control-value")
+        .and_then(literal_expr)
+        .or_else(|| element.props.get("value").and_then(literal_expr))
+        .unwrap_or_default()
+}
+
+fn control_content_size(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+) -> Option<(f64, f64)> {
+    if keyword(&style.values, sm::StyleProperty::FieldSizing) != Some("content") {
+        return None;
+    }
+    let is_textarea = element.tag.as_str() == "textarea";
+    if !is_textarea && element.tag.as_str() != "input" {
+        return None;
+    }
+    let content = if is_textarea {
+        element
+            .props
+            .get("data-dui-control-value")
+            .and_then(literal_expr)
+            .unwrap_or_else(|| subtree_text(&element.children))
+    } else {
+        control_value_text(element)
+    };
+    if content.is_empty() {
+        return None;
+    }
+    // A textarea's wrapped height depends on the used width, which this point-in-time
+    // measurement cannot know. Only a fully automatic textarea can use the pair.
+    if is_textarea {
+        let auto = |property| {
+            style.values.get(&property).is_none_or(
+                |value| matches!(value, sm::StyleValue::Keyword { value } if value == "auto"),
+            )
+        };
+        if !auto(sm::StyleProperty::Width) || !auto(sm::StyleProperty::Height) {
+            return None;
+        }
+    }
+    let mut text_style = text_style(style, env);
+    if !is_textarea {
+        text_style.white_space = "nowrap".to_owned();
+    }
+    let measured = measurer.measure(&content, &text_style, None);
+    (measured.width.is_finite() && measured.height.is_finite() && measured.width >= 0.0)
+        .then_some((measured.width, measured.height))
+}
+
 fn append_replaced(
     element: &sm::Element,
     style: &ComputedStyle,
@@ -4438,6 +4584,7 @@ fn append_replaced(
     // proven after the box's children are known (`prove_block_replaced_children`). Outside an
     // atomic inline box a block-level child must have been split into block layout instead;
     // if it reaches this path its participation is unknown.
+    let content_natural = control_content_size(element, style, env, measurer);
     let size = if matches!(display, "inline" | "inline-block")
         || (nested_in_atomic && direct_child_of_item && block_level_display(display))
     {
@@ -4445,14 +4592,16 @@ fn append_replaced(
             element,
             style,
             env,
-            font_size,
-            (
-                horizontal_start + horizontal_end,
-                vertical_start + vertical_end,
-            ),
-            vertical_offset,
-            block_parent,
-            measurer,
+            ReplacedInlineQuery {
+                font_size,
+                extras: (
+                    horizontal_start + horizontal_end,
+                    vertical_start + vertical_end,
+                ),
+                vertical_offset,
+                block_parent,
+                content_natural,
+            },
         )
     } else {
         Err(format!("display {display} inside inline content"))
@@ -4544,6 +4693,9 @@ fn append_replaced(
         replaced,
         border_box_width: None,
         border_box_height: None,
+        percent_height_basis: None,
+        cross_start_items: false,
+        resolved_percent_height: None,
         subtree: None,
         style: item_text_style.clone(),
     });
@@ -4751,6 +4903,7 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 space: false,
                 preserved_space: false,
                 pretty: false,
+                balance: false,
                 unsupported_word_break: false,
                 hard_break: false,
                 replaced: None,
@@ -5065,8 +5218,48 @@ fn inline_content_for_parts(
                                 vertical_extras,
                             );
                         let mut unresolved = style.unresolved.clone();
+                        let mut border_box_height = border_box_height;
+                        let mut resolved_percent_height = None;
+                        if atomic
+                            && border_box_height.is_none()
+                            && direct_child_of_item
+                            && let Some(basis) =
+                                containing_item.and_then(|item| items[item].percent_height_basis)
+                            && let Some(height) =
+                                atomic_percentage_calc_height(&style, env, font_size, basis)
+                        {
+                            let height = if content_box {
+                                height + vertical_extras
+                            } else {
+                                height
+                            };
+                            border_box_height = Some(height);
+                            let cross_start = containing_item
+                                .is_some_and(|item| items[item].cross_start_items)
+                                && flex_cross_start(&style, sm::StyleProperty::AlignSelf);
+                            resolved_percent_height = Some((height, cross_start));
+                            unresolved.retain(|entry| !entry.starts_with("height:"));
+                        }
+                        let percent_height_basis = if atomic {
+                            atomic_percent_height_basis(
+                                &style,
+                                &unresolved,
+                                border_box_height,
+                                vertical_extras,
+                            )
+                        } else {
+                            None
+                        };
+                        let cross_start_items = percent_height_basis.is_some()
+                            && display == "inline-flex"
+                            && keyword(&style.values, sm::StyleProperty::Wrap)
+                                .is_none_or(|wrap| wrap == "nowrap")
+                            && flex_cross_start(&style, sm::StyleProperty::AlignItems);
                         if physical_float_side(&style).is_some() {
                             push_float_inside_inline_unknown(&mut unresolved);
+                        }
+                        if atomic && line_clamp_lines(&style, Some(display)).is_some() {
+                            unresolved.push(LINE_CLAMP_ATOMIC_INLINE.to_owned());
                         }
                         let margins = inline_item_physical_margins(&style, env, font_size);
                         if let Err(reason) = &margins {
@@ -5101,6 +5294,9 @@ fn inline_content_for_parts(
                             replaced: None,
                             border_box_width,
                             border_box_height,
+                            percent_height_basis,
+                            cross_start_items,
+                            resolved_percent_height,
                             subtree: atomic.then_some(InlineSubtree {
                                 element: shallow_element(element),
                                 inherited: inherited.clone(),
@@ -5326,6 +5522,7 @@ fn inline_content_for_parts(
                 .fold(measured_normal_line_height, f64::max),
             hard_break: chars.iter().any(|part| part.ch == '\n' || part.ch == '\r'),
             pretty: false,
+            balance: false,
             unsupported_word_break: chars
                 .iter()
                 .any(|part| part.break_all && !part.ch.is_ascii()),
@@ -6166,7 +6363,6 @@ impl<'a> Builder<'a> {
     ) -> NodeId {
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
         if taffy_style.aspect_ratio.is_none()
-            && !matches!(tag.as_deref(), Some("input" | "textarea"))
             && let Some((natural_width, natural_height)) = intrinsic
             && natural_width > 0.0
             && natural_height > 0.0
@@ -6240,11 +6436,34 @@ impl<'a> Builder<'a> {
         };
         let inline_align = flex_horizontal_align.or(inline_align);
         let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
+        let leaf_max_lines = line_clamp_lines(
+            style,
+            keyword(&style.values, sm::StyleProperty::Display)
+                .or_else(|| tag.as_deref().map(default_display)),
+        );
+        let clamp_untokenized =
+            leaf_max_lines.is_some() && inline_tokens.is_empty() && !text.is_empty();
+        let mut text_indent = style
+            .values
+            .get(&sm::StyleProperty::TextIndent)
+            .cloned()
+            .map(|value| TextIndent {
+                value,
+                env: self.env,
+                font_size,
+            });
+        let rtl_indent_unsupported = keyword(&style.values, sm::StyleProperty::WritingDirection)
+            == Some("rtl")
+            && text_indent.as_ref().is_some_and(TextIndent::nonzero);
+        if rtl_indent_unsupported {
+            // The engine's inline fragmenter is physical-left to physical-right. Do not
+            // pretend that this is the inline-start (right) edge required in RTL.
+            text_indent = None;
+        }
         let context = LeafContext {
             text,
             style: text_style,
             intrinsic,
-            intrinsic_ratio_free: matches!(tag.as_deref(), Some("input" | "textarea")),
             float_rects: Vec::new(),
             replaced_shrink_to_available: intrinsic.is_some()
                 && !style.values.contains_key(&sm::StyleProperty::Width)
@@ -6254,7 +6473,9 @@ impl<'a> Builder<'a> {
             no_wrap,
             measure_insets,
             inline_tokens: inline_tokens.clone(),
+            text_indent: text_indent.clone(),
             no_content: false,
+            max_lines: leaf_max_lines,
         };
         let node = self
             .tree
@@ -6273,6 +6494,17 @@ impl<'a> Builder<'a> {
             .map(str::to_owned)
             .or_else(|| tag.as_deref().map(|tag| default_display(tag).to_owned()));
         let mut unresolved = style.unresolved.clone();
+        if rtl_indent_unsupported {
+            unresolved.push(
+                "textIndent: inline-start indentation in rtl direction is unsupported".to_owned(),
+            );
+        }
+        if text_indent
+            .as_ref()
+            .is_some_and(|indent| indent.px(Some(0.0), true).is_none())
+        {
+            unresolved.push("textIndent: length is unresolved".to_owned());
+        }
         if inline_tokens
             .iter()
             .any(|token| token.unsupported_word_break)
@@ -6286,6 +6518,9 @@ impl<'a> Builder<'a> {
                 .any(|token| has_anywhere(token) && anywhere_min_width(token).is_none())
         {
             unresolved.push("overflow-wrap anywhere has unproven intrinsic breaks".to_owned());
+        }
+        if clamp_untokenized {
+            unresolved.push(LINE_CLAMP_UNTOKENIZED.to_owned());
         }
         self.records.push(Record {
             model_id: id,
@@ -6350,6 +6585,8 @@ impl<'a> Builder<'a> {
                 .unresolved_values
                 .contains_key(&sm::StyleProperty::ContainerType),
             overrides: style_override_facts(style),
+            max_lines: leaf_max_lines,
+            block_ellipsis: block_ellipsis(style),
         });
         node
     }
@@ -6561,6 +6798,8 @@ impl<'a> Builder<'a> {
             container_type: None,
             container_type_unknown: false,
             overrides: StyleOverrideFacts::default(),
+            max_lines: None,
+            block_ellipsis: false,
         });
         if use_outer_table && let Some(table_context) = self.table_columns.as_mut() {
             table_context.rows.push(node);
@@ -6630,6 +6869,8 @@ impl<'a> Builder<'a> {
             container_type: None,
             container_type_unknown: false,
             overrides: StyleOverrideFacts::default(),
+            max_lines: None,
+            block_ellipsis: false,
         });
         self.tables.push(TableLayoutPlan {
             fixed: None,
@@ -6697,11 +6938,17 @@ impl<'a> Builder<'a> {
         &mut self,
         parts: &[FlowInlineNode<'_>],
         inherited: &ComputedStyle,
+        first_inflow_child: bool,
     ) -> Option<NodeId> {
         if parts.is_empty() {
             return None;
         }
         let mut style = inherited_only(inherited);
+        if !first_inflow_child {
+            // CSS Text 3 §8.1: without each-line only the element's first formatted
+            // line is indented. A later anonymous block is not that line.
+            style.values.remove(&sm::StyleProperty::TextIndent);
+        }
         style.values.insert(
             sm::StyleProperty::Display,
             sm::StyleValue::Keyword {
@@ -6748,9 +6995,10 @@ impl<'a> Builder<'a> {
         &mut self,
         inline_run: &mut Vec<FlowInlineNode<'_>>,
         inherited: &ComputedStyle,
+        first_inflow_child: bool,
     ) -> Option<NodeId> {
         let parts = std::mem::take(inline_run);
-        self.build_anonymous_block(&parts, inherited)
+        self.build_anonymous_block(&parts, inherited, first_inflow_child)
     }
 
     fn build_children_with_anonymous_tables(
@@ -6760,6 +7008,7 @@ impl<'a> Builder<'a> {
     ) -> Vec<NodeId> {
         let mut children = Vec::new();
         let mut inline_run: Vec<FlowInlineNode<'_>> = Vec::new();
+        let mut has_inflow_child = false;
         let child_items = self.child_item_context != ItemContext::Flow;
         let mut index = 0usize;
         while index < element.children.len() {
@@ -6767,15 +7016,20 @@ impl<'a> Builder<'a> {
             if let Some((row_nodes, next)) =
                 Self::consecutive_cell_row(&element.children, index, inherited, self.env)
             {
-                if let Some(node) = self.flush_anonymous_block(&mut inline_run, inherited) {
+                if let Some(node) =
+                    self.flush_anonymous_block(&mut inline_run, inherited, !has_inflow_child)
+                {
                     children.push(node);
                 }
                 children.push(self.build_misparented_anonymous_table(&row_nodes, inherited));
+                has_inflow_child = true;
                 index = next;
                 continue;
             }
             if child_items {
+                let before = children.len();
                 children.extend(self.build_node(child, inherited, None));
+                has_inflow_child |= children.len() != before;
                 index += 1;
                 continue;
             }
@@ -6788,18 +7042,25 @@ impl<'a> Builder<'a> {
                         node,
                         inherited: block_inherited,
                     } => {
-                        if let Some(anonymous) =
-                            self.flush_anonymous_block(&mut inline_run, inherited)
-                        {
+                        if let Some(anonymous) = self.flush_anonymous_block(
+                            &mut inline_run,
+                            inherited,
+                            !has_inflow_child,
+                        ) {
                             children.push(anonymous);
+                            has_inflow_child = true;
                         }
+                        let before = children.len();
                         children.extend(self.build_node(node, &block_inherited, None));
+                        has_inflow_child |= children.len() != before;
                     }
                 }
             }
             index += 1;
         }
-        if let Some(node) = self.flush_anonymous_block(&mut inline_run, inherited) {
+        if let Some(node) =
+            self.flush_anonymous_block(&mut inline_run, inherited, !has_inflow_child)
+        {
             children.push(node);
         }
         children
@@ -6841,6 +7102,53 @@ impl<'a> Builder<'a> {
         let role = table_role(element, &style);
         if element.tag == "option" || role == Some(TableRole::Column) {
             return Vec::new();
+        }
+        // CSS UI 4 § field-sizing: with `content`, the control's intrinsic size is
+        // its content size rather than the fixed character-based UA size. Measure the
+        // control text the way the populated content path already does: a textarea
+        // uses its child text, an input its literal value. An empty control has no
+        // content to prove a size from and keeps the unknown-size path.
+        if matches!(element.tag.as_str(), "input" | "textarea")
+            && keyword(&style.values, sm::StyleProperty::FieldSizing) == Some("content")
+        {
+            let is_textarea = element.tag.as_str() == "textarea";
+            let content = if is_textarea {
+                element
+                    .props
+                    .get("data-dui-control-value")
+                    .and_then(literal_expr)
+                    .unwrap_or_else(|| subtree_text(&element.children))
+            } else {
+                control_value_text(element)
+            };
+            if !content.is_empty() {
+                let mut text_style = text_style(&style, self.env);
+                if !is_textarea {
+                    // Single-line controls never wrap their value (HTML rendering §
+                    // form controls); the text overflows instead of breaking.
+                    text_style.white_space = "nowrap".to_owned();
+                }
+                let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
+                let node = self.leaf_with_measure_insets(
+                    element.id.clone(),
+                    "element".to_owned(),
+                    Some(element.tag.clone()),
+                    &style,
+                    content,
+                    text_style,
+                    None,
+                    Vec::new(),
+                    Vec::new(),
+                    align,
+                    parent,
+                    Size {
+                        width: 0.0,
+                        height: 0.0,
+                    },
+                );
+                self.env = parent_env;
+                return vec![node];
+            }
         }
         if element.tag.eq_ignore_ascii_case("select") {
             let text_style = text_style(&style, self.env);
@@ -6903,46 +7211,6 @@ impl<'a> Builder<'a> {
         let no_children = element.children.is_empty();
         let intrinsic = if replaced_size_unknown.is_some() {
             Some((0.0, 0.0))
-        } else if text_entry_control(element) {
-            // A block-level or item-context control is a leaf instead of an inline
-            // atomic box. The same font-derived size applies to its automatic axes;
-            // an unproven one stays unproven with its reason, never a guessed size.
-            // An axis a definite CSS size already proves never needs the intrinsic
-            // size, so an unproven intrinsic size reports its reason only then.
-            // A field-sizing other than a proven fixed keyword is not handled here:
-            // the unmodeled declaration already evidences that unknown, and the
-            // layout-read proofs decide which bounded cases it still proves.
-            let field_sizing_proven_fixed = match element
-                .unmodeled_style
-                .iter()
-                .filter(|entry| entry.css_property == "field-sizing")
-                .collect::<Vec<_>>()
-                .as_slice()
-            {
-                [] => true,
-                [entry] => unmodeled_keyword(&entry.text).as_deref() == Some("fixed"),
-                _ => false,
-            };
-            let width_auto =
-                css_size_auto_with_pending(&style, sm::StyleProperty::Width) == Some(true);
-            let height_auto =
-                css_size_auto_with_pending(&style, sm::StyleProperty::Height) == Some(true);
-            if !field_sizing_proven_fixed {
-                None
-            } else if width_auto || height_auto {
-                match form_control_intrinsic_size(element, &style, self.env, self.measurer) {
-                    Ok(size) => Some(size),
-                    Err(reason) => {
-                        let reason = format!("{REPLACED_SIZE_UNKNOWN}: {reason}");
-                        if !style.unresolved.contains(&reason) {
-                            style.unresolved.push(reason);
-                        }
-                        None
-                    }
-                }
-            } else {
-                None
-            }
         } else {
             replaced_intrinsic(element)
         };
@@ -6954,9 +7222,55 @@ impl<'a> Builder<'a> {
             } else {
                 (Vec::new(), Vec::new())
             };
-            if display == "block" && pretty::eligible(element, &items, &inline_tokens) {
-                for token in &mut inline_tokens {
-                    token.pretty = true;
+            // Multi-column layout fragments these lines into column boxes whose
+            // per-column breaking this pass does not model, so no strategy applies.
+            let multicol = [
+                sm::StyleProperty::ColumnCount,
+                sm::StyleProperty::ColumnWidth,
+            ]
+            .iter()
+            .any(|property| style.values.contains_key(property));
+            if display == "block" && !multicol {
+                let pretty = pretty::eligible(&style, &items, &inline_tokens);
+                let balanced = !pretty && balance::eligible(&style, &items, &inline_tokens);
+                if pretty || balanced {
+                    for token in &mut inline_tokens {
+                        token.pretty = pretty;
+                        token.balance = balanced;
+                    }
+                }
+            }
+            // A requested line-break strategy that this line builder cannot apply must
+            // not silently fall back to greedy geometry: Chrome would break those lines
+            // differently, so the box stays unresolved with the reason. A mode that
+            // never soft-wraps makes the strategy inert, and a run whose hard-break
+            // segments each hold at most one word offers no break choice, so greedy
+            // and balanced lines coincide there.
+            if let Some(strategy) = keyword(&style.values, sm::StyleProperty::LineBreakStrategy)
+                .filter(|value| matches!(*value, "balance" | "pretty"))
+            {
+                let wrap_allowed = !matches!(
+                    keyword(&style.values, sm::StyleProperty::WhiteSpace),
+                    Some("nowrap" | "pre")
+                );
+                let applied = inline_tokens
+                    .first()
+                    .is_some_and(|token| token.pretty || token.balance);
+                let mut words_in_segment = 0usize;
+                let break_choice_exists = inline_tokens.iter().any(|token| {
+                    if token.hard_break {
+                        words_in_segment = 0;
+                        return false;
+                    }
+                    if !token.space {
+                        words_in_segment += 1;
+                    }
+                    words_in_segment > 1
+                });
+                if wrap_allowed && !applied && break_choice_exists {
+                    style.unresolved.push(format!(
+                        "lineBreakStrategy: line-break strategy {strategy} is not supported for this inline content"
+                    ));
                 }
             }
             // A line box holding a replaced box of unknown size has an unknown height.
@@ -7131,13 +7445,25 @@ impl<'a> Builder<'a> {
                 record.parent = Some(node);
             }
         }
+        let mut unresolved = style.unresolved.clone();
+        if line_clamp_lines(
+            &style,
+            Some(
+                keyword(&style.values, sm::StyleProperty::Display)
+                    .unwrap_or_else(|| default_display(&element.tag)),
+            ),
+        )
+        .is_some()
+        {
+            unresolved.push(LINE_CLAMP_BLOCK_CHILDREN.to_owned());
+        }
         self.records.push(Record {
             model_id: element.id.clone(),
             kind: "element".to_owned(),
             tag: Some(element.tag.clone()),
             taffy: node,
             parent,
-            unresolved: style.unresolved.clone(),
+            unresolved,
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
             inline_align: None,
@@ -7198,6 +7524,8 @@ impl<'a> Builder<'a> {
                 .unresolved_values
                 .contains_key(&sm::StyleProperty::ContainerType),
             overrides: style_override_facts(&style),
+            max_lines: None,
+            block_ellipsis: false,
         });
         if role == Some(TableRole::Row)
             && let Some(table_context) = self.table_columns.as_mut()
@@ -7231,6 +7559,7 @@ struct InlineLineEntry {
 #[derive(Clone, Debug)]
 struct InlineLine {
     entries: Vec<InlineLineEntry>,
+    indent: f64,
     x: f64,
     y: f64,
     available_width: f64,
@@ -7323,13 +7652,37 @@ fn inline_entries_line_height(
     }
 }
 
+fn indented_line_slot(x: f64, limit: f64, indent: f64) -> (f64, f64) {
+    (x + indent, (limit - indent).max(0.0))
+}
+
 #[allow(unused_assignments)]
+#[cfg(test)]
 fn layout_inline_tokens(
     tokens: &[InlineToken],
     width_limit: Option<f64>,
     no_wrap: bool,
     fallback_line_height: f64,
     floats: &[FloatRect],
+) -> Vec<InlineLine> {
+    layout_inline_tokens_with_indent(
+        tokens,
+        width_limit,
+        no_wrap,
+        fallback_line_height,
+        floats,
+        0.0,
+    )
+}
+
+#[allow(unused_assignments)]
+fn layout_inline_tokens_with_indent(
+    tokens: &[InlineToken],
+    width_limit: Option<f64>,
+    no_wrap: bool,
+    fallback_line_height: f64,
+    floats: &[FloatRect],
+    first_line_indent: f64,
 ) -> Vec<InlineLine> {
     if tokens.is_empty() {
         return Vec::new();
@@ -7342,9 +7695,10 @@ fn layout_inline_tokens(
     let mut line_height = fallback_line_height;
     let mut line_y = 0.0;
     let (mut line_x, mut limit) = if unlimited {
-        (0.0, f64::INFINITY)
+        indented_line_slot(0.0, f64::INFINITY, first_line_indent)
     } else {
-        line_slot(floats, content_width, line_y, fallback_line_height)
+        let (x, limit) = line_slot(floats, content_width, line_y, fallback_line_height);
+        indented_line_slot(x, limit, first_line_indent)
     };
     let mut pending_space = 0.0;
     let mut pending_space_token = None::<usize>;
@@ -7360,6 +7714,7 @@ fn layout_inline_tokens(
         line_x: f64,
         limit: f64,
         line_y: &mut f64,
+        first_line_indent: f64,
     ) {
         if !entries.is_empty() {
             let metrics_line_height =
@@ -7367,6 +7722,11 @@ fn layout_inline_tokens(
             let height = (*line_height).max(metrics_line_height);
             lines.push(InlineLine {
                 entries: std::mem::take(entries),
+                indent: if lines.is_empty() {
+                    first_line_indent
+                } else {
+                    0.0
+                },
                 x: line_x,
                 y: *line_y,
                 available_width: limit,
@@ -7403,15 +7763,23 @@ fn layout_inline_tokens(
                 line_x,
                 limit,
                 &mut line_y,
+                first_line_indent,
             );
             if !unlimited {
-                (line_x, limit) = line_slot(floats, content_width, line_y, fallback_line_height);
+                let (x, slot_limit) =
+                    line_slot(floats, content_width, line_y, fallback_line_height);
+                (line_x, limit) = if lines.is_empty() {
+                    indented_line_slot(x, slot_limit, first_line_indent)
+                } else {
+                    (x, slot_limit)
+                };
             }
         }};
     }
 
     let mut segment_start = 0;
     let pretty = !unlimited && floats.is_empty() && tokens[0].pretty;
+    let balance = !unlimited && floats.is_empty() && tokens[0].balance;
     for (index, token) in tokens.iter().enumerate() {
         if token.hard_break {
             // Leading and consecutive breaks each terminate a line, even
@@ -7423,8 +7791,12 @@ fn layout_inline_tokens(
                 });
             }
             close_line!(false);
-            if pretty {
-                pretty::finish(&mut lines[segment_start..], tokens, fallback_line_height);
+            if pretty || balance {
+                if pretty {
+                    pretty::finish(&mut lines[segment_start..], tokens, fallback_line_height);
+                } else {
+                    balance::finish(&mut lines[segment_start..], tokens, fallback_line_height);
+                }
                 segment_start = lines.len();
                 if let Some(last) = lines.last() {
                     line_y = last.y + last.line_height;
@@ -7466,8 +7838,11 @@ fn layout_inline_tokens(
                 line_y = shifted.0;
                 line_height = fallback_line_height;
             }
-            line_x = shifted.1;
-            limit = shifted.2;
+            (line_x, limit) = if lines.is_empty() {
+                indented_line_slot(shifted.1, shifted.2, first_line_indent)
+            } else {
+                (shifted.1, shifted.2)
+            };
         }
         let mut space_before = if entries.is_empty() {
             0.0
@@ -7505,6 +7880,8 @@ fn layout_inline_tokens(
     close_line!(false);
     if pretty {
         pretty::finish(&mut lines[segment_start..], tokens, fallback_line_height);
+    } else if balance {
+        balance::finish(&mut lines[segment_start..], tokens, fallback_line_height);
     }
     lines
 }
@@ -7517,6 +7894,41 @@ fn measure_inline_tokens(
     fallback_line_height: f64,
     floats: &[FloatRect],
 ) -> (f64, f64) {
+    measure_inline_tokens_with_indent(
+        tokens,
+        width_limit,
+        min_content,
+        no_wrap,
+        fallback_line_height,
+        floats,
+        InlineMeasureOptions::default(),
+    )
+}
+
+/// Optional line-shaping inputs beyond the token run and its measure: the first-line
+/// indent of the block and the line-clamp limit of the block size.
+#[derive(Clone, Copy, Default)]
+struct InlineMeasureOptions {
+    first_line_indent: f64,
+    max_lines: Option<usize>,
+}
+
+/// Inline sizes always count every line box: Chrome 158 sizes a shrink-to-fit clamped
+/// box from all of its content (a 1-line clamp of `aa<br>bbbbbbbbbb` is as wide as the
+/// suppressed second line). Only the block size stops at the clamp point.
+fn measure_inline_tokens_with_indent(
+    tokens: &[InlineToken],
+    width_limit: Option<f64>,
+    min_content: bool,
+    no_wrap: bool,
+    fallback_line_height: f64,
+    floats: &[FloatRect],
+    options: InlineMeasureOptions,
+) -> (f64, f64) {
+    let InlineMeasureOptions {
+        first_line_indent,
+        max_lines,
+    } = options;
     if tokens.is_empty() {
         return (0.0, 0.0);
     }
@@ -7529,16 +7941,30 @@ fn measure_inline_tokens(
             .filter(|token| !token.space || token.preserved_space)
             .map(|token| anywhere_min_width(token).unwrap_or(token.width))
             .fold(0.0f64, f64::max);
-        return measure_inline_tokens(tokens, Some(width), false, false, fallback_line_height, &[]);
+        return measure_inline_tokens_with_indent(
+            tokens,
+            Some(width),
+            false,
+            false,
+            fallback_line_height,
+            &[],
+            options,
+        );
     }
     let tokens = prepare_inline_tokens(tokens, width_limit, no_wrap, floats);
-    let lines = layout_inline_tokens(&tokens, width_limit, no_wrap, fallback_line_height, floats);
-    let width = lines.iter().map(|line| line.width).fold(0.0f64, f64::max);
-    let height = lines
+    let lines = layout_inline_tokens_with_indent(
+        &tokens,
+        width_limit,
+        no_wrap,
+        fallback_line_height,
+        floats,
+        first_line_indent,
+    );
+    let width = lines
         .iter()
-        .map(|line| line.y + line.line_height)
+        .map(|line| line.width + line.indent)
         .fold(0.0f64, f64::max);
-    (width, height)
+    (width, clamped_lines_height(&lines, max_lines))
 }
 
 #[cfg(test)]
@@ -7560,10 +7986,11 @@ fn inline_item_bounds(
         align,
         no_wrap,
         floats,
+        0.0,
     )
 }
 
-fn inline_item_bounds_with_items(
+fn inline_item_bounds_with_items_and_indent(
     tokens: &[InlineToken],
     items: &[InlineItem],
     width: f64,
@@ -7571,6 +7998,7 @@ fn inline_item_bounds_with_items(
     align: Option<&str>,
     no_wrap: bool,
     floats: &[FloatRect],
+    first_line_indent: f64,
 ) -> Vec<Option<(f64, f64, f64, f64)>> {
     inline_item_bounds_impl(
         tokens,
@@ -7581,6 +8009,7 @@ fn inline_item_bounds_with_items(
         align,
         no_wrap,
         floats,
+        first_line_indent,
     )
 }
 
@@ -7593,10 +8022,18 @@ fn inline_item_bounds_impl(
     align: Option<&str>,
     no_wrap: bool,
     floats: &[FloatRect],
+    first_line_indent: f64,
 ) -> Vec<Option<(f64, f64, f64, f64)>> {
     let tokens = prepare_inline_tokens(tokens, Some(width), no_wrap, floats);
     let tokens = tokens.as_ref();
-    let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height, floats);
+    let lines = layout_inline_tokens_with_indent(
+        tokens,
+        Some(width),
+        no_wrap,
+        container_line_height,
+        floats,
+        first_line_indent,
+    );
     let mut bounds = vec![None::<(f64, f64, f64, f64)>; item_count];
     for line in &lines {
         let line_y = line.y;
@@ -7623,8 +8060,10 @@ fn inline_item_bounds_impl(
                 Some("center") | Some("-webkit-center") => (available_width - line.width) / 2.0,
                 Some("right") | Some("end") | Some("-webkit-right") => available_width - line.width,
                 _ => 0.0,
-            }
-            .max(0.0);
+            };
+        if line.indent >= 0.0 {
+            cursor = cursor.max(0.0);
+        }
         for entry in &line.entries {
             if let Some(token_index) = entry.token {
                 let token = &tokens[token_index];
@@ -7679,9 +8118,35 @@ fn inline_item_bounds_impl(
             cursor += entry.width;
         }
     }
+    // A nested atomic box whose height was resolved from a percentage keeps that border-box
+    // height. In a cross-start flex line it starts at the container's content edge;
+    // otherwise it stays centred on its own line content, as other nested boxes are.
+    if let Some(items) = items {
+        for index in 0..items.len().min(bounds.len()) {
+            let item = &items[index];
+            let Some((height, cross_start)) = item.resolved_percent_height else {
+                continue;
+            };
+            let Some((x, y, right, bottom)) = bounds[index] else {
+                continue;
+            };
+            let container_top = item
+                .container
+                .filter(|_| cross_start)
+                .and_then(|container| {
+                    bounds[container].map(|(_, top, _, _)| top + items[container].vertical_start)
+                });
+            let top = match container_top {
+                Some(top) => top + item.margin_top,
+                None => (y + bottom - height) / 2.0,
+            };
+            bounds[index] = Some((x, top, right, top + height));
+        }
+    }
     bounds
 }
 
+#[cfg(test)]
 fn inline_text_fragments(
     tokens: &[InlineToken],
     width: f64,
@@ -7690,9 +8155,36 @@ fn inline_text_fragments(
     no_wrap: bool,
     floats: &[FloatRect],
 ) -> Vec<TextLineFragment> {
+    inline_text_fragments_with_indent(
+        tokens,
+        width,
+        container_line_height,
+        align,
+        no_wrap,
+        floats,
+        0.0,
+    )
+}
+
+fn inline_text_fragments_with_indent(
+    tokens: &[InlineToken],
+    width: f64,
+    container_line_height: f64,
+    align: Option<&str>,
+    no_wrap: bool,
+    floats: &[FloatRect],
+    first_line_indent: f64,
+) -> Vec<TextLineFragment> {
     let tokens = prepare_inline_tokens(tokens, Some(width), no_wrap, floats);
     let tokens = tokens.as_ref();
-    let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height, floats);
+    let lines = layout_inline_tokens_with_indent(
+        tokens,
+        Some(width),
+        no_wrap,
+        container_line_height,
+        floats,
+        first_line_indent,
+    );
     let mut fragments = Vec::new();
     for (line_index, line) in lines.iter().enumerate() {
         let line_y = line.y;
@@ -7706,8 +8198,10 @@ fn inline_text_fragments(
                 Some("center") | Some("-webkit-center") => (available_width - line.width) / 2.0,
                 Some("right") | Some("end") | Some("-webkit-right") => available_width - line.width,
                 _ => 0.0,
-            }
-            .max(0.0);
+            };
+        if line.indent >= 0.0 {
+            cursor = cursor.max(0.0);
+        }
         let line_fragment_start = fragments.len();
         for entry in &line.entries {
             if let Some(token_index) = entry.token {
@@ -7861,6 +8355,7 @@ fn absolute_box(
         },
         unresolved: record.unresolved.clone(),
         text_lines: Vec::new(),
+        block_ellipsis: None,
         children: Vec::new(),
     };
     if let Some(ids) = children.get(&u64::from(record.taffy)) {
@@ -7894,7 +8389,16 @@ fn absolute_box(
         .max(0.0);
         let fragment_x = border_left + padding_left;
         let fragment_y = border_top + padding_top;
-        let text_lines = inline_text_fragments(
+        let first_line_indent = tree
+            .get_node_context(record.taffy)
+            .and_then(|context| {
+                context
+                    .text_indent
+                    .as_ref()
+                    .and_then(|indent| indent.px(Some(content_width), false))
+            })
+            .unwrap_or(0.0);
+        let text_lines = inline_text_fragments_with_indent(
             &record.inline_tokens,
             content_width,
             container_line_height,
@@ -7903,6 +8407,7 @@ fn absolute_box(
             tree.get_node_context(record.taffy)
                 .map(|context| context.float_rects.as_slice())
                 .unwrap_or(&[]),
+            first_line_indent,
         );
         let text_height = text_lines
             .iter()
@@ -7923,8 +8428,18 @@ fn absolute_box(
                 fragment
             })
             .collect();
+        if let Some(limit) = record.max_lines {
+            // CSS Overflow 4 §line-clamp-containers: line boxes after the clamp point are
+            // visually suppressed. With `limit` or fewer lines there is no clamp point.
+            let clamped = out.text_lines.iter().any(|fragment| fragment.line >= limit);
+            out.text_lines.retain(|fragment| fragment.line < limit);
+            if clamped && record.block_ellipsis {
+                out.block_ellipsis =
+                    block_ellipsis_anchor(&out.text_lines, limit, fragment_x + content_width);
+            }
+        }
         if !record.inline_items.is_empty() {
-            let bounds = inline_item_bounds_with_items(
+            let bounds = inline_item_bounds_with_items_and_indent(
                 &record.inline_tokens,
                 &record.inline_items,
                 content_width,
@@ -7934,6 +8449,7 @@ fn absolute_box(
                 tree.get_node_context(record.taffy)
                     .map(|context| context.float_rects.as_slice())
                     .unwrap_or(&[]),
+                first_line_indent,
             );
             for (index, item) in record.inline_items.iter().enumerate() {
                 if let Some((left, top, right, bottom)) = bounds.get(index).copied().flatten() {
@@ -7951,6 +8467,7 @@ fn absolute_box(
                         padding: EdgeSizes::default(),
                         unresolved: item.unresolved.clone(),
                         text_lines: Vec::new(),
+                        block_ellipsis: None,
                         children: Vec::new(),
                     };
                     if let Some(subtree) = &item.subtree
@@ -8350,9 +8867,7 @@ fn compute_tree_layout(
                         // A zero natural axis carries no aspect ratio. Keep the
                         // independent axis, including zero, instead of transferring
                         // a known width into the height of a control or vice versa.
-                        let ratio = (natural_width > 0.0
-                            && natural_height > 0.0
-                            && !context.intrinsic_ratio_free)
+                        let ratio = (natural_width > 0.0 && natural_height > 0.0)
                             .then(|| natural_height / natural_width);
                         return match (known_dimensions.width, known_dimensions.height) {
                             (Some(width), Some(height)) => Size { width, height },
@@ -8393,16 +8908,30 @@ fn compute_tree_layout(
                     let width_limit =
                         width_limit.map(|width| (width - context.measure_insets.width).max(0.0));
                     let fallback_line_height = effective_line_height(&context.style);
+                    // Taffy has already subtracted padding and border from a definite
+                    // available width. That is exactly the block container's own
+                    // inline-axis inner size required by CSS Text 3 §8.1.
+                    let indent_basis = width_limit;
+                    let indent_intrinsic = min_content || width_limit.is_none();
+                    let first_line_indent = context
+                        .text_indent
+                        .as_ref()
+                        .and_then(|indent| indent.px(indent_basis, indent_intrinsic))
+                        .unwrap_or(0.0);
                     let mut measured = if context.inline_tokens.is_empty() {
                         measurer.measure(&context.text, &context.style, width_limit)
                     } else {
-                        let (width, height) = measure_inline_tokens(
+                        let (width, height) = measure_inline_tokens_with_indent(
                             &context.inline_tokens,
                             width_limit,
                             min_content,
                             context.no_wrap,
                             fallback_line_height,
                             &context.float_rects,
+                            InlineMeasureOptions {
+                                first_line_indent,
+                                max_lines: context.max_lines,
+                            },
                         );
                         TextMeasure {
                             width,
@@ -8418,13 +8947,24 @@ fn compute_tree_layout(
                     {
                         // The longest wrapped line can be shorter than the available
                         // width. Shrink-to-fit clamps max-content, not that line.
-                        let (natural, _) = measure_inline_tokens(
+                        let natural_indent = context
+                            .text_indent
+                            .as_ref()
+                            .and_then(|indent| indent.px(None, true))
+                            .unwrap_or(0.0);
+                        let (natural, _) = measure_inline_tokens_with_indent(
                             &context.inline_tokens,
                             None,
                             false,
                             context.no_wrap,
                             fallback_line_height,
                             &[],
+                            // Width counts every line; only the discarded height
+                            // would stop at the clamp point.
+                            InlineMeasureOptions {
+                                first_line_indent: natural_indent,
+                                max_lines: context.max_lines,
+                            },
                         );
                         measured.width = measured.width.max(natural.min(limit));
                     }
@@ -10092,6 +10632,8 @@ fn box_establishes_bfc(
         return false;
     };
     float_applies(fact, parent_display)
+        // CSS Overflow 4 §continue: a line-clamp container is an independent BFC.
+        || fact.max_lines.is_some()
         || matches!(fact.position.as_deref(), Some("absolute" | "fixed"))
         || matches!(
             fact.display.as_deref(),
@@ -10364,7 +10906,17 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
             .iter()
             .map(|token| token.line_height)
             .fold(0.0f64, f64::max);
-        let bounds = inline_item_bounds_with_items(
+        let first_line_indent = builder
+            .tree
+            .get_node_context(record.taffy)
+            .and_then(|context| {
+                context
+                    .text_indent
+                    .as_ref()
+                    .and_then(|indent| indent.px(Some(content_width), false))
+            })
+            .unwrap_or(0.0);
+        let bounds = inline_item_bounds_with_items_and_indent(
             &record.inline_tokens,
             &record.inline_items,
             content_width,
@@ -10376,6 +10928,7 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
                 .get_node_context(record.taffy)
                 .map(|context| context.float_rects.as_slice())
                 .unwrap_or(&[]),
+            first_line_indent,
         );
         for (item_index, item) in record.inline_items.iter().enumerate() {
             let Some(subtree) = item.subtree.as_ref() else {
@@ -11234,48 +11787,85 @@ fn apply_multicol_postprocess(node: &mut BoxNode, facts: &BTreeMap<String, Multi
     }
 }
 
-// Text fragments alone miss lines consisting only of atomic inlines. For
-// an unrepresentable display, report the complete, unclipped line count
-// only when this block consists of one in-flow inline formatting context.
-fn unresolved_display_lines(builder: &Builder<'_>, record: &Record) -> Option<usize> {
-    if record.inline_tokens.is_empty()
-        || !record
-            .unresolved_values
-            .contains_key(&sm::StyleProperty::Display)
-        || record.display.as_deref() != Some("block")
-        || record.column_count.is_some()
-        || record.column_width.is_some()
-        || builder.tree.child_count(record.taffy) != 0
-        || !builder
-            .tree
-            .get_node_context(record.taffy)?
-            .float_rects
-            .is_empty()
-    {
-        return None;
-    }
-    let layout = builder.tree.layout(record.taffy).ok()?;
-    let width = layout_content_width(layout);
-    if !width.is_finite() || width <= 0.0 {
-        return None;
-    }
-    let height = record
-        .inline_tokens
+/// CSS Overflow 4 §block-ellipsis: the ellipsis goes at the end of the last line box
+/// before the clamp point, after that line's content.
+fn block_ellipsis_anchor(
+    fragments: &[TextLineFragment],
+    limit: usize,
+    line_end: f64,
+) -> Option<BlockEllipsisAnchor> {
+    let line = limit.checked_sub(1)?;
+    let last = fragments
         .iter()
-        .map(|t| t.line_height)
-        .fold(0.0, f64::max);
-    let tokens = prepare_inline_tokens(
-        &record.inline_tokens,
-        Some(width),
-        record.inline_no_wrap,
-        &[],
-    );
-    let lines = layout_inline_tokens(&tokens, Some(width), record.inline_no_wrap, height, &[]);
-    (!lines.is_empty()
-        && lines
-            .iter()
-            .all(|line| line.width.is_finite() && line.width <= width + 0.001))
-    .then_some(lines.len())
+        .filter(|fragment| fragment.line == line)
+        .max_by(|a, b| (a.x + a.width).total_cmp(&(b.x + b.width)))?;
+    let x = last.x + last.width;
+    Some(BlockEllipsisAnchor {
+        line,
+        x,
+        y: last.y,
+        height: last.height,
+        baseline: last.baseline,
+        available: (line_end - x).max(0.0),
+        style: last.style.clone(),
+    })
+}
+
+/// A line-clamp container with block-level boxes: CSS Overflow 4 §max-lines counts the
+/// line boxes of nested blocks in the same block formatting context (Chrome 158 agrees),
+/// but this engine clamps only one inline formatting context so far.
+const LINE_CLAMP_BLOCK_CHILDREN: &str =
+    "maxLines: line clamping across block-level descendants is not laid out yet";
+/// An inline-level line-clamp container (`-webkit-inline-box` computes to
+/// `inline-block`; Chrome 158 clamps it like a block) is laid out inside its parent's
+/// inline formatting context, where this engine does not clamp yet.
+const LINE_CLAMP_ATOMIC_INLINE: &str =
+    "maxLines: line clamping inside an atomic inline box is not laid out yet";
+/// A clamped leaf whose text was not tokenized into line boxes.
+const LINE_CLAMP_UNTOKENIZED: &str = "maxLines: the clamped text has no measured line boxes";
+
+/// The line limit of a line-clamp container. `max-lines` applies to block containers
+/// only (CSS Overflow 4 §max-lines, §continue), so flex, grid and table boxes ignore it.
+fn line_clamp_lines(style: &ComputedStyle, display: Option<&str>) -> Option<usize> {
+    if matches!(
+        display,
+        Some(
+            "flex"
+                | "inline-flex"
+                | "grid"
+                | "inline-grid"
+                | "table"
+                | "inline-table"
+                | "table-row"
+                | "table-row-group"
+                | "table-header-group"
+                | "table-footer-group"
+                | "contents"
+                | "none"
+                | "inline"
+        )
+    ) {
+        return None;
+    }
+    let lines = number(&style.values, sm::StyleProperty::MaxLines)?;
+    (lines.is_finite() && lines >= 1.0 && lines.fract() == 0.0).then_some(lines as usize)
+}
+
+/// CSS Overflow 4 §block-ellipsis (inherited): only `ellipsis` inserts an ellipsis.
+fn block_ellipsis(style: &ComputedStyle) -> bool {
+    keyword(&style.values, sm::StyleProperty::BlockEllipsis) == Some("ellipsis")
+}
+
+/// The automatic block size of an inline formatting context whose line boxes after the
+/// `max_lines`th are suppressed: content after the clamp point does not count
+/// (CSS Overflow 4 §line-clamp-containers). With `max_lines` or fewer line boxes there
+/// is no clamp point and nothing changes.
+fn clamped_lines_height(lines: &[InlineLine], max_lines: Option<usize>) -> f64 {
+    let shown = max_lines.map_or(lines.len(), |limit| limit.min(lines.len()));
+    lines[..shown]
+        .iter()
+        .map(|line| line.y + line.line_height)
+        .fold(0.0f64, f64::max)
 }
 
 fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
@@ -11304,7 +11894,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     || record.translate_y.is_some(),
                 margin,
                 inline_item: None,
-                unresolved_display_lines: unresolved_display_lines(builder, record),
+                max_lines: record.max_lines,
                 pretty_wrapped: record.inline_tokens.first().is_some_and(|t| t.pretty)
                     && record.column_count.is_none()
                     && record.column_width.is_none()
@@ -11335,7 +11925,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     moved: false,
                     margin: EdgeSizes::default(),
                     inline_item: Some(item.atomic),
-                    unresolved_display_lines: None,
+                    max_lines: None,
                     pretty_wrapped: false,
                     inline_size_contained: false,
                     textarea_style: None,
@@ -11385,6 +11975,7 @@ mod tests {
             space,
             preserved_space: false,
             pretty: false,
+            balance: false,
             unsupported_word_break: false,
             hard_break: false,
             replaced: None,
@@ -12643,7 +13234,6 @@ mod tests {
             declaration(sm::StyleProperty::Display, keyword("block")),
             declaration(sm::StyleProperty::Width, px(100.0)),
             declaration(sm::StyleProperty::FontSize, px(16.0)),
-            declaration(sm::StyleProperty::Appearance, keyword("auto")),
             declaration(
                 sm::StyleProperty::MinHeight,
                 sm::StyleValue::Unresolved {
@@ -12735,16 +13325,7 @@ mod tests {
         let input_box = box_by_id(&tree, "exact-input");
         assert!((input_box.width - 887.65625).abs() < 0.01, "{input_box:?}");
         assert!((input_box.height - 31.0).abs() < 0.01, "{input_box:?}");
-        // appearance: none never uses the native widget size, so the automatic
-        // height's intrinsic content stays unknown even though the calc
-        // min-height clamp keeps the used height at 31px.
-        assert!(
-            input_box
-                .unresolved
-                .iter()
-                .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN)),
-            "{input_box:?}"
-        );
+        assert!(input_box.unresolved.is_empty(), "{input_box:?}");
     }
 
     #[test]
@@ -12947,10 +13528,11 @@ mod tests {
             dark: false,
             font: FontUnitMetrics {
                 ch: Some(5.2),
+                ex: None,
+                cap: None,
                 ic: Some(10.0),
                 lh: Some(12.0),
                 rlh: Some(15.0),
-                ..FontUnitMetrics::default()
             },
         };
         let px = parse_calc_length("calc(10ch + 2px)", env, 10.0, 0.0).expect("calc");
@@ -13119,364 +13701,6 @@ mod tests {
                 .iter()
                 .any(|line| line.text == "Memo" && line.node_id.as_deref() == Some("value")),
             "{root:?}"
-        );
-    }
-
-    /// A text entry input or textarea the UA stylesheet renders with its native
-    /// appearance: inline-block, appearance auto, and a proven 10px font whose
-    /// deterministic metrics are avg 5.2px, max 10px and a 12px normal line.
-    fn native_text_control(id: &str, tag: &str) -> sm::Element {
-        let mut control = element(id, tag, vec![]);
-        control.style.extend([
-            declaration(sm::StyleProperty::Display, keyword("inline-block")),
-            declaration(sm::StyleProperty::Appearance, keyword("auto")),
-            declaration(sm::StyleProperty::FontSize, px(10.0)),
-        ]);
-        control
-    }
-
-    fn string_prop(control: &mut sm::Element, name: &str, value: &str) {
-        control.props.insert(
-            name.to_owned(),
-            sm::Expr::Literal {
-                value: serde_json::Value::String(value.to_owned()),
-            },
-        );
-    }
-
-    fn assert_size(node: &BoxNode, width: f64, height: f64) {
-        assert!(
-            (node.width - width).abs() < 0.01 && (node.height - height).abs() < 0.01,
-            "expected {width}x{height}: {node:?}"
-        );
-    }
-
-    #[test]
-    fn text_entry_controls_use_font_derived_intrinsic_size() {
-        let tree = layout_test_tree(element(
-            "root",
-            "div",
-            vec![
-                sm::Node::Element(native_text_control("input", "input")),
-                sm::Node::Element(native_text_control("area", "textarea")),
-            ],
-        ));
-        // HTML converting a character width to pixels: (size-1) x avg + max
-        // with size 20, avg 5.2 and max 10 is 108.8; one line is 12px.
-        let input = box_by_id(&tree, "input");
-        assert_size(input, 108.8, 12.0);
-        assert!(input.unresolved.is_empty(), "{input:?}");
-        // HTML textarea effective width cols x avg with cols 20 is 104; the
-        // height is rows 2 lines of 12px. Overlay scrollbars are zero-width.
-        let area = box_by_id(&tree, "area");
-        assert_size(area, 104.0, 24.0);
-        assert!(area.unresolved.is_empty(), "{area:?}");
-    }
-
-    #[test]
-    fn text_entry_size_and_type_attributes_scale_the_intrinsic_width() {
-        let mut sized = native_text_control("sized", "input");
-        string_prop(&mut sized, "size", "5");
-        let mut invalid = native_text_control("invalid", "input");
-        string_prop(&mut invalid, "size", "abc");
-        let mut negative = native_text_control("negative", "input");
-        string_prop(&mut negative, "size", "-3");
-        let mut checkbox = native_text_control("checkbox", "input");
-        string_prop(&mut checkbox, "type", "checkbox");
-        let mut password = native_text_control("password", "input");
-        string_prop(&mut password, "type", "PassWord");
-        let tree = layout_test_tree(element(
-            "root",
-            "div",
-            vec![
-                sm::Node::Element(sized),
-                sm::Node::Element(invalid),
-                sm::Node::Element(negative),
-                sm::Node::Element(checkbox),
-                sm::Node::Element(password),
-            ],
-        ));
-        // size 5 converts as (5-1) x 5.2 + 10.
-        assert!((box_by_id(&tree, "sized").width - 30.8).abs() < 0.01);
-        // An unparsable or negative size falls back to the default 20.
-        assert!((box_by_id(&tree, "invalid").width - 108.8).abs() < 0.01);
-        assert!((box_by_id(&tree, "negative").width - 108.8).abs() < 0.01);
-        // The password state is a text entry widget, ASCII case-insensitively.
-        assert!((box_by_id(&tree, "password").width - 108.8).abs() < 0.01);
-        // The checkbox state is not: it keeps the unproven zero size.
-        let checkbox = box_by_id(&tree, "checkbox");
-        assert_eq!(
-            (checkbox.width, checkbox.height),
-            (0.0, 0.0),
-            "{checkbox:?}"
-        );
-    }
-
-    #[test]
-    fn textarea_cols_and_rows_scale_the_intrinsic_size() {
-        let mut area = native_text_control("area", "textarea");
-        string_prop(&mut area, "cols", "30");
-        string_prop(&mut area, "rows", "4");
-        let mut zero = native_text_control("zero", "textarea");
-        string_prop(&mut zero, "cols", "0");
-        string_prop(&mut zero, "rows", "0");
-        let tree = layout_test_tree(element(
-            "root",
-            "div",
-            vec![sm::Node::Element(area), sm::Node::Element(zero)],
-        ));
-        // 30 x 5.2 wide, 4 lines of 12px high.
-        assert_size(box_by_id(&tree, "area"), 156.0, 48.0);
-        // cols/rows limited to only positive numbers fall back to 20 and 2.
-        assert_size(box_by_id(&tree, "zero"), 104.0, 24.0);
-    }
-
-    #[test]
-    fn text_entry_intrinsic_content_size_is_independent_of_box_sizing() {
-        for sizing in ["content-box", "border-box"] {
-            let mut control = native_text_control("control", "input");
-            control.style.extend([
-                declaration(sm::StyleProperty::BoxSizing, keyword(sizing)),
-                declaration(sm::StyleProperty::PaddingStart, px(8.0)),
-                declaration(sm::StyleProperty::PaddingEnd, px(8.0)),
-                declaration(sm::StyleProperty::PaddingTop, px(8.0)),
-                declaration(sm::StyleProperty::PaddingBottom, px(8.0)),
-                declaration(sm::StyleProperty::BorderLeftWidth, px(1.0)),
-                declaration(sm::StyleProperty::BorderRightWidth, px(1.0)),
-                declaration(sm::StyleProperty::BorderTopWidth, px(1.0)),
-                declaration(sm::StyleProperty::BorderBottomWidth, px(1.0)),
-            ]);
-            let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(control)]));
-            let node = box_by_id(&tree, "control");
-            // The font-derived size is the intrinsic content-box size, so the
-            // padding and border add outside it whichever box-sizing wins.
-            assert!(
-                (node.width - 126.8).abs() < 0.01 && (node.height - 30.0).abs() < 0.01,
-                "{sizing} {node:?}"
-            );
-            assert!(node.unresolved.is_empty(), "{sizing} {node:?}");
-        }
-    }
-
-    #[test]
-    fn text_entry_explicit_sizes_win_and_axes_stay_independent() {
-        let mut exact = native_text_control("exact", "input");
-        exact.style.extend([
-            declaration(sm::StyleProperty::Width, px(50.0)),
-            declaration(sm::StyleProperty::Height, px(22.0)),
-        ]);
-        let mut tall = native_text_control("tall", "input");
-        tall.style
-            .push(declaration(sm::StyleProperty::Height, px(22.0)));
-        let mut clamped = native_text_control("clamped", "input");
-        clamped
-            .style
-            .push(declaration(sm::StyleProperty::MaxWidth, px(60.0)));
-        let tree = layout_test_tree(element(
-            "root",
-            "div",
-            vec![
-                sm::Node::Element(exact),
-                sm::Node::Element(tall),
-                sm::Node::Element(clamped),
-            ],
-        ));
-        assert_size(box_by_id(&tree, "exact"), 50.0, 22.0);
-        // A proven height never transfers into the width: the control has no
-        // intrinsic aspect ratio.
-        assert_size(box_by_id(&tree, "tall"), 108.8, 22.0);
-        // A width constraint clamps the width only; the height stays one line.
-        assert_size(box_by_id(&tree, "clamped"), 60.0, 12.0);
-    }
-
-    #[test]
-    fn text_entry_input_line_height_floors_at_normal() {
-        let mut small = native_text_control("small", "input");
-        small
-            .style
-            .push(declaration(sm::StyleProperty::LineHeight, px(8.0)));
-        let mut large = native_text_control("large", "input");
-        large
-            .style
-            .push(declaration(sm::StyleProperty::LineHeight, px(20.0)));
-        let mut number = native_text_control("number", "input");
-        number.style.push(declaration(
-            sm::StyleProperty::LineHeight,
-            sm::StyleValue::Number { value: 2.0 },
-        ));
-        let mut area = native_text_control("area", "textarea");
-        area.style
-            .push(declaration(sm::StyleProperty::LineHeight, px(15.0)));
-        string_prop(&mut area, "rows", "3");
-        let tree = layout_test_tree(element(
-            "root",
-            "div",
-            vec![
-                sm::Node::Element(small),
-                sm::Node::Element(large),
-                sm::Node::Element(number),
-                sm::Node::Element(area),
-            ],
-        ));
-        // HTML: the used line-height of a text entry input is a length no
-        // smaller than normal; the 10px font's normal line is 12px.
-        assert!((box_by_id(&tree, "small").height - 12.0).abs() < 0.01);
-        assert!((box_by_id(&tree, "large").height - 20.0).abs() < 0.01);
-        assert!((box_by_id(&tree, "number").height - 20.0).abs() < 0.01);
-        // A textarea multiplies its rows by its own line-height with no floor.
-        assert!((box_by_id(&tree, "area").height - 45.0).abs() < 0.01);
-    }
-
-    #[test]
-    fn block_text_entry_controls_use_the_same_intrinsic_size() {
-        let mut input = native_text_control("input", "input");
-        input.style[0] = declaration(sm::StyleProperty::Display, keyword("block"));
-        let mut area = native_text_control("area", "textarea");
-        area.style[0] = declaration(sm::StyleProperty::Display, keyword("block"));
-        let tree = layout_test_tree(element(
-            "root",
-            "div",
-            vec![sm::Node::Element(input), sm::Node::Element(area)],
-        ));
-        let input = box_by_id(&tree, "input");
-        assert_size(input, 108.8, 12.0);
-        assert!(input.unresolved.is_empty(), "{input:?}");
-        let area = box_by_id(&tree, "area");
-        assert_size(area, 104.0, 24.0);
-        assert!(area.unresolved.is_empty(), "{area:?}");
-    }
-
-    #[test]
-    fn text_entry_negative_appearance_states_stay_unknown_with_a_reason() {
-        let mut none = native_text_control("none", "input");
-        none.style[1] = declaration(sm::StyleProperty::Appearance, keyword("none"));
-        let mut missing = element("missing", "input", vec![]);
-        missing.style.extend([
-            declaration(sm::StyleProperty::Display, keyword("inline-block")),
-            declaration(sm::StyleProperty::FontSize, px(10.0)),
-        ]);
-        let mut unresolved = native_text_control("unresolved", "input");
-        unresolved.style[1] = declaration(
-            sm::StyleProperty::Appearance,
-            sm::StyleValue::Unresolved {
-                reason: "runtime class".to_owned(),
-                text: "var(--appearance)".to_owned(),
-                refinement: None,
-            },
-        );
-        let mut field_sizing = native_text_control("field-sizing", "textarea");
-        field_sizing.unmodeled_style.push(sm::UnmodeledStyle {
-            substituted_value: None,
-            css_property: "field-sizing".to_owned(),
-            syntax: sm::StyleSyntax::Inline,
-            text: "field-sizing: content".to_owned(),
-            affects_paint: false,
-            affects_layout: true,
-            location: location(),
-        });
-        let tree = layout_test_tree(element(
-            "root",
-            "div",
-            vec![
-                sm::Node::Element(none),
-                sm::Node::Element(missing),
-                sm::Node::Element(unresolved),
-                sm::Node::Element(field_sizing),
-            ],
-        ));
-        let none = box_by_id(&tree, "none");
-        assert_eq!((none.width, none.height), (0.0, 0.0), "{none:?}");
-        assert!(
-            none.unresolved
-                .iter()
-                .any(|reason| reason.contains("native appearance")),
-            "{none:?}"
-        );
-        let missing = box_by_id(&tree, "missing");
-        assert_eq!((missing.width, missing.height), (0.0, 0.0), "{missing:?}");
-        assert!(
-            missing
-                .unresolved
-                .iter()
-                .any(|reason| reason.contains("native appearance")),
-            "{missing:?}"
-        );
-        let unresolved = box_by_id(&tree, "unresolved");
-        assert_eq!(
-            (unresolved.width, unresolved.height),
-            (0.0, 0.0),
-            "{unresolved:?}"
-        );
-        assert!(
-            unresolved
-                .unresolved
-                .iter()
-                .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN)),
-            "{unresolved:?}"
-        );
-        let sized = box_by_id(&tree, "field-sizing");
-        assert_eq!((sized.width, sized.height), (0.0, 0.0), "{sized:?}");
-        assert!(
-            sized
-                .unresolved
-                .iter()
-                .any(|reason| reason.contains("field-sizing")),
-            "{sized:?}"
-        );
-    }
-
-    /// A measurer that cannot prove the primary font's character widths: the
-    /// intrinsic size must stay unknown instead of falling back to estimates.
-    struct UnprovenFontMeasurer {
-        inner: DeterministicTextMeasurer,
-    }
-
-    impl TextMeasurer for UnprovenFontMeasurer {
-        fn measure(
-            &mut self,
-            text: &str,
-            style: &TextStyle,
-            available_width: Option<f64>,
-        ) -> TextMeasure {
-            self.inner.measure(text, style, available_width)
-        }
-
-        fn uniform_ascii_advance(&self, word: &str, style: &TextStyle) -> Option<f64> {
-            self.inner.uniform_ascii_advance(word, style)
-        }
-
-        fn font_metrics(&mut self, style: &TextStyle) -> crate::measure::FontMetrics {
-            let mut metrics = self.inner.font_metrics(style);
-            metrics.average_character_width = None;
-            metrics.maximum_character_width = None;
-            metrics.proven_normal_line_height = None;
-            metrics
-        }
-    }
-
-    #[test]
-    fn text_entry_unproven_font_metrics_stay_unknown_with_a_reason() {
-        let control = native_text_control("control", "input");
-        let model = test_model(element("root", "div", vec![sm::Node::Element(control)]));
-        let input = LayoutInput {
-            component: "component".to_owned(),
-            width: 500.0,
-            height: 500.0,
-            root_font_size: Some(16.0),
-            font_scale: None,
-            color_scheme: None,
-        };
-        let mut measurer = UnprovenFontMeasurer {
-            inner: DeterministicTextMeasurer::default(),
-        };
-        let tree = layout_model(&model, &input, &mut measurer).expect("layout");
-        let node = box_by_id(&tree, "control");
-        assert_eq!((node.width, node.height), (0.0, 0.0), "{node:?}");
-        assert!(
-            node.unresolved
-                .iter()
-                .any(|reason| reason.contains("average character width")),
-            "{node:?}"
         );
     }
 
@@ -13693,6 +13917,183 @@ mod tests {
         tokens[5].width = 32.0;
         let unchanged = layout_inline_tokens(&tokens, Some(70.0), false, 12.0, &[]);
         assert_eq!((unchanged[0].width, unchanged[1].width), (66.0, 20.0));
+    }
+
+    #[test]
+    fn balance_wrap_equalizes_lines_without_changing_their_count() {
+        let mut tokens = vec![
+            token(None, 20.0, false),
+            token(None, 3.0, true),
+            token(None, 20.0, false),
+            token(None, 3.0, true),
+            token(None, 20.0, false),
+            token(None, 3.0, true),
+            token(None, 20.0, false),
+        ];
+        for t in &mut tokens {
+            t.balance = true;
+        }
+        // Greedy wrapping at 70px leaves 66/20; balancing narrows the measure
+        // until both lines carry two words each.
+        let lines = layout_inline_tokens(&tokens, Some(70.0), false, 12.0, &[]);
+        assert_eq!(lines.len(), 2);
+        assert_eq!((lines[0].width, lines[1].width), (43.0, 43.0));
+        assert_eq!(
+            measure_inline_tokens(&tokens, Some(70.0), false, false, 12.0, &[]),
+            (43.0, 24.0)
+        );
+    }
+
+    #[test]
+    fn balance_wrap_keeps_greedy_lines_when_a_word_cannot_move() {
+        let mut tokens = vec![
+            token(None, 60.0, false),
+            token(None, 3.0, true),
+            token(None, 20.0, false),
+        ];
+        for t in &mut tokens {
+            t.balance = true;
+        }
+        // The first word alone nearly fills the line; no narrower measure keeps
+        // two words together, so the greedy 60/20 split is the balanced result.
+        let lines = layout_inline_tokens(&tokens, Some(70.0), false, 12.0, &[]);
+        assert_eq!(lines.len(), 2);
+        assert_eq!((lines[0].width, lines[1].width), (60.0, 20.0));
+    }
+
+    #[test]
+    fn line_break_strategy_balance_rewraps_direct_text_end_to_end() {
+        let mut root = sized_text_root("root", "aaaa bbbb cccc dddd", 75.0);
+        root.style.push(declaration(
+            sm::StyleProperty::LineBreakStrategy,
+            keyword("balance"),
+        ));
+        let tree = layout_test_tree(root);
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(
+            lines
+                .iter()
+                .map(|line| line.text.as_str())
+                .collect::<Vec<_>>(),
+            vec!["aaaa bbbb", "cccc dddd"]
+        );
+    }
+
+    #[test]
+    fn line_break_strategy_greedy_keeps_first_fit_lines() {
+        let mut root = sized_text_root("root", "aaaa bbbb cccc dddd", 75.0);
+        root.style.push(declaration(
+            sm::StyleProperty::LineBreakStrategy,
+            keyword("greedy"),
+        ));
+        let tree = layout_test_tree(root);
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(
+            lines
+                .iter()
+                .map(|line| line.text.as_str())
+                .collect::<Vec<_>>(),
+            vec!["aaaa bbbb cccc", "dddd"]
+        );
+    }
+
+    #[test]
+    fn field_sizing_content_sizes_input_to_its_value_text() {
+        let mut input = element("control", "input", Vec::new());
+        input.props.insert(
+            "value".to_owned(),
+            sm::Expr::Literal {
+                value: serde_json::Value::String("hello".to_owned()),
+            },
+        );
+        input.style.extend([
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+            declaration(sm::StyleProperty::LineHeight, px(14.0)),
+            declaration(sm::StyleProperty::FieldSizing, keyword("content")),
+        ]);
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(input)]));
+        let node = box_by_id(&tree, "control");
+        // Deterministic measurer: 5 ASCII glyphs at 0.52em each.
+        assert!((node.width - 26.0).abs() < 0.01, "{node:?}");
+        assert!((node.height - 14.0).abs() < 0.01, "{node:?}");
+        assert!(node.unresolved.is_empty(), "{node:?}");
+    }
+
+    #[test]
+    fn field_sizing_content_sizes_textarea_to_its_text() {
+        let mut control = element("control", "textarea", vec![text("value", "hello world")]);
+        control.style.extend([
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+            declaration(sm::StyleProperty::LineHeight, px(14.0)),
+            declaration(sm::StyleProperty::FieldSizing, keyword("content")),
+        ]);
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(control)]));
+        let node = box_by_id(&tree, "control");
+        // Eleven glyphs at 0.52em with a collapsed 0.28em separating space.
+        assert!((node.width - 54.8).abs() < 0.01, "{node:?}");
+        assert!((node.height - 14.0).abs() < 0.01, "{node:?}");
+        assert!(node.unresolved.is_empty(), "{node:?}");
+    }
+
+    #[test]
+    fn field_sizing_content_measures_hard_lines_of_a_block_textarea() {
+        let mut control = element("control", "textarea", vec![text("value", "hello\nworld")]);
+        control.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+            declaration(sm::StyleProperty::LineHeight, px(14.0)),
+            declaration(sm::StyleProperty::WhiteSpace, keyword("pre-line")),
+            declaration(sm::StyleProperty::FieldSizing, keyword("content")),
+        ]);
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(control)]));
+        let node = box_by_id(&tree, "control");
+        // A block-level control still stretches in width; its height is the two
+        // measured hard lines rather than the fixed rows of the UA control.
+        assert!((node.height - 28.0).abs() < 0.01, "{node:?}");
+        assert!(node.unresolved.is_empty(), "{node:?}");
+    }
+
+    #[test]
+    fn field_sizing_fixed_and_empty_content_keep_the_unknown_size_path() {
+        for sizing in ["fixed", "content"] {
+            let mut control = element("control", "textarea", Vec::new());
+            control.style.extend([
+                declaration(sm::StyleProperty::FontSize, px(10.0)),
+                declaration(sm::StyleProperty::FieldSizing, keyword(sizing)),
+            ]);
+            let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(control)]));
+            let node = box_by_id(&tree, "control");
+            assert_eq!((node.width, node.height), (0.0, 0.0), "{node:?}");
+            assert!(
+                node.unresolved
+                    .iter()
+                    .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN)),
+                "{sizing} {node:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn input_without_field_sizing_stays_on_the_unknown_size_path() {
+        let mut input = element("control", "input", Vec::new());
+        input.props.insert(
+            "value".to_owned(),
+            sm::Expr::Literal {
+                value: serde_json::Value::String("hello".to_owned()),
+            },
+        );
+        input
+            .style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(input)]));
+        let node = box_by_id(&tree, "control");
+        assert_eq!((node.width, node.height), (0.0, 0.0), "{node:?}");
+        assert!(
+            node.unresolved
+                .iter()
+                .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN)),
+            "{node:?}"
+        );
     }
 
     #[test]
@@ -15461,6 +15862,228 @@ mod tests {
     }
 
     #[test]
+    fn text_indent_offsets_only_the_first_line_and_narrows_it() {
+        let mut leaf = displayed(
+            element(
+                "indent-leaf",
+                "div",
+                vec![text("indent-text", "aaaa aaaa aaaa aaaa")],
+            ),
+            "block",
+        );
+        leaf.style.extend([
+            declaration(sm::StyleProperty::Width, px(100.0)),
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+            declaration(sm::StyleProperty::LineHeight, px(12.0)),
+            declaration(sm::StyleProperty::TextIndent, px(35.0)),
+        ]);
+
+        let tree = layout_test_tree(leaf);
+        let leaf_box = box_by_id(&tree, "indent-leaf");
+        assert_eq!(leaf_box.height, 24.0, "{leaf_box:?}");
+        let first_x = leaf_box
+            .text_lines
+            .iter()
+            .filter(|fragment| fragment.line == 0)
+            .map(|fragment| fragment.x)
+            .fold(f64::INFINITY, f64::min);
+        let later_x = leaf_box
+            .text_lines
+            .iter()
+            .filter(|fragment| fragment.line == 1)
+            .map(|fragment| fragment.x)
+            .fold(f64::INFINITY, f64::min);
+        assert!((first_x - 35.0).abs() < 0.001, "{leaf_box:?}");
+        assert!(later_x.abs() < 0.001, "{leaf_box:?}");
+    }
+
+    #[test]
+    fn negative_text_indent_can_move_the_first_line_before_the_content_edge() {
+        let mut leaf = displayed(
+            element(
+                "negative-indent-leaf",
+                "div",
+                vec![text("negative-indent-text", "aaaa aaaa aaaa aaaa")],
+            ),
+            "block",
+        );
+        leaf.style.extend([
+            declaration(sm::StyleProperty::Width, px(80.0)),
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+            declaration(sm::StyleProperty::LineHeight, px(12.0)),
+            declaration(sm::StyleProperty::TextIndent, px(-20.0)),
+        ]);
+
+        let tree = layout_test_tree(leaf);
+        let leaf_box = box_by_id(&tree, "negative-indent-leaf");
+        assert_eq!(leaf_box.height, 12.0, "{leaf_box:?}");
+        let first_x = leaf_box
+            .text_lines
+            .iter()
+            .filter(|fragment| fragment.line == 0)
+            .map(|fragment| fragment.x)
+            .fold(f64::INFINITY, f64::min);
+        assert!((first_x + 20.0).abs() < 0.001, "{leaf_box:?}");
+    }
+
+    #[test]
+    fn percentage_text_indent_uses_the_content_width() {
+        let mut leaf = displayed(
+            element(
+                "percent-indent-leaf",
+                "div",
+                vec![text("percent-indent-text", "aaaa aaaa aaaa aaaa")],
+            ),
+            "block",
+        );
+        leaf.style.extend([
+            declaration(sm::StyleProperty::BoxSizing, keyword("border-box")),
+            declaration(sm::StyleProperty::Width, px(120.0)),
+            declaration(sm::StyleProperty::PaddingStart, px(10.0)),
+            declaration(sm::StyleProperty::PaddingEnd, px(10.0)),
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+            declaration(sm::StyleProperty::LineHeight, px(12.0)),
+            declaration(
+                sm::StyleProperty::TextIndent,
+                length(20.0, sm::LengthUnit::Percent),
+            ),
+        ]);
+
+        let tree = layout_test_tree(leaf);
+        let leaf_box = box_by_id(&tree, "percent-indent-leaf");
+        assert_eq!(leaf_box.height, 24.0, "{leaf_box:?}");
+        let first_x = leaf_box
+            .text_lines
+            .iter()
+            .filter(|fragment| fragment.line == 0)
+            .map(|fragment| fragment.x)
+            .fold(f64::INFINITY, f64::min);
+        // The padding edge is at x=10 and 20% of the 100px content width is 20px.
+        assert!((first_x - 30.0).abs() < 0.001, "{leaf_box:?}");
+    }
+
+    #[test]
+    fn text_indent_is_inherited_by_child_block_text() {
+        let child = displayed(
+            element(
+                "indent-child",
+                "div",
+                vec![text("indent-child-text", "aaaa aaaa aaaa aaaa")],
+            ),
+            "block",
+        );
+        let mut parent = displayed(
+            element("indent-parent", "div", vec![sm::Node::Element(child)]),
+            "block",
+        );
+        parent.style.extend([
+            declaration(sm::StyleProperty::Width, px(100.0)),
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+            declaration(sm::StyleProperty::LineHeight, px(12.0)),
+            declaration(sm::StyleProperty::TextIndent, px(30.0)),
+        ]);
+
+        let tree = layout_test_tree(parent);
+        let child_box = box_by_id(&tree, "indent-child");
+        let first_x = child_box
+            .text_lines
+            .iter()
+            .filter(|fragment| fragment.line == 0)
+            .map(|fragment| fragment.x)
+            .fold(f64::INFINITY, f64::min);
+        assert!((first_x - 30.0).abs() < 0.001, "{child_box:?}");
+    }
+
+    #[test]
+    fn only_the_first_anonymous_block_in_mixed_content_is_indented() {
+        let middle = element(
+            "indent-middle-block",
+            "div",
+            vec![text("indent-middle-text", "middle")],
+        );
+        let mut parent = displayed(
+            element(
+                "mixed-indent-parent",
+                "div",
+                vec![
+                    text("mixed-indent-first", "first"),
+                    sm::Node::Element(middle),
+                    text("mixed-indent-second", "second"),
+                ],
+            ),
+            "block",
+        );
+        parent.style.extend([
+            declaration(sm::StyleProperty::Width, px(100.0)),
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+            declaration(sm::StyleProperty::LineHeight, px(12.0)),
+            declaration(sm::StyleProperty::TextIndent, px(30.0)),
+        ]);
+
+        let tree = layout_test_tree(parent);
+        let mut anonymous = Vec::new();
+        flatten_boxes(&tree.root, &mut anonymous);
+        let mut anonymous = anonymous
+            .into_iter()
+            .filter(|node| node.kind == "anonymous-block")
+            .collect::<Vec<_>>();
+        anonymous.sort_by(|a, b| a.y.total_cmp(&b.y));
+        assert_eq!(anonymous.len(), 2, "{tree:?}");
+        let first_x = anonymous[0]
+            .text_lines
+            .iter()
+            .map(|fragment| fragment.x)
+            .fold(f64::INFINITY, f64::min);
+        let second_x = anonymous[1]
+            .text_lines
+            .iter()
+            .map(|fragment| fragment.x)
+            .fold(f64::INFINITY, f64::min);
+        assert!((first_x - 30.0).abs() < 0.001, "{anonymous:?}");
+        assert!(second_x.abs() < 0.001, "{anonymous:?}");
+    }
+
+    #[test]
+    fn fixed_text_indent_contributes_to_max_content_width() {
+        let tokens = vec![
+            token(None, 20.0, false),
+            token(None, 2.0, true),
+            token(None, 20.0, false),
+        ];
+        let (width, height) = measure_inline_tokens_with_indent(
+            &tokens,
+            None,
+            false,
+            false,
+            12.0,
+            &[],
+            InlineMeasureOptions {
+                first_line_indent: 20.0,
+                max_lines: None,
+            },
+        );
+        assert_eq!((width, height), (62.0, 12.0));
+    }
+
+    #[test]
+    fn percentage_text_indent_is_zero_while_measuring_intrinsic_size() {
+        let indent = TextIndent {
+            value: length(20.0, sm::LengthUnit::Percent),
+            env: LayoutEnvironment {
+                width: 500.0,
+                height: 500.0,
+                root_font_size: 16.0,
+                font_scale: 1.0,
+                dark: false,
+                font: FontUnitMetrics::default(),
+            },
+            font_size: 10.0,
+        };
+        assert_eq!(indent.px(None, true), Some(0.0));
+        assert_eq!(indent.px(Some(100.0), false), Some(20.0));
+    }
+
+    #[test]
     fn inline_flex_leaf_shrinks_to_fit_text() {
         let link = displayed(
             element("link", "a", vec![text("link-text", "short")]),
@@ -15521,6 +16144,177 @@ mod tests {
             declaration(sm::StyleProperty::Height, px(height)),
         ]);
         float_box
+    }
+
+    /// CSS Overflow 4 §max-lines / §line-clamp-containers. Chrome 158 numbers for the
+    /// same structure (`-webkit-box`, `-webkit-box-orient: vertical`, `overflow:
+    /// hidden`, 50px wide, 16px/20px, one word per line), measured as a dev fact check:
+    /// 1, 2, 3 line clamps 20/40/60; two lines under a 3- or 2-line clamp 40/40;
+    /// `aa<br>bb <b>cc</b><br>dd` under 2 lines 40; inline box 40 wide 50; padding 3 +
+    /// border 2 with a 1-line clamp 60x30; unclamped 80.
+    #[test]
+    fn line_clamp_ends_the_block_size_after_the_nth_line_like_chrome() {
+        let clamp = |id: &str, lines: f64, display: &str, children: Vec<sm::Node>| {
+            let mut node = element(id, "div", children);
+            node.style.extend([
+                declaration(sm::StyleProperty::Display, keyword(display)),
+                declaration(sm::StyleProperty::Width, px(50.0)),
+                declaration(sm::StyleProperty::LineHeight, px(20.0)),
+                declaration(sm::StyleProperty::OverflowX, keyword("hidden")),
+                declaration(sm::StyleProperty::OverflowY, keyword("hidden")),
+                declaration(
+                    sm::StyleProperty::MaxLines,
+                    sm::StyleValue::Number { value: lines },
+                ),
+                declaration(sm::StyleProperty::BlockEllipsis, keyword("ellipsis")),
+            ]);
+            node
+        };
+        let words = |id: &str, value: &str| vec![text(id, value)];
+        let br = |id: &str| sm::Node::Element(element(id, "br", vec![]));
+        let mut padded = clamp("pad", 1.0, "block", words("pad-t", "aaaa bbbb cccc"));
+        padded.style.extend([
+            declaration(sm::StyleProperty::PaddingTop, px(3.0)),
+            declaration(sm::StyleProperty::PaddingBottom, px(3.0)),
+            declaration(sm::StyleProperty::PaddingStart, px(3.0)),
+            declaration(sm::StyleProperty::PaddingEnd, px(3.0)),
+            declaration(sm::StyleProperty::BoxSizing, keyword("content-box")),
+            declaration(sm::StyleProperty::BorderTopWidth, px(2.0)),
+            declaration(sm::StyleProperty::BorderBottomWidth, px(2.0)),
+            declaration(sm::StyleProperty::BorderLeftWidth, px(2.0)),
+            declaration(sm::StyleProperty::BorderRightWidth, px(2.0)),
+            declaration(sm::StyleProperty::BorderTopStyle, keyword("solid")),
+            declaration(sm::StyleProperty::BorderBottomStyle, keyword("solid")),
+            declaration(sm::StyleProperty::BorderLeftStyle, keyword("solid")),
+            declaration(sm::StyleProperty::BorderRightStyle, keyword("solid")),
+        ]);
+        let mut unclamped = clamp("none", 1.0, "block", words("none-t", "aaaa bbbb cccc dddd"));
+        unclamped
+            .style
+            .retain(|d| d.property != sm::StyleProperty::MaxLines);
+        let mixed = vec![
+            text("br-a", "aa"),
+            br("br-1"),
+            text("br-b", "bb "),
+            sm::Node::Element(element("br-bold", "b", vec![text("br-c", "cc")])),
+            br("br-2"),
+            text("br-d", "dd"),
+        ];
+        let inline_host = element(
+            "inline-host",
+            "div",
+            vec![sm::Node::Element(clamp(
+                "inl",
+                2.0,
+                "inline-block",
+                words("inl-t", "aaaa bbbb cccc dddd"),
+            ))],
+        );
+        let root = element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(clamp(
+                    "c1",
+                    1.0,
+                    "block",
+                    words("c1-t", "aaaa bbbb cccc dddd"),
+                )),
+                sm::Node::Element(clamp(
+                    "c2",
+                    2.0,
+                    "block",
+                    words("c2-t", "aaaa bbbb cccc dddd"),
+                )),
+                sm::Node::Element(clamp(
+                    "c3",
+                    3.0,
+                    "block",
+                    words("c3-t", "aaaa bbbb cccc dddd"),
+                )),
+                sm::Node::Element(clamp("fit", 3.0, "block", words("fit-t", "aaaa bbbb"))),
+                sm::Node::Element(clamp("exact", 2.0, "block", words("exact-t", "aaaa bbbb"))),
+                sm::Node::Element(clamp("br", 2.0, "block", mixed)),
+                sm::Node::Element(inline_host),
+                sm::Node::Element(padded),
+                sm::Node::Element(unclamped),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        let size = |id: &str| {
+            let node = box_by_id(&tree, id);
+            (node.width, node.height)
+        };
+        assert_eq!(size("c1"), (50.0, 20.0));
+        assert_eq!(size("c2"), (50.0, 40.0));
+        assert_eq!(size("c3"), (50.0, 60.0));
+        assert_eq!(size("fit"), (50.0, 40.0));
+        assert_eq!(size("exact"), (50.0, 40.0));
+        assert_eq!(size("br"), (50.0, 40.0));
+        // Chrome: 50x40. An atomic inline clamp is not laid out yet: it says so.
+        assert!(
+            box_by_id(&tree, "inl")
+                .unresolved
+                .iter()
+                .any(|entry| entry == LINE_CLAMP_ATOMIC_INLINE)
+        );
+        assert_eq!(size("pad"), (60.0, 30.0));
+        assert_eq!(size("none"), (50.0, 80.0));
+
+        // Suppressed lines are not painted; the ellipsis follows the last shown line.
+        let c2 = box_by_id(&tree, "c2");
+        assert!(c2.text_lines.iter().all(|f| f.line < 2), "{c2:#?}");
+        let anchor = c2.block_ellipsis.as_ref().expect("ellipsis anchor");
+        assert_eq!(anchor.line, 1);
+        assert_eq!(anchor.y, 20.0);
+        let last = c2
+            .text_lines
+            .iter()
+            .filter(|f| f.line == 1)
+            .map(|f| f.x + f.width)
+            .fold(0.0f64, f64::max);
+        assert_eq!(anchor.x, last);
+        assert!((anchor.available - (50.0 - last)).abs() < 1e-9);
+        // Nothing was clamped: no clamp point, no ellipsis.
+        assert!(box_by_id(&tree, "fit").block_ellipsis.is_none());
+        assert!(box_by_id(&tree, "exact").block_ellipsis.is_none());
+        assert!(box_by_id(&tree, "c1").unresolved.is_empty());
+    }
+
+    /// Lines of nested blocks count toward the clamp (CSS Overflow 4 §max-lines; Chrome
+    /// 158 clamps three 20px paragraphs to 40px), but this engine clamps one inline
+    /// formatting context only, so the container reports the limit as unresolved.
+    #[test]
+    fn line_clamp_across_block_children_stays_unresolved() {
+        let paragraph = |id: &str, value: &str| {
+            sm::Node::Element(element(id, "p", vec![text(&format!("{id}-t"), value)]))
+        };
+        let mut clamp = element(
+            "blk",
+            "div",
+            vec![
+                paragraph("p1", "aaaa"),
+                paragraph("p2", "bbbb"),
+                paragraph("p3", "cccc"),
+            ],
+        );
+        clamp.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(sm::StyleProperty::OverflowY, keyword("hidden")),
+            declaration(
+                sm::StyleProperty::MaxLines,
+                sm::StyleValue::Number { value: 2.0 },
+            ),
+        ]);
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(clamp)]));
+        let node = box_by_id(&tree, "blk");
+        assert!(
+            node.unresolved
+                .iter()
+                .any(|entry| crate::unresolved_entry_property(entry)
+                    == Some(sm::StyleProperty::MaxLines)),
+            "{node:#?}"
+        );
     }
 
     #[test]
@@ -16870,6 +17664,219 @@ mod tests {
                     "{node:?}"
                 );
             }
+        }
+    }
+
+    /// The #1521 shape: an atomic flex item whose height is `calc(<percentage> - <length>)`
+    /// inside an atomic container that sits in a line box. `wrap_item` puts the item in a
+    /// span so it is not a direct child of the container.
+    fn atomic_percentage_calc_tree(
+        container: Vec<sm::StyleDeclaration>,
+        item: Vec<sm::StyleDeclaration>,
+        wrap_item: bool,
+    ) -> sm::Element {
+        use sm::StyleProperty as P;
+        let mut probe = displayed(
+            element("probe", "button", vec![text("probe-text", "A")]),
+            "inline-flex",
+        );
+        probe.style.extend([
+            declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+            declaration(P::FlexBasis, length(0.0, sm::LengthUnit::Percent)),
+            declaration(P::BoxSizing, keyword("border-box")),
+        ]);
+        probe.style.extend(item);
+        let probe = if wrap_item {
+            element("wrapper", "span", vec![sm::Node::Element(probe)])
+        } else {
+            probe
+        };
+        let mut parent = element("parent", "div", vec![sm::Node::Element(probe)]);
+        parent.style.extend(container);
+        element(
+            "line",
+            "div",
+            vec![sm::Node::Element(parent), text("after", "next")],
+        )
+    }
+
+    fn definite_flex_container() -> Vec<sm::StyleDeclaration> {
+        use sm::StyleProperty as P;
+        vec![
+            declaration(P::Display, keyword("inline-flex")),
+            declaration(P::Height, px(36.0)),
+            declaration(P::PaddingTop, px(3.0)),
+            declaration(P::PaddingBottom, px(3.0)),
+            declaration(P::BoxSizing, keyword("border-box")),
+        ]
+    }
+
+    #[test]
+    fn atomic_flex_item_percentage_calc_resolves_against_definite_container() {
+        use sm::StyleProperty as P;
+        // Chrome: a 36px border-box inline-flex container with 3px vertical padding has a
+        // 30px content box, so the button's calc(100% - 1px) is 29px at y = 3px (border-box
+        // item), or 29px plus its own 2px + 2px padding (content-box item).
+        for (sizing, item_padding, expected) in
+            [("border-box", 0.0, 29.0), ("content-box", 2.0, 33.0)]
+        {
+            let item = vec![
+                declaration(P::Height, flow_calc("calc(100% - 1px)")),
+                declaration(P::BoxSizing, keyword(sizing)),
+                declaration(P::PaddingTop, px(item_padding)),
+                declaration(P::PaddingBottom, px(item_padding)),
+            ];
+            let tree = layout_test_tree(atomic_percentage_calc_tree(
+                definite_flex_container(),
+                item,
+                false,
+            ));
+            let parent = box_by_id(&tree, "parent");
+            let node = box_by_id(&tree, "probe");
+            assert!(
+                node.unresolved.is_empty()
+                    && (node.height - expected).abs() < 0.01
+                    && (node.y - parent.y - 3.0).abs() < 0.01,
+                "{sizing}: {node:?} in {parent:?}"
+            );
+        }
+        // An inline-block container is a block container, so CSS2 §10.5 alone applies. Its
+        // content-box height is the specified 40px; the border does not reduce it.
+        let container = vec![
+            declaration(P::Display, keyword("inline-block")),
+            declaration(P::Height, px(40.0)),
+            declaration(P::BorderTopWidth, px(2.0)),
+        ];
+        let item = vec![declaration(P::Height, flow_calc("calc(50% + 4px)"))];
+        let tree = layout_test_tree(atomic_percentage_calc_tree(container, item, false));
+        let node = box_by_id(&tree, "probe");
+        assert!(
+            node.unresolved.is_empty() && (node.height - 24.0).abs() < 0.01,
+            "{node:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_flex_item_percentage_calc_stays_unresolved_without_a_proven_basis() {
+        use sm::StyleProperty as P;
+        let base = || {
+            vec![
+                declaration(P::Display, keyword("inline-flex")),
+                declaration(P::BoxSizing, keyword("border-box")),
+            ]
+        };
+        let with = |extra: Vec<sm::StyleDeclaration>| {
+            let mut container = base();
+            container.extend(extra);
+            container
+        };
+        let cases: Vec<(
+            &str,
+            Vec<sm::StyleDeclaration>,
+            Option<sm::StyleValue>,
+            bool,
+        )> = vec![
+            ("content-sized container", base(), None, false),
+            (
+                "auto height",
+                with(vec![declaration(P::Height, keyword("auto"))]),
+                None,
+                false,
+            ),
+            (
+                "percentage container height",
+                with(vec![declaration(
+                    P::Height,
+                    length(50.0, sm::LengthUnit::Percent),
+                )]),
+                None,
+                false,
+            ),
+            (
+                "pending container calc",
+                with(vec![declaration(P::Height, flow_calc("calc(100% - 4px)"))]),
+                None,
+                false,
+            ),
+            (
+                "column flex main size",
+                with(vec![
+                    declaration(P::Height, px(36.0)),
+                    declaration(P::Direction, keyword("column")),
+                ]),
+                None,
+                false,
+            ),
+            (
+                "inline grid area",
+                vec![
+                    declaration(P::Display, keyword("inline-grid")),
+                    declaration(P::Height, px(36.0)),
+                ],
+                None,
+                false,
+            ),
+            (
+                "container max-height",
+                with(vec![
+                    declaration(P::Height, px(36.0)),
+                    declaration(P::MaxHeight, px(20.0)),
+                ]),
+                None,
+                false,
+            ),
+            (
+                "container percentage padding",
+                with(vec![
+                    declaration(P::Height, px(36.0)),
+                    declaration(P::PaddingTop, length(5.0, sm::LengthUnit::Percent)),
+                ]),
+                None,
+                false,
+            ),
+            (
+                "unknown term",
+                with(vec![declaration(P::Height, px(36.0))]),
+                Some(flow_calc("calc(100% - var(--gap))")),
+                false,
+            ),
+            (
+                "font metric term",
+                with(vec![declaration(P::Height, px(36.0))]),
+                Some(flow_calc("calc(100% - 1ch)")),
+                false,
+            ),
+            (
+                "other unresolved reason",
+                with(vec![declaration(P::Height, px(36.0))]),
+                Some(sm::StyleValue::Unresolved {
+                    reason: "unproven cascade".into(),
+                    text: "calc(100% - 1px)".into(),
+                    refinement: None,
+                }),
+                false,
+            ),
+            (
+                "indirect child",
+                with(vec![declaration(P::Height, px(36.0))]),
+                None,
+                true,
+            ),
+        ];
+        for (label, container, value, wrap) in cases {
+            let value = value.unwrap_or_else(|| flow_calc("calc(100% - 1px)"));
+            let tree = layout_test_tree(atomic_percentage_calc_tree(
+                container,
+                vec![declaration(P::Height, value)],
+                wrap,
+            ));
+            let node = box_by_id(&tree, "probe");
+            assert!(
+                node.unresolved
+                    .iter()
+                    .any(|entry| entry.starts_with("height:")),
+                "{label}: {node:?}"
+            );
         }
     }
 

@@ -1092,6 +1092,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=auto"
     },
     {
+      "cell": "style.flexBasis=content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
+      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=content"
+    },
+    {
       "cell": "style.flexBasis=min-content",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
@@ -1104,13 +1111,6 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
       "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--max-content.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=max-content"
-    },
-    {
-      "cell": "style.flexBasis=content",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
-      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--content.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=content"
     },
     {
       "cell": "style.flexBasis=fit-content",
@@ -7600,6 +7600,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=unresolved"
     },
     {
+      "cell": "style.position=fixed",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for position",
+      "fixture": "adapters/render-web/fixtures/cells/style.position--fixed.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.position=fixed"
+    },
+    {
       "cell": "style.position=static",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for position",
@@ -7619,13 +7626,6 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for position",
       "fixture": "adapters/render-web/fixtures/cells/style.position--absolute.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.position=absolute"
-    },
-    {
-      "cell": "style.position=fixed",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for position",
-      "fixture": "adapters/render-web/fixtures/cells/style.position--fixed.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.position=fixed"
     },
     {
       "cell": "style.position=sticky",
@@ -15694,6 +15694,390 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.containerType--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.containerType=unresolved"
+    },
+    {
+      "cell": "style.maxLines=number",
+      "status": "supported",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxLines--number.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=number"
+    },
+    {
+      "cell": "style.maxLines=none",
+      "status": "supported",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxLines--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=none"
+    },
+    {
+      "cell": "style.maxLines=inherit",
+      "status": "supported",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxLines--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=inherit"
+    },
+    {
+      "cell": "style.maxLines=token",
+      "status": "supported",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxLines--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=token"
+    },
+    {
+      "cell": "style.maxLines=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxLines--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=unresolved"
+    },
+    {
+      "cell": "style.blockEllipsis=ellipsis",
+      "status": "supported",
+      "mapping": "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.blockEllipsis--ellipsis.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blockEllipsis=ellipsis"
+    },
+    {
+      "cell": "style.blockEllipsis=no-ellipsis",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.blockEllipsis--no-ellipsis.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blockEllipsis=no-ellipsis"
+    },
+    {
+      "cell": "style.blockEllipsis=inherit",
+      "status": "supported",
+      "mapping": "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.blockEllipsis--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blockEllipsis=inherit"
+    },
+    {
+      "cell": "style.blockEllipsis=token",
+      "status": "supported",
+      "mapping": "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.blockEllipsis--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blockEllipsis=token"
+    },
+    {
+      "cell": "style.blockEllipsis=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.blockEllipsis--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blockEllipsis=unresolved"
+    },
+    {
+      "cell": "style.textIndent=length:px",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:px"
+    },
+    {
+      "cell": "style.textIndent=length:rem",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:rem"
+    },
+    {
+      "cell": "style.textIndent=length:em",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:em"
+    },
+    {
+      "cell": "style.textIndent=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:ch"
+    },
+    {
+      "cell": "style.textIndent=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:ex"
+    },
+    {
+      "cell": "style.textIndent=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:cap"
+    },
+    {
+      "cell": "style.textIndent=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:ic"
+    },
+    {
+      "cell": "style.textIndent=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:lh"
+    },
+    {
+      "cell": "style.textIndent=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:rlh"
+    },
+    {
+      "cell": "style.textIndent=length:percent",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@percent.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:percent"
+    },
+    {
+      "cell": "style.textIndent=length:pt",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:pt"
+    },
+    {
+      "cell": "style.textIndent=length:dp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:dp"
+    },
+    {
+      "cell": "style.textIndent=length:vw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:vw"
+    },
+    {
+      "cell": "style.textIndent=length:vh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:vh"
+    },
+    {
+      "cell": "style.textIndent=length:svw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:svw"
+    },
+    {
+      "cell": "style.textIndent=length:svh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:svh"
+    },
+    {
+      "cell": "style.textIndent=length:lvw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:lvw"
+    },
+    {
+      "cell": "style.textIndent=length:lvh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:lvh"
+    },
+    {
+      "cell": "style.textIndent=length:dvw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:dvw"
+    },
+    {
+      "cell": "style.textIndent=length:dvh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:dvh"
+    },
+    {
+      "cell": "style.textIndent=length:vmin",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:vmin"
+    },
+    {
+      "cell": "style.textIndent=length:vmax",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:vmax"
+    },
+    {
+      "cell": "style.textIndent=length:cqw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@cqw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:cqw"
+    },
+    {
+      "cell": "style.textIndent=length:cqh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@cqh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:cqh"
+    },
+    {
+      "cell": "style.textIndent=length:cqi",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@cqi.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:cqi"
+    },
+    {
+      "cell": "style.textIndent=length:cqb",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@cqb.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:cqb"
+    },
+    {
+      "cell": "style.textIndent=length:cqmin",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@cqmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:cqmin"
+    },
+    {
+      "cell": "style.textIndent=length:cqmax",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@cqmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:cqmax"
+    },
+    {
+      "cell": "style.textIndent=length:sp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=length:sp"
+    },
+    {
+      "cell": "style.textIndent=clamp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=clamp"
+    },
+    {
+      "cell": "style.textIndent=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=inherit"
+    },
+    {
+      "cell": "style.textIndent=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textIndent",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=token"
+    },
+    {
+      "cell": "style.textIndent=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textIndent--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textIndent=unresolved"
+    },
+    {
+      "cell": "style.lineBreakStrategy=greedy",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineBreakStrategy",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineBreakStrategy--greedy.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineBreakStrategy=greedy"
+    },
+    {
+      "cell": "style.lineBreakStrategy=balance",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineBreakStrategy",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineBreakStrategy--balance.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineBreakStrategy=balance"
+    },
+    {
+      "cell": "style.lineBreakStrategy=pretty",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineBreakStrategy",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineBreakStrategy--pretty.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineBreakStrategy=pretty"
+    },
+    {
+      "cell": "style.lineBreakStrategy=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineBreakStrategy",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineBreakStrategy--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineBreakStrategy=inherit"
+    },
+    {
+      "cell": "style.lineBreakStrategy=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for lineBreakStrategy",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineBreakStrategy--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineBreakStrategy=token"
+    },
+    {
+      "cell": "style.lineBreakStrategy=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.lineBreakStrategy--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.lineBreakStrategy=unresolved"
+    },
+    {
+      "cell": "style.fieldSizing=fixed",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fieldSizing",
+      "fixture": "adapters/render-web/fixtures/cells/style.fieldSizing--fixed.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fieldSizing=fixed"
+    },
+    {
+      "cell": "style.fieldSizing=content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fieldSizing",
+      "fixture": "adapters/render-web/fixtures/cells/style.fieldSizing--content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fieldSizing=content"
+    },
+    {
+      "cell": "style.fieldSizing=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fieldSizing",
+      "fixture": "adapters/render-web/fixtures/cells/style.fieldSizing--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fieldSizing=inherit"
+    },
+    {
+      "cell": "style.fieldSizing=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fieldSizing",
+      "fixture": "adapters/render-web/fixtures/cells/style.fieldSizing--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fieldSizing=token"
+    },
+    {
+      "cell": "style.fieldSizing=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.fieldSizing--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fieldSizing=unresolved"
     },
     {
       "cell": "when.minWidth",

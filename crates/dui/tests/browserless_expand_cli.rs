@@ -4151,412 +4151,6 @@ observer.observe(box);
     assert!(bridge.to_string().contains("ResizeObserver"), "{bridge}");
 }
 
-/// A generated sfnt with a proven average character width of `xavg` em-units,
-/// a maximum advance of the last `advances` entry and a line height of
-/// ascent - descent + line gap, all at 1000 units per em. Fixtures are
-/// synthetic; no real font file is ever needed here.
-fn control_font_bytes(xavg: i16, advances: &[u16], line: (i16, i16, i16)) -> Vec<u8> {
-    control_font_bytes_upem(1000, xavg, advances, line)
-}
-
-fn control_font_bytes_upem(
-    upem: u16,
-    xavg: i16,
-    advances: &[u16],
-    line: (i16, i16, i16),
-) -> Vec<u8> {
-    let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 1, 0, 0, 0, 12, 0, 0, 1, 6, 0, 0];
-    cmap.extend((0..256).map(|v| u8::from((32..127).contains(&v))));
-    let mut head = vec![0; 54];
-    head[18..20].copy_from_slice(&upem.to_be_bytes());
-    let mut hhea = vec![0; 36];
-    hhea[4..6].copy_from_slice(&line.0.to_be_bytes());
-    hhea[6..8].copy_from_slice(&line.1.to_be_bytes());
-    hhea[8..10].copy_from_slice(&line.2.to_be_bytes());
-    hhea[34..36].copy_from_slice(&(advances.len() as u16).to_be_bytes());
-    let mut hmtx = Vec::new();
-    for advance in advances {
-        hmtx.extend(advance.to_be_bytes());
-        hmtx.extend(0u16.to_be_bytes());
-    }
-    let mut os2 = vec![0; 78];
-    os2[2..4].copy_from_slice(&xavg.to_be_bytes());
-    let count = advances.len() as u16;
-    let tables: [(&[u8; 4], Vec<u8>); 6] = [
-        (b"OS/2", os2),
-        (b"cmap", cmap),
-        (b"head", head),
-        (b"hhea", hhea),
-        (b"hmtx", hmtx),
-        (
-            b"maxp",
-            vec![0, 0, 80, 0, count.to_be_bytes()[0], count.to_be_bytes()[1]],
-        ),
-    ];
-    let mut data = vec![0; 12 + 16 * tables.len()];
-    data[1] = 1;
-    data[5] = tables.len() as u8;
-    for (i, (tag, table)) in tables.into_iter().enumerate() {
-        let start = 12 + 16 * i;
-        let offset = data.len() as u32;
-        data[start..start + 4].copy_from_slice(tag);
-        data[start + 8..start + 12].copy_from_slice(&offset.to_be_bytes());
-        data[start + 12..start + 16].copy_from_slice(&(table.len() as u32).to_be_bytes());
-        data.extend(table);
-    }
-    data
-}
-
-/// Archive a generated font in the fixture model as a screen-applies face so
-/// the execution measurer can prove its character widths.
-fn archive_control_font(root: &Path, family: &str, data: &[u8]) {
-    use sha2::{Digest, Sha256};
-    let sha = format!("{:x}", Sha256::digest(data));
-    let asset = format!("asset-{sha}.ttf");
-    let model_dir = root.join("model");
-    fs::write(model_dir.join(&asset), data).expect("font asset");
-    let model_path = model_dir.join("source-model.json");
-    let mut model: Value =
-        serde_json::from_slice(&fs::read(&model_path).expect("source model")).expect("model json");
-    model["documentStyle"] = serde_json::json!({"fontFaces":[{
-        "id":"control-face","family":family,"unicodeRange":"U+??",
-        "screenEvidence":{"status":"applies"},
-        "sources":[{"kind":"asset","path":"dist/font.ttf","asset":asset,"sha256":sha,"bytes":data.len()}],
-        "origin":"syntax","location":{"file":"src/routes/login.tsx","line":1,"column":1,"start":0,"end":1}
-    }]});
-    fs::write(model_path, serde_json::to_vec(&model).expect("model json"))
-        .expect("source model with control font");
-}
-
-#[test]
-fn text_entry_control_layout_reads_answer_finite_in_the_same_layout() {
-    let directory = tempfile::tempdir().expect("tempdir");
-    write_fixture(
-        directory.path(),
-        r#"
-const root = document.createElement('main');
-root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
-document.body.appendChild(root);
-const field = document.createElement('input');
-field.style.cssText = 'font-family:"Control Font";font-size:10px;padding:0;border:0;margin:0';
-const memo = document.createElement('textarea');
-memo.style.cssText = 'font-family:"Control Font";font-size:10px;padding:0;border:0;margin:0';
-const probe = document.createElement('div');
-probe.style.cssText = 'width:10px;height:10px';
-root.append(field, memo, probe);
-const fr = field.getBoundingClientRect();
-const mr = memo.getBoundingClientRect();
-const pr = probe.getBoundingClientRect();
-root.setAttribute('data-values', [fr.width, fr.height, mr.width, mr.height, pr.width].join(','));
-"#,
-    );
-    // xAvgCharWidth 280, maximum advance 500 and a 1200-unit line at 1000
-    // units per em: at 10px the average width is 2.8, the maximum 5 and the
-    // normal line height 12.
-    archive_control_font(
-        directory.path(),
-        "Control Font",
-        &control_font_bytes(280, &[100, 300, 500], (800, -200, 200)),
-    );
-    let out = directory.path().join("control-expanded.json");
-    let report = directory.path().join("control-report.json");
-    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
-    assert_eq!(
-        response["execution"]["status"], "executed",
-        "{stderr} {response}"
-    );
-    let report = report_json(&report);
-    let reads = &report["measurementReads"];
-    // Before the intrinsic size every read in this layout answered non-finite.
-    assert_eq!(reads["nonFiniteAnswers"]["count"], 0, "{reads}");
-    // The input converts 20 characters as 19 x 2.8 + 5 = 58.2 wide, one 12px
-    // line high; the textarea is 20 x 2.8 = 56 wide and 2 lines high.
-    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
-    let host = find_element_by_tag(&root, "main").expect("component host");
-    let values = host["props"]["data-values"]["value"]
-        .as_str()
-        .expect("data-values")
-        .split(',')
-        .map(|part| part.parse::<f64>().expect("numeric read"))
-        .collect::<Vec<_>>();
-    let expected = [58.2, 12.0, 56.0, 24.0, 10.0];
-    assert_eq!(values.len(), expected.len(), "{values:?}");
-    for (actual, expected) in values.iter().zip(expected) {
-        assert!(
-            (actual - expected).abs() < 0.01,
-            "{values:?} != {expected:?}: {}",
-            serde_json::to_string_pretty(&reads).unwrap_or_default()
-        );
-    }
-}
-
-#[test]
-fn text_entry_control_with_an_unproven_font_keeps_layout_reads_unknown() {
-    let directory = tempfile::tempdir().expect("tempdir");
-    write_fixture(
-        directory.path(),
-        r#"
-const root = document.createElement('main');
-root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
-document.body.appendChild(root);
-// No archived font proves the UA stylesheet font of this input, so its
-// intrinsic size stays unknown and poisons every read in the same layout.
-const field = document.createElement('input');
-root.appendChild(field);
-const probe = document.createElement('div');
-probe.style.cssText = 'width:10px;height:10px';
-root.appendChild(probe);
-void field.getBoundingClientRect();
-void probe.getBoundingClientRect();
-"#,
-    );
-    let out = directory.path().join("unproven-expanded.json");
-    let report = directory.path().join("unproven-report.json");
-    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
-    assert_eq!(
-        response["execution"]["status"], "executed",
-        "{stderr} {response}"
-    );
-    let report = report_json(&report);
-    let reads = &report["measurementReads"];
-    assert!(
-        reads["nonFiniteAnswers"]["count"].as_u64().unwrap_or(0) > 0,
-        "{reads}"
-    );
-}
-
-/// Archive several generated fonts at once, one face per family.
-fn archive_control_fonts(root: &Path, faces: &[(&str, &[u8])]) {
-    use sha2::{Digest, Sha256};
-    let model_dir = root.join("model");
-    let mut entries = Vec::new();
-    for (index, (family, data)) in faces.iter().enumerate() {
-        let sha = format!("{:x}", Sha256::digest(data));
-        let asset = format!("asset-{sha}.ttf");
-        fs::write(model_dir.join(&asset), data).expect("font asset");
-        entries.push(serde_json::json!({
-            "id":format!("control-face-{index}"),"family":family,"unicodeRange":"U+??",
-            "screenEvidence":{"status":"applies"},
-            "sources":[{"kind":"asset","path":"dist/font.ttf","asset":asset,"sha256":sha,"bytes":data.len()}],
-            "origin":"syntax","location":{"file":"src/routes/login.tsx","line":1,"column":1,"start":0,"end":1}
-        }));
-    }
-    let model_path = model_dir.join("source-model.json");
-    let mut model: Value =
-        serde_json::from_slice(&fs::read(&model_path).expect("source model")).expect("model json");
-    model["documentStyle"] = serde_json::json!({"fontFaces": entries});
-    fs::write(model_path, serde_json::to_vec(&model).expect("model json"))
-        .expect("source model with control fonts");
-}
-
-/// Metrics of the reference platform fonts as em ratios at 2048 units per em,
-/// replicated exactly by generated fixtures: xAvgCharWidth, the maximum
-/// horizontal advance, and the hhea ascender/descender/line-gap.
-fn replica_font(xavg: i16, max_advance: u16, line: (i16, i16, i16)) -> Vec<u8> {
-    control_font_bytes_upem(2048, xavg, &[600, 1000, max_advance], line)
-}
-
-struct ControlCase {
-    id: &'static str,
-    tag: &'static str,
-    family: &'static str,
-    font_size: f64,
-    attributes: &'static [(&'static str, &'static str)],
-    extra_style: &'static str,
-    horizontal_extras: f64,
-    vertical_extras: f64,
-    cols: f64,
-    rows: f64,
-    size: f64,
-}
-
-impl ControlCase {
-    fn input(id: &'static str, family: &'static str, font_size: f64, size: f64) -> Self {
-        Self {
-            id,
-            tag: "input",
-            family,
-            font_size,
-            attributes: &[],
-            extra_style: "",
-            horizontal_extras: 0.0,
-            vertical_extras: 0.0,
-            cols: 0.0,
-            rows: 0.0,
-            size,
-        }
-    }
-
-    fn textarea(
-        id: &'static str,
-        family: &'static str,
-        font_size: f64,
-        cols: f64,
-        rows: f64,
-    ) -> Self {
-        Self {
-            id,
-            tag: "textarea",
-            family,
-            font_size,
-            attributes: &[],
-            extra_style: "",
-            horizontal_extras: 0.0,
-            vertical_extras: 0.0,
-            cols,
-            rows,
-            size: 0.0,
-        }
-    }
-}
-
-/// The reference environment font metrics each replica carries, as em ratios:
-/// xAvgCharWidth, the maximum advance, and the hhea line height.
-fn replica_metrics(family: &str) -> (f64, f64, f64) {
-    match family {
-        "Arial Replica" => (904.0 / 2048.0, 4096.0 / 2048.0, 2355.0 / 2048.0),
-        "Helvetica Replica" => (904.0 / 2048.0, 3073.0 / 2048.0, 2048.0 / 2048.0),
-        "Times Replica" => (821.0 / 2048.0, 4096.0 / 2048.0, 2355.0 / 2048.0),
-        "Menlo Replica" => (1233.0 / 2048.0, 1233.0 / 2048.0, 2384.0 / 2048.0),
-        other => panic!("unknown replica {other}"),
-    }
-}
-
-#[test]
-fn text_entry_control_matrix_matches_the_spec_formula_for_reference_fonts() {
-    // Generated replicas of the reference environment's font metrics; no real
-    // font file is needed because the control size formula reads only these
-    // three values. The coordinator compares these cases against Chrome.
-    let arial = replica_font(904, 4096, (1854, -434, 67));
-    let helvetica = replica_font(904, 3073, (1577, -471, 0));
-    let times = replica_font(821, 4096, (1825, -443, 87));
-    let menlo = replica_font(1233, 1233, (1901, -483, 0));
-    let mut arial_size5 = ControlCase::input("arial_size5", "Arial Replica", 13.3333, 5.0);
-    arial_size5.attributes = &[("size", "5")];
-    let mut arial_content_box =
-        ControlCase::input("arial_content_box", "Arial Replica", 13.3333, 20.0);
-    arial_content_box.extra_style = "padding:8px;border:1px solid;box-sizing:content-box;";
-    arial_content_box.horizontal_extras = 18.0;
-    arial_content_box.vertical_extras = 18.0;
-    let mut arial_border_box =
-        ControlCase::input("arial_border_box", "Arial Replica", 13.3333, 20.0);
-    arial_border_box.extra_style = "padding:8px;border:1px solid;box-sizing:border-box;";
-    arial_border_box.horizontal_extras = 18.0;
-    arial_border_box.vertical_extras = 18.0;
-    let mut menlo_area_30x4 =
-        ControlCase::textarea("menlo_area_30x4", "Menlo Replica", 13.3333, 30.0, 4.0);
-    menlo_area_30x4.attributes = &[("cols", "30"), ("rows", "4")];
-    let cases = [
-        ControlCase::input("arial_default", "Arial Replica", 13.3333, 20.0),
-        ControlCase::input("arial_16", "Arial Replica", 16.0, 20.0),
-        ControlCase::input("helvetica_default", "Helvetica Replica", 13.3333, 20.0),
-        ControlCase::input("times_default", "Times Replica", 13.3333, 20.0),
-        ControlCase::input("menlo_default", "Menlo Replica", 13.3333, 20.0),
-        arial_size5,
-        arial_content_box,
-        arial_border_box,
-        ControlCase::textarea("menlo_area", "Menlo Replica", 13.3333, 20.0, 2.0),
-        menlo_area_30x4,
-    ];
-    let mut script = String::from(
-        "const root = document.createElement('main');\n\
-         root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');\n\
-         document.body.appendChild(root);\n\
-         const answers = [];\n",
-    );
-    for case in &cases {
-        let attributes = case
-            .attributes
-            .iter()
-            .map(|(name, value)| format!("el{0}.setAttribute('{name}', '{value}');", case.id))
-            .collect::<Vec<_>>()
-            .join("\n");
-        script.push_str(&format!(
-            "const wrap{0} = document.createElement('div');\n\
-             const el{0} = document.createElement('{1}');\n\
-             el{0}.style.cssText = 'font-family: \"{2}\"; font-size: {3}px; padding: 0; border: 0; margin: 0; {4}';\n\
-             {5}\n\
-             wrap{0}.appendChild(el{0});\n\
-             root.appendChild(wrap{0});\n\
-             const rect{0} = el{0}.getBoundingClientRect();\n\
-             answers.push([rect{0}.width, rect{0}.height].join('x'));\n",
-            case.id,
-            case.tag,
-            case.family,
-            case.font_size,
-            case.extra_style,
-            attributes,
-        ));
-    }
-    script.push_str("root.setAttribute('data-answers', answers.join(','));\n");
-    let directory = tempfile::tempdir().expect("tempdir");
-    write_fixture(directory.path(), &script);
-    archive_control_fonts(
-        directory.path(),
-        &[
-            ("Arial Replica", &arial),
-            ("Helvetica Replica", &helvetica),
-            ("Times Replica", &times),
-            ("Menlo Replica", &menlo),
-        ],
-    );
-    let out = directory.path().join("matrix-expanded.json");
-    let report = directory.path().join("matrix-report.json");
-    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
-    assert_eq!(
-        response["execution"]["status"], "executed",
-        "{stderr} {response}"
-    );
-    let report = report_json(&report);
-    assert_eq!(
-        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
-        "{}",
-        report["measurementReads"]
-    );
-    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
-    let host = find_element_by_tag(&root, "main").expect("component host");
-    let answers = host["props"]["data-answers"]["value"]
-        .as_str()
-        .expect("data-answers")
-        .split(',')
-        .map(|pair| {
-            let (width, height) = pair.split_once('x').expect("size pair");
-            (
-                width.parse::<f64>().expect("width"),
-                height.parse::<f64>().expect("height"),
-            )
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(answers.len(), cases.len(), "{answers:?}");
-    for (case, (width, height)) in cases.iter().zip(answers.iter().copied()) {
-        let (avg, maximum, line) = replica_metrics(case.family);
-        let (intrinsic_width, intrinsic_height) = if case.tag == "input" {
-            // (size-1) x avg + max wide; one line at or above normal high.
-            (
-                (case.size - 1.0) * avg * case.font_size + maximum * case.font_size,
-                line * case.font_size,
-            )
-        } else {
-            // cols x avg wide, rows lines high; overlay scrollbars are zero.
-            (
-                case.cols * avg * case.font_size,
-                case.rows * line * case.font_size,
-            )
-        };
-        // The intrinsic size is a content-box size; padding and border add
-        // outside it whichever box-sizing wins.
-        let expected_width = intrinsic_width + case.horizontal_extras;
-        let expected_height = intrinsic_height + case.vertical_extras;
-        assert!(
-            (width - expected_width).abs() < 0.02 && (height - expected_height).abs() < 0.02,
-            "{}: {}x{} != {expected_width}x{expected_height}",
-            case.id,
-            width,
-            height,
-        );
-    }
-}
-
 #[test]
 fn resize_observer_uses_the_ratio_items_final_cross_size() {
     let directory = tempfile::tempdir().expect("tempdir");
@@ -6990,8 +6584,12 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
     assert_eq!(probe["props"]["data-top"]["value"], "0", "{probe}");
 }
 
+/// CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp is a block
+/// line-clamp container (`maxLines`). Chrome 158 offsetHeight for the nine cases:
+/// 20, 40, 20, 40, 20, 40, 20, 20, 20. The horizontal box, the block child, the
+/// unmodeled zoom and the visible-overflow clamp stay unknown.
 #[test]
-fn legacy_clamp_only_allows_a_complete_inline_flow_within_the_limit() {
+fn legacy_clamp_answers_proven_clamps_from_layout() {
     let dir = tempfile::tempdir().expect("tempdir");
     write_fixture(
         dir.path(),
@@ -7038,16 +6636,17 @@ for (const [extra, content] of [
         .as_array()
         .expect("measurements");
     assert_eq!(reads.len(), 9);
-    assert_eq!(reads[0]["answer"], 20, "{reads:?}");
-    assert_eq!(reads[1]["answer"], 40, "{reads:?}");
-    for read in &reads[2..] {
+    for (index, answer) in [(0, 20), (1, 40), (2, 20), (3, 40), (8, 20)] {
+        assert_eq!(reads[index]["answer"], answer, "{index}: {reads:?}");
+    }
+    for read in &reads[4..8] {
         assert_eq!(read["status"], "unknown", "{read}");
     }
 }
 
 #[test]
 fn text_indent_reset_only_unblocks_proven_measurements() {
-    for (indent, known) in [("0", true), ("0px", true), ("2em", false)] {
+    for (indent, known) in [("0", true), ("0px", true), ("2em", true)] {
         let directory = tempfile::tempdir().expect("tempdir");
         let script = r#"
 const sheet = document.createElement('style');
@@ -7080,6 +6679,194 @@ if (Number.isFinite(measured)) probe.setAttribute('data-width', String(measured)
             known.then_some("74")
         );
     }
+}
+
+/// Spec-inert unmodeled winners remain cascade evidence, but they no longer make an
+/// otherwise proven box unreadable. `spacing-leaf` also covers display applicability:
+/// a non-initial inherited value on a leaf cannot inherit into any element descendant.
+#[test]
+fn spec_inert_unmodeled_declarations_unblock_layout_reads() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = [
+  '.paint{width:40px;height:10px;border-image:none}',
+  '.line{width:41px;height:10px;line-break:auto}',
+  '.indent{width:42px;height:10px;text-indent:0}',
+  '.spacing-zero{width:43px;height:10px;border-spacing:0px}',
+  '.spacing-leaf{display:block;width:44px;height:10px;border-spacing:2px}'
+].join('');
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+for (const className of ['paint', 'line', 'indent', 'spacing-zero', 'spacing-leaf']) {
+  const probe = document.createElement('div');
+  probe.className = className;
+  root.appendChild(probe);
+}
+for (const probe of root.children) {
+  const width = probe.offsetWidth;
+  if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
+}
+"#,
+    );
+    let out = directory.path().join("spec-inert.json");
+    let report = directory.path().join("spec-inert-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    assert_eq!(
+        evidence["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        evidence["measurementReads"]
+    );
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let reads = evidence["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    assert_eq!(reads.len(), 5, "{reads:?}");
+    for (read, answer) in reads.iter().zip([40.0, 41.0, 42.0, 43.0, 44.0]) {
+        assert_eq!(read["api"], "offsetWidth");
+        assert_eq!(read["status"], "known", "{read}");
+        assert_eq!(read["answer"], answer, "{read}");
+    }
+
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    for (class, property, layout_evidence, width) in [
+        ("paint", "border-image", false, "40"),
+        ("line", "line-break", true, "41"),
+        ("spacing-zero", "border-spacing", true, "43"),
+        ("spacing-leaf", "border-spacing", true, "44"),
+    ] {
+        let element = find_element_by_class(&root, class).expect(class);
+        assert_eq!(element["props"]["data-width"]["value"], width, "{element}");
+        let entries: Vec<&Value> = element["unmodeledStyle"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["cssProperty"] == property)
+            .collect();
+        assert_eq!(entries.len(), 1, "{class}: {element}");
+        assert_eq!(entries[0]["affectsLayout"], layout_evidence, "{entries:?}");
+    }
+
+    // `text-indent` is a modeled property now, so the literal zero winner never
+    // reaches the unmodeled discharge path: it cascades into the `textIndent`
+    // model property with no unmodeled residue, and the layout engine itself
+    // applies the zero indent. The read still answers because the box geometry
+    // is explicit.
+    let indent = find_element_by_class(&root, "indent").expect("indent");
+    assert_eq!(indent["props"]["data-width"]["value"], "42", "{indent}");
+    let unmodeled_indent: Vec<&Value> = indent["unmodeledStyle"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["cssProperty"] == "text-indent")
+        .collect();
+    assert!(unmodeled_indent.is_empty(), "{indent}");
+    let modeled_indent: Vec<&Value> = indent["style"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["property"] == "textIndent")
+        .collect();
+    assert_eq!(modeled_indent.len(), 1, "{indent}");
+    assert_eq!(
+        modeled_indent[0]["value"],
+        serde_json::json!({"kind": "length", "unit": "px", "value": 0}),
+        "{indent}"
+    );
+}
+
+/// Values that merely look close to the spec initial value still guard. So do a
+/// non-initial inherited value on an ancestor and every CSS-wide or substituted form.
+#[test]
+fn non_initial_substituted_and_inherited_values_keep_layout_guards() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = [
+  '.strict{width:50px;height:10px;line-break:strict}',
+  '.spacing-var{width:51px;height:10px;--amount:0px;border-spacing:var(--amount)}',
+  '.indent-inherit{width:52px;height:10px;text-indent:inherit}',
+  '.indent-unset{width:53px;height:10px;text-indent:unset}',
+  '.indent-revert{width:54px;height:10px;text-indent:revert}',
+  '.indent-initial{width:55px;height:10px;text-indent:initial}',
+  '.spacing-table{display:table;width:56px;height:10px;border-spacing:2px}',
+  '.spacing-parent{display:block;border-spacing:2px}',
+  '.spacing-parent .child{display:table;width:57px;height:10px}'
+].join('');
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+const reads = [];
+for (const className of [
+  'strict',
+  'spacing-var',
+  'indent-inherit',
+  'indent-unset',
+  'indent-revert',
+  'indent-initial',
+  'spacing-table'
+]) {
+  const probe = document.createElement('div');
+  probe.className = className;
+  root.appendChild(probe);
+  reads.push(probe);
+}
+const parent = document.createElement('div');
+parent.className = 'spacing-parent';
+const child = document.createElement('div');
+child.className = 'child';
+parent.appendChild(child);
+root.appendChild(parent);
+reads.push(child);
+for (const probe of reads) void probe.offsetWidth;
+"#,
+    );
+    let out = directory.path().join("still-guarded.json");
+    let report = directory.path().join("still-guarded-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    let reads = evidence["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    assert_eq!(reads.len(), 8, "{reads:?}");
+    for read in reads {
+        assert_eq!(read["api"], "offsetWidth");
+        assert_eq!(read["status"], "unknown", "{read}");
+    }
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{response}"
+    );
+
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let substituted = find_element_by_class(&root, "spacing-var").expect("spacing-var");
+    let entries: Vec<&Value> = substituted["unmodeledStyle"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["cssProperty"] == "border-spacing")
+        .collect();
+    assert_eq!(entries.len(), 1, "{substituted}");
+    assert!(
+        entries[0]["text"]
+            .as_str()
+            .is_some_and(|text| text.contains("var(--amount")),
+        "{entries:?}"
+    );
+    assert_eq!(entries[0]["substitutedValue"], "0px", "{entries:?}");
 }
 
 /// Dependency-scoped taint: a later in-flow block sibling cannot move an earlier block.
@@ -16236,12 +16023,12 @@ fn text_wrap_keeps_overflow_pretty_and_inherited_breaks_unverified() {
         (
             "text-wrap:balance;width:42px",
             "Several words on several lines",
-            "NaN",
+            "40",
         ),
         (
             "text-wrap:pretty;width:42px",
             "Several words on several lines",
-            "NaN",
+            "40",
         ),
         (
             "white-space:nowrap!important;text-wrap:balance;width:42px",
@@ -16251,13 +16038,13 @@ fn text_wrap_keeps_overflow_pretty_and_inherited_breaks_unverified() {
         (
             "white-space:nowrap;text-wrap:pretty;width:42px",
             "Several words on several lines",
-            "NaN",
+            "40",
         ),
         ("text-wrap:balance", "A <span>nested</span> run", "NaN"),
         (
             "text-wrap:balance;white-space:nowrap",
             "<span style='white-space:normal'>Several words</span>",
-            "NaN",
+            "40",
         ),
     ] {
         let directory = tempfile::tempdir().expect("tempdir");
@@ -17081,42 +16868,67 @@ read('abcd');
 
 #[test]
 fn flattened_block_order_uses_the_actual_container_for_measurements() {
-    // Keep "several" wider than the column. Ordinary pretty wrapping now
-    // handles the non-overflowing case and would remove the intended blocker.
+    // The article needs a permanently unproven blocker so the header
+    // measurement exercises the flattened-order fallback. An atomic inline
+    // box is outside the measured pretty/balance subset, so its element keeps
+    // an unresolved line-break strategy instead of silently greedy geometry.
+    let blocker = "<span style='display:inline-block;width:4px;height:4px'></span>";
+    let article = |tail: &str| format!("Many words need{blocker}several lines{tail}");
     for (layout, content, known) in [
         (
             "",
-            "<div><div><header></header></div></div><article>Many words need several lines</article>",
+            format!(
+                "<div><div><header></header></div></div><article>{}</article>",
+                article("")
+            ),
             true,
         ),
         (
             "",
-            "<div><header></header><div><article>Many words need several lines</article></div></div>",
+            format!(
+                "<div><header></header><div><article>{}</article></div></div>",
+                article("")
+            ),
             true,
         ),
         (
             "",
-            "<div><article>Many words need several lines</article></div><header></header>",
+            format!(
+                "<div><article>{}</article></div><header></header>",
+                article("")
+            ),
             false,
         ),
         (
             "display:flex",
-            "<div><header></header><article>Many words need several lines</article></div>",
+            format!(
+                "<div><header></header><article>{}</article></div>",
+                article("")
+            ),
             false,
         ),
         (
             "display:grid",
-            "<div><header></header><article>Many words need several lines</article></div>",
+            format!(
+                "<div><header></header><article>{}</article></div>",
+                article("")
+            ),
             false,
         ),
         (
             "",
-            "<div><header style='float:left'></header></div><article>Many words need several lines</article>",
+            format!(
+                "<div><header style='float:left'></header></div><article>{}</article>",
+                article("")
+            ),
             false,
         ),
         (
             "",
-            "<div><header style='position:absolute'></header></div><article>Many words need several lines</article>",
+            format!(
+                "<div><header style='position:absolute'></header></div><article>{}</article>",
+                article("")
+            ),
             false,
         ),
     ] {
@@ -17236,11 +17048,13 @@ fn short_balanced_blocks_keep_uniform_line_extents_without_proving_fragments() {
         ("balance", 3, "60"),
         ("balance", 4, "80"),
         ("balance", 5, "100"),
-        ("balance", 6, "NaN"),
+        ("balance", 6, "120"),
         ("pretty", 2, "40"),
         ("pretty;column-count:2", 3, "NaN"),
         ("balance;column-count:2", 3, "NaN"),
-        ("balance;height:20px;overflow:hidden", 3, "NaN"),
+        // Clipping does not move boxes: the clipped height is the explicit 20px
+        // and the following block stays directly below it.
+        ("balance;height:20px;overflow:hidden", 3, "20"),
     ] {
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
@@ -17392,33 +17206,52 @@ new IntersectionObserver(mark, {root:uncertain}).observe(known);
 
 #[test]
 fn pretty_wrap_moves_the_inline_word_and_preserves_the_next_block() {
-    for (style, text, line) in [
-        ("text-wrap:pretty", "Plan your <span>next</span> trip", "1"),
-        ("text-wrap:wrap", "Plan your <span>next</span> trip", "0"),
+    for (style, text, line, expected_top) in [
+        (
+            "text-wrap:pretty",
+            "Plan your <span>next</span> trip",
+            "1",
+            "40",
+        ),
+        (
+            "text-wrap:wrap",
+            "Plan your <span>next</span> trip",
+            "0",
+            "40",
+        ),
         (
             "text-wrap:pretty",
             "Plan your <span>next</span> trip today",
             "0",
+            "40",
         ),
+        // The nowrap mode wins over the shorthand's omitted mode reset, so no
+        // line ever wraps and the strategy is inert: one proven line.
         (
             "text-wrap:pretty;white-space:nowrap",
             "Plan your <span>next</span> trip",
-            "unknown",
+            "0",
+            "20",
         ),
         (
             "text-wrap:pretty",
             "Plan your <span style='display:inline-block'>next</span> trip",
             "unknown",
+            "NaN",
         ),
         (
             "text-wrap:pretty",
             "Plan your <span>next</span><br>trip",
             "unknown",
+            "NaN",
         ),
+        // Clipping does not move boxes: the span keeps its second-line position
+        // and the following block stays directly below the clipped height.
         (
             "text-wrap:pretty;height:20px;overflow:hidden",
             "Plan your <span>next</span> trip",
-            "unknown",
+            "1",
+            "20",
         ),
     ] {
         let html = format!(
@@ -17456,8 +17289,10 @@ new IntersectionObserver(([e])=>main.dataset.visible=String(e.isIntersecting)).o
             actual.contains(&format!("data-line=\"{line}\"")),
             "{style} {text} {actual}"
         );
-        let top = if line == "unknown" { "NaN" } else { "40" };
-        assert!(actual.contains(&format!("data-top=\"{top}\"")), "{actual}");
+        assert!(
+            actual.contains(&format!("data-top=\"{expected_top}\"")),
+            "{actual}"
+        );
         assert_eq!(
             actual.contains("data-visible=\"true\""),
             line != "unknown",
@@ -17538,8 +17373,8 @@ fn responsive_breaks_preserve_the_measured_following_block() {
         ("block", 360, "64,40,104"),
         ("inline", 360, "64,40,104"),
         ("none", 360, "32,20,52"),
-        ("none", 105, "NaN,NaN,NaN"),
-        ("inline", 45, "NaN,NaN,NaN"),
+        ("none", 105, "32,20,52"),
+        ("inline", 45, "64,40,104"),
     ] {
         let html = format!(
             r#"<!doctype html><html><head><style>
@@ -18578,5 +18413,90 @@ fn remote_font_binding_tracks_font_only_changes_across_executions() {
             assert_eq!(fs::read(file).expect("output asset"), bytes);
             assert!(!root.join("model").join(asset).exists());
         }
+    }
+}
+
+/// Runs a generated document whose module script reads `#probe`'s height and returns the
+/// recorded answer together with the execution report.
+fn percentage_calc_probe(body: &str) -> (String, Value) {
+    let html = r#"<!doctype html><html><head><style>body{margin:0}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = format!(
+        r#"
+document.querySelector('main').innerHTML = {body:?};
+const probe = document.getElementById('probe');
+const height = probe.getBoundingClientRect().height;
+document.body.dataset.answer = Number.isFinite(height) ? String(height) : 'unknown';
+"#
+    );
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, &script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    let answer = document
+        .split("data-answer=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("answer attribute")
+        .to_owned();
+    (answer, report)
+}
+
+#[test]
+fn percentage_calc_height_resolves_for_a_flex_item_in_a_definite_container() {
+    // CSS Flexbox 1 §9.8 item 1 and CSS2 §10.5: the inline-flex container's height is a
+    // definite 36px border box, so the button's `calc(100% - 1px)` resolves against the
+    // 30px content box. Chrome answers 29px.
+    let (answer, report) = percentage_calc_probe(
+        r#"<div style="display:inline-flex;height:36px;padding:3px;box-sizing:border-box"><button id="probe" style="display:inline-flex;flex:1;height:calc(100% - 1px);box-sizing:border-box">A</button></div>"#,
+    );
+    assert_eq!(answer, "29", "{report}");
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{report}"
+    );
+}
+
+#[test]
+fn percentage_calc_height_resolves_in_a_block_level_definite_flex_container() {
+    // CSS Flexbox 1 §9.8: a block-level flex container with a definite 40px height gives its
+    // row items a definite percentage basis. Chrome answers 39px.
+    let (answer, report) = percentage_calc_probe(
+        r#"<div style="display:flex;height:40px"><div id="probe" style="flex:1;height:calc(100% - 1px)">A</div></div>"#,
+    );
+    assert_eq!(answer, "39", "{report}");
+}
+
+#[test]
+fn percentage_calc_height_stays_unknown_without_a_definite_container() {
+    for (label, body) in [
+        (
+            "content-sized container",
+            r#"<div style="display:inline-flex;padding:3px"><button id="probe" style="display:inline-flex;flex:1;height:calc(100% - 1px)">A</button></div>"#,
+        ),
+        (
+            "basis depends on an unresolved sibling",
+            r#"<div style="display:flex;flex-direction:column;height:80px"><div style="height:calc(10% + var(--missing))">B</div><div style="display:flex;flex:1"><div id="probe" style="height:calc(100% - 1px)">A</div></div></div>"#,
+        ),
+    ] {
+        let (answer, report) = percentage_calc_probe(body);
+        assert_eq!(answer, "unknown", "{label}: {report}");
+        assert!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"]
+                .as_u64()
+                .is_some_and(|count| count > 0),
+            "{label}: {report}"
+        );
     }
 }

@@ -270,6 +270,11 @@ function representativeValue(property: string): Json {
     visibility: keyword("hidden"),
     tabSize: number(4),
     listStyleType: keyword("square"),
+    maxLines: number(2),
+    blockEllipsis: keyword("ellipsis"),
+    textIndent: length(12),
+    lineBreakStrategy: keyword("balance"),
+    fieldSizing: keyword("content"),
     fillLayers: {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#3366cc" } }],
@@ -312,6 +317,7 @@ function differentValue(
       "gridRowEnd",
       "gridRowSpan",
       "columnCount",
+      "maxLines",
     ]).has(property);
     return number(Number(test.value) + (integer ? 2 : 1.25));
   }
@@ -438,6 +444,26 @@ function sceneFor(property: string): SceneNode {
   }
   if (property === "wordBreak") return textScene([], "LongUnbrokenLabel");
   if (property === "listStyleType") return listScene();
+  // Line clamping needs a block container, clipped block-axis overflow and enough text
+  // to wrap past the clamp point at 120px. The container is a clamp-ready block too
+  // (`blockEllipsis` is inherited from it), so an `inherit` cell's parent value lands on a
+  // block container the legacy clamp can draw.
+  if (property === "maxLines" || property === "blockEllipsis") {
+    const scene = textScene(
+      [
+        decl("display", keyword("block")),
+        decl("overflowY", keyword("hidden")),
+        ...(property === "blockEllipsis" ? [decl("maxLines", number(1))] : []),
+      ],
+      "Ag jy Moon lines wrap past the clamp point",
+    );
+    scene.style = [
+      ...(scene.style ?? []),
+      decl("display", keyword("block")),
+      ...(property === "maxLines" ? [decl("blockEllipsis", keyword("ellipsis"))] : []),
+    ];
+    return scene;
+  }
   if (property === "writingDirection") {
     return textScene([decl("paddingStart", length(12)), decl("textAlign", keyword("start"))]);
   }
@@ -502,6 +528,10 @@ function mappingFor(property: string): string {
       "adapter exposes column spanning on children; span-all fragmentation stays explicitly unresolved",
     breakInside:
       "adapter uses break avoidance as evidence that a multicol child is whole; breakable content stays explicitly unresolved",
+    maxLines:
+      "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
+    blockEllipsis:
+      "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
     lineSpacing:
       "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
     transform:
@@ -644,10 +674,15 @@ function main(): void {
     "style.breakInside=avoid-region",
   ]);
   const multicolWithoutOfficialProof = new Set(["style.columnFill=balance-all"]);
+  // The reference engine draws a line clamp only through the legacy clamp, which always
+  // inserts an ellipsis; render-web reports `no-ellipsis` clamps unresolved, so the
+  // cell runs and its assertion fails.
+  const lineClampWithoutEllipsis = new Set(["style.blockEllipsis=no-ellipsis"]);
   const unsupportedReason = (cell: Cell): string | undefined => {
     if (cell.id === "style.borderWidth=length:percent") return "assertion-failed";
     if (multicolAssertionFailures.has(cell.id)) return "assertion-failed";
     if (multicolWithoutOfficialProof.has(cell.id)) return "no-official-renderer-proof";
+    if (lineClampWithoutEllipsis.has(cell.id)) return "assertion-failed";
     if (isInvalidInherit(cell)) return "no-official-renderer-proof";
     if (isUnimplementedStyle(cell)) return "not-implemented";
     if (cell.value?.kind === "unresolved") return "placeholder-only";

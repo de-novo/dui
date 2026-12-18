@@ -22,52 +22,6 @@ enum FontData {
     Woff2(Tables),
 }
 
-/// Character-width and line metrics of one font instance as em ratios.
-/// HTML's control sizing multiplies the widths by the used font size.
-/// Each value stays `None` when the font file cannot prove it.
-#[derive(Clone, Copy, Default)]
-struct EmControlMetrics {
-    average: Option<f64>,
-    maximum: Option<f64>,
-    line_height: Option<f64>,
-}
-
-fn be_u16(data: &[u8], offset: usize) -> Option<u16> {
-    let bytes = data.get(offset..offset.checked_add(2)?)?;
-    Some(u16::from_be_bytes([bytes[0], bytes[1]]))
-}
-
-fn be_u32(data: &[u8], offset: usize) -> Option<u32> {
-    let bytes = data.get(offset..offset.checked_add(4)?)?;
-    Some(u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
-}
-
-fn be_i16(data: &[u8], offset: usize) -> Option<i16> {
-    be_u16(data, offset).map(|value| value as i16)
-}
-
-// Read one table out of a raw sfnt or the first face of a collection, matching
-// the face ttf-parser parses at index zero. WOFF2 input never reaches this
-// path; it is decoded into its own table directory.
-fn sfnt_table<'a>(data: &'a [u8], tag: &[u8; 4]) -> Option<&'a [u8]> {
-    let mut base = 0usize;
-    if data.get(..4) == Some(b"ttcf") {
-        base = be_u32(data, 12)? as usize;
-    }
-    let count = be_u16(data, base.checked_add(4)?)? as usize;
-    let directory = base.checked_add(12)?;
-    for index in 0..count {
-        let record = directory.checked_add(index.checked_mul(16)?)?;
-        if data.get(record..record.checked_add(4)?) != Some(tag.as_slice()) {
-            continue;
-        }
-        let offset = be_u32(data, record.checked_add(8)?)? as usize;
-        let length = be_u32(data, record.checked_add(12)?)? as usize;
-        return data.get(offset..offset.checked_add(length)?);
-    }
-    None
-}
-
 impl FontData {
     fn size(&self) -> usize {
         match self {
@@ -99,16 +53,7 @@ impl FontData {
         }
     }
 
-    fn table(&self, tag: &[u8; 4]) -> Option<&[u8]> {
-        match self {
-            Self::Sfnt(data) => sfnt_table(data, tag),
-            Self::Woff2(t) => t.get(tag),
-        }
-    }
-
-    // The face at the requested wght instance. A variable value outside the
-    // axis, or one the font cannot vary without HVAR deltas, is unproven.
-    fn instance(&self, weight: u16, variable: bool) -> Option<Face<'_>> {
+    fn advance(&self, text: &str, weight: u16, variable: bool, plans: &mut Plans) -> Option<f64> {
         let mut face = self.face()?;
         face.tables().hmtx?;
         let tag = Tag::from_bytes(b"wght");
@@ -127,44 +72,6 @@ impl FontData {
         } else if variable {
             return None;
         }
-        Some(face)
-    }
-
-    // OS/2 xAvgCharWidth, the maximum horizontal advance, and the normal line
-    // height of the instance, each as a ratio of one em. Invalid or absent
-    // sources stay `None` rather than falling back to another font's values.
-    fn control_metrics(&self, weight: u16, variable: bool) -> EmControlMetrics {
-        let Some(face) = self.instance(weight, variable) else {
-            return EmControlMetrics::default();
-        };
-        let units = f64::from(face.units_per_em());
-        if !(units > 0.0) {
-            return EmControlMetrics::default();
-        }
-        let average = self
-            .table(b"OS/2")
-            .and_then(|os2| be_i16(os2, 2))
-            .filter(|width| *width > 0)
-            .map(|width| f64::from(width) / units);
-        let maximum = (0..face.number_of_glyphs())
-            .filter_map(|id| face.glyph_hor_advance(rustybuzz::ttf_parser::GlyphId(id)))
-            .max()
-            .filter(|advance| *advance > 0)
-            .map(|advance| f64::from(advance) / units);
-        let line_height = {
-            let height = f64::from(face.ascender()) - f64::from(face.descender())
-                + f64::from(face.line_gap());
-            (height > 0.0).then_some(height / units)
-        };
-        EmControlMetrics {
-            average,
-            maximum,
-            line_height,
-        }
-    }
-
-    fn advance(&self, text: &str, weight: u16, variable: bool, plans: &mut Plans) -> Option<f64> {
-        let face = self.instance(weight, variable)?;
         let units = f64::from(face.units_per_em());
         let mut buf = rustybuzz::UnicodeBuffer::new();
         buf.push_str(text);
@@ -394,7 +301,6 @@ pub(crate) struct ArchiveText<'a, 's> {
     choices: BTreeMap<(String, u16, char), Result<Choice, Reason>>,
     cache: BTreeMap<(usize, u16, String), Option<f64>>,
     runs: BTreeMap<(String, u16, String), Result<RunWidth, Reason>>,
-    control_metrics: BTreeMap<(usize, u16), EmControlMetrics>,
     fallback: DeterministicTextMeasurer,
     shaped: usize,
     estimated: usize,
@@ -448,7 +354,6 @@ impl<'a, 's> ArchiveText<'a, 's> {
             choices: BTreeMap::new(),
             cache: BTreeMap::new(),
             runs: BTreeMap::new(),
-            control_metrics: BTreeMap::new(),
             fallback: Default::default(),
             shaped: 0,
             estimated: 0,
@@ -473,23 +378,6 @@ impl<'a, 's> ArchiveText<'a, 's> {
     }
 
     fn select(&mut self, family: &str, weight: u16, ch: char) -> Result<Choice, Reason> {
-        self.select_candidate(family, weight, ch, true)
-    }
-
-    // The primary font of an element is the first available font for U+0020.
-    // CSS Fonts 4 §5.2 only excludes it when a unicode-range descriptor does not
-    // cover the space; whether the face actually has a space glyph is irrelevant.
-    fn select_primary(&mut self, family: &str, weight: u16) -> Result<Choice, Reason> {
-        self.select_candidate(family, weight, ' ', false)
-    }
-
-    fn select_candidate(
-        &mut self,
-        family: &str,
-        weight: u16,
-        ch: char,
-        require_glyph: bool,
-    ) -> Result<Choice, Reason> {
         let families = dui_css::value::font_family_parts(family).ok_or("unsupported-family")?;
         let mut reason = "unavailable-family";
         for (position, name) in families.iter().enumerate() {
@@ -591,7 +479,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
             }) {
                 return Err("unverified-cmap");
             }
-            if require_glyph && face.glyph_index(ch).is_none_or(|id| id.0 == 0) {
+            if face.glyph_index(ch).is_none_or(|id| id.0 == 0) {
                 reason = "missing-glyph";
                 continue;
             }
@@ -733,37 +621,6 @@ impl<'a, 's> ArchiveText<'a, 's> {
         self.secondary += usize::from(secondary);
         Ok(result)
     }
-
-    // Character-width and line metrics of the element's primary font, scaled
-    // to CSS pixels at the style's font size. Every part stays unproven when
-    // the family list, the face, or the font file cannot prove it.
-    fn primary_control_metrics(&mut self, style: &TextStyle) -> Option<EmControlMetrics> {
-        let font = &style.font;
-        if self.families.is_empty()
-            || font.family.len() > MAX_RUN_BYTES
-            || font.family.contains('\\')
-            || font.italic
-            || font.weight.fract() != 0.0
-            || !(1.0..=1000.0).contains(&font.weight)
-            || !(font.size.is_finite() && font.size > 0.0)
-        {
-            return None;
-        }
-        let weight = font.weight as u16;
-        let choice = self.select_primary(&font.family, weight).ok()?;
-        if let Some(cached) = self.control_metrics.get(&(choice.index, weight)) {
-            return Some(*cached);
-        }
-        let metrics = self
-            .fonts
-            .get(&choice.index)
-            .and_then(Option::as_ref)
-            .map_or_else(EmControlMetrics::default, |loaded| {
-                loaded.data.control_metrics(weight, choice.variable)
-            });
-        self.control_metrics.insert((choice.index, weight), metrics);
-        Some(metrics)
-    }
 }
 
 impl TextMeasurer for ArchiveText<'_, '_> {
@@ -777,20 +634,7 @@ impl TextMeasurer for ArchiveText<'_, '_> {
     }
 
     fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
-        let mut metrics = self.fallback.font_metrics(style);
-        // Control sizing may only use character widths and line heights the
-        // archive can prove. Estimated fallbacks stay out of these fields.
-        metrics.average_character_width = None;
-        metrics.maximum_character_width = None;
-        metrics.proven_normal_line_height = None;
-        let Some(em) = self.primary_control_metrics(style) else {
-            return metrics;
-        };
-        let size = style.font.size;
-        metrics.average_character_width = em.average.map(|width| width * size);
-        metrics.maximum_character_width = em.maximum.map(|width| width * size);
-        metrics.proven_normal_line_height = em.line_height.map(|height| height * size);
-        metrics
+        self.fallback.font_metrics(style)
     }
     fn measure(&mut self, text: &str, style: &TextStyle, limit: Option<f64>) -> TextMeasure {
         match self.local(text, style, limit) {
@@ -1129,223 +973,6 @@ mod tests {
         assert_eq!(run(raw.clone(), &style).0, Err("unavailable-asset"));
         std::fs::write(path, saved).expect("restore");
         assert_eq!(run(raw, &style).0, cold);
-    }
-
-    // A three-glyph font with distinct advances, an OS/2 table carrying
-    // xAvgCharWidth, and hhea line metrics, for control character widths.
-    fn control_sfnt(xavg: i16, advances: &[u16], line: (i16, i16, i16)) -> Vec<u8> {
-        let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 1, 0, 0, 0, 12, 0, 0, 1, 6, 0, 0];
-        cmap.extend((0..256).map(|v| u8::from((32..127).contains(&v))));
-        let mut head = vec![0; 54];
-        head[18..20].copy_from_slice(&1000u16.to_be_bytes());
-        let mut hhea = vec![0; 36];
-        hhea[4..6].copy_from_slice(&line.0.to_be_bytes());
-        hhea[6..8].copy_from_slice(&line.1.to_be_bytes());
-        hhea[8..10].copy_from_slice(&line.2.to_be_bytes());
-        hhea[34..36].copy_from_slice(&(advances.len() as u16).to_be_bytes());
-        let mut hmtx = Vec::new();
-        for advance in advances {
-            hmtx.extend(advance.to_be_bytes());
-            hmtx.extend(0u16.to_be_bytes());
-        }
-        let mut os2 = vec![0; 78];
-        os2[2..4].copy_from_slice(&xavg.to_be_bytes());
-        let count = advances.len() as u16;
-        let tables = [
-            (b"OS/2", os2),
-            (b"cmap", cmap),
-            (b"head", head),
-            (b"hhea", hhea),
-            (b"hmtx", hmtx),
-            (
-                b"maxp",
-                vec![0, 0, 80, 0, count.to_be_bytes()[0], count.to_be_bytes()[1]],
-            ),
-        ];
-        let mut data = vec![0; 12 + 16 * tables.len()];
-        data[1] = 1;
-        data[5] = tables.len() as u8;
-        for (i, (tag, table)) in tables.into_iter().enumerate() {
-            let start = 12 + 16 * i;
-            let offset = data.len() as u32;
-            data[start..start + 4].copy_from_slice(tag);
-            data[start + 8..start + 12].copy_from_slice(&offset.to_be_bytes());
-            data[start + 12..start + 16].copy_from_slice(&(table.len() as u32).to_be_bytes());
-            data.extend(table);
-        }
-        data
-    }
-
-    fn control_fixture(path: &Path, data: &[u8]) -> (serde_json::Value, TextStyle) {
-        let sha = format!("{:x}", Sha256::digest(data));
-        let name = format!("asset-{sha}.ttf");
-        std::fs::write(path.join(&name), data).expect("write fixture");
-        let model = json!({"schemaVersion":1,"extractor":{"name":"test","version":"0"},"files":[],
-        "documentStyle":{"fontFaces":[{
-            "id":"face","family":"Example","unicodeRange":"U+??",
-            "screenEvidence":{"status":"applies"},
-            "sources":[{"kind":"asset","path":"dist/font.ttf","asset":name,"sha256":sha,"bytes":data.len()}],
-            "origin":"syntax","location":{"file":"dist/app.css","line":1,"column":1,"start":0,"end":1}
-        }]}});
-        let style = TextStyle {
-            font: dui_layout::TextFont {
-                family: "'Example', sans-serif".into(),
-                size: 10.,
-                weight: 400.,
-                italic: false,
-                letter_spacing: 0.,
-            },
-            line_height: None,
-            white_space: "normal".into(),
-            overflow_wrap: "normal".into(),
-        };
-        (model, style)
-    }
-
-    #[test]
-    fn control_metrics_come_from_the_proven_primary_font_file() {
-        let dir = tempfile::tempdir().expect("dir");
-        let path = dir.path().join("model.json");
-        let data = control_sfnt(280, &[100, 300, 500], (800, -200, 200));
-        let (model, mut style) = control_fixture(dir.path(), &data);
-        let model = serde_json::from_value(model).expect("model");
-        let mut session = FontSession::new(&path);
-        let mut m = ArchiveText::new(&model, &mut session);
-        let close = |actual: Option<f64>, expected: f64| {
-            assert!(
-                actual.is_some_and(|value| (value - expected).abs() < 0.001),
-                "{actual:?} != {expected}"
-            );
-        };
-        let metrics = m.font_metrics(&style);
-        close(metrics.average_character_width, 2.8);
-        close(metrics.maximum_character_width, 5.0);
-        close(metrics.proven_normal_line_height, 12.0);
-        style.font.size = 20.;
-        let metrics = m.font_metrics(&style);
-        close(metrics.average_character_width, 5.6);
-        close(metrics.maximum_character_width, 10.0);
-        close(metrics.proven_normal_line_height, 24.0);
-    }
-
-    #[test]
-    fn control_metrics_stay_unknown_when_the_primary_font_is_unproven() {
-        let dir = tempfile::tempdir().expect("dir");
-        let path = dir.path().join("model.json");
-        let data = control_sfnt(280, &[100, 300, 500], (800, -200, 200));
-        let (model, mut style) = control_fixture(dir.path(), &data);
-        for family in ["Missing, Example", "sans-serif", "Example"] {
-            style.font.family = family.to_owned();
-            for evidence in [json!({"status":"unknown"}), json!({"status":"applies"})] {
-                let mut raw = model.clone();
-                raw["documentStyle"]["fontFaces"][0]["screenEvidence"] = evidence.clone();
-                let model = serde_json::from_value(raw).expect("model");
-                let mut session = FontSession::new(&path);
-                let metrics = ArchiveText::new(&model, &mut session).font_metrics(&style);
-                let proven = evidence["status"] == "applies" && family == "Example";
-                assert_eq!(
-                    metrics.average_character_width.is_some(),
-                    proven,
-                    "{family} {evidence}"
-                );
-                if !proven {
-                    assert_eq!(metrics.maximum_character_width, None);
-                    assert_eq!(metrics.proven_normal_line_height, None);
-                    // The estimated text fallback is unchanged for other consumers.
-                    assert_eq!(metrics.normal_line_height, Some(12.0));
-                }
-            }
-        }
-        // An italic style has no proven face in this archive at all.
-        let model = serde_json::from_value(model).expect("model");
-        let mut session = FontSession::new(&path);
-        let mut italic = style.clone();
-        italic.font.family = "Example".to_owned();
-        italic.font.italic = true;
-        let metrics = ArchiveText::new(&model, &mut session).font_metrics(&italic);
-        assert_eq!(metrics.average_character_width, None);
-    }
-
-    #[test]
-    fn invalid_or_absent_character_widths_stay_none_independently() {
-        let dir = tempfile::tempdir().expect("dir");
-        let path = dir.path().join("model.json");
-        // xAvgCharWidth of zero is invalid; the maximum advance still proofs.
-        let data = control_sfnt(0, &[100, 300, 500], (800, -200, 200));
-        let (model, style) = control_fixture(dir.path(), &data);
-        let model = serde_json::from_value(model).expect("model");
-        let mut session = FontSession::new(&path);
-        let metrics = ArchiveText::new(&model, &mut session).font_metrics(&style);
-        assert_eq!(metrics.average_character_width, None);
-        assert_eq!(metrics.maximum_character_width, Some(5.0));
-        assert_eq!(metrics.proven_normal_line_height, Some(12.0));
-    }
-
-    #[test]
-    fn primary_font_skips_unicode_excluded_faces_but_not_missing_space_glyphs() {
-        let dir = tempfile::tempdir().expect("dir");
-        let path = dir.path().join("model.json");
-        // The first face covers everything but U+0020 in its unicode-range.
-        // The second covers the space in its range but its cmap has no space
-        // glyph; CSS Fonts still makes it the first available font.
-        let first = control_sfnt(280, &[100, 300, 500], (800, -200, 200));
-        let second = control_sfnt(400, &[200, 200, 200], (1000, -100, 0));
-        let mut faces = Vec::new();
-        for (id, family_range, data) in [
-            ("first", "U+21-10FFFF", &first),
-            ("second", "U+??", &second),
-        ] {
-            let sha = format!("{:x}", Sha256::digest(data));
-            let name = format!("asset-{sha}.ttf");
-            std::fs::write(dir.path().join(&name), data).expect("write");
-            faces.push(json!({
-                "id":id,"family":"Example","unicodeRange":family_range,
-                "screenEvidence":{"status":"applies"},
-                "sources":[{"kind":"asset","path":"dist/font.ttf","asset":name,"sha256":sha,"bytes":data.len()}],
-                "origin":"syntax","location":{"file":"dist/app.css","line":1,"column":1,"start":0,"end":1}
-            }));
-        }
-        let raw = json!({"schemaVersion":1,"extractor":{"name":"test","version":"0"},"files":[],
-        "documentStyle":{"fontFaces":faces}});
-        let model = serde_json::from_value(raw).expect("model");
-        let mut session = FontSession::new(&path);
-        let mut style = TextStyle {
-            font: dui_layout::TextFont {
-                family: "Example".into(),
-                size: 10.,
-                weight: 400.,
-                italic: false,
-                letter_spacing: 0.,
-            },
-            line_height: None,
-            white_space: "normal".into(),
-            overflow_wrap: "normal".into(),
-        };
-        // Both faces share family Example: the first candidate whose range
-        // covers U+0020 wins. The second face's missing space glyph is fine,
-        // so its xAvgCharWidth of 400 proves the average width.
-        let metrics = ArchiveText::new(&model, &mut session).font_metrics(&style);
-        assert!(
-            metrics
-                .average_character_width
-                .is_some_and(|v| (v - 4.0).abs() < 0.001)
-        );
-        assert!(
-            metrics
-                .maximum_character_width
-                .is_some_and(|v| (v - 2.0).abs() < 0.001)
-        );
-        // With only the excluding face in the archive the width is unproven.
-        style.font.family = "Example".into();
-        let mut raw = serde_json::to_value(&model).expect("model");
-        raw["documentStyle"]["fontFaces"]
-            .as_array_mut()
-            .expect("faces")
-            .remove(1);
-        let model = serde_json::from_value(raw).expect("model");
-        let mut session = FontSession::new(&path);
-        let metrics = ArchiveText::new(&model, &mut session).font_metrics(&style);
-        assert_eq!(metrics.average_character_width, None);
     }
 
     #[test]

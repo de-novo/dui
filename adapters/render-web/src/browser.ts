@@ -229,9 +229,13 @@ const INHERITED_PROPERTIES = new Set([
   "fontWeight",
   "letterSpacing",
   "lineHeight",
+  "lineBreakStrategy",
   "listStyleType",
+  // CSS Overflow 4 §block-ellipsis: Inherited: yes.
+  "blockEllipsis",
   "overflowWrap",
   "textAlign",
+  "textIndent",
   "textTransform",
   "whiteSpace",
   "wordBreak",
@@ -243,6 +247,7 @@ const FONT_RELATIVE_INHERITED_PROPERTIES = new Set([
   "lineHeight",
   "letterSpacing",
   "tabSize",
+  "textIndent",
 ]);
 
 const FONT_RELATIVE_UNITS = new Set(["em", "percent", "ch", "ex", "cap", "ic", "lh", "rlh"]);
@@ -312,6 +317,7 @@ const LENGTH_PROPERTIES = new Set([
   "lineHeight",
   "fontOpticalSize",
   "tabSize",
+  "textIndent",
 ]);
 
 function normalizeInput(input: RenderInput | undefined): Required<RenderInput> {
@@ -2084,6 +2090,17 @@ function applyResolvedStyle(
   setKeyword("overflow-wrap", "overflowWrap");
   setKeyword("white-space", "whiteSpace");
   setKeyword("word-break", "wordBreak");
+  setLength("text-indent", "textIndent");
+  if (values.lineBreakStrategy?.kind === "keyword") {
+    // The model's `greedy` is the initial `auto` behavior. It emits explicitly
+    // because `text-wrap-style` is inherited: an element whose winner is greedy
+    // must reset a balance/pretty value it would otherwise inherit.
+    const strategy = String(values.lineBreakStrategy.value);
+    style.setProperty("text-wrap-style", strategy === "greedy" ? "auto" : strategy);
+  }
+  if (values.fieldSizing?.kind === "keyword") {
+    style.setProperty("field-sizing", String(values.fieldSizing.value));
+  }
 
   const optical = values.fontOpticalSize;
   if (optical) {
@@ -2265,6 +2282,43 @@ function applyResolvedStyle(
   if (columnSpan) element.dataset.duiColumnSpan = columnSpan;
   else delete element.dataset.duiColumnSpan;
   setKeyword("isolation", "isolation");
+  applyLineClamp(style, values, unresolved);
+}
+
+/**
+ * Draw `maxLines` with the browser's legacy clamp (CSS Overflow 4 §webkit-line-clamp):
+ * the reference engine has no standard `line-clamp`, and a vertical `-webkit-box` computes
+ * to `flow-root` (`-webkit-inline-box` to `inline-block`), which is exactly the block
+ * line-clamp container of the model. That clamp always draws an ellipsis and paints
+ * content past the clamp point unless block-axis overflow clips it, so `no-ellipsis`
+ * and displays this mapping cannot keep are reported unsupported instead of dropped.
+ */
+function applyLineClamp(
+  style: CSSStyleDeclaration,
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+): void {
+  const value = values.maxLines;
+  if (value?.kind !== "number") return;
+  const lines = Number(value.value);
+  const display = keywordCss(values.display);
+  // `max-lines` applies to block containers only.
+  if (display && !["block", "flow-root", "inline-block", "list-item"].includes(display)) return;
+  const unsupported = (reason: string) =>
+    unresolved.push({ property: "maxLines", text: `maxLines: ${lines}`, reason });
+  if (display === undefined || display === "list-item") {
+    unsupported("render-web draws maxLines only on a declared block or inline-block display");
+    return;
+  }
+  if (keywordCss(values.blockEllipsis) !== "ellipsis") {
+    unsupported("render-web draws maxLines only with an ellipsis (blockEllipsis: ellipsis)");
+    return;
+  }
+  style.display = display === "inline-block" ? "-webkit-inline-box" : "-webkit-box";
+  style.setProperty("-webkit-box-orient", "vertical");
+  style.setProperty("-webkit-line-clamp", String(lines));
+  const overflowY = keywordCss(values.overflowY);
+  if (overflowY !== "hidden" && overflowY !== "clip") style.overflowY = "clip";
 }
 
 function placeholder(reason: string, locationText: string, subject = "placeholder"): HTMLElement {

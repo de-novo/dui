@@ -23,10 +23,6 @@ pub struct FontUnitMetrics {
     pub ic: Option<f64>,
     pub lh: Option<f64>,
     pub rlh: Option<f64>,
-    pub average_character_width: Option<f64>,
-    pub maximum_character_width: Option<f64>,
-    pub normal_line_height: Option<f64>,
-    pub proven_normal_line_height: Option<f64>,
 }
 
 impl FontUnitMetrics {
@@ -42,10 +38,6 @@ impl FontUnitMetrics {
             ic: metrics.water_advance,
             lh: line_height,
             rlh: root_line_height,
-            average_character_width: metrics.average_character_width,
-            maximum_character_width: metrics.maximum_character_width,
-            normal_line_height: metrics.normal_line_height,
-            proven_normal_line_height: metrics.proven_normal_line_height,
         }
     }
 }
@@ -95,10 +87,14 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::WritingDirection
             | sm::StyleProperty::Visibility
             | sm::StyleProperty::TabSize
+            // CSS Overflow 4 §block-ellipsis: Inherited: yes.
+            | sm::StyleProperty::BlockEllipsis
+            | sm::StyleProperty::TextIndent
+            | sm::StyleProperty::LineBreakStrategy
     )
 }
 
-fn length_px(
+pub(crate) fn length_px(
     length: &sm::Length,
     env: LayoutEnvironment,
     font_size: f64,
@@ -449,6 +445,11 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::Visibility => "visibility",
             sm::StyleProperty::TabSize => "tabSize",
             sm::StyleProperty::ContainerType => "containerType",
+            sm::StyleProperty::MaxLines => "maxLines",
+            sm::StyleProperty::BlockEllipsis => "blockEllipsis",
+            sm::StyleProperty::TextIndent => "textIndent",
+            sm::StyleProperty::LineBreakStrategy => "lineBreakStrategy",
+            sm::StyleProperty::FieldSizing => "fieldSizing",
         }
     }
 }
@@ -498,8 +499,12 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::ColorScheme
         | sm::StyleProperty::FillLayers
         | sm::StyleProperty::BackgroundClip
-        | sm::StyleProperty::Visibility => false,
+        | sm::StyleProperty::Visibility
+        // CSS Overflow 4 §block-ellipsis: the ellipsis displaces content inside the last
+        // line box before the clamp point; it never changes a line count or a box size.
+        | sm::StyleProperty::BlockEllipsis => false,
         sm::StyleProperty::Display
+        | sm::StyleProperty::MaxLines
         | sm::StyleProperty::ListStyleType
         | sm::StyleProperty::Float
         | sm::StyleProperty::Clear
@@ -590,7 +595,10 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::AlignSelf
         | sm::StyleProperty::AlignContent
         | sm::StyleProperty::Appearance
-        | sm::StyleProperty::TabSize => true,
+        | sm::StyleProperty::TabSize
+        | sm::StyleProperty::TextIndent
+        | sm::StyleProperty::LineBreakStrategy
+        | sm::StyleProperty::FieldSizing => true,
     }
 }
 

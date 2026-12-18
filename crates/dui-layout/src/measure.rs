@@ -43,20 +43,6 @@ pub struct FontMetrics {
     pub water_advance: Option<f64>,
     /// The normal line height the measurer uses for this font.
     pub normal_line_height: Option<f64>,
-    /// Average character width of the primary font in CSS pixels. Measurer
-    /// implementations leave this `None` unless the primary font is proven.
-    #[serde(default)]
-    pub average_character_width: Option<f64>,
-    /// Maximum character width of the primary font in CSS pixels, with the
-    /// same provenance rule as the average width.
-    #[serde(default)]
-    pub maximum_character_width: Option<f64>,
-    /// Height of one line at `line-height: normal` in the proven primary
-    /// font, in CSS pixels. Unlike `normal_line_height`, which a measurer
-    /// may estimate, implementations leave this `None` unless the primary
-    /// font itself proves it.
-    #[serde(default)]
-    pub proven_normal_line_height: Option<f64>,
 }
 
 pub trait TextMeasurer {
@@ -101,8 +87,6 @@ pub trait TextMeasurer {
 pub struct DeterministicTextMeasurer {
     pub glyph_width_ratio: f64,
     pub wide_glyph_width_ratio: f64,
-    pub average_character_width_ratio: f64,
-    pub maximum_character_width_ratio: f64,
 }
 
 impl Default for DeterministicTextMeasurer {
@@ -110,8 +94,6 @@ impl Default for DeterministicTextMeasurer {
         Self {
             glyph_width_ratio: 0.52,
             wide_glyph_width_ratio: 1.0,
-            average_character_width_ratio: 0.52,
-            maximum_character_width_ratio: 1.0,
         }
     }
 }
@@ -146,9 +128,6 @@ impl TextMeasurer for DeterministicTextMeasurer {
             cap_height: None,
             water_advance: Some(size * self.wide_glyph_width_ratio),
             normal_line_height: Some((size * 1.2).max(size)),
-            average_character_width: Some(size * self.average_character_width_ratio),
-            maximum_character_width: Some(size * self.maximum_character_width_ratio),
-            proven_normal_line_height: Some((size * 1.2).max(size)),
         }
     }
 

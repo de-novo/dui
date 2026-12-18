@@ -2004,7 +2004,12 @@
         "visibility",
         "tabSize",
         "listStyleType",
-        "containerType"
+        "containerType",
+        "maxLines",
+        "blockEllipsis",
+        "textIndent",
+        "lineBreakStrategy",
+        "fieldSizing"
       ]
     },
     "length": {
