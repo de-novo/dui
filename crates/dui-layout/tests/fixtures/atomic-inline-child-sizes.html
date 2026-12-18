@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <title>Atomic inline child sizing fixture</title>
 <style>
-  body { margin: 0; font: 16px/24px monospace; }
+  body { margin: 0; font-family: monospace; font-size: 16px; line-height: 24px; }
   section { margin: 12px; }
   .case { margin-bottom: 16px; }
   .label { display: block; font-size: 12px; line-height: 16px; color: #555; }
   /* A zero-height strut keeps these cases focused on the atomic box contents;
      full baseline and vertical-align coverage is a separate fixture concern. */
   .line { width: 500px; font-size: 0; line-height: 0; }
-  .probe { background: rgba(40, 100, 220, 0.15); font: 16px/24px monospace; }
+  .probe { background: rgba(40, 100, 220, 0.15); font-family: monospace; font-size: 16px; line-height: 24px; }
   .container { background: rgba(220, 80, 40, 0.10); }
 </style>
 </head>
 <body>
 <section class="case">
   <span class="label">explicit-height-repro: issue reproduction, explicit 29px child height</span>
-  <div class="line"><div id="explicit-height-container" data-measure class="container" style="display:inline-flex;height:36px;padding:3px;box-sizing:border-box"><button id="explicit-height-probe" data-measure class="probe" style="display:inline-flex;flex-grow:1;flex-basis:0%;height:29px;box-sizing:border-box;border:0;padding:0;font:16px/24px monospace">A</button></div></div>
+  <div class="line"><div id="explicit-height-container" data-measure class="container" style="display:inline-flex;width:30px;height:36px;padding:3px;box-sizing:border-box"><button id="explicit-height-probe" data-measure class="probe" style="display:inline-flex;flex-grow:1;flex-basis:0%;height:29px;box-sizing:border-box;border:0;padding:0;font-family:monospace;font-size:16px;line-height:24px">A</button></div></div>
 </section>
 
 <section class="case">
@@ -73,7 +73,7 @@
 
 <section class="case">
   <span class="label">calc-inline-block: calc(50% + 4px) in a 40px inline-block content box</span>
-  <div class="line"><div id="calc-block-container" data-measure class="container" style="display:inline-block;height:40px;border-top:2px solid transparent"><div id="calc-block-probe" data-measure class="probe" style="height:calc(50% + 4px);width:10px"></div></div></div>
+  <div class="line"><div id="calc-block-container" data-measure class="container" style="display:inline-block;height:40px;border-width:2px;border-style:solid;border-color:transparent"><div id="calc-block-probe" data-measure class="probe" style="height:calc(50% + 4px);width:10px"></div></div></div>
 </section>
 
 <section class="case">
@@ -84,11 +84,6 @@
 <section class="case">
   <span class="label">calc-constrained-basis: a definite 36px height clamped to 20px gives calc(100% - 1px) = 19px</span>
   <div class="line"><div id="calc-constrained-container" data-measure class="container" style="display:inline-flex;height:36px;max-height:20px;box-sizing:border-box"><div id="calc-constrained-probe" data-measure class="probe" style="height:calc(100% - 1px);width:10px"></div></div></div>
-</section>
-
-<section class="case">
-  <span class="label">calc-unknown-basis: dui keeps this calc unknown when the container has only max-height</span>
-  <div class="line"><div id="calc-unknown-container" data-measure class="container" style="display:inline-flex;max-height:36px;box-sizing:border-box"><div id="calc-unknown-probe" data-measure class="probe" style="height:calc(100% - 1px);width:10px"></div></div></div>
 </section>
 
 <section class="case">
@@ -104,7 +99,7 @@
 
 <section class="case">
   <span class="label">nested-svg: auto inline-block includes a block SVG child's definite replaced size</span>
-  <div class="line"><button id="svg-button" data-measure class="container" style="display:inline-block;padding:8px;border:0;font:16px/24px monospace"><svg id="svg-icon" data-measure width="20" height="20" viewBox="0 0 24 24" style="display:block"></svg></button></div>
+  <div class="line"><button id="svg-button" data-measure class="container" style="display:inline-block;padding:8px;border:0;font-family:monospace;font-size:16px;line-height:24px"><svg id="svg-icon" data-measure width="20" height="20" viewBox="0 0 24 24" style="display:block"></svg></button></div>
 </section>
 
 <pre id="results">pending</pre>
@@ -121,5 +116,11 @@ for (const element of document.querySelectorAll('[data-measure]')) {
 }
 document.getElementById('results').textContent = JSON.stringify(measured, null, 2);
 </script>
+
+<section class="case">
+  <span class="label">calc-unknown-basis: dui keeps this calc unknown when the container has only max-height</span>
+  <div class="line"><div id="calc-unknown-container" data-measure class="container" style="display:inline-flex;max-height:36px;box-sizing:border-box"><div id="calc-unknown-probe" data-measure class="probe" style="height:calc(100% - 1px);width:10px"></div></div></div>
+</section>
+
 </body>
 </html>

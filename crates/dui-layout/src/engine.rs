@@ -3747,29 +3747,26 @@ fn inline_box_extras(
     env: LayoutEnvironment,
     font_size: f64,
 ) -> (f64, f64, f64, f64) {
-    let sum = |properties: [sm::StyleProperty; 2]| -> f64 {
-        properties
-            .iter()
-            .map(|property| horizontal_style_px(&style.values, *property, env, font_size))
-            .sum()
+    let border = |property: sm::StyleProperty| -> f64 {
+        if style.values.contains_key(&property) {
+            horizontal_style_px(&style.values, property, env, font_size)
+        } else {
+            horizontal_style_px(
+                &style.values,
+                sm::StyleProperty::BorderWidth,
+                env,
+                font_size,
+            )
+        }
+    };
+    let padding = |property: sm::StyleProperty| -> f64 {
+        horizontal_style_px(&style.values, property, env, font_size)
     };
     (
-        sum([
-            sm::StyleProperty::PaddingStart,
-            sm::StyleProperty::BorderLeftWidth,
-        ]),
-        sum([
-            sm::StyleProperty::PaddingEnd,
-            sm::StyleProperty::BorderRightWidth,
-        ]),
-        sum([
-            sm::StyleProperty::PaddingTop,
-            sm::StyleProperty::BorderTopWidth,
-        ]),
-        sum([
-            sm::StyleProperty::PaddingBottom,
-            sm::StyleProperty::BorderBottomWidth,
-        ]),
+        padding(sm::StyleProperty::PaddingStart) + border(sm::StyleProperty::BorderLeftWidth),
+        padding(sm::StyleProperty::PaddingEnd) + border(sm::StyleProperty::BorderRightWidth),
+        padding(sm::StyleProperty::PaddingTop) + border(sm::StyleProperty::BorderTopWidth),
+        padding(sm::StyleProperty::PaddingBottom) + border(sm::StyleProperty::BorderBottomWidth),
     )
 }
 
@@ -17745,6 +17742,35 @@ mod tests {
                 && (probe.width - 50.0).abs() < 0.01
                 && (probe.height - 25.0).abs() < 0.01,
             "{probe:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_inline_border_width_shorthand_does_not_expand_shrink_to_fit_width() {
+        use sm::StyleProperty as P;
+        let child = atomic_input_child(
+            "probe",
+            vec![
+                declaration(P::Width, px(10.0)),
+                declaration(P::Height, px(20.0)),
+            ],
+        );
+        let mut container = element("container", "div", vec![sm::Node::Element(child)]);
+        container.style.extend([
+            declaration(P::Display, keyword("inline-block")),
+            declaration(P::BorderWidth, px(2.0)),
+        ]);
+        let tree = layout_test_tree(atomic_input_line(container));
+        let probe = box_by_id(&tree, "probe");
+        let container = box_by_id(&tree, "container");
+        assert!(
+            probe.unresolved.is_empty()
+                && container.unresolved.is_empty()
+                && (container.width - 14.0).abs() < 0.01
+                && (container.height - 24.0).abs() < 0.01
+                && (probe.x - container.x - 2.0).abs() < 0.01
+                && (probe.y - container.y - 2.0).abs() < 0.01,
+            "{probe:?} in {container:?}"
         );
     }
 
