@@ -328,7 +328,7 @@ flowchart BT
    - 각 어댑터는 workspace 안에서 `dui-ports` / `dui-core`에만 의존; 언어 어댑터는 추가로 `dui-css`와 `dui-built-css`에 의존할 수 있다;
    - `dui-app`은 어떤 어댑터에도 의존하지 않음;
    - 바이너리를 만드는 건 `dui-cli`뿐.
-4. **라이선스**(`cargo xtask check-licenses`, Rust는 `cargo-deny`, pnpm workspace는 같은 수준의 검사): 직접·전이 의존성은 MIT, Apache-2.0, BSD-2-Clause / BSD-3-Clause, ISC, Zlib이어야 한다. 빌드 전용 예외로, Vite와 Tailwind가 CSS 처리를 위해 간접 설치하는 원본 `lightningcss`(MPL-2.0)와 공식 플랫폼 바이너리를 허용한다. 빌드 도구가 선택적으로 가져오는 개발 전용 간접 의존성 `tslib`(0BSD)도 원본에 한해 허용한다. 해당 코드와 바이너리는 브라우저 자산, Rust 실행 파일, 릴리스 압축 파일에 포함할 수 없다. 다른 의존성에는 기존 허용 목록을 적용한다.
+4. **라이선스**(`npm run check:licenses`, 2026-12-18 결정, [#1502](https://github.com/de-novo/dui/issues/1502)): `fixtures/` 밖에 커밋된 모든 Cargo 작업 공간에 대해, dui나 렌더러가 빌드하는 플랫폼마다 `cargo metadata --filter-platform`을 읽는다. 대상은 x86_64·aarch64의 macOS, Linux, Windows와 `wasm32-unknown-unknown`이다. 직접·전이 의존성은 MIT, Apache-2.0, BSD-2-Clause / BSD-3-Clause, ISC, Zlib, Unicode-3.0, CC0-1.0, 0BSD여야 한다. Rust 예외는 수정하지 않은 crates.io 원본에만 적용한다. `option-ext`(MPL-2.0)는 GPUI 글꼴 로딩과 gpui-kit 자산이 `dirs-sys`를 거쳐 실행 시 쓰고, `cbindgen`(MPL-2.0)은 GPUI 빌드 스크립트 의존성이라 실행 시 도달하면 안 된다. 어느 작업 공간도 쓰지 않는 예외가 있으면 검사가 실패한다. npm 빌드 전용 예외로, Vite와 Tailwind가 CSS 처리를 위해 간접 설치하는 원본 `lightningcss`(MPL-2.0)와 공식 플랫폼 바이너리를 허용한다. 해당 코드와 바이너리는 브라우저 자산, Rust 실행 파일, 릴리스 압축 파일에 포함할 수 없다. npm 패키지 검사는 [#1503](https://github.com/de-novo/dui/issues/1503)에서 다룬다. 다른 의존성에는 허용 목록을 적용한다.
 5. **생성 파일이 최신**: `cargo xtask gen` 출력(세 언어 프레임워크 표, CI 행렬)이 커밋된 파일과 같아야 한다.
 6. **픽스처**: `stacks.toml`의 모든 항목에 픽스처와 검토된 스냅샷이 있다.
 7. **웹과 개발 도구 소스**: Oxlint로 TypeScript, React 훅, JSX 접근성을 검사하고 Oxfmt로 TypeScript와 CSS 서식을 검사한다. 로컬과 PR 모두 `npm run check:style`을 실행한다. 서식은 `npm run format`으로 적용한다.
