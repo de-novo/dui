@@ -123,7 +123,6 @@ struct Context<'a> {
     animation_cascade_safe: bool,
     paint_animations: BTreeSet<String>,
     size_containment_excluded: bool,
-    zero_indent: Option<sm::StyleSource>,
     // Proven inline-size winners with no potentially matching container rules.
     query_containers: BTreeSet<String>,
     /// Proofs from the element and its ancestors alone.
@@ -633,7 +632,8 @@ fn own_geometry_unknowns(
 /// but unresolved declarations on it or either ancestor still matter.
 pub(crate) fn text_probe_style_proven(element: &sm::Element) -> bool {
     use sm::StyleProperty as P;
-    own_geometry_unknowns(element, None, false, &Default::default(), false).is_empty()
+    let ignored = literal_initial_unmodeled_properties(element);
+    own_geometry_unknowns(element, None, false, &ignored, false).is_empty()
         && element.style.iter().all(|declaration| {
             !matches!(declaration.value, sm::StyleValue::Unresolved { .. })
                 || !dui_layout::property_affects_geometry(declaration.property)
@@ -679,6 +679,105 @@ fn simple_css_keyword(text: &str) -> Option<String> {
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')))
     .then_some(value)
+}
+
+fn declaration_is_for_property(text: &str, property: &str) -> bool {
+    text.split_once(':')
+        .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case(property))
+}
+
+/// Whether the one winning unmodeled declaration for a property is the literal initial
+/// value recorded in the spec table. Inline declarations are not accepted here: the
+/// executed style object can hide order and importance competition that the unmodeled
+/// cascade cannot reconstruct, so they keep the conservative guard. A custom-property
+/// substitution is not a literal declaration even when its substituted text is known.
+fn unmodeled_literal_initial(
+    element: &sm::Element,
+    property: &str,
+    initial: &dui_css::property_effects::SpecInitialValue,
+) -> bool {
+    let mut entries = element
+        .unmodeled_style
+        .iter()
+        .filter(|style| style.css_property == property);
+    let Some(style) = entries.next() else {
+        return false;
+    };
+    entries.next().is_none()
+        && style.syntax == sm::StyleSyntax::Stylesheet
+        && style.substituted_value.is_none()
+        && declaration_is_for_property(&style.text, property)
+        && initial.matches_literal(declaration_value_text(&style.text))
+}
+
+/// Unmodeled winners proven inert solely because they are the spec initial value. This
+/// is context-free evidence, so the same set can serve both box measurement and text
+/// probes. Applicability facts are not included: those need a proven display context.
+fn literal_initial_unmodeled_properties(
+    element: &sm::Element,
+) -> std::collections::BTreeSet<String> {
+    let mut properties = BTreeMap::<&str, usize>::new();
+    for style in &element.unmodeled_style {
+        *properties.entry(style.css_property.as_str()).or_default() += 1;
+    }
+    properties
+        .into_iter()
+        .filter(|(property, count)| {
+            *count == 1
+                && dui_css::property_effects::classify(property)
+                    .initial_value
+                    .as_ref()
+                    .is_some_and(|initial| unmodeled_literal_initial(element, property, initial))
+        })
+        .map(|(property, _)| property.to_owned())
+        .collect()
+}
+
+/// The HTML default displays this module already treats as proven when no author winner
+/// exists. Other tags have no default proof here rather than a guessed display type.
+fn default_html_display_for_proof(tag: &str) -> Option<&'static str> {
+    if tag.eq_ignore_ascii_case("li") {
+        return Some("list-item");
+    }
+    matches!(
+        tag,
+        "address"
+            | "article"
+            | "aside"
+            | "blockquote"
+            | "body"
+            | "dd"
+            | "details"
+            | "dialog"
+            | "div"
+            | "dl"
+            | "dt"
+            | "fieldset"
+            | "figcaption"
+            | "figure"
+            | "footer"
+            | "form"
+            | "h1"
+            | "h2"
+            | "h3"
+            | "h4"
+            | "h5"
+            | "h6"
+            | "header"
+            | "hgroup"
+            | "hr"
+            | "html"
+            | "main"
+            | "menu"
+            | "nav"
+            | "ol"
+            | "p"
+            | "pre"
+            | "section"
+            | "summary"
+            | "ul"
+    )
+    .then_some("block")
 }
 
 // Only a unique, literal cascade winner can participate. Keep the model's
@@ -1424,92 +1523,6 @@ fn size_containment_excluded(cascade: Option<&sm::BuiltCssCascade>) -> bool {
     })
 }
 
-// CSS Text §8.1. The layout engine uses no indentation. Only discount a
-// compiled zero reset with no competing or conditional source. An absent
-// winner is not evidence of zero, since text-indent inherits.
-fn compiled_zero_indent(cascade: Option<&sm::BuiltCssCascade>) -> Option<sm::StyleSource> {
-    let table = cascade?;
-    if !table.unknown_sheets.is_empty()
-        || table.keyframes.iter().any(|frame| {
-            frame
-                .properties
-                .iter()
-                .any(|p| matches!(p.as_str(), "text-indent" | "all"))
-        })
-    {
-        return None;
-    }
-    let mut source = None;
-    for rule in &table.rules {
-        for declaration in &rule.declarations {
-            match declaration.css_property.as_str() {
-                "all" => return None,
-                "text-indent" => {}
-                _ => continue,
-            }
-            let [indent] = declaration.longhands.as_slice() else {
-                return None;
-            };
-            let from = &declaration.from;
-            if !rule.when.is_empty()
-                || !rule.containers.is_empty()
-                || !rule.match_limits.is_empty()
-                || rule.selector_ast.parse_error
-                || from.syntax != sm::StyleSyntax::Stylesheet
-                || indent.css_property != "text-indent"
-                || !matches!(
-                    indent.value,
-                    sm::StyleValue::Length {
-                        value: 0.0,
-                        unit: sm::LengthUnit::Px
-                    }
-                )
-                || !matches!(declaration_value_text(&from.text), "0" | "0px")
-                || source.is_some_and(|previous| previous != from)
-            {
-                return None;
-            }
-            source = Some(from);
-        }
-    }
-    source.cloned()
-}
-
-fn has_zero_indent_reset(element: &sm::Element, source: &sm::StyleSource) -> bool {
-    if element.props.contains_key("style")
-        || element
-            .props
-            .contains_key("data-dui-execution-inline-style")
-    {
-        return false;
-    }
-    let mut entries = element.unmodeled_style.iter().filter(|s| {
-        matches!(
-            s.css_property.as_str(),
-            "text-indent"
-                | "all"
-                | "animation"
-                | "animation-name"
-                | "-webkit-animation"
-                | "-webkit-animation-name"
-        )
-    });
-    let Some(winner) = entries.next() else {
-        return false;
-    };
-    winner.css_property == "text-indent"
-        && entries.next().is_none()
-        && winner.syntax == source.syntax
-        && winner.location == source.location
-        && winner.text == source.text
-        && element.unresolved_style.iter().all(|issue| {
-            issue.location != source.location
-                || (issue.reason == "unmodeled property text-indent"
-                    && issue.text == source.text
-                    && issue.syntax == source.syntax)
-        })
-}
-
 fn content_visibility_keyword(element: &sm::Element) -> Option<String> {
     let mut entries = element
         .unmodeled_style
@@ -1652,53 +1665,54 @@ impl<'a> Context<'a> {
                 self.style_keyword(id, sm::StyleProperty::Display)
                     .map(str::to_owned)
             })
-            .or_else(|| {
-                let tag = self.tag(id);
-                if tag.eq_ignore_ascii_case("li") {
-                    Some("list-item".to_owned())
-                } else if matches!(
-                    tag,
-                    "address"
-                        | "article"
-                        | "aside"
-                        | "blockquote"
-                        | "body"
-                        | "dd"
-                        | "details"
-                        | "dialog"
-                        | "div"
-                        | "dl"
-                        | "dt"
-                        | "fieldset"
-                        | "figcaption"
-                        | "figure"
-                        | "footer"
-                        | "form"
-                        | "h1"
-                        | "h2"
-                        | "h3"
-                        | "h4"
-                        | "h5"
-                        | "h6"
-                        | "header"
-                        | "hgroup"
-                        | "hr"
-                        | "html"
-                        | "main"
-                        | "menu"
-                        | "nav"
-                        | "ol"
-                        | "p"
-                        | "pre"
-                        | "section"
-                        | "summary"
-                        | "ul"
-                ) {
-                    Some("block".to_owned())
-                } else {
-                    None
+            .or_else(|| default_html_display_for_proof(self.tag(id)).map(str::to_owned))
+    }
+
+    /// A display type strong enough for an applicability proof. Unlike the general
+    /// display estimate, this never uses the layout engine's fallback for an unresolved
+    /// declaration: the winner must be one unconditional keyword, or the element must
+    /// have no display winner and a proven HTML default. Conflicting layout facts,
+    /// unresolved display evidence, or `all` leave the type undecided.
+    fn proven_display_type(&self, id: &str) -> Option<String> {
+        let entry = self.elements.get(id)?;
+        let element = entry.element;
+        let mut declarations = element
+            .style
+            .iter()
+            .filter(|declaration| declaration.property == sm::StyleProperty::Display);
+        let display = match (declarations.next(), declarations.next()) {
+            (Some(declaration), None) => {
+                if declaration.when.is_some() {
+                    return None;
                 }
+                match &declaration.value {
+                    sm::StyleValue::Keyword { value } => value.clone(),
+                    _ => return None,
+                }
+            }
+            (None, None) => default_html_display_for_proof(&element.tag)?.to_owned(),
+            _ => return None,
+        };
+        if element
+            .unmodeled_style
+            .iter()
+            .any(|style| matches!(style.css_property.as_str(), "display" | "all"))
+            || element.unresolved_style.iter().any(|issue| {
+                issue.text.split_once(':').is_some_and(|(name, _)| {
+                    matches!(name.trim().to_ascii_lowercase().as_str(), "display" | "all")
+                })
             })
+            || self.boxes.get(id).is_some_and(|node| {
+                node.unresolved.iter().any(|reason| {
+                    dui_layout::unresolved_entry_property(reason)
+                        == Some(sm::StyleProperty::Display)
+                })
+            })
+            || self.display(id).is_some_and(|used| used != display)
+        {
+            return None;
+        }
+        Some(display)
     }
 
     /// Whether `float` cannot apply to this box. Position evidence may come from a
@@ -2401,6 +2415,38 @@ impl<'a> Context<'a> {
         let Some(entry) = self.elements.get(id) else {
             return out;
         };
+        let literal_initials = literal_initial_unmodeled_properties(entry.element);
+        out.extend(literal_initials.iter().cloned());
+        let mut unmodeled_properties = BTreeMap::<&str, Vec<&sm::UnmodeledStyle>>::new();
+        for style in &entry.element.unmodeled_style {
+            unmodeled_properties
+                .entry(style.css_property.as_str())
+                .or_default()
+                .push(style);
+        }
+        for (property, entries) in unmodeled_properties {
+            let [_] = entries.as_slice() else {
+                continue;
+            };
+            let effect = dui_css::property_effects::classify(property);
+            if !effect.affects_layout {
+                continue;
+            }
+            let initial = literal_initials.contains(property);
+            let inherits_into_subtree = effect.inherited
+                && self
+                    .children
+                    .get(id)
+                    .is_some_and(|children| !children.is_empty());
+            let inapplicable = !inherits_into_subtree
+                && effect.applies_to_display.as_ref().is_some_and(|applies| {
+                    self.proven_display_type(id)
+                        .is_some_and(|display| !applies.iter().any(|allowed| allowed == &display))
+                });
+            if initial || inapplicable {
+                out.insert(property.to_owned());
+            }
+        }
         for property in [
             "font-optical-sizing",
             "font-synthesis",
@@ -2433,15 +2479,6 @@ impl<'a> Context<'a> {
         {
             out.insert("content-visibility".to_owned());
             out.insert("contain-intrinsic-size".to_owned());
-        }
-        if entry.xpath.is_some()
-            && !entry.inside_svg
-            && self
-                .zero_indent
-                .as_ref()
-                .is_some_and(|source| has_zero_indent_reset(entry.element, source))
-        {
-            out.insert("text-indent".to_owned());
         }
         if self.animation_cascade_safe
             && let Some(name) = geometry_safe_animation(entry.element, &self.paint_animations)
@@ -5430,7 +5467,6 @@ pub(crate) fn measurement_boxes(
         animation_cascade_safe: animation_cascade_safe(cascade),
         paint_animations: paint_animations(cascade),
         size_containment_excluded: size_containment_excluded(cascade),
-        zero_indent: compiled_zero_indent(cascade),
         query_containers: index.query_containers,
         local_proofs: BTreeMap::new(),
         unknowns: BTreeMap::new(),
@@ -5621,7 +5657,6 @@ mod tests {
             animation_cascade_safe: false,
             paint_animations: BTreeSet::new(),
             size_containment_excluded: false,
-            zero_indent: None,
             query_containers: BTreeSet::new(),
             local_proofs: BTreeMap::new(),
             unknowns: BTreeMap::new(),
@@ -5638,99 +5673,172 @@ mod tests {
         }
     }
 
-    fn indent_table(css: &str) -> sm::BuiltCssCascade {
-        let file = dui_css::StylesheetFile::parse("built.css", css.to_owned()).expect("stylesheet");
-        dui_css::parse_file(&file).model
-    }
-
-    fn indent_target(from: &sm::StyleSource) -> sm::Element {
-        let mut target = element("target", "div", vec![]);
-        xpath(&mut target, "/div[1]");
-        target.unmodeled_style.push(sm::UnmodeledStyle {
-            substituted_value: None,
-            css_property: "text-indent".into(),
-            syntax: from.syntax,
-            text: from.text.clone(),
-            location: from.location.clone(),
-            affects_layout: true,
-            affects_paint: true,
+    fn add_unmodeled(
+        element: &mut sm::Element,
+        property: &str,
+        text: &str,
+        syntax: sm::StyleSyntax,
+        substituted_value: Option<String>,
+    ) {
+        let effect = dui_css::property_effects::classify(property);
+        element.unmodeled_style.push(sm::UnmodeledStyle {
+            substituted_value,
+            css_property: property.into(),
+            syntax,
+            text: text.into(),
+            location: location(),
+            affects_layout: effect.affects_layout,
+            affects_paint: effect.affects_paint,
         });
-        target.unresolved_style.push(sm::UnresolvedStyle {
-            syntax: from.syntax,
-            text: from.text.clone(),
-            location: from.location.clone(),
-            reason: "unmodeled property text-indent".into(),
-        });
-        target
     }
 
     #[test]
-    fn text_indent_requires_unconditional_compiled_zero() {
-        assert!(compiled_zero_indent(None).is_none());
-        for value in ["0", "0px"] {
-            let table = indent_table(&format!("div {{ text-indent: {value}; }}"));
-            let source = compiled_zero_indent(Some(&table)).expect("zero reset");
-            let target = indent_target(&source);
+    fn spec_initial_literals_clear_measurement_and_text_probe_guards() {
+        for (property, text) in [
+            ("text-indent", "text-indent: 0;"),
+            ("text-indent", "text-indent: 0px;"),
+            ("border-spacing", "border-spacing: 0px;"),
+            ("line-break", "line-break: AUTO;"),
+        ] {
+            let mut target = element("target", "div", vec![]);
+            add_unmodeled(
+                &mut target,
+                property,
+                text,
+                sm::StyleSyntax::Stylesheet,
+                None,
+            );
+            assert!(text_probe_style_proven(&target), "{text}");
             let root = sm::Node::Element(target.clone());
             let facts = LayoutFacts::new();
             let mut ctx = dependency_context(&root, &facts);
-            ctx.zero_indent = Some(source);
             let ignored = ctx.unmodeled_no_effect_properties("target");
-            assert!(own_geometry_unknowns(&target, None, false, &ignored, false).is_empty());
-            let mut other = target.clone();
-            other.unresolved_style.push(sm::UnresolvedStyle {
-                syntax: sm::StyleSyntax::Stylesheet,
-                text: "width:var(--size)".into(),
-                location: location(),
-                reason: "uncertain width".into(),
-            });
-            assert_eq!(
-                own_geometry_unknowns(&other, None, false, &ignored, false),
-                vec![(None, "uncertain width".to_owned())]
-            );
-        }
-        for css in [
-            "div {text-indent:1px}",
-            "div {text-indent:-1em}",
-            "div {text-indent:inherit}",
-            "div {text-indent:var(--amount,0px)}",
-            "div {text-indent:0 hanging}",
-            "div {text-indent:0; text-indent:2px}",
-            "div {text-indent:0} div {all:unset}",
-            "@media(min-width:1px) {div {text-indent:0}}",
-            "@container (min-width:1px) {div {text-indent:0}}",
-        ] {
+            assert!(ignored.contains(property), "{text}: {ignored:?}");
             assert!(
-                compiled_zero_indent(Some(&indent_table(css))).is_none(),
-                "{css}"
+                own_geometry_unknowns(&target, None, false, &ignored, false).is_empty(),
+                "{text}"
             );
         }
     }
 
     #[test]
-    fn text_indent_does_not_clear_inherited_or_conflicting_evidence() {
-        let table = indent_table("div {text-indent:0;}");
-        let source = compiled_zero_indent(Some(&table)).expect("zero reset");
-        let mut target = indent_target(&source);
-        assert!(has_zero_indent_reset(&target, &source));
-        let inherited = element("child", "p", vec![]);
-        assert!(!has_zero_indent_reset(&inherited, &source));
-        for property in ["style", "data-dui-execution-inline-style"] {
-            target
-                .props
-                .insert(property.into(), literal("text-indent: 2px"));
-            assert!(!has_zero_indent_reset(&target, &source));
-            target.props.remove(property);
+    fn initial_value_discharge_rejects_non_literals_and_ambiguous_winners() {
+        for (property, value) in [
+            ("text-indent", "2em"),
+            ("text-indent", "inherit"),
+            ("text-indent", "unset"),
+            ("text-indent", "revert"),
+            ("text-indent", "initial"),
+            ("text-indent", "0 hanging"),
+            ("border-spacing", "0 0"),
+            ("line-break", "loose"),
+        ] {
+            let mut target = element("target", "div", vec![]);
+            let text = format!("{property}: {value};");
+            add_unmodeled(
+                &mut target,
+                property,
+                &text,
+                sm::StyleSyntax::Stylesheet,
+                None,
+            );
+            assert!(!text_probe_style_proven(&target), "{text}");
         }
-        let entry = target.unmodeled_style[0].clone();
-        target.unmodeled_style.push(entry);
-        assert!(!has_zero_indent_reset(&target, &source));
-        target.unmodeled_style.pop();
-        target.unresolved_style[0].reason = "uncertain selector".into();
-        assert!(!has_zero_indent_reset(&target, &source));
-        target.unresolved_style.clear();
-        target.unmodeled_style[0].location.start += 1;
-        assert!(!has_zero_indent_reset(&target, &source));
+
+        let mut substituted = element("target", "div", vec![]);
+        add_unmodeled(
+            &mut substituted,
+            "text-indent",
+            "text-indent: var(--amount, 0px);",
+            sm::StyleSyntax::Stylesheet,
+            Some("0px".to_owned()),
+        );
+        assert!(!text_probe_style_proven(&substituted));
+
+        let mut inline = element("target", "div", vec![]);
+        add_unmodeled(
+            &mut inline,
+            "text-indent",
+            "text-indent: 0;",
+            sm::StyleSyntax::Inline,
+            None,
+        );
+        assert!(!text_probe_style_proven(&inline));
+
+        let mut duplicate = element("target", "div", vec![]);
+        add_unmodeled(
+            &mut duplicate,
+            "text-indent",
+            "text-indent: 0;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        let second = duplicate.unmodeled_style[0].clone();
+        duplicate.unmodeled_style.push(second);
+        assert!(!text_probe_style_proven(&duplicate));
+    }
+
+    #[test]
+    fn display_applicability_requires_a_proven_display_and_no_inherited_subtree() {
+        let mut leaf = element("leaf", "div", vec![]);
+        display(&mut leaf, "block");
+        add_unmodeled(
+            &mut leaf,
+            "border-spacing",
+            "border-spacing: 2px;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        let root = sm::Node::Element(leaf.clone());
+        let facts = LayoutFacts::new();
+        let mut ctx = dependency_context(&root, &facts);
+        let ignored = ctx.unmodeled_no_effect_properties("leaf");
+        assert!(ignored.contains("border-spacing"), "{ignored:?}");
+        assert!(own_geometry_unknowns(&leaf, None, false, &ignored, false).is_empty());
+
+        for (name, displays) in [
+            ("table-display", vec!["table"]),
+            ("undecided-display", vec!["block", "inline"]),
+        ] {
+            let mut target = element("target", "div", vec![]);
+            for value in displays {
+                display(&mut target, value);
+            }
+            add_unmodeled(
+                &mut target,
+                "border-spacing",
+                "border-spacing: 2px;",
+                sm::StyleSyntax::Stylesheet,
+                None,
+            );
+            let root = sm::Node::Element(target.clone());
+            let facts = LayoutFacts::new();
+            let mut ctx = dependency_context(&root, &facts);
+            let ignored = ctx.unmodeled_no_effect_properties("target");
+            assert!(
+                !own_geometry_unknowns(&target, None, false, &ignored, false).is_empty(),
+                "{name}"
+            );
+        }
+
+        let child = element("child", "span", vec![]);
+        let mut parent = element("parent", "div", vec![sm::Node::Element(child)]);
+        display(&mut parent, "block");
+        add_unmodeled(
+            &mut parent,
+            "border-spacing",
+            "border-spacing: 2px;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        let root = sm::Node::Element(parent.clone());
+        let facts = LayoutFacts::new();
+        let mut ctx = dependency_context(&root, &facts);
+        let ignored = ctx.unmodeled_no_effect_properties("parent");
+        assert!(
+            !own_geometry_unknowns(&parent, None, false, &ignored, false).is_empty(),
+            "an inherited non-initial value must keep guarding its subtree"
+        );
     }
 
     #[test]

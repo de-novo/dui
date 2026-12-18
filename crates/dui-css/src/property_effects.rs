@@ -34,6 +34,11 @@ pub struct PropertyEffect {
     /// default to `None`; a recorded value never accepts a CSS-wide keyword, `var()`,
     /// a substituted value, or a multi-token declaration as proof.
     pub initial_value: Option<SpecInitialValue>,
+    /// Whether the spec property definition says the property inherits. Entries and
+    /// absent properties default conservatively to `true` unless the table records
+    /// `false`; readers must not use applicability to discard a non-initial value that
+    /// could inherit into a descendant where the property does apply.
+    pub inherited: bool,
     /// Display keywords to which the property's applicability is restricted by its spec
     /// property definition. `None` (the default, and the value for properties absent
     /// from the table) means no display restriction is recorded.
@@ -115,6 +120,7 @@ impl PropertyEffect {
         scroll_container_only: false,
         layout_depends_on: None,
         initial_value: None,
+        inherited: true,
         applies_to_display: None,
     };
 
@@ -152,6 +158,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
     let mut current_scroll_only: Option<bool> = None;
     let mut current_condition: Option<LayoutCondition> = None;
     let mut current_initial: Option<SpecInitialValue> = None;
+    let mut current_inherited: Option<bool> = None;
     let mut current_applies: Option<Vec<String>> = None;
 
     for raw_line in text.lines() {
@@ -177,6 +184,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                 current_scroll_only = None;
                 current_condition = None;
                 current_initial = None;
+                current_inherited = None;
                 current_applies = None;
             }
             continue;
@@ -192,6 +200,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                         scroll_container_only: current_scroll_only.unwrap_or(false),
                         layout_depends_on: current_condition,
                         initial_value: current_initial.clone(),
+                        inherited: current_inherited.unwrap_or(true),
                         applies_to_display: current_applies.clone(),
                     },
                 );
@@ -202,6 +211,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
             current_scroll_only = None;
             current_condition = None;
             current_initial = None;
+            current_inherited = None;
             current_applies = None;
             continue;
         }
@@ -250,6 +260,13 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                             _ => None,
                         }
                     });
+                }
+                "inherited" => {
+                    if value == "true" {
+                        current_inherited = Some(true);
+                    } else if value == "false" {
+                        current_inherited = Some(false);
+                    }
                 }
                 "appliesToDisplay" => {
                     current_applies = parse_string_array(value).filter(|displays| {
@@ -336,6 +353,10 @@ mod tests {
                     contains_positioned: contains,
                     scroll_container_only: scroll_only,
                     layout_depends_on: condition,
+                    inherited: entry
+                        .get("inherited")
+                        .map(|value| value.as_bool().expect("inherited boolean"))
+                        .unwrap_or(true),
                     initial_value: entry.get("initialValue").map(|value| {
                         let parts = value.as_array().expect("initialValue array");
                         let [kind, literal] = parts.as_slice() else {

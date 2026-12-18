@@ -3,6 +3,7 @@
   "description": "Clean-room CSS property effect classification derived from W3C and WHATWG CSS specifications. Properties absent from this table are treated conservatively as possibly affecting paint and layout.",
   "fields": {
     "initialValue": "Optional tagged pair [kind, literal] copied from the spec property definition's Initial line and recorded only where dui-layout already implements that initial behavior. `keyword` is one CSS keyword. `length` is one CSS length; literal zero lengths compare equal across length units, including unitless zero where CSS accepts a length, while percentages are not lengths. CSS-wide keywords, var(), calc(), substituted values and multi-token values never match.",
+    "inherited": "Optional boolean copied from the spec property definition's Inherited line. Absence means the fact is not recorded, so readers conservatively treat the property as inherited. A non-initial value of an inherited or unknown-inheritance property still guards its subtree even when the element's own display excludes the property.",
     "appliesToDisplay": "Optional array of display keywords copied from a display-type restriction in the spec property definition's Applies to line. Absence means no display restriction is recorded. A reader may use this fact only with a proven display type; an undecided display never discharges a guard."
   },
   "properties": {
@@ -999,6 +1000,7 @@
       "affectsLayout": true,
       "initialValue": ["length", "0"],
       "appliesToDisplay": ["table", "inline-table"],
+      "inherited": true,
       "category": "table",
       "spec": "CSS 2.1 §17.6.1 (border-spacing): initial value 0; applies to table and inline-table elements; its lengths specify the distance separating adjoining cell borders in the separated borders model."
     },
@@ -1006,6 +1008,7 @@
       "affectsPaint": false,
       "affectsLayout": true,
       "initialValue": ["keyword", "auto"],
+      "inherited": true,
       "category": "text-layout",
       "spec": "CSS Text Module Level 3 §5.2 (line-break): initial value auto; controls the strictness of line-breaking rules applied within an element, which can change inline layout."
     },
@@ -1013,6 +1016,7 @@
       "affectsPaint": false,
       "affectsLayout": true,
       "initialValue": ["length", "0"],
+      "inherited": true,
       "category": "text-layout",
       "spec": "CSS Text Module Level 3 §8.1 (text-indent): initial value 0; specifies indentation applied to lines of inline content in a block, which can change inline layout."
     },
