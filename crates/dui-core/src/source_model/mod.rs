@@ -121,8 +121,9 @@ pub struct ExecutionTimeState {
     pub kind: String,
     pub time_ms: u64,
     pub after_settle_ms: u64,
-    /// Mutation-quiet window in milliseconds ending at this state's capture. Effects can
-    /// only start or change at a document mutation, so every animation visible in the
+    /// Quiet window in milliseconds ending at this state's capture. Effects can only
+    /// start or change when an input the style system reads changes: a document mutation,
+    /// observed form-control IDL state or a CSSOM write. Every animation visible in the
     /// capture is at least this old. Absent when the window is not proven.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quiet_ms: Option<u64>,

@@ -291,7 +291,8 @@ fn element_timings(values: &BTreeMap<&str, String>) -> Option<Vec<TimedAnimation
 }
 
 /// The proven minimum age of every animation visible in the measured state. Effects start
-/// or change only at document mutations, so the mutation-quiet window ending at the
+/// or change only when an input the style system reads changes — a document mutation, a
+/// form-control IDL state change or a CSSOM write — so the quiet window ending at the
 /// capture — not the absolute document clock — bounds how long any animation can have run.
 /// An exact selected state carries its measured window; combined execution describes the
 /// settled document, whose offered settle state carries the quiet window by construction.

@@ -157,7 +157,7 @@ struct ElementTree {
     subject_index: Option<SubjectIndex>,
     #[serde(skip)]
     autofocus: OnceCell<Vec<AutofocusEvidence>>,
-    /// Mutation-quiet window in milliseconds for a settled executed expansion. Static
+    /// Style-input quiet window in milliseconds for a settled executed expansion. Static
     /// expansions and unproven clocks carry `None`, so no animation is treated as finished.
     #[serde(skip)]
     execution_quiet_ms: Option<u64>,
@@ -9508,8 +9508,9 @@ enum AnimationLookup {
 /// authoritative; combined execution includes every post-settle state, so only the first
 /// settle state is a safe lower bound for the monotonic finished check.
 /// The proven minimum age in milliseconds of every animation visible in the measured
-/// document state. Effects start or change only at document mutations, so the
-/// mutation-quiet window ending at the capture — not the absolute document clock — is
+/// document state. Effects start or change only when an input the style system reads
+/// changes — a document mutation, a form-control IDL state change or a CSSOM write — so
+/// the quiet window ending at the capture — not the absolute document clock — is
 /// the budget a finite animation must fit into before it can be finished. Elements a
 /// post-settle callback mutated are already unresolved through the time-dependent
 /// evidence instead.
@@ -9523,11 +9524,11 @@ fn execution_quiet_ms(time: &sm::ExecutionTimeEvidence) -> Option<u64> {
         .and_then(|state| state.quiet_ms)
 }
 
-/// CSS Animations 1 §4.4/§4.7/§4.8: active duration is duration times iteration count,
+/// CSS Animations 1 §4: active duration is duration times iteration count,
 /// shifted by delay. A shorthand item is inert after that end only when its fill mode does
 /// not retain the final or initial keyframe. `quiet_ms` is the proven minimum age of every
-/// animation in the measured state: effects start only at document mutations, and the
-/// capture follows a mutation-quiet window of at least that length.
+/// animation in the measured state: effects start only when an input the style system
+/// reads changes, and the capture follows a quiet window of at least that length.
 fn finished_without_effect(
     timing: &dui_css::animation::SingleAnimationTiming,
     quiet_ms: u64,
