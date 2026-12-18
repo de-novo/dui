@@ -207,7 +207,7 @@ flowchart LR
 | Docs | Docs changed, or "no doc change" and why |
 | Approval | For an irreversible step, the maintainer's approval quoted with its date |
 
-**Checks that apply** — the CI checks in [Architecture §6.2](architecture.md#62-automated-checks-ci-fails-on-any-violation): workspace lints, core purity, `npm run check:deps`, `npm run check:licenses`, `cargo xtask gen` freshness, and fixtures. A PR that touches a crate also runs that crate's tests and `insta` snapshots. Docs-only PRs need no CI; the author checks that links resolve and that the three languages keep the same structure (below). A failing check is fixed in the code, never by loosening the check.
+**Checks that apply** — the CI checks in [Architecture §6.2](architecture.md#62-automated-checks-ci-fails-on-any-violation): workspace lints, core purity, `npm run check:deps`, `npm run check:licenses`, `cargo xtask gen` freshness, and fixtures. When crate sources, Cargo manifests or other inputs that Rust builds and tests read change, the `Rust workspace tests` workflow runs `cargo test --locked --workspace`; this covers the touched crates' tests and `insta` snapshots, including every `dui` integration test target. Docs-only PRs need no CI; the author checks that links resolve and that the three languages keep the same structure (below). A failing check is fixed in the code, never by loosening the check.
 
 **Three-language docs rule** — every doc change follows the [translation rules](../i18n.md#rules):
 
