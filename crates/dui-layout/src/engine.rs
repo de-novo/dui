@@ -10800,6 +10800,7 @@ fn inline_atomic_subtree_probe(
             Some(sm::StyleValue::Keyword { value }) => value == "auto",
             Some(_) => false,
         };
+    let mut intrinsic_width_unproven = false;
     let width_override = if auto_width {
         let max_probe = pass(None, RootWidthSpace::MaxContent, measurer).ok();
         let min_probe = pass(None, RootWidthSpace::MinContent, measurer).ok();
@@ -10823,6 +10824,7 @@ fn inline_atomic_subtree_probe(
             let content_width = preferred.min(preferred_minimum.max(available));
             content_width_length(content_width)
         } else {
+            intrinsic_width_unproven = true;
             match (display, fallback_width) {
                 ("inline-block", Some(width)) => fallback_length(width),
                 _ => fit_width(),
@@ -10833,6 +10835,12 @@ fn inline_atomic_subtree_probe(
     };
     let (tree, mut facts) = pass(width_override, RootWidthSpace::Definite, measurer)?;
     let mut root = tree.root;
+    if intrinsic_width_unproven {
+        push_unresolved_once(
+            &mut root.unresolved,
+            "width: atomic inline intrinsic size is not proven",
+        );
+    }
     for reason in vertical_size_reasons {
         if !root.unresolved.contains(&reason) {
             root.unresolved.push(reason);
