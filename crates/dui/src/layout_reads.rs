@@ -194,7 +194,7 @@ enum Taint {
     /// descendant size can still be independent when no query can select a rule.
     InlineContainment,
     /// The unknown only changes where the element and its descendants are drawn (an
-    /// unresolved transform): transforms do not affect layout (CSS Transforms 1 §3), so
+    /// unresolved transform): transforms do not affect layout (CSS Transforms 1 §2), so
     /// no box outside the subtree moves.
     Subtree,
     /// A fixed scroll viewport exposes its outer box only. Its descendants
@@ -3314,7 +3314,7 @@ impl<'a> Context<'a> {
     }
 
     /// Whether every reason this element is unproven is visual-transform evidence.
-    /// Transformations do not change CSS box layout (CSS Transforms 1 §1.1/§3), while
+    /// Transformations do not change CSS box layout (CSS Transforms 1 §2), while
     /// CSSOM `offset*`/`client*` explicitly ignore transforms. Such a box can supply
     /// those untransformed metrics even though its transformed rectangle and affected
     /// scrollable overflow remain unknown.
@@ -3658,7 +3658,7 @@ impl<'a> Context<'a> {
         clipped: bool,
         fixed_outside: bool,
     ) -> Option<()> {
-        // CSS Overflow 3 §2.2: only descendants whose containing-block chain
+        // CSS Overflow 3 §3.3: only descendants whose containing-block chain
         // reaches this scrollport contribute. A fixed descendant can bypass
         // several positioned ancestors, but not a possible transform/filter.
         let fixed_outside = fixed_outside

@@ -11650,6 +11650,7 @@ mod tests {
             evaluation_scope: super::next_evaluation_scope(),
             subject_index: None,
             autofocus: Default::default(),
+            execution_quiet_ms: None,
         };
         let check = |tree: &ElementTree, index, selector: &str, expected| {
             let (ast, _, _) = dui_css::parse_selector(selector);
@@ -11770,6 +11771,7 @@ mod tests {
                 by_id: Default::default(),
                 table_identity: super::next_table_identity(),
                 evaluation_scope: super::next_evaluation_scope(),
+                execution_quiet_ms: None,
             };
             for depth in [2, 32, 33, 67] {
                 assert_eq!(
@@ -11809,6 +11811,7 @@ mod tests {
             by_id: std::collections::BTreeMap::new(),
             table_identity: 0,
             evaluation_scope: 0,
+            execution_quiet_ms: None,
         };
         assert_eq!(
             element_namespace_state(&tree, 2, super::HTML_NAMESPACE),
@@ -15952,6 +15955,7 @@ mod cascade_determinism_tests {
             by_id: BTreeMap::from([("target".to_owned(), 0)]),
             table_identity,
             evaluation_scope: next_evaluation_scope(),
+            execution_quiet_ms: None,
         }
     }
 
