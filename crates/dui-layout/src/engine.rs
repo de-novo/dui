@@ -1855,11 +1855,33 @@ fn container_layout_property(property: sm::StyleProperty) -> bool {
             | P::BorderRightWidth
             | P::BorderBottomWidth
             | P::BorderLeftWidth
+            | P::GridTemplateColumns
+            | P::GridTemplateRows
+            | P::GridAutoColumns
+            | P::GridAutoRows
     )
 }
 
 fn length_has_container_query(length: &sm::Length) -> bool {
     container_query_unit(length.unit)
+}
+
+fn grid_track_container_property(property: sm::StyleProperty) -> bool {
+    use sm::StyleProperty as P;
+    matches!(
+        property,
+        P::GridTemplateColumns | P::GridTemplateRows | P::GridAutoColumns | P::GridAutoRows
+    )
+}
+
+fn track_has_container_query(track: &sm::GridTrack) -> bool {
+    match track {
+        sm::GridTrack::Length(length) => length_has_container_query(length),
+        sm::GridTrack::MinMax(track) => {
+            track_has_container_query(&track.min) || track_has_container_query(&track.max)
+        }
+        sm::GridTrack::Fraction(_) | sm::GridTrack::Keyword(_) => false,
+    }
 }
 
 fn value_has_container_query(value: &sm::StyleValue) -> bool {
@@ -1888,10 +1910,10 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
                     .as_deref()
                     .is_some_and(value_has_container_query)
         }
+        sm::StyleValue::Tracks { tracks } => tracks.iter().any(track_has_container_query),
         sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
-        | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. } => false,
     }
@@ -8740,6 +8762,47 @@ fn resolve_container_calc(
     parts.total_px(0.0, Some(bases))
 }
 
+/// Substitute each container-query track length with its resolved pixel length, keeping
+/// fractions, percentages, keywords and other units symbolic for the solver. One
+/// unresolvable container length fails the whole track list: a partially substituted
+/// template would silently change every track's meaning.
+fn resolve_container_tracks(
+    value: &sm::StyleValue,
+    env: LayoutEnvironment,
+    font_size: f64,
+    bases: ContainerUnitBases,
+) -> Option<Vec<sm::GridTrack>> {
+    fn substitute(
+        track: &sm::GridTrack,
+        env: LayoutEnvironment,
+        font_size: f64,
+        bases: ContainerUnitBases,
+    ) -> Option<sm::GridTrack> {
+        Some(match track {
+            sm::GridTrack::Length(length) if length_has_container_query(length) => {
+                sm::GridTrack::Length(sm::Length {
+                    value: resolve_container_length(length, env, font_size, bases)?,
+                    unit: sm::LengthUnit::Px,
+                })
+            }
+            sm::GridTrack::Length(length) => sm::GridTrack::Length(length.clone()),
+            sm::GridTrack::MinMax(minmax) => sm::GridTrack::MinMax(sm::MinMaxTrack {
+                min: Box::new(substitute(&minmax.min, env, font_size, bases)?),
+                max: Box::new(substitute(&minmax.max, env, font_size, bases)?),
+            }),
+            sm::GridTrack::Fraction(fraction) => sm::GridTrack::Fraction(fraction.clone()),
+            sm::GridTrack::Keyword(keyword) => sm::GridTrack::Keyword(*keyword),
+        })
+    }
+    let sm::StyleValue::Tracks { tracks } = value else {
+        return None;
+    };
+    tracks
+        .iter()
+        .map(|track| substitute(track, env, font_size, bases))
+        .collect()
+}
+
 fn container_property_name(property: sm::StyleProperty) -> String {
     serde_json::to_string(&property)
         .unwrap_or_else(|_| "style".to_owned())
@@ -8852,8 +8915,13 @@ fn set_resolved_container_length(
     }
 }
 
+enum ContainerScanUpdate {
+    Length(f64),
+    Tracks(Vec<sm::GridTrack>),
+}
+
 struct ContainerScan {
-    updates: Vec<(NodeId, sm::StyleProperty, f64, StyleOverrideFacts)>,
+    updates: Vec<(NodeId, sm::StyleProperty, ContainerScanUpdate, StyleOverrideFacts)>,
 }
 
 fn scan_container_query_lengths(builder: &Builder<'_>) -> Result<ContainerScan, LayoutError> {
@@ -8875,10 +8943,17 @@ fn scan_container_query_lengths(builder: &Builder<'_>) -> Result<ContainerScan, 
             if !container_layout_property(*property) || !value_has_container_query(value) {
                 continue;
             }
-            let resolved = resolve_container_value(value, env, record.font_size, bases)
-                .or_else(|| resolve_container_calc(value, env, record.font_size, bases));
-            if let Some(px) = resolved.filter(|px| px.is_finite()) {
-                updates.push((record.taffy, *property, px, record.overrides));
+            let update = if grid_track_container_property(*property) {
+                resolve_container_tracks(value, env, record.font_size, bases)
+                    .map(ContainerScanUpdate::Tracks)
+            } else {
+                resolve_container_value(value, env, record.font_size, bases)
+                    .or_else(|| resolve_container_calc(value, env, record.font_size, bases))
+                    .filter(|px| px.is_finite())
+                    .map(ContainerScanUpdate::Length)
+            };
+            if let Some(update) = update {
+                updates.push((record.taffy, *property, update, record.overrides));
             }
         }
     }
@@ -8890,13 +8965,63 @@ fn apply_container_scan(
     scan: ContainerScan,
 ) -> Result<usize, LayoutError> {
     let mut changed = Vec::new();
-    for (taffy, property, px, overrides) in scan.updates {
+    for (taffy, property, update, overrides) in scan.updates {
         let mut taffy_style = builder
             .tree
             .style(taffy)
             .cloned()
             .map_err(|error| LayoutError(error.to_string()))?;
-        set_resolved_container_length(&mut taffy_style, property, px, overrides);
+        let px = match update {
+            ContainerScanUpdate::Length(px) => {
+                set_resolved_container_length(&mut taffy_style, property, px, overrides);
+                Some(px)
+            }
+            ContainerScanUpdate::Tracks(tracks) => {
+                let Some(record) = builder.records.iter().find(|record| record.taffy == taffy)
+                else {
+                    continue;
+                };
+                let mut env = builder.env;
+                env.font = record.font;
+                let value = sm::StyleValue::Tracks { tracks };
+                match property {
+                    sm::StyleProperty::GridTemplateColumns => {
+                        let Some(converted) =
+                            grid_tracks(Some(&value), env, record.font_size)
+                        else {
+                            continue;
+                        };
+                        taffy_style.grid_template_columns = converted;
+                    }
+                    sm::StyleProperty::GridTemplateRows => {
+                        let Some(converted) =
+                            grid_tracks(Some(&value), env, record.font_size)
+                        else {
+                            continue;
+                        };
+                        taffy_style.grid_template_rows = converted;
+                    }
+                    sm::StyleProperty::GridAutoColumns => {
+                        let Some(converted) =
+                            grid_tracks(Some(&value), env, record.font_size)
+                        else {
+                            continue;
+                        };
+                        taffy_style.grid_auto_columns = converted;
+                    }
+                    sm::StyleProperty::GridAutoRows => {
+                        let Some(converted) =
+                            grid_tracks(Some(&value), env, record.font_size)
+                        else {
+                            continue;
+                        };
+                        taffy_style.grid_auto_rows = converted;
+                    }
+                    _ => continue,
+                }
+                None
+            }
+        };
         builder
             .tree
             .set_style(taffy, taffy_style)
@@ -8917,6 +9042,9 @@ fn apply_container_scan(
         record
             .unresolved
             .retain(|entry| !entry.starts_with(&prefix));
+        let Some(px) = px else {
+            continue;
+        };
         if property == sm::StyleProperty::ColumnWidth {
             record.column_width = Some(px.max(0.0));
         }
@@ -11149,6 +11277,456 @@ mod tests {
         let inner = box_by_id(&tree, "inner-percent");
         assert!((child.height - 452.0).abs() < 0.001, "{child:?}");
         assert!((inner.height - 452.0).abs() < 0.001, "{inner:?}");
+    }
+
+    fn cq_calc(text: &str) -> sm::StyleValue {
+        sm::StyleValue::Unresolved {
+            reason: "test unresolved calc".to_owned(),
+            text: text.to_owned(),
+            refinement: None,
+        }
+    }
+
+    fn sized_container(
+        id: &str,
+        container_type: &str,
+        width: f64,
+        height: f64,
+        children: Vec<sm::Node>,
+    ) -> sm::Element {
+        let mut container = element(id, "div", children);
+        container.style.extend([
+            declaration(sm::StyleProperty::ContainerType, keyword(container_type)),
+            declaration(sm::StyleProperty::Width, px(width)),
+            declaration(sm::StyleProperty::Height, px(height)),
+        ]);
+        container
+    }
+
+    #[test]
+    fn size_container_establishes_both_axes() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, length(10.0, sm::LengthUnit::Cqh)),
+        ]);
+        let container = sized_container(
+            "cq-container",
+            "size",
+            200.0,
+            100.0,
+            vec![sm::Node::Element(child)],
+        );
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        assert!((child.width - 100.0).abs() < 0.001, "{child:?}");
+        assert!((child.height - 10.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn inline_size_container_covers_only_the_inline_axis() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, length(10.0, sm::LengthUnit::Cqh)),
+        ]);
+        let container = sized_container(
+            "cq-container",
+            "inline-size",
+            200.0,
+            100.0,
+            vec![sm::Node::Element(child)],
+        );
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        // The inline axis uses the container content width; the block axis finds no
+        // eligible container and uses the small-viewport height (500 / 100).
+        assert!((child.width - 100.0).abs() < 0.001, "{child:?}");
+        assert!((child.height - 50.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn logical_container_units_follow_the_same_axes() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqi)),
+            declaration(P::Height, length(50.0, sm::LengthUnit::Cqb)),
+        ]);
+        let container = sized_container(
+            "cq-container",
+            "inline-size",
+            200.0,
+            100.0,
+            vec![sm::Node::Element(child)],
+        );
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        // cqi uses the inline-size container; cqb uses the small-viewport fallback.
+        assert!((child.width - 100.0).abs() < 0.001, "{child:?}");
+        assert!((child.height - 250.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn container_query_length_falls_back_to_small_viewport_without_container() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(25.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, length(10.0, sm::LengthUnit::Cqh)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(child)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        // The 500x500 test viewport gives 5px per small-viewport unit on both axes.
+        assert!((child.width - 125.0).abs() < 0.001, "{child:?}");
+        assert!((child.height - 50.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn nested_containers_use_the_nearest_ancestor() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, length(50.0, sm::LengthUnit::Cqh)),
+        ]);
+        let inner = sized_container("cq-inner", "size", 200.0, 100.0, vec![sm::Node::Element(child)]);
+        let outer = sized_container("cq-outer", "size", 400.0, 300.0, vec![sm::Node::Element(inner)]);
+        let root = element("root", "div", vec![sm::Node::Element(outer)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        assert!((child.width - 100.0).abs() < 0.001, "{child:?}");
+        assert!((child.height - 50.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn container_units_use_the_content_box_not_the_border_box() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, length(1.0, sm::LengthUnit::Px)),
+        ]);
+        let mut container = sized_container(
+            "cq-container",
+            "size",
+            200.0,
+            100.0,
+            vec![sm::Node::Element(child)],
+        );
+        container.style.extend([
+            declaration(P::PaddingStart, px(10.0)),
+            declaration(P::PaddingEnd, px(10.0)),
+            declaration(P::BorderLeftWidth, px(5.0)),
+            declaration(P::BorderRightWidth, px(5.0)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        // Content width stays the declared 200 (content-box sizing); the border box is
+        // 230, so a border-box basis would give 115 instead.
+        assert!((child.width - 100.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn container_calc_mixing_cq_and_px_resolves() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, cq_calc("calc(10cqw + 4px)")),
+            declaration(P::Height, length(1.0, sm::LengthUnit::Px)),
+        ]);
+        let container = sized_container(
+            "cq-container",
+            "size",
+            200.0,
+            100.0,
+            vec![sm::Node::Element(child)],
+        );
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        assert!((child.width - 24.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn container_calc_falls_back_to_small_viewport_inside_calc() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, cq_calc("calc(10cqw + 4px)")),
+            declaration(P::Height, length(1.0, sm::LengthUnit::Px)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(child)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        assert!((child.width - 54.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn unresolved_container_type_ancestor_keeps_length_unresolved() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, length(1.0, sm::LengthUnit::Px)),
+        ]);
+        let mut container = element("cq-maybe", "div", vec![sm::Node::Element(child)]);
+        container.style.extend([
+            declaration(
+                P::ContainerType,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved container-type".to_owned(),
+                    text: "var(--container-type)".to_owned(),
+                    refinement: None,
+                },
+            ),
+            declaration(P::Width, px(200.0)),
+            declaration(P::Height, px(100.0)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        assert!(
+            child.unresolved.iter().any(|entry| entry.starts_with("width:")
+                && entry.contains("container-type is unresolved")),
+            "{child:?}"
+        );
+        assert!((child.width - 100.0).abs() > 0.001, "{child:?}");
+    }
+
+    #[test]
+    fn cqmin_and_cqmax_use_the_smaller_and_larger_axis() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(10.0, sm::LengthUnit::Cqmin)),
+            declaration(P::Height, length(10.0, sm::LengthUnit::Cqmax)),
+        ]);
+        let container = sized_container(
+            "cq-container",
+            "size",
+            200.0,
+            100.0,
+            vec![sm::Node::Element(child)],
+        );
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        // cqi basis is 2.0, cqb basis is 1.0: cqmin uses 1.0, cqmax uses 2.0.
+        assert!((child.width - 10.0).abs() < 0.001, "{child:?}");
+        assert!((child.height - 20.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn container_units_resolve_iteratively_across_nested_containers() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, length(1.0, sm::LengthUnit::Px)),
+        ]);
+        let mut middle = element("cq-middle", "div", vec![sm::Node::Element(child)]);
+        middle.style.extend([
+            declaration(P::ContainerType, keyword("size")),
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, px(100.0)),
+        ]);
+        let outer = sized_container("cq-outer", "size", 400.0, 300.0, vec![sm::Node::Element(middle)]);
+        let root = element("root", "div", vec![sm::Node::Element(outer)]);
+        let tree = layout_test_tree(root);
+        let middle = box_by_id(&tree, "cq-middle");
+        let child = box_by_id(&tree, "cq-child");
+        // The middle container is 200 wide (50cqw of 400); the child is half of that.
+        assert!((middle.width - 200.0).abs() < 0.001, "{middle:?}");
+        assert!((child.width - 100.0).abs() < 0.001, "{child:?}");
+        assert!(middle.unresolved.is_empty(), "{middle:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn container_units_resolve_padding_gap_margin_and_inset() {
+        use sm::StyleProperty as P;
+        let mut first = element("cq-first", "div", Vec::new());
+        first.style.extend([
+            declaration(P::Width, px(10.0)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut second = element("cq-second", "div", Vec::new());
+        second.style.extend([
+            declaration(P::Width, px(10.0)),
+            declaration(P::Height, px(10.0)),
+            declaration(P::MarginStart, length(5.0, sm::LengthUnit::Cqw)),
+        ]);
+        let mut wrapper = displayed(
+            element(
+                "cq-wrapper",
+                "div",
+                vec![sm::Node::Element(first), sm::Node::Element(second)],
+            ),
+            "flex",
+        );
+        wrapper.style.extend([
+            declaration(P::ColumnGap, length(10.0, sm::LengthUnit::Cqw)),
+            declaration(P::PaddingStart, length(10.0, sm::LengthUnit::Cqw)),
+            declaration(P::Width, px(200.0)),
+        ]);
+        let container = sized_container(
+            "cq-container",
+            "size",
+            400.0,
+            100.0,
+            vec![sm::Node::Element(wrapper)],
+        );
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let wrapper_box = box_by_id(&tree, "cq-wrapper");
+        let first = box_by_id(&tree, "cq-first");
+        let second = box_by_id(&tree, "cq-second");
+        // 10cqw of 400 is 40 padding; the gap is another 40 and the margin 20.
+        assert!((wrapper_box.padding.left - 40.0).abs() < 0.001, "{wrapper_box:?}");
+        assert!((first.x - 40.0).abs() < 0.001, "{first:?}");
+        assert!((second.x - first.x - 10.0 - 40.0 - 20.0).abs() < 0.001, "{first:?} {second:?}");
+        assert!(wrapper_box.unresolved.is_empty(), "{wrapper_box:?}");
+
+        let mut positioned = element("cq-positioned", "div", Vec::new());
+        positioned.style.extend([
+            declaration(P::Position, keyword("absolute")),
+            declaration(P::Left, length(10.0, sm::LengthUnit::Cqw)),
+            declaration(P::Width, px(10.0)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut container = sized_container(
+            "cq-container",
+            "size",
+            200.0,
+            100.0,
+            vec![sm::Node::Element(positioned)],
+        );
+        container
+            .style
+            .push(declaration(P::Position, keyword("relative")));
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let positioned = box_by_id(&tree, "cq-positioned");
+        assert!((positioned.x - 20.0).abs() < 0.001, "{positioned:?}");
+        assert!(positioned.unresolved.is_empty(), "{positioned:?}");
+    }
+
+    #[test]
+    fn border_radius_in_container_units_is_paint_only_for_layout() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, px(10.0)),
+            declaration(P::Height, px(10.0)),
+            declaration(P::BorderRadius, length(5.0, sm::LengthUnit::Cqh)),
+        ]);
+        let container = sized_container(
+            "cq-container",
+            "size",
+            200.0,
+            100.0,
+            vec![sm::Node::Element(child)],
+        );
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        // Radii paint without moving or sizing the box; the unit never disturbs geometry.
+        assert_eq!((child.width, child.height), (10.0, 10.0));
+        assert!(
+            !child.unresolved.iter().any(|entry| entry.starts_with("borderRadius:")),
+            "{child:?}"
+        );
+    }
+
+    #[test]
+    fn container_units_resolve_grid_tracks() {
+        use sm::StyleProperty as P;
+        let mut first = element("cq-first", "div", Vec::new());
+        first.style.push(declaration(P::Height, px(10.0)));
+        let mut second = element("cq-second", "div", Vec::new());
+        second.style.push(declaration(P::Height, px(10.0)));
+        let mut grid = displayed(
+            element(
+                "cq-grid",
+                "div",
+                vec![sm::Node::Element(first), sm::Node::Element(second)],
+            ),
+            "grid",
+        );
+        grid.style.push(declaration(
+            P::GridTemplateColumns,
+            sm::StyleValue::Tracks {
+                tracks: vec![
+                    sm::GridTrack::Length(sm::Length {
+                        value: 10.0,
+                        unit: sm::LengthUnit::Cqw,
+                    }),
+                    sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 }),
+                ],
+            },
+        ));
+        let container = sized_container(
+            "cq-container",
+            "size",
+            400.0,
+            100.0,
+            vec![sm::Node::Element(grid)],
+        );
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let first = box_by_id(&tree, "cq-first");
+        let second = box_by_id(&tree, "cq-second");
+        // 10cqw of 400 is a 40px first column; the fraction track takes the rest.
+        assert!((first.width - 40.0).abs() < 0.001, "{first:?}");
+        assert!((second.x - 40.0).abs() < 0.001, "{second:?}");
+        let grid = box_by_id(&tree, "cq-grid");
+        assert!(
+            !grid
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("gridTemplateColumns:")),
+            "{grid:?}"
+        );
+    }
+
+    #[test]
+    fn container_calc_with_clamp_and_min_max_resolves() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, cq_calc("calc(min(80cqw, 150px) + 4px)")),
+            declaration(P::Height, length(1.0, sm::LengthUnit::Px)),
+        ]);
+        let container = sized_container(
+            "cq-container",
+            "size",
+            200.0,
+            100.0,
+            vec![sm::Node::Element(child)],
+        );
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        // min(160, 150) is 150 plus 4px.
+        assert!((child.width - 154.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
     }
 
     #[test]
