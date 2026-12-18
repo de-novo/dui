@@ -4156,10 +4156,19 @@ observer.observe(box);
 /// ascent - descent + line gap, all at 1000 units per em. Fixtures are
 /// synthetic; no real font file is ever needed here.
 fn control_font_bytes(xavg: i16, advances: &[u16], line: (i16, i16, i16)) -> Vec<u8> {
+    control_font_bytes_upem(1000, xavg, advances, line)
+}
+
+fn control_font_bytes_upem(
+    upem: u16,
+    xavg: i16,
+    advances: &[u16],
+    line: (i16, i16, i16),
+) -> Vec<u8> {
     let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 1, 0, 0, 0, 12, 0, 0, 1, 6, 0, 0];
     cmap.extend((0..256).map(|v| u8::from((32..127).contains(&v))));
     let mut head = vec![0; 54];
-    head[18..20].copy_from_slice(&1000u16.to_be_bytes());
+    head[18..20].copy_from_slice(&upem.to_be_bytes());
     let mut hhea = vec![0; 36];
     hhea[4..6].copy_from_slice(&line.0.to_be_bytes());
     hhea[6..8].copy_from_slice(&line.1.to_be_bytes());
@@ -4179,7 +4188,10 @@ fn control_font_bytes(xavg: i16, advances: &[u16], line: (i16, i16, i16)) -> Vec
         (b"head", head),
         (b"hhea", hhea),
         (b"hmtx", hmtx),
-        (b"maxp", vec![0, 0, 80, 0, count.to_be_bytes()[0], count.to_be_bytes()[1]]),
+        (
+            b"maxp",
+            vec![0, 0, 80, 0, count.to_be_bytes()[0], count.to_be_bytes()[1]],
+        ),
     ];
     let mut data = vec![0; 12 + 16 * tables.len()];
     data[1] = 1;
@@ -4311,6 +4323,238 @@ void probe.getBoundingClientRect();
         reads["nonFiniteAnswers"]["count"].as_u64().unwrap_or(0) > 0,
         "{reads}"
     );
+}
+
+/// Archive several generated fonts at once, one face per family.
+fn archive_control_fonts(root: &Path, faces: &[(&str, &[u8])]) {
+    use sha2::{Digest, Sha256};
+    let model_dir = root.join("model");
+    let mut entries = Vec::new();
+    for (index, (family, data)) in faces.iter().enumerate() {
+        let sha = format!("{:x}", Sha256::digest(data));
+        let asset = format!("asset-{sha}.ttf");
+        fs::write(model_dir.join(&asset), data).expect("font asset");
+        entries.push(serde_json::json!({
+            "id":format!("control-face-{index}"),"family":family,"unicodeRange":"U+??",
+            "screenEvidence":{"status":"applies"},
+            "sources":[{"kind":"asset","path":"dist/font.ttf","asset":asset,"sha256":sha,"bytes":data.len()}],
+            "origin":"syntax","location":{"file":"src/routes/login.tsx","line":1,"column":1,"start":0,"end":1}
+        }));
+    }
+    let model_path = model_dir.join("source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("source model")).expect("model json");
+    model["documentStyle"] = serde_json::json!({"fontFaces": entries});
+    fs::write(model_path, serde_json::to_vec(&model).expect("model json"))
+        .expect("source model with control fonts");
+}
+
+/// Metrics of the reference platform fonts as em ratios at 2048 units per em,
+/// replicated exactly by generated fixtures: xAvgCharWidth, the maximum
+/// horizontal advance, and the hhea ascender/descender/line-gap.
+fn replica_font(xavg: i16, max_advance: u16, line: (i16, i16, i16)) -> Vec<u8> {
+    control_font_bytes_upem(2048, xavg, &[600, 1000, max_advance], line)
+}
+
+struct ControlCase {
+    id: &'static str,
+    tag: &'static str,
+    family: &'static str,
+    font_size: f64,
+    attributes: &'static [(&'static str, &'static str)],
+    extra_style: &'static str,
+    horizontal_extras: f64,
+    vertical_extras: f64,
+    cols: f64,
+    rows: f64,
+    size: f64,
+}
+
+impl ControlCase {
+    fn input(id: &'static str, family: &'static str, font_size: f64, size: f64) -> Self {
+        Self {
+            id,
+            tag: "input",
+            family,
+            font_size,
+            attributes: &[],
+            extra_style: "",
+            horizontal_extras: 0.0,
+            vertical_extras: 0.0,
+            cols: 0.0,
+            rows: 0.0,
+            size,
+        }
+    }
+
+    fn textarea(
+        id: &'static str,
+        family: &'static str,
+        font_size: f64,
+        cols: f64,
+        rows: f64,
+    ) -> Self {
+        Self {
+            id,
+            tag: "textarea",
+            family,
+            font_size,
+            attributes: &[],
+            extra_style: "",
+            horizontal_extras: 0.0,
+            vertical_extras: 0.0,
+            cols,
+            rows,
+            size: 0.0,
+        }
+    }
+}
+
+/// The reference environment font metrics each replica carries, as em ratios:
+/// xAvgCharWidth, the maximum advance, and the hhea line height.
+fn replica_metrics(family: &str) -> (f64, f64, f64) {
+    match family {
+        "Arial Replica" => (904.0 / 2048.0, 4096.0 / 2048.0, 2355.0 / 2048.0),
+        "Helvetica Replica" => (904.0 / 2048.0, 3073.0 / 2048.0, 2048.0 / 2048.0),
+        "Times Replica" => (821.0 / 2048.0, 4096.0 / 2048.0, 2355.0 / 2048.0),
+        "Menlo Replica" => (1233.0 / 2048.0, 1233.0 / 2048.0, 2384.0 / 2048.0),
+        other => panic!("unknown replica {other}"),
+    }
+}
+
+#[test]
+fn text_entry_control_matrix_matches_the_spec_formula_for_reference_fonts() {
+    // Generated replicas of the reference environment's font metrics; no real
+    // font file is needed because the control size formula reads only these
+    // three values. The coordinator compares these cases against Chrome.
+    let arial = replica_font(904, 4096, (1854, -434, 67));
+    let helvetica = replica_font(904, 3073, (1577, -471, 0));
+    let times = replica_font(821, 4096, (1825, -443, 87));
+    let menlo = replica_font(1233, 1233, (1901, -483, 0));
+    let mut arial_size5 = ControlCase::input("arial_size5", "Arial Replica", 13.3333, 5.0);
+    arial_size5.attributes = &[("size", "5")];
+    let mut arial_content_box =
+        ControlCase::input("arial_content_box", "Arial Replica", 13.3333, 20.0);
+    arial_content_box.extra_style = "padding:8px;border:1px solid;box-sizing:content-box;";
+    arial_content_box.horizontal_extras = 18.0;
+    arial_content_box.vertical_extras = 18.0;
+    let mut arial_border_box =
+        ControlCase::input("arial_border_box", "Arial Replica", 13.3333, 20.0);
+    arial_border_box.extra_style = "padding:8px;border:1px solid;box-sizing:border-box;";
+    arial_border_box.horizontal_extras = 18.0;
+    arial_border_box.vertical_extras = 18.0;
+    let mut menlo_area_30x4 =
+        ControlCase::textarea("menlo_area_30x4", "Menlo Replica", 13.3333, 30.0, 4.0);
+    menlo_area_30x4.attributes = &[("cols", "30"), ("rows", "4")];
+    let cases = [
+        ControlCase::input("arial_default", "Arial Replica", 13.3333, 20.0),
+        ControlCase::input("arial_16", "Arial Replica", 16.0, 20.0),
+        ControlCase::input("helvetica_default", "Helvetica Replica", 13.3333, 20.0),
+        ControlCase::input("times_default", "Times Replica", 13.3333, 20.0),
+        ControlCase::input("menlo_default", "Menlo Replica", 13.3333, 20.0),
+        arial_size5,
+        arial_content_box,
+        arial_border_box,
+        ControlCase::textarea("menlo_area", "Menlo Replica", 13.3333, 20.0, 2.0),
+        menlo_area_30x4,
+    ];
+    let mut script = String::from(
+        "const root = document.createElement('main');\n\
+         root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');\n\
+         document.body.appendChild(root);\n\
+         const answers = [];\n",
+    );
+    for case in &cases {
+        let attributes = case
+            .attributes
+            .iter()
+            .map(|(name, value)| format!("el{0}.setAttribute('{name}', '{value}');", case.id))
+            .collect::<Vec<_>>()
+            .join("\n");
+        script.push_str(&format!(
+            "const wrap{0} = document.createElement('div');\n\
+             const el{0} = document.createElement('{1}');\n\
+             el{0}.style.cssText = 'font-family: \"{2}\"; font-size: {3}px; padding: 0; border: 0; margin: 0; {4}';\n\
+             {5}\n\
+             wrap{0}.appendChild(el{0});\n\
+             root.appendChild(wrap{0});\n\
+             const rect{0} = el{0}.getBoundingClientRect();\n\
+             answers.push([rect{0}.width, rect{0}.height].join('x'));\n",
+            case.id,
+            case.tag,
+            case.family,
+            case.font_size,
+            case.extra_style,
+            attributes,
+        ));
+    }
+    script.push_str("root.setAttribute('data-answers', answers.join(','));\n");
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &script);
+    archive_control_fonts(
+        directory.path(),
+        &[
+            ("Arial Replica", &arial),
+            ("Helvetica Replica", &helvetica),
+            ("Times Replica", &times),
+            ("Menlo Replica", &menlo),
+        ],
+    );
+    let out = directory.path().join("matrix-expanded.json");
+    let report = directory.path().join("matrix-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = find_element_by_tag(&root, "main").expect("component host");
+    let answers = host["props"]["data-answers"]["value"]
+        .as_str()
+        .expect("data-answers")
+        .split(',')
+        .map(|pair| {
+            let (width, height) = pair.split_once('x').expect("size pair");
+            (
+                width.parse::<f64>().expect("width"),
+                height.parse::<f64>().expect("height"),
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(answers.len(), cases.len(), "{answers:?}");
+    for (case, (width, height)) in cases.iter().zip(answers.iter().copied()) {
+        let (avg, maximum, line) = replica_metrics(case.family);
+        let (intrinsic_width, intrinsic_height) = if case.tag == "input" {
+            // (size-1) x avg + max wide; one line at or above normal high.
+            (
+                (case.size - 1.0) * avg * case.font_size + maximum * case.font_size,
+                line * case.font_size,
+            )
+        } else {
+            // cols x avg wide, rows lines high; overlay scrollbars are zero.
+            (
+                case.cols * avg * case.font_size,
+                case.rows * line * case.font_size,
+            )
+        };
+        // The intrinsic size is a content-box size; padding and border add
+        // outside it whichever box-sizing wins.
+        let expected_width = intrinsic_width + case.horizontal_extras;
+        let expected_height = intrinsic_height + case.vertical_extras;
+        assert!(
+            (width - expected_width).abs() < 0.02 && (height - expected_height).abs() < 0.02,
+            "{}: {}x{} != {expected_width}x{expected_height}",
+            case.id,
+            width,
+            height,
+        );
+    }
 }
 
 #[test]
