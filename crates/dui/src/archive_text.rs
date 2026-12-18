@@ -138,7 +138,7 @@ impl FontData {
             return EmControlMetrics::default();
         };
         let units = f64::from(face.units_per_em());
-        if units <= 0.0 {
+        if !(units > 0.0) {
             return EmControlMetrics::default();
         }
         let average = self
