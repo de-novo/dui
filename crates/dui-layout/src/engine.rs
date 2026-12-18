@@ -2473,12 +2473,9 @@ fn form_control_intrinsic_size(
         }
         Some(_) => return ControlIntrinsic::unproven("field-sizing is not proven"),
     }
-    if style
+    let line_height_unproven = style
         .unresolved_values
-        .contains_key(&sm::StyleProperty::LineHeight)
-    {
-        return ControlIntrinsic::unproven("line-height is not a proven length");
-    }
+        .contains_key(&sm::StyleProperty::LineHeight);
     let text = text_style(style, env);
     let metrics = measurer.font_metrics(&text);
     let specified_line_height = text.line_height.filter(|height| height.is_finite());
@@ -2486,9 +2483,13 @@ fn form_control_intrinsic_size(
         .normal_line_height
         .filter(|height| height.is_finite() && *height > 0.0);
     let height = if element.tag == "input" {
-        match normal_line_height {
-            Some(normal) => Ok(specified_line_height.map_or(normal, |line| line.max(normal))),
-            None => Err("normal line height of the control text is unknown".to_owned()),
+        if line_height_unproven {
+            Err("line-height is not a proven length".to_owned())
+        } else {
+            match normal_line_height {
+                Some(normal) => Ok(specified_line_height.map_or(normal, |line| line.max(normal))),
+                None => Err("normal line height of the control text is unknown".to_owned()),
+            }
         }
     } else {
         let rows = match element.props.get("rows") {
@@ -2501,8 +2502,16 @@ fn form_control_intrinsic_size(
         };
         match rows {
             None => Err("textarea rows count is not proven".to_owned()),
+            Some(_) if line_height_unproven => Err("line-height is not a proven length".to_owned()),
             Some(rows) => match specified_line_height.or(normal_line_height) {
-                Some(line) => Ok((rows * line).max(0.0)),
+                Some(line) => {
+                    let height = rows * line;
+                    if height.is_finite() {
+                        Ok(height.max(0.0))
+                    } else {
+                        Err("textarea rows height is not finite".to_owned())
+                    }
+                }
                 None => Err("normal line height of the control text is unknown".to_owned()),
             },
         }
@@ -14428,6 +14437,59 @@ mod tests {
             let size = form_control_intrinsic_size(&area, &style, env, &mut measurer);
             assert_eq!(size.height, Ok(expected), "{raw}");
         }
+    }
+
+    #[test]
+    fn unproven_line_height_stays_on_the_height_axis() {
+        let input = native_text_control("input", "input", "block");
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let inherited = ComputedStyle::default();
+        let mut measurer = DeterministicTextMeasurer::default();
+        let mut style = compute_style(&input.style, &inherited, env);
+        style.unresolved_values.insert(
+            sm::StyleProperty::LineHeight,
+            sm::StyleValue::Keyword {
+                value: "var(--line-height)".to_owned(),
+            },
+        );
+        let size = form_control_intrinsic_size(&input, &style, env, &mut measurer);
+        assert_eq!(
+            size.width,
+            Err(CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN.to_owned())
+        );
+        assert_eq!(
+            size.height,
+            Err("line-height is not a proven length".to_owned())
+        );
+    }
+
+    #[test]
+    fn overflowing_textarea_rows_stay_unknown() {
+        let mut area = native_text_control("area", "textarea", "block");
+        string_prop(&mut area, "rows", &"9".repeat(400));
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let inherited = ComputedStyle::default();
+        let mut measurer = DeterministicTextMeasurer::default();
+        let style = compute_style(&area.style, &inherited, env);
+        let size = form_control_intrinsic_size(&area, &style, env, &mut measurer);
+        assert_eq!(
+            size.height,
+            Err("textarea rows height is not finite".to_owned())
+        );
     }
 
     #[test]
