@@ -2005,6 +2005,8 @@
         "tabSize",
         "listStyleType",
         "containerType",
+        "maxLines",
+        "blockEllipsis",
         "textIndent",
         "lineBreakStrategy",
         "fieldSizing"

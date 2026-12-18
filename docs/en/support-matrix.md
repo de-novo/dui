@@ -19,7 +19,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 126
+- Model properties: 128
 - Measured Chrome CSS properties: 716
 - Measured Chrome CSS properties with no model mapping: 509
 - Model properties with zero supported renderer cells anywhere: 4
@@ -28,12 +28,12 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1428 |
-| `gpui` | 368/1917 |
+| `gpui` | 368/1927 |
 | `gtk` | 448/1411 |
 | `ios` | 3/1357 |
 | `macos-appkit` | 549/1357 |
 | `macos-swiftui` | 549/1357 |
-| `web` | 2085/2226 |
+| `web` | 2092/2236 |
 
 ## Table 1: model style properties
 
@@ -164,6 +164,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `tabSize` | `all`, `tab-size` | conservative | yes | yes | 0/0 | 0/27 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
 | `listStyleType` | `all`, `list-style`, `list-style-type` | conservative, list | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
 | `containerType` | `all`, `container`, `container-type` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
+| `maxLines` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
+| `blockEllipsis` | — | — | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/5 | no |
 | `textIndent` | `all`, `text-indent` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | yes |
 | `lineBreakStrategy` | `all`, `text-wrap`, `text-wrap-style` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | yes |
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | yes |

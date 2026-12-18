@@ -87,6 +87,8 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::WritingDirection
             | sm::StyleProperty::Visibility
             | sm::StyleProperty::TabSize
+            // CSS Overflow 4 §block-ellipsis: Inherited: yes.
+            | sm::StyleProperty::BlockEllipsis
             | sm::StyleProperty::TextIndent
             | sm::StyleProperty::LineBreakStrategy
     )
@@ -443,6 +445,8 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::Visibility => "visibility",
             sm::StyleProperty::TabSize => "tabSize",
             sm::StyleProperty::ContainerType => "containerType",
+            sm::StyleProperty::MaxLines => "maxLines",
+            sm::StyleProperty::BlockEllipsis => "blockEllipsis",
             sm::StyleProperty::TextIndent => "textIndent",
             sm::StyleProperty::LineBreakStrategy => "lineBreakStrategy",
             sm::StyleProperty::FieldSizing => "fieldSizing",
@@ -495,8 +499,12 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::ColorScheme
         | sm::StyleProperty::FillLayers
         | sm::StyleProperty::BackgroundClip
-        | sm::StyleProperty::Visibility => false,
+        | sm::StyleProperty::Visibility
+        // CSS Overflow 4 §block-ellipsis: the ellipsis displaces content inside the last
+        // line box before the clamp point; it never changes a line count or a box size.
+        | sm::StyleProperty::BlockEllipsis => false,
         sm::StyleProperty::Display
+        | sm::StyleProperty::MaxLines
         | sm::StyleProperty::ListStyleType
         | sm::StyleProperty::Float
         | sm::StyleProperty::Clear
