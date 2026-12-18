@@ -229,9 +229,11 @@ const INHERITED_PROPERTIES = new Set([
   "fontWeight",
   "letterSpacing",
   "lineHeight",
+  "lineBreakStrategy",
   "listStyleType",
   "overflowWrap",
   "textAlign",
+  "textIndent",
   "textTransform",
   "whiteSpace",
   "wordBreak",
@@ -243,6 +245,7 @@ const FONT_RELATIVE_INHERITED_PROPERTIES = new Set([
   "lineHeight",
   "letterSpacing",
   "tabSize",
+  "textIndent",
 ]);
 
 const FONT_RELATIVE_UNITS = new Set(["em", "percent", "ch", "ex", "cap", "ic", "lh", "rlh"]);
@@ -312,6 +315,7 @@ const LENGTH_PROPERTIES = new Set([
   "lineHeight",
   "fontOpticalSize",
   "tabSize",
+  "textIndent",
 ]);
 
 function normalizeInput(input: RenderInput | undefined): Required<RenderInput> {
@@ -2084,6 +2088,18 @@ function applyResolvedStyle(
   setKeyword("overflow-wrap", "overflowWrap");
   setKeyword("white-space", "whiteSpace");
   setKeyword("word-break", "wordBreak");
+  setLength("text-indent", "textIndent");
+  if (values.lineBreakStrategy?.kind === "keyword") {
+    // The model's `greedy` is the initial `auto` behavior; only the explicit
+    // break-selection strategies need emission.
+    const strategy = String(values.lineBreakStrategy.value);
+    if (strategy === "balance" || strategy === "pretty") {
+      style.setProperty("text-wrap-style", strategy);
+    }
+  }
+  if (values.fieldSizing?.kind === "keyword") {
+    style.setProperty("field-sizing", String(values.fieldSizing.value));
+  }
 
   const optical = values.fontOpticalSize;
   if (optical) {

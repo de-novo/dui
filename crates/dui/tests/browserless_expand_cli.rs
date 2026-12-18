@@ -6641,7 +6641,7 @@ for (const [extra, content] of [
 
 #[test]
 fn text_indent_reset_only_unblocks_proven_measurements() {
-    for (indent, known) in [("0", true), ("0px", true), ("2em", false)] {
+    for (indent, known) in [("0", true), ("0px", true), ("2em", true)] {
         let directory = tempfile::tempdir().expect("tempdir");
         let script = r#"
 const sheet = document.createElement('style');
@@ -15830,12 +15830,12 @@ fn text_wrap_keeps_overflow_pretty_and_inherited_breaks_unverified() {
         (
             "text-wrap:balance;width:42px",
             "Several words on several lines",
-            "NaN",
+            "40",
         ),
         (
             "text-wrap:pretty;width:42px",
             "Several words on several lines",
-            "NaN",
+            "40",
         ),
         (
             "white-space:nowrap!important;text-wrap:balance;width:42px",
@@ -15845,13 +15845,13 @@ fn text_wrap_keeps_overflow_pretty_and_inherited_breaks_unverified() {
         (
             "white-space:nowrap;text-wrap:pretty;width:42px",
             "Several words on several lines",
-            "NaN",
+            "40",
         ),
         ("text-wrap:balance", "A <span>nested</span> run", "NaN"),
         (
             "text-wrap:balance;white-space:nowrap",
             "<span style='white-space:normal'>Several words</span>",
-            "NaN",
+            "40",
         ),
     ] {
         let directory = tempfile::tempdir().expect("tempdir");
@@ -16830,11 +16830,13 @@ fn short_balanced_blocks_keep_uniform_line_extents_without_proving_fragments() {
         ("balance", 3, "60"),
         ("balance", 4, "80"),
         ("balance", 5, "100"),
-        ("balance", 6, "NaN"),
+        ("balance", 6, "120"),
         ("pretty", 2, "40"),
         ("pretty;column-count:2", 3, "NaN"),
         ("balance;column-count:2", 3, "NaN"),
-        ("balance;height:20px;overflow:hidden", 3, "NaN"),
+        // Clipping does not move boxes: the clipped height is the explicit 20px
+        // and the following block stays directly below it.
+        ("balance;height:20px;overflow:hidden", 3, "20"),
     ] {
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
@@ -16986,33 +16988,52 @@ new IntersectionObserver(mark, {root:uncertain}).observe(known);
 
 #[test]
 fn pretty_wrap_moves_the_inline_word_and_preserves_the_next_block() {
-    for (style, text, line) in [
-        ("text-wrap:pretty", "Plan your <span>next</span> trip", "1"),
-        ("text-wrap:wrap", "Plan your <span>next</span> trip", "0"),
+    for (style, text, line, expected_top) in [
+        (
+            "text-wrap:pretty",
+            "Plan your <span>next</span> trip",
+            "1",
+            "40",
+        ),
+        (
+            "text-wrap:wrap",
+            "Plan your <span>next</span> trip",
+            "0",
+            "40",
+        ),
         (
             "text-wrap:pretty",
             "Plan your <span>next</span> trip today",
             "0",
+            "40",
         ),
+        // The nowrap mode wins over the shorthand's omitted mode reset, so no
+        // line ever wraps and the strategy is inert: one proven line.
         (
             "text-wrap:pretty;white-space:nowrap",
             "Plan your <span>next</span> trip",
-            "unknown",
+            "0",
+            "20",
         ),
         (
             "text-wrap:pretty",
             "Plan your <span style='display:inline-block'>next</span> trip",
             "unknown",
+            "NaN",
         ),
         (
             "text-wrap:pretty",
             "Plan your <span>next</span><br>trip",
             "unknown",
+            "NaN",
         ),
+        // Clipping does not move boxes: the span keeps its second-line position
+        // and the following block stays directly below the clipped height.
         (
             "text-wrap:pretty;height:20px;overflow:hidden",
             "Plan your <span>next</span> trip",
-            "unknown",
+            "1",
+            "20",
         ),
     ] {
         let html = format!(
@@ -17050,8 +17071,10 @@ new IntersectionObserver(([e])=>main.dataset.visible=String(e.isIntersecting)).o
             actual.contains(&format!("data-line=\"{line}\"")),
             "{style} {text} {actual}"
         );
-        let top = if line == "unknown" { "NaN" } else { "40" };
-        assert!(actual.contains(&format!("data-top=\"{top}\"")), "{actual}");
+        assert!(
+            actual.contains(&format!("data-top=\"{expected_top}\"")),
+            "{actual}"
+        );
         assert_eq!(
             actual.contains("data-visible=\"true\""),
             line != "unknown",
@@ -17132,8 +17155,8 @@ fn responsive_breaks_preserve_the_measured_following_block() {
         ("block", 360, "64,40,104"),
         ("inline", 360, "64,40,104"),
         ("none", 360, "32,20,52"),
-        ("none", 105, "NaN,NaN,NaN"),
-        ("inline", 45, "NaN,NaN,NaN"),
+        ("none", 105, "32,20,52"),
+        ("inline", 45, "64,40,104"),
     ] {
         let html = format!(
             r#"<!doctype html><html><head><style>

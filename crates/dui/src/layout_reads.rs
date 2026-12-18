@@ -2048,41 +2048,44 @@ impl<'a> Context<'a> {
 
     // Use measured inline bounds for eligible pretty runs. Otherwise only
     // direct text can establish a single line or a balanced block extent.
+    // The expanded model carries the cascade winner as `lineBreakStrategy`;
+    // both the wrapping mode and the strategy are resolved longhands now, so
+    // no raw shorthand evidence is needed here.
     fn wrap_style_preserves_box(&self, id: &str, element: &sm::Element) -> bool {
-        let mut styles = element
-            .unmodeled_style
+        let mut strategies = element
+            .style
             .iter()
-            .filter(|s| s.css_property == "text-wrap");
-        let Some(style) = styles.next() else {
+            .filter(|s| s.property == sm::StyleProperty::LineBreakStrategy);
+        let Some(strategy) = strategies.next() else {
             return false;
         };
-        if styles.next().is_some()
-            || !matches!(
-                simple_css_keyword(&style.text).as_deref(),
-                Some("balance" | "pretty")
-            )
+        let sm::StyleValue::Keyword {
+            value: strategy_keyword,
+        } = &strategy.value
+        else {
+            return false;
+        };
+        if strategies.next().is_some()
+            || strategy.when.is_some()
+            || !matches!(strategy_keyword.as_str(), "balance" | "pretty")
             || self.display(id) != Some("block")
             || !horizontal_axis(&self.elements, id)
         {
             return false;
         }
-        // The resolved wrapping mode must come from this very shorthand.
-        // A raw declaration alone does not establish cascade priority.
+        // The computed wrapping mode must be normal. An absent winner is the
+        // initial value; a present one must be a single unconditional keyword.
         let mut modes = element
             .style
             .iter()
             .filter(|s| s.property == sm::StyleProperty::WhiteSpace);
-        let Some(mode) = modes.next() else {
-            return false;
-        };
-        if modes.next().is_some()
-            || mode.when.is_some()
-            || mode.from.location != style.location
-            || mode.from.syntax != style.syntax
-            || mode.from.text != style.text
-            || !matches!(&mode.value, sm::StyleValue::Keyword { value } if value == "normal")
-        {
-            return false;
+        if let Some(mode) = modes.next() {
+            if modes.next().is_some()
+                || mode.when.is_some()
+                || !matches!(&mode.value, sm::StyleValue::Keyword { value } if value == "normal")
+            {
+                return false;
+            }
         }
         if self.fact(id).is_some_and(|f| f.pretty_wrapped) {
             return self.boxes.get(id).is_some_and(|node| {
@@ -2100,9 +2103,7 @@ impl<'a> Context<'a> {
                     })
             });
         }
-        if simple_css_keyword(&style.text).as_deref() == Some("balance")
-            && self.balanced_segments(id, element)
-        {
+        if strategy_keyword == "balance" && self.balanced_segments(id, element) {
             return true;
         }
         let [sm::Node::Text(text)] = element.children.as_slice() else {
@@ -2124,7 +2125,7 @@ impl<'a> Context<'a> {
             return false;
         }
         if node.text_lines.iter().any(|line| line.line != 0) {
-            return simple_css_keyword(&style.text).as_deref() == Some("balance")
+            return strategy_keyword == "balance"
                 && node.unresolved.is_empty()
                 && [
                     sm::StyleProperty::ColumnCount,
@@ -2132,10 +2133,10 @@ impl<'a> Context<'a> {
                 ]
                 .into_iter()
                 .all(|p| style_value(element, p).is_none())
-                && element.unmodeled_style.iter().all(|s| {
-                    s.css_property == "text-wrap"
-                        || !dui_css::property_effects::classify(&s.css_property).affects_layout
-                })
+                && element
+                    .unmodeled_style
+                    .iter()
+                    .all(|s| !dui_css::property_effects::classify(&s.css_property).affects_layout)
                 && Self::balanced_block_extent(node, &content);
         }
         let rendered: String = node.text_lines.iter().map(|f| f.text.as_str()).collect();
