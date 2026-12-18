@@ -35,7 +35,7 @@ flowchart LR
 | Input | Status |
 | --- | --- |
 | Compiled CSS emitted by the app build, or `--built-css` pointing at it | Allowed |
-| Standard CSS in that sheet: custom properties, `var()`, `calc()`, `clamp()`, `color-mix()`, `oklch()`, `:is()`, `@media`, `@layer` | Allowed within the shared CSS model |
+| Standard CSS in that sheet: custom properties, `var()`, `calc()`, `clamp()`, `color-mix()`, `oklch()`, `lab()`, `lch()`, `:is()`, `@media`, `@layer` | Allowed within the shared CSS model |
 | Class names proven by source evidence or browserless execution, matched to selectors in compiled CSS | Allowed |
 | General module resolution and execution of the app's built JS under #762 | Allowed |
 | Meaning inferred from a class token such as `p-8` or `teal-600` | Forbidden |
