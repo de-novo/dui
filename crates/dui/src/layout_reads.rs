@@ -1058,76 +1058,19 @@ fn value_unresolved(value: &sm::StyleValue) -> bool {
     }
 }
 
-// CSS Overflow 4 legacy compatibility. A vertical, clipped -webkit-box
-// with a positive clamp forms a block formatting context. For one inline
-// flow that fits in full, no line is discarded and no ellipsis is needed.
-fn legacy_clamp_fits(element: &sm::Element, facts: &NodeLayoutFacts) -> bool {
-    let Some(lines) = facts.unresolved_display_lines else {
-        return false;
-    };
-    if facts.display.as_deref() != Some("block")
-        || facts.overflow_x.as_deref() != Some("hidden")
-        || facts.overflow_y.as_deref() != Some("hidden")
-        || lines == 0
-    {
-        return false;
-    }
-    let mut displays = element
-        .style
-        .iter()
-        .filter(|d| d.property == sm::StyleProperty::Display);
-    let Some(display) = displays.next() else {
-        return false;
-    };
-    if displays.next().is_some()
-        || display.when.is_some()
-        || display.from.syntax != sm::StyleSyntax::Stylesheet
-        || !matches!(&display.value, sm::StyleValue::Unresolved { reason, text, refinement: None }
-            if reason == dui_expand::UNREPRESENTABLE_CSS_WINNER && text == &display.from.text)
-        || simple_css_keyword(&display.from.text).as_deref() != Some("-webkit-box")
-    {
-        return false;
-    }
-    let mut limit = None;
-    let mut vertical = false;
-    for declaration in &element.unmodeled_style {
-        match declaration.css_property.as_str() {
-            "-webkit-line-clamp"
-                if limit.is_none() && declaration.syntax == sm::StyleSyntax::Stylesheet =>
-            {
-                let raw = declaration_value_text(&declaration.text);
-                let Ok(n) = raw.parse::<usize>() else {
-                    return false;
-                };
-                limit = Some(n);
-            }
-            "-webkit-box-orient"
-                if !vertical
-                    && declaration.syntax == sm::StyleSyntax::Stylesheet
-                    && simple_css_keyword(&declaration.text).as_deref() == Some("vertical") =>
-            {
-                vertical = true
-            }
-            "-webkit-line-clamp" | "-webkit-box-orient" | "line-clamp" | "display" | "all" => {
-                return false;
-            }
-            _ => {}
-        }
-    }
-    vertical
-        && limit.is_some_and(|n| lines <= n)
-        && element.unresolved_style.iter().all(|issue| {
-            let Some((name, _)) = issue.text.split_once(':') else {
-                return true;
-            };
-            match name.trim().to_ascii_lowercase().as_str() {
-                "-webkit-box-orient" => issue.reason == "unmodeled property -webkit-box-orient",
-                "-webkit-line-clamp" => issue.reason == "unmodeled property -webkit-line-clamp",
-                "display" | "line-clamp" | "all" => false,
-                _ => true,
-            }
-        })
-}
+/// Legacy box longhands that act on a `-webkit-box` container's own layout
+/// (WHATWG Compatibility Standard §3.4.4), plus `-webkit-line-clamp`, which takes effect
+/// only on such a box (CSS Overflow 4 §webkit-line-clamp).
+const LEGACY_BOX_CONTAINER_LONGHANDS: [&str; 6] = [
+    "-webkit-box-align",
+    "-webkit-box-direction",
+    "-webkit-box-lines",
+    "-webkit-box-orient",
+    "-webkit-box-pack",
+    "-webkit-line-clamp",
+];
+/// Legacy box longhands that act on an item of a `-webkit-box` parent.
+const LEGACY_BOX_ITEM_LONGHANDS: [&str; 2] = ["-webkit-box-flex", "-webkit-box-ordinal-group"];
 
 // An engine-level sizing failure also prevents proving the box. Preserve
 // its reason instead of attributing every such failure to CSS display.
@@ -1619,6 +1562,35 @@ impl<'a> Context<'a> {
 
     fn display(&self, id: &str) -> Option<&'a str> {
         self.fact(id).and_then(|fact| fact.display.as_deref())
+    }
+
+    /// The box's display is proven to be a modeled keyword, which is never a legacy
+    /// `-webkit-box` / `-webkit-inline-box`: one unconditional winning declaration whose
+    /// keyword the layout engine also used.
+    fn proven_non_legacy_display(&self, id: &str) -> bool {
+        let Some(entry) = self.elements.get(id) else {
+            return false;
+        };
+        let mut displays = entry
+            .element
+            .style
+            .iter()
+            .filter(|d| d.property == sm::StyleProperty::Display);
+        let (Some(declaration), None) = (displays.next(), displays.next()) else {
+            return false;
+        };
+        let sm::StyleValue::Keyword { value } = &declaration.value else {
+            return false;
+        };
+        if value.starts_with("-webkit-") {
+            return false;
+        }
+        let flex_family = |display: &str| matches!(display, "flex" | "inline-flex");
+        declaration.when.is_none()
+            && self
+                .display(id)
+                .is_some_and(|used| used == value || (flex_family(used) && flex_family(value)))
+            && !display_unresolved(self.boxes.get(id).copied())
     }
 
     fn chain(&self, id: &str) -> Vec<String> {
@@ -2485,38 +2457,20 @@ impl<'a> Context<'a> {
         {
             out.insert(name.to_owned());
         }
-        if entry.xpath.is_some()
-            && !entry.inside_svg
-            && self
-                .fact(id)
-                .is_some_and(|facts| legacy_clamp_fits(entry.element, facts))
-            && horizontal_axis(&self.elements, id)
-        {
-            out.extend([
-                "display".to_owned(),
-                "-webkit-box-orient".to_owned(),
-                "-webkit-line-clamp".to_owned(),
-            ]);
+        // WHATWG Compatibility Standard §3.4.4: the legacy box longhands only act on a
+        // `-webkit-box` / `-webkit-inline-box`, and CSS Overflow 4 §webkit-line-clamp
+        // takes effect only on such a box. Container-side longhands depend on this
+        // box's display, item-side ones on its parent's. Require a proven winner that
+        // layout agrees with; an undecided display keeps every guard.
+        if self.proven_non_legacy_display(id) {
+            out.extend(LEGACY_BOX_CONTAINER_LONGHANDS.map(str::to_owned));
         }
-        // CSS Overflow 4 legacy clamping needs a legacy box. A winning
-        // modern flex display disables both legacy properties. Require the
-        // cascade and used layout to agree, never a fallback display.
-        let mut displays = entry
-            .element
-            .style
-            .iter()
-            .filter(|d| d.property == sm::StyleProperty::Display);
-        if let Some(decl) = displays.next()
-            && decl.when.is_none()
-            && displays.next().is_none()
-            && matches!(&decl.value, sm::StyleValue::Keyword { value } if matches!(value.as_str(), "flex" | "inline-flex"))
-            && matches!(self.display(id), Some("flex" | "inline-flex"))
-            && !display_unresolved(self.boxes.get(id).copied())
+        if entry
+            .parent
+            .as_deref()
+            .is_some_and(|parent| self.proven_non_legacy_display(parent))
         {
-            out.extend([
-                "-webkit-box-orient".to_owned(),
-                "-webkit-line-clamp".to_owned(),
-            ]);
+            out.extend(LEGACY_BOX_ITEM_LONGHANDS.map(str::to_owned));
         }
         // A name only selects queries. Inline containment still affects layout.
         if self.query_containers.contains(id) {
@@ -3868,7 +3822,10 @@ impl<'a> Context<'a> {
             return None;
         }
         let fact = self.fact(id)?;
-        if fact.inline_item.is_some() || fact.moved {
+        // CSS Overflow 4 §continue: content after a clamp point does not extend the
+        // scrollable overflow area, but Chrome 158 still counts it (a 2-line clamp of
+        // four 20px lines reports scrollHeight 80). Leave the extent unknown.
+        if fact.inline_item.is_some() || fact.moved || fact.max_lines.is_some() {
             return None;
         }
         let clips = self.clips(id)?;
@@ -5908,6 +5865,7 @@ mod tests {
             border: Default::default(),
             padding: Default::default(),
             unresolved: Vec::new(),
+            block_ellipsis: None,
             text_lines: Vec::new(),
             children,
         }
@@ -6423,59 +6381,37 @@ mod tests {
         );
     }
 
-    #[test]
-    fn legacy_clamp_needs_one_proven_winner_and_a_complete_line_count() {
-        let mut label = element("label", "div", vec![]);
-        display(&mut label, "-webkit-box");
-        let winner = &mut label.style[0];
-        winner.from.syntax = sm::StyleSyntax::Stylesheet;
-        winner.value = sm::StyleValue::Unresolved {
-            reason: dui_expand::UNREPRESENTABLE_CSS_WINNER.into(),
-            text: winner.from.text.clone(),
-            refinement: None,
-        };
-        for (name, value) in [
-            ("-webkit-line-clamp", "2"),
-            ("-webkit-box-orient", "vertical"),
-        ] {
-            label.unmodeled_style.push(sm::UnmodeledStyle {
+    fn legacy_box_longhands(element: &mut sm::Element, names: &[&str]) {
+        for name in names {
+            let text = format!("{name}:1");
+            element.unmodeled_style.push(sm::UnmodeledStyle {
                 substituted_value: None,
-                css_property: name.to_owned(),
+                css_property: (*name).into(),
                 syntax: sm::StyleSyntax::Stylesheet,
-                text: format!("{name}:{value}"),
-                location: location(),
-                affects_layout: true,
+                text: text.clone(),
                 affects_paint: true,
+                affects_layout: true,
+                location: location(),
+            });
+            element.unresolved_style.push(sm::UnresolvedStyle {
+                syntax: sm::StyleSyntax::Stylesheet,
+                text,
+                reason: format!("unmodeled property {name}"),
+                location: location(),
             });
         }
-        let mut facts = fact("block");
-        facts.overflow_x = Some("hidden".into());
-        facts.overflow_y = Some("hidden".into());
-        for lines in [None, Some(0), Some(3)] {
-            facts.unresolved_display_lines = lines;
-            assert!(!legacy_clamp_fits(&label, &facts));
-        }
-        facts.unresolved_display_lines = Some(2);
-        assert!(legacy_clamp_fits(&label, &facts));
-        for i in 0..2 {
-            label.unmodeled_style.push(label.unmodeled_style[i].clone());
-            assert!(!legacy_clamp_fits(&label, &facts));
-            label.unmodeled_style.pop();
-        }
-        let mut conflicting = label.clone();
-        display(&mut conflicting, "block");
-        assert!(!legacy_clamp_fits(&conflicting, &facts));
-        if let sm::StyleValue::Unresolved { reason, .. } = &mut label.style[0].value {
-            *reason = "uncertain selector".into();
-        }
-        assert!(!legacy_clamp_fits(&label, &facts));
     }
 
+    /// WHATWG Compatibility Standard §3.4.4: legacy box longhands are inert unless the
+    /// box (container side) or its parent (item side) is a legacy box. A proven modeled
+    /// display that layout also used discounts them; an undecided one keeps the guard.
     #[test]
-    fn legacy_clamp_requires_a_proven_modern_flex_override_to_be_inert() {
+    fn legacy_box_longhands_are_inert_only_under_a_proven_non_legacy_display() {
         for (specified, used, inert) in [
             (Some("flex"), "flex", true),
             (Some("inline-flex"), "flex", true),
+            (Some("block"), "block", true),
+            (Some("grid"), "grid", true),
             (Some("-webkit-box"), "flex", false),
             (Some("flex"), "block", false),
             (None, "flex", false),
@@ -6484,27 +6420,7 @@ mod tests {
             if let Some(value) = specified {
                 display(&mut label, value);
             }
-            for (name, value) in [
-                ("-webkit-line-clamp", "1"),
-                ("-webkit-box-orient", "vertical"),
-            ] {
-                let text = format!("{name}:{value}");
-                label.unmodeled_style.push(sm::UnmodeledStyle {
-                    substituted_value: None,
-                    css_property: name.into(),
-                    syntax: sm::StyleSyntax::Stylesheet,
-                    text: text.clone(),
-                    affects_paint: true,
-                    affects_layout: true,
-                    location: location(),
-                });
-                label.unresolved_style.push(sm::UnresolvedStyle {
-                    syntax: sm::StyleSyntax::Stylesheet,
-                    text,
-                    reason: format!("unmodeled property {name}"),
-                    location: location(),
-                });
-            }
+            legacy_box_longhands(&mut label, &LEGACY_BOX_CONTAINER_LONGHANDS);
             let root = sm::Node::Element(label.clone());
             let facts = LayoutFacts::from([("label".into(), fact(used))]);
             let mut ctx = dependency_context(&root, &facts);
@@ -6513,6 +6429,52 @@ mod tests {
                 own_geometry_unknowns(&label, None, false, &ignored, false).is_empty(),
                 inert,
                 "{specified:?}/{used}"
+            );
+        }
+
+        // Undecided display: the winner is unresolved, so every guard stays.
+        let mut undecided = element("label", "div", vec![]);
+        display(&mut undecided, "flex");
+        undecided.style[0].value = sm::StyleValue::Unresolved {
+            reason: "Cannot prove the winning built CSS cascade".into(),
+            text: "display:flex".into(),
+            refinement: None,
+        };
+        legacy_box_longhands(&mut undecided, &LEGACY_BOX_CONTAINER_LONGHANDS);
+        let root = sm::Node::Element(undecided.clone());
+        let facts = LayoutFacts::from([("label".into(), fact("flex"))]);
+        let mut ctx = dependency_context(&root, &facts);
+        let ignored = ctx.unmodeled_no_effect_properties("label");
+        let unknowns = own_geometry_unknowns(&undecided, None, false, &ignored, false);
+        for name in LEGACY_BOX_CONTAINER_LONGHANDS {
+            assert!(
+                unknowns
+                    .iter()
+                    .any(|(_, reason)| reason.contains(&format!("unmodeled property {name}"))),
+                "{name}: {unknowns:?}"
+            );
+        }
+
+        // Item-side longhands follow the parent's display, not the item's own.
+        for (parent_display, inert) in [(Some("flex"), true), (None, false)] {
+            let mut item = element("item", "div", vec![]);
+            display(&mut item, "flex");
+            legacy_box_longhands(&mut item, &LEGACY_BOX_ITEM_LONGHANDS);
+            let mut parent = element("parent", "div", vec![sm::Node::Element(item.clone())]);
+            if let Some(value) = parent_display {
+                display(&mut parent, value);
+            }
+            let root = sm::Node::Element(parent);
+            let facts = LayoutFacts::from([
+                ("parent".into(), fact("flex")),
+                ("item".into(), fact("flex")),
+            ]);
+            let mut ctx = dependency_context(&root, &facts);
+            let ignored = ctx.unmodeled_no_effect_properties("item");
+            assert_eq!(
+                own_geometry_unknowns(&item, None, false, &ignored, false).is_empty(),
+                inert,
+                "{parent_display:?}"
             );
         }
     }
@@ -7068,6 +7030,7 @@ mod tests {
             border: Default::default(),
             padding: Default::default(),
             unresolved: Vec::new(),
+            block_ellipsis: None,
             text_lines: vec![dui_layout::TextLineFragment {
                 line: 0,
                 x: 0.0,

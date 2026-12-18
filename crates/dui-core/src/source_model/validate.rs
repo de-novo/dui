@@ -2852,6 +2852,8 @@ impl FeatureScan {
                 | P::Float
                 | P::Clear
                 | P::ContainerType
+                | P::MaxLines
+                | P::BlockEllipsis
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
@@ -3801,6 +3803,10 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             Some(&["normal", "size", "inline-size"]),
         ),
+        // CSS Overflow 4 §max-lines: only positive integers; `none` is the absence of a limit.
+        P::MaxLines => (false, true, false, Some(&["none"])),
+        // CSS Overflow 4 §block-ellipsis. A custom string is not modeled yet.
+        P::BlockEllipsis => (false, false, false, Some(&["ellipsis", "no-ellipsis"])),
         P::GridAutoRows
         | P::GridAutoColumns
         | P::GridTemplateColumns
@@ -3849,7 +3855,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 && (!matches!(property, P::Order | P::ZIndex) || value.fract() == 0.0)
                 && (!matches!(property, P::AspectRatio) || (value.is_finite() && *value > 0.0))
                 && (!matches!(property, P::TabSize) || (value.is_finite() && *value >= 0.0))
-                && (!matches!(property, P::ColumnCount)
+                && (!matches!(property, P::ColumnCount | P::MaxLines)
                     || (value.is_finite() && *value >= 1.0 && value.fract() == 0.0))
         }
         StyleValue::Color { .. } => color,

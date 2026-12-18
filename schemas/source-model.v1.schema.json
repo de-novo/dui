@@ -2004,7 +2004,9 @@
         "visibility",
         "tabSize",
         "listStyleType",
-        "containerType"
+        "containerType",
+        "maxLines",
+        "blockEllipsis"
       ]
     },
     "length": {

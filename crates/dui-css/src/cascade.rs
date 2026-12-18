@@ -858,6 +858,106 @@ fn shorthand_without_local_longhand_expansion(name: &str) -> bool {
     )
 }
 
+/// Shorthand and legacy-alias targets expansion cannot enumerate for a
+/// pending-substitution value. Each unprefixed entry is either a legacy alias expansion
+/// does not rewrite to the standard property name, or a shorthand current CSS
+/// specifications define without a matching local longhand expansion: `animation-delay`
+/// (CSS Animations 2), `box-shadow` (CSS Borders 4), the multi-column rule and inset
+/// family (CSS Multi-column 2), the corner shape family (CSS Borders 4),
+/// `interest-delay`, `marker` (SVG 2), `overflow-clip-margin` (CSS Overflow 4), `size`
+/// (CSS Sizing 4), `text-align` (CSS Text 4), the timeline trigger family (CSS
+/// Animations 2) and `vertical-align` (CSS Inline 3). Expansion emits only the written
+/// name for all of them, which is not the proven write-target set.
+fn pending_substitution_unexpanded_targets(name: &str) -> bool {
+    if name.starts_with('-') {
+        // Prefixed legacy shorthands and aliases have no local expansion. The only
+        // prefixed names with a proven target list are in `shorthand_targets`, which
+        // the caller checks before this predicate.
+        return true;
+    }
+    matches!(
+        name,
+        // Legacy aliases expansion does not rewrite to the standard property.
+        "grid-column-gap"
+            | "grid-row-gap"
+            | "page-break-after"
+            | "page-break-before"
+            // Shorthands in current CSS specifications without a local longhand list.
+            | "animation-delay"
+            | "box-shadow"
+            | "column-rule-inset"
+            | "column-rule-inset-cap"
+            | "column-rule-inset-end"
+            | "column-rule-inset-junction"
+            | "column-rule-inset-start"
+            | "corner-block-end-shape"
+            | "corner-block-start-shape"
+            | "corner-bottom-shape"
+            | "corner-inline-end-shape"
+            | "corner-inline-start-shape"
+            | "corner-left-shape"
+            | "corner-right-shape"
+            | "corner-shape"
+            | "corner-top-shape"
+            | "interest-delay"
+            | "marker"
+            | "overflow-clip-margin"
+            | "row-rule"
+            | "row-rule-inset"
+            | "row-rule-inset-cap"
+            | "row-rule-inset-end"
+            | "row-rule-inset-junction"
+            | "row-rule-inset-start"
+            | "rule"
+            | "rule-break"
+            | "rule-color"
+            | "rule-inset"
+            | "rule-inset-cap"
+            | "rule-inset-end"
+            | "rule-inset-junction"
+            | "rule-inset-start"
+            | "rule-style"
+            | "rule-visibility-items"
+            | "rule-width"
+            | "size"
+            | "text-align"
+            | "timeline-trigger"
+            | "timeline-trigger-activation-range"
+            | "timeline-trigger-active-range"
+            | "vertical-align"
+    )
+}
+
+/// `var()` in a declaration value keeps the value pending until computed-value time,
+/// but it never changes which properties the declaration writes: a longhand still
+/// writes itself, and a shorthand fills each of its longhands with a
+/// pending-substitution value (CSS Variables 1 §3.2). Returns true only when expansion
+/// enumerates that full write-target set:
+///
+/// - a shorthand in `shorthand_targets` must emit every one of its local longhands;
+/// - a shorthand without a local longhand list, or a legacy alias expansion does not
+///   rewrite, has no proven target set, so the keyframes keep `propertiesUnknown`
+///   rather than guess;
+/// - a plain longhand expands to exactly its own name.
+fn keyframe_pending_substitution_targets_known(declaration: &m::BuiltCssDeclaration) -> bool {
+    let name = declaration.css_property.as_str();
+    let emitted: BTreeSet<&str> = declaration
+        .longhands
+        .iter()
+        .chain(declaration.omitted_longhand_resets.iter())
+        .map(|longhand| longhand.css_property.as_str())
+        .collect();
+    if let Some(targets) = shorthand_targets(name) {
+        return targets.iter().all(|target| emitted.contains(target));
+    }
+    if shorthand_without_local_longhand_expansion(name)
+        || pending_substitution_unexpanded_targets(name)
+    {
+        return false;
+    }
+    emitted.len() == 1 && emitted.contains(name)
+}
+
 fn keyframes_statement<S: Stylesheet + ?Sized>(file: &S, node: Ast<'_>, state: &mut WalkState<'_>) {
     let parts = children(node);
     let Some(name_node) = parts.iter().find(|part| part.kind() == "keyframes_name") else {
@@ -884,13 +984,26 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(file: &S, node: Ast<'_>, state: &
                             // A custom declaration always writes its own name. Even a
                             // pending substitution in its value cannot change the target.
                             // Expansion guards the consumers at var() lookup time.
-                            if !declaration.css_property.starts_with("--")
-                                && (declaration.from.text.to_ascii_lowercase().contains("var(")
-                                    || shorthand_without_local_longhand_expansion(
+                            if !declaration.css_property.starts_with("--") {
+                                // `var()` changes only the declaration's value, never the
+                                // property set it writes (CSS Variables 1 §3.2, CSS
+                                // Animations 1 §4). The set is unknown only when expansion
+                                // cannot enumerate the pending-substitution targets.
+                                let targets_unknown = if declaration
+                                    .from
+                                    .text
+                                    .to_ascii_lowercase()
+                                    .contains("var(")
+                                {
+                                    !keyframe_pending_substitution_targets_known(&declaration)
+                                } else {
+                                    shorthand_without_local_longhand_expansion(
                                         &declaration.css_property,
-                                    ))
-                            {
-                                properties_unknown = true;
+                                    )
+                                };
+                                if targets_unknown {
+                                    properties_unknown = true;
+                                }
                             }
                             for longhand in declaration
                                 .longhands
@@ -4061,7 +4174,15 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Isolation => "isolation",
         P::Transform => "transform",
         P::TransformOriginX | P::TransformOriginY => "transform-origin",
-        P::GridColumnSpan | P::GridRowSpan | P::FontOpticalSize | P::LineSpacing => return None,
+        // Line clamping comes only from the `-webkit-line-clamp` / `line-clamp` shorthands
+        // together with the box's display (CSS Overflow 4 §line-clamp), never from one
+        // CSS longhand of the reference engine.
+        P::GridColumnSpan
+        | P::GridRowSpan
+        | P::FontOpticalSize
+        | P::LineSpacing
+        | P::MaxLines
+        | P::BlockEllipsis => return None,
     })
 }
 
@@ -5868,12 +5989,13 @@ mod tests {
     fn keyframes_extract_sorted_expanded_properties_and_unknown_custom_values() {
         let css = "@keyframes fade{from{opacity:0;margin:1px}50%{inset:2px}to{transform:translateX(1px)}}\
             @keyframes custom{to{--distance:var(--x);width:var(--distance)}}\
-            @keyframes outline{to{outline:1px solid red}}";
+            @keyframes outline{to{outline:1px solid red}}\
+            @keyframes opaque-outline{to{outline:var(--outline)}}";
         let file =
             crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
                 .expect("css parse");
         let table = parse_file(&file).model;
-        assert_eq!(table.keyframes.len(), 3, "{:#?}", table.keyframes);
+        assert_eq!(table.keyframes.len(), 4, "{:#?}", table.keyframes);
         let fade = &table.keyframes[0];
         assert_eq!(fade.name, "fade");
         assert!(!fade.properties_unknown);
@@ -5897,9 +6019,14 @@ mod tests {
         }
         let custom = &table.keyframes[1];
         assert_eq!(custom.name, "custom");
-        assert!(custom.properties_unknown);
+        // `var()` in a longhand value keeps the value pending but the property set is
+        // still exactly the declared longhand (CSS Variables 1 §3.2).
+        assert!(!custom.properties_unknown);
         assert!(custom.properties.iter().any(|p| p == "width"));
+        // A shorthand without a local longhand list keeps the set unknown, with or
+        // without `var()` in the value.
         assert!(table.keyframes[2].properties_unknown);
+        assert!(table.keyframes[3].properties_unknown);
     }
 
     #[test]
@@ -5911,7 +6038,13 @@ mod tests {
         let table = parse_file(&file).model;
         assert_eq!(table.keyframes[0].properties, ["--Gap", "opacity"]);
         assert!(!table.keyframes[0].properties_unknown);
-        assert!(table.keyframes[1].properties_unknown);
+        // A shorthand `var()` writes a pending-substitution value into each longhand
+        // expansion enumerates, so the animated property set stays known.
+        assert_eq!(
+            table.keyframes[1].properties,
+            ["margin-bottom", "margin-left", "margin-right", "margin-top"]
+        );
+        assert!(!table.keyframes[1].properties_unknown);
     }
 
     #[test]

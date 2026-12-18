@@ -1,5 +1,6 @@
 # dui 源码模型
 > 2026-12-19：英文版新增按规范不影响布局的未建模声明解除 layout-read 防护的规则（仅绘制、初始字面量值、display 适用范围、继承的非初始值保护）（#1522）。本译文尚未同步。
+> 2026-12-19：英文版样式属性表新增 `maxLines`（CSS Overflow 4 `max-lines`，行数限制容器）与可继承的 `blockEllipsis`（`ellipsis`/`no-ellipsis`）两行（#1520）。本译文尚未同步该表。
 > 2026-12-18：英文版新增容器查询长度单位 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax` 与 `containerType` 属性；布局中每个单位按轴对最近的可接受尺寸查询的祖先查询容器的 content box 解析，无合格容器时使用 small-viewport 回退（#1511）。本译文尚未同步。
 > 2026-12-18：英文版新增规则：CSS border-width 关键字 `thin`/`medium`/`thick` 分别计算为 1/3/5px；当该边的 border-style 为 `none`/`hidden` 时计算宽度为 0，样式不确定时宽度保持 unresolved（#1510）。本译文尚未同步。
 > 2026-12-18：英文版新增说明：内联 `style` 声明列表和运行时 style 对象中的 `background`/`background-*` 值使用与构建后样式表相同的有界 layered-fill 合成（#1509）。本译文尚未同步。
@@ -165,7 +166,9 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 
 如果无法证明尺寸，`ResizeObserver` 通知将暂缓。测量桥将本次尝试记录为未知，并增加 `measurementReads.pendingResizes`。只有在后续重放中证实尺寸后才会调用回调。未送达的通知不计入非有限响应，但选定屏幕仍标为 `unverified (layout-read-unknown)`。如果每条边只有一个无条件的零长度，且布局中的四条边均为零，未确定的冗余边框总宽度不会阻止几何测量。
 
-当胜出的声明和布局都证实采用现代 flex 布局时，旧版 `-webkit-box-orient` 和 `-webkit-line-clamp` 不影响该盒子的尺寸。显示方式未确定或使用旧版盒子时，保留不确定性。屏幕展开可以判定单独的 `not print`、`not screen`、`not all`，以及对单个受支持宽度边界的否定，例如 `not all and (min-width:48rem)` 或相应的最大宽度条件。实时矩形响应只在原有字节上限内返回已安排测量的路径。每个结果仍需由当前文档证实。
+**来自 CSS 的行数限制。** `-webkit-line-clamp: <integer>` 是 `max-lines`、`block-ellipsis: ellipsis` 和 `continue: -webkit-legacy` 的简写。只有当指定的 `display` 为 `-webkit-box` 或 `-webkit-inline-box` 且 `-webkit-box-orient` 为 `vertical` 时该限制才生效，此时计算后的 display 变为 `flow-root` 或 `inline-block`（[CSS Overflow 4 §webkit-line-clamp](https://drafts.csswg.org/css-overflow-4/#webkit-line-clamp) 与 [§continue](https://drafts.csswg.org/css-overflow-4/#continue)；Chrome 158 的计算结果相同）。展开只映射这一种情况：旧版 display、`-webkit-box-orient: vertical` 和整数 `-webkit-line-clamp` 各自只有一个无条件的样式表胜出声明时，映射为 `display: block`（或 `inline-block`）、`maxLines: N` 和 `blockEllipsis: ellipsis`，并以 `-webkit-line-clamp` 声明作为来源。被使用的旧版条目从 `unmodeledStyle` 中移除。由于带 `maxLines` 的盒子已建立独立的块格式化上下文，模型中没有 `flow-root`。块轴溢出为 visible 时，Chrome 158 仍会绘制限制点之后的行，而规范会隐藏它们。因此只有当块轴溢出的胜出值为 `hidden` 或 `clip` 且书写模式已证实为横向时，`maxLines` 才是数字；否则保持未解析并附带原因。`-webkit-box-orient` 为横向或未确定、`-webkit-line-clamp: none` 或没有限制时，旧版 display 保持未解析：[WHATWG Compatibility Standard §3.4.4–§3.4.5](https://compat.spec.whatwg.org/#css-keyword-mappings) 将 `-webkit-box` 对应到 `flex`，将 `-webkit-box-*` 长属性对应到 flex 属性，但没有给出取值表，并标明这两种对应都不兼容 Web。Chromium 158 支持基线中没有标准的 `line-clamp`、`max-lines`、`block-ellipsis` 或 `continue`，因此这些声明会像 Chrome 一样在解析阶段被丢弃（在四行 20px 的文本上使用标准 `line-clamp: 2`，Chrome 158 中高度仍为 80px）。
+
+旧版盒子长属性 `-webkit-box-align`、`-webkit-box-direction`、`-webkit-box-lines`、`-webkit-box-orient`、`-webkit-box-pack` 和 `-webkit-line-clamp` 只作用于旧版盒子本身，`-webkit-box-flex` 和 `-webkit-box-ordinal-group` 只作用于旧版盒子的项目。当盒子自身的 display（第一组）或其父元素的 display（第二组）是布局也采用的单个无条件模型关键字时，这些长属性无法改变几何，布局读取会将其排除。显示方式未确定或使用旧版盒子时，保留不确定性。屏幕展开可以判定单独的 `not print`、`not screen`、`not all`，以及对单个受支持宽度边界的否定，例如 `not all and (min-width:48rem)` 或相应的最大宽度条件。实时矩形响应只在原有字节上限内返回已安排测量的路径。每个结果仍需由当前文档证实。
 
 **仅证明尺寸。** 如果唯一相关的不确定性来自已确认的行内尺寸包含，测量桥可独立于位置提供 `offsetWidth`、`offsetHeight` 和 `ResizeObserver` 尺寸。元素必须是弹性父容器中既不增长也不收缩的空弹性盒，其边框盒宽高为整数像素，内边距为固定像素值。需要确认编译后生效的声明、稳定后的类名集合，并排除所有影响布局的容器规则匹配的可能。缺少必需的类即可排除选择器。对于 `:is()` 和 `:where()`，必须排除所有分支。存在可能改变尺寸的查询、未知样式表、依赖内容的尺寸或其他布局阻碍时，无法作出此证明。这些盒子仍计入 `unresolvedMeasurements`，保留的证据标有 `sizeOnly: true`。每轮通过 `sizeOnlyBoxes` 单独计数，不计入 `knownBoxes`。它们不提供坐标、客户端尺寸、滚动数据或相交区域。
 
