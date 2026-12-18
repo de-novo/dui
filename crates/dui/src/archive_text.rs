@@ -7,7 +7,7 @@ use dui_layout::{
     DeterministicTextMeasurer, FontMetrics, TextMeasure, TextMeasurer, TextStyle,
     inline_leading_metrics, measure_with_advances_and_normal_metrics,
 };
-use rustybuzz::ttf_parser::{Face, RawFaceTables, Tag};
+use rustybuzz::ttf_parser::{Face, PlatformId, RawFaceTables, Tag};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 const MAX_FACES: usize = 8;
@@ -49,6 +49,63 @@ impl VerticalMetrics {
     fn normal_line_height(self, size: f64) -> f64 {
         self.rounded_ascent(size) + self.rounded_descent(size) + (self.line_gap * size).round()
     }
+}
+
+fn family_name_record_is_exactly_adjusted(
+    platform_id: PlatformId,
+    encoding_id: u16,
+    raw: &[u8],
+) -> (bool, bool) {
+    if raw.is_empty() {
+        return (false, false);
+    }
+    let exact = |text: &str| matches!(text, "Times" | "Helvetica" | "Courier");
+    let mac_roman = platform_id == PlatformId::Macintosh && encoding_id == 0;
+    let unicode_encoded = matches!(platform_id, PlatformId::Unicode | PlatformId::Iso)
+        || (platform_id == PlatformId::Windows && matches!(encoding_id, 0 | 1 | 10));
+    if mac_roman {
+        // Mac Roman assigns a character to every byte. Only ASCII bytes can
+        // spell one of the exact legacy names; any other byte is still a
+        // non-empty localized family name and therefore remains decisive.
+        return match std::str::from_utf8(raw) {
+            Ok(text) => (true, exact(text)),
+            Err(_) => (true, false),
+        };
+    }
+    if unicode_encoded {
+        if raw.len() % 2 != 0 {
+            return (true, false);
+        }
+        let units = raw
+            .chunks_exact(2)
+            .map(|pair| u16::from_be_bytes([pair[0], pair[1]]))
+            .collect::<Vec<_>>();
+        return match String::from_utf16(&units) {
+            Ok(text) => (!text.is_empty(), exact(&text)),
+            Err(_) => (true, false),
+        };
+    }
+    (false, false)
+}
+
+fn first_family_name_is_platform_adjusted(face: &Face<'_>, system_backend: bool) -> bool {
+    let ids: &[u16] = if system_backend { &[1, 16, 21] } else { &[1] };
+    for id in ids {
+        for name in face.names() {
+            if name.name_id != *id {
+                continue;
+            }
+            let (non_empty, exact) = family_name_record_is_exactly_adjusted(
+                name.platform_id,
+                name.encoding_id,
+                name.name,
+            );
+            if non_empty {
+                return exact;
+            }
+        }
+    }
+    false
 }
 
 impl FontData {
@@ -169,20 +226,14 @@ impl FontData {
         if units <= 0.0 {
             return Err("unsupported-vertical-metrics");
         }
-        let fontations_backend = self.uses_non_system_metrics_backend();
+        let non_system_backend = self.uses_non_system_metrics_backend();
         // One platform adjusts the ascent of font data whose own family-name
         // record is one of three exact legacy names. Name-keyed metric values
         // are outside the font-table rule implemented here, so such a face has
         // no proven normal line height rather than a deliberately wrong one.
-        if face.names().into_iter().any(|name| {
-            if name.name_id != 1 {
-                return false;
-            }
-            let text = name
-                .to_string()
-                .or_else(|| std::str::from_utf8(name.name).ok().map(str::to_owned));
-            text.is_some_and(|text| matches!(text.as_str(), "Times" | "Helvetica" | "Courier"))
-        }) {
+        let has_adjusted_family_name =
+            first_family_name_is_platform_adjusted(&face, !non_system_backend);
+        if has_adjusted_family_name {
             return Err("platform-metric-adjustment");
         }
         let non_default_variation_mvar = face.has_non_default_variation_coordinates()
@@ -192,13 +243,13 @@ impl FontData {
                         .is_some_and(|delta| delta != 0.0)
                 })
             });
-        if !fontations_backend && non_default_variation_mvar {
+        if !non_system_backend && non_default_variation_mvar {
             return Err("variable-vertical-metrics");
         }
 
         let hhea = face.tables().hhea;
-        let (mut ascent, mut descent, mut line_gap) = if fontations_backend {
-            // Color, CFF2, and avar2 web faces use a FreeType-compatible
+        let (mut ascent, mut descent, mut line_gap) = if non_system_backend {
+            // Color, CFF2, and avar2 web faces use the platform-independent
             // metric source order; conventional faces on macOS use the
             // horizontal header directly.
             let os2 = face.tables().os2;
@@ -239,7 +290,7 @@ impl FontData {
                 f64::from(hhea.line_gap),
             )
         };
-        if fontations_backend && !face.variation_coordinates().is_empty() {
+        if non_system_backend && !face.variation_coordinates().is_empty() {
             if let Some(mvar) = face.tables().mvar {
                 for (tag, value) in [
                     (b"hasc", &mut ascent),
@@ -254,7 +305,7 @@ impl FontData {
                 }
             }
         }
-        if fontations_backend {
+        if non_system_backend {
             ascent = ascent.abs();
             descent = -descent.abs();
         }
