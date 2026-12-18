@@ -4019,21 +4019,18 @@ fn query_container_resolution(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> ContainerResolution {
-    let mut uncertain = false;
     let mut index = element;
     while let Some(parent) = tree.element(index).parent {
         match container_establishment(table, tree, parent, name, viewport, color_scheme) {
             Tri::Yes => return ContainerResolution::Found(parent),
             Tri::No => {}
-            Tri::Maybe => uncertain = true,
+            // A nearer ancestor whose eligibility is unknown can turn out to be the
+            // nearest query container. It must not be skipped in favour of an outer one.
+            Tri::Maybe => return ContainerResolution::Unknown,
         }
         index = parent;
     }
-    if uncertain {
-        ContainerResolution::Unknown
-    } else {
-        ContainerResolution::Missing
-    }
+    ContainerResolution::Missing
 }
 
 /// Resolve a query length against compile-time evidence. `em` is intentionally unproven:

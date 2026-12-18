@@ -8937,6 +8937,81 @@ fn container_query_never_matches_without_an_eligible_query_container() {
 }
 
 #[test]
+fn container_query_uncertain_nearest_container_blocks_an_outer_match() {
+    let mut rules = vec![
+        width_rule(
+            "r-outer-width",
+            json!({"compounds":[class(&["outer"])]}),
+            1,
+            200.0,
+        ),
+        width_rule(
+            "r-inner-width",
+            json!({"compounds":[class(&["inner"])]}),
+            2,
+            100.0,
+        ),
+        rule(
+            "r-outer-type",
+            ".outer",
+            json!({"compounds":[class(&["outer"])]}),
+            [0, 1, 0],
+            None,
+            3,
+            false,
+            "container-type",
+            vec![
+                json!({"cssProperty":"container-type","value":{"kind":"keyword","value":"inline-size"}}),
+            ],
+            json!(null),
+        ),
+    ];
+    let mut uncertain_inner_type = rule(
+        "r-inner-type",
+        ".inner",
+        json!({"compounds":[class(&["inner"])]}),
+        [0, 1, 0],
+        None,
+        4,
+        false,
+        "container-type",
+        vec![
+            json!({"cssProperty":"container-type","value":{"kind":"keyword","value":"inline-size"}}),
+        ],
+        json!(null),
+    );
+    uncertain_inner_type["when"] =
+        json!([{"query":"(unknown)","unsupported":["media-feature:unknown"]}]);
+    rules.push(uncertain_inner_type);
+    let mut queried = width_rule(
+        "r-queried",
+        json!({"compounds":[class(&["card"])]}),
+        5,
+        42.0,
+    );
+    queried["containers"] =
+        json!([{"query":"(min-width: 150px)","minWidth":{"value":150.0,"unit":"px"}}]);
+    rules.push(queried);
+    rules.sort_by_key(|rule| rule["id"].as_str().map(str::to_owned));
+
+    let target_decl = declaration("width", "width");
+    let card = element("card@0", "div", "card", vec![], vec![target_decl]);
+    let inner = element("inner@0", "div", "inner", vec![card], vec![]);
+    let outer = element("outer@0", "div", "outer", vec![inner], vec![]);
+    let root = element("root@0", "section", "shell", vec![outer], vec![]);
+    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    let card = nested_target(&expanded.model, &[0, 0, 0]);
+    assert!(
+        matches!(
+            width(&card),
+            Some(sm::StyleValue::Unresolved { reason, .. })
+                if reason.contains("eligibility of an ancestor as query container is unproven")
+        ),
+        "an uncertain nearer ancestor cannot be skipped in favor of the outer container: {card:#?}"
+    );
+}
+
+#[test]
 fn container_query_stays_unresolved_with_named_evidence_when_size_is_unproven() {
     let query = json!({"query":"(min-width: 150px)","minWidth":{"value":150.0,"unit":"px"}});
     let expanded = container_query_case(
