@@ -1526,9 +1526,10 @@ fn parse_angle_literal_degrees(raw: &str) -> Option<f64> {
         (num, 0.9)
     } else if let Some(num) = lower.strip_suffix("deg") {
         (num, 1.0)
-    } else {
-        let num = lower.strip_suffix("rad")?;
+    } else if let Some(num) = lower.strip_suffix("rad") {
         (num, 180.0 / std::f64::consts::PI)
+    } else {
+        return None;
     };
     let value = number
         .trim()
@@ -1761,9 +1762,10 @@ pub fn rotate_value(raw: &str) -> Option<V> {
         [a, b, c, d] => {
             if let Some(sign) = z_axis_sign(a, b, c) {
                 sign * angle_degrees(d)?
-            } else {
-                let sign = z_axis_sign(b, c, d)?;
+            } else if let Some(sign) = z_axis_sign(b, c, d) {
                 sign * angle_degrees(a)?
+            } else {
+                return None;
             }
         }
         _ => return None,
@@ -2234,11 +2236,12 @@ pub fn columns_shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
             if count.replace(V::Number { value: number }).is_some() {
                 return None;
             }
-        } else {
-            let value = length(word).filter(nonnegative_length)?;
+        } else if let Some(value) = length(word).filter(nonnegative_length) {
             if width.replace(value).is_some() {
                 return None;
             }
+        } else {
+            return None;
         }
     }
     let auto = || V::Keyword {

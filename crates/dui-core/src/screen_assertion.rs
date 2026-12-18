@@ -261,40 +261,21 @@ fn is_heading(tag: &str, role: Option<&str>) -> bool {
     matches!(tag, "h1" | "h2" | "h3" | "h4" | "h5" | "h6") || role == Some("heading")
 }
 
-/// Per-node walk state carried down the component tree: recursion depth and
-/// the heading, opacity and conditional-visibility evidence of the ancestry.
-#[derive(Clone, Copy)]
-struct Trail {
-    depth: usize,
-    heading: bool,
-    opaque: usize,
-    cond_hidden: usize,
-}
-
-impl Trail {
-    fn child(self) -> Self {
-        Self {
-            depth: self.depth + 1,
-            ..self
-        }
-    }
-}
-
 fn collect_node(
     node: &Node,
     component: &Component,
     components: &BTreeMap<&str, &Component>,
     env: &Env,
     visiting: &mut BTreeSet<String>,
-    trail: Trail,
+    depth: usize,
+    heading: bool,
+    opaque: usize,
+    cond_hidden: usize,
     out: &mut Vec<Candidate>,
 ) {
-    if trail.depth > 24 {
+    if depth > 24 {
         return;
     }
-    let heading = trail.heading;
-    let opaque = trail.opaque;
-    let cond_hidden = trail.cond_hidden;
     match node {
         Node::Text(text) => {
             if let Some(value) = resolve_text(&text.parts, env) {
@@ -346,12 +327,10 @@ fn collect_node(
                     components,
                     env,
                     visiting,
-                    Trail {
-                        heading: child_heading,
-                        opaque: opaque_here,
-                        cond_hidden: cond_here,
-                        ..trail.child()
-                    },
+                    depth + 1,
+                    child_heading,
+                    opaque_here,
+                    cond_here,
                     out,
                 );
             }
@@ -364,7 +343,10 @@ fn collect_node(
                     components,
                     env,
                     visiting,
-                    trail.child(),
+                    depth + 1,
+                    heading,
+                    opaque,
+                    cond_hidden,
                     out,
                 );
             }
@@ -377,7 +359,10 @@ fn collect_node(
                     components,
                     env,
                     visiting,
-                    trail.child(),
+                    depth + 1,
+                    heading,
+                    opaque,
+                    cond_hidden,
                     out,
                 );
             }
@@ -390,7 +375,10 @@ fn collect_node(
                     components,
                     env,
                     visiting,
-                    trail.child(),
+                    depth + 1,
+                    heading,
+                    opaque,
+                    cond_hidden,
                     out,
                 );
             }
@@ -426,7 +414,10 @@ fn collect_node(
                 components,
                 &child_env,
                 visiting,
-                trail.child(),
+                depth + 1,
+                heading,
+                opaque,
+                cond_hidden,
                 out,
             );
             let children_rendered = target
@@ -434,13 +425,7 @@ fn collect_node(
                 .iter()
                 .filter(|slot| slot.kind == SlotKind::Prop && matches!(slot.ty, TypeRef::Node))
                 .any(|slot| {
-                    uses_node_slot(
-                        &target.root,
-                        &slot.id,
-                        components,
-                        visiting,
-                        trail.depth + 1,
-                    )
+                    uses_node_slot(&target.root, &slot.id, components, visiting, depth + 1)
                 });
             if children_rendered {
                 for child in &instance.children {
@@ -450,7 +435,10 @@ fn collect_node(
                         components,
                         env,
                         visiting,
-                        trail.child(),
+                        depth + 1,
+                        heading,
+                        opaque,
+                        cond_hidden,
                         out,
                     );
                 }
@@ -486,12 +474,10 @@ fn screen_candidates(
         components,
         &Env::default(),
         &mut BTreeSet::from([component.id.clone()]),
-        Trail {
-            depth: 0,
-            heading: false,
-            opaque: 0,
-            cond_hidden: 0,
-        },
+        0,
+        false,
+        0,
+        0,
         &mut out,
     );
     out.sort_by(|a, b| a.fact.cmp(&b.fact).then(a.score.cmp(&b.score)));
