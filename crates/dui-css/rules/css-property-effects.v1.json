@@ -1,6 +1,10 @@
 {
   "version": 1,
   "description": "Clean-room CSS property effect classification derived from W3C and WHATWG CSS specifications. Properties absent from this table are treated conservatively as possibly affecting paint and layout.",
+  "fields": {
+    "initialValue": "Optional tagged pair [kind, literal] copied from the spec property definition's Initial line and recorded only where dui-layout already implements that initial behavior. `keyword` is one CSS keyword. `length` is one CSS length; literal zero lengths compare equal across length units, including unitless zero where CSS accepts a length, while percentages are not lengths. CSS-wide keywords, var(), calc(), substituted values and multi-token values never match.",
+    "appliesToDisplay": "Optional array of display keywords copied from a display-type restriction in the spec property definition's Applies to line. Absence means no display restriction is recorded. A reader may use this fact only with a proven display type; an undecided display never discharges a guard."
+  },
   "properties": {
     "cursor": {
       "affectsPaint": false,
@@ -953,6 +957,64 @@
       "containsPositioned": true,
       "category": "paint",
       "spec": "CSS Masking Module Level 1 §3 (clip-path): clips the painted output of an element and creates a containing block for positioned descendants; clipping does not change the element's CSS boxes or layout."
+    },
+    "border-image-source": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §5 and §5.1 (border-image-source): the border-image properties do not affect layout; layout of the box, its content and surrounding content is based on border-width and border-style only."
+    },
+    "border-image-slice": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §5 and §5.2 (border-image-slice): the border-image properties do not affect layout; slicing selects the painted image regions without changing CSS box geometry."
+    },
+    "border-image-width": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §5 and §5.3 (border-image-width): the border-image properties do not affect layout; the image area offsets do not change the border box established by border-width and border-style."
+    },
+    "border-image-outset": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §5 and §5.4 (border-image-outset): the border-image properties do not affect layout; portions rendered outside the border box are ink overflow and do not trigger scrolling."
+    },
+    "border-image-repeat": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §5 and §5.5 (border-image-repeat): the border-image properties do not affect layout; tiling changes only how the border image is painted."
+    },
+    "border-image": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §5 and §5.7 (border-image): shorthand for the border-image longhands, which do not affect layout; layout of the box, its content and surrounding content is based on border-width and border-style only."
+    },
+    "border-spacing": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "initialValue": ["length", "0"],
+      "appliesToDisplay": ["table", "inline-table"],
+      "category": "table",
+      "spec": "CSS 2.1 §17.6.1 (border-spacing): initial value 0; applies to table and inline-table elements; its lengths specify the distance separating adjoining cell borders in the separated borders model."
+    },
+    "line-break": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "initialValue": ["keyword", "auto"],
+      "category": "text-layout",
+      "spec": "CSS Text Module Level 3 §5.2 (line-break): initial value auto; controls the strictness of line-breaking rules applied within an element, which can change inline layout."
+    },
+    "text-indent": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "initialValue": ["length", "0"],
+      "category": "text-layout",
+      "spec": "CSS Text Module Level 3 §8.1 (text-indent): initial value 0; specifies indentation applied to lines of inline content in a block, which can change inline layout."
     },
     "overflow-wrap": {
       "affectsPaint": false,
