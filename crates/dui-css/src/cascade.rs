@@ -4061,7 +4061,15 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Isolation => "isolation",
         P::Transform => "transform",
         P::TransformOriginX | P::TransformOriginY => "transform-origin",
-        P::GridColumnSpan | P::GridRowSpan | P::FontOpticalSize | P::LineSpacing => return None,
+        // Line clamping comes only from the `-webkit-line-clamp` / `line-clamp` shorthands
+        // together with the box's display (CSS Overflow 4 §line-clamp), never from one
+        // CSS longhand of the reference engine.
+        P::GridColumnSpan
+        | P::GridRowSpan
+        | P::FontOpticalSize
+        | P::LineSpacing
+        | P::MaxLines
+        | P::BlockEllipsis => return None,
     })
 }
 
