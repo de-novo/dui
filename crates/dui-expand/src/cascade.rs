@@ -9438,13 +9438,11 @@ fn animation_rule_values(rule: &sm::BuiltCssRule) -> Vec<(String, Option<String>
             .iter()
             .chain(declaration.omitted_longhand_resets.iter())
         {
-            if {
-                let property = longhand
-                    .css_property
-                    .strip_prefix("-webkit-")
-                    .unwrap_or(&longhand.css_property);
-                property == "animation" || property.starts_with("animation-")
-            } {
+            let property = longhand
+                .css_property
+                .strip_prefix("-webkit-")
+                .unwrap_or(&longhand.css_property);
+            if property == "animation" || property.starts_with("animation-") {
                 out.push((
                     longhand.css_property.clone(),
                     animation_value_text(&longhand.value).map(str::to_owned),
@@ -9689,10 +9687,7 @@ fn animations_finished_without_effect(
                 else {
                     return false;
                 };
-                if states
-                    .iter()
-                    .any(|state| *state == dui_css::animation::AnimationPlayState::Paused)
-                {
+                if states.contains(&dui_css::animation::AnimationPlayState::Paused) {
                     may_be_paused = true;
                 }
             }

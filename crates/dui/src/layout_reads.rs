@@ -115,9 +115,8 @@ impl MeasurementElements<'_> {
     pub(crate) fn transform_animation_elements(&self) -> BTreeSet<String> {
         self.animation_effects
             .iter()
-            .filter_map(|(id, effect)| {
-                (*effect == animation::AnimationLayoutEffect::Transform).then(|| id.clone())
-            })
+            .filter(|(_, effect)| **effect == animation::AnimationLayoutEffect::Transform)
+            .map(|(id, _)| id.clone())
             .collect()
     }
 }
