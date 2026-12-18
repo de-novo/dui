@@ -18174,3 +18174,55 @@ fn remote_font_binding_tracks_font_only_changes_across_executions() {
         }
     }
 }
+
+/// Runs a generated document whose module script reads `#probe`'s height and returns the
+/// recorded answer together with the execution report.
+fn percentage_calc_probe(body: &str) -> (String, Value) {
+    let html = r#"<!doctype html><html><head><style>body{margin:0}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = format!(
+        r#"
+document.querySelector('main').innerHTML = {body:?};
+const probe = document.getElementById('probe');
+const height = probe.getBoundingClientRect().height;
+document.body.dataset.answer = Number.isFinite(height) ? String(height) : 'unknown';
+"#
+    );
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, &script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    let answer = document
+        .split("data-answer=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("answer attribute")
+        .to_owned();
+    (answer, report)
+}
+
+#[test]
+fn percentage_calc_height_resolves_for_a_flex_item_in_a_definite_container() {
+    // CSS Flexbox 1 §9.8 item 1 and CSS2 §10.5: the inline-flex container's height is a
+    // definite 36px border box, so the button's `calc(100% - 1px)` resolves against the
+    // 30px content box. Chrome answers 29px.
+    let (answer, report) = percentage_calc_probe(
+        r#"<div style="display:inline-flex;height:36px;padding:3px;box-sizing:border-box"><button id="probe" style="display:inline-flex;flex:1;height:calc(100% - 1px);box-sizing:border-box">A</button></div>"#,
+    );
+    assert_eq!(answer, "29", "{report}");
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{report}"
+    );
+}
