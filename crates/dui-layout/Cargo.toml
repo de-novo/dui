@@ -18,5 +18,5 @@ fontdb.workspace = true
 rustybuzz.workspace = true
 
 [[example]]
-name = "support-facts"
+name = "layout-support-facts"
 path = "examples/support_facts.rs"

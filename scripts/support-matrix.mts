@@ -463,10 +463,13 @@ function readJson(path: string): unknown {
   return JSON.parse(readFileSync(join(root, path), "utf8"));
 }
 
+// Each crate names its example after itself so a workspace build does not emit two
+// binaries with the same output filename.
 function runCargoExample(crate: string, args: string[]): unknown {
+  const example = `${crate.replace(/^dui-/, "")}-support-facts`;
   const output = execFileSync(
     "cargo",
-    ["run", "--locked", "-q", "-p", crate, "--example", "support-facts", "--", ...args],
+    ["run", "--locked", "-q", "-p", crate, "--example", example, "--", ...args],
     { cwd: root, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 },
   );
   return JSON.parse(output);
