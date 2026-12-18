@@ -7575,6 +7575,7 @@ fn collect_visual_rects(
     node: &BoxNode,
     parent: Option<(&BoxNode, Option<Affine>)>,
     elements: &std::collections::BTreeMap<String, &sm::Element>,
+    animation_visual_unknown: &std::collections::BTreeSet<String>,
     viewport_width: f64,
     viewport_height: f64,
     root_font_size: f64,
@@ -7597,14 +7598,18 @@ fn collect_visual_rects(
     };
     let base = parent_world.map(|world| world.multiply(Affine::translate(relative_x, relative_y)));
     let local = base.and_then(|_| {
-        element_transform_matrix(
-            element,
-            node.width,
-            node.height,
-            viewport_width,
-            viewport_height,
-            root_font_size,
-        )
+        if animation_visual_unknown.contains(&node.id) {
+            None
+        } else {
+            element_transform_matrix(
+                element,
+                node.width,
+                node.height,
+                viewport_width,
+                viewport_height,
+                root_font_size,
+            )
+        }
     });
     let world = base.zip(local).map(|(base, local)| base.multiply(local));
     let visual = world.and_then(|world| {
@@ -7648,6 +7653,7 @@ fn collect_visual_rects(
             child,
             Some((node, world)),
             elements,
+            animation_visual_unknown,
             viewport_width,
             viewport_height,
             root_font_size,
@@ -8086,7 +8092,16 @@ fn measurement_feedback(
         }
         return Ok((json!({"probes":probes}), Default::default()));
     }
-    let index = crate::layout_reads::measurement_elements(root, model.built_css_cascade.as_ref());
+    let execution_time = model
+        .executed_document
+        .as_ref()
+        .and_then(|document| document.time.as_ref());
+    let index = crate::layout_reads::measurement_elements(
+        root,
+        model.built_css_cascade.as_ref(),
+        execution_time,
+    );
+    let animation_visual_unknown = index.transform_animation_elements();
     let (tree, facts) = layout_model_with_inline_containment(
         model,
         &input,
@@ -8104,6 +8119,7 @@ fn measurement_feedback(
         &tree.root,
         None,
         &elements,
+        &animation_visual_unknown,
         width,
         height,
         root_font_size.unwrap_or(16.0),

@@ -972,6 +972,80 @@
       "category": "list",
       "spec": "CSS Lists Module Level 3 §3.1 (list-style-type): selects the list item marker contents, whose marker box participates in layout."
     },
+    "opacity": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Color Module Level 4 §3.3 (opacity): opacity is a postprocessing operation applied after the element has been rendered; it does not size or position CSS boxes."
+    },
+    "color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Color Module Level 4 §3.2 (color): sets the primary foreground color used for text and currentcolor; the color value itself does not size or position CSS boxes."
+    },
+    "background-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §2.2 (background-color): sets the base color painted behind the content; it does not change the dimensions or position of CSS boxes."
+    },
+    "border-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §3.1 (border-color properties): selects border line colors; border layout is determined by border widths and styles, not their colors."
+    },
+    "border-left-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §3.1 (border-color properties): selects the left border line color; border layout is determined by border width and style, not color."
+    },
+    "border-right-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §3.1 (border-color properties): selects the right border line color; border layout is determined by border width and style, not color."
+    },
+    "border-top-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §3.1 (border-color properties): selects the top border line color; border layout is determined by border width and style, not color."
+    },
+    "border-bottom-color": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §3.1 (border-color properties): selects the bottom border line color; border layout is determined by border width and style, not color."
+    },
+    "box-shadow": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §6.1 (box-shadow): shadows are ink overflow; they do not trigger scrolling or increase the scrollable overflow area."
+    },
+    "transform": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "containsPositioned": true,
+      "category": "transform",
+      "spec": "CSS Transforms Module Level 1 §1.1 and §3 (transform): transform effects apply after elements have been sized and positioned; transformations have no effect on CSS layout other than affecting overflow, and a non-none transform can contain positioned descendants."
+    },
+    "-webkit-transform": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "containsPositioned": true,
+      "category": "transform",
+      "spec": "CSS Transforms Module Level 1 §1.1 and §3 (prefixed transform): transform effects apply after elements have been sized and positioned; transformations have no effect on CSS layout other than affecting overflow, and a non-none transform can contain positioned descendants."
+    },
+    "transform-origin": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "transform",
+      "spec": "CSS Transforms Module Level 1 §4 (transform-origin): moves the origin used by the visual transform after layout; it does not size or position the element's CSS box."
+    },
     "rotate": {
       "affectsPaint": true,
       "affectsLayout": false,

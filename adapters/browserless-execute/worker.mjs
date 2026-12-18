@@ -2968,7 +2968,7 @@ function measuredRectFrom(element, api, found) {
     recordMeasurementRead(element, api, found, rectMeasurementAnswer(rect));
     return rect;
   }
-  const useVisual = found.box && transformNeedsVisualRect(element);
+  const useVisual = found.box && (transformNeedsVisualRect(element) || found.box.visualRectRequired === true);
   const offset = elementScrollOffset(element);
   const box = !offset || (useVisual && found.box.visualStatus === 'unresolved') ? null : found.box;
   if (!box) {
@@ -3437,7 +3437,7 @@ function intersectionRectFor(element, api) {
     recordMeasurementRead(element, api, found, rectMeasurementAnswer(rect));
     return rect;
   }
-  const useVisual = found.box && transformNeedsVisualRect(element);
+  const useVisual = found.box && (transformNeedsVisualRect(element) || found.box.visualRectRequired === true);
   const offset = elementScrollOffset(element);
   const box = !offset || (useVisual && found.box.visualStatus === 'unresolved') ? null : found.box;
   if (!box) {

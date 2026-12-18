@@ -29,6 +29,10 @@ pub struct PropertyEffect {
     /// it to one. `None` (the default, and the value for properties absent from the
     /// table) means the effect is unconditional.
     pub layout_depends_on: Option<LayoutCondition>,
+    /// Whether the property belongs to the transform family whose value participates in
+    /// the current transformation matrix (CSS Transforms 2 §6) rather than changing box
+    /// layout. Derived from the table's `category` field.
+    pub transform_family: bool,
 }
 
 /// A rendering condition a property's layout effect depends on (the table's
@@ -64,6 +68,7 @@ impl PropertyEffect {
         contains_positioned: true,
         scroll_container_only: false,
         layout_depends_on: None,
+        transform_family: false,
     };
 
     pub fn degrades(self) -> bool {
@@ -80,6 +85,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
     let mut current_contains: Option<bool> = None;
     let mut current_scroll_only: Option<bool> = None;
     let mut current_condition: Option<LayoutCondition> = None;
+    let mut current_transform_family = false;
 
     for raw_line in text.lines() {
         let line = raw_line.trim();
@@ -103,6 +109,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                 current_contains = None;
                 current_scroll_only = None;
                 current_condition = None;
+                current_transform_family = false;
             }
             continue;
         }
@@ -116,6 +123,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                         contains_positioned: current_contains.unwrap_or(false),
                         scroll_container_only: current_scroll_only.unwrap_or(false),
                         layout_depends_on: current_condition,
+                        transform_family: current_transform_family,
                     },
                 );
             }
@@ -124,6 +132,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
             current_contains = None;
             current_scroll_only = None;
             current_condition = None;
+            current_transform_family = false;
             continue;
         }
         let cleaned = line.trim_end_matches(',');
@@ -159,6 +168,9 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                 }
                 "layoutDependsOn" => {
                     current_condition = LayoutCondition::parse(value.trim_matches('"'));
+                }
+                "category" => {
+                    current_transform_family = value.trim_matches('"') == "transform";
                 }
                 _ => {}
             }
@@ -224,6 +236,8 @@ mod tests {
                 assert!(layout, "{name}: layoutDependsOn needs affectsLayout");
                 condition
             });
+            let transform_family =
+                entry.get("category").and_then(serde_json::Value::as_str) == Some("transform");
             let actual = classify(name);
             assert_eq!(
                 actual,
@@ -233,10 +247,29 @@ mod tests {
                     contains_positioned: contains,
                     scroll_container_only: scroll_only,
                     layout_depends_on: condition,
+                    transform_family,
                 },
                 "parser mismatch for {name}"
             );
         }
+    }
+
+    #[test]
+    fn transform_family_is_paint_time_evidence_not_layout() {
+        for property in [
+            "transform",
+            "-webkit-transform",
+            "translate",
+            "rotate",
+            "scale",
+        ] {
+            let effect = classify(property);
+            assert!(effect.transform_family, "{property}");
+            assert!(effect.affects_paint, "{property}");
+            assert!(!effect.affects_layout, "{property}");
+        }
+        assert!(classify("transform-origin").transform_family);
+        assert!(!classify("width").transform_family);
     }
 
     #[test]

@@ -15369,7 +15369,7 @@ fn animation_geometry_requires_known_paint_only_keyframes() {
                 "@keyframes pulse{to{transform:scale(2)}}",
                 false,
             ),
-            ("pulse 2s", "@keyframes pulse{to{filter:blur(2px)}}", false),
+            ("pulse 2s", "@keyframes pulse{to{filter:blur(2px)}}", true),
             (
                 "pulse 2s",
                 "@keyframes pulse{to{opacity:.5}} @media (min-width:1px){@keyframes pulse{to{height:40px}}}",
@@ -15423,11 +15423,194 @@ root.dataset.measured=String(row.getBoundingClientRect().width);
 }
 
 #[test]
+fn substituted_animation_name_allows_paint_only_keyframes() {
+    for (custom, animation, expected) in [
+        ("--rise:fade 200ms ease-out both", "var(--rise)", "73"),
+        ("--rise:fade 200ms ease-out both", "var(--missing)", "NaN"),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style=document.createElement('style');
+style.textContent='.row{{width:73px;height:10px;{custom};animation:{animation};}} @keyframes fade{{to{{opacity:.5;color:red}}}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('div');
+row.className='row';
+root.appendChild(row);
+document.body.appendChild(root);
+root.dataset.measured=String(row.getBoundingClientRect().width);
+"#
+            ),
+        );
+        let out = directory.path().join("out.json");
+        let report = directory.path().join("report.json");
+        let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(result["execution"]["status"], "executed", "{err}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        let row = find_element_by_class(&root, "row").expect("row");
+        assert_eq!(
+            main["props"]["data-measured"]["value"],
+            expected,
+            "{custom} {animation}: {} {}",
+            report_json(&report)["measurementReads"],
+            row["unmodeledStyle"]
+        );
+        if expected == "73" {
+            assert!(
+                row["unmodeledStyle"].as_array().is_some_and(|styles| {
+                    styles.iter().any(|style| {
+                        style["cssProperty"] == "animation"
+                            && style["substitutedValue"] == "fade 200ms ease-out both"
+                    })
+                }),
+                "substituted animation winner: {}",
+                row["unmodeledStyle"]
+            );
+        }
+    }
+}
+
+fn write_transform_animation_fixture(animation: &str) -> (tempfile::TempDir, Value, Value, String) {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        &format!(
+            r#"
+const style=document.createElement('style');
+style.textContent='.pane{{overflow:auto;width:100px;height:80px;}} .row{{width:73px;height:10px;animation:{animation};}} .after{{width:29px;height:10px;}} @keyframes move{{to{{transform:translateX(12px)}}}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const pane=document.createElement('div');
+pane.className='pane';
+const row=document.createElement('div');
+row.className='row';
+const after=document.createElement('div');
+after.className='after';
+pane.appendChild(row);
+pane.appendChild(after);
+root.appendChild(pane);
+document.body.appendChild(root);
+const rect=row.getBoundingClientRect();
+root.dataset.measured=[after.getBoundingClientRect().width,rect.width,row.offsetWidth,row.clientWidth,pane.scrollWidth].join(',');
+"#
+        ),
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    (directory, root, report_json(&report), err)
+}
+
+#[test]
+fn transform_animation_scopes_rects_scroll_sizes_and_untransformed_metrics() {
+    for animation in ["move 2s", "move 200ms forwards", "move 1s infinite"] {
+        let (_directory, root, report, _) = write_transform_animation_fixture(animation);
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            main["props"]["data-measured"]["value"], "29,NaN,73,73,NaN",
+            "{animation}: {}",
+            report["measurementReads"]
+        );
+    }
+}
+
+#[test]
+fn paused_transform_animation_is_not_finished() {
+    let (_directory, root, report, _) = write_transform_animation_fixture("move 200ms paused");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-measured"]["value"], "29,NaN,73,73,NaN",
+        "{}",
+        report["measurementReads"]
+    );
+}
+
+#[test]
+fn finished_fill_none_layout_animation_has_no_effect() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const style=document.createElement('style');
+style.textContent='.row{width:73px;height:10px;animation:grow 200ms;} .after{width:29px;height:10px;} @keyframes grow{from{width:1px}to{width:150px}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('div');
+row.className='row';
+const after=document.createElement('div');
+after.className='after';
+root.appendChild(row);
+root.appendChild(after);
+document.body.appendChild(root);
+root.dataset.measured=[row.getBoundingClientRect().width,after.getBoundingClientRect().width].join(',');
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-measured"]["value"],
+        "73,29",
+        "reads={} timeStates={} row={}",
+        report_json(&report)["measurementReads"],
+        report_json(&report)["timeStates"],
+        find_element_by_class(&root, "row").expect("row")["unmodeledStyle"]
+    );
+}
+
+#[test]
+fn active_layout_property_animation_keeps_the_broad_layout_guard() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const style=document.createElement('style');
+style.textContent='.row{width:73px;height:10px;animation:grow 2s;} .after{width:29px;height:10px;} @keyframes grow{to{width:150px}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('div');
+row.className='row';
+const after=document.createElement('div');
+after.className='after';
+root.appendChild(row);
+root.appendChild(after);
+document.body.appendChild(root);
+root.dataset.measured=[row.getBoundingClientRect().width,after.getBoundingClientRect().width].join(',');
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-measured"]["value"],
+        "NaN,NaN",
+        "{}",
+        report_json(&report)["measurementReads"]
+    );
+}
+
+#[test]
 fn only_an_uncontested_inline_animation_name_reset_allows_geometry() {
     for (inline, rule, expected) in [
         ("transition-duration:0s;animation-name:none;", "", "73"),
         ("animation-name:none;", "animation: none !important;", "73"),
-        ("animation-name: grow;", "", "NaN"),
+        ("animation-name: grow;", "", "73"),
         (
             "animation-name:none;",
             "animation-name:grow!important;",

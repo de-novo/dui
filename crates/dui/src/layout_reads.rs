@@ -30,6 +30,7 @@
 //! advances come from an approximate measurer and decide exactly the overflow such reads
 //! test.
 
+mod animation;
 mod controls;
 mod grid;
 mod scroll_flow;
@@ -106,7 +107,19 @@ pub(crate) struct MeasurementElements<'a> {
     elements: BTreeMap<String, ElementEntry<'a>>,
     children: BTreeMap<String, Vec<String>>,
     query_containers: BTreeSet<String>,
+    animation_effects: BTreeMap<String, animation::AnimationLayoutEffect>,
     pub(crate) inline_containment: BTreeSet<String>,
+}
+
+impl MeasurementElements<'_> {
+    pub(crate) fn transform_animation_elements(&self) -> BTreeSet<String> {
+        self.animation_effects
+            .iter()
+            .filter_map(|(id, effect)| {
+                (*effect == animation::AnimationLayoutEffect::Transform).then(|| id.clone())
+            })
+            .collect()
+    }
 }
 
 struct Context<'a> {
@@ -122,6 +135,7 @@ struct Context<'a> {
     placeholder_metrics_unknown: bool,
     animation_cascade_safe: bool,
     paint_animations: BTreeSet<String>,
+    animation_effects: BTreeMap<String, animation::AnimationLayoutEffect>,
     size_containment_excluded: bool,
     zero_indent: Option<sm::StyleSource>,
     // Proven inline-size winners with no potentially matching container rules.
@@ -1515,6 +1529,7 @@ fn horizontal_axis(elements: &BTreeMap<String, ElementEntry<'_>>, id: &str) -> b
 pub(crate) fn measurement_elements<'a>(
     root: &'a sm::Node,
     cascade: Option<&sm::BuiltCssCascade>,
+    execution_time: Option<&sm::ExecutionTimeEvidence>,
 ) -> MeasurementElements<'a> {
     use sm::StyleProperty as P;
     let mut index = MeasurementElements::default();
@@ -1539,6 +1554,16 @@ pub(crate) fn measurement_elements<'a>(
         }
         index.inline_containment.insert(id.clone());
     }
+    index.animation_effects = index
+        .elements
+        .iter()
+        .map(|(id, entry)| {
+            (
+                id.clone(),
+                animation::animation_effect(entry.element, cascade, execution_time),
+            )
+        })
+        .collect();
     index
 }
 
@@ -2415,10 +2440,14 @@ impl<'a> Context<'a> {
         {
             out.insert("text-indent".to_owned());
         }
-        if self.animation_cascade_safe
-            && let Some(name) = geometry_safe_animation(entry.element, &self.paint_animations)
-        {
-            out.insert(name.to_owned());
+        if !matches!(
+            self.animation_effects
+                .get(id)
+                .copied()
+                .unwrap_or(animation::AnimationLayoutEffect::Layout),
+            animation::AnimationLayoutEffect::Layout
+        ) {
+            out.extend(animation::animation_declaration_properties(entry.element));
         }
         // WHATWG Compatibility Standard §3.4.4: the legacy box longhands only act on a
         // `-webkit-box` / `-webkit-inline-box`, and CSS Overflow 4 §webkit-line-clamp
@@ -2891,13 +2920,32 @@ impl<'a> Context<'a> {
         let ids = self.elements.keys().cloned().collect::<Vec<_>>();
         for id in ids {
             let local = self.local_proof(&id);
+            let transform_animation = self
+                .animation_effects
+                .get(&id)
+                .copied()
+                .unwrap_or(animation::AnimationLayoutEffect::Inert)
+                == animation::AnimationLayoutEffect::Transform
+                && matches!(local.proof, Proof::Proven | Proof::Unproven(_))
+                && self.boxes.contains_key(&id);
             let reason = match local.proof {
-                Proof::Unproven(reason) => reason,
-                Proof::NoBox => "display: contents children are not laid out".to_owned(),
-                Proof::Hidden | Proof::Proven => continue,
+                Proof::Unproven(reason) => Some(reason),
+                Proof::NoBox => Some("display: contents children are not laid out".to_owned()),
+                Proof::Hidden | Proof::Proven => None,
             };
-            if !matches!(local.taints, Taint::None | Taint::ScrollContents) {
-                self.unknowns.entry(id).or_insert((reason, local.taints));
+            if let Some(reason) = reason
+                && !matches!(local.taints, Taint::None | Taint::ScrollContents)
+            {
+                self.unknowns
+                    .entry(id.clone())
+                    .or_insert((reason, local.taints));
+            }
+            if transform_animation {
+                self.unknowns.entry(id).or_insert((
+                    "CSS animation transform keyframes make the visual rectangle unproven"
+                        .to_owned(),
+                    Taint::Subtree,
+                ));
             }
         }
     }
@@ -3369,6 +3417,38 @@ impl<'a> Context<'a> {
             "sizeOnly": true, "offsetWidth": node.width, "offsetHeight": node.height,
             "resize": resize_dimensions(node),
         }))
+    }
+
+    /// Whether every reason this element is unproven is visual-transform evidence.
+    /// Transformations do not change CSS box layout (CSS Transforms 1 §1.1/§3), while
+    /// CSSOM `offset*`/`client*` explicitly ignore transforms. Such a box can supply
+    /// those untransformed metrics even though its transformed rectangle and affected
+    /// scrollable overflow remain unknown.
+    fn visual_only_metrics(&mut self, id: &str) -> bool {
+        let Some(node) = self.boxes.get(id).copied() else {
+            return false;
+        };
+        if !finite(node) {
+            return false;
+        }
+        let local = self.local_proof(id);
+        let mut visual_seen = false;
+        if !matches!(local.proof, Proof::Proven) {
+            if local.taints != Taint::Subtree {
+                return false;
+            }
+            visual_seen = true;
+        }
+        for (unknown, (_, taint)) in &self.unknowns {
+            if !self.unknown_affects_read(unknown, id, *taint) {
+                continue;
+            }
+            if *taint != Taint::Subtree {
+                return false;
+            }
+            visual_seen = true;
+        }
+        visual_seen
     }
 
     fn proven_box(&mut self, id: &str) -> Option<&'a BoxNode> {
@@ -5386,6 +5466,7 @@ pub(crate) fn measurement_boxes(
         placeholder_metrics_unknown: controls::placeholder_metrics_unknown(cascade),
         animation_cascade_safe: animation_cascade_safe(cascade),
         paint_animations: paint_animations(cascade),
+        animation_effects: index.animation_effects,
         size_containment_excluded: size_containment_excluded(cascade),
         zero_indent: compiled_zero_indent(cascade),
         query_containers: index.query_containers,
@@ -5467,6 +5548,15 @@ pub(crate) fn measurement_boxes(
                 boxes.insert(xpath, value);
             }
             Proof::Unproven(reason) => {
+                if ctx.visual_only_metrics(&id)
+                    && let Some(node) = ctx.boxes.get(&id).copied()
+                {
+                    let visual = visuals.get(&id).copied().flatten();
+                    let mut value = proven_box_json(&mut ctx, &id, node, visual);
+                    value["visualRectRequired"] = json!(true);
+                    boxes.insert(xpath, value);
+                    continue;
+                }
                 let mut row = json!({"xpath": xpath, "reasons": [reason]});
                 if let Some(size) = ctx.independent_size(&id) {
                     boxes.insert(xpath.clone(), size);
@@ -5564,7 +5654,7 @@ mod tests {
     }
 
     fn dependency_context<'a>(root: &'a sm::Node, facts: &'a LayoutFacts) -> Context<'a> {
-        let index = measurement_elements(root, None);
+        let index = measurement_elements(root, None, None);
         Context {
             elements: index.elements,
             children: index.children,
@@ -5577,6 +5667,7 @@ mod tests {
             placeholder_metrics_unknown: false,
             animation_cascade_safe: false,
             paint_animations: BTreeSet::new(),
+            animation_effects: BTreeMap::new(),
             size_containment_excluded: false,
             zero_indent: None,
             query_containers: BTreeSet::new(),
@@ -5815,7 +5906,7 @@ mod tests {
             Some(translated_visual(20.0, 30.0, 100.0, 100.0)),
         )]);
         measurement_boxes(
-            measurement_elements(&root, None),
+            measurement_elements(&root, None, None),
             &tree,
             &facts,
             &visuals,

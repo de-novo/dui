@@ -157,6 +157,10 @@ struct ElementTree {
     subject_index: Option<SubjectIndex>,
     #[serde(skip)]
     autofocus: OnceCell<Vec<AutofocusEvidence>>,
+    /// Virtual document time in milliseconds for a settled executed expansion. Static
+    /// expansions and unproven clocks carry `None`, so no animation is treated as finished.
+    #[serde(skip)]
+    execution_time_ms: Option<u64>,
 }
 
 #[derive(Debug)]
@@ -1758,6 +1762,7 @@ fn build_tree(
         by_id,
         table_identity: 0,
         evaluation_scope: 0,
+        execution_time_ms: None,
     }
 }
 
@@ -9333,8 +9338,26 @@ fn animation_candidate_rule_ids(
     for property in [
         "animation",
         "animation-name",
+        "animation-duration",
+        "animation-delay",
+        "animation-iteration-count",
+        "animation-direction",
+        "animation-fill-mode",
+        "animation-play-state",
+        "animation-timing-function",
+        "animation-timeline",
+        "animation-composition",
         "-webkit-animation",
         "-webkit-animation-name",
+        "-webkit-animation-duration",
+        "-webkit-animation-delay",
+        "-webkit-animation-iteration-count",
+        "-webkit-animation-direction",
+        "-webkit-animation-fill-mode",
+        "-webkit-animation-play-state",
+        "-webkit-animation-timing-function",
+        "-webkit-animation-timeline",
+        "-webkit-animation-composition",
     ] {
         ids.extend(
             inferred_candidate_rule_ids(table, table_id, property)
@@ -9358,6 +9381,55 @@ fn animation_declaration_property(css_property: &str) -> bool {
     )
 }
 
+/// Animation declarations whose computed values can carry document-clock timing evidence.
+/// The shorthand is not locally decomposed, but a winning unmodeled longhand can still
+/// expose its substituted value to a consumer that coordinates the list itself.
+fn animation_timing_declaration_property(css_property: &str) -> bool {
+    matches!(
+        css_property
+            .strip_prefix("-webkit-")
+            .unwrap_or(css_property),
+        "animation"
+            | "animation-name"
+            | "animation-duration"
+            | "animation-delay"
+            | "animation-iteration-count"
+            | "animation-direction"
+            | "animation-fill-mode"
+            | "animation-play-state"
+            | "animation-timing-function"
+            | "animation-timeline"
+            | "animation-composition"
+    )
+}
+
+fn substituted_animation_value(
+    text: &str,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Option<String> {
+    let raw = custom_declaration_raw_text(text)?;
+    if !raw.to_ascii_lowercase().contains("var(") {
+        return None;
+    }
+    let Substitution::Value { text, .. } = substitute_vars(
+        raw,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        &mut BTreeSet::new(),
+        0,
+    ) else {
+        return None;
+    };
+    (text.chars().count() <= 512).then_some(text)
+}
+
 fn animation_value_text(value: &sm::StyleValue) -> Option<&str> {
     match value {
         sm::StyleValue::Unresolved { text, .. } => Some(text),
@@ -9374,7 +9446,7 @@ fn animation_rule_values(rule: &sm::BuiltCssRule) -> Vec<(String, Option<String>
             .iter()
             .chain(declaration.omitted_longhand_resets.iter())
         {
-            if animation_declaration_property(&longhand.css_property) {
+            if animation_timing_declaration_property(&longhand.css_property) {
                 out.push((
                     longhand.css_property.clone(),
                     animation_value_text(&longhand.value).map(str::to_owned),
@@ -9436,6 +9508,104 @@ enum AnimationLookup {
     CustomProperty,
 }
 
+/// The virtual document time represented by execution evidence. An exact selected state is
+/// authoritative; combined execution includes every post-settle state, so only the first
+/// settle state is a safe lower bound for the monotonic finished check.
+fn execution_clock_ms(time: &sm::ExecutionTimeEvidence) -> Option<u64> {
+    if let Some(selection) = time.selection.as_ref() {
+        return Some(selection.time_ms);
+    }
+    time.offered
+        .first()
+        .filter(|state| state.kind == "settle")
+        .map(|state| state.time_ms)
+}
+
+/// CSS Animations 1 §4.4/§4.7/§4.8: active duration is duration times iteration count,
+/// shifted by delay. A shorthand item is inert after that end only when its fill mode does
+/// not retain the final or initial keyframe.
+fn finished_without_effect(
+    timing: &dui_css::animation::SingleAnimationTiming,
+    time_ms: u64,
+) -> bool {
+    use dui_css::animation::{AnimationFillMode, AnimationIterationCount, AnimationPlayState};
+    if !timing.document_timeline || timing.play_state == AnimationPlayState::Paused {
+        return false;
+    }
+    let AnimationIterationCount::Finite(count) = timing.iteration_count else {
+        return false;
+    };
+    let end_ms = timing.delay_ms + timing.duration_ms * count;
+    end_ms <= time_ms as f64 + 1e-6
+        && matches!(
+            timing.fill_mode,
+            AnimationFillMode::None | AnimationFillMode::Backwards
+        )
+}
+
+/// Conservative settled-execution proof for the shorthand-only case. Every potentially
+/// matching shorthand winner must already have finished without a retained fill. Longhand
+/// competition, unknown sheets, inline animation evidence, an unresolved variable or an
+/// unparsed value all keep the existing override evidence rather than guessing the winner.
+fn shorthand_animations_finished_without_effect(
+    values: &[(String, Option<String>)],
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    evaluation_tree: &ElementTree,
+) -> bool {
+    let Some(time_ms) = tree.execution_time_ms else {
+        return false;
+    };
+    if !table.unknown_sheets.is_empty()
+        || tree.element(element).inline_style_possible
+        || values.is_empty()
+    {
+        return false;
+    }
+    let mut shorthands = 0usize;
+    for (property, raw) in values {
+        if property.strip_prefix("-webkit-").unwrap_or(property) != "animation" {
+            return false;
+        }
+        let Some(raw) = raw.as_deref() else {
+            return false;
+        };
+        let substituted = if raw.to_ascii_lowercase().contains("var(") {
+            let Substitution::Value { text, .. } = substitute_vars(
+                raw,
+                table,
+                evaluation_tree,
+                element,
+                viewport,
+                color_scheme,
+                &mut BTreeSet::new(),
+                0,
+            ) else {
+                return false;
+            };
+            text
+        } else {
+            raw.to_owned()
+        };
+        let dui_css::animation::AnimationTimings::Items(items) =
+            dui_css::animation::animation_shorthand_timings(&substituted)
+        else {
+            return false;
+        };
+        shorthands += 1;
+        if !items
+            .iter()
+            .all(|timing| timing.name.is_none() || finished_without_effect(timing, time_ms))
+        {
+            return false;
+        }
+    }
+    shorthands > 0
+}
+
 fn animation_override_evidence_uncached(
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
@@ -9469,6 +9639,7 @@ fn animation_override_evidence_uncached(
             by_id: tree.by_id.clone(),
             table_identity: tree.table_identity,
             evaluation_scope: next_evaluation_scope(),
+            execution_time_ms: tree.execution_time_ms,
         };
         (table, &uncertain_tree)
     } else {
@@ -9476,6 +9647,7 @@ fn animation_override_evidence_uncached(
     };
 
     let mut merged = dui_css::animation::AnimationNames::None;
+    let mut timing_values = Vec::new();
     for rule_id in rule_ids.iter() {
         let Some(rule_index) = rule_index_by_id(table, tree.table_identity, rule_id) else {
             return AnimationOverrideEvidence::All;
@@ -9501,7 +9673,11 @@ fn animation_override_evidence_uncached(
         {
             continue;
         }
+        timing_values.extend(values.iter().cloned());
         for (property, raw) in values {
+            if !animation_declaration_property(&property) {
+                continue;
+            }
             let parsed = raw.map_or(dui_css::animation::AnimationNames::Unknown, |raw| {
                 let substituted = if raw.to_ascii_lowercase().contains("var(") {
                     if matches!(lookup, AnimationLookup::CustomProperty) {
@@ -9532,6 +9708,17 @@ fn animation_override_evidence_uncached(
                 return AnimationOverrideEvidence::All;
             }
         }
+    }
+    if shorthand_animations_finished_without_effect(
+        &timing_values,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        evaluation_tree,
+    ) {
+        return AnimationOverrideEvidence::None;
     }
     match merged {
         dui_css::animation::AnimationNames::None => AnimationOverrideEvidence::None,
@@ -10742,6 +10929,15 @@ fn collect_unmodeled_decisions(
                     custom_declaration_raw_text(&from.text).and_then(|raw| {
                         substituted_spacing(raw, table, tree, element_index, viewport, color_scheme)
                     })
+                } else if animation_timing_declaration_property(css_property) {
+                    substituted_animation_value(
+                        &from.text,
+                        table,
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                    )
                 } else {
                     None
                 };
@@ -14545,6 +14741,15 @@ fn decide_with_merged_table(
     tree.subject_index = Some(SubjectIndex::new(table));
     tree.table_identity = table_id;
     tree.evaluation_scope = next_evaluation_scope();
+    tree.execution_time_ms = settled_execution
+        .then(|| {
+            source_model
+                .executed_document
+                .as_ref()
+                .and_then(|document| document.time.as_ref())
+                .and_then(execution_clock_ms)
+        })
+        .flatten();
     let relevant_attrs = cascade_relevant_attribute_names(table);
     let tree_key = tree_cascade_fingerprint(&tree, &relevant_attrs);
     let preserve_tree_caches = LAST_DECISION_TREE.with(|cached| {
