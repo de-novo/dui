@@ -231,6 +231,16 @@ struct InlineItem {
     replaced: Option<ReplacedInline>,
     border_box_width: Option<f64>,
     border_box_height: Option<f64>,
+    /// Definite content-box height an in-flow direct child resolves a percentage height
+    /// against (CSS2 §10.5), when this atomic box's own height is proven before layout.
+    percent_height_basis: Option<f64>,
+    /// Whether this box is a single-line horizontal flex container whose items sit at the
+    /// cross-start edge (`align-items` normal, stretch or start; CSS Flexbox 1 §8.3).
+    cross_start_items: bool,
+    /// Border-box height resolved from a percentage `calc()` against the containing atomic
+    /// box, and whether the box sits at that container's cross-start edge. Item bounds use
+    /// it instead of the item's text line height.
+    resolved_percent_height: Option<(f64, bool)>,
     subtree: Option<InlineSubtree>,
     style: TextStyle,
 }
@@ -3836,6 +3846,139 @@ fn proven_non_auto_inset(
     }
 }
 
+/// Whether a vertical padding or border length is proven without a percentage. Percentage
+/// padding resolves against the containing block's width, which the inline path does not
+/// know when it builds items, so it is not a proven edge.
+fn proven_vertical_edge(value: Option<&sm::StyleValue>) -> bool {
+    match value {
+        None => true,
+        Some(sm::StyleValue::Number { value }) => *value == 0.0,
+        Some(value @ (sm::StyleValue::Length { .. } | sm::StyleValue::Clamp { .. })) => {
+            !length_contains_percentage(value)
+        }
+        Some(sm::StyleValue::Token {
+            resolved: Some(resolved),
+            ..
+        }) => proven_vertical_edge(Some(resolved)),
+        Some(_) => false,
+    }
+}
+
+fn proven_vertical_edges(values: &BTreeMap<sm::StyleProperty, sm::StyleValue>) -> bool {
+    [
+        sm::StyleProperty::PaddingTop,
+        sm::StyleProperty::PaddingBottom,
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderBottomWidth,
+    ]
+    .iter()
+    .all(|property| proven_vertical_edge(values.get(property)))
+}
+
+/// Whether `min-height` / `max-height` leave the specified height unchanged: absent, or
+/// their initial values. Other limits stay out of this proof rather than being clamped
+/// against an unverified basis.
+fn no_vertical_size_limit(values: &BTreeMap<sm::StyleProperty, sm::StyleValue>) -> bool {
+    let min = match values.get(&sm::StyleProperty::MinHeight) {
+        None => true,
+        Some(sm::StyleValue::Keyword { value }) => value == "auto",
+        Some(sm::StyleValue::Number { value }) | Some(sm::StyleValue::Length { value, .. }) => {
+            *value == 0.0
+        }
+        Some(_) => false,
+    };
+    let max = match values.get(&sm::StyleProperty::MaxHeight) {
+        None => true,
+        Some(sm::StyleValue::Keyword { value }) => value == "none",
+        Some(_) => false,
+    };
+    min && max
+}
+
+/// The content-box height an atomic inline box offers its in-flow children as a percentage
+/// basis. CSS2 §10.5 resolves a percentage height against the containing block's height
+/// when that height does not depend on content; for an atomic inline-block or inline-flex
+/// box that is its content box. The proof needs a specified, non-percentage height, no
+/// min/max limit, proven non-percentage vertical padding and borders, and no unresolved
+/// geometry on the box itself. For a flex container the basis is the definite cross size
+/// of its items only on a horizontal main axis (CSS Flexbox 1 §9.8); in a column container
+/// the item's height is its flexible main size, so that case stays unproven. A grid item
+/// resolves against its grid area (CSS Grid 1 §9), which needs track sizing, so an
+/// inline-grid offers no basis here.
+fn atomic_percent_height_basis(
+    style: &ComputedStyle,
+    unresolved: &[String],
+    border_box_height: Option<f64>,
+    vertical_extras: f64,
+) -> Option<f64> {
+    let display = keyword(&style.values, sm::StyleProperty::Display)?;
+    let horizontal_flex = display == "inline-flex"
+        && keyword(&style.values, sm::StyleProperty::Direction)
+            .is_none_or(|direction| matches!(direction, "row" | "row-reverse"));
+    if !(display == "inline-block" || horizontal_flex)
+        || !no_vertical_size_limit(&style.values)
+        || !proven_vertical_edges(&style.values)
+        || style
+            .unresolved_values
+            .contains_key(&sm::StyleProperty::Direction)
+        || unresolved.iter().any(|entry| {
+            crate::unresolved_entry_property(entry).is_none_or(crate::property_affects_geometry)
+        })
+    {
+        return None;
+    }
+    let basis = border_box_height? - vertical_extras;
+    (basis.is_finite() && basis >= 0.0).then_some(basis)
+}
+
+/// Whether `align-items` / `align-self` places a flex item with a definite cross size at the
+/// cross-start edge: `normal` and `stretch` behave as `flex-start` for such an item
+/// (CSS Flexbox 1 §8.3, §9.4 step 11), as do the start keywords. `align-self: auto`
+/// defers to the container.
+fn flex_cross_start(style: &ComputedStyle, property: sm::StyleProperty) -> bool {
+    !style.unresolved_values.contains_key(&property)
+        && match style.values.get(&property) {
+            None => true,
+            Some(sm::StyleValue::Keyword { value }) => matches!(
+                value.as_str(),
+                "auto" | "normal" | "stretch" | "flex-start" | "start" | "self-start"
+            ),
+            Some(_) => false,
+        }
+}
+
+/// CSS Values 4 §10.9 resolves a `<length-percentage>` calc against the same basis as a
+/// bare percentage. Only a pending calc with a percentage term resolves here. The item's
+/// own font metrics are not known in this path, so `ch`, `ex`, `lh` and similar units
+/// leave the value unresolved.
+fn atomic_percentage_calc_height(
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    font_size: f64,
+    basis: f64,
+) -> Option<f64> {
+    let sm::StyleValue::Unresolved { text, reason, .. } =
+        style.unresolved_values.get(&sm::StyleProperty::Height)?
+    else {
+        return None;
+    };
+    if !text.contains('%')
+        || reason != sm::PENDING_CSS_CALCULATION
+        || !no_vertical_size_limit(&style.values)
+        || !proven_vertical_edges(&style.values)
+        || style
+            .unresolved
+            .iter()
+            .any(|entry| entry.starts_with("position:") || entry.starts_with("display:"))
+    {
+        return None;
+    }
+    let mut env = env;
+    env.font = FontUnitMetrics::default();
+    let height = parse_calc_length(text, env, font_size, basis)?.max(0.0);
+    height.is_finite().then_some(height)
+}
+
 fn atomic_inline_border_sizes(
     style: &ComputedStyle,
     env: LayoutEnvironment,
@@ -4348,6 +4491,9 @@ fn append_replaced(
         replaced,
         border_box_width: None,
         border_box_height: None,
+        percent_height_basis: None,
+        cross_start_items: false,
+        resolved_percent_height: None,
         subtree: None,
         style: item_text_style.clone(),
     });
@@ -4869,6 +5015,43 @@ fn inline_content_for_parts(
                                 vertical_extras,
                             );
                         let mut unresolved = style.unresolved.clone();
+                        let mut border_box_height = border_box_height;
+                        let mut resolved_percent_height = None;
+                        if atomic
+                            && border_box_height.is_none()
+                            && direct_child_of_item
+                            && let Some(basis) =
+                                containing_item.and_then(|item| items[item].percent_height_basis)
+                            && let Some(height) =
+                                atomic_percentage_calc_height(&style, env, font_size, basis)
+                        {
+                            let height = if content_box {
+                                height + vertical_extras
+                            } else {
+                                height
+                            };
+                            border_box_height = Some(height);
+                            let cross_start = containing_item
+                                .is_some_and(|item| items[item].cross_start_items)
+                                && flex_cross_start(&style, sm::StyleProperty::AlignSelf);
+                            resolved_percent_height = Some((height, cross_start));
+                            unresolved.retain(|entry| !entry.starts_with("height:"));
+                        }
+                        let percent_height_basis = if atomic {
+                            atomic_percent_height_basis(
+                                &style,
+                                &unresolved,
+                                border_box_height,
+                                vertical_extras,
+                            )
+                        } else {
+                            None
+                        };
+                        let cross_start_items = percent_height_basis.is_some()
+                            && display == "inline-flex"
+                            && keyword(&style.values, sm::StyleProperty::Wrap)
+                                .is_none_or(|wrap| wrap == "nowrap")
+                            && flex_cross_start(&style, sm::StyleProperty::AlignItems);
                         if physical_float_side(&style).is_some() {
                             push_float_inside_inline_unknown(&mut unresolved);
                         }
@@ -4908,6 +5091,9 @@ fn inline_content_for_parts(
                             replaced: None,
                             border_box_width,
                             border_box_height,
+                            percent_height_basis,
+                            cross_start_items,
+                            resolved_percent_height,
                             subtree: atomic.then_some(InlineSubtree {
                                 element: shallow_element(element),
                                 inherited: inherited.clone(),
@@ -7500,6 +7686,31 @@ fn inline_item_bounds_impl(
                 }
             }
             cursor += entry.width;
+        }
+    }
+    // A nested atomic box whose height was resolved from a percentage keeps that border-box
+    // height. In a cross-start flex line it starts at the container's content edge;
+    // otherwise it stays centred on its own line content, as other nested boxes are.
+    if let Some(items) = items {
+        for index in 0..items.len().min(bounds.len()) {
+            let item = &items[index];
+            let Some((height, cross_start)) = item.resolved_percent_height else {
+                continue;
+            };
+            let Some((x, y, right, bottom)) = bounds[index] else {
+                continue;
+            };
+            let container_top = item
+                .container
+                .filter(|_| cross_start)
+                .and_then(|container| {
+                    bounds[container].map(|(_, top, _, _)| top + items[container].vertical_start)
+                });
+            let top = match container_top {
+                Some(top) => top + item.margin_top,
+                None => (y + bottom - height) / 2.0,
+            };
+            bounds[index] = Some((x, top, right, top + height));
         }
     }
     bounds
@@ -16547,6 +16758,219 @@ mod tests {
                     "{node:?}"
                 );
             }
+        }
+    }
+
+    /// The #1521 shape: an atomic flex item whose height is `calc(<percentage> - <length>)`
+    /// inside an atomic container that sits in a line box. `wrap_item` puts the item in a
+    /// span so it is not a direct child of the container.
+    fn atomic_percentage_calc_tree(
+        container: Vec<sm::StyleDeclaration>,
+        item: Vec<sm::StyleDeclaration>,
+        wrap_item: bool,
+    ) -> sm::Element {
+        use sm::StyleProperty as P;
+        let mut probe = displayed(
+            element("probe", "button", vec![text("probe-text", "A")]),
+            "inline-flex",
+        );
+        probe.style.extend([
+            declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+            declaration(P::FlexBasis, length(0.0, sm::LengthUnit::Percent)),
+            declaration(P::BoxSizing, keyword("border-box")),
+        ]);
+        probe.style.extend(item);
+        let probe = if wrap_item {
+            element("wrapper", "span", vec![sm::Node::Element(probe)])
+        } else {
+            probe
+        };
+        let mut parent = element("parent", "div", vec![sm::Node::Element(probe)]);
+        parent.style.extend(container);
+        element(
+            "line",
+            "div",
+            vec![sm::Node::Element(parent), text("after", "next")],
+        )
+    }
+
+    fn definite_flex_container() -> Vec<sm::StyleDeclaration> {
+        use sm::StyleProperty as P;
+        vec![
+            declaration(P::Display, keyword("inline-flex")),
+            declaration(P::Height, px(36.0)),
+            declaration(P::PaddingTop, px(3.0)),
+            declaration(P::PaddingBottom, px(3.0)),
+            declaration(P::BoxSizing, keyword("border-box")),
+        ]
+    }
+
+    #[test]
+    fn atomic_flex_item_percentage_calc_resolves_against_definite_container() {
+        use sm::StyleProperty as P;
+        // Chrome: a 36px border-box inline-flex container with 3px vertical padding has a
+        // 30px content box, so the button's calc(100% - 1px) is 29px at y = 3px (border-box
+        // item), or 29px plus its own 2px + 2px padding (content-box item).
+        for (sizing, item_padding, expected) in
+            [("border-box", 0.0, 29.0), ("content-box", 2.0, 33.0)]
+        {
+            let item = vec![
+                declaration(P::Height, flow_calc("calc(100% - 1px)")),
+                declaration(P::BoxSizing, keyword(sizing)),
+                declaration(P::PaddingTop, px(item_padding)),
+                declaration(P::PaddingBottom, px(item_padding)),
+            ];
+            let tree = layout_test_tree(atomic_percentage_calc_tree(
+                definite_flex_container(),
+                item,
+                false,
+            ));
+            let parent = box_by_id(&tree, "parent");
+            let node = box_by_id(&tree, "probe");
+            assert!(
+                node.unresolved.is_empty()
+                    && (node.height - expected).abs() < 0.01
+                    && (node.y - parent.y - 3.0).abs() < 0.01,
+                "{sizing}: {node:?} in {parent:?}"
+            );
+        }
+        // An inline-block container is a block container, so CSS2 §10.5 alone applies. Its
+        // content-box height is the specified 40px; the border does not reduce it.
+        let container = vec![
+            declaration(P::Display, keyword("inline-block")),
+            declaration(P::Height, px(40.0)),
+            declaration(P::BorderTopWidth, px(2.0)),
+        ];
+        let item = vec![declaration(P::Height, flow_calc("calc(50% + 4px)"))];
+        let tree = layout_test_tree(atomic_percentage_calc_tree(container, item, false));
+        let node = box_by_id(&tree, "probe");
+        assert!(
+            node.unresolved.is_empty() && (node.height - 24.0).abs() < 0.01,
+            "{node:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_flex_item_percentage_calc_stays_unresolved_without_a_proven_basis() {
+        use sm::StyleProperty as P;
+        let base = || {
+            vec![
+                declaration(P::Display, keyword("inline-flex")),
+                declaration(P::BoxSizing, keyword("border-box")),
+            ]
+        };
+        let with = |extra: Vec<sm::StyleDeclaration>| {
+            let mut container = base();
+            container.extend(extra);
+            container
+        };
+        let cases: Vec<(
+            &str,
+            Vec<sm::StyleDeclaration>,
+            Option<sm::StyleValue>,
+            bool,
+        )> = vec![
+            ("content-sized container", base(), None, false),
+            (
+                "auto height",
+                with(vec![declaration(P::Height, keyword("auto"))]),
+                None,
+                false,
+            ),
+            (
+                "percentage container height",
+                with(vec![declaration(
+                    P::Height,
+                    length(50.0, sm::LengthUnit::Percent),
+                )]),
+                None,
+                false,
+            ),
+            (
+                "pending container calc",
+                with(vec![declaration(P::Height, flow_calc("calc(100% - 4px)"))]),
+                None,
+                false,
+            ),
+            (
+                "column flex main size",
+                with(vec![
+                    declaration(P::Height, px(36.0)),
+                    declaration(P::Direction, keyword("column")),
+                ]),
+                None,
+                false,
+            ),
+            (
+                "inline grid area",
+                vec![
+                    declaration(P::Display, keyword("inline-grid")),
+                    declaration(P::Height, px(36.0)),
+                ],
+                None,
+                false,
+            ),
+            (
+                "container max-height",
+                with(vec![
+                    declaration(P::Height, px(36.0)),
+                    declaration(P::MaxHeight, px(20.0)),
+                ]),
+                None,
+                false,
+            ),
+            (
+                "container percentage padding",
+                with(vec![
+                    declaration(P::Height, px(36.0)),
+                    declaration(P::PaddingTop, length(5.0, sm::LengthUnit::Percent)),
+                ]),
+                None,
+                false,
+            ),
+            (
+                "unknown term",
+                with(vec![declaration(P::Height, px(36.0))]),
+                Some(flow_calc("calc(100% - var(--gap))")),
+                false,
+            ),
+            (
+                "font metric term",
+                with(vec![declaration(P::Height, px(36.0))]),
+                Some(flow_calc("calc(100% - 1ch)")),
+                false,
+            ),
+            (
+                "other unresolved reason",
+                with(vec![declaration(P::Height, px(36.0))]),
+                Some(sm::StyleValue::Unresolved {
+                    reason: "unproven cascade".into(),
+                    text: "calc(100% - 1px)".into(),
+                    refinement: None,
+                }),
+                false,
+            ),
+            (
+                "indirect child",
+                with(vec![declaration(P::Height, px(36.0))]),
+                None,
+                true,
+            ),
+        ];
+        for (label, container, value, wrap) in cases {
+            let value = value.unwrap_or_else(|| flow_calc("calc(100% - 1px)"));
+            let tree = layout_test_tree(atomic_percentage_calc_tree(
+                container,
+                vec![declaration(P::Height, value)],
+                wrap,
+            ));
+            let node = box_by_id(&tree, "probe");
+            assert!(
+                node.unresolved
+                    .iter()
+                    .any(|entry| entry.starts_with("height:")),
+                "{label}: {node:?}"
+            );
         }
     }
 
