@@ -3408,6 +3408,99 @@ impl<'a> Context<'a> {
         }))
     }
 
+    fn control_width_only_unknown(&self, id: &str) -> bool {
+        let Some(entry) = self.elements.get(id) else {
+            return false;
+        };
+        if !matches!(entry.element.tag.as_str(), "input" | "textarea") {
+            return false;
+        }
+        let Some(node) = self.boxes.get(id).copied() else {
+            return false;
+        };
+        let width_reason = format!(
+            "replaced element size is unknown: width: {}",
+            dui_layout::CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN
+        );
+        if !node.unresolved.iter().any(|reason| reason == &width_reason) {
+            return false;
+        }
+        let mut filtered = node.clone();
+        filtered.unresolved.retain(|reason| reason != &width_reason);
+        own_geometry_unknowns(
+            entry.element,
+            Some(&filtered),
+            self.may_scroll(id),
+            &Default::default(),
+            false,
+        )
+        .is_empty()
+    }
+
+    /// Height-only evidence of a native text control whose character width is
+    /// unproven. Keep this deliberately narrower than a full box: the rows/line
+    /// height of a block leaf or atomic inline control does not depend on the
+    /// missing width, while flex/grid sizing and aspect-ratio transfer can.
+    /// The existing `sizeOnly` worker contract fits this shape because it supplies
+    /// no origin; an integral border-box height also snaps identically there.
+    fn control_height_size(&self, id: &str) -> Option<Value> {
+        use sm::StyleProperty as P;
+        let entry = self.elements.get(id)?;
+        let element = entry.element;
+        if !matches!(element.tag.as_str(), "input" | "textarea") {
+            return None;
+        }
+        let node = *self.boxes.get(id)?;
+        let width_reason = format!(
+            "replaced element size is unknown: width: {}",
+            dui_layout::CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN
+        );
+        if !node.unresolved.iter().any(|reason| reason == &width_reason) {
+            return None;
+        }
+        if !self.control_width_only_unknown(id) {
+            return None;
+        }
+        let parent = entry.parent.as_deref()?;
+        let style = |property| style_value(element, property);
+        let inline_atomic = self.fact(id)?.inline_item.is_some();
+        let placement_proven = if inline_atomic {
+            // An atomic inline control does not fragment. Its border-box height
+            // is fixed before line placement, even when the missing width makes
+            // that placement and the line breakdown unknown.
+            matches!(self.display(id), Some("inline" | "inline-block"))
+        } else {
+            self.box_parents.get(id).map(String::as_str) == Some(parent)
+                && self.display(id) == Some("block")
+                && matches!(self.display(parent), Some("block" | "flow-root"))
+        };
+        if !node.width.is_finite()
+            || !node.height.is_finite()
+            || node.height <= 0.0
+            || node.height.fract() != 0.0
+            || !placement_proven
+            || !matches!(self.position(id), "static" | "relative")
+            || !keyword_is_auto(style(P::Width))
+            || !keyword_is_auto(style(P::Height))
+            || style(P::AspectRatio).is_some_and(
+                |value| !matches!(value, sm::StyleValue::Keyword { value } if value == "auto"),
+            )
+        {
+            return None;
+        }
+        for (other, (_, taint)) in &self.unknowns {
+            if !self.control_width_only_unknown(other)
+                && self.unknown_affects_read(other, id, *taint)
+            {
+                return None;
+            }
+        }
+        Some(json!({
+            "sizeOnly": true,
+            "offsetHeight": node.height,
+        }))
+    }
+
     fn proven_box(&mut self, id: &str) -> Option<&'a BoxNode> {
         (self.proof(id) == Proof::Proven)
             .then(|| self.boxes.get(id).copied())
@@ -5504,7 +5597,10 @@ pub(crate) fn measurement_boxes(
             }
             Proof::Unproven(reason) => {
                 let mut row = json!({"xpath": xpath, "reasons": [reason]});
-                if let Some(size) = ctx.independent_size(&id) {
+                if let Some(size) = ctx
+                    .independent_size(&id)
+                    .or_else(|| ctx.control_height_size(&id))
+                {
                     boxes.insert(xpath.clone(), size);
                     row["sizeOnly"] = json!(true);
                 }
