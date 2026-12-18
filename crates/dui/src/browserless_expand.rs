@@ -2303,10 +2303,19 @@ fn validate_static_document_execution(
             {
                 return Err(invalid());
             }
+            // A resource-hint request can only fire `load` or `error` at its own link.
+            // It stays in the ledger, so the screen stays out of comparison, but it
+            // cannot leave a runtime leaf incomplete (#1488).
+            let hint = |entry: &Value| {
+                matches!(
+                    entry["type"].as_str(),
+                    Some("prefetch" | "preload" | "modulepreload")
+                )
+            };
             if ["pending", "failed"].iter().any(|key| {
                 !execution["network"][key]
                     .as_array()
-                    .is_some_and(Vec::is_empty)
+                    .is_some_and(|entries| entries.iter().all(hint))
             }) {
                 return Err(
                     "execution-input-missing: runtime document additions have unresolved resources"
@@ -3004,8 +3013,39 @@ fn runtime_only_leaf(node: &Value, current: &str, parent: Option<&str>) -> bool 
                     .as_str()
                     .is_some_and(|s| !s.trim().is_empty())
         }
+        (Some("/html[1]/head[1]"), Some("link")) => {
+            current.starts_with("/html[1]/head[1]/link[")
+                && attrs.get("href").is_some_and(Value::is_string)
+                && attrs.iter().all(|(name, value)| {
+                    value.is_string()
+                        && matches!(
+                            name.as_str(),
+                            "as" | "crossorigin" | "fetchpriority" | "href" | "rel" | "type"
+                        )
+                })
+                && attrs
+                    .get("rel")
+                    .and_then(Value::as_str)
+                    .is_some_and(resource_hint_rel)
+        }
         _ => false,
     }
+}
+
+/// A head link whose rel tokens are all resource hints draws nothing and adds no style
+/// sheet: it only asks the user agent to fetch or connect ahead of use (#1488).
+fn resource_hint_rel(rel: &str) -> bool {
+    let mut tokens = rel
+        .split(['\t', '\n', '\u{c}', '\r', ' '])
+        .filter(|token| !token.is_empty())
+        .peekable();
+    tokens.peek().is_some()
+        && tokens.all(|token| {
+            matches!(
+                token.to_ascii_lowercase().as_str(),
+                "dns-prefetch" | "modulepreload" | "preconnect" | "prefetch" | "preload"
+            )
+        })
 }
 
 // Reconstruct sibling ordinals from the selected tree. A runtime fragment

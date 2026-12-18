@@ -2098,6 +2098,66 @@ fn static_document_distinguishes_runtime_leaves_from_shipped_content() {
     assert!(expanded_text(&expanded).contains("Static"));
 }
 
+#[test]
+fn static_document_accepts_runtime_resource_hint_links_in_head_only() {
+    for (script, expected) in [
+        (
+            "const l=document.createElement('link');l.rel='prefetch';l.setAttribute('href','/other.html');document.head.append(l);",
+            "executed",
+        ),
+        (
+            "const l=document.createElement('link');l.rel='Preconnect dns-prefetch';l.setAttribute('href','https://cdn.example');l.setAttribute('crossorigin','');document.head.append(l);",
+            "executed",
+        ),
+        (
+            "const l=document.createElement('link');l.rel='prefetch stylesheet';l.setAttribute('href','/other.css');document.head.append(l);",
+            "execution-failed",
+        ),
+        (
+            "const l=document.createElement('link');l.rel='prefetch';l.setAttribute('href','/other.html');l.media='print';document.head.append(l);",
+            "execution-failed",
+        ),
+        (
+            "const l=document.createElement('link');l.rel='prefetch';l.setAttribute('href','/other.html');document.body.append(l);",
+            "execution-failed",
+        ),
+        (
+            "const l=document.createElement('link');l.rel='prefetch';l.setAttribute('href','/other.html');document.head.append(l);fetch('/api/data');",
+            "execution-failed",
+        ),
+    ] {
+        let dir = tempfile::tempdir().expect("dir");
+        write_static_fixture(dir.path(), script, r#"<script src="./site.js"></script>"#);
+        let out = dir.path().join("out.json");
+        let report = dir.path().join("report.json");
+        let (response, stderr) = run_static_expand(
+            dir.path(),
+            &out,
+            &[
+                "--execute",
+                "--execution-report",
+                report.to_str().expect("path"),
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], expected,
+            "{script} {response} {stderr}"
+        );
+        if expected == "executed" {
+            let evidence: Value =
+                serde_json::from_slice(&fs::read(report).expect("report")).expect("json");
+            assert_eq!(
+                evidence["documentScripts"]["runtimeOnlyLeafCount"], 1,
+                "{script}"
+            );
+            assert!(
+                expanded_text(&expanded_root(&out, "index.html#document")).contains("Static"),
+                "{script}"
+            );
+        }
+    }
+}
+
 const ADD_ACCESSIBILITY: &str = r#"
     const group = document.createElement('nav');
     const link = document.createElement('a');

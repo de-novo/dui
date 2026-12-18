@@ -8505,6 +8505,18 @@ function documentMutationEvidence() {
 // later merely by disappearing. Live generated CSS is verified by the host.
 // Ownership, not invisibility. Keep the actual box and styles in the tree.
 // The host independently checks the selected snapshot and all dependencies.
+// A head link whose rel tokens are all resource hints draws nothing and adds no style
+// sheet. It only asks the user agent to fetch or connect ahead of use (#1488).
+const RESOURCE_HINT_RELS = new Set(['dns-prefetch', 'modulepreload', 'preconnect', 'prefetch', 'preload']);
+const RESOURCE_HINT_ATTRIBUTES = new Set(['as', 'crossorigin', 'fetchpriority', 'href', 'rel', 'type']);
+function resourceHintLink(element) {
+  const names = Array.from(element.attributes, (attribute) => attribute.name);
+  if (!names.includes('rel') || !names.includes('href') ||
+      names.some((name) => !RESOURCE_HINT_ATTRIBUTES.has(name))) return false;
+  const tokens = element.getAttribute('rel').replace(/[A-Z]/g, (letter) => letter.toLowerCase())
+    .split(/[\t\n\f\r ]+/).filter(Boolean);
+  return tokens.length > 0 && tokens.every((token) => RESOURCE_HINT_RELS.has(token));
+}
 function runtimeOnlyLeaf(element) {
   if (elementProvenance.get(element)?.mechanism !== 'createElement' ||
       element.ownerDocument !== window.document || element.childNodes.length ||
@@ -8513,6 +8525,9 @@ function runtimeOnlyLeaf(element) {
   if (owner === '/html[1]/head[1]' && element instanceof window.HTMLMetaElement) {
     return element.attributes.length === 2 && element.hasAttribute('content') &&
       ['theme-color', 'color-scheme'].includes(element.getAttribute('name'));
+  }
+  if (owner === '/html[1]/head[1]' && element instanceof window.HTMLLinkElement) {
+    return resourceHintLink(element);
   }
   return owner === '/html[1]/body[1]' &&
     (element instanceof window.HTMLDivElement || element instanceof window.HTMLSpanElement) &&
