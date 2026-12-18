@@ -166,7 +166,13 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 오프라인 검증에서는 `dui expand --execute --out FILE --omit-expansion-report --omit-static-fallback`을 사용합니다. 모델과 실행 보고서에는 별도 경로를 사용합니다. 마지막 옵션은 `--cascade-report`와 함께 쓸 수 없습니다. 실행 실패 시 JSON 요약에 `status: "execution-failed"`, `output: null`, `execution.fallback: "omitted"`를 표시합니다. 실행 진단은 유지하고 대체 모델은 쓰지 않습니다. 기존 출력 파일을 읽기 전에 상태를 확인합니다. 일반 확장과 뷰어에서는 표시가 있는 정적 대체 화면을 유지합니다.
 
-외부에서 컴파일된 CSS를 오프라인으로 재생하려면 프로젝트의 `stylesheetCache`에 커버리지 명세 파일 기준의 전용 디렉터리 경로를 지정합니다. v1 원격 캐시의 `entries/`와 `blobs/`에 성공한 `text/css` 응답 1–32개를 넣습니다. 응답당 메타데이터는 최대 64 KiB, CSS는 최대 1 MiB입니다. 관련 없는 파일과 심볼릭 링크는 거부합니다. `scripts/viewer-replay.mts`의 `stylesheetSnapshot(directory).hash`로 독립 검증 목록의 `stylesheetCacheHash`를 고정합니다. 보고서는 `inputEvidenceVersion: 2`와 해시를 기록합니다. 각 작업은 별도 복사본을 사용합니다. 바이트가 바뀌면 이전 결과를 재사용하지 않습니다. 옵션을 생략하면 캐시는 비어 있습니다. 빠진 글꼴과 측정하지 않은 픽셀은 미검증 상태로 남습니다.
+원격 리소스를 오프라인으로 재생하려면 프로젝트의 `stylesheetCache`에 커버리지 명세 파일 기준의 전용 디렉터리 경로를 지정합니다. v1 원격 캐시의 `entries/`와 `blobs/`만 사용하고, 항목은 하나 이상이며 항목당 메타데이터는 최대 64 KiB입니다. 각 항목은 세 종류 중 하나입니다.
+
+- **스타일시트:** `200` `text/css` 응답. 최대 32개, 각 1 MiB.
+- **글꼴:** 글꼴 콘텐츠 유형과 일치하는 시그니처를 가진 `200` 응답. 리디렉션 없이 `Access-Control-Allow-Origin: *`로 응답한 직접 HTTPS URL이어야 합니다. 최대 96개, 각 4 MiB, 합계 24 MiB.
+- **런타임 리소스:** 실행이 읽은 그 밖의 모든 `2xx` 응답(이미지, SVG, 스크립트 읽기). CLI 런타임 로더 예산을 따릅니다. 최대 96개, 각 8 MiB, 합계 32 MiB.
+
+URL이 같은 blob을 공유해도 URL마다 예산을 차지합니다. 모든 blob은 해시와 기록된 크기가 맞아야 하고, 참조되지 않은 blob이 있으면 안 됩니다. 관련 없는 파일과 심볼릭 링크는 거부합니다. `scripts/viewer-replay.mts`의 `stylesheetSnapshot(directory).hash`로 독립 검증 목록의 `stylesheetCacheHash`를 고정합니다. 보고서는 `inputEvidenceVersion: 2`와 해시를 기록합니다. 각 작업은 별도 복사본을 사용합니다. 바이트가 바뀌면 이전 결과를 재사용하지 않습니다. 옵션을 생략하면 캐시는 비어 있습니다. 빠진 글꼴과 측정하지 않은 픽셀은 미검증 상태로 남습니다.
 
 같은 캐시에 CSS와 함께 폰트 응답을 최대 96개까지 넣을 수 있습니다. 각 요청은 인증 정보, 프래그먼트, 리디렉션이 없는 직접 HTTPS URL을 사용해야 합니다. 응답 상태는 200이어야 하며 `Access-Control-Allow-Origin: *`로 익명 교차 출처 접근을 허용해야 합니다. 기록한 `font/woff`, `font/woff2`, `font/ttf` 또는 `font/otf` 응답의 바이트 수, SHA-256, 형식 시그니처가 일치해야 합니다. 폰트당 최대 4 MiB, 전체 최대 24 MiB이며 동일한 파일도 URL마다 계산합니다. 스냅샷 해시에는 모든 항목과 파일 본문이 포함됩니다. 시그니처만으로는 글꼴 디코딩이나 실제 글리프 사용을 확인할 수 없습니다.
 

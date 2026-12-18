@@ -20,6 +20,7 @@ import {
   scriptBlockers,
   replay,
   replayArgs,
+  runtimeResourceBudget,
   stylesheetSnapshot,
 } from "./viewer-replay.mts";
 
@@ -1381,8 +1382,10 @@ test("offline fonts bind the campaign and each staged copy retains the reviewed 
   assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
   writeFileSync(font.blob, data);
   rmSync(entry);
-  rmSync(blob);
   assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
+  rmSync(blob);
+  // A cache the loader filled without any remote stylesheet is still a whole cache.
+  assert.equal(stylesheetSnapshot(cache).hash, digest(cache));
 });
 
 test("offline font records require matching signatures, URL, origin policy and response size", (t) => {
@@ -1835,4 +1838,131 @@ test("unknown imports block clean coverage independently of network success", ()
     assert.deepEqual(observed.blockers, ["stylesheet-evidence-missing"]);
     assert.ok(!JSON.stringify(observed).includes("private-marker"));
   }
+});
+
+function runtimeResource(
+  cache: string,
+  url: string,
+  data: Buffer,
+  contentType: string | null,
+  changes = {},
+) {
+  const sha256 = createHash("sha256").update(data).digest("hex");
+  const blob = join(cache, "blobs", sha256);
+  const name = createHash("sha256")
+    .update("remote-resource-v1\n" + url)
+    .digest("hex");
+  const entry = join(cache, "entries", name + ".json");
+  writeFileSync(blob, data);
+  writeFileSync(
+    entry,
+    JSON.stringify({
+      version: 1,
+      url,
+      finalUrl: url,
+      status: 200,
+      contentType,
+      accessControlAllowOrigin: null,
+      sha256,
+      bytes: data.length,
+      fetchedAt: "2026-12-18T00:00:00Z",
+      ...changes,
+    }),
+  );
+  return { blob, entry };
+}
+
+test("runtime images, SVG and untyped responses cached by execution stage offline", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "viewer-runtime-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const { cache } = cssFixture(root);
+  const before = stylesheetSnapshot(cache);
+  runtimeResource(cache, "https://images.invalid/a.png", Buffer.from("png-bytes"), "image/png");
+  runtimeResource(
+    cache,
+    "https://images.invalid/icon.svg",
+    Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>"),
+    "image/svg+xml",
+  );
+  runtimeResource(cache, "https://images.invalid/raw", Buffer.from("raw"), null, {
+    finalUrl: "https://cdn.invalid/raw",
+    status: 203,
+  });
+  const snapshot = stylesheetSnapshot(cache);
+  assert.notEqual(snapshot.hash, before.hash);
+  assert.equal(snapshot.hash, digest(cache));
+  assert.equal(digest(snapshot.stage(root)), snapshot.hash);
+});
+
+test("runtime cache entries keep hash, size and budget integrity", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "viewer-runtime-integrity-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const { cache } = cssFixture(root);
+  const url = "https://images.invalid/a.png";
+  const data = Buffer.from("png-bytes");
+  for (const changes of [
+    { bytes: 1 },
+    { status: 404 },
+    { status: 304 },
+    { contentType: 7 },
+    { sha256: createHash("sha256").update("other").digest("hex") },
+  ]) {
+    const { entry, blob } = runtimeResource(cache, url, data, "image/png", changes);
+    assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
+    rmSync(entry);
+    rmSync(blob, { force: true });
+  }
+  // A stylesheet or font keeps its stricter rules: only a 200 response applies.
+  const sheet = runtimeResource(cache, url + ".css", data, "text/css", { status: 203 });
+  assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
+  rmSync(sheet.entry);
+  rmSync(sheet.blob);
+  assert.equal(stylesheetSnapshot(cache).hash, digest(cache));
+  const big = runtimeResource(
+    cache,
+    url,
+    Buffer.alloc(runtimeResourceBudget.bytes + 1),
+    "image/png",
+  );
+  assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
+  rmSync(big.entry);
+  rmSync(big.blob);
+  // Each URL consumes the total budget, even when URLs share one blob.
+  const share = Buffer.alloc(runtimeResourceBudget.bytes);
+  const aliases = runtimeResourceBudget.totalBytes / runtimeResourceBudget.bytes;
+  for (let n = 0; n < aliases; n++) runtimeResource(cache, url + "?" + n, share, "image/png");
+  assert.equal(stylesheetSnapshot(cache).hash, digest(cache));
+  const over = runtimeResource(cache, url + "?over", share, "image/png");
+  assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
+  rmSync(over.entry);
+});
+
+test("runtime entry count follows the runtime loader budget", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "viewer-runtime-count-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const { cache } = cssFixture(root);
+  for (let n = 0; n < runtimeResourceBudget.count; n++)
+    runtimeResource(cache, "https://images.invalid/" + n, Buffer.from("i" + n), "image/png");
+  assert.equal(stylesheetSnapshot(cache).hash, digest(cache));
+  runtimeResource(cache, "https://images.invalid/extra", Buffer.from("extra"), "image/png");
+  assert.throws(() => stylesheetSnapshot(cache), /stylesheet cache/);
+});
+
+test("runtime budgets match the CLI runtime resource loader", () => {
+  const source = readFileSync(
+    new URL("../crates/dui/src/remote_resources.rs", import.meta.url),
+    "utf8",
+  );
+  const constant = (name: string) => {
+    const line = source.split("\n").find((text) => text.startsWith(`pub const ${name}: `));
+    assert.ok(line, name);
+    const expression = line.slice(line.indexOf("=") + 1, line.lastIndexOf(";"));
+    return expression
+      .split("*")
+      .map((factor) => Number(factor.trim()))
+      .reduce((product, factor) => product * factor, 1);
+  };
+  assert.equal(runtimeResourceBudget.count, constant("MAX_RUNTIME_RESOURCES"));
+  assert.equal(runtimeResourceBudget.bytes, constant("MAX_RUNTIME_RESOURCE_BYTES"));
+  assert.equal(runtimeResourceBudget.totalBytes, constant("MAX_TOTAL_RUNTIME_RESOURCE_BYTES"));
 });
