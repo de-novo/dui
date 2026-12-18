@@ -4890,42 +4890,8 @@ fn inline_content_for_parts(
                         let display = element_display;
                         let item_text_style = text_style(&style, env);
                         let font_size = specified_font_size_of(&style, env, env.root_font_size);
-                        let horizontal_start: f64 = [
-                            sm::StyleProperty::PaddingStart,
-                            sm::StyleProperty::BorderLeftWidth,
-                        ]
-                        .iter()
-                        .map(|property| {
-                            horizontal_style_px(&style.values, *property, env, font_size)
-                        })
-                        .sum();
-                        let horizontal_end: f64 = [
-                            sm::StyleProperty::PaddingEnd,
-                            sm::StyleProperty::BorderRightWidth,
-                        ]
-                        .iter()
-                        .map(|property| {
-                            horizontal_style_px(&style.values, *property, env, font_size)
-                        })
-                        .sum();
-                        let vertical_start: f64 = [
-                            sm::StyleProperty::PaddingTop,
-                            sm::StyleProperty::BorderTopWidth,
-                        ]
-                        .iter()
-                        .map(|property| {
-                            horizontal_style_px(&style.values, *property, env, font_size)
-                        })
-                        .sum();
-                        let vertical_end: f64 = [
-                            sm::StyleProperty::PaddingBottom,
-                            sm::StyleProperty::BorderBottomWidth,
-                        ]
-                        .iter()
-                        .map(|property| {
-                            horizontal_style_px(&style.values, *property, env, font_size)
-                        })
-                        .sum();
+                        let (horizontal_start, horizontal_end, vertical_start, vertical_end) =
+                            inline_box_extras(&style, env, font_size);
                         let vertical_extras = vertical_start + vertical_end;
                         let intrinsic = if element.tag.eq_ignore_ascii_case("select") {
                             let text = select_measure_text(element, &item_text_style, measurer);
