@@ -10825,11 +10825,18 @@ fn inline_atomic_subtree_probe(
             unit: sm::LengthUnit::Px,
         })
     };
-    let border_width_length = |border_width: f64| {
+    let horizontal_extras = horizontal_start + horizontal_end;
+    let horizontal_margins = inline_item_physical_margins(style, env, font_size)
+        .map(|(left, right, _, _)| left + right)
+        .unwrap_or(0.0);
+    // Intrinsic probes report the root border box. CSS Sizing 3 §2.3 sizes
+    // fit-content as a content-box size, while the available stretch fit already
+    // excludes the atomic box's margins, border and padding.
+    let content_width_length = |content_width: f64| {
         let width = if border_box {
-            border_width
+            content_width + horizontal_extras
         } else {
-            border_width - horizontal_start - horizontal_end
+            content_width
         };
         Some(sm::StyleValue::Length {
             value: width.max(0.0),
@@ -10865,19 +10872,23 @@ fn inline_atomic_subtree_probe(
         let min_probe = pass(None, RootWidthSpace::MinContent, measurer).ok();
         let intrinsic = max_probe.and_then(|(max_tree, _)| {
             min_probe.and_then(|(min_tree, _)| {
-                let preferred = f64::from(max_tree.root.width);
-                let preferred_minimum = f64::from(min_tree.root.width);
+                let preferred = (f64::from(max_tree.root.width) - horizontal_extras).max(0.0);
+                let preferred_minimum =
+                    (f64::from(min_tree.root.width) - horizontal_extras).max(0.0);
                 (preferred.is_finite() && preferred_minimum.is_finite())
                     .then_some((preferred_minimum.min(preferred), preferred))
             })
         });
         if let Some((preferred_minimum, preferred)) = intrinsic {
-            // CSS 2.1 §10.3.9 shrink-to-fit: min(max(preferred minimum,
-            // available), preferred). This first pass uses the inline formatter's
+            // CSS 2.1 §10.3.9 and CSS Sizing 3 §2.3 shrink-to-fit:
+            // min(max(preferred minimum, available), preferred), with all three
+            // values in the content box. This first pass uses the inline formatter's
             // current containing width; the final line pass validates that basis.
-            let available = width_basis.unwrap_or(env.width).max(0.0);
-            let border_width = preferred.min(preferred_minimum.max(available));
-            border_width_length(border_width)
+            let available =
+                (width_basis.unwrap_or(env.width) - horizontal_margins - horizontal_extras)
+                    .max(0.0);
+            let content_width = preferred.min(preferred_minimum.max(available));
+            content_width_length(content_width)
         } else {
             match (display, fallback_width) {
                 ("inline-block", Some(width)) => fallback_length(width),
@@ -14856,6 +14867,47 @@ mod tests {
         parent.children.push(text("suffix", " after"));
         let tree = layout_test_tree(parent);
         assert_eq!(box_by_id(&tree, "control").height, 64.0);
+    }
+
+    #[test]
+    fn atomic_inline_shrink_to_fit_subtracts_horizontal_margins() {
+        use sm::StyleProperty as P;
+        // CSS2 §10.3.9 measures the available width for shrink-to-fit after the
+        // atomic box's own margins. A long wrapping line therefore uses 80px of a
+        // 100px containing block when 10px margins consume the rest.
+        let case = |margin: Option<f64>, id: &str| {
+            let mut control = element(
+                id,
+                "span",
+                vec![text("control-text", "aaaaaa aaaaaa aaaaaa")],
+            );
+            control
+                .style
+                .push(declaration(P::Display, keyword("inline-block")));
+            if let Some(margin) = margin {
+                control.style.push(declaration(P::MarginStart, px(margin)));
+                control.style.push(declaration(P::MarginEnd, px(margin)));
+            }
+            let mut parent = element("parent", "div", vec![sm::Node::Element(control)]);
+            parent.style.push(declaration(P::Width, px(100.0)));
+            parent
+        };
+        let tree = layout_test_tree(element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(case(None, "plain")),
+                sm::Node::Element(case(Some(10.0), "margined")),
+            ],
+        ));
+        let plain = box_by_id(&tree, "plain");
+        let margined = box_by_id(&tree, "margined");
+        assert!((plain.width - 100.0).abs() < 0.01, "{plain:?}");
+        assert!((margined.width - 80.0).abs() < 0.01, "{margined:?}");
+        assert!(
+            (margined.x - box_by_id(&tree, "parent").x - 10.0).abs() < 0.01,
+            "{margined:?}"
+        );
     }
 
     #[test]
