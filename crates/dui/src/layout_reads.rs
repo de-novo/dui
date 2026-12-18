@@ -126,6 +126,9 @@ struct Context<'a> {
     zero_indent: Option<sm::StyleSource>,
     // Proven inline-size winners with no potentially matching container rules.
     query_containers: BTreeSet<String>,
+    /// Candidates offered to the layout engine for inline-size containment. Their facts
+    /// say whether the solver actually isolated the contribution.
+    inline_containment: BTreeSet<String>,
     /// Proofs from the element and its ancestors alone.
     local_proofs: BTreeMap<String, LocalProof>,
     /// Elements with an own unknown, with the first reason and the reach of that unknown.
@@ -1581,12 +1584,12 @@ pub(crate) fn measurement_elements<'a>(
         let el = entry.element;
         if entry.inside_svg
             || entry.xpath.is_none()
-            || !(inline_size_only(el) || index.query_containers.contains(id))
+            || !(inline_size_only(el) || proven_inline_size_container_type(el).is_some())
             || !matches!(style_value(el, P::Display), Some(sm::StyleValue::Keyword { value }) if value == "grid")
             || !keyword_is_auto(style_value(el, P::Width))
             || style_value(el, P::AspectRatio).is_some()
             || !horizontal_axis(&index.elements, id)
-            || (has_container_type_evidence(el) && !index.query_containers.contains(id))
+            || (has_container_type_evidence(el) && proven_inline_size_container_type(el).is_none())
             || el.unmodeled_style.iter().any(|s| {
                 s.css_property.starts_with("contain-intrinsic-")
                     || (s.css_property == "contain" && !inline_size_only(el))
@@ -2616,6 +2619,113 @@ impl<'a> Context<'a> {
             });
             row["blockingBoxes"] = Value::Array(entries.collect());
         }
+    }
+
+    /// Whether this element is a proven inline-size query container whose own
+    /// inline-axis input does not depend on its contents. Whole-box proof is deliberately
+    /// not required here: block-axis geometry can stay unknown while the content-box
+    /// inline size is already fixed.
+    fn container_width_input_proven(&self, id: &str) -> bool {
+        self.elements.get(id).is_some_and(|entry| {
+            proven_inline_size_container_type(entry.element).is_some()
+                && self
+                    .fact(id)
+                    .is_some_and(|fact| fact.inline_size_input_proven)
+        })
+    }
+
+    /// Width-specific own evidence for a query container. `container-type` and
+    /// `container-name` are not unknowns here: the first is the semantic basis of the
+    /// containment proof, and the second only selects a query container. Every other
+    /// geometry-affecting unknown on the element remains blocking evidence.
+    fn container_width_own_proven(&mut self, id: &str, node: &BoxNode) -> bool {
+        let Some(entry) = self.elements.get(id) else {
+            return false;
+        };
+        if entry.inside_svg
+            || !finite(node)
+            || !horizontal_axis(&self.elements, id)
+            || proven_inline_size_container_type(entry.element).is_none()
+            || matches!(
+                self.display_value(id).as_deref(),
+                None | Some("none" | "contents")
+            )
+        {
+            return false;
+        }
+        let element = entry.element.clone();
+        let explicit_inline_containment = inline_size_only(&element);
+        let float_inapplicable = self.float_inapplicable(id);
+        let scroll_container = self.may_scroll(id);
+        let mut ignored = self.unmodeled_no_effect_properties(id);
+        ignored.insert("container-name".to_owned());
+        ignored.insert("container-type".to_owned());
+        if explicit_inline_containment {
+            ignored.insert("contain".to_owned());
+        }
+        own_geometry_unknowns(
+            &element,
+            Some(node),
+            scroll_container,
+            &ignored,
+            float_inapplicable,
+        )
+        .is_empty()
+    }
+
+    /// Boxes inside an inline-size container cannot change its inline size when the
+    /// layout input proof holds (CSS Containment 2 §3.2). Other unknown boxes use the
+    /// same dependency predicate as `knownBoxes`; a container whose own only unknown is
+    /// the already-accounted containment effect does not block its neighbours.
+    fn container_width_dependency_unknown(&mut self, id: &str) -> bool {
+        let unknowns = self
+            .unknowns
+            .iter()
+            .map(|(unknown, (_, taint))| (unknown.clone(), *taint))
+            .collect::<Vec<_>>();
+        for (unknown, taint) in unknowns {
+            let accounted_container = self.container_width_input_proven(&unknown) && {
+                let node = self.boxes.get(&unknown).copied();
+                node.is_some_and(|node| self.container_width_own_proven(&unknown, node))
+            };
+            if unknown == id || self.ancestor_or_self(id, &unknown) || accounted_container {
+                continue;
+            }
+            if self.unknown_affects_read(&unknown, id, taint) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Proven content-box inline sizes of active query containers in this layout. The
+    /// structural input proof comes from `dui-layout`; dependence on unresolved boxes
+    /// outside the containment boundary uses the same proof relation as measurement reads.
+    fn proven_container_inline_widths(&mut self) -> BTreeMap<String, f64> {
+        let mut out = BTreeMap::new();
+        let candidates = self.inline_containment.iter().cloned().collect::<Vec<_>>();
+        for id in candidates {
+            if !self.container_width_input_proven(&id) {
+                continue;
+            }
+            let Some(node) = self.boxes.get(&id).copied() else {
+                continue;
+            };
+            if !self.container_width_own_proven(&id, node)
+                || self.container_width_dependency_unknown(&id)
+            {
+                continue;
+            }
+            let width = node.width
+                - node.border.left
+                - node.border.right
+                - node.padding.left
+                - node.padding.right;
+            if width.is_finite() && width >= 0.0 {
+                out.insert(id, width.max(0.0));
+            }
+        }
+        out
     }
 
     fn dependency_unknown(&self, id: &str) -> Option<String> {
@@ -5406,17 +5516,13 @@ fn svg_measurement(
     Ok(Some(svg_measurement_json(rect)))
 }
 
-/// Measurement boxes keyed by settled xpath for every element whose layout answers are
-/// proven (or proven hidden), plus the unproven elements with their reason.
-pub(crate) fn measurement_boxes(
-    index: MeasurementElements<'_>,
-    tree: &BoxTree,
-    facts: &LayoutFacts,
-    visuals: &BTreeMap<String, Option<VisualRect>>,
+fn measurement_context<'a>(
+    index: MeasurementElements<'a>,
+    tree: &'a BoxTree,
+    facts: &'a LayoutFacts,
     estimated_advances_only: bool,
     cascade: Option<&sm::BuiltCssCascade>,
-    read_targets: &std::collections::BTreeSet<&str>,
-) -> (Map<String, Value>, Vec<Value>) {
+) -> Context<'a> {
     let mut ctx = Context {
         elements: index.elements,
         children: index.children,
@@ -5432,6 +5538,7 @@ pub(crate) fn measurement_boxes(
         size_containment_excluded: size_containment_excluded(cascade),
         zero_indent: compiled_zero_indent(cascade),
         query_containers: index.query_containers,
+        inline_containment: index.inline_containment,
         local_proofs: BTreeMap::new(),
         unknowns: BTreeMap::new(),
         independent_grids: BTreeSet::new(),
@@ -5451,6 +5558,35 @@ pub(crate) fn measurement_boxes(
         ctx.recheck_grid_dependents();
         ctx.flow_rows = ctx.ordered_flow_rows();
     }
+    ctx
+}
+
+/// Layout-proven query-container content-box inline sizes keyed by expanded element id.
+/// This is the input fact for the shell's cascade/layout fixed point, not a measurement
+/// answer exposed to application code.
+pub(crate) fn proven_container_inline_sizes(
+    index: MeasurementElements<'_>,
+    tree: &BoxTree,
+    facts: &LayoutFacts,
+    estimated_advances_only: bool,
+    cascade: Option<&sm::BuiltCssCascade>,
+) -> BTreeMap<String, f64> {
+    measurement_context(index, tree, facts, estimated_advances_only, cascade)
+        .proven_container_inline_widths()
+}
+
+/// Measurement boxes keyed by settled xpath for every element whose layout answers are
+/// proven (or proven hidden), plus the unproven elements with their reason.
+pub(crate) fn measurement_boxes(
+    index: MeasurementElements<'_>,
+    tree: &BoxTree,
+    facts: &LayoutFacts,
+    visuals: &BTreeMap<String, Option<VisualRect>>,
+    estimated_advances_only: bool,
+    cascade: Option<&sm::BuiltCssCascade>,
+    read_targets: &std::collections::BTreeSet<&str>,
+) -> (Map<String, Value>, Vec<Value>) {
+    let mut ctx = measurement_context(index, tree, facts, estimated_advances_only, cascade);
     let flow_boxes = ctx.verify_scroll_flows();
     let ids = ctx
         .elements
@@ -5623,6 +5759,7 @@ mod tests {
             size_containment_excluded: false,
             zero_indent: None,
             query_containers: BTreeSet::new(),
+            inline_containment: BTreeSet::new(),
             local_proofs: BTreeMap::new(),
             unknowns: BTreeMap::new(),
             independent_grids: BTreeSet::new(),

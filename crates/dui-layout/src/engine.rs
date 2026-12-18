@@ -111,6 +111,11 @@ pub struct NodeLayoutFacts {
     /// The inline contribution was isolated and the final grid contents were laid out.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub inline_size_contained: bool,
+    /// The node's inline-axis input is independent of its own contents in the layout
+    /// engine's proven subset. This is not a whole-box proof: callers still have to
+    /// rule out unresolved external boxes that participated in the allocation.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub inline_size_input_proven: bool,
     /// The leaf used the measured pretty wrapping pass without external exclusions.
     #[serde(skip)]
     pub pretty_wrapped: bool,
@@ -11011,7 +11016,13 @@ fn unresolved_display_lines(builder: &Builder<'_>, record: &Record) -> Option<us
 
 fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
     let mut facts = builder.inline_facts.clone();
-    for record in &builder.records {
+    let indices: BTreeMap<_, _> = builder
+        .records
+        .iter()
+        .enumerate()
+        .map(|(index, record)| (u64::from(record.taffy), index))
+        .collect();
+    for (record_index, record) in builder.records.iter().enumerate() {
         let margin = builder
             .tree
             .layout(record.taffy)
@@ -11045,6 +11056,19 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                         .get_node_context(record.taffy)
                         .is_some_and(|leaf| leaf.float_rects.is_empty()),
                 inline_size_contained: builder.contained.contains(&record.model_id),
+                inline_size_input_proven: container_type_establishes(
+                    record.container_type.as_deref(),
+                    ContainerAxis::Inline,
+                ) && container_dimension_proven(
+                    record,
+                    ContainerAxis::Inline,
+                ) && container_axis_input_independent(
+                    builder,
+                    &indices,
+                    record_index,
+                    ContainerAxis::Inline,
+                    0,
+                ),
                 textarea_style: if record.tag.as_deref() == Some("textarea") {
                     builder
                         .tree
@@ -11069,6 +11093,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     unresolved_display_lines: None,
                     pretty_wrapped: false,
                     inline_size_contained: false,
+                    inline_size_input_proven: false,
                     textarea_style: None,
                 });
         }

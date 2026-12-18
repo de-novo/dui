@@ -420,6 +420,7 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hash
         }),
         root_font_size: None,
         settled_execution: false,
+        proven_container_inline_sizes: Default::default(),
     };
     let execute = browserless_expand::ExecuteOptions {
         enabled: true,
@@ -476,12 +477,20 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hash
             serde_json::to_value(expanded.model).ok()
         }
         Some(browserless_expand::PreparedExpansion::Cached { model, .. }) => Some(model),
-        None => dui_expand::expand_model(&preparation.model, &expand_options)
+        None => {
+            let mut fixed_point_fonts = crate::archive_text::FontSession::executing(&model_path);
+            browserless_expand::expand_container_query_fixed_point(
+                &mut fixed_point_fonts,
+                &preparation.model,
+                &expand_options,
+            )
             .ok()
-            .and_then(|expanded| {
+            .and_then(|fixed_point| {
+                let expanded = fixed_point.expanded;
                 drop(expanded.report);
                 serde_json::to_value(expanded.model).ok()
-            }),
+            })
+        }
     };
     drop(preparation.model);
     let Some(mut expanded_model) = expanded else {

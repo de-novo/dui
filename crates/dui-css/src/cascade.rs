@@ -1455,10 +1455,260 @@ fn container_size_feature(
     }
 }
 
-/// Container facts for one `@container` prelude (CSS Containment 3 §4.4). Only the
-/// conjunctive width/inline-size subset is structured. A leading custom ident is the
-/// container-name filter; `not`, `or`, style queries and non-width features stay listed
-/// in `unsupported`, so the condition can never be proven false through them.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ContainerQueryTokenKind {
+    Open,
+    Close,
+    Word,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct ContainerQueryToken {
+    kind: ContainerQueryTokenKind,
+    start: usize,
+    end: usize,
+}
+
+fn container_query_tokens(text: &str) -> Vec<ContainerQueryToken> {
+    let mut tokens = Vec::new();
+    let mut word_start = None;
+    for (index, character) in text.char_indices() {
+        match character {
+            '(' | ')' => {
+                if let Some(start) = word_start.take() {
+                    tokens.push(ContainerQueryToken {
+                        kind: ContainerQueryTokenKind::Word,
+                        start,
+                        end: index,
+                    });
+                }
+                tokens.push(ContainerQueryToken {
+                    kind: if character == '(' {
+                        ContainerQueryTokenKind::Open
+                    } else {
+                        ContainerQueryTokenKind::Close
+                    },
+                    start: index,
+                    end: index + character.len_utf8(),
+                });
+            }
+            _ if character.is_whitespace() => {
+                if let Some(start) = word_start.take() {
+                    tokens.push(ContainerQueryToken {
+                        kind: ContainerQueryTokenKind::Word,
+                        start,
+                        end: index,
+                    });
+                }
+            }
+            _ => {
+                word_start.get_or_insert(index);
+            }
+        }
+    }
+    if let Some(start) = word_start {
+        tokens.push(ContainerQueryToken {
+            kind: ContainerQueryTokenKind::Word,
+            start,
+            end: text.len(),
+        });
+    }
+    tokens
+}
+
+struct ContainerQueryParser<'a> {
+    text: &'a str,
+    tokens: Vec<ContainerQueryToken>,
+    at: usize,
+}
+
+impl<'a> ContainerQueryParser<'a> {
+    fn new(text: &'a str) -> Self {
+        Self {
+            text,
+            tokens: container_query_tokens(text),
+            at: 0,
+        }
+    }
+
+    fn token(&self) -> Option<ContainerQueryToken> {
+        self.tokens.get(self.at).copied()
+    }
+
+    fn word(&self, token: ContainerQueryToken) -> Option<&'a str> {
+        (token.kind == ContainerQueryTokenKind::Word).then_some(&self.text[token.start..token.end])
+    }
+
+    fn peek_word(&self) -> Option<&'a str> {
+        self.token().and_then(|token| self.word(token))
+    }
+
+    fn accept_close(&mut self) -> Option<()> {
+        (self
+            .token()
+            .is_some_and(|token| token.kind == ContainerQueryTokenKind::Close))
+        .then(|| self.at += 1)
+    }
+
+    /// Parse one parenthesized query or leaf. A leaf can itself contain function
+    /// parentheses (for example in an unsupported calc value), so leaf fallback consumes
+    /// to the matching close instead of splitting on the first close.
+    fn parenthesized(&mut self) -> Option<m::BuiltCssContainerLogic> {
+        let open = self.token()?;
+        if open.kind != ContainerQueryTokenKind::Open {
+            return None;
+        };
+        self.at += 1;
+        let content_start = open.end;
+        let nested = self.token().is_some_and(|token| {
+            token.kind == ContainerQueryTokenKind::Open
+                || self.word(token).is_some_and(|word| word == "not")
+        });
+        if nested {
+            let query = self.query()?;
+            self.accept_close()?;
+            return Some(query);
+        }
+        let mut depth = 1usize;
+        while let Some(token) = self.token() {
+            self.at += 1;
+            match token.kind {
+                ContainerQueryTokenKind::Open => depth += 1,
+                ContainerQueryTokenKind::Close => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Some(container_logic_leaf(
+                            self.text[content_start..token.start].trim(),
+                        ));
+                    }
+                }
+                ContainerQueryTokenKind::Word => {}
+            }
+        }
+        None
+    }
+
+    /// CSS Containment 3 §4.4 query logic. `and` and `or` cannot mix at one
+    /// unparenthesized level; `not` applies to one parenthesized query.
+    fn query(&mut self) -> Option<m::BuiltCssContainerLogic> {
+        if self.peek_word() == Some("not") {
+            self.at += 1;
+            return Some(m::BuiltCssContainerLogic::Not {
+                query: Box::new(self.parenthesized()?),
+            });
+        }
+        let first = self.parenthesized()?;
+        let mut queries = vec![first];
+        let mut operator = None;
+        while let Some(word) = self.peek_word() {
+            if !matches!(word, "and" | "or") {
+                break;
+            }
+            if operator.is_some_and(|current| current != word) {
+                return None;
+            }
+            operator = Some(word);
+            self.at += 1;
+            queries.push(self.parenthesized()?);
+        }
+        if queries.len() == 1 {
+            return queries.pop();
+        }
+        return match operator {
+            Some("and") => Some(m::BuiltCssContainerLogic::And { queries }),
+            Some("or") => Some(m::BuiltCssContainerLogic::Or { queries }),
+            _ => None,
+        };
+    }
+
+    fn parse(mut self) -> Option<m::BuiltCssContainerLogic> {
+        let query = self.query()?;
+        (self.at == self.tokens.len()).then_some(query)
+    }
+}
+
+fn container_logic_leaf(inner: &str) -> m::BuiltCssContainerLogic {
+    if inner.starts_with("style(") || inner.starts_with("style (") {
+        return m::BuiltCssContainerLogic::Unsupported {
+            reason: format!("container-feature:style:({inner})"),
+        };
+    }
+    let mut min_width = None;
+    let mut max_width = None;
+    let mut inline_size = false;
+    if container_size_feature(inner, &mut min_width, &mut max_width, &mut inline_size) {
+        m::BuiltCssContainerLogic::Width {
+            min_width,
+            max_width,
+            inline_size,
+        }
+    } else {
+        m::BuiltCssContainerLogic::Unsupported {
+            reason: format!("container-feature:{inner}"),
+        }
+    }
+}
+
+fn collect_container_logic_unsupported(
+    logic: &m::BuiltCssContainerLogic,
+    unsupported: &mut Vec<String>,
+) {
+    match logic {
+        m::BuiltCssContainerLogic::Width { .. } => {}
+        m::BuiltCssContainerLogic::Unsupported { reason } => unsupported.push(reason.clone()),
+        m::BuiltCssContainerLogic::Not { query } => {
+            collect_container_logic_unsupported(query, unsupported);
+        }
+        m::BuiltCssContainerLogic::And { queries } | m::BuiltCssContainerLogic::Or { queries } => {
+            for query in queries {
+                collect_container_logic_unsupported(query, unsupported);
+            }
+        }
+    }
+}
+
+/// Copy the legacy conjunctive representation when the tree is exactly a conjunction.
+/// Negation, disjunction and parentheses that change grouping need the structured tree.
+fn plain_container_conjunction(
+    logic: &m::BuiltCssContainerLogic,
+    out: &mut m::BuiltCssContainerCondition,
+) -> bool {
+    let mut width_leaves = Vec::new();
+    let mut stack = vec![logic];
+    while let Some(current) = stack.pop() {
+        match current {
+            m::BuiltCssContainerLogic::Width { .. } => width_leaves.push(current),
+            m::BuiltCssContainerLogic::Unsupported { .. } => {}
+            m::BuiltCssContainerLogic::And { queries } => stack.extend(queries.iter()),
+            m::BuiltCssContainerLogic::Not { .. } | m::BuiltCssContainerLogic::Or { .. } => {
+                return false;
+            }
+        }
+    }
+    for leaf in width_leaves {
+        let m::BuiltCssContainerLogic::Width {
+            min_width,
+            max_width,
+            inline_size,
+        } = leaf
+        else {
+            continue;
+        };
+        out.inline_size |= *inline_size;
+        if let Some(min) = min_width {
+            tightest_min(&mut out.min_width, min.clone());
+        }
+        if let Some(max) = max_width {
+            tightest_max(&mut out.max_width, max.clone());
+        }
+    }
+    true
+}
+
+/// Container facts for one `@container` prelude (CSS Containment 3 §4.4). Width and
+/// inline-size leaves are structured. Boolean combinations over those leaves keep a
+/// typed tree for tri-state evaluation; non-width and style features stay explicit
+/// unsupported leaves rather than becoming false.
 pub fn container_condition(prelude: &str) -> m::BuiltCssContainerCondition {
     let compact = prelude.trim();
     let mut out = m::BuiltCssContainerCondition {
@@ -1467,6 +1717,7 @@ pub fn container_condition(prelude: &str) -> m::BuiltCssContainerCondition {
         min_width: None,
         max_width: None,
         inline_size: false,
+        logic: None,
         unsupported: vec![],
     };
     let lower = compact.to_ascii_lowercase();
@@ -1491,68 +1742,13 @@ pub fn container_condition(prelude: &str) -> m::BuiltCssContainerCondition {
         out.unsupported.push(format!("container-logic:{compact}"));
         return out;
     }
-    if rest.starts_with("not ") || rest.contains(" or ") {
+    let Some(logic) = ContainerQueryParser::new(rest).parse() else {
         out.unsupported.push(format!("container-logic:{compact}"));
         return out;
-    }
-    let mut parts = Vec::new();
-    let mut depth = 0usize;
-    let mut start = 0usize;
-    let bytes = rest.as_bytes();
-    let mut index = 0usize;
-    let mut split_ok = true;
-    while index < rest.len() {
-        match bytes[index] {
-            b'(' => depth += 1,
-            b')' => depth = depth.saturating_sub(1),
-            b'a' if depth == 0 && rest[index..].starts_with("and ") => {
-                let before = rest[start..index].trim();
-                if !before.is_empty() {
-                    parts.push(before);
-                }
-                start = index + 4;
-                index += 4;
-                continue;
-            }
-            _ => {}
-        }
-        index += 1;
-    }
-    let tail = rest[start..].trim();
-    if !tail.is_empty() {
-        parts.push(tail);
-    }
-    for part in parts {
-        let inner = part
-            .strip_prefix('(')
-            .and_then(|inner| inner.strip_suffix(')'))
-            .map(str::trim);
-        let Some(inner) = inner else {
-            split_ok = false;
-            break;
-        };
-        if inner.starts_with("style(") || inner.starts_with("style (") {
-            out.unsupported
-                .push(format!("container-feature:style:{part}"));
-            continue;
-        }
-        let mut min = None;
-        let mut max = None;
-        let mut inline = out.inline_size;
-        if container_size_feature(inner, &mut min, &mut max, &mut inline) {
-            out.inline_size = inline;
-            if let Some(min) = min {
-                tightest_min(&mut out.min_width, min);
-            }
-            if let Some(max) = max {
-                tightest_max(&mut out.max_width, max);
-            }
-        } else {
-            out.unsupported.push(format!("container-feature:{inner}"));
-        }
-    }
-    if !split_ok {
-        out.unsupported.push(format!("container-logic:{compact}"));
+    };
+    collect_container_logic_unsupported(&logic, &mut out.unsupported);
+    if !plain_container_conjunction(&logic, &mut out) {
+        out.logic = Some(logic);
     }
     out.unsupported.sort();
     out.unsupported.dedup();

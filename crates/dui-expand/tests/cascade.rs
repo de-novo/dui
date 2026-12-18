@@ -166,6 +166,7 @@ fn expand_with_media(
             }),
             root_font_size: None,
             settled_execution,
+            proven_container_inline_sizes: Default::default(),
         },
     )
     .expect("expansion")
@@ -2994,6 +2995,7 @@ fn unresolved_intersection_observer_measurement_degrades_execution_animation_evi
             }),
             root_font_size: None,
             settled_execution: true,
+            proven_container_inline_sizes: Default::default(),
         };
         target(
             &dui_expand::expand_for_layout_feedback(source, &options)

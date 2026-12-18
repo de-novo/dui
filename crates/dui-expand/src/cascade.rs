@@ -156,6 +156,11 @@ struct ElementTree {
     subject_index: Option<SubjectIndex>,
     #[serde(skip)]
     autofocus: OnceCell<Vec<AutofocusEvidence>>,
+    /// Layout-proven content-box inline sizes keyed by tree index. The shell supplies
+    /// these facts through expansion; the cascade treats them exactly like widths it
+    /// proved compile-time, and never derives them itself.
+    #[serde(skip)]
+    container_inline_sizes: BTreeMap<usize, f64>,
 }
 
 #[derive(Debug)]
@@ -1757,6 +1762,7 @@ fn build_tree(
         by_id,
         table_identity: 0,
         evaluation_scope: 0,
+        container_inline_sizes: std::collections::BTreeMap::new(),
     }
 }
 
@@ -4232,6 +4238,109 @@ fn proven_container_content_width(
     Some(content)
 }
 
+fn container_logic_needs_width(logic: &sm::BuiltCssContainerLogic) -> bool {
+    match logic {
+        sm::BuiltCssContainerLogic::Width { .. } => true,
+        sm::BuiltCssContainerLogic::Unsupported { .. } => false,
+        sm::BuiltCssContainerLogic::Not { query } => container_logic_needs_width(query),
+        sm::BuiltCssContainerLogic::And { queries }
+        | sm::BuiltCssContainerLogic::Or { queries } => {
+            queries.iter().any(container_logic_needs_width)
+        }
+    }
+}
+
+fn container_logic_inline(logic: &sm::BuiltCssContainerLogic) -> bool {
+    match logic {
+        sm::BuiltCssContainerLogic::Width { inline_size, .. } => *inline_size,
+        sm::BuiltCssContainerLogic::Unsupported { .. } => false,
+        sm::BuiltCssContainerLogic::Not { query } => container_logic_inline(query),
+        sm::BuiltCssContainerLogic::And { queries }
+        | sm::BuiltCssContainerLogic::Or { queries } => queries.iter().any(container_logic_inline),
+    }
+}
+
+fn container_width_bounds_state(
+    min_width: Option<&sm::Length>,
+    max_width: Option<&sm::Length>,
+    width: f64,
+    root_font_size: Option<f64>,
+    viewport: Option<Viewport>,
+) -> (Tri, Vec<String>) {
+    let mut state = Tri::Yes;
+    let mut reasons = Vec::new();
+    for (bound, is_min) in [(min_width, true), (max_width, false)] {
+        let Some(length) = bound else {
+            continue;
+        };
+        match query_length_px(length, root_font_size, viewport) {
+            Some(px) => {
+                state = state.and(if (is_min && width >= px) || (!is_min && width <= px) {
+                    Tri::Yes
+                } else {
+                    Tri::No
+                });
+            }
+            None => {
+                state = state.and(Tri::Maybe);
+                reasons.push("container query width unit is not compile-time evidence".into());
+            }
+        }
+    }
+    (state, reasons)
+}
+
+fn container_logic_state(
+    logic: &sm::BuiltCssContainerLogic,
+    width: f64,
+    root_font_size: Option<f64>,
+    viewport: Option<Viewport>,
+) -> (Tri, Vec<String>) {
+    match logic {
+        sm::BuiltCssContainerLogic::Width {
+            min_width,
+            max_width,
+            ..
+        } => container_width_bounds_state(
+            min_width.as_ref(),
+            max_width.as_ref(),
+            width,
+            root_font_size,
+            viewport,
+        ),
+        sm::BuiltCssContainerLogic::Unsupported { reason } => (
+            Tri::Maybe,
+            vec![format!("unsupported container query evidence: {reason}")],
+        ),
+        sm::BuiltCssContainerLogic::Not { query } => {
+            let (state, reasons) = container_logic_state(query, width, root_font_size, viewport);
+            (state.not(), reasons)
+        }
+        sm::BuiltCssContainerLogic::And { queries } => {
+            let mut state = Tri::Yes;
+            let mut reasons = Vec::new();
+            for query in queries {
+                let (next, next_reasons) =
+                    container_logic_state(query, width, root_font_size, viewport);
+                state = state.and(next);
+                reasons.extend(next_reasons);
+            }
+            (state, reasons)
+        }
+        sm::BuiltCssContainerLogic::Or { queries } => {
+            let mut state = Tri::No;
+            let mut reasons = Vec::new();
+            for query in queries {
+                let (next, next_reasons) =
+                    container_logic_state(query, width, root_font_size, viewport);
+                state = state.or(next);
+                reasons.extend(next_reasons);
+            }
+            (state, reasons)
+        }
+    }
+}
+
 /// Evaluate one `@container` size condition for one element. CSS Containment 3 §4.4: with
 /// no eligible query container the query never matches, and otherwise every size feature
 /// compares against the container's content-box measured in the axis the feature names.
@@ -4263,7 +4372,9 @@ fn container_condition_state(
         }
     }
     let _guard = DepthGuard::enter();
-    if condition.inline_size {
+    let inline_query =
+        condition.inline_size || condition.logic.as_ref().is_some_and(container_logic_inline);
+    if inline_query {
         let direction_rule_ids = exact_rule_ids(table, tree.table_identity, "direction")
             .iter()
             .cloned()
@@ -4346,45 +4457,45 @@ fn container_condition_state(
         }
         ContainerResolution::Found(container) => {
             let mut state = Tri::Yes;
-            let needs_width = condition.min_width.is_some() || condition.max_width.is_some();
+            let needs_width = condition.min_width.is_some()
+                || condition.max_width.is_some()
+                || condition
+                    .logic
+                    .as_ref()
+                    .is_some_and(container_logic_needs_width);
             if needs_width {
                 let root_font_size = proven_root_font_size(table, tree, viewport, color_scheme);
-                match proven_container_content_width(
-                    table,
-                    tree,
-                    container,
-                    root_font_size,
-                    viewport,
-                    color_scheme,
-                ) {
+                let width = tree
+                    .container_inline_sizes
+                    .get(&container)
+                    .copied()
+                    .or_else(|| {
+                        proven_container_content_width(
+                            table,
+                            tree,
+                            container,
+                            root_font_size,
+                            viewport,
+                            color_scheme,
+                        )
+                    });
+                match width {
                     Some(width) => {
-                        if let Some(min) = &condition.min_width {
-                            match query_length_px(min, root_font_size, viewport) {
-                                Some(px) => {
-                                    state = state.and(if width >= px { Tri::Yes } else { Tri::No })
-                                }
-                                None => {
-                                    state = state.and(Tri::Maybe);
-                                    reasons.push(
-                                        "container query width unit is not compile-time evidence"
-                                            .into(),
-                                    );
-                                }
-                            }
-                        }
-                        if let Some(max) = &condition.max_width {
-                            match query_length_px(max, root_font_size, viewport) {
-                                Some(px) => {
-                                    state = state.and(if width <= px { Tri::Yes } else { Tri::No })
-                                }
-                                None => {
-                                    state = state.and(Tri::Maybe);
-                                    reasons.push(
-                                        "container query width unit is not compile-time evidence"
-                                            .into(),
-                                    );
-                                }
-                            }
+                        if let Some(logic) = &condition.logic {
+                            let (logic_state, logic_reasons) =
+                                container_logic_state(logic, width, root_font_size, viewport);
+                            state = state.and(logic_state);
+                            reasons.extend(logic_reasons);
+                        } else {
+                            let (bounds_state, bounds_reasons) = container_width_bounds_state(
+                                condition.min_width.as_ref(),
+                                condition.max_width.as_ref(),
+                                width,
+                                root_font_size,
+                                viewport,
+                            );
+                            state = state.and(bounds_state);
+                            reasons.extend(bounds_reasons);
                         }
                     }
                     None => {
@@ -4396,11 +4507,13 @@ fn container_condition_state(
                     }
                 }
             }
-            for unsupported in &condition.unsupported {
-                state = state.and(Tri::Maybe);
-                reasons.push(format!(
-                    "unsupported container query evidence: {unsupported}"
-                ));
+            if condition.logic.is_none() {
+                for unsupported in &condition.unsupported {
+                    state = state.and(Tri::Maybe);
+                    reasons.push(format!(
+                        "unsupported container query evidence: {unsupported}"
+                    ));
+                }
             }
             (state, reasons)
         }
@@ -4777,8 +4890,28 @@ fn next_evaluation_scope() -> usize {
 fn cascade_environment_key(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
+    proven_container_inline_sizes: &BTreeMap<String, f64>,
 ) -> String {
-    format!("{viewport:?}:{color_scheme:?}")
+    let sizes = proven_container_inline_sizes
+        .iter()
+        .map(|(id, width)| format!("{id}={}", width.to_bits()))
+        .collect::<Vec<_>>()
+        .join(",");
+    format!("{viewport:?}:{color_scheme:?}:{sizes}")
+}
+
+fn tree_cascade_environment_key(
+    tree: &ElementTree,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> String {
+    let sizes = tree
+        .container_inline_sizes
+        .iter()
+        .map(|(index, width)| format!("{index}={}", width.to_bits()))
+        .collect::<Vec<_>>()
+        .join(",");
+    format!("{viewport:?}:{color_scheme:?}:{sizes}")
 }
 
 fn element_context_id(
@@ -9468,6 +9601,7 @@ fn animation_override_evidence_uncached(
             by_id: tree.by_id.clone(),
             table_identity: tree.table_identity,
             evaluation_scope: next_evaluation_scope(),
+            container_inline_sizes: tree.container_inline_sizes.clone(),
         };
         (table, &uncertain_tree)
     } else {
@@ -9553,7 +9687,7 @@ fn animation_override_evidence(
         tree.evaluation_scope,
         tree.table_identity,
         element,
-        cascade_environment_key(viewport, color_scheme),
+        tree_cascade_environment_key(tree, viewport, color_scheme),
         lookup,
     );
     if let Some(cached) = ANIMATION_OVERRIDE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
@@ -11319,6 +11453,7 @@ mod tests {
             evaluation_scope: super::next_evaluation_scope(),
             subject_index: None,
             autofocus: Default::default(),
+            container_inline_sizes: std::collections::BTreeMap::new(),
         };
         let check = |tree: &ElementTree, index, selector: &str, expected| {
             let (ast, _, _) = dui_css::parse_selector(selector);
@@ -11439,6 +11574,7 @@ mod tests {
                 by_id: Default::default(),
                 table_identity: super::next_table_identity(),
                 evaluation_scope: super::next_evaluation_scope(),
+                container_inline_sizes: std::collections::BTreeMap::new(),
             };
             for depth in [2, 32, 33, 67] {
                 assert_eq!(
@@ -11478,6 +11614,7 @@ mod tests {
             by_id: std::collections::BTreeMap::new(),
             table_identity: 0,
             evaluation_scope: 0,
+            container_inline_sizes: std::collections::BTreeMap::new(),
         };
         assert_eq!(
             element_namespace_state(&tree, 2, super::HTML_NAMESPACE),
@@ -14519,12 +14656,14 @@ fn decide_with_merged_table(
     dom_attrs_closed: &BTreeMap<String, bool>,
     settled_execution: bool,
     font_minimums: Option<sm::FontSizeMinimums>,
+    proven_container_inline_sizes: &BTreeMap<String, f64>,
 ) -> BuiltCssCascadeReport {
     let mut report = BuiltCssCascadeReport::default();
     let table = &merged_table;
     let source_index = index_source_nodes(source_model);
     let (table_id, table_digest) = cascade_table_identity(&merged_table);
-    let environment_key = cascade_environment_key(viewport, color_scheme);
+    let environment_key =
+        cascade_environment_key(viewport, color_scheme, proven_container_inline_sizes);
     let preserve_cross_round_decisions = LAST_DECISION_ENVIRONMENT.with(|environment| {
         environment.borrow().as_ref() == Some(&(table_id, environment_key.clone()))
     });
@@ -14544,6 +14683,16 @@ fn decide_with_merged_table(
     tree.subject_index = Some(SubjectIndex::new(table));
     tree.table_identity = table_id;
     tree.evaluation_scope = next_evaluation_scope();
+    tree.container_inline_sizes = proven_container_inline_sizes
+        .iter()
+        .filter_map(|(id, width)| {
+            if width.is_finite() && *width >= 0.0 {
+                tree.by_id.get(id).copied().map(|index| (index, *width))
+            } else {
+                None
+            }
+        })
+        .collect();
     let relevant_attrs = cascade_relevant_attribute_names(table);
     let tree_key = tree_cascade_fingerprint(&tree, &relevant_attrs);
     let preserve_tree_caches = LAST_DECISION_TREE.with(|cached| {
@@ -15253,6 +15402,7 @@ pub(crate) fn decide_built_css_cascade(
     settled_execution: bool,
     before_observer_delivery: bool,
     font_minimums: Option<sm::FontSizeMinimums>,
+    proven_container_inline_sizes: &BTreeMap<String, f64>,
 ) -> BuiltCssCascadeReport {
     let web_input = web_document_input(source_model);
     if source_model.built_css_cascade.is_none() && !web_input {
@@ -15299,6 +15449,7 @@ pub(crate) fn decide_built_css_cascade(
         dom_attrs_closed,
         settled_execution && !before_observer_delivery,
         font_minimums,
+        proven_container_inline_sizes,
     );
     report.unknown_sheet_count = unknown_sheet_count;
     if web_input {
@@ -15609,6 +15760,7 @@ mod cascade_determinism_tests {
             by_id: BTreeMap::from([("target".to_owned(), 0)]),
             table_identity,
             evaluation_scope: next_evaluation_scope(),
+            container_inline_sizes: std::collections::BTreeMap::new(),
         }
     }
 
@@ -16103,6 +16255,7 @@ mod cascade_determinism_tests {
                     viewport: None,
                     root_font_size: None,
                     settled_execution: false,
+                    proven_container_inline_sizes: Default::default(),
                 },
             )
             .expect("expand");
@@ -16139,6 +16292,7 @@ mod cascade_determinism_tests {
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
         .expect("expansion");
@@ -16184,6 +16338,7 @@ mod cascade_determinism_tests {
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
         .expect("expansion");
@@ -16325,6 +16480,7 @@ mod cascade_determinism_tests {
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
         .expect("expansion");
@@ -16374,6 +16530,7 @@ mod cascade_determinism_tests {
                     viewport: None,
                     root_font_size: None,
                     settled_execution: false,
+                    proven_container_inline_sizes: Default::default(),
                 },
             )
             .expect("expansion");
@@ -16585,6 +16742,7 @@ mod inherited_font_relative_tests {
                 }),
                 root_font_size: None,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
         .expect("expansion");
