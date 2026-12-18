@@ -265,12 +265,13 @@ impl FontData {
                     f64::from(os2.typographic_line_gap()),
                 )
             });
-            let mut values = if os2.is_some_and(|os2| os2.use_typographic_metrics()) {
+            let use_typo_metrics = os2.is_some_and(|os2| os2.use_typographic_metrics());
+            let mut values = if use_typo_metrics {
                 typo_values.unwrap_or(hhea_values)
             } else {
                 hhea_values
             };
-            if values.0 == 0.0 && values.1 == 0.0 {
+            if !use_typo_metrics && values.0 == 0.0 && values.1 == 0.0 {
                 values = match typo_values {
                     Some(typo) if typo.0 != 0.0 || typo.1 != 0.0 => typo,
                     _ => os2.map_or(values, |os2| {
@@ -1387,6 +1388,25 @@ mod tests {
                 "color={family_has_color}"
             );
         }
+    }
+
+    #[test]
+    fn use_typo_metrics_does_not_fall_back_when_typo_metrics_are_zero() {
+        let dir = tempfile::tempdir().expect("dir");
+        let path = dir.path().join("model.json");
+        let extra = vec![
+            (b"OS/2", os2_table(true, [0, 0, 0], [900, 300])),
+            (b"COLR", vec![0; 14]),
+        ];
+        let data = sfnt_with_tables(ascii_cmap(), 300, 905, -212, 33, "Example", &extra);
+        let (model, mut style) = fixture_with_data(dir.path(), data);
+        let model = serde_json::from_value(model).expect("model");
+        let mut session = FontSession::new(&path);
+        let mut m = ArchiveText::new(&model, &mut session);
+        style.line_height = None;
+        style.font.size = 16.0;
+
+        assert_eq!(m.font_metrics(&style).normal_line_height, Some(0.0));
     }
 
     #[test]
