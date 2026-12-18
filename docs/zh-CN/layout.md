@@ -3,6 +3,7 @@
 > 也未同步容器查询长度单位 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax` 的布局解析规则（按轴对最近的合格查询容器的 content box 解析，无合格容器时使用 small-viewport 回退）。
 > 也未同步盒树新增的 `border`/`padding` 边尺寸输出。
 > 也未同步行数限制容器（`maxLines`）的布局规则与盒树新增的 `blockEllipsis` 输出。
+> 也未同步百分比 `calc()` 尺寸的基准（块级与 flex 项目、行内原子盒的直接原子子项、绝对定位盒）以及保持未解析的情形。
 
 [English](../en/layout.md) | 简体中文 | [한국어](../ko/layout.md)
 
