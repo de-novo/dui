@@ -2133,7 +2133,10 @@ fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
 fn html_non_negative_integer(text: &str) -> Option<f64> {
     let text = text.trim_start_matches(|ch: char| ch.is_ascii_whitespace());
     let text = text.strip_prefix('+').unwrap_or(text);
-    let digits = text.len() - text.trim_start_matches(|ch: char| ch.is_ascii_digit()).len();
+    let digits = text.len()
+        - text
+            .trim_start_matches(|ch: char| ch.is_ascii_digit())
+            .len();
     if digits == 0 {
         return None;
     }
@@ -3677,17 +3680,29 @@ fn definite_block_content_width(
 /// Used content size of an inline-level replaced element (CSS 2.1 §10.3.2, §10.4, §10.6.2,
 /// §10.7; CSS Sizing 4 `aspect-ratio`). Percentages of the containing block width stay
 /// symbolic for line layout. Anything that cannot be proven returns the reason.
+/// Style-derived measurements of a replaced element's inline box, computed once
+/// by the caller and shared by the sizing inputs.
+struct ReplacedInlineMeasurements {
+    font_size: f64,
+    horizontal_extras: f64,
+    vertical_extras: f64,
+    vertical_offset: f64,
+}
+
 fn replaced_inline_size(
     element: &sm::Element,
     style: &ComputedStyle,
     env: LayoutEnvironment,
-    font_size: f64,
-    extras: (f64, f64),
-    vertical_offset: f64,
+    measurements: ReplacedInlineMeasurements,
     block_parent: Option<&ComputedStyle>,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<ReplacedInline, String> {
-    let (horizontal_extras, vertical_extras) = extras;
+    let ReplacedInlineMeasurements {
+        font_size,
+        horizontal_extras,
+        vertical_extras,
+        vertical_offset,
+    } = measurements;
     let tag = element.tag.as_str();
     if matches!(tag, "input" | "textarea")
         && style
@@ -3780,14 +3795,24 @@ fn replaced_inline_size(
             .zip(ratio)
             .map(|(height, ratio)| height * ratio)
             .or(natural.map(|(width, _)| width))
-            .or_else(|| control.as_ref().and_then(|size| size.as_ref().ok()).map(|(width, _)| *width));
+            .or_else(|| {
+                control
+                    .as_ref()
+                    .and_then(|size| size.as_ref().ok())
+                    .map(|(width, _)| *width)
+            });
     }
     if height.is_none() {
         height = width
             .zip(ratio)
             .map(|(width, ratio)| width / ratio)
             .or(natural.map(|(_, height)| height))
-            .or_else(|| control.as_ref().and_then(|size| size.as_ref().ok()).map(|(_, height)| *height));
+            .or_else(|| {
+                control
+                    .as_ref()
+                    .and_then(|size| size.as_ref().ok())
+                    .map(|(_, height)| *height)
+            });
     }
     if tag == "svg" {
         // CSS Images 3 §4.3.1: with no intrinsic dimension for a missing axis, the axis
@@ -3862,9 +3887,7 @@ fn replaced_inline_size(
     let min_height = definite(sm::StyleProperty::MinHeight, vertical_extras)?;
     // A text entry control has no intrinsic aspect ratio: width and height
     // constraints never transfer across its axes.
-    let ratio = ratio.or_else(|| {
-        (control.is_none() && height > 0.0).then(|| width / height)
-    });
+    let ratio = ratio.or_else(|| (control.is_none() && height > 0.0).then(|| width / height));
     if let Some(limit) = max_width.filter(|limit| width > *limit) {
         width = limit;
         if height_auto && let Some(ratio) = ratio {
@@ -4317,11 +4340,11 @@ fn can_extract_atomic_replaced_float(
     replaced: &ReplacedInline,
     env: LayoutEnvironment,
     font_size: f64,
-    items: &[InlineItem],
-    chars: &[InlineChar],
+    inline: (&[InlineItem], &[InlineChar]),
     containing_item: Option<usize>,
     direct_child_of_item: bool,
 ) -> bool {
+    let (items, chars) = inline;
     let Some(container) = containing_item.filter(|item| items[*item].atomic) else {
         return false;
     };
@@ -4434,12 +4457,12 @@ fn append_replaced(
             element,
             style,
             env,
-            font_size,
-            (
-                horizontal_start + horizontal_end,
-                vertical_start + vertical_end,
-            ),
-            vertical_offset,
+            ReplacedInlineMeasurements {
+                font_size,
+                horizontal_extras: horizontal_start + horizontal_end,
+                vertical_extras: vertical_start + vertical_end,
+                vertical_offset,
+            },
             block_parent,
             measurer,
         )
@@ -4473,8 +4496,7 @@ fn append_replaced(
                 replaced,
                 env,
                 font_size,
-                items,
-                chars,
+                (items, chars),
                 containing_item,
                 direct_child_of_item,
             )
@@ -4817,12 +4839,12 @@ fn inline_content_for_parts(
         nodes: &[sm::Node],
         inherited: &ComputedStyle,
         env: LayoutEnvironment,
-        items: &mut Vec<InlineItem>,
-        chars: &mut Vec<InlineChar>,
+        inline: (&mut Vec<InlineItem>, &mut Vec<InlineChar>),
         containing_item: Option<usize>,
         direct_child_of_item: bool,
         measurer: &mut dyn TextMeasurer,
     ) {
+        let (items, chars) = inline;
         for node in nodes {
             match node {
                 sm::Node::Text(text) => {
@@ -4876,33 +4898,33 @@ fn inline_content_for_parts(
                     let style = compute_style(&element.style, inherited, env);
                     let position = keyword(&style.values, sm::StyleProperty::Position);
                     if containing_item.is_some() && matches!(position, Some("absolute" | "fixed")) {
-                        if position == Some("absolute") && direct_child_of_item {
-                            if let Some(container) = containing_item {
-                                let container_positioned = items[container]
-                                    .position
-                                    .as_deref()
-                                    .is_some_and(|position| position != "static");
-                                let horizontal_inset_proven =
-                                    proven_non_auto_inset(&style.values, sm::StyleProperty::Left)
-                                        || proven_non_auto_inset(
-                                            &style.values,
-                                            sm::StyleProperty::Right,
-                                        );
-                                let vertical_inset_proven =
-                                    proven_non_auto_inset(&style.values, sm::StyleProperty::Top)
-                                        || proven_non_auto_inset(
-                                            &style.values,
-                                            sm::StyleProperty::Bottom,
-                                        );
-                                if items[container].atomic
-                                    && container_positioned
-                                    && horizontal_inset_proven
-                                    && vertical_inset_proven
-                                {
-                                    if let Some(subtree) = items[container].subtree.as_mut() {
-                                        subtree.out_of_flow.push(node.clone());
-                                    }
-                                }
+                        if position == Some("absolute")
+                            && direct_child_of_item
+                            && let Some(container) = containing_item
+                        {
+                            let container_positioned = items[container]
+                                .position
+                                .as_deref()
+                                .is_some_and(|position| position != "static");
+                            let horizontal_inset_proven =
+                                proven_non_auto_inset(&style.values, sm::StyleProperty::Left)
+                                    || proven_non_auto_inset(
+                                        &style.values,
+                                        sm::StyleProperty::Right,
+                                    );
+                            let vertical_inset_proven =
+                                proven_non_auto_inset(&style.values, sm::StyleProperty::Top)
+                                    || proven_non_auto_inset(
+                                        &style.values,
+                                        sm::StyleProperty::Bottom,
+                                    );
+                            if items[container].atomic
+                                && container_positioned
+                                && horizontal_inset_proven
+                                && vertical_inset_proven
+                                && let Some(subtree) = items[container].subtree.as_mut()
+                            {
+                                subtree.out_of_flow.push(node.clone());
                             }
                         }
                         continue;
@@ -5118,8 +5140,7 @@ fn inline_content_for_parts(
                             &element.children,
                             &style,
                             env,
-                            items,
-                            chars,
+                            (items, chars),
                             item,
                             creates_item,
                             measurer,
@@ -5134,8 +5155,7 @@ fn inline_content_for_parts(
                     &fragment.children,
                     inherited,
                     env,
-                    items,
-                    chars,
+                    (items, chars),
                     containing_item,
                     direct_child_of_item,
                     measurer,
@@ -5337,8 +5357,7 @@ fn inline_content_for_parts(
             std::slice::from_ref(part.node),
             &part.inherited,
             env,
-            &mut items,
-            &mut chars,
+            (&mut items, &mut chars),
             None,
             false,
             measurer,
@@ -6104,32 +6123,29 @@ fn push_unresolved_once(unresolved: &mut Vec<String>, reason: &str) {
     }
 }
 
+/// Owned content inputs of a leaf node: identity, text and inline parts.
+struct LeafContent {
+    id: String,
+    kind: String,
+    tag: Option<String>,
+    text: String,
+    text_style: TextStyle,
+    intrinsic: Option<(f64, f64)>,
+    inline_items: Vec<InlineItem>,
+    inline_tokens: Vec<InlineToken>,
+    inline_align: Option<String>,
+}
+
 impl<'a> Builder<'a> {
     fn leaf(
         &mut self,
-        id: String,
-        kind: String,
-        tag: Option<String>,
+        content: LeafContent,
         style: &ComputedStyle,
-        text: String,
-        text_style: TextStyle,
-        intrinsic: Option<(f64, f64)>,
-        inline_items: Vec<InlineItem>,
-        inline_tokens: Vec<InlineToken>,
-        inline_align: Option<String>,
         parent: Option<NodeId>,
     ) -> NodeId {
         self.leaf_with_measure_insets(
-            id,
-            kind,
-            tag,
+            content,
             style,
-            text,
-            text_style,
-            intrinsic,
-            inline_items,
-            inline_tokens,
-            inline_align,
             parent,
             Size {
                 width: 0.0,
@@ -6140,19 +6156,22 @@ impl<'a> Builder<'a> {
 
     fn leaf_with_measure_insets(
         &mut self,
-        id: String,
-        kind: String,
-        tag: Option<String>,
+        content: LeafContent,
         style: &ComputedStyle,
-        text: String,
-        text_style: TextStyle,
-        intrinsic: Option<(f64, f64)>,
-        inline_items: Vec<InlineItem>,
-        inline_tokens: Vec<InlineToken>,
-        inline_align: Option<String>,
         parent: Option<NodeId>,
         measure_insets: Size<f64>,
     ) -> NodeId {
+        let LeafContent {
+            id,
+            kind,
+            tag,
+            text,
+            text_style,
+            intrinsic,
+            inline_items,
+            inline_tokens,
+            inline_align,
+        } = content;
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
         if taffy_style.aspect_ratio.is_none()
             && !matches!(tag.as_deref(), Some("input" | "textarea"))
@@ -6301,7 +6320,7 @@ impl<'a> Builder<'a> {
                 None | Some("static")
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
-            float: physical_float_side(&style),
+            float: physical_float_side(style),
             transformed: matches!(
                 style.values.get(&sm::StyleProperty::Transform),
                 Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
@@ -6369,16 +6388,18 @@ impl<'a> Builder<'a> {
                     inline_content_for(std::slice::from_ref(node), &style, self.env, self.measurer);
                 let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
                 vec![self.leaf(
-                    text.id.clone(),
-                    "text".to_owned(),
-                    None,
+                    LeafContent {
+                        id: text.id.clone(),
+                        kind: "text".to_owned(),
+                        tag: None,
+                        text: content,
+                        text_style: text_style(&style, self.env),
+                        intrinsic: None,
+                        inline_items: items,
+                        inline_tokens,
+                        inline_align: align,
+                    },
                     &style,
-                    content,
-                    text_style(&style, self.env),
-                    None,
-                    items,
-                    inline_tokens,
-                    align,
                     parent,
                 )]
             }
@@ -6397,16 +6418,18 @@ impl<'a> Builder<'a> {
                 measure_style.line_height = Some(12.0);
                 measure_style.white_space = "nowrap".to_owned();
                 vec![self.leaf_with_measure_insets(
-                    placeholder.id.clone(),
-                    "placeholder".to_owned(),
-                    Some("div".to_owned()),
+                    LeafContent {
+                        id: placeholder.id.clone(),
+                        kind: "placeholder".to_owned(),
+                        tag: Some("div".to_owned()),
+                        text: placeholder.reason.clone(),
+                        text_style: measure_style,
+                        intrinsic: None,
+                        inline_items: Vec::new(),
+                        inline_tokens: Vec::new(),
+                        inline_align: None,
+                    },
                     &style,
-                    placeholder.reason.clone(),
-                    measure_style,
-                    None,
-                    Vec::new(),
-                    Vec::new(),
-                    None,
                     parent,
                     Size {
                         width: 10.0,
@@ -6719,16 +6742,18 @@ impl<'a> Builder<'a> {
         let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
         let id = format!("anonymous-block/{}", self.records.len());
         Some(self.leaf(
-            id,
-            "anonymous-block".to_owned(),
-            None,
+            LeafContent {
+                id,
+                kind: "anonymous-block".to_owned(),
+                tag: None,
+                text,
+                text_style,
+                intrinsic: None,
+                inline_items: items,
+                inline_tokens,
+                inline_align: align,
+            },
             &style,
-            text,
-            text_style,
-            None,
-            items,
-            inline_tokens,
-            align,
             None,
         ))
     }
@@ -6836,16 +6861,18 @@ impl<'a> Builder<'a> {
             let text = select_measure_text(element, &text_style, self.measurer);
             let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
             let node = self.leaf_with_measure_insets(
-                element.id.clone(),
-                "element".to_owned(),
-                Some(element.tag.clone()),
+                LeafContent {
+                    id: element.id.clone(),
+                    kind: "element".to_owned(),
+                    tag: Some(element.tag.clone()),
+                    text,
+                    text_style,
+                    intrinsic: None,
+                    inline_items: Vec::new(),
+                    inline_tokens: Vec::new(),
+                    inline_align: align,
+                },
                 &style,
-                text,
-                text_style,
-                None,
-                Vec::new(),
-                Vec::new(),
-                align,
                 parent,
                 Size {
                     width: 17.0,
@@ -6968,16 +6995,18 @@ impl<'a> Builder<'a> {
                         | "inline-grid"
                 );
             let node = self.leaf(
-                element.id.clone(),
-                "element".to_owned(),
-                Some(element.tag.clone()),
+                LeafContent {
+                    id: element.id.clone(),
+                    kind: "element".to_owned(),
+                    tag: Some(element.tag.clone()),
+                    text,
+                    text_style,
+                    intrinsic,
+                    inline_items: items,
+                    inline_tokens,
+                    inline_align: align,
+                },
                 &style,
-                text,
-                text_style,
-                intrinsic,
-                items,
-                inline_tokens,
-                align,
                 parent,
             );
             if no_content && let Some(context) = self.tree.get_node_context_mut(node) {
@@ -7526,8 +7555,7 @@ fn inline_item_bounds(
 ) -> Vec<Option<(f64, f64, f64, f64)>> {
     inline_item_bounds_impl(
         tokens,
-        None,
-        item_count,
+        (None, item_count),
         width,
         container_line_height,
         align,
@@ -7547,8 +7575,7 @@ fn inline_item_bounds_with_items(
 ) -> Vec<Option<(f64, f64, f64, f64)>> {
     inline_item_bounds_impl(
         tokens,
-        Some(items),
-        items.len(),
+        (Some(items), items.len()),
         width,
         container_line_height,
         align,
@@ -7559,14 +7586,14 @@ fn inline_item_bounds_with_items(
 
 fn inline_item_bounds_impl(
     tokens: &[InlineToken],
-    items: Option<&[InlineItem]>,
-    item_count: usize,
+    items: (Option<&[InlineItem]>, usize),
     width: f64,
     container_line_height: f64,
     align: Option<&str>,
     no_wrap: bool,
     floats: &[FloatRect],
 ) -> Vec<Option<(f64, f64, f64, f64)>> {
+    let (items, item_count) = items;
     let tokens = prepare_inline_tokens(tokens, Some(width), no_wrap, floats);
     let tokens = tokens.as_ref();
     let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height, floats);
@@ -8441,8 +8468,10 @@ fn svg_points(text: &str) -> Vec<(f64, f64)> {
         .filter_map(|part| part.parse::<f64>().ok())
         .collect();
     numbers
-        .chunks_exact(2)
-        .map(|pair| (pair[0], pair[1]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&[x, y]| (x, y))
         .collect()
 }
 
@@ -9592,7 +9621,7 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
                 )
         })
         .collect();
-    for index in 0..builder.records.len() {
+    for (index, &axis_type_unknown) in type_unknown.iter().enumerate() {
         let pending: Vec<_> = builder.records[index]
             .unresolved_values
             .iter()
@@ -9604,7 +9633,7 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
         if pending.is_empty() {
             continue;
         }
-        let suffix = if type_unknown[index] {
+        let suffix = if axis_type_unknown {
             "an ancestor container-type is unresolved"
         } else {
             "the query-container geometry is not proven"
@@ -13178,7 +13207,11 @@ mod tests {
         assert!((box_by_id(&tree, "password").width - 108.8).abs() < 0.01);
         // The checkbox state is not: it keeps the unproven zero size.
         let checkbox = box_by_id(&tree, "checkbox");
-        assert_eq!((checkbox.width, checkbox.height), (0.0, 0.0), "{checkbox:?}");
+        assert_eq!(
+            (checkbox.width, checkbox.height),
+            (0.0, 0.0),
+            "{checkbox:?}"
+        );
     }
 
     #[test]
@@ -13215,11 +13248,7 @@ mod tests {
                 declaration(sm::StyleProperty::BorderTopWidth, px(1.0)),
                 declaration(sm::StyleProperty::BorderBottomWidth, px(1.0)),
             ]);
-            let tree = layout_test_tree(element(
-                "root",
-                "div",
-                vec![sm::Node::Element(control)],
-            ));
+            let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(control)]));
             let node = box_by_id(&tree, "control");
             // The font-derived size is the intrinsic content-box size, so the
             // padding and border add outside it whichever box-sizing wins.
@@ -13430,11 +13459,7 @@ mod tests {
     #[test]
     fn text_entry_unproven_font_metrics_stay_unknown_with_a_reason() {
         let control = native_text_control("control", "input");
-        let model = test_model(element(
-            "root",
-            "div",
-            vec![sm::Node::Element(control)],
-        ));
+        let model = test_model(element("root", "div", vec![sm::Node::Element(control)]));
         let input = LayoutInput {
             component: "component".to_owned(),
             width: 500.0,
