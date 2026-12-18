@@ -167,6 +167,9 @@ const disallowedBuildOnly = rows.filter(
     row.web !== "runtime" &&
     (row.macos === "build-only" || row.web === "build-only"),
 );
+const disallowedLockOnly = rows.filter(
+  (row) => !row.licenseAllowed && row.macos === "absent" && row.web === "absent",
+);
 const report = {
   command:
     "node adapters/render-gpui/scripts/audit-licenses.mjs (uses cargo metadata --locked for license metadata and cargo tree --locked --target <target> for platform reachability)",
@@ -174,6 +177,7 @@ const report = {
   methodNotes: [
     "runtime means a normal target dependency in cargo tree for the exact target, excluding dev, build and proc-macro edges",
     "build-only means the package appears in the target's non-dev graph only through a build dependency or proc-macro edge",
+    "lock-only means the package is in Cargo.lock but absent from both audited target graphs; it may belong to another target or configuration",
     "an SPDX OR expression passes when at least one alternative is allowlisted; an AND expression requires every term to be allowlisted",
   ],
   importantDependencyPaths: {
@@ -197,6 +201,13 @@ const report = {
     web: row.web,
   })),
   disallowedBuildOnly: disallowedBuildOnly.map((row) => ({
+    name: row.name,
+    version: row.version,
+    license: row.license,
+    macos: row.macos,
+    web: row.web,
+  })),
+  disallowedLockOnly: disallowedLockOnly.map((row) => ({
     name: row.name,
     version: row.version,
     license: row.license,
@@ -240,6 +251,12 @@ for (const row of disallowedBuildOnly) {
   lines.push(`  ${row.name} ${row.version}: ${row.license} (macOS ${row.macos}, web ${row.web})`);
 }
 lines.push("");
+lines.push("Lock entries outside the allowlist but absent from both audited target graphs:");
+if (!disallowedLockOnly.length) lines.push("  none");
+for (const row of disallowedLockOnly) {
+  lines.push(`  ${row.name} ${row.version}: ${row.license}`);
+}
+lines.push("");
 lines.push("Every lock package instance (license; macOS status; web status):");
 for (const row of rows) {
   lines.push(`  ${row.name} ${row.version}: ${row.license ?? "<missing>"}; ${row.macos}; ${row.web}`);
@@ -254,6 +271,7 @@ console.log(
     webRuntimePackages: report.webRuntimePackages,
     disallowedRuntime: report.disallowedRuntime,
     disallowedBuildOnly: report.disallowedBuildOnly,
+    disallowedLockOnly: report.disallowedLockOnly,
   }),
 );
 if (disallowedRuntime.length) process.exit(1);

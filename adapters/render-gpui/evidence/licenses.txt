@@ -8,6 +8,7 @@ runtime result: FAIL
 Method:
   - runtime means a normal target dependency in cargo tree for the exact target, excluding dev, build and proc-macro edges
   - build-only means the package appears in the target's non-dev graph only through a build dependency or proc-macro edge
+  - lock-only means the package is in Cargo.lock but absent from both audited target graphs; it may belong to another target or configuration
   - an SPDX OR expression passes when at least one alternative is allowlisted; an AND expression requires every term to be allowlisted
 
 Important dependency paths:
@@ -78,6 +79,10 @@ Build-only entries outside the allowlist:
   yoke-derive 0.8.4: Unicode-3.0 (macOS build-only, web build-only)
   zerofrom-derive 0.1.8: Unicode-3.0 (macOS build-only, web build-only)
   zerovec-derive 0.11.7: Unicode-3.0 (macOS build-only, web build-only)
+
+Lock entries outside the allowlist but absent from both audited target graphs:
+  dwrote 0.11.5: MPL-2.0
+  libfuzzer-sys 0.4.13: (MIT OR Apache-2.0) AND NCSA
 
 Every lock package instance (license; macOS status; web status):
   accesskit 0.24.1: MIT OR Apache-2.0; runtime; runtime

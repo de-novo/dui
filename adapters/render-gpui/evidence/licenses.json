@@ -11,6 +11,7 @@
   "methodNotes": [
     "runtime means a normal target dependency in cargo tree for the exact target, excluding dev, build and proc-macro edges",
     "build-only means the package appears in the target's non-dev graph only through a build dependency or proc-macro edge",
+    "lock-only means the package is in Cargo.lock but absent from both audited target graphs; it may belong to another target or configuration",
     "an SPDX OR expression passes when at least one alternative is allowlisted; an AND expression requires every term to be allowlisted"
   ],
   "importantDependencyPaths": {
@@ -234,6 +235,22 @@
       "license": "Unicode-3.0",
       "macos": "build-only",
       "web": "build-only"
+    }
+  ],
+  "disallowedLockOnly": [
+    {
+      "name": "dwrote",
+      "version": "0.11.5",
+      "license": "MPL-2.0",
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "libfuzzer-sys",
+      "version": "0.4.13",
+      "license": "(MIT OR Apache-2.0) AND NCSA",
+      "macos": "absent",
+      "web": "absent"
     }
   ],
   "packages": [
