@@ -1071,9 +1071,7 @@ fn eval_calc(
                 return None;
             }
             match left {
-                CalcNumeric::Length(parts) => {
-                    Some(CalcNumeric::Length(parts.scale(1.0 / divisor)))
-                }
+                CalcNumeric::Length(parts) => Some(CalcNumeric::Length(parts.scale(1.0 / divisor))),
                 CalcNumeric::Number(value) => Some(CalcNumeric::Number(value / divisor)),
             }
         }
@@ -1899,16 +1897,14 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
                 || length_has_container_query(preferred)
                 || length_has_container_query(max)
         }
-        sm::StyleValue::Token { resolved, .. } => resolved
-            .as_deref()
-            .is_some_and(value_has_container_query),
+        sm::StyleValue::Token { resolved, .. } => {
+            resolved.as_deref().is_some_and(value_has_container_query)
+        }
         sm::StyleValue::Unresolved {
             text, refinement, ..
         } => {
             text_contains_container_unit(text)
-                || refinement
-                    .as_deref()
-                    .is_some_and(value_has_container_query)
+                || refinement.as_deref().is_some_and(value_has_container_query)
         }
         sm::StyleValue::Tracks { tracks } => tracks.iter().any(track_has_container_query),
         sm::StyleValue::Color { .. }
@@ -2738,10 +2734,7 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     out
 }
 
-fn css_size_auto_with_pending(
-    style: &ComputedStyle,
-    property: sm::StyleProperty,
-) -> Option<bool> {
+fn css_size_auto_with_pending(style: &ComputedStyle, property: sm::StyleProperty) -> Option<bool> {
     if let Some(value) = style.unresolved_values.get(&property)
         && value_has_container_query(value)
     {
@@ -2751,7 +2744,6 @@ fn css_size_auto_with_pending(
 }
 
 fn inline_display(display: &str) -> bool {
-
     matches!(
         display,
         "inline" | "inline-block" | "inline-flex" | "inline-grid"
@@ -8583,9 +8575,9 @@ fn container_axis_basis(
                 ContainerAxis::Inline => layout_content_width(layout),
                 ContainerAxis::Block => layout_content_height(layout),
             };
-            return (content.is_finite()).then_some(Some(content / 100.0)).ok_or_else(|| {
-                LayoutError("non-finite query-container content box".to_owned())
-            });
+            return (content.is_finite())
+                .then_some(Some(content / 100.0))
+                .ok_or_else(|| LayoutError("non-finite query-container content box".to_owned()));
         }
         if candidate.container_type_unknown {
             uncertain_container_type = true;
@@ -8735,9 +8727,8 @@ fn resolve_container_value(
             .as_deref()
             .and_then(|value| resolve_container_value(value, env, font_size, bases))
             .or_else(|| {
-                numeric_container_length_text(text).and_then(|length| {
-                    resolve_container_length(&length, env, font_size, bases)
-                })
+                numeric_container_length_text(text)
+                    .and_then(|length| resolve_container_length(&length, env, font_size, bases))
             }),
         sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
@@ -8921,7 +8912,12 @@ enum ContainerScanUpdate {
 }
 
 struct ContainerScan {
-    updates: Vec<(NodeId, sm::StyleProperty, ContainerScanUpdate, StyleOverrideFacts)>,
+    updates: Vec<(
+        NodeId,
+        sm::StyleProperty,
+        ContainerScanUpdate,
+        StyleOverrideFacts,
+    )>,
 }
 
 fn scan_container_query_lengths(builder: &Builder<'_>) -> Result<ContainerScan, LayoutError> {
@@ -8986,32 +8982,28 @@ fn apply_container_scan(
                 let value = sm::StyleValue::Tracks { tracks };
                 match property {
                     sm::StyleProperty::GridTemplateColumns => {
-                        let Some(converted) =
-                            grid_tracks(Some(&value), env, record.font_size)
+                        let Some(converted) = grid_tracks(Some(&value), env, record.font_size)
                         else {
                             continue;
                         };
                         taffy_style.grid_template_columns = converted;
                     }
                     sm::StyleProperty::GridTemplateRows => {
-                        let Some(converted) =
-                            grid_tracks(Some(&value), env, record.font_size)
+                        let Some(converted) = grid_tracks(Some(&value), env, record.font_size)
                         else {
                             continue;
                         };
                         taffy_style.grid_template_rows = converted;
                     }
                     sm::StyleProperty::GridAutoColumns => {
-                        let Some(converted) =
-                            grid_tracks(Some(&value), env, record.font_size)
+                        let Some(converted) = grid_tracks(Some(&value), env, record.font_size)
                         else {
                             continue;
                         };
                         taffy_style.grid_auto_columns = converted;
                     }
                     sm::StyleProperty::GridAutoRows => {
-                        let Some(converted) =
-                            grid_tracks(Some(&value), env, record.font_size)
+                        let Some(converted) = grid_tracks(Some(&value), env, record.font_size)
                         else {
                             continue;
                         };
@@ -11400,8 +11392,20 @@ mod tests {
             declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
             declaration(P::Height, length(50.0, sm::LengthUnit::Cqh)),
         ]);
-        let inner = sized_container("cq-inner", "size", 200.0, 100.0, vec![sm::Node::Element(child)]);
-        let outer = sized_container("cq-outer", "size", 400.0, 300.0, vec![sm::Node::Element(inner)]);
+        let inner = sized_container(
+            "cq-inner",
+            "size",
+            200.0,
+            100.0,
+            vec![sm::Node::Element(child)],
+        );
+        let outer = sized_container(
+            "cq-outer",
+            "size",
+            400.0,
+            300.0,
+            vec![sm::Node::Element(inner)],
+        );
         let root = element("root", "div", vec![sm::Node::Element(outer)]);
         let tree = layout_test_tree(root);
         let child = box_by_id(&tree, "cq-child");
@@ -11502,8 +11506,11 @@ mod tests {
         let tree = layout_test_tree(root);
         let child = box_by_id(&tree, "cq-child");
         assert!(
-            child.unresolved.iter().any(|entry| entry.starts_with("width:")
-                && entry.contains("container-type is unresolved")),
+            child
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("width:")
+                    && entry.contains("container-type is unresolved")),
             "{child:?}"
         );
         assert!((child.width - 100.0).abs() > 0.001, "{child:?}");
@@ -11547,7 +11554,13 @@ mod tests {
             declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
             declaration(P::Height, px(100.0)),
         ]);
-        let outer = sized_container("cq-outer", "size", 400.0, 300.0, vec![sm::Node::Element(middle)]);
+        let outer = sized_container(
+            "cq-outer",
+            "size",
+            400.0,
+            300.0,
+            vec![sm::Node::Element(middle)],
+        );
         let root = element("root", "div", vec![sm::Node::Element(outer)]);
         let tree = layout_test_tree(root);
         let middle = box_by_id(&tree, "cq-middle");
@@ -11599,9 +11612,15 @@ mod tests {
         let first = box_by_id(&tree, "cq-first");
         let second = box_by_id(&tree, "cq-second");
         // 10cqw of 400 is 40 padding; the gap is another 40 and the margin 20.
-        assert!((wrapper_box.padding.left - 40.0).abs() < 0.001, "{wrapper_box:?}");
+        assert!(
+            (wrapper_box.padding.left - 40.0).abs() < 0.001,
+            "{wrapper_box:?}"
+        );
         assert!((first.x - 40.0).abs() < 0.001, "{first:?}");
-        assert!((second.x - first.x - 10.0 - 40.0 - 20.0).abs() < 0.001, "{first:?} {second:?}");
+        assert!(
+            (second.x - first.x - 10.0 - 40.0 - 20.0).abs() < 0.001,
+            "{first:?} {second:?}"
+        );
         assert!(wrapper_box.unresolved.is_empty(), "{wrapper_box:?}");
 
         let mut positioned = element("cq-positioned", "div", Vec::new());
@@ -11650,7 +11669,10 @@ mod tests {
         // Radii paint without moving or sizing the box; the unit never disturbs geometry.
         assert_eq!((child.width, child.height), (10.0, 10.0));
         assert!(
-            !child.unresolved.iter().any(|entry| entry.starts_with("borderRadius:")),
+            !child
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("borderRadius:")),
             "{child:?}"
         );
     }

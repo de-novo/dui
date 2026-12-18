@@ -16767,7 +16767,9 @@ mod inherited_font_relative_tests {
         );
         let expanded = expand_tree(root);
         let child = find_by_id(&expanded, "child-node");
-        let sm::StyleValue::Unresolved { text, .. } = effective_value(child, sm::StyleProperty::Width) else {
+        let sm::StyleValue::Unresolved { text, .. } =
+            effective_value(child, sm::StyleProperty::Width)
+        else {
             panic!(
                 "mixed calc must stay unresolved for layout: {:?}",
                 effective_value(child, sm::StyleProperty::Width)
