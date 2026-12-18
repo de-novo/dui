@@ -3,16 +3,39 @@ name: Rust workspace tests
 on:
   pull_request:
     paths:
+      # Rust crates plus every repository file their build scripts, include_str!/include_bytes!
+      # or tests read: the browserless worker, rules, schemas, fixtures, stacks and npm inputs.
       - "Cargo.toml"
       - "Cargo.lock"
       - "crates/**"
+      - "adapters/**"
+      - "apps/canvas/**"
+      - "fixtures/**"
+      - "packages/**"
+      - "rules/**"
+      - "schemas/**"
+      - "scripts/source-preview.mts"
+      - "stacks.toml"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/rust-tests.yml"
   push:
     branches: [main]
     paths:
+      # Same inputs as pull_request.
       - "Cargo.toml"
       - "Cargo.lock"
       - "crates/**"
+      - "adapters/**"
+      - "apps/canvas/**"
+      - "fixtures/**"
+      - "packages/**"
+      - "rules/**"
+      - "schemas/**"
+      - "scripts/source-preview.mts"
+      - "stacks.toml"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/rust-tests.yml"
   workflow_dispatch:
 

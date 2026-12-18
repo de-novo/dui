@@ -209,7 +209,7 @@ flowchart LR
 | 文档 | 修改的文档，或“无文档变更”及理由 |
 | 批准 | 有不可撤销步骤时，引用维护者的批准原文和日期 |
 
-**适用的检查** — [架构 §6.2](architecture.md#62-自动检查任何违规都会让-ci-失败) 中的 CI 检查：工作区 lint、核心纯度、`npm run check:deps`、`npm run check:licenses`、`cargo xtask gen` 是否最新、fixture。crate 源码或 Cargo 清单变化时，`Rust workspace tests` 工作流会运行 `cargo test --locked --workspace`；它覆盖被修改 crate 的测试和 `insta` 快照，包括 `dui` 的每个集成测试目标。仅文档的 PR 不需要 CI；作者确认链接有效、三种语言结构一致（见下）。检查失败时修代码，绝不放宽检查。
+**适用的检查** — [架构 §6.2](architecture.md#62-自动检查任何违规都会让-ci-失败) 中的 CI 检查：工作区 lint、核心纯度、`npm run check:deps`、`npm run check:licenses`、`cargo xtask gen` 是否最新、fixture。crate 源码、Cargo 清单或 Rust 构建和测试读取的其他输入变化时，`Rust workspace tests` 工作流会运行 `cargo test --locked --workspace`；它覆盖被修改 crate 的测试和 `insta` 快照，包括 `dui` 的每个集成测试目标。仅文档的 PR 不需要 CI；作者确认链接有效、三种语言结构一致（见下）。检查失败时修代码，绝不放宽检查。
 
 **三语文档规则** — 所有文档变更都遵循[翻译规则](../i18n.md#rules)：
 
