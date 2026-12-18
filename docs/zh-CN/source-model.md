@@ -1,5 +1,6 @@
 # dui 源码模型
 > 2026-12-18：英文版新增规则：CSS border-width 关键字 `thin`/`medium`/`thick` 分别计算为 1/3/5px；当该边的 border-style 为 `none`/`hidden` 时计算宽度为 0，样式不确定时宽度保持 unresolved（#1510）。本译文尚未同步。
+> 2026-12-18：英文版新增说明：内联 `style` 声明列表和运行时 style 对象中的 `background`/`background-*` 值使用与构建后样式表相同的有界 layered-fill 合成（#1509）。本译文尚未同步。
 > 2026-12-18：英文版 `wordBreak` 关键字新增已弃用的 `break-word`，效果等同于 `normal` 加 `overflow-wrap: anywhere`（CSS Text 3 §5.2）。本译文尚未同步。
 > 2026-12-18：英文版新增规则：`lab()`/`lch()` 颜色按 CSS Color 4 转换公式转为模型的 sRGB 值（#1498）。本译文尚未同步。
 > 2026-12-18：英文版新增决定：模型样式词汇是各平台屏幕可见概念的并集，而非共同子集；模型尚无法表达的胜出声明保留在 `unmodeledStyle` 中作为受跟踪的缺口，不会按原文直接应用（#1491）。本译文尚未同步。

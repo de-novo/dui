@@ -1105,6 +1105,43 @@ struct RuntimeObject {
     excluded_keys: BTreeSet<String>,
 }
 
+fn runtime_style_css_key(key: &str) -> String {
+    key.chars()
+        .flat_map(|character| {
+            if character.is_ascii_uppercase() {
+                vec!['-', character.to_ascii_lowercase()]
+            } else {
+                vec![character]
+            }
+        })
+        .collect()
+}
+
+fn runtime_background_input(
+    object: &RuntimeObject,
+) -> Option<dui_css::cascade::BackgroundInput<'_>> {
+    let mut input = dui_css::cascade::BackgroundInput::default();
+    let mut runtime_decides_importance = false;
+    for (key, value) in &object.fields {
+        let RuntimeValue::String(raw) = value else {
+            continue;
+        };
+        let css_key = runtime_style_css_key(key);
+        if !dui_css::cascade::background_input_property(&css_key) {
+            continue;
+        }
+        let raw_value = raw.trim();
+        let (_value_without_importance, importance) =
+            dui_css::syntax::split_declaration_importance(raw_value);
+        if importance == Some(true) {
+            runtime_decides_importance = true;
+            continue;
+        }
+        input.push(&css_key, raw_value);
+    }
+    (input.present() && !runtime_decides_importance).then_some(input)
+}
+
 /// Negative keys in a left-to-right object merge. Only keys excluded by every open
 /// spread input remain impossible; an explicit merged field always wins over them.
 fn merged_excluded_keys<'a>(
@@ -5681,6 +5718,10 @@ impl<'a> Expander<'a> {
         object: &RuntimeObject,
         location: &sm::Location,
     ) {
+        let background_input = runtime_background_input(object);
+        let mut background_values = background_input
+            .as_ref()
+            .map(|input| dui_css::cascade::compose_background(input));
         let complete_scalar_object = object.closed
             && object.fields.values().all(|value| {
                 matches!(
@@ -5695,16 +5736,7 @@ impl<'a> Expander<'a> {
             unresolved.retain(|item| item.syntax != sm::StyleSyntax::Inline);
         }
         for (key, value) in &object.fields {
-            let css_key = key
-                .chars()
-                .flat_map(|character| {
-                    if character.is_ascii_uppercase() {
-                        vec!['-', character.to_ascii_lowercase()]
-                    } else {
-                        vec![character]
-                    }
-                })
-                .collect::<String>();
+            let css_key = runtime_style_css_key(key);
             if matches!(
                 value,
                 RuntimeValue::Undefined
@@ -5801,6 +5833,8 @@ impl<'a> Expander<'a> {
                     };
                     parsed_text = Some(text.clone());
                     let declaration = dui_css::expand_declaration(&css_key, &raw, false, from);
+                    let shared_background = background_input.is_some()
+                        && dui_css::cascade::background_input_property(&css_key);
                     for longhand in declaration
                         .longhands
                         .iter()
@@ -5812,6 +5846,11 @@ impl<'a> Expander<'a> {
                             dui_css::properties::projected(&longhand.css_property, &longhand.value)
                         };
                         for property in properties {
+                            if shared_background
+                                && dui_css::cascade::background_composed_model_property(property)
+                            {
+                                continue;
+                            }
                             let value = if runtime_decides {
                                 sm::StyleValue::Unresolved {
                                     text: raw_value.to_owned(),
@@ -5832,7 +5871,10 @@ impl<'a> Expander<'a> {
                             parsed.push((property, value));
                         }
                     }
-                    if parsed.is_empty() && !css_key.is_empty() {
+                    if shared_background && let Some(values) = background_values.take() {
+                        parsed.extend(values);
+                    }
+                    if parsed.is_empty() && !css_key.is_empty() && !shared_background {
                         let effect = dui_css::property_effects::classify(&css_key);
                         if !unmodeled.iter().any(|entry| entry.css_property == css_key) {
                             unmodeled.push(sm::UnmodeledStyle {
@@ -11269,9 +11311,12 @@ mod tests {
         }
     }
 
-    fn custom_property_rule(id: &str, order: u32, name: &str, value: &str) -> sm::BuiltCssRule {
+    fn built_css_rule_with_declarations(
+        id: &str,
+        order: u32,
+        declarations: &[(&str, &str)],
+    ) -> sm::BuiltCssRule {
         let (selector_ast, specificity, match_limits) = dui_css::parse_selector("div");
-        let text = format!("{name}: {value}");
         sm::BuiltCssRule {
             id: id.into(),
             selector: "div".into(),
@@ -11283,16 +11328,29 @@ mod tests {
             when: Vec::new(),
             containers: Vec::new(),
             match_limits: match_limits.into_iter().collect(),
-            declarations: vec![dui_css::expand_declaration(
-                name,
-                value,
-                false,
-                built_css_source(&text),
-            )],
+            declarations: declarations
+                .iter()
+                .map(|(name, value)| {
+                    dui_css::expand_declaration(
+                        name,
+                        value,
+                        false,
+                        built_css_source(&format!("{name}: {value}")),
+                    )
+                })
+                .collect(),
         }
     }
 
-    fn expand_with_transform_origin_rules(rules: Vec<sm::BuiltCssRule>) -> ExpandedModel {
+    fn built_css_rule(id: &str, order: u32, name: &str, value: &str) -> sm::BuiltCssRule {
+        built_css_rule_with_declarations(id, order, &[(name, value)])
+    }
+
+    fn custom_property_rule(id: &str, order: u32, name: &str, value: &str) -> sm::BuiltCssRule {
+        built_css_rule(id, order, name, value)
+    }
+
+    fn expand_with_built_css_rules(rules: Vec<sm::BuiltCssRule>) -> ExpandedModel {
         let mut source = model(vec![component(
             "root",
             element("root@0", "div", vec![]),
@@ -11357,7 +11415,7 @@ mod tests {
 
     #[test]
     fn transform_origin_cascade_winner_projects_both_model_axes() {
-        let expanded = expand_with_transform_origin_rules(vec![
+        let expanded = expand_with_built_css_rules(vec![
             transform_origin_rule("r0", 0, "left top"),
             transform_origin_rule("r1", 1, "25% 10px"),
         ]);
@@ -11376,7 +11434,7 @@ mod tests {
 
     #[test]
     fn transform_origin_cascade_projects_keyword_and_three_value_forms() {
-        let expanded = expand_with_transform_origin_rules(vec![transform_origin_rule(
+        let expanded = expand_with_built_css_rules(vec![transform_origin_rule(
             "r-origin",
             0,
             "right 20% 5px",
@@ -11396,7 +11454,7 @@ mod tests {
 
     #[test]
     fn transform_origin_custom_property_substitution_projects_both_axes() {
-        let expanded = expand_with_transform_origin_rules(vec![
+        let expanded = expand_with_built_css_rules(vec![
             custom_property_rule("r0", 0, "--origin", "right 20%"),
             transform_origin_rule("r1", 1, "var(--origin)"),
         ]);
@@ -11415,7 +11473,7 @@ mod tests {
 
     #[test]
     fn transform_origin_unknown_stays_unresolved_instead_of_center() {
-        let expanded = expand_with_transform_origin_rules(vec![transform_origin_rule(
+        let expanded = expand_with_built_css_rules(vec![transform_origin_rule(
             "r-origin",
             0,
             "calc(100% - 10px)",
@@ -11435,6 +11493,162 @@ mod tests {
                 "{property:?} must stay unresolved"
             );
         }
+    }
+
+    fn background_values_by_property(
+        element: &sm::Element,
+    ) -> Vec<(sm::StyleProperty, sm::StyleValue)> {
+        [
+            sm::StyleProperty::Background,
+            sm::StyleProperty::FillLayers,
+            sm::StyleProperty::BackgroundClip,
+            sm::StyleProperty::DotRadius,
+            sm::StyleProperty::DotColor,
+            sm::StyleProperty::TileWidth,
+            sm::StyleProperty::TileHeight,
+        ]
+        .iter()
+        .filter_map(|property| {
+            element
+                .style
+                .iter()
+                .find(|declaration| declaration.property == *property)
+                .map(|declaration| (*property, declaration.value.clone()))
+        })
+        .collect()
+    }
+
+    fn expand_inline_style_object(properties: serde_json::Value) -> sm::Element {
+        let mut inline_element = element("root@0", "div", vec![]);
+        inline_element["props"] = json!({
+            "style":{"kind":"object","properties":properties}
+        });
+        let inline_source = model(vec![component("root", inline_element, vec![])]);
+        let inline_expanded = expand(&inline_source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&inline_expanded.model).root else {
+            panic!("inline root must be an element")
+        };
+        root.clone()
+    }
+
+    #[test]
+    fn runtime_background_matches_equivalent_stylesheet_declaration() {
+        for (inline_key, css_property, raw) in [
+            ("background", "background", "rgb(17, 24, 39)"),
+            (
+                "background",
+                "background",
+                "linear-gradient(to right, #ff0000, #0000ff) rgb(17, 24, 39)",
+            ),
+            ("backgroundImage", "background-image", "none"),
+        ] {
+            let inline_root = expand_inline_style_object(json!({
+                inline_key:{"kind":"literal","value":raw}
+            }));
+            let sheet_expanded =
+                expand_with_built_css_rules(vec![built_css_rule("r0", 0, css_property, raw)]);
+            let sm::Node::Element(sheet_root) = &root_component(&sheet_expanded.model).root else {
+                panic!("stylesheet root must be an element")
+            };
+            let inline_values = background_values_by_property(&inline_root);
+            assert_eq!(
+                inline_values,
+                background_values_by_property(sheet_root),
+                "{css_property}: {raw}"
+            );
+            let inline_value = |property| {
+                inline_values
+                    .iter()
+                    .find(|(candidate, _)| *candidate == property)
+                    .map(|(_, value)| value)
+            };
+            match raw {
+                "rgb(17, 24, 39)" => {
+                    assert!(matches!(
+                        inline_value(sm::StyleProperty::Background),
+                        Some(sm::StyleValue::Color { value, .. }) if value == "#111827"
+                    ));
+                    assert!(matches!(
+                        inline_value(sm::StyleProperty::FillLayers),
+                        Some(sm::StyleValue::FillLayers { layers }) if layers.is_empty()
+                    ));
+                }
+                "linear-gradient(to right, #ff0000, #0000ff) rgb(17, 24, 39)" => {
+                    assert!(matches!(
+                        inline_value(sm::StyleProperty::FillLayers),
+                        Some(sm::StyleValue::FillLayers { layers })
+                            if matches!(layers.as_slice(), [layer] if matches!(layer.paint, sm::FillPaint::LinearGradient { .. }))
+                    ));
+                }
+                "none" => {
+                    assert!(inline_value(sm::StyleProperty::Background).is_none());
+                    assert!(matches!(
+                        inline_value(sm::StyleProperty::FillLayers),
+                        Some(sm::StyleValue::FillLayers { layers }) if layers.is_empty()
+                    ));
+                }
+                _ => {}
+            }
+        }
+    }
+
+    #[test]
+    fn runtime_background_longhands_match_equivalent_stylesheet_block() {
+        let image = "radial-gradient(#cecece 0.8px, transparent 0.8px)";
+        let size = "20px 20px";
+        let inline_root = expand_inline_style_object(json!({
+            "backgroundImage":{"kind":"literal","value":image},
+            "backgroundSize":{"kind":"literal","value":size}
+        }));
+        let sheet_expanded = expand_with_built_css_rules(vec![built_css_rule_with_declarations(
+            "r0",
+            0,
+            &[("background-image", image), ("background-size", size)],
+        )]);
+        let sm::Node::Element(sheet_root) = &root_component(&sheet_expanded.model).root else {
+            panic!("stylesheet root must be an element")
+        };
+        assert_eq!(
+            background_values_by_property(&inline_root),
+            background_values_by_property(sheet_root)
+        );
+    }
+
+    #[test]
+    fn runtime_background_unsupported_values_keep_specific_reasons() {
+        let image = "radial-gradient(#cecece 0.8px, transparent 0.8px)";
+        let inline_root = expand_inline_style_object(json!({
+            "backgroundImage":{"kind":"literal","value":image},
+            "backgroundSize":{"kind":"literal","value":"nonsense"}
+        }));
+        let fill_layers = inline_root
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::FillLayers)
+            .expect("fill layer declaration");
+        let sm::StyleValue::Unresolved { reason, .. } = &fill_layers.value else {
+            panic!("unsupported background-size must not resolve fill layers")
+        };
+        assert_eq!(
+            reason,
+            "background-size requires unsupported layered-fill evaluation"
+        );
+
+        let inline_root = expand_inline_style_object(json!({
+            "background":{"kind":"literal","value":"linear-gradient(to right bottom, #000, #fff)"}
+        }));
+        let fill_layers = inline_root
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::FillLayers)
+            .expect("fill layer declaration");
+        let sm::StyleValue::Unresolved { reason, .. } = &fill_layers.value else {
+            panic!("unsupported gradient direction must not resolve fill layers")
+        };
+        assert_eq!(
+            reason,
+            "background-image requires unsupported layered-fill evaluation"
+        );
     }
 
     #[test]

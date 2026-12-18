@@ -8468,42 +8468,6 @@ fn resolve_text_decoration_inherit(
     }
 }
 
-fn fill_size_scalar_text(
-    property: sm::StyleProperty,
-    text: &str,
-) -> Option<Option<sm::StyleValue>> {
-    use sm::StyleProperty as P;
-    if !matches!(property, P::TileWidth | P::TileHeight) {
-        return None;
-    }
-    let parts = split_top_level_commas(text.trim())?;
-    if parts.len() != 1 {
-        return Some(None);
-    }
-    let size = dui_css::fill::parse_size(parts[0].trim())?;
-    let length = match (property, size) {
-        (
-            P::TileWidth,
-            sm::FillSize::Explicit {
-                width: Some(length),
-                ..
-            },
-        ) => Some(length),
-        (
-            P::TileHeight,
-            sm::FillSize::Explicit {
-                height: Some(length),
-                ..
-            },
-        ) => Some(length),
-        _ => None,
-    };
-    Some(length.map(|length| sm::StyleValue::Length {
-        value: length.value,
-        unit: length.unit,
-    }))
-}
-
 fn fill_scalar_value(
     property: sm::StyleProperty,
     value: &sm::StyleValue,
@@ -8516,7 +8480,7 @@ fn fill_scalar_value(
         return None;
     }
     if let sm::StyleValue::Unresolved { text, .. } = value
-        && let parsed @ Some(_) = fill_size_scalar_text(property, text)
+        && let parsed @ Some(_) = dui_css::fill::size_scalar_text(property, text)
     {
         return parsed;
     }
@@ -8531,58 +8495,7 @@ fn fill_scalar_value(
     let sm::StyleValue::FillLayers { layers } = value else {
         return None;
     };
-    if layers.is_empty() {
-        return Some(None);
-    }
-    let [layer] = layers.as_slice() else {
-        return Some(None);
-    };
-    let scalar = match property {
-        P::TileWidth => match &layer.size {
-            Some(sm::FillSize::Explicit {
-                width: Some(length),
-                ..
-            }) => Some(sm::StyleValue::Length {
-                value: length.value,
-                unit: length.unit,
-            }),
-            _ => None,
-        },
-        P::TileHeight => match &layer.size {
-            Some(sm::FillSize::Explicit {
-                height: Some(length),
-                ..
-            }) => Some(sm::StyleValue::Length {
-                value: length.value,
-                unit: length.unit,
-            }),
-            _ => None,
-        },
-        P::DotRadius | P::DotColor => {
-            let sm::FillPaint::RadialGradient { stops, .. } = &layer.paint else {
-                return Some(None);
-            };
-            let [ink, clear] = stops.as_slice() else {
-                return Some(None);
-            };
-            if clear.color != "#00000000" || ink.start != clear.start {
-                return Some(None);
-            }
-            if property == P::DotColor {
-                Some(sm::StyleValue::Color {
-                    value: ink.color.clone(),
-                    css: None,
-                })
-            } else {
-                ink.start.as_ref().map(|length| sm::StyleValue::Length {
-                    value: length.value,
-                    unit: length.unit,
-                })
-            }
-        }
-        _ => None,
-    }?;
-    Some(Some(scalar))
+    dui_css::fill::scalar_from_layers(property, layers)
 }
 
 fn fill_size_list_text(text: &str) -> Option<Vec<sm::FillSize>> {
