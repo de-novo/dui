@@ -35,7 +35,7 @@ flowchart LR
 | 입력 | 상태 |
 | --- | --- |
 | 앱 build가 내놓은 compiled CSS 또는 그 artifact를 가리키는 `--built-css` | 허용 |
-| 그 시트 안의 표준 CSS: custom properties, `var()`, `calc()`, `clamp()`, `color-mix()`, `oklch()`, `:is()`, `@media`, `@layer` | 공유 CSS 모델 범위에서 허용 |
+| 그 시트 안의 표준 CSS: custom properties, `var()`, `calc()`, `clamp()`, `color-mix()`, `oklch()`, `lab()`, `lch()`, `:is()`, `@media`, `@layer` | 공유 CSS 모델 범위에서 허용 |
 | 소스 증거 또는 브라우저리스 실행으로 증명된 class 이름을 compiled CSS selector에 맞추는 일 | 허용 |
 | #762에 따라 앱의 빌드된 JS를 일반 모듈 해석하고 실행하는 일 | 허용 |
 | `p-8`, `teal-600` 같은 class token에서 의미를 추론하는 일 | 금지 |
