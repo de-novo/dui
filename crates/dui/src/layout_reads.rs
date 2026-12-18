@@ -348,6 +348,29 @@ fn style_value(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm
         .map(|declaration| &declaration.value)
 }
 
+/// The keyword proof form of `style_value`: absence is the property's initial value,
+/// while a non-keyword or conditional last declaration proves nothing. In particular,
+/// an earlier keyword must not survive a later unresolved declaration.
+fn keyword_or_initial<'a>(
+    element: &'a sm::Element,
+    property: sm::StyleProperty,
+    initial: &'static str,
+) -> Option<&'a str> {
+    match element
+        .style
+        .iter()
+        .filter(|declaration| declaration.property == property)
+        .last()
+    {
+        None => Some(initial),
+        Some(declaration) if declaration.when.is_none() => match &declaration.value {
+            sm::StyleValue::Keyword { value } => Some(value.as_str()),
+            _ => None,
+        },
+        Some(_) => None,
+    }
+}
+
 /// SVG 2 §13.5.4–6. Caps, joins and dash patterns paint inside a viewport.
 /// Only discount their ink for an independently sized, clipped outer box.
 /// A transform can reference the stroke box. Shape reads still go through
@@ -3366,19 +3389,20 @@ impl<'a> Context<'a> {
             return None;
         }
         let parent = entry.parent.as_deref()?;
+        let parent_element = self.elements.get(parent)?.element;
         let style = |property| style_value(element, property);
         let inline_atomic = self.fact(id)?.inline_item.is_some();
         let direct_child = self.box_parents.get(id).map(String::as_str) == Some(parent);
+        let flex_direction = keyword_or_initial(parent_element, P::Direction, "row");
+        let align_self = keyword_or_initial(element, P::AlignSelf, "auto");
+        let align_items = keyword_or_initial(parent_element, P::AlignItems, "normal");
         let row_flex_cross_start = direct_child
             && horizontal_axis(&self.elements, id)
             && matches!(self.display(parent), Some("flex" | "inline-flex"))
-            && !matches!(
-                self.style_keyword(parent, P::Direction),
-                Some("column" | "column-reverse")
-            )
-            && match self.style_keyword(id, P::AlignSelf) {
+            && matches!(flex_direction, Some("row" | "row-reverse"))
+            && match align_self {
                 Some("start") => true,
-                None | Some("auto") => self.style_keyword(parent, P::AlignItems) == Some("start"),
+                Some("auto") => align_items == Some("start"),
                 _ => false,
             };
         let placement_proven = if inline_atomic {
@@ -5692,6 +5716,32 @@ mod tests {
         keyword_style(element, sm::StyleProperty::Display, "display", value);
     }
 
+    fn unresolved_style(
+        element: &mut sm::Element,
+        property: sm::StyleProperty,
+        css_property: &str,
+        text: &str,
+    ) {
+        element.style.push(sm::StyleDeclaration {
+            important: None,
+            property,
+            value: sm::StyleValue::Unresolved {
+                reason: "test unresolved value".to_owned(),
+                text: format!("{css_property}:{text}"),
+                refinement: None,
+            },
+            when: None,
+            provenance: None,
+            cascade: None,
+            font_size_evidence: None,
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Inline,
+                text: format!("{css_property}:{text}"),
+                location: location(),
+            },
+        });
+    }
+
     fn dependency_context<'a>(root: &'a sm::Node, facts: &'a LayoutFacts) -> Context<'a> {
         let index = measurement_elements(root, None, None);
         Context {
@@ -5991,6 +6041,59 @@ mod tests {
                 e: x,
                 f: y,
             }),
+        }
+    }
+
+    #[test]
+    fn control_height_requires_proven_row_flex_direction() {
+        use sm::StyleProperty as P;
+        for (declarations, expected) in [
+            (vec![], true),
+            (vec![("row", false)], true),
+            (vec![("row-reverse", false)], true),
+            (vec![("column", false)], false),
+            (vec![("var(--direction)", true)], false),
+            (vec![("row", false), ("var(--direction)", true)], false),
+        ] {
+            let control = element("control", "textarea", vec![]);
+            let mut parent = element("parent", "div", vec![sm::Node::Element(control.clone())]);
+            display(&mut parent, "inline-flex");
+            keyword_style(&mut parent, P::AlignItems, "align-items", "start");
+            for (value, unresolved) in &declarations {
+                if *unresolved {
+                    unresolved_style(&mut parent, P::Direction, "flex-direction", value);
+                } else {
+                    keyword_style(&mut parent, P::Direction, "flex-direction", value);
+                }
+            }
+            let root = sm::Node::Element(element("root", "main", vec![sm::Node::Element(parent)]));
+            let mut control_box = test_box("control", "textarea", 0.0, 0.0, 0.0, 42.0, vec![]);
+            control_box.unresolved.push(format!(
+                "replaced element size is unknown: width: {}",
+                dui_layout::CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN
+            ));
+            let parent_box = test_box("parent", "div", 0.0, 0.0, 0.0, 42.0, vec![control_box]);
+            let root_box = test_box("root", "main", 0.0, 0.0, 200.0, 200.0, vec![parent_box]);
+            let tree = BoxTree {
+                component: "root".to_owned(),
+                viewport: dui_layout::Size2 {
+                    width: 200.0,
+                    height: 200.0,
+                },
+                root: root_box,
+            };
+            let facts = LayoutFacts::from([
+                ("root".into(), fact("block")),
+                ("parent".into(), fact("inline-flex")),
+                ("control".into(), fact("inline-block")),
+            ]);
+            let mut ctx = dependency_context(&root, &facts);
+            collect_boxes(&tree.root, None, &mut ctx.boxes, &mut ctx.box_parents);
+            assert_eq!(
+                ctx.control_height_size("control").is_some(),
+                expected,
+                "{declarations:?}"
+            );
         }
     }
 
