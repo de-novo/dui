@@ -1878,9 +1878,9 @@ impl MediaForcedColors {
 }
 
 /// Boolean size-query logic for one `@container` prelude (CSS Containment 3 §4.4).
-/// Width leaves are structured lengths. Unsupported leaves stay explicit so tri-state
-/// evaluation can still decide a branch when the surrounding boolean logic makes it
-/// irrelevant; an undecidable leaf otherwise stays unknown rather than false.
+/// Width leaves are structured lengths. Unsupported leaves stay explicit because they
+/// can affect both tri-state evaluation and query-container eligibility; evaluation
+/// never treats an undecidable leaf as false.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
 pub enum BuiltCssContainerLogic {

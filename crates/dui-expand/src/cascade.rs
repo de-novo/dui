@@ -3913,7 +3913,7 @@ fn compound_mismatch(
 thread_local! {
     static CONTAINER_EVAL_DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     static CONTAINER_RESOLUTION_CACHE: RefCell<
-        BTreeMap<(usize, usize, Option<String>), Tri>,
+        BTreeMap<(usize, usize, Option<String>, bool), Tri>,
     > = RefCell::new(BTreeMap::new());
 }
 
@@ -3943,6 +3943,87 @@ fn container_side_decision(
     )
 }
 
+/// Whether one unsupported feature is a block-axis or two-axis size feature. Those
+/// features require `container-type: size`; an inline-size container is not eligible for
+/// the query at all, even when Boolean short-circuiting would make the leaf irrelevant
+/// (CSS Containment 3 §4.4 and the WPT unsupported-axis cases).
+fn unsupported_container_feature_requires_size(reason: &str) -> bool {
+    let Some(feature) = reason.strip_prefix("container-feature:") else {
+        return false;
+    };
+    if feature.starts_with("style") {
+        return false;
+    }
+    let end = feature
+        .find(|c: char| c.is_ascii_whitespace() || matches!(c, ':' | '('))
+        .unwrap_or(feature.len());
+    matches!(
+        &feature[..end],
+        "height"
+            | "min-height"
+            | "max-height"
+            | "block-size"
+            | "min-block-size"
+            | "max-block-size"
+            | "aspect-ratio"
+            | "min-aspect-ratio"
+            | "max-aspect-ratio"
+            | "orientation"
+    )
+}
+
+fn container_condition_requires_size(condition: &sm::BuiltCssContainerCondition) -> bool {
+    condition
+        .unsupported
+        .iter()
+        .any(|reason| unsupported_container_feature_requires_size(reason))
+}
+
+fn display_has_inner_type(display: &str, inner: &str) -> bool {
+    if display == inner
+        || (inner == "flex" && display == "inline-flex")
+        || (inner == "grid" && display == "inline-grid")
+    {
+        return true;
+    }
+    display.split_ascii_whitespace().any(|token| token == inner)
+}
+
+/// CSS Containment 3 §3.1: inline-size containment has no effect on inner table
+/// boxes, internal table or ruby boxes, and non-atomic inline-level boxes. Such a
+/// box can still select the query, but its size must never satisfy a size feature.
+fn display_invalidates_inline_size_containment(display: &str) -> bool {
+    let normalized = display.split_ascii_whitespace().collect::<Vec<_>>();
+    if normalized.len() == 1 {
+        return matches!(
+            normalized[0],
+            "inline"
+                | "table"
+                | "inline-table"
+                | "table-row-group"
+                | "table-header-group"
+                | "table-footer-group"
+                | "table-row"
+                | "table-cell"
+                | "table-column-group"
+                | "table-column"
+                | "table-caption"
+                | "ruby"
+                | "ruby-base"
+                | "ruby-text"
+                | "ruby-base-container"
+                | "ruby-text-container"
+        );
+    }
+    if normalized.contains(&"table") {
+        return true;
+    }
+    normalized.contains(&"inline")
+        && !normalized
+            .iter()
+            .any(|token| matches!(*token, "flow-root" | "flex" | "grid"))
+}
+
 /// Whether the ancestor at `index` establishes a query container usable for size features,
 /// honouring an optional container-name filter. CSS Containment 3 §4.2: the query container
 /// is the nearest ancestor with size or inline-size containment whose container-name list
@@ -3952,6 +4033,7 @@ fn container_establishment(
     tree: &ElementTree,
     element: usize,
     name: Option<&str>,
+    requires_size: bool,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Tri {
@@ -3967,7 +4049,7 @@ fn container_establishment(
         Decision::Winner {
             value: sm::StyleValue::Keyword { value },
             ..
-        } if matches!(value.as_str(), "size" | "inline-size") => Tri::Yes,
+        } if value == "size" || (value == "inline-size" && !requires_size) => Tri::Yes,
         Decision::Winner { .. } => Tri::No,
         Decision::Absent => Tri::No,
         Decision::Unresolved { .. } => Tri::Maybe,
@@ -4016,12 +4098,21 @@ fn query_container_resolution(
     tree: &ElementTree,
     element: usize,
     name: Option<&str>,
+    requires_size: bool,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> ContainerResolution {
     let mut index = element;
     while let Some(parent) = tree.element(index).parent {
-        match container_establishment(table, tree, parent, name, viewport, color_scheme) {
+        match container_establishment(
+            table,
+            tree,
+            parent,
+            name,
+            requires_size,
+            viewport,
+            color_scheme,
+        ) {
             Tri::Yes => return ContainerResolution::Found(parent),
             Tri::No => {}
             // A nearer ancestor whose eligibility is unknown can turn out to be the
@@ -4134,10 +4225,8 @@ fn proven_container_content_width(
             Decision::Winner {
                 value: sm::StyleValue::Keyword { value },
                 ..
-            } if matches!(
-                value.as_str(),
-                "flex" | "inline-flex" | "grid" | "inline-grid"
-            ) =>
+            } if display_has_inner_type(&value, "flex")
+                || display_has_inner_type(&value, "grid") =>
             {
                 let shrink = container_side_decision(
                     table,
@@ -4158,9 +4247,58 @@ fn proven_container_content_width(
                     } if value == "0" => {}
                     _ => return None,
                 }
+                if display_has_inner_type(&value, "flex") {
+                    // Positive growth can enlarge the preferred size, while a non-auto
+                    // basis replaces it as the item's preferred main-axis size (Flexbox
+                    // §7.2.3). Direction and writing-mode proof live in the layout bridge,
+                    // so the compile-time subset stays conservative here.
+                    for property in ["flex-grow", "flex-basis"] {
+                        match container_side_decision(
+                            table,
+                            tree,
+                            container,
+                            property,
+                            viewport,
+                            color_scheme,
+                        ) {
+                            Decision::Absent => {}
+                            Decision::Winner {
+                                value: sm::StyleValue::Number { value },
+                                ..
+                            } if property == "flex-grow" && value == 0.0 => {}
+                            Decision::Winner {
+                                value: sm::StyleValue::Keyword { value },
+                                ..
+                            } if (property == "flex-grow" && value == "0")
+                                || (property == "flex-basis" && value == "auto") => {}
+                            _ => return None,
+                        }
+                    }
+                }
             }
-            Decision::Unresolved { .. } => return None,
-            _ => {}
+            Decision::Winner {
+                value: sm::StyleValue::Keyword { .. },
+                ..
+            }
+            | Decision::Absent => {}
+            _ => return None,
+        }
+    }
+    let mut width = width;
+    for (property, is_min) in [("min-width", true), ("max-width", false)] {
+        match container_side_decision(table, tree, container, property, viewport, color_scheme) {
+            Decision::Absent => {}
+            decision => {
+                if let Some(Some(limit)) = length_of(decision) {
+                    width = if is_min {
+                        width.max(limit)
+                    } else {
+                        width.min(limit)
+                    };
+                } else {
+                    return None;
+                }
+            }
         }
     }
     let sizing =
@@ -4233,22 +4371,6 @@ fn proven_container_content_width(
         }
     }
     content = content.max(0.0);
-    for (property, is_min) in [("min-width", true), ("max-width", false)] {
-        match container_side_decision(table, tree, container, property, viewport, color_scheme) {
-            Decision::Absent => {}
-            decision => {
-                if let Some(Some(limit)) = length_of(decision) {
-                    content = if is_min {
-                        content.max(limit)
-                    } else {
-                        content.min(limit)
-                    };
-                } else {
-                    return None;
-                }
-            }
-        }
-    }
     Some(content)
 }
 
@@ -4277,16 +4399,6 @@ fn container_logic_needs_width(logic: &sm::BuiltCssContainerLogic) -> bool {
         | sm::BuiltCssContainerLogic::Or { queries } => {
             queries.iter().any(container_logic_needs_width)
         }
-    }
-}
-
-fn container_logic_inline(logic: &sm::BuiltCssContainerLogic) -> bool {
-    match logic {
-        sm::BuiltCssContainerLogic::Width { inline_size, .. } => *inline_size,
-        sm::BuiltCssContainerLogic::Unsupported { .. } => false,
-        sm::BuiltCssContainerLogic::Not { query } => container_logic_inline(query),
-        sm::BuiltCssContainerLogic::And { queries }
-        | sm::BuiltCssContainerLogic::Or { queries } => queries.iter().any(container_logic_inline),
     }
 }
 
@@ -4414,9 +4526,13 @@ fn container_condition_state(
         }
     }
     let _guard = DepthGuard::enter();
-    let inline_query =
-        condition.inline_size || condition.logic.as_ref().is_some_and(container_logic_inline);
-    let resolution_key = (tree.evaluation_scope, element, condition.name.clone());
+    let requires_size = container_condition_requires_size(condition);
+    let resolution_key = (
+        tree.evaluation_scope,
+        element,
+        condition.name.clone(),
+        requires_size,
+    );
     let resolution = if let Some(cached) =
         CONTAINER_RESOLUTION_CACHE.with(|cache| cache.borrow().get(&resolution_key).copied())
     {
@@ -4429,6 +4545,7 @@ fn container_condition_state(
                     tree,
                     element,
                     condition.name.as_deref(),
+                    requires_size,
                     viewport,
                     color_scheme,
                 )
@@ -4442,6 +4559,7 @@ fn container_condition_state(
             tree,
             element,
             condition.name.as_deref(),
+            requires_size,
             viewport,
             color_scheme,
         );
@@ -4463,7 +4581,51 @@ fn container_condition_state(
         }
         ContainerResolution::Found(container) => {
             let mut waiting_containers = BTreeSet::new();
-            if inline_query {
+            // Size features measure the container's principal box. `display: none` and
+            // `display: contents` do not generate one; the element still selects the
+            // query, so evaluation is unknown rather than skipping to an outer container
+            // (CSS Containment 3 §4.4, WPT size-container-no-principal-box).
+            match container_side_decision(table, tree, container, "display", viewport, color_scheme)
+            {
+                Decision::Winner {
+                    value: sm::StyleValue::Keyword { value },
+                    ..
+                } if matches!(value.as_str(), "none" | "contents") => {
+                    return ContainerConditionEvidence::new(
+                        Tri::Maybe,
+                        vec!["query container has no principal box for a size query".into()],
+                    );
+                }
+                Decision::Winner {
+                    value: sm::StyleValue::Keyword { value },
+                    ..
+                } if display_invalidates_inline_size_containment(&value)
+                    || tree.element(container).tag == "svg" =>
+                {
+                    return ContainerConditionEvidence::new(
+                        Tri::Maybe,
+                        vec![
+                            "inline-size containment cannot apply to the query container box"
+                                .into(),
+                        ],
+                    );
+                }
+                Decision::Unresolved { .. } => {
+                    return ContainerConditionEvidence::new(
+                        Tri::Maybe,
+                        vec!["query container display is unproven".into()],
+                    );
+                }
+                Decision::Winner { .. } | Decision::Absent => {}
+            }
+            let mut state = Tri::Yes;
+            let needs_width = condition.min_width.is_some()
+                || condition.max_width.is_some()
+                || condition
+                    .logic
+                    .as_ref()
+                    .is_some_and(container_logic_needs_width);
+            if needs_width {
                 let direction_rule_ids = exact_rule_ids(table, tree.table_identity, "direction")
                     .iter()
                     .cloned()
@@ -4487,7 +4649,7 @@ fn container_condition_state(
                         return ContainerConditionEvidence::new(
                             Tri::Maybe,
                             vec![
-                                "inline-size container query requires a proven horizontal writing mode"
+                                "container query width requires a proven horizontal writing mode"
                                     .into(),
                             ],
                         );
@@ -4500,13 +4662,6 @@ fn container_condition_state(
                     }
                 }
             }
-            let mut state = Tri::Yes;
-            let needs_width = condition.min_width.is_some()
-                || condition.max_width.is_some()
-                || condition
-                    .logic
-                    .as_ref()
-                    .is_some_and(container_logic_needs_width);
             if needs_width {
                 let root_font_size = proven_root_font_size(table, tree, viewport, color_scheme);
                 let width = tree

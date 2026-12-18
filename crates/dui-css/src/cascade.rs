@@ -1463,6 +1463,10 @@ fn container_range_bound(
         ">" => merge_width_bound(min_width, length, true, true),
         "<=" => merge_width_bound(max_width, length, false, false),
         "<" => merge_width_bound(max_width, length, true, false),
+        "=" => {
+            merge_width_bound(min_width, length.clone(), false, true)
+                && merge_width_bound(max_width, length, false, false)
+        }
         _ => false,
     }
 }
@@ -1527,7 +1531,7 @@ fn container_size_feature(
         index += 1;
     }
     let tokens: Vec<&str> = spaced.split_ascii_whitespace().collect();
-    let comparison = |token: &str| matches!(token, "<" | "<=" | ">" | ">=");
+    let comparison = |token: &str| matches!(token, "<" | "<=" | ">" | ">=" | "=");
     let feature_index = tokens
         .iter()
         .position(|token| width_feature(token) || inline_feature(token));
@@ -1807,7 +1811,9 @@ fn plain_container_conjunction(
     while let Some(current) = stack.pop() {
         match current {
             m::BuiltCssContainerLogic::Width { .. } => width_leaves.push(current),
-            m::BuiltCssContainerLogic::Unsupported { .. } => {}
+            // An unsupported conjunct is still part of the Boolean value. Collapsing the
+            // width leaves into the legacy fields would silently drop it.
+            m::BuiltCssContainerLogic::Unsupported { .. } => return false,
             m::BuiltCssContainerLogic::And { queries } => stack.extend(queries.iter()),
             m::BuiltCssContainerLogic::Not { .. } | m::BuiltCssContainerLogic::Or { .. } => {
                 return false;
@@ -1816,6 +1822,7 @@ fn plain_container_conjunction(
     }
     let mut min_width = None;
     let mut max_width = None;
+    let mut legacy_inline_size = false;
     for leaf in width_leaves {
         let m::BuiltCssContainerLogic::Width {
             min_width: leaf_min,
@@ -1832,7 +1839,7 @@ fn plain_container_conjunction(
         if *min_width_exclusive || *max_width_exclusive {
             return false;
         }
-        out.inline_size |= *inline_size;
+        legacy_inline_size |= *inline_size;
         if let Some(min) = leaf_min
             && !merge_width_bound(&mut min_width, min.clone(), false, true)
         {
@@ -1844,6 +1851,7 @@ fn plain_container_conjunction(
             return false;
         }
     }
+    out.inline_size = legacy_inline_size;
     out.min_width = min_width.map(|(length, _)| length);
     out.max_width = max_width.map(|(length, _)| length);
     true
@@ -1864,24 +1872,28 @@ pub fn container_condition(prelude: &str) -> m::BuiltCssContainerCondition {
         logic: None,
         unsupported: vec![],
     };
-    let lower = compact.to_ascii_lowercase();
-    let mut rest = lower.as_str().trim_start();
-    if !rest.starts_with('(') {
-        let token_end = rest
+    let mut query = compact.trim_start();
+    if !query.starts_with('(') {
+        let token_end = query
             .find(|c: char| c.is_ascii_whitespace() || c == '(')
-            .unwrap_or(rest.len());
-        let token = &rest[..token_end];
+            .unwrap_or(query.len());
+        let token = &query[..token_end];
+        let lower_token = token.to_ascii_lowercase();
         let valid_ident = !token.is_empty()
             && token
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-            && !matches!(token, "none" | "and" | "not" | "or")
+            && !matches!(lower_token.as_str(), "none" | "and" | "not" | "or")
             && !token.bytes().next().is_some_and(|b| b.is_ascii_digit());
         if valid_ident {
+            // Container names are custom identifiers and therefore case-sensitive;
+            // only the query operators and feature spelling are ASCII-insensitive.
             out.name = Some(token.to_owned());
-            rest = rest[token_end..].trim_start();
+            query = query[token_end..].trim_start();
         }
     }
+    let lower = query.to_ascii_lowercase();
+    let rest = lower.as_str().trim_start();
     if rest.is_empty() {
         out.unsupported.push(format!("container-logic:{compact}"));
         return out;
@@ -6418,6 +6430,23 @@ mod tests {
     }
 
     #[test]
+    fn container_query_name_preserves_identifier_case() {
+        let condition = container_condition("Panel (min-width: 400px)");
+        assert_eq!(condition.name.as_deref(), Some("Panel"), "{condition:#?}");
+        assert!(condition.min_width.is_some(), "{condition:#?}");
+        assert!(condition.unsupported.is_empty(), "{condition:#?}");
+    }
+
+    #[test]
+    fn container_query_unsupported_conjunction_stays_typed() {
+        let condition = container_condition("(min-width: 500px) and (height > 10px)");
+        assert!(
+            matches!(condition.logic, Some(m::BuiltCssContainerLogic::And { .. })),
+            "the unsupported height conjunct must not disappear into legacy width bounds: {condition:#?}"
+        );
+    }
+
+    #[test]
     fn container_query_range_strictness_and_unit_conflicts_stay_structured() {
         let strict = container_condition("(width > 400px)");
         let Some(m::BuiltCssContainerLogic::Width {
@@ -6443,11 +6472,13 @@ mod tests {
         let equality = container_condition("(width = 400px)");
         assert!(equality.logic.is_none(), "{equality:#?}");
         assert!(
-            equality
-                .unsupported
-                .iter()
-                .any(|reason| reason.starts_with("container-feature:")),
-            "{equality:#?}"
+            equality.unsupported.is_empty()
+                && matches!(
+                    (&equality.min_width, &equality.max_width),
+                    (Some(min), Some(max))
+                        if min.value == 400.0 && max.value == 400.0
+                ),
+            "range equality is an exact inclusive lower and upper bound: {equality:#?}"
         );
     }
 

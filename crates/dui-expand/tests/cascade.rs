@@ -8856,6 +8856,20 @@ fn container_query_case_with_sizes(
     with_container_type: bool,
     proven_container_inline_sizes: BTreeMap<String, f64>,
 ) -> dui_expand::ExpandedModel {
+    container_query_case_with_type(
+        query,
+        container_width,
+        with_container_type.then_some("inline-size"),
+        proven_container_inline_sizes,
+    )
+}
+
+fn container_query_case_with_type(
+    query: Value,
+    container_width: Value,
+    container_type: Option<&str>,
+    proven_container_inline_sizes: BTreeMap<String, f64>,
+) -> dui_expand::ExpandedModel {
     let mut rules = vec![width_rule(
         "r-width",
         json!({"compounds":[class(&["container"])]}),
@@ -8865,7 +8879,7 @@ fn container_query_case_with_sizes(
     if !container_width.is_null() {
         rules[0]["declarations"][0]["longhands"][0]["value"] = container_width;
     }
-    if with_container_type {
+    if let Some(container_type) = container_type {
         rules.push(rule(
             "r-type",
             ".container",
@@ -8875,7 +8889,7 @@ fn container_query_case_with_sizes(
             2,
             false,
             "container-type",
-            vec![json!({"cssProperty":"container-type","value":{"kind":"keyword","value":"inline-size"}})],
+            vec![json!({"cssProperty":"container-type","value":{"kind":"keyword","value":container_type}})],
             json!(null),
         ));
     }
@@ -9012,6 +9026,321 @@ fn container_query_uncertain_nearest_container_blocks_an_outer_match() {
 }
 
 #[test]
+fn container_query_container_without_size_containment_stays_unknown() {
+    for (display, expected_reason) in [
+        ("contents", "no principal box"),
+        ("inline", "inline-size containment cannot apply"),
+        ("table", "inline-size containment cannot apply"),
+    ] {
+        let class_rule = |id, order, property, value| {
+            rule(
+                id,
+                ".container",
+                json!({"compounds":[class(&["container"])]}),
+                [0, 1, 0],
+                None,
+                order,
+                false,
+                property,
+                vec![json!({"cssProperty":property,"value":value})],
+                json!(null),
+            )
+        };
+        let mut rules = vec![
+            width_rule(
+                "r-width",
+                json!({"compounds":[class(&["container"])]}),
+                1,
+                200.0,
+            ),
+            class_rule(
+                "r-type",
+                2,
+                "container-type",
+                json!({"kind":"keyword","value":"inline-size"}),
+            ),
+            class_rule(
+                "r-display",
+                3,
+                "display",
+                json!({"kind":"keyword","value":display}),
+            ),
+        ];
+        let mut queried = width_rule(
+            "r-queried",
+            json!({"compounds":[class(&["card"])]}),
+            4,
+            42.0,
+        );
+        queried["containers"] =
+            json!([{"query":"(min-width: 150px)","minWidth":{"value":150.0,"unit":"px"}}]);
+        rules.push(queried);
+        rules.sort_by_key(|rule| rule["id"].as_str().map(str::to_owned));
+
+        let target_decl = declaration("width", "width");
+        let card = element("card@0", "div", "card", vec![], vec![target_decl]);
+        let container = element("container@0", "div", "container", vec![card], vec![]);
+        let root = element("root@0", "section", "shell", vec![container], vec![]);
+        let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+        let card = nested_target(&expanded.model, &[0, 0]);
+        assert!(
+            matches!(
+                width(&card),
+                Some(sm::StyleValue::Unresolved { reason, .. })
+                    if reason.contains(expected_reason)
+            ),
+            "display:{display} cannot supply a contained size-query box: {card:#?}"
+        );
+    }
+}
+
+fn assert_container_query_flex_input_blocks_the_width_compile_time_proof(
+    property: &str,
+    value: Value,
+    parent_display: &str,
+) {
+    let class_rule = |id, order, property, value| {
+        rule(
+            id,
+            ".container",
+            json!({"compounds":[class(&["container"])]}),
+            [0, 1, 0],
+            None,
+            order,
+            false,
+            property,
+            vec![json!({"cssProperty":property,"value":value})],
+            json!(null),
+        )
+    };
+    let mut rules = vec![
+        rule(
+            "r-display",
+            ".shell",
+            json!({"compounds":[class(&["shell"])]}),
+            [0, 1, 0],
+            None,
+            1,
+            false,
+            "display",
+            vec![
+                json!({"cssProperty":"display","value":{"kind":"keyword","value":parent_display}}),
+            ],
+            json!(null),
+        ),
+        width_rule(
+            "r-width",
+            json!({"compounds":[class(&["container"])]}),
+            2,
+            200.0,
+        ),
+        class_rule(
+            "r-shrink",
+            3,
+            "flex-shrink",
+            json!({"kind":"number","value":0.0}),
+        ),
+        class_rule("r-obstruction", 4, property, value),
+        class_rule(
+            "r-type",
+            5,
+            "container-type",
+            json!({"kind":"keyword","value":"inline-size"}),
+        ),
+    ];
+    let mut queried = width_rule(
+        "r-queried",
+        json!({"compounds":[class(&["card"])]}),
+        6,
+        42.0,
+    );
+    queried["containers"] =
+        json!([{"query":"(min-width: 150px)","minWidth":{"value":150.0,"unit":"px"}}]);
+    rules.push(queried);
+    rules.sort_by_key(|rule| rule["id"].as_str().map(str::to_owned));
+
+    let target_decl = declaration("width", "width");
+    let card = element("card@0", "div", "card", vec![], vec![target_decl]);
+    let container = element("container@0", "div", "container", vec![card], vec![]);
+    let root = element("root@0", "section", "shell", vec![container], vec![]);
+    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    let card = nested_target(&expanded.model, &[0, 0]);
+    assert!(
+        matches!(
+            width(&card),
+            Some(sm::StyleValue::Unresolved { reason, .. })
+                if reason.contains("content-box inline size")
+        ),
+        "{property} must keep width:200px from proving a 200px flex item: {card:#?}"
+    );
+}
+
+#[test]
+fn container_query_width_stays_unproven_in_a_vertical_writing_mode() {
+    let class_rule = |id, order, selector, property, value| {
+        rule(
+            id,
+            selector,
+            json!({"compounds":[class(&[selector.strip_prefix('.').unwrap_or(selector)])]}),
+            [0, 1, 0],
+            None,
+            order,
+            false,
+            property,
+            vec![json!({"cssProperty":property,"value":value})],
+            json!(null),
+        )
+    };
+    let mut rules = vec![
+        width_rule(
+            "r-width",
+            json!({"compounds":[class(&["container"])]}),
+            1,
+            200.0,
+        ),
+        class_rule(
+            "r-type",
+            2,
+            ".container",
+            "container-type",
+            json!({"kind":"keyword","value":"inline-size"}),
+        ),
+        class_rule(
+            "r-writing-mode",
+            3,
+            ".shell",
+            "writing-mode",
+            json!({"kind":"keyword","value":"vertical-rl"}),
+        ),
+    ];
+    let mut queried = width_rule(
+        "r-queried",
+        json!({"compounds":[class(&["card"])]}),
+        4,
+        42.0,
+    );
+    queried["containers"] =
+        json!([{"query":"(min-width: 150px)","minWidth":{"value":150.0,"unit":"px"}}]);
+    rules.push(queried);
+    rules.sort_by_key(|rule| rule["id"].as_str().map(str::to_owned));
+
+    let target_decl = declaration("width", "width");
+    let card = element("card@0", "div", "card", vec![], vec![target_decl]);
+    let container = element("container@0", "div", "container", vec![card], vec![]);
+    let root = element("root@0", "section", "shell", vec![container], vec![]);
+    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    let card = nested_target(&expanded.model, &[0, 0]);
+    assert!(
+        matches!(width(&card), Some(sm::StyleValue::Unresolved { .. })),
+        "an inline-size container does not expose physical width in vertical writing mode: {card:#?}"
+    );
+}
+
+#[test]
+fn container_query_border_box_min_width_clamps_before_padding_is_subtracted() {
+    let class_rule = |id, order, property, value| {
+        rule(
+            id,
+            ".container",
+            json!({"compounds":[class(&["container"])]}),
+            [0, 1, 0],
+            None,
+            order,
+            false,
+            property,
+            vec![json!({"cssProperty":property,"value":value})],
+            json!(null),
+        )
+    };
+    let mut rules = vec![
+        width_rule(
+            "r-width",
+            json!({"compounds":[class(&["container"])]}),
+            1,
+            200.0,
+        ),
+        class_rule(
+            "r-sizing",
+            2,
+            "box-sizing",
+            json!({"kind":"keyword","value":"border-box"}),
+        ),
+        class_rule(
+            "r-padding-left",
+            3,
+            "padding-left",
+            json!({"kind":"length","value":10.0,"unit":"px"}),
+        ),
+        class_rule(
+            "r-padding-right",
+            4,
+            "padding-right",
+            json!({"kind":"length","value":10.0,"unit":"px"}),
+        ),
+        class_rule(
+            "r-min-width",
+            5,
+            "min-width",
+            json!({"kind":"length","value":190.0,"unit":"px"}),
+        ),
+        class_rule(
+            "r-type",
+            6,
+            "container-type",
+            json!({"kind":"keyword","value":"inline-size"}),
+        ),
+    ];
+    let mut queried = width_rule(
+        "r-queried",
+        json!({"compounds":[class(&["card"])]}),
+        7,
+        42.0,
+    );
+    queried["containers"] =
+        json!([{"query":"(min-width: 185px)","minWidth":{"value":185.0,"unit":"px"}}]);
+    rules.push(queried);
+    rules.sort_by_key(|rule| rule["id"].as_str().map(str::to_owned));
+
+    let target_decl = declaration("width", "width");
+    let card = element("card@0", "div", "card", vec![], vec![target_decl]);
+    let container = element("container@0", "div", "container", vec![card], vec![]);
+    let root = element("root@0", "section", "shell", vec![container], vec![]);
+    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    let card = nested_target(&expanded.model, &[0, 0]);
+    assert!(
+        width(&card).is_none(),
+        "border-box width 200 clamped at 190 leaves only 180px of content, below 185px: {card:#?}"
+    );
+}
+
+#[test]
+fn container_query_flex_basis_blocks_the_width_compile_time_proof() {
+    assert_container_query_flex_input_blocks_the_width_compile_time_proof(
+        "flex-basis",
+        json!({"kind":"length","value":50.0,"unit":"px"}),
+        "flex",
+    );
+}
+
+#[test]
+fn container_query_flex_growth_blocks_the_width_compile_time_proof() {
+    assert_container_query_flex_input_blocks_the_width_compile_time_proof(
+        "flex-grow",
+        json!({"kind":"number","value":1.0}),
+        "flex",
+    );
+}
+
+#[test]
+fn container_query_multi_keyword_flex_display_blocks_the_width_compile_time_proof() {
+    assert_container_query_flex_input_blocks_the_width_compile_time_proof(
+        "flex-grow",
+        json!({"kind":"number","value":1.0}),
+        "inline flex",
+    );
+}
+
+#[test]
 fn container_query_stays_unresolved_with_named_evidence_when_size_is_unproven() {
     let query = json!({"query":"(min-width: 150px)","minWidth":{"value":150.0,"unit":"px"}});
     let expanded = container_query_case(
@@ -9118,18 +9447,30 @@ fn container_query_not_and_or_use_tri_state_width_leaves() {
 }
 
 #[test]
-fn container_query_boolean_logic_can_decide_despite_an_unsupported_leaf() {
-    let query = json!({"query":"(min-width: 150px) or (height > 10px)","logic":{
-        "type":"or","queries":[
-            {"type":"width","minWidth":{"value":150.0,"unit":"px"}},
-            {"type":"unsupported","reason":"container-feature:height > 10px"}
-        ]
-    },"unsupported":["container-feature:height > 10px"]});
-    let expanded = container_query_case(query, json!(null), true);
-    let card = card_element(&expanded.model);
+fn container_query_block_axis_features_select_only_size_containers() {
+    let query = || {
+        json!({"query":"(min-width: 150px) or (height > 10px)","logic":{
+            "type":"or","queries":[
+                {"type":"width","minWidth":{"value":150.0,"unit":"px"}},
+                {"type":"unsupported","reason":"container-feature:height > 10px"}
+            ]
+        },"unsupported":["container-feature:height > 10px"]})
+    };
+    let inline = container_query_case(query(), json!(null), true);
     assert!(
-        matches!(width(&card), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
-        "the true width disjunct decides the or even though height is unsupported: {card:#?}"
+        !matches!(
+            width(&card_element(&inline.model)),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
+        ),
+        "an inline-size container is not eligible for a height feature, even in a true width disjunct: {inline:#?}"
+    );
+    let full = container_query_case_with_type(query(), json!(null), Some("size"), BTreeMap::new());
+    assert!(
+        matches!(
+            width(&card_element(&full.model)),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
+        ),
+        "a size container is eligible for both features, so the true width disjunct decides: {full:#?}"
     );
 }
 

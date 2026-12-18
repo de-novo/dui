@@ -15468,13 +15468,26 @@ fn grid_placement_invalid_computed_value_resets_to_auto_not_the_previous_width()
 }
 
 #[test]
+fn grid_placement_decides_query_dependent_geometry_from_a_proven_container() {
+    let report = grid_placement_report(
+        "main{container:panel/inline-size}@container panel (width > 20px){div{width:25px}}",
+    );
+    let html = report["html"].as_str().expect("html");
+    assert!(
+        html.contains(r#"data-result="0,0,25,30|0,35,25,30|45,0,25,30|45,35,25,30|120,0,25,30""#),
+        "{html} {}",
+        report["layoutBridge"]
+    );
+    assert_eq!(report["measurementReads"]["nonFiniteAnswers"]["count"], 0);
+}
+
+#[test]
 fn grid_placement_keeps_unsupported_and_query_dependent_geometry_unknown() {
     for css in [
         "main{contain:inline-size;max-width:none}",
         "main{contain:size}",
         "main{contain:inline-size layout}",
         "main{container-type:size}",
-        "main{container:panel/inline-size}@container panel (width > 20px){div{width:25px}}",
         "main{grid-auto-flow:column dense}",
         "main{grid-auto-columns:fit-content(20px)}",
         "body{writing-mode:vertical-rl}main{contain:inline-size}",
@@ -15764,13 +15777,13 @@ fn container_query_size_stays_unproven_when_an_unresolved_sibling_participates()
     let source_html = r#"<!doctype html><html><head><style>
 body{margin:0}.shell{display:flex;width:100%;container-type:inline-size}.side{flex:none}
 .content{display:grid;flex:1;min-width:0;container-type:inline-size}.card{height:20px}
-@container (height > 0px){.side{width:240px}}
+@container (width > 1em){.side{width:240px}}
 @container (min-width:1px){.card{width:100px}}
 </style></head><body><main><div class="shell"><div class="side"></div><div class="content"><div id="card-target" class="card"></div></div></div></main></body></html>"#;
     let built_html = r#"<!doctype html><html><head><style>
 body{margin:0}.shell{display:flex;width:100%;container-type:inline-size}.side{flex:none}
 .content{display:grid;flex:1;min-width:0;container-type:inline-size}.card{height:20px}
-@container (height > 0px){.side{width:240px}}
+@container (width > 1em){.side{width:240px}}
 @container (min-width:1px){.card{width:100px}}
 </style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
     let script = r#"
@@ -15830,12 +15843,12 @@ fn undecided_container_rule_keeps_the_layout_read_guard() {
     let source_html = r#"<!doctype html><html><head><style>
 body{margin:0}.content{box-sizing:border-box;display:grid;width:800px;min-width:800px;max-width:800px;container-type:inline-size}
 .spacer{height:10px}.card{width:40px;height:20px}
-@container (width > 500px) and (height > 10px){.spacer{height:50px}}
+@container (width > 500px) and (width > 1em){.spacer{height:50px}}
 </style></head><body><main><div class="content"><div class="spacer"></div><div id="card-target" class="card"></div></div></main></body></html>"#;
     let built_html = r#"<!doctype html><html><head><style>
 body{margin:0}.content{box-sizing:border-box;display:grid;width:800px;min-width:800px;max-width:800px;container-type:inline-size}
 .spacer{height:10px}.card{width:40px;height:20px}
-@container (width > 500px) and (height > 10px){.spacer{height:50px}}
+@container (width > 500px) and (width > 1em){.spacer{height:50px}}
 </style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
     let script = r#"
 const host = document.querySelector('main');
