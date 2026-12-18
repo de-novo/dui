@@ -1,6 +1,6 @@
 # 공유 레이아웃 엔진
 
-> 줄 안 원자 컨테이너(`inline-block`/`inline-flex`/`inline-grid`)의 독립 서브트리 레이아웃, shrink-to-fit 크기와 미해석 증거 규칙도 아직 동기화되지 않았습니다(#1532).
+> 줄 안 원자 컨테이너(`inline-block`/`inline-flex`/`inline-grid`)의 독립 서브트리 레이아웃, shrink-to-fit 크기, 퍼센트 padding과 `inline-table` 미해석 증거 규칙도 아직 동기화되지 않았습니다(#1532).
 > 첫 줄 들여쓰기(`textIndent`), 줄바꿈 전략(`lineBreakStrategy`의 `balance`/`pretty`)과 폼 컨트롤 콘텐츠 크기(`fieldSizing: content`)의 레이아웃 규칙 설명도 아직 동기화되지 않았습니다(#1523).
 > spec-inert unmodeled 선언의 layout-read guard 해제 규칙(페인트 전용, 초기 리터럴 값, display 적용 범위와 상속 보호)도 아직 동기화되지 않았습니다.
 > 컨테이너 쿼리 길이 단위 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax`의 레이아웃 해석(축별 가장 가까운 적격 쿼리 컨테이너의 content box, 없으면 small-viewport 대체)은 아직 동기화되지 않았습니다.

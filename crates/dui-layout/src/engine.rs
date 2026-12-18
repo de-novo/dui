@@ -3878,25 +3878,47 @@ fn replaced_inline_size(
     })
 }
 
-fn inline_box_extras(
+fn inline_padding_contains_percentage(
+    values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+) -> bool {
+    [
+        sm::StyleProperty::PaddingStart,
+        sm::StyleProperty::PaddingEnd,
+        sm::StyleProperty::PaddingTop,
+        sm::StyleProperty::PaddingBottom,
+    ]
+    .iter()
+    .any(|property| values.get(property).is_some_and(length_contains_percentage))
+}
+
+fn push_inline_percentage_padding_unknown(unresolved: &mut Vec<String>) {
+    push_unresolved_once(
+        unresolved,
+        "padding: percentage padding in inline content is not proven",
+    );
+}
+
+fn inline_box_extras_with_percent_basis(
     style: &ComputedStyle,
     env: LayoutEnvironment,
     font_size: f64,
+    percent_base: f64,
 ) -> (f64, f64, f64, f64) {
     let border = |property: sm::StyleProperty| -> f64 {
         if style.values.contains_key(&property) {
-            horizontal_style_px(&style.values, property, env, font_size)
+            horizontal_style_px_with_base(&style.values, property, env, font_size, percent_base)
         } else {
-            horizontal_style_px(
+            horizontal_style_px_with_base(
                 &style.values,
                 sm::StyleProperty::BorderWidth,
                 env,
                 font_size,
+                percent_base,
             )
         }
     };
     let padding = |property: sm::StyleProperty| -> f64 {
-        horizontal_style_px(&style.values, property, env, font_size)
+        horizontal_style_px_with_base(&style.values, property, env, font_size, percent_base)
     };
     (
         padding(sm::StyleProperty::PaddingStart) + border(sm::StyleProperty::BorderLeftWidth),
@@ -3904,6 +3926,14 @@ fn inline_box_extras(
         padding(sm::StyleProperty::PaddingTop) + border(sm::StyleProperty::BorderTopWidth),
         padding(sm::StyleProperty::PaddingBottom) + border(sm::StyleProperty::BorderBottomWidth),
     )
+}
+
+fn inline_box_extras(
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> (f64, f64, f64, f64) {
+    inline_box_extras_with_percent_basis(style, env, font_size, 0.0)
 }
 
 fn signed_non_percent_style_length_px(
@@ -4271,23 +4301,21 @@ fn refresh_atomic_container_token(token: &mut InlineToken, item: &InlineItem, it
         segment.layout_ascent = margin_ascent;
         segment.layout_descent = margin_descent;
     };
-    if item.margin_left != 0.0 || item.margin_top != 0.0 || item.margin_bottom != 0.0 {
-        if let Some(first) = token.segments.first_mut()
-            && first.item.is_none()
-            && first.text.is_empty()
-            && (first.width - item.margin_left).abs() < 0.01
-        {
-            refresh_margin(first);
-        }
+    if (item.margin_left != 0.0 || item.margin_top != 0.0 || item.margin_bottom != 0.0)
+        && let Some(first) = token.segments.first_mut()
+        && first.item.is_none()
+        && first.text.is_empty()
+        && (first.width - item.margin_left).abs() < 0.01
+    {
+        refresh_margin(first);
     }
-    if item.margin_right != 0.0 || item.margin_top != 0.0 || item.margin_bottom != 0.0 {
-        if let Some(last) = token.segments.last_mut()
-            && last.item.is_none()
-            && last.text.is_empty()
-            && (last.width - item.margin_right).abs() < 0.01
-        {
-            refresh_margin(last);
-        }
+    if (item.margin_right != 0.0 || item.margin_top != 0.0 || item.margin_bottom != 0.0)
+        && let Some(last) = token.segments.last_mut()
+        && last.item.is_none()
+        && last.text.is_empty()
+        && (last.width - item.margin_right).abs() < 0.01
+    {
+        refresh_margin(last);
     }
     if let Some(width) = item.border_box_width {
         token.width = item.margin_left + width + item.margin_right;
@@ -4519,6 +4547,9 @@ fn append_replaced(
     let (horizontal_start, horizontal_end, vertical_start, vertical_end) =
         inline_box_extras(style, env, font_size);
     let mut unresolved = style.unresolved.clone();
+    if inline_padding_contains_percentage(&style.values) {
+        push_inline_percentage_padding_unknown(&mut unresolved);
+    }
     let vertical_offset = match vertical_align_length_offset(style, env, font_size) {
         Ok(offset) => offset,
         Err(reason) => {
@@ -5143,6 +5174,15 @@ fn inline_content_for_parts(
                                 vertical_extras,
                             );
                         let mut unresolved = style.unresolved.clone();
+                        if !atomic && inline_padding_contains_percentage(&style.values) {
+                            push_inline_percentage_padding_unknown(&mut unresolved);
+                        }
+                        if display == "inline-table" {
+                            push_unresolved_once(
+                                &mut unresolved,
+                                "display: inline-table layout in inline content is not proven",
+                            );
+                        }
                         let mut border_box_height = border_box_height;
                         let mut resolved_percent_height = None;
                         if atomic
@@ -5684,11 +5724,13 @@ fn inline_content_for_parts(
                     if let Some((element, inherited, subtree_env)) = probe_input {
                         let computed = compute_style(&element.style, &inherited, subtree_env);
                         match inline_atomic_subtree_probe(
-                            &element,
-                            &computed,
-                            &inherited,
-                            subtree_env,
-                            &display,
+                            AtomicInlineProbeInput {
+                                element: &element,
+                                style: &computed,
+                                inherited: &inherited,
+                                env: subtree_env,
+                                display: &display,
+                            },
                             None,
                             Some(fallback_width),
                             measurer,
@@ -5945,32 +5987,43 @@ fn inline_content_for_parts(
     (items, tokens)
 }
 
+fn horizontal_style_px_with_base(
+    values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    property: sm::StyleProperty,
+    env: LayoutEnvironment,
+    font_size: f64,
+    percent_base: f64,
+) -> f64 {
+    match values.get(&property) {
+        Some(value @ sm::StyleValue::Length { .. }) => {
+            value_length_px(value, env, font_size, percent_base).unwrap_or(0.0)
+        }
+        Some(value @ sm::StyleValue::Clamp { .. }) => {
+            value_length_px(value, env, font_size, percent_base).unwrap_or(0.0)
+        }
+        Some(sm::StyleValue::Token { resolved, .. }) => resolved
+            .as_deref()
+            .map(|resolved| {
+                horizontal_style_px_with_base(
+                    &BTreeMap::from([(property, resolved.clone())]),
+                    property,
+                    env,
+                    font_size,
+                    percent_base,
+                )
+            })
+            .unwrap_or(0.0),
+        _ => 0.0,
+    }
+}
+
 fn horizontal_style_px(
     values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
     property: sm::StyleProperty,
     env: LayoutEnvironment,
     font_size: f64,
 ) -> f64 {
-    match values.get(&property) {
-        Some(value @ sm::StyleValue::Length { unit, .. }) if *unit != sm::LengthUnit::Percent => {
-            value_length_px(value, env, font_size, 0.0).unwrap_or(0.0)
-        }
-        Some(value @ sm::StyleValue::Clamp { .. }) => {
-            value_length_px(value, env, font_size, 0.0).unwrap_or(0.0)
-        }
-        Some(sm::StyleValue::Token { resolved, .. }) => resolved
-            .as_deref()
-            .map(|resolved| {
-                horizontal_style_px(
-                    &BTreeMap::from([(property, resolved.clone())]),
-                    property,
-                    env,
-                    font_size,
-                )
-            })
-            .unwrap_or(0.0),
-        _ => 0.0,
-    }
+    horizontal_style_px_with_base(values, property, env, font_size, 0.0)
 }
 
 fn cell_horizontal_extras(style: &ComputedStyle, env: LayoutEnvironment) -> f64 {
@@ -7195,6 +7248,15 @@ impl<'a> Builder<'a> {
             );
             self.env = parent_env;
             return vec![node];
+        }
+        if keyword(&style.values, sm::StyleProperty::Display)
+            .unwrap_or_else(|| default_display(&element.tag))
+            == "inline-table"
+        {
+            push_unresolved_once(
+                &mut style.unresolved,
+                "display: inline-table layout in inline content is not proven",
+            );
         }
         let display = keyword(&style.values, sm::StyleProperty::Display)
             .unwrap_or_else(|| default_display(&element.tag));
@@ -8830,11 +8892,13 @@ fn replay_inline_atomic_contexts(
         for job in jobs {
             let computed = compute_style(&job.element.style, &job.inherited, job.env);
             let outcome = inline_atomic_subtree_probe(
-                &job.element,
-                &computed,
-                &job.inherited,
-                job.env,
-                &job.display,
+                AtomicInlineProbeInput {
+                    element: &job.element,
+                    style: &computed,
+                    inherited: &job.inherited,
+                    env: job.env,
+                    display: &job.display,
+                },
                 Some(job.width_basis),
                 job.fallback_width,
                 &mut *builder.measurer,
@@ -11199,19 +11263,32 @@ fn mark_atomic_external_positioned_unknown(
     }
 }
 
-fn inline_atomic_subtree_probe(
-    element: &sm::Element,
-    style: &ComputedStyle,
-    inherited: &ComputedStyle,
+struct AtomicInlineProbeInput<'a> {
+    element: &'a sm::Element,
+    style: &'a ComputedStyle,
+    inherited: &'a ComputedStyle,
     env: LayoutEnvironment,
-    display: &str,
+    display: &'a str,
+}
+
+fn inline_atomic_subtree_probe(
+    input: AtomicInlineProbeInput<'_>,
     width_basis: Option<f64>,
     fallback_width: Option<f64>,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<(BoxNode, LayoutFacts), LayoutError> {
     use sm::StyleProperty as P;
+    let AtomicInlineProbeInput {
+        element,
+        style,
+        inherited,
+        env,
+        display,
+    } = input;
     let font_size = specified_font_size_of(style, env, env.root_font_size);
-    let (horizontal_start, horizontal_end, _, _) = inline_box_extras(style, env, font_size);
+    let percent_base = width_basis.unwrap_or(env.width);
+    let (horizontal_start, horizontal_end, _, _) =
+        inline_box_extras_with_percent_basis(style, env, font_size, percent_base);
     let border_box = keyword(&style.values, P::BoxSizing) == Some("border-box");
     let fallback_length = |width: f64| {
         let width = if border_box {
@@ -11301,9 +11378,8 @@ fn inline_atomic_subtree_probe(
         let min_probe = pass(None, RootWidthSpace::MinContent, measurer).ok();
         let intrinsic = max_probe.and_then(|(max_tree, _)| {
             min_probe.and_then(|(min_tree, _)| {
-                let preferred = (f64::from(max_tree.root.width) - horizontal_extras).max(0.0);
-                let preferred_minimum =
-                    (f64::from(min_tree.root.width) - horizontal_extras).max(0.0);
+                let preferred = (max_tree.root.width - horizontal_extras).max(0.0);
+                let preferred_minimum = (min_tree.root.width - horizontal_extras).max(0.0);
                 (preferred.is_finite() && preferred_minimum.is_finite())
                     .then_some((preferred_minimum.min(preferred), preferred))
             })
@@ -18392,6 +18468,60 @@ mod tests {
         );
     }
 
+    #[test]
+    fn inline_percentage_padding_and_inline_table_keep_unresolved_evidence() {
+        use sm::StyleProperty as P;
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        let mut span = element("span", "span", vec![text("span-text", "x")]);
+        span.style.extend([
+            declaration(P::Display, keyword("inline")),
+            declaration(P::PaddingStart, length(10.0, sm::LengthUnit::Percent)),
+        ]);
+        let mut icon = element("icon", "svg", Vec::new());
+        icon.props.insert("width".to_owned(), literal("16"));
+        icon.props.insert("height".to_owned(), literal("16"));
+        icon.props
+            .insert("viewBox".to_owned(), literal("0 0 16 16"));
+        icon.style.extend([
+            declaration(P::Display, keyword("inline-block")),
+            declaration(P::PaddingTop, length(10.0, sm::LengthUnit::Percent)),
+        ]);
+        let mut table = element("table", "div", vec![text("table-text", "x")]);
+        table
+            .style
+            .push(declaration(P::Display, keyword("inline-table")));
+        let root = element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(span),
+                sm::Node::Element(icon),
+                sm::Node::Element(table),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        for id in ["span", "icon"] {
+            let node = box_by_id(&tree, id);
+            assert!(
+                node.unresolved.iter().any(|entry| {
+                    entry == "padding: percentage padding in inline content is not proven"
+                }),
+                "{id}: {node:?}"
+            );
+        }
+        let table = box_by_id(&tree, "table");
+        assert!(
+            table.unresolved.iter().any(|entry| {
+                entry == "display: inline-table layout in inline content is not proven"
+            }),
+            "{table:?}"
+        );
+    }
+
     fn atomic_input_line(container: sm::Element) -> sm::Element {
         element(
             "line",
@@ -18643,6 +18773,42 @@ mod tests {
                 && (probe.width - 42.0).abs() < 0.01
                 && (probe.height - 20.0).abs() < 0.01,
             "{probe:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_inline_shrink_to_fit_uses_the_containing_block_for_percentage_padding() {
+        use sm::StyleProperty as P;
+        // CSS2 §10.1 resolves percentage padding against the containing block's width.
+        // That width is 100px here, so 10% + 10% leaves 80px of the shrink-to-fit
+        // available inline size (CSS2 §10.3.9); the border box fills exactly 100px.
+        let mut container = element(
+            "container",
+            "span",
+            vec![text(
+                "container-text",
+                "aaaaaa aaaaaa aaaaaa aaaaaa aaaaaa aaaaaa aaaaaa aaaaaa",
+            )],
+        );
+        container.style.extend([
+            declaration(P::Display, keyword("inline-block")),
+            declaration(P::PaddingStart, length(10.0, sm::LengthUnit::Percent)),
+            declaration(P::PaddingEnd, length(10.0, sm::LengthUnit::Percent)),
+        ]);
+        let mut line = element("line", "div", vec![sm::Node::Element(container)]);
+        line.style.push(declaration(P::Width, px(100.0)));
+        let tree = layout_test_tree(line);
+        let container = box_by_id(&tree, "container");
+        assert!(
+            container.unresolved.is_empty()
+                && (container.width - 100.0).abs() < 0.01
+                && (container.padding.left - 10.0).abs() < 0.01
+                && (container.padding.right - 10.0).abs() < 0.01
+                && container
+                    .text_lines
+                    .iter()
+                    .all(|line| line.x + line.width <= 90.01),
+            "{container:?}"
         );
     }
 
