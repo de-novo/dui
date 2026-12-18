@@ -148,7 +148,7 @@ node scripts/viewer-coverage.mts --summary coverage.json
 
 实时尺寸测量快照超出预算时，`pendingReason` 和 `layout.pendingResizeGroups` 会标明首先超出的限制。上限分别为 256 个排队的注册项（`delivery-registration-limit`）、16,384 个文档元素（`delivery-element-limit`）、524,288 个 HTML 代码单元（`delivery-html-limit`）和 UTF-8 HTML 和请求传输数据各 1 MiB，解压后请求 8 MiB（`delivery-byte-limit`）。摘要优先标明目标缺失。没有具体原因的未验证实时测量仍显示为 `delivery-unproven`。
 
-在无浏览器布局测量中，如果编译后的 CSS 只有一条无条件的 `text-indent: 0` 或 `text-indent: 0px` 声明，且其来源与执行后 HTML 元素上生效的声明一致，即可确认缩进为零。模型保留原始样式诊断。如果来源存在竞争或不明确，或布局仍有其他不确定因素，相关测量仍会被阻止。
+在无浏览器布局测量中，按规范不影响布局的未建模声明不会单独阻止测量。净室效果表可以证明属性仅影响绘制、证明一条胜出的样式表声明与规范初始值字面量完全相同（长度字面量 0 跨长度单位相等，CSS 接受长度时也包括无单位 0），或证明属性的 display 适用范围排除了元素已证明的 display 类型。模型保留原始样式诊断。非初始值、`var()` 或替换文本、CSS-wide 关键字、多令牌值、重复或不确定的胜出声明、无法重建竞争关系的元素附属声明、未确定的 display 类型、其他布局不确定性，以及拥有元素后代的祖先上的继承非初始值，仍会阻止相关测量。
 
 无浏览器测量时，展开把溢出被裁剪的垂直方向 `display: -webkit-box` 行数限制映射为 `maxLines`（见[源码模型](source-model.md)）后，由 `dui-layout` 给出结果。这既包括文本被截断的情况，也包括文本能放下的情况。行数计入行内对象和 `<br>` 等强制换行。行数受限盒子的滚动尺寸仍未知，因为 Chrome 会把被隐藏的行计入 `scrollHeight`，而规范不计入。跨块级子元素的限制、行内级限制、块轴溢出为 visible 的情况以及其他所有旧版盒子仍未验证。
 

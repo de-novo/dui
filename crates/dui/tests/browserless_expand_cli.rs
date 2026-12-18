@@ -6681,6 +6681,194 @@ if (Number.isFinite(measured)) probe.setAttribute('data-width', String(measured)
     }
 }
 
+/// Spec-inert unmodeled winners remain cascade evidence, but they no longer make an
+/// otherwise proven box unreadable. `spacing-leaf` also covers display applicability:
+/// a non-initial inherited value on a leaf cannot inherit into any element descendant.
+#[test]
+fn spec_inert_unmodeled_declarations_unblock_layout_reads() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = [
+  '.paint{width:40px;height:10px;border-image:none}',
+  '.line{width:41px;height:10px;line-break:auto}',
+  '.indent{width:42px;height:10px;text-indent:0}',
+  '.spacing-zero{width:43px;height:10px;border-spacing:0px}',
+  '.spacing-leaf{display:block;width:44px;height:10px;border-spacing:2px}'
+].join('');
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+for (const className of ['paint', 'line', 'indent', 'spacing-zero', 'spacing-leaf']) {
+  const probe = document.createElement('div');
+  probe.className = className;
+  root.appendChild(probe);
+}
+for (const probe of root.children) {
+  const width = probe.offsetWidth;
+  if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
+}
+"#,
+    );
+    let out = directory.path().join("spec-inert.json");
+    let report = directory.path().join("spec-inert-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    assert_eq!(
+        evidence["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        evidence["measurementReads"]
+    );
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let reads = evidence["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    assert_eq!(reads.len(), 5, "{reads:?}");
+    for (read, answer) in reads.iter().zip([40.0, 41.0, 42.0, 43.0, 44.0]) {
+        assert_eq!(read["api"], "offsetWidth");
+        assert_eq!(read["status"], "known", "{read}");
+        assert_eq!(read["answer"], answer, "{read}");
+    }
+
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    for (class, property, layout_evidence, width) in [
+        ("paint", "border-image", false, "40"),
+        ("line", "line-break", true, "41"),
+        ("spacing-zero", "border-spacing", true, "43"),
+        ("spacing-leaf", "border-spacing", true, "44"),
+    ] {
+        let element = find_element_by_class(&root, class).expect(class);
+        assert_eq!(element["props"]["data-width"]["value"], width, "{element}");
+        let entries: Vec<&Value> = element["unmodeledStyle"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["cssProperty"] == property)
+            .collect();
+        assert_eq!(entries.len(), 1, "{class}: {element}");
+        assert_eq!(entries[0]["affectsLayout"], layout_evidence, "{entries:?}");
+    }
+
+    // `text-indent` is a modeled property now, so the literal zero winner never
+    // reaches the unmodeled discharge path: it cascades into the `textIndent`
+    // model property with no unmodeled residue, and the layout engine itself
+    // applies the zero indent. The read still answers because the box geometry
+    // is explicit.
+    let indent = find_element_by_class(&root, "indent").expect("indent");
+    assert_eq!(indent["props"]["data-width"]["value"], "42", "{indent}");
+    let unmodeled_indent: Vec<&Value> = indent["unmodeledStyle"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["cssProperty"] == "text-indent")
+        .collect();
+    assert!(unmodeled_indent.is_empty(), "{indent}");
+    let modeled_indent: Vec<&Value> = indent["style"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["property"] == "textIndent")
+        .collect();
+    assert_eq!(modeled_indent.len(), 1, "{indent}");
+    assert_eq!(
+        modeled_indent[0]["value"],
+        serde_json::json!({"kind": "length", "unit": "px", "value": 0}),
+        "{indent}"
+    );
+}
+
+/// Values that merely look close to the spec initial value still guard. So do a
+/// non-initial inherited value on an ancestor and every CSS-wide or substituted form.
+#[test]
+fn non_initial_substituted_and_inherited_values_keep_layout_guards() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = [
+  '.strict{width:50px;height:10px;line-break:strict}',
+  '.spacing-var{width:51px;height:10px;--amount:0px;border-spacing:var(--amount)}',
+  '.indent-inherit{width:52px;height:10px;text-indent:inherit}',
+  '.indent-unset{width:53px;height:10px;text-indent:unset}',
+  '.indent-revert{width:54px;height:10px;text-indent:revert}',
+  '.indent-initial{width:55px;height:10px;text-indent:initial}',
+  '.spacing-table{display:table;width:56px;height:10px;border-spacing:2px}',
+  '.spacing-parent{display:block;border-spacing:2px}',
+  '.spacing-parent .child{display:table;width:57px;height:10px}'
+].join('');
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+const reads = [];
+for (const className of [
+  'strict',
+  'spacing-var',
+  'indent-inherit',
+  'indent-unset',
+  'indent-revert',
+  'indent-initial',
+  'spacing-table'
+]) {
+  const probe = document.createElement('div');
+  probe.className = className;
+  root.appendChild(probe);
+  reads.push(probe);
+}
+const parent = document.createElement('div');
+parent.className = 'spacing-parent';
+const child = document.createElement('div');
+child.className = 'child';
+parent.appendChild(child);
+root.appendChild(parent);
+reads.push(child);
+for (const probe of reads) void probe.offsetWidth;
+"#,
+    );
+    let out = directory.path().join("still-guarded.json");
+    let report = directory.path().join("still-guarded-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    let reads = evidence["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    assert_eq!(reads.len(), 8, "{reads:?}");
+    for read in reads {
+        assert_eq!(read["api"], "offsetWidth");
+        assert_eq!(read["status"], "unknown", "{read}");
+    }
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{response}"
+    );
+
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let substituted = find_element_by_class(&root, "spacing-var").expect("spacing-var");
+    let entries: Vec<&Value> = substituted["unmodeledStyle"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["cssProperty"] == "border-spacing")
+        .collect();
+    assert_eq!(entries.len(), 1, "{substituted}");
+    assert!(
+        entries[0]["text"]
+            .as_str()
+            .is_some_and(|text| text.contains("var(--amount")),
+        "{entries:?}"
+    );
+    assert_eq!(entries[0]["substitutedValue"], "0px", "{entries:?}");
+}
+
 /// Dependency-scoped taint: a later in-flow block sibling cannot move an earlier block.
 /// The list and overflow-wrap declarations before the probe are independently proven
 /// inapplicable here (`list-style:none` creates no marker, and every measured word fits).

@@ -8064,7 +8064,8 @@
         "border-width"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -8138,10 +8139,10 @@
           "cssProperty": "border-bottom-width"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "border-image-width"
         },
         {
@@ -10756,7 +10757,8 @@
         "text-indent"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "text-layout"
       ],
       "effectDetails": [
         {
@@ -10768,9 +10770,9 @@
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "text-layout",
+          "classified": true,
           "cssProperty": "text-indent"
         }
       ],
@@ -12999,38 +13001,38 @@
       "cssProperty": "baseline-source"
     },
     {
-      "affectsLayout": true,
+      "affectsLayout": false,
       "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "category": "paint",
+      "classified": true,
       "cssProperty": "border-image"
     },
     {
-      "affectsLayout": true,
+      "affectsLayout": false,
       "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "category": "paint",
+      "classified": true,
       "cssProperty": "border-image-outset"
     },
     {
-      "affectsLayout": true,
+      "affectsLayout": false,
       "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "category": "paint",
+      "classified": true,
       "cssProperty": "border-image-repeat"
     },
     {
-      "affectsLayout": true,
+      "affectsLayout": false,
       "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "category": "paint",
+      "classified": true,
       "cssProperty": "border-image-slice"
     },
     {
-      "affectsLayout": true,
+      "affectsLayout": false,
       "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "category": "paint",
+      "classified": true,
       "cssProperty": "border-image-source"
     },
     {
@@ -13042,9 +13044,9 @@
     },
     {
       "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "affectsPaint": false,
+      "category": "table",
+      "classified": true,
       "cssProperty": "border-spacing"
     },
     {
@@ -13805,9 +13807,9 @@
     },
     {
       "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "affectsPaint": false,
+      "category": "text-layout",
+      "classified": true,
       "cssProperty": "line-break"
     },
     {
