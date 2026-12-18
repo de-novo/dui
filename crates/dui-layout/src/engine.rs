@@ -4266,16 +4266,39 @@ fn inline_item_physical_margins(
 /// at the first significant static position whose border box stays entirely in the float
 /// side's padding/margin area. It cannot shorten any line box horizontally, so removing it
 /// from the flattened inline token stream does not change the atomic box's inline content.
+/// The containing inline item of a node being appended to the character run, and
+/// whether the node is that item's direct child. Grouped so the recursive walker
+/// stays within the argument limit.
+#[derive(Clone, Copy)]
+struct InlinePosition {
+    containing_item: Option<usize>,
+    direct_child_of_item: bool,
+}
+
+/// Where a node sits inside the inline run being built: the items and characters
+/// collected so far plus the containing inline item, if any, and whether the node is
+/// its direct child.
+#[derive(Clone, Copy)]
+struct InlineEmbedContext<'a> {
+    items: &'a [InlineItem],
+    chars: &'a [InlineChar],
+    containing_item: Option<usize>,
+    direct_child_of_item: bool,
+}
+
 fn can_extract_atomic_replaced_float(
     style: &ComputedStyle,
     replaced: &ReplacedInline,
     env: LayoutEnvironment,
     font_size: f64,
-    items: &[InlineItem],
-    chars: &[InlineChar],
-    containing_item: Option<usize>,
-    direct_child_of_item: bool,
+    embed: InlineEmbedContext<'_>,
 ) -> bool {
+    let InlineEmbedContext {
+        items,
+        chars,
+        containing_item,
+        direct_child_of_item,
+    } = embed;
     let Some(container) = containing_item.filter(|item| items[*item].atomic) else {
         return false;
     };
@@ -4490,10 +4513,12 @@ fn append_replaced(
                 replaced,
                 env,
                 font_size,
-                items,
-                chars,
-                containing_item,
-                direct_child_of_item,
+                InlineEmbedContext {
+                    items,
+                    chars,
+                    containing_item,
+                    direct_child_of_item,
+                },
             )
         });
         if extracted {
@@ -4837,10 +4862,13 @@ fn inline_content_for_parts(
         env: LayoutEnvironment,
         items: &mut Vec<InlineItem>,
         chars: &mut Vec<InlineChar>,
-        containing_item: Option<usize>,
-        direct_child_of_item: bool,
+        position: InlinePosition,
         measurer: &mut dyn TextMeasurer,
     ) {
+        let InlinePosition {
+            containing_item,
+            direct_child_of_item,
+        } = position;
         for node in nodes {
             match node {
                 sm::Node::Text(text) => {
@@ -5141,8 +5169,10 @@ fn inline_content_for_parts(
                             env,
                             items,
                             chars,
-                            item,
-                            creates_item,
+                            InlinePosition {
+                                containing_item: item,
+                                direct_child_of_item: creates_item,
+                            },
                             measurer,
                         );
                         if creates_item && let Some(item) = item.filter(|item| items[*item].atomic)
@@ -5157,8 +5187,7 @@ fn inline_content_for_parts(
                     env,
                     items,
                     chars,
-                    containing_item,
-                    direct_child_of_item,
+                    position,
                     measurer,
                 ),
                 _ => {}
@@ -5361,8 +5390,10 @@ fn inline_content_for_parts(
             env,
             &mut items,
             &mut chars,
-            None,
-            false,
+            InlinePosition {
+                containing_item: None,
+                direct_child_of_item: false,
+            },
             measurer,
         );
     }
@@ -7808,12 +7839,14 @@ fn inline_item_bounds(
         tokens,
         None,
         item_count,
-        width,
-        container_line_height,
-        align,
-        no_wrap,
-        floats,
-        0.0,
+        InlineBoundsLayout {
+            width,
+            container_line_height,
+            align,
+            no_wrap,
+            floats,
+            first_line_indent: 0.0,
+        },
     )
 }
 
@@ -9966,8 +9999,8 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
                 )
         })
         .collect();
-    for index in 0..builder.records.len() {
-        let pending: Vec<_> = builder.records[index]
+    for (record, axis_type_unknown) in builder.records.iter_mut().zip(&type_unknown) {
+        let pending: Vec<_> = record
             .unresolved_values
             .iter()
             .filter(|(property, value)| {
@@ -9978,7 +10011,7 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
         if pending.is_empty() {
             continue;
         }
-        let suffix = if type_unknown[index] {
+        let suffix = if *axis_type_unknown {
             "an ancestor container-type is unresolved"
         } else {
             "the query-container geometry is not proven"
@@ -9988,8 +10021,8 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
                 "{}: container query length is unresolved because {suffix}",
                 container_property_name(property)
             );
-            if !builder.records[index].unresolved.contains(&message) {
-                builder.records[index].unresolved.push(message);
+            if !record.unresolved.contains(&message) {
+                record.unresolved.push(message);
             }
         }
     }
