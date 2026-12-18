@@ -121,10 +121,8 @@ pub fn png_mismatch(a: &[u8], b: &[u8], tolerance: u8) -> Result<f64, String> {
     let row_bytes = aw as usize * 4;
     let mut differing = (ah.max(bh) as usize - rows) * aw as usize;
     for (pa, pb) in ap[..rows * row_bytes]
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .zip(bp[..rows * row_bytes].as_chunks::<4>().0.iter())
+        .chunks_exact(4)
+        .zip(bp[..rows * row_bytes].chunks_exact(4))
     {
         if pa.iter().zip(pb).any(|(x, y)| x.abs_diff(*y) > tolerance) {
             differing += 1;
@@ -153,14 +151,14 @@ pub(crate) fn decode_png_rgba_bytes(png_bytes: &[u8]) -> Result<(u32, u32, Vec<u
         png::ColorType::Rgba => bytes.to_vec(),
         png::ColorType::Rgb => {
             let mut out = Vec::with_capacity(pixel_count * 4);
-            for chunk in bytes.as_chunks::<3>().0 {
+            for chunk in bytes.chunks_exact(3) {
                 out.extend_from_slice(&[chunk[0], chunk[1], chunk[2], 255]);
             }
             out
         }
         png::ColorType::GrayscaleAlpha => {
             let mut out = Vec::with_capacity(pixel_count * 4);
-            for chunk in bytes.as_chunks::<2>().0 {
+            for chunk in bytes.chunks_exact(2) {
                 out.extend_from_slice(&[chunk[0], chunk[0], chunk[0], chunk[1]]);
             }
             out

@@ -261,30 +261,18 @@ fn is_heading(tag: &str, role: Option<&str>) -> bool {
     matches!(tag, "h1" | "h2" | "h3" | "h4" | "h5" | "h6") || role == Some("heading")
 }
 
-#[derive(Clone, Copy)]
-struct Position {
-    depth: usize,
-    heading: bool,
-    opaque: usize,
-    cond_hidden: usize,
-}
-
-#[allow(clippy::too_many_arguments)]
 fn collect_node(
     node: &Node,
     component: &Component,
     components: &BTreeMap<&str, &Component>,
     env: &Env,
     visiting: &mut BTreeSet<String>,
-    position: Position,
+    depth: usize,
+    heading: bool,
+    opaque: usize,
+    cond_hidden: usize,
     out: &mut Vec<Candidate>,
 ) {
-    let Position {
-        depth,
-        heading,
-        opaque,
-        cond_hidden,
-    } = position;
     if depth > 24 {
         return;
     }
@@ -339,12 +327,10 @@ fn collect_node(
                     components,
                     env,
                     visiting,
-                    Position {
-                        depth: depth + 1,
-                        heading: child_heading,
-                        opaque: opaque_here,
-                        cond_hidden: cond_here,
-                    },
+                    depth + 1,
+                    child_heading,
+                    opaque_here,
+                    cond_here,
                     out,
                 );
             }
@@ -357,12 +343,10 @@ fn collect_node(
                     components,
                     env,
                     visiting,
-                    Position {
-                        depth: depth + 1,
-                        heading,
-                        opaque,
-                        cond_hidden,
-                    },
+                    depth + 1,
+                    heading,
+                    opaque,
+                    cond_hidden,
                     out,
                 );
             }
@@ -375,12 +359,10 @@ fn collect_node(
                     components,
                     env,
                     visiting,
-                    Position {
-                        depth: depth + 1,
-                        heading,
-                        opaque,
-                        cond_hidden,
-                    },
+                    depth + 1,
+                    heading,
+                    opaque,
+                    cond_hidden,
                     out,
                 );
             }
@@ -393,12 +375,10 @@ fn collect_node(
                     components,
                     env,
                     visiting,
-                    Position {
-                        depth: depth + 1,
-                        heading,
-                        opaque,
-                        cond_hidden,
-                    },
+                    depth + 1,
+                    heading,
+                    opaque,
+                    cond_hidden,
                     out,
                 );
             }
@@ -434,12 +414,10 @@ fn collect_node(
                 components,
                 &child_env,
                 visiting,
-                Position {
-                    depth: depth + 1,
-                    heading,
-                    opaque,
-                    cond_hidden,
-                },
+                depth + 1,
+                heading,
+                opaque,
+                cond_hidden,
                 out,
             );
             let children_rendered = target
@@ -457,12 +435,10 @@ fn collect_node(
                         components,
                         env,
                         visiting,
-                        Position {
-                            depth: depth + 1,
-                            heading,
-                            opaque,
-                            cond_hidden,
-                        },
+                        depth + 1,
+                        heading,
+                        opaque,
+                        cond_hidden,
                         out,
                     );
                 }
@@ -498,12 +474,10 @@ fn screen_candidates(
         components,
         &Env::default(),
         &mut BTreeSet::from([component.id.clone()]),
-        Position {
-            depth: 0,
-            heading: false,
-            opaque: 0,
-            cond_hidden: 0,
-        },
+        0,
+        false,
+        0,
+        0,
         &mut out,
     );
     out.sort_by(|a, b| a.fact.cmp(&b.fact).then(a.score.cmp(&b.score)));
