@@ -2907,9 +2907,9 @@ pub fn parse_list_style(raw: &str) -> Option<Vec<(&'static str, String)>> {
             if image.replace(word.to_owned()).is_some() {
                 return None;
             }
-        } else if (lower.contains('(') && !lower.starts_with("symbols("))
-            || type_.replace(word.to_owned()).is_some()
-        {
+        } else if lower.contains('(') && !lower.starts_with("symbols(") {
+            return None;
+        } else if type_.replace(word.to_owned()).is_some() {
             return None;
         }
     }
