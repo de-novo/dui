@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/de-novo/dui/blob/main/rules/support-matrix.schema.json",
+  "title": "dui style support matrix, schema version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "inputConverters",
+    "modelProperties",
+    "styleGaps",
+    "nonStyleCells",
+    "summary"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "inputConverters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["registryPattern", "entries"],
+      "properties": {
+        "registryPattern": { "type": "string", "minLength": 1 },
+        "entries": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    },
+    "modelProperties": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/modelProperty" }
+    },
+    "styleGaps": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/cssEffect" }
+    },
+    "nonStyleCells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["cell", "renderers"],
+        "properties": {
+          "cell": { "type": "string", "minLength": 1 },
+          "renderers": {
+            "type": "object",
+            "additionalProperties": { "$ref": "#/$defs/rendererCellSupport" }
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modelProperties",
+        "chromePropertiesMeasured",
+        "unmappedChromeProperties",
+        "modelPropertiesWithoutRendererSupport",
+        "inputConverterRegistryEntries",
+        "renderers"
+      ],
+      "properties": {
+        "modelProperties": { "type": "integer", "minimum": 0 },
+        "chromePropertiesMeasured": { "type": "integer", "minimum": 0 },
+        "unmappedChromeProperties": { "type": "integer", "minimum": 0 },
+        "modelPropertiesWithoutRendererSupport": { "type": "integer", "minimum": 0 },
+        "inputConverterRegistryEntries": { "type": "integer", "minimum": 0 },
+        "renderers": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/rendererCount" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "rendererCount": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["supported", "total"],
+      "properties": {
+        "supported": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "rendererCellSupport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["supported", "unsupported"] },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "cssEffect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cssProperty", "category", "affectsPaint", "affectsLayout", "classified"],
+      "properties": {
+        "cssProperty": { "type": "string", "minLength": 1 },
+        "category": { "type": "string", "minLength": 1 },
+        "affectsPaint": { "type": "boolean" },
+        "affectsLayout": { "type": "boolean" },
+        "classified": { "type": "boolean" }
+      }
+    },
+    "modelProperty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "property",
+        "canonicalCssProperty",
+        "directChromeCssInputNames",
+        "effectiveChromeCssInputNames",
+        "cssInputNames",
+        "effectClasses",
+        "effectDetails",
+        "affectsGeometry",
+        "inherited",
+        "renderers",
+        "viewerCssProperty"
+      ],
+      "properties": {
+        "property": { "type": "string", "minLength": 1 },
+        "canonicalCssProperty": { "type": ["string", "null"] },
+        "directChromeCssInputNames": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "effectiveChromeCssInputNames": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "cssInputNames": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "effectClasses": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "effectDetails": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/cssEffect" }
+        },
+        "affectsGeometry": { "type": "boolean" },
+        "inherited": { "type": "boolean" },
+        "renderers": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/rendererCount" }
+        },
+        "viewerCssProperty": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

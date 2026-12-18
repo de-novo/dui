@@ -5710,7 +5710,7 @@ thread_local! {
         RefCell::new(BTreeMap::new());
 }
 
-fn logical_competitors(css_property: &str) -> Option<Rc<BTreeSet<String>>> {
+pub(crate) fn logical_competitors(css_property: &str) -> Option<Rc<BTreeSet<String>>> {
     if let Some(cached) =
         LOGICAL_COMPETITORS_CACHE.with(|cache| cache.borrow().get(css_property).cloned())
     {
@@ -7638,7 +7638,7 @@ fn resolve_custom_properties(
     }
 }
 
-fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
+pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
     use sm::StyleProperty as P;
     Some(match property {
         P::Order => "order",
@@ -7759,7 +7759,7 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
     })
 }
 
-fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProperty> {
+pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProperty> {
     use sm::StyleProperty as P;
     Some(match css_property {
         "order" => P::Order,
@@ -7872,7 +7872,7 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
     })
 }
 
-fn model_properties_for_css_property(css_property: &str) -> Vec<sm::StyleProperty> {
+pub(crate) fn model_properties_for_css_property(css_property: &str) -> Vec<sm::StyleProperty> {
     use sm::StyleProperty as P;
     match css_property {
         // Registry for CSS declarations whose computed value is represented by several
@@ -10610,7 +10610,7 @@ fn collect_user_agent_decisions(
 // Keyframe overrides on modeled declarations do not cover an animation
 // of an otherwise absent property. Retain the animation declaration for
 // layout consumers even when no base declaration had a winner.
-fn is_handled_css_property(css_property: &str) -> bool {
+pub(crate) fn is_handled_css_property(css_property: &str) -> bool {
     !model_properties_for_css_property(css_property).is_empty()
         || logical_competitors(css_property).is_some()
         || uniform_shorthand_parts(css_property).is_some()
