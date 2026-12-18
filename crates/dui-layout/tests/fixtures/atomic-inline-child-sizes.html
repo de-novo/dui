@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Atomic inline child sizing fixture</title>
+<style>
+  body { margin: 0; font: 16px/24px monospace; }
+  section { margin: 12px; }
+  .case { margin-bottom: 16px; }
+  .label { display: block; font-size: 12px; line-height: 16px; color: #555; }
+  .line { width: 500px; }
+  .probe { background: rgba(40, 100, 220, 0.15); }
+  .container { background: rgba(220, 80, 40, 0.10); }
+</style>
+</head>
+<body>
+<section class="case">
+  <span class="label">explicit-height-repro: issue reproduction, explicit 29px child height</span>
+  <div class="line"><div id="explicit-height-container" data-measure class="container" style="display:inline-flex;height:36px;padding:3px;box-sizing:border-box"><button id="explicit-height-probe" data-measure class="probe" style="display:inline-flex;flex-grow:1;flex-basis:0%;height:29px;box-sizing:border-box;border:0;padding:0;font:inherit">A</button></div>next</div>
+</section>
+
+<section class="case">
+  <span class="label">specified-width: direct child width 42px and height 20px</span>
+  <div class="line"><div id="specified-width-container" data-measure class="container" style="display:inline-flex"><div id="specified-width-probe" data-measure class="probe" style="width:42px;height:20px"></div></div>next</div>
+</section>
+
+<section class="case">
+  <span class="label">minimum-sizes: width 20px/min-width 35px, height 10px/min-height 25px</span>
+  <div class="line"><div id="minimum-container" data-measure class="container" style="display:inline-flex"><div id="minimum-probe" data-measure class="probe" style="width:20px;height:10px;min-width:35px;min-height:25px"></div></div>next</div>
+</section>
+
+<section class="case">
+  <span class="label">maximum-sizes: width 50px/max-width 30px, height 40px/max-height 22px</span>
+  <div class="line"><div id="maximum-container" data-measure class="container" style="display:inline-flex"><div id="maximum-probe" data-measure class="probe" style="width:50px;height:40px;max-width:30px;max-height:22px"></div></div>next</div>
+</section>
+
+<section class="case">
+  <span class="label">box-inputs: direct child margins, content-box padding and borders</span>
+  <div class="line"><div id="box-inputs-container" data-measure class="container" style="display:inline-flex"><div id="box-inputs-probe" data-measure class="probe" style="width:20px;height:10px;margin-inline-start:6px;margin-inline-end:7px;margin-top:8px;margin-bottom:9px;padding-inline-start:2px;padding-inline-end:3px;padding-top:4px;padding-bottom:5px;border:1px solid transparent"></div></div>next</div>
+</section>
+
+<section class="case">
+  <span class="label">row-flex: first item grows from zero basis in a 100px row container</span>
+  <div class="line"><div id="row-flex-container" data-measure class="container" style="display:inline-flex;width:100px"><div id="row-flex-grow" data-measure class="probe" style="flex-grow:1;flex-basis:0%;height:10px"></div><div id="row-flex-fixed" data-measure class="probe" style="width:20px;height:10px"></div></div>next</div>
+</section>
+
+<section class="case">
+  <span class="label">column-flex: first item grows from zero basis in a 100px column container</span>
+  <div class="line"><div id="column-flex-container" data-measure class="container" style="display:inline-flex;flex-direction:column;height:100px"><div id="column-flex-grow" data-measure class="probe" style="flex-grow:1;flex-basis:0%;width:10px"></div><div id="column-flex-fixed" data-measure class="probe" style="width:10px;height:30px"></div></div>next</div>
+</section>
+
+<section class="case">
+  <span class="label">inline-grid: 50px by 25px grid area with a 40px by 20px item</span>
+  <div class="line"><div id="grid-container" data-measure class="container" style="display:inline-grid;grid-template-columns:50px;grid-template-rows:25px"><div id="grid-probe" data-measure class="probe" style="width:40px;height:20px"></div></div>next</div>
+</section>
+
+<section class="case">
+  <span class="label">calc-row-border-box: calc(100% - 1px) in a definite row inline-flex content box</span>
+  <div class="line"><div id="calc-row-container" data-measure class="container" style="display:inline-flex;height:36px;padding-top:3px;padding-bottom:3px;box-sizing:border-box"><div id="calc-row-probe" data-measure class="probe" style="height:calc(100% - 1px);box-sizing:border-box;width:10px"></div></div>next</div>
+</section>
+
+<section class="case">
+  <span class="label">calc-row-content-box: calc(100% - 1px) plus 2px vertical padding in a content-box item</span>
+  <div class="line"><div id="calc-content-container" data-measure class="container" style="display:inline-flex;height:36px;padding-top:3px;padding-bottom:3px;box-sizing:border-box"><div id="calc-content-probe" data-measure class="probe" style="height:calc(100% - 1px);box-sizing:content-box;width:10px;padding-top:2px;padding-bottom:2px"></div></div>next</div>
+</section>
+
+<section class="case">
+  <span class="label">calc-inline-block: calc(50% + 4px) in a 40px inline-block content box</span>
+  <div class="line"><div id="calc-block-container" data-measure class="container" style="display:inline-block;height:40px;border-top:2px solid transparent"><div id="calc-block-probe" data-measure class="probe" style="height:calc(50% + 4px);width:10px"></div></div>next</div>
+</section>
+
+<section class="case">
+  <span class="label">calc-unknown-basis: dui keeps this calc unknown when the container has only max-height</span>
+  <div class="line"><div id="calc-unknown-container" data-measure class="container" style="display:inline-flex;max-height:36px;box-sizing:border-box"><div id="calc-unknown-probe" data-measure class="probe" style="height:calc(100% - 1px);width:10px"></div></div>next</div>
+</section>
+
+<section class="case">
+  <span class="label">shrink-margins: auto inline-block shrink-to-fit width subtracts 10px margins in a 100px containing block</span>
+  <div style="width:100px"><span id="shrink-plain" data-measure class="probe" style="display:inline-block">aaaaaa aaaaaa aaaaaa</span></div>
+  <div style="width:100px"><span id="shrink-margined" data-measure class="probe" style="display:inline-block;margin-inline-start:10px;margin-inline-end:10px">aaaaaa aaaaaa aaaaaa</span></div>
+</section>
+
+<section class="case">
+  <span class="label">nested-svg: auto inline-block includes a block SVG child's definite replaced size</span>
+  <div class="line"><button id="svg-button" data-measure class="container" style="display:inline-block;padding:8px;border:0;font:inherit;line-height:24px"><svg id="svg-icon" data-measure width="20" height="20" viewBox="0 0 24 24" style="display:block"></svg></button></div>
+</section>
+
+<pre id="results">pending</pre>
+<script>
+const measured = {};
+for (const element of document.querySelectorAll('[data-measure]')) {
+  const rect = element.getBoundingClientRect();
+  measured[element.id] = {
+    x: rect.x,
+    y: rect.y,
+    width: rect.width,
+    height: rect.height,
+  };
+}
+document.getElementById('results').textContent = JSON.stringify(measured, null, 2);
+</script>
+</body>
+</html>
