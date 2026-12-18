@@ -15842,6 +15842,118 @@ setTimeout(()=>{{
     }
 }
 
+fn write_animation_clock_fixture(
+    root: &Path,
+    initial_rule: &str,
+    initial_checked: &str,
+    write: &str,
+) {
+    write_fixture(
+        root,
+        &r#"
+const style=document.createElement('style');
+style.textContent='input{display:none}.box{width:73px;height:10px;}INITIAL_RULE@keyframes grow{from{width:1px}to{width:150px}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const input=document.createElement('input');
+input.type='checkbox';
+INITIAL_CHECKED
+const box=document.createElement('div');
+box.className='box';
+root.appendChild(input);
+root.appendChild(box);
+document.body.appendChild(root);
+setTimeout(()=>{
+WRITE
+  void box.getBoundingClientRect().width;
+},200);
+"#
+        .replace("INITIAL_RULE", initial_rule)
+        .replace("INITIAL_CHECKED", initial_checked)
+        .replace("WRITE", write),
+    );
+}
+
+fn run_execute_at_time(root: &Path, out: &Path, report: &Path, time_ms: &str) -> (Value, String) {
+    run_expand(
+        root,
+        out,
+        &[
+            "--execute",
+            "--execute-time-ms",
+            time_ms,
+            "--execution-report",
+            report.to_str().expect("utf-8 report path"),
+        ],
+    )
+}
+
+fn assert_animation_clock_settles_at(out: &Path, report: &Path, time_ms: u64) {
+    let model = expanded_model(out);
+    let time = &model["executedDocument"]["time"];
+    assert_eq!(time["selection"]["id"], "settle", "{model}");
+    assert_eq!(time["selection"]["timeMs"], time_ms, "{model}");
+    assert_eq!(time["selection"]["quietMs"], 500, "{model}");
+    let report = report_json(report);
+    let read = &report["measurementReads"]["reads"][0];
+    assert_eq!(read["status"], "known", "{report}");
+    assert_eq!(read["answer"]["width"], 73, "{report}");
+}
+
+#[test]
+fn control_write_moves_the_animation_settle_clock() {
+    // The property write at t=200 has no mutation record, but it makes `:checked` match
+    // and starts the 400ms width animation. The document is therefore quiet only from
+    // t=200, so settle is t=700; at t=500 the same animation would still be running.
+    let directory = tempfile::tempdir().expect("fixture");
+    write_animation_clock_fixture(
+        directory.path(),
+        "input:checked~.box{animation:grow 400ms;}",
+        "",
+        "  input.checked=true;\n",
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_at_time(directory.path(), &out, &report, "700");
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    assert_animation_clock_settles_at(&out, &report, 700);
+}
+
+#[test]
+fn cssom_write_moves_the_animation_settle_clock() {
+    // The control is already checked in the initial DOM. Inserting the matching rule at
+    // t=200 is the write that starts the same animation, so it owns the quiet clock.
+    let directory = tempfile::tempdir().expect("fixture");
+    write_animation_clock_fixture(
+        directory.path(),
+        "",
+        "input.checked=true;\n",
+        "  style.sheet.insertRule('input:checked~.box{animation:grow 400ms;}', style.sheet.cssRules.length);\n",
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_at_time(directory.path(), &out, &report, "700");
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    assert_animation_clock_settles_at(&out, &report, 700);
+}
+
+#[test]
+fn unchanged_control_state_does_not_move_the_settle_clock() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_animation_clock_fixture(
+        directory.path(),
+        "input:checked~.box{animation:grow 400ms;}",
+        "",
+        "",
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_at_time(directory.path(), &out, &report, "500");
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    assert_animation_clock_settles_at(&out, &report, 500);
+}
+
 #[test]
 fn active_layout_property_animation_keeps_the_broad_layout_guard() {
     let directory = tempfile::tempdir().expect("fixture");
