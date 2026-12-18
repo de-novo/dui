@@ -184,6 +184,89 @@ fn grid_template_value(raw: &str) -> Option<(Vec<P>, V)> {
     auto_fit_grid_minimum(raw).map(|value| (vec![P::GridColumnMinimum], value))
 }
 
+fn css_wide_keyword(raw: &str) -> Option<String> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "initial" => Some("initial".into()),
+        "inherit" => Some("inherit".into()),
+        "unset" => Some("unset".into()),
+        "revert" => Some("revert".into()),
+        "revert-layer" => Some("revert-layer".into()),
+        _ => None,
+    }
+}
+
+fn length_or_calc(raw: &str) -> Option<V> {
+    length(raw).or_else(|| {
+        numeric_or_calc_length(raw).map(|length| V::Length {
+            value: length.value,
+            unit: length.unit,
+        })
+    })
+}
+
+/// CSS Text 3 §8.1. The model carries the length-percentage exactly, but has no
+/// representation for the hanging or each-line line-selection modifiers.
+fn text_indent_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let Some(parts) = crate::value::css_components(raw) else {
+        return V::Unresolved {
+            text: raw.into(),
+            reason: "Unsupported text-indent value".into(),
+            refinement: None,
+        };
+    };
+    let mut length = None;
+    let mut modifiers = false;
+    let mut invalid = parts.is_empty();
+    for part in parts {
+        match part.to_ascii_lowercase().as_str() {
+            "hanging" | "each-line" => modifiers = true,
+            _ if length.is_none() => {
+                length = length_or_calc(part);
+                invalid |= length.is_none();
+            }
+            _ => invalid = true,
+        }
+    }
+    if invalid {
+        return V::Unresolved {
+            text: raw.into(),
+            reason: "Unsupported text-indent value".into(),
+            refinement: None,
+        };
+    }
+    let Some(length) = length else {
+        return V::Unresolved {
+            text: raw.into(),
+            reason: "Unsupported text-indent value".into(),
+            refinement: None,
+        };
+    };
+    if modifiers {
+        return V::Unresolved {
+            text: raw.into(),
+            reason: "text-indent hanging or each-line line selection is not representable".into(),
+            refinement: None,
+        };
+    }
+    length
+}
+
+fn keyword_value(raw: &str, values: &[(&str, &str)]) -> Option<V> {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return Some(V::Keyword { value: keyword });
+    }
+    let lower = raw.trim().to_ascii_lowercase();
+    values
+        .iter()
+        .find(|(css, _)| *css == lower)
+        .map(|(_, model)| V::Keyword {
+            value: (*model).into(),
+        })
+}
+
 pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
     if let Some(mapped) = crate::value::flex_keyword(name, Some(raw), raw) {
         return Some(mapped);
@@ -335,6 +418,22 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 crate::value::transform_value(raw, numeric_or_calc_length),
             ),
             "aspect-ratio" => (vec![P::AspectRatio], crate::value::aspect_ratio(raw)),
+            "text-indent" => (vec![P::TextIndent], Some(text_indent_value(raw))),
+            "text-wrap-style" => (
+                vec![P::LineBreakStrategy],
+                keyword_value(
+                    raw,
+                    &[
+                        ("auto", "greedy"),
+                        ("balance", "balance"),
+                        ("pretty", "pretty"),
+                    ],
+                ),
+            ),
+            "field-sizing" => (
+                vec![P::FieldSizing],
+                keyword_value(raw, &[("fixed", "fixed"), ("content", "content")]),
+            ),
             "appearance" | "-webkit-appearance" => (
                 vec![P::Appearance],
                 matches!(raw, "none" | "auto" | "textfield" | "menulist" | "button")
@@ -619,6 +718,53 @@ mod tests {
         };
         assert_eq!(translate.translate.y.value, -13.0);
         assert_eq!(translate.translate.y.unit, m::LengthUnit::Rem);
+    }
+
+    #[test]
+    fn text_indent_parses_lengths_percentages_and_calc() {
+        let Some((props, V::Length { value, unit })) = declaration("text-indent", "2.5em") else {
+            panic!("text-indent length must parse");
+        };
+        assert_eq!(props, vec![P::TextIndent]);
+        assert!((value - 2.5).abs() < 0.000001);
+        assert_eq!(unit, m::LengthUnit::Em);
+
+        let Some((_, V::Length { value, unit })) = declaration("text-indent", "-20%") else {
+            panic!("text-indent percentage must parse");
+        };
+        assert!((value + 20.0).abs() < 0.000001);
+        assert_eq!(unit, m::LengthUnit::Percent);
+
+        let Some((_, V::Length { value, unit })) = declaration("text-indent", "calc(2ch + 1ch)")
+        else {
+            panic!("text-indent commensurate calc must parse");
+        };
+        assert!((value - 3.0).abs() < 0.000001);
+        assert_eq!(unit, m::LengthUnit::Ch);
+
+        let Some((_, V::Keyword { value })) = declaration("text-indent", "inherit") else {
+            panic!("text-indent CSS-wide keyword must parse");
+        };
+        assert_eq!(value, "inherit");
+    }
+
+    #[test]
+    fn text_indent_leaves_line_selection_modifiers_and_invalid_values_unresolved() {
+        for raw in [
+            "2em hanging",
+            "each-line 10px",
+            "hanging each-line 0",
+            "2em 3em",
+            "hanging",
+            "calc(1px + 1%)",
+            "",
+        ] {
+            let Some((props, value)) = declaration("text-indent", raw) else {
+                panic!("text-indent must keep a declaration: {raw}");
+            };
+            assert_eq!(props, vec![P::TextIndent]);
+            assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
+        }
     }
 
     #[test]

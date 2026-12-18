@@ -89,10 +89,12 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::TabSize
             // CSS Overflow 4 §block-ellipsis: Inherited: yes.
             | sm::StyleProperty::BlockEllipsis
+            | sm::StyleProperty::TextIndent
+            | sm::StyleProperty::LineBreakStrategy
     )
 }
 
-fn length_px(
+pub(crate) fn length_px(
     length: &sm::Length,
     env: LayoutEnvironment,
     font_size: f64,
@@ -445,6 +447,9 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::ContainerType => "containerType",
             sm::StyleProperty::MaxLines => "maxLines",
             sm::StyleProperty::BlockEllipsis => "blockEllipsis",
+            sm::StyleProperty::TextIndent => "textIndent",
+            sm::StyleProperty::LineBreakStrategy => "lineBreakStrategy",
+            sm::StyleProperty::FieldSizing => "fieldSizing",
         }
     }
 }
@@ -590,7 +595,10 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::AlignSelf
         | sm::StyleProperty::AlignContent
         | sm::StyleProperty::Appearance
-        | sm::StyleProperty::TabSize => true,
+        | sm::StyleProperty::TabSize
+        | sm::StyleProperty::TextIndent
+        | sm::StyleProperty::LineBreakStrategy
+        | sm::StyleProperty::FieldSizing => true,
     }
 }
 

@@ -252,7 +252,7 @@
                 "property": "position",
                 "value": {
                   "kind": "keyword",
-                  "value": "static"
+                  "value": "fixed"
                 },
                 "from": {
                   "syntax": "inline",
