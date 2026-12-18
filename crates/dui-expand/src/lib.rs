@@ -5816,7 +5816,9 @@ impl<'a> Expander<'a> {
                                     reason: dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON.into(),
                                     refinement: None,
                                 }
-                            } else if sm::accepts_style_value(property, &longhand.value) {
+                            } else if sm::accepts_style_value(property, &longhand.value)
+                                || cascade::border_width_keyword_value(property, &longhand.value)
+                            {
                                 longhand.value.clone()
                             } else {
                                 sm::StyleValue::Unresolved {

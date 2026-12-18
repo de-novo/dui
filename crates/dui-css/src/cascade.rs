@@ -2566,7 +2566,7 @@ fn parse_border_parts(raw: &str) -> Option<BorderParts<'_>> {
             if out.style.replace(word).is_some() {
                 return None;
             }
-        } else if matches!(lower.as_str(), "thin" | "medium" | "thick")
+        } else if crate::value::border_width_keyword_px(&lower).is_some()
             || crate::value::length(word).is_some()
         {
             if out.width.replace(word).is_some() {
@@ -3362,7 +3362,7 @@ pub fn expand_declaration(
                 let lower = word.to_ascii_lowercase();
                 match part {
                     "width" => {
-                        matches!(lower.as_str(), "thin" | "medium" | "thick")
+                        crate::value::border_width_keyword_px(&lower).is_some()
                             || crate::value::length(word).is_some()
                     }
                     "style" => matches!(

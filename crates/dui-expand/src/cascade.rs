@@ -7612,7 +7612,10 @@ fn resolve_custom_properties(
                         | sm::StyleProperty::TileWidth
                         | sm::StyleProperty::TileHeight
                 ) && matches!(typed, sm::StyleValue::FillLayers { .. });
-                if accepts_style_value(property, &typed) || fill_scalar_context {
+                if accepts_style_value(property, &typed)
+                    || border_width_keyword_value(property, &typed)
+                    || fill_scalar_context
+                {
                     Decision::Winner {
                         value: typed,
                         from,
@@ -10087,6 +10090,7 @@ fn decide_declaration_uncached(
         );
     if let Decision::Winner { value, from, .. } = &decision
         && !accepts_style_value(property, value)
+        && !border_width_keyword_value(property, value)
         && !intermediate_match_parent
     {
         let reason = crate::UNREPRESENTABLE_CSS_WINNER.to_owned();
@@ -12942,6 +12946,37 @@ fn inherited_specified_value(
     }
 }
 
+fn border_width_property(property: sm::StyleProperty) -> bool {
+    matches!(
+        property,
+        sm::StyleProperty::BorderWidth
+            | sm::StyleProperty::BorderTopWidth
+            | sm::StyleProperty::BorderRightWidth
+            | sm::StyleProperty::BorderBottomWidth
+            | sm::StyleProperty::BorderLeftWidth
+    )
+}
+
+pub(crate) fn border_width_keyword_value(
+    property: sm::StyleProperty,
+    value: &sm::StyleValue,
+) -> bool {
+    border_width_property(property)
+        && matches!(
+            value,
+            sm::StyleValue::Keyword { value }
+                if dui_css::value::border_width_keyword_px(value).is_some()
+        )
+}
+
+fn unresolved_border_width(text: String, reason: &str) -> sm::StyleValue {
+    sm::StyleValue::Unresolved {
+        text,
+        reason: reason.into(),
+        refinement: None,
+    }
+}
+
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum BorderStyleComputation {
     ZeroWidth,
@@ -12949,14 +12984,14 @@ enum BorderStyleComputation {
     Unknown,
 }
 
-fn border_style_computation(
-    element: &sm::Element,
+fn winning_border_style_computation(
+    style: &[sm::StyleDeclaration],
     property: sm::StyleProperty,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-) -> BorderStyleComputation {
+) -> Option<BorderStyleComputation> {
     let mut relevant = None;
-    for (index, declaration) in element.style.iter().enumerate() {
+    for (index, declaration) in style.iter().enumerate() {
         if declaration.property != property {
             continue;
         }
@@ -12965,19 +13000,48 @@ fn border_style_computation(
             relevant = Some((index, state));
         }
     }
-    let Some((index, state)) = relevant else {
-        return BorderStyleComputation::ZeroWidth;
-    };
+    let (index, state) = relevant?;
     if state == Tri::Maybe {
-        return BorderStyleComputation::Unknown;
+        return Some(BorderStyleComputation::Unknown);
     }
-    match &element.style[index].value {
-        sm::StyleValue::Keyword { value } if value == "none" || value == "hidden" => {
+    Some(match &style[index].value {
+        sm::StyleValue::Keyword { value }
+            if value.eq_ignore_ascii_case("none") || value.eq_ignore_ascii_case("hidden") =>
+        {
             BorderStyleComputation::ZeroWidth
         }
-        sm::StyleValue::Keyword { .. } => BorderStyleComputation::Other,
+        sm::StyleValue::Keyword { value }
+            if matches!(
+                value.to_ascii_lowercase().as_str(),
+                "dotted" | "dashed" | "solid" | "double" | "groove" | "ridge" | "inset" | "outset"
+            ) =>
+        {
+            BorderStyleComputation::Other
+        }
         _ => BorderStyleComputation::Unknown,
+    })
+}
+
+fn border_style_computation(
+    style: &[sm::StyleDeclaration],
+    property: sm::StyleProperty,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> BorderStyleComputation {
+    if let Some(computation) =
+        winning_border_style_computation(style, property, viewport, color_scheme)
+    {
+        return computation;
     }
+    if let Some(computation) = winning_border_style_computation(
+        style,
+        sm::StyleProperty::BorderStyle,
+        viewport,
+        color_scheme,
+    ) {
+        return computation;
+    }
+    BorderStyleComputation::ZeroWidth
 }
 
 fn border_width_is_zero(value: &sm::StyleValue) -> bool {
@@ -12988,54 +13052,96 @@ fn border_width_is_zero(value: &sm::StyleValue) -> bool {
     }
 }
 
+fn computed_border_width_value(
+    style: &[sm::StyleDeclaration],
+    width_property: sm::StyleProperty,
+    width_value: &sm::StyleValue,
+    width_text: &str,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> sm::StyleValue {
+    use sm::StyleProperty as P;
+    const SIDES: [P; 4] = [
+        P::BorderTopStyle,
+        P::BorderRightStyle,
+        P::BorderBottomStyle,
+        P::BorderLeftStyle,
+    ];
+    let (style_properties, uniform) = match width_property {
+        P::BorderWidth => (&SIDES[..], true),
+        P::BorderTopWidth => (&SIDES[0..1], false),
+        P::BorderRightWidth => (&SIDES[1..2], false),
+        P::BorderBottomWidth => (&SIDES[2..3], false),
+        P::BorderLeftWidth => (&SIDES[3..4], false),
+        _ => return width_value.clone(),
+    };
+    if border_width_is_zero(width_value) {
+        return width_value.clone();
+    }
+    let styles = style_properties
+        .iter()
+        .map(|property| border_style_computation(style, *property, viewport, color_scheme))
+        .collect::<Vec<_>>();
+    let zero_styles = styles
+        .iter()
+        .filter(|style| **style == BorderStyleComputation::ZeroWidth)
+        .count();
+    if zero_styles == styles.len() {
+        return sm::StyleValue::Length {
+            value: 0.0,
+            unit: sm::LengthUnit::Px,
+        };
+    }
+    if matches!(width_value, sm::StyleValue::Unresolved { .. }) {
+        return width_value.clone();
+    }
+    if styles
+        .iter()
+        .any(|style| *style == BorderStyleComputation::Unknown)
+    {
+        return unresolved_border_width(
+            width_text.to_owned(),
+            "Cannot prove the border style needed to compute the border width",
+        );
+    }
+    if uniform && zero_styles > 0 {
+        return unresolved_border_width(
+            width_text.to_owned(),
+            "constituent border widths do not compute to one uniform value",
+        );
+    }
+    match width_value {
+        sm::StyleValue::Keyword { value } => dui_css::value::border_width_keyword_px(value)
+            .map(|px| sm::StyleValue::Length {
+                value: px,
+                unit: sm::LengthUnit::Px,
+            })
+            .unwrap_or_else(|| {
+                unresolved_border_width(width_text.to_owned(), crate::UNREPRESENTABLE_CSS_WINNER)
+            }),
+        _ => width_value.clone(),
+    }
+}
+
 fn compute_border_widths_element(
     element: &mut sm::Element,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) {
-    use sm::StyleProperty as P;
-    for (width_property, style_property) in [
-        (P::BorderTopWidth, P::BorderTopStyle),
-        (P::BorderRightWidth, P::BorderRightStyle),
-        (P::BorderBottomWidth, P::BorderBottomStyle),
-        (P::BorderLeftWidth, P::BorderLeftStyle),
-    ] {
-        let style = border_style_computation(element, style_property, viewport, color_scheme);
-        if style == BorderStyleComputation::Other {
+    for index in 0..element.style.len() {
+        let width_property = element.style[index].property;
+        if !border_width_property(width_property) {
             continue;
         }
-        for index in 0..element.style.len() {
-            if element.style[index].property != width_property
-                || style_condition_state(element.style[index].when.as_ref(), viewport, color_scheme)
-                    != Tri::Yes
-                || border_width_is_zero(&element.style[index].value)
-            {
-                continue;
-            }
-            match style {
-                BorderStyleComputation::ZeroWidth => {
-                    element.style[index].value = sm::StyleValue::Length {
-                        value: 0.0,
-                        unit: sm::LengthUnit::Px,
-                    };
-                }
-                BorderStyleComputation::Unknown => {
-                    if !matches!(
-                        element.style[index].value,
-                        sm::StyleValue::Unresolved { .. }
-                    ) {
-                        element.style[index].value = sm::StyleValue::Unresolved {
-                            text: element.style[index].from.text.clone(),
-                            reason:
-                                "Cannot prove the border style needed to compute the border width"
-                                    .into(),
-                            refinement: None,
-                        };
-                    }
-                }
-                BorderStyleComputation::Other => {}
-            }
-        }
+        let computed = computed_border_width_value(
+            &element.style,
+            width_property,
+            &element.style[index].value,
+            &element.style[index].from.text,
+            viewport,
+            color_scheme,
+        );
+        element.style[index].value = computed;
     }
 }
 
@@ -13968,7 +14074,19 @@ fn proven_parent_style_value(
         return None;
     }
     let winner = candidates.rfind(|d| active(d) == Tri::Yes)?;
-    if !accepts_style_value(property, &winner.value) {
+    let winner_value = if border_width_property(property) {
+        computed_border_width_value(
+            parent_style,
+            property,
+            &winner.value,
+            &winner.from.text,
+            viewport,
+            color_scheme,
+        )
+    } else {
+        winner.value.clone()
+    };
+    if !accepts_style_value(property, &winner_value) {
         return None;
     }
     // Freeze an em box length at the parent's font size. Reusing the
@@ -13977,7 +14095,7 @@ fn proven_parent_style_value(
         && let sm::StyleValue::Length {
             value,
             unit: sm::LengthUnit::Em,
-        } = &winner.value
+        } = &winner_value
     {
         let mut fonts = parent_style
             .iter()
@@ -13992,7 +14110,7 @@ fn proven_parent_style_value(
             unit: sm::LengthUnit::Px,
         });
     }
-    Some(winner.value.clone())
+    Some(winner_value)
 }
 
 fn resolve_explicit_inherit_node(

@@ -1500,6 +1500,49 @@ fn border_width_value(
         .map(|declaration| &declaration.value)
 }
 
+fn parsed_class_css_rule(
+    id: &str,
+    order: u32,
+    class_name: &str,
+    css_property: &str,
+    raw: &str,
+) -> Value {
+    let from = sm::StyleSource {
+        syntax: sm::StyleSyntax::Stylesheet,
+        text: format!("{css_property}:{raw};"),
+        location: serde_json::from_value(location()).expect("location"),
+    };
+    let declaration = dui_css::expand_declaration(css_property, raw, false, from);
+    let declaration = serde_json::to_value(declaration).expect("declaration json");
+    json!({
+        "id":id,
+        "selector":format!(".{class_name}"),
+        "selectorAst":{"compounds":[class(&[class_name])]},
+        "specificity":[0,1,0],
+        "sourceOrder":order,
+        "important":false,
+        "declarations":[declaration],
+    })
+}
+
+fn parsed_css_rule(id: &str, order: u32, css_property: &str, raw: &str) -> Value {
+    parsed_class_css_rule(id, order, "card", css_property, raw)
+}
+
+fn border_computation_case(rules: Vec<Value>, style: Vec<Value>) -> sm::Element {
+    let target_node = element("target@0", "div", "card", vec![], style);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, rules, vec![]);
+    target(&expand(&source, Some(800.0)).model)
+}
+
+fn assert_border_width_px(target: &sm::Element, property: sm::StyleProperty, expected: f64) {
+    assert!(
+        matches!(border_width_value(target, property), Some(sm::StyleValue::Length { value, unit: sm::LengthUnit::Px }) if (*value - expected).abs() <= f64::EPSILON),
+        "expected {property:?} to compute to {expected}px: {target:#?}"
+    );
+}
+
 fn border_reset_rule() -> Value {
     let zero = || json!({"kind":"length","value":0,"unit":"px"});
     rule(
@@ -3013,6 +3056,228 @@ fn unresolved_intersection_observer_measurement_does_not_reopen_unmatched_animat
         matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
         "uncertain observer delivery must not reopen unrelated class evidence: {target:#?}"
     );
+}
+
+#[test]
+fn border_none_computes_uniform_and_side_widths_to_zero() {
+    let target = border_computation_case(
+        vec![parsed_css_rule("r-border", 1, "border", "none")],
+        vec![declaration("borderWidth", "border-width")],
+    );
+    for property in [
+        sm::StyleProperty::BorderWidth,
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderRightWidth,
+        sm::StyleProperty::BorderBottomWidth,
+        sm::StyleProperty::BorderLeftWidth,
+    ] {
+        assert_border_width_px(&target, property, 0.0);
+    }
+}
+
+#[test]
+fn border_one_px_solid_keeps_uniform_and_side_widths() {
+    let target = border_computation_case(
+        vec![parsed_css_rule("r-border", 1, "border", "1px solid")],
+        vec![declaration("borderWidth", "border-width")],
+    );
+    for property in [
+        sm::StyleProperty::BorderWidth,
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderRightWidth,
+        sm::StyleProperty::BorderBottomWidth,
+        sm::StyleProperty::BorderLeftWidth,
+    ] {
+        assert_border_width_px(&target, property, 1.0);
+    }
+}
+
+#[test]
+fn custom_property_border_width_keyword_computes_with_the_border_style() {
+    let custom = custom_rule(
+        "r1-custom",
+        "shell",
+        1,
+        false,
+        None,
+        "--border-width",
+        json!({"kind":"keyword","value":"medium"}),
+    );
+    let target = border_computation_case(
+        vec![
+            custom,
+            parsed_css_rule("r2-style", 2, "border-style", "solid"),
+            parsed_css_rule("r3-width", 3, "border-width", "var(--border-width)"),
+        ],
+        vec![],
+    );
+    for property in [
+        sm::StyleProperty::BorderWidth,
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderRightWidth,
+        sm::StyleProperty::BorderBottomWidth,
+        sm::StyleProperty::BorderLeftWidth,
+    ] {
+        assert_border_width_px(&target, property, 3.0);
+    }
+}
+
+#[test]
+fn thick_border_width_computes_to_zero_when_border_style_is_none_or_hidden() {
+    for border_style in ["none", "hidden"] {
+        let target = border_computation_case(
+            vec![
+                parsed_css_rule("r-style", 1, "border-style", border_style),
+                parsed_css_rule("r-width", 2, "border-width", "thick"),
+            ],
+            vec![declaration("borderWidth", "border-width")],
+        );
+        for property in [
+            sm::StyleProperty::BorderWidth,
+            sm::StyleProperty::BorderTopWidth,
+            sm::StyleProperty::BorderRightWidth,
+            sm::StyleProperty::BorderBottomWidth,
+            sm::StyleProperty::BorderLeftWidth,
+        ] {
+            assert_border_width_px(&target, property, 0.0);
+        }
+    }
+}
+
+#[test]
+fn border_medium_solid_computes_the_shorthand_keyword_width() {
+    let target = border_computation_case(
+        vec![parsed_css_rule("r-border", 1, "border", "medium solid")],
+        vec![declaration("borderWidth", "border-width")],
+    );
+    for property in [
+        sm::StyleProperty::BorderWidth,
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderRightWidth,
+        sm::StyleProperty::BorderBottomWidth,
+        sm::StyleProperty::BorderLeftWidth,
+    ] {
+        assert_border_width_px(&target, property, 3.0);
+    }
+}
+
+#[test]
+fn border_width_keywords_compute_per_side_when_the_style_is_visible() {
+    let target = border_computation_case(
+        vec![
+            parsed_css_rule("r-style", 1, "border-style", "solid"),
+            parsed_css_rule("r-width", 2, "border-width", "thin medium thick 1px"),
+        ],
+        vec![],
+    );
+    for (property, expected) in [
+        (sm::StyleProperty::BorderTopWidth, 1.0),
+        (sm::StyleProperty::BorderRightWidth, 3.0),
+        (sm::StyleProperty::BorderBottomWidth, 5.0),
+        (sm::StyleProperty::BorderLeftWidth, 1.0),
+    ] {
+        assert_border_width_px(&target, property, expected);
+    }
+}
+
+#[test]
+fn border_width_computation_uses_each_side_style() {
+    let target = border_computation_case(
+        vec![
+            parsed_css_rule("r-style", 2, "border-style", "none solid none solid"),
+            parsed_css_rule("r-width", 1, "border-width", "medium"),
+        ],
+        vec![],
+    );
+    for (property, expected) in [
+        (sm::StyleProperty::BorderTopWidth, 0.0),
+        (sm::StyleProperty::BorderRightWidth, 3.0),
+        (sm::StyleProperty::BorderBottomWidth, 0.0),
+        (sm::StyleProperty::BorderLeftWidth, 3.0),
+    ] {
+        assert_border_width_px(&target, property, expected);
+    }
+    assert!(
+        matches!(border_width_value(&target, sm::StyleProperty::BorderWidth), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "constituent border widths do not compute to one uniform value"),
+        "the uniform shorthand must not invent one width when computed side widths differ: {target:#?}"
+    );
+}
+
+#[test]
+fn unresolved_border_style_keeps_keyword_width_unresolved() {
+    let mut style_rule = parsed_css_rule("r-style", 1, "border-style", "solid");
+    for longhand in style_rule["declarations"][0]["longhands"]
+        .as_array_mut()
+        .expect("longhands")
+    {
+        longhand["value"] = json!({
+            "kind":"unresolved",
+            "text":"border-style:unsupported",
+            "reason":"Cannot determine style value locally from built CSS"
+        });
+    }
+    let target = border_computation_case(
+        vec![
+            style_rule,
+            parsed_css_rule("r-width", 2, "border-width", "medium"),
+        ],
+        vec![],
+    );
+    for property in [
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderRightWidth,
+        sm::StyleProperty::BorderBottomWidth,
+        sm::StyleProperty::BorderLeftWidth,
+    ] {
+        assert!(
+            matches!(border_width_value(&target, property), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "Cannot prove the border style needed to compute the border width"),
+            "expected {property:?} to stay unresolved for an unknown style: {target:#?}"
+        );
+    }
+}
+
+#[test]
+fn opaque_border_shorthand_keeps_width_unresolved_when_its_style_is_unknown() {
+    let mut target_node = element("target@0", "div", "card maybe", vec![], vec![]);
+    target_node["classEvidence"] = json!({
+        "closed":true,
+        "classes":[
+            {"name":"card","presence":"present","sources":[]},
+            {"name":"maybe","presence":"maybe","sources":[]}
+        ],
+    });
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let custom = custom_rule(
+        "r0-custom",
+        "maybe",
+        0,
+        false,
+        None,
+        "--border",
+        json!({"kind":"keyword","value":"solid"}),
+    );
+    let source = model(
+        root,
+        vec![
+            parsed_css_rule("r-border", 1, "border", "var(--border)"),
+            parsed_css_rule("r-width", 2, "border-width", "medium"),
+            custom,
+        ],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    for property in [
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderRightWidth,
+        sm::StyleProperty::BorderBottomWidth,
+        sm::StyleProperty::BorderLeftWidth,
+    ] {
+        assert!(
+            matches!(border_width_value(&target, property), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "Cannot prove the border style needed to compute the border width"),
+            "expected {property:?} to stay unresolved when an opaque border shorthand can control the style: {target:#?}"
+        );
+    }
 }
 
 #[test]
@@ -4897,6 +5162,78 @@ fn explicit_inherit_uses_the_proven_parent_value_for_a_non_inherited_property() 
 }
 
 #[test]
+fn explicit_inherit_uses_the_parent_computed_border_width() {
+    let parent_style = vec![
+        direct_declaration(
+            "borderTopWidth",
+            json!({"kind":"length","value":1.0,"unit":"px"}),
+            "border-top-width:1px;",
+        ),
+        direct_declaration(
+            "borderTopStyle",
+            json!({"kind":"keyword","value":"none"}),
+            "border-top-style:none;",
+        ),
+    ];
+    let child_style = vec![direct_declaration(
+        "borderTopWidth",
+        json!({"kind":"keyword","value":"inherit"}),
+        "border-top-width:inherit;",
+    )];
+    let child = element("child@0", "canvas", "child", vec![], child_style);
+    let parent = element("parent@0", "div", "parent", vec![child], parent_style);
+    let root = element("root@0", "section", "shell", vec![parent], vec![]);
+    let dummy = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 1.0);
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(parent) = &root.children[0] else {
+        panic!("parent")
+    };
+    let sm::Node::Element(child) = &parent.children[0] else {
+        panic!("child")
+    };
+    assert_border_width_px(child, sm::StyleProperty::BorderTopWidth, 0.0);
+}
+
+#[test]
+fn explicit_inherit_uses_the_parent_computed_border_width_keyword() {
+    let child = element("child@0", "canvas", "child", vec![], vec![]);
+    let parent = element("parent@0", "div", "parent", vec![child], vec![]);
+    let root = element("root@0", "section", "shell", vec![parent], vec![]);
+    let source = model(
+        root,
+        vec![
+            parsed_class_css_rule("r-child-style", 3, "child", "border-style", "solid"),
+            parsed_class_css_rule("r-child-width", 4, "child", "border-width", "inherit"),
+            parsed_class_css_rule("r-parent-style", 2, "parent", "border-style", "solid"),
+            parsed_class_css_rule("r-parent-width", 1, "parent", "border-width", "medium"),
+        ],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(parent) = &root.children[0] else {
+        panic!("parent")
+    };
+    let sm::Node::Element(child) = &parent.children[0] else {
+        panic!("child")
+    };
+    for property in [
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderRightWidth,
+        sm::StyleProperty::BorderBottomWidth,
+        sm::StyleProperty::BorderLeftWidth,
+    ] {
+        assert_border_width_px(parent, property, 3.0);
+        assert_border_width_px(child, property, 3.0);
+    }
+}
+
+#[test]
 fn viewport_lengths_resolve_only_with_a_viewport_and_are_deterministic() {
     let style = vec![
         direct_declaration(
@@ -6432,6 +6769,30 @@ fn legacy_axis_gap_scalar_is_canonicalized_to_the_axis_longhand() {
 }
 
 #[test]
+fn runtime_border_width_keyword_computes_with_the_runtime_border_style() {
+    let mut target_node = element("target@0", "span", "", vec![], vec![]);
+    target_node["props"]["style"] = json!({
+        "kind":"object","properties":{
+            "borderWidth":{"kind":"literal","value":"thick"},
+            "borderStyle":{"kind":"literal","value":"solid"}
+        }
+    });
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let width = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let expanded = expand(&model(root, vec![width], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    for property in [
+        sm::StyleProperty::BorderWidth,
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderRightWidth,
+        sm::StyleProperty::BorderBottomWidth,
+        sm::StyleProperty::BorderLeftWidth,
+    ] {
+        assert_border_width_px(&target, property, 5.0);
+    }
+}
+
+#[test]
 fn runtime_inline_border_shorthand_applies_omitted_style_resets() {
     let mut target_node = element(
         "target@0",
@@ -6459,6 +6820,15 @@ fn runtime_inline_border_shorthand_applies_omitted_style_resets() {
         }),
         "border: medium resets the omitted border-style longhand to none: {target:#?}"
     );
+    for property in [
+        sm::StyleProperty::BorderWidth,
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderRightWidth,
+        sm::StyleProperty::BorderBottomWidth,
+        sm::StyleProperty::BorderLeftWidth,
+    ] {
+        assert_border_width_px(&target, property, 0.0);
+    }
 }
 
 #[test]
