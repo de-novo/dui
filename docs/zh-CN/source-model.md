@@ -1,5 +1,6 @@
 # dui 源码模型
 > 2026-12-19：英文版新增动画声明的替换值暴露及按关键帧效果与结束状态划分 layout-read 防护范围的规则（#1526）。本译文尚未同步。
+> 2026-12-19：英文版新增 `textIndent`、`lineBreakStrategy`（`greedy`/`balance`/`pretty`）与 `fieldSizing`（`fixed`/`content`）三个模型属性：`text-wrap` 简写现在级联展开为已建模的 longhand 属性，`balance`/`pretty` 换行策略、首行缩进与表单控件内容尺寸在共享布局中实现；无法测量的子集保持 unresolved 而不是静默回退为 greedy（#1523）。本译文尚未同步。
 > 2026-12-19：英文版新增按规范不影响布局的未建模声明解除 layout-read 防护的规则（仅绘制、初始字面量值、display 适用范围、继承的非初始值保护）（#1522）。本译文尚未同步。
 > 2026-12-19：英文版样式属性表新增 `maxLines`（CSS Overflow 4 `max-lines`，行数限制容器）与可继承的 `blockEllipsis`（`ellipsis`/`no-ellipsis`）两行（#1520）。本译文尚未同步该表。
 > 2026-12-18：英文版新增容器查询长度单位 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax` 与 `containerType` 属性；布局中每个单位按轴对最近的可接受尺寸查询的祖先查询容器的 content box 解析，无合格容器时使用 small-viewport 回退（#1511）。本译文尚未同步。

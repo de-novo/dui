@@ -19,9 +19,9 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 125
+- Model properties: 128
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 513
+- Measured Chrome CSS properties with no model mapping: 509
 - Model properties with zero supported renderer cells anywhere: 1
 - Native input converter registry entries: 0
 
@@ -33,7 +33,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 3/1357 |
 | `macos-appkit` | 549/1357 |
 | `macos-swiftui` | 549/1357 |
-| `web` | 2092/2236 |
+| `web` | 2133/2280 |
 
 ## Table 1: model style properties
 
@@ -166,6 +166,9 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `containerType` | `all`, `container`, `container-type` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `maxLines` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
 | `blockEllipsis` | — | — | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/5 | no |
+| `textIndent` | `all`, `text-indent` | conservative, text-layout | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
+| `lineBreakStrategy` | `all`, `text-wrap`, `text-wrap-style` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
+| `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
@@ -422,7 +425,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `dominant-baseline` | conservative |
 | `dynamic-range-limit` | conservative |
 | `empty-cells` | conservative |
-| `field-sizing` | conservative |
 | `fill` | paint |
 | `fill-opacity` | paint |
 | `fill-rule` | paint |
@@ -633,7 +635,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-emphasis-position` | conservative |
 | `text-emphasis-style` | conservative |
 | `text-fit` | conservative |
-| `text-indent` | text-layout |
 | `text-justify` | conservative |
 | `text-orientation` | conservative |
 | `text-overflow` | paint |
@@ -643,9 +644,7 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-spacing-trim` | conservative |
 | `text-underline-offset` | paint |
 | `text-underline-position` | paint |
-| `text-wrap` | conservative |
 | `text-wrap-mode` | conservative |
-| `text-wrap-style` | conservative |
 | `timeline-scope` | conservative |
 | `timeline-trigger` | conservative |
 | `timeline-trigger-activation-range` | conservative |

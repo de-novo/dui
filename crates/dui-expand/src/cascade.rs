@@ -7778,6 +7778,9 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::ContainerType => "container-type",
         P::Visibility => "visibility",
         P::TabSize => "tab-size",
+        P::TextIndent => "text-indent",
+        P::LineBreakStrategy => "text-wrap-style",
+        P::FieldSizing => "field-sizing",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::ListStyleType => "list-style-type",
@@ -7893,6 +7896,9 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "container-type" => P::ContainerType,
         "visibility" => P::Visibility,
         "tab-size" => P::TabSize,
+        "text-indent" => P::TextIndent,
+        "text-wrap-style" => P::LineBreakStrategy,
+        "field-sizing" => P::FieldSizing,
         "direction" => P::WritingDirection,
         "isolation" => P::Isolation,
         "list-style-type" => P::ListStyleType,
@@ -8922,6 +8928,7 @@ fn initial_model_value(
         P::Top | P::Right | P::Bottom | P::Left | P::ZIndex => keyword("auto"),
         P::OverflowX | P::OverflowY => keyword("visible"),
         P::Float | P::Clear => keyword("none"),
+        P::FieldSizing => keyword("fixed"),
         P::Direction | P::GridAutoFlow => keyword("row"),
         P::GridAutoColumns | P::GridAutoRows => Some(sm::StyleValue::Tracks {
             tracks: vec![sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto)],
@@ -10893,7 +10900,11 @@ fn unmodeled_css_properties(table: &sm::BuiltCssCascade) -> Vec<String> {
             if declaration.from.syntax == sm::StyleSyntax::UserAgent {
                 continue;
             }
-            for longhand in &declaration.longhands {
+            for longhand in declaration
+                .longhands
+                .iter()
+                .chain(declaration.omitted_longhand_resets.iter())
+            {
                 let prop = longhand.css_property.as_str();
                 if prop.is_empty() || prop.starts_with("--") || is_handled_css_property(prop) {
                     continue;
@@ -10924,6 +10935,7 @@ fn unmodeled_candidate_rule_ids(
                     && declaration
                         .longhands
                         .iter()
+                        .chain(declaration.omitted_longhand_resets.iter())
                         .any(|longhand| longhand.css_property == css_property)
             })
         })
@@ -11909,7 +11921,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 16] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 18] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -11924,6 +11936,8 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 16] = [
     sm::StyleProperty::OverflowWrap,
     sm::StyleProperty::Visibility,
     sm::StyleProperty::TabSize,
+    sm::StyleProperty::TextIndent,
+    sm::StyleProperty::LineBreakStrategy,
     sm::StyleProperty::CaptionSide,
     sm::StyleProperty::ListStyleType,
 ];
@@ -12032,6 +12046,7 @@ fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::LineHeight
             | sm::StyleProperty::LetterSpacing
             | sm::StyleProperty::TabSize
+            | sm::StyleProperty::TextIndent
     )
 }
 
@@ -12363,6 +12378,136 @@ fn compute_font_size_inherited(
     }
 }
 
+/// CSS Text 3 §8.1: a text-indent percentage is itself the computed value, while
+/// font-relative lengths become absolute on the element that declares them. Keep the
+/// percentage symbolic for layout and resolve only the compounding length components.
+fn compute_text_indent_inherited(
+    value: &sm::StyleValue,
+    from: &sm::StyleSource,
+    reference_font_size: Option<FontSizeState>,
+    root_font_size: Option<FontSizeState>,
+    viewport: Option<Viewport>,
+    depth: usize,
+) -> (sm::StyleValue, Option<f64>) {
+    if depth > 8 {
+        return (
+            sm::StyleValue::Unresolved {
+                text: from.text.clone(),
+                reason: "Token recursion while computing inherited text-indent".into(),
+                refinement: None,
+            },
+            None,
+        );
+    }
+    let component = |length: &sm::Length| -> Result<(sm::Length, Option<f64>), String> {
+        if length.unit == sm::LengthUnit::Percent {
+            return Ok((length.clone(), None));
+        }
+        match resolve_inherited_length_px(
+            length,
+            sm::StyleProperty::TextIndent,
+            reference_font_size,
+            root_font_size,
+            viewport,
+        )? {
+            Some(px) if px.is_finite() => {
+                if matches!(
+                    length.unit,
+                    sm::LengthUnit::Em
+                        | sm::LengthUnit::Ch
+                        | sm::LengthUnit::Ex
+                        | sm::LengthUnit::Cap
+                        | sm::LengthUnit::Ic
+                        | sm::LengthUnit::Lh
+                ) {
+                    Ok((
+                        sm::Length {
+                            value: px,
+                            unit: sm::LengthUnit::Px,
+                        },
+                        Some(px),
+                    ))
+                } else {
+                    Ok((length.clone(), Some(px)))
+                }
+            }
+            _ => Ok((length.clone(), None)),
+        }
+    };
+    match value {
+        sm::StyleValue::Token { resolved, .. } => match resolved.as_deref() {
+            Some(inner) => compute_text_indent_inherited(
+                inner,
+                from,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            ),
+            None => (value.clone(), None),
+        },
+        sm::StyleValue::Length {
+            value: amount,
+            unit,
+        } => {
+            let length = sm::Length {
+                value: *amount,
+                unit: *unit,
+            };
+            match component(&length) {
+                Ok((length, px)) => (
+                    sm::StyleValue::Length {
+                        value: length.value,
+                        unit: length.unit,
+                    },
+                    px,
+                ),
+                Err(reason) => (
+                    sm::StyleValue::Unresolved {
+                        text: from.text.clone(),
+                        reason,
+                        refinement: None,
+                    },
+                    None,
+                ),
+            }
+        }
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            let resolved = [min, preferred, max].map(component);
+            let [min, preferred, max] = resolved;
+            match (min, preferred, max) {
+                (Ok((min, _)), Ok((preferred, px)), Ok((max, _))) => (
+                    sm::StyleValue::Clamp {
+                        min,
+                        preferred,
+                        max,
+                    },
+                    px,
+                ),
+                (Err(reason), _, _) | (_, Err(reason), _) | (_, _, Err(reason)) => (
+                    sm::StyleValue::Unresolved {
+                        text: from.text.clone(),
+                        reason,
+                        refinement: None,
+                    },
+                    None,
+                ),
+            }
+        }
+        sm::StyleValue::Number { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
+    }
+}
+
 fn compute_inherited_value(
     property: sm::StyleProperty,
     value: &sm::StyleValue,
@@ -12374,6 +12519,16 @@ fn compute_inherited_value(
     minimums: Option<sm::FontSizeMinimums>,
     depth: usize,
 ) -> (sm::StyleValue, Option<f64>) {
+    if property == sm::StyleProperty::TextIndent {
+        return compute_text_indent_inherited(
+            value,
+            from,
+            reference_font_size,
+            root_font_size,
+            viewport,
+            depth,
+        );
+    }
     if !inherits_font_relative_length(property) {
         return (value.clone(), None);
     }
@@ -12569,7 +12724,8 @@ fn value_compounds_on_inheritance(
     // time, unlike font-relative dimensions that depend on the parent.
     let compounds = |unit| {
         length_unit_compounds_on_inheritance(unit)
-            && (unit != sm::LengthUnit::Percent || !is_box_length(property))
+            && (unit != sm::LengthUnit::Percent
+                || (!is_box_length(property) && property != sm::StyleProperty::TextIndent))
     };
     match value {
         sm::StyleValue::Token { resolved, .. } => resolved
@@ -12657,6 +12813,8 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::OverflowWrap => "overflow-wrap",
         P::Visibility => "visibility",
         P::TabSize => "tab-size",
+        P::TextIndent => "text-indent",
+        P::LineBreakStrategy => "text-wrap-style",
         P::CaptionSide => "caption-side",
         P::ListStyleType => "list-style-type",
         _ => return None,
@@ -12686,6 +12844,13 @@ fn initial_inherited_value(css_property: &str) -> Option<sm::StyleValue> {
             value: "visible".into(),
         }),
         "tab-size" => Some(sm::StyleValue::Number { value: 8.0 }),
+        "text-indent" => Some(sm::StyleValue::Length {
+            value: 0.0,
+            unit: sm::LengthUnit::Px,
+        }),
+        "text-wrap-style" => Some(sm::StyleValue::Keyword {
+            value: "greedy".into(),
+        }),
         "word-break" | "overflow-wrap" => Some(sm::StyleValue::Keyword {
             value: "normal".into(),
         }),
@@ -12782,7 +12947,10 @@ fn inherited_context(
     for property in INHERITED_PROPERTIES {
         // Keep sparse inherited properties absent until a declaration supplies them.
         if let Some(css_property) = inherited_property_css(property)
-            && !matches!(css_property, "visibility" | "tab-size" | "word-break")
+            && !matches!(
+                css_property,
+                "visibility" | "tab-size" | "word-break" | "text-indent" | "text-wrap-style"
+            )
         {
             let initial = if property == sm::StyleProperty::FontSize {
                 root_default_font_state.map(|state| sm::StyleValue::Length {
@@ -13846,9 +14014,7 @@ impl WrapCascade<'_> {
         let Some(entries) = self.pending.get_mut(&element.id) else {
             return;
         };
-        let is_mode = |entry: &sm::UnmodeledStyle| {
-            matches!(entry.css_property.as_str(), "text-wrap" | "text-wrap-mode")
-        };
+        let is_mode = |entry: &sm::UnmodeledStyle| entry.css_property == "text-wrap-mode";
         if !entries.iter().any(is_mode) {
             return;
         }
@@ -13906,27 +14072,7 @@ impl WrapCascade<'_> {
         if !matches!(decide(&["white-space-collapse"]), Decision::Absent) {
             return;
         }
-        // A style-only shorthand resets the wrapping mode to wrap. Resolve
-        // that longhand independently of the line-breaking algorithm.
-        let mut styled = false;
-        if entries
-            .iter()
-            .any(|entry| entry.css_property == "text-wrap")
-        {
-            let Decision::Winner {
-                value: sm::StyleValue::Keyword { value },
-                ..
-            } = decide(&["text-wrap"])
-            else {
-                return;
-            };
-            match value.as_str() {
-                "balance" | "pretty" => styled = true,
-                "nowrap" | "wrap" | "initial" | "inherit" | "unset" => {}
-                _ => return,
-            }
-        }
-        let names = ["white-space", "text-wrap", "text-wrap-mode"];
+        let names = ["white-space", "text-wrap-mode"];
         if names.iter().any(|name| {
             css_animation_may_override(
                 self.table,
@@ -13953,7 +14099,6 @@ impl WrapCascade<'_> {
             let nowrap = match value.as_str() {
                 "nowrap" => true,
                 "wrap" | "initial" => false,
-                "balance" | "pretty" if declaration_css_property == "text-wrap" => false,
                 "inherit" | "unset" => match parent.get(&property) {
                     Some((sm::StyleValue::Keyword { value }, _)) => match value.as_str() {
                         "pre" | "nowrap" => true,
@@ -13981,18 +14126,7 @@ impl WrapCascade<'_> {
             decl.provenance = None;
             context.insert(property, (decl.value.clone(), decl.from.clone()));
         }
-        // A descendant can turn wrapping back on and inherit the style.
-        // Only a closed text leaf with a proven no-wrap mode is independent.
-        let inert_leaf = matches!(&decl.value, sm::StyleValue::Keyword { value }
-            if matches!(value.as_str(), "nowrap" | "pre"))
-            && !element.children.is_empty()
-            && element
-                .children
-                .iter()
-                .all(|child| matches!(child, sm::Node::Text(_)));
-        entries.retain(|entry| {
-            !is_mode(entry) || (styled && !inert_leaf && entry.css_property == "text-wrap")
-        });
+        entries.retain(|entry| !is_mode(entry));
     }
 }
 
@@ -17494,6 +17628,110 @@ mod inherited_font_relative_tests {
             ),
             "150% on 20px parent must inherit as 30px on 12px child: {:?}",
             effective_value(pct_child, sm::StyleProperty::LineHeight)
+        );
+    }
+
+    #[test]
+    fn sparse_text_indent_is_absent_until_a_declaration_supplies_it() {
+        let root = elem(
+            "plain-root",
+            "div",
+            vec![],
+            vec![elem("plain-child", "div", vec![], vec![])],
+        );
+        let expanded = expand_tree(root);
+        for id in ["plain-root", "plain-child"] {
+            let element = find_by_id(&expanded, id);
+            assert!(
+                !element
+                    .style
+                    .iter()
+                    .any(|declaration| declaration.property == sm::StyleProperty::TextIndent),
+                "zero text-indent must not be materialized on every element: {:?}",
+                element.style
+            );
+        }
+    }
+
+    #[test]
+    fn text_indent_freezes_font_relative_inheritance_and_keeps_percentages_symbolic() {
+        let root = elem(
+            "indent-root",
+            "div",
+            vec![],
+            vec![
+                elem(
+                    "em-indent-parent",
+                    "div",
+                    vec![
+                        style_decl(
+                            "fontSize",
+                            json!({"kind": "length", "value": 20, "unit": "px"}),
+                            "font-size: 20px;",
+                        ),
+                        style_decl(
+                            "textIndent",
+                            json!({"kind": "length", "value": 2, "unit": "em"}),
+                            "text-indent: 2em;",
+                        ),
+                    ],
+                    vec![elem(
+                        "em-indent-child",
+                        "div",
+                        vec![style_decl(
+                            "fontSize",
+                            json!({"kind": "length", "value": 10, "unit": "px"}),
+                            "font-size: 10px;",
+                        )],
+                        vec![],
+                    )],
+                ),
+                elem(
+                    "percent-indent-parent",
+                    "div",
+                    vec![
+                        style_decl(
+                            "fontSize",
+                            json!({"kind": "length", "value": 20, "unit": "px"}),
+                            "font-size: 20px;",
+                        ),
+                        style_decl(
+                            "textIndent",
+                            json!({"kind": "length", "value": 25, "unit": "percent"}),
+                            "text-indent: 25%;",
+                        ),
+                    ],
+                    vec![elem(
+                        "percent-indent-child",
+                        "div",
+                        vec![style_decl(
+                            "fontSize",
+                            json!({"kind": "length", "value": 10, "unit": "px"}),
+                            "font-size: 10px;",
+                        )],
+                        vec![],
+                    )],
+                ),
+            ],
+        );
+        let expanded = expand_tree(root);
+        let em_child = find_by_id(&expanded, "em-indent-child");
+        assert!(
+            matches!(
+                effective_value(em_child, sm::StyleProperty::TextIndent),
+                sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value - 40.0).abs() < 1e-6
+            ),
+            "2em on a 20px parent must inherit as the computed 40px: {:?}",
+            effective_value(em_child, sm::StyleProperty::TextIndent)
+        );
+        let percent_child = find_by_id(&expanded, "percent-indent-child");
+        assert!(
+            matches!(
+                effective_value(percent_child, sm::StyleProperty::TextIndent),
+                sm::StyleValue::Length { value, unit: sm::LengthUnit::Percent } if (*value - 25.0).abs() < 1e-6
+            ),
+            "text-indent percentages are computed values and must not freeze against font size: {:?}",
+            effective_value(percent_child, sm::StyleProperty::TextIndent)
         );
     }
 

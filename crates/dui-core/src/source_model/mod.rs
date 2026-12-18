@@ -2334,6 +2334,13 @@ pub enum StyleProperty {
     /// unchanged. Kept separate from [`StyleProperty::MaxLines`] because every platform
     /// treats the overflow marker as its own setting.
     BlockEllipsis,
+    /// CSS Text 3 text-indent: the inline-start offset of the affected formatted lines.
+    TextIndent,
+    /// CSS Text 4 text-wrap-style as a line-break strategy: greedy, balance or pretty.
+    LineBreakStrategy,
+    /// CSS Forms 1 field-sizing: whether a form control keeps its default preferred
+    /// size or derives its intrinsic size from its content.
+    FieldSizing,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -2769,6 +2776,9 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::ContainerType),
             ReaderFeature::StyleProperty(StyleProperty::MaxLines),
             ReaderFeature::StyleProperty(StyleProperty::BlockEllipsis),
+            ReaderFeature::StyleProperty(StyleProperty::TextIndent),
+            ReaderFeature::StyleProperty(StyleProperty::LineBreakStrategy),
+            ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

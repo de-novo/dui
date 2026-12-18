@@ -4,75 +4,42 @@
 //! same line builder.
 use super::*;
 
-// Only accept a resolved wrapping mode from the same winning shorthand.
-// Competing or unsupported styles remain in the model.
+fn simple_inline_content(items: &[InlineItem], tokens: &[InlineToken]) -> bool {
+    items.iter().all(|item| {
+        !item.atomic
+            && item.display == "inline"
+            && item.unresolved.is_empty()
+            && item.replaced.is_none()
+            && item.position.as_deref().is_none_or(|p| p == "static")
+            && item
+                .vertical_align
+                .as_deref()
+                .is_none_or(|v| v == "baseline")
+    }) && tokens.iter().all(|t| {
+        (!t.hard_break || items.is_empty())
+            && !t.preserved_space
+            && !t.unsupported_word_break
+            && t.replaced.is_none()
+            && t.width.is_finite()
+            && t.width >= 0.0
+            && t.segments.iter().all(|s| {
+                s.style.white_space == "normal"
+                    && s.style.overflow_wrap == "normal"
+                    && s.style
+                        .line_height
+                        .is_some_and(|h| h.is_finite() && h > 0.0)
+            })
+    })
+}
+
 pub(super) fn eligible(
-    element: &sm::Element,
+    style: &ComputedStyle,
     items: &[InlineItem],
     tokens: &[InlineToken],
 ) -> bool {
-    let mut declarations = element.unmodeled_style.iter().filter(|s| {
-        matches!(
-            s.css_property.as_str(),
-            "text-wrap" | "text-wrap-style" | "text-wrap-mode"
-        )
-    });
-    let Some(winner) = declarations.next() else {
-        return false;
-    };
-    if winner.css_property != "text-wrap" || declarations.next().is_some() {
-        return false;
-    }
-    let value = winner
-        .text
-        .split_once(':')
-        .map_or(winner.text.as_str(), |(_, v)| v)
-        .trim()
-        .trim_end_matches(';')
-        .trim()
-        .to_ascii_lowercase();
-    if value.strip_suffix("!important").unwrap_or(&value).trim() != "pretty" {
-        return false;
-    }
-    let mut modes = element
-        .style
-        .iter()
-        .filter(|s| s.property == sm::StyleProperty::WhiteSpace);
-    let Some(mode) = modes.next() else {
-        return false;
-    };
-    modes.next().is_none()
-        && mode.when.is_none()
-        && mode.from.text == winner.text
-        && mode.from.syntax == winner.syntax
-        && mode.from.location == winner.location
-        && matches!(&mode.value, sm::StyleValue::Keyword {value} if value == "normal")
-        && items.iter().all(|item| {
-            !item.atomic
-                && item.display == "inline"
-                && item.unresolved.is_empty()
-                && item.replaced.is_none()
-                && item.position.as_deref().is_none_or(|p| p == "static")
-                && item
-                    .vertical_align
-                    .as_deref()
-                    .is_none_or(|v| v == "baseline")
-        })
-        && tokens.iter().all(|t| {
-            (!t.hard_break || items.is_empty())
-                && !t.preserved_space
-                && !t.unsupported_word_break
-                && t.replaced.is_none()
-                && t.width.is_finite()
-                && t.width >= 0.0
-                && t.segments.iter().all(|s| {
-                    s.style.white_space == "normal"
-                        && s.style.overflow_wrap == "normal"
-                        && s.style
-                            .line_height
-                            .is_some_and(|h| h.is_finite() && h > 0.0)
-                })
-        })
+    keyword(&style.values, sm::StyleProperty::LineBreakStrategy) == Some("pretty")
+        && keyword(&style.values, sm::StyleProperty::WhiteSpace).unwrap_or("normal") == "normal"
+        && simple_inline_content(items, tokens)
 }
 
 pub(super) fn finish(lines: &mut [InlineLine], tokens: &[InlineToken], floor: f64) {
