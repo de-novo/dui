@@ -9,7 +9,7 @@
 > 또한 자동 스크롤 검사가 보낸 `scroll` 이벤트를 디스패치하는 동안 예약된 작업과 그 작업이 이어서 예약한 작업의 시각을 시간 상태로 제공하지 않고 변경만 `time-dependent`로 남기는 규칙은 아직 동기화되지 않았습니다 (#1481).
 > 또한 `executedDocument.remoteResources`의 `icon` 종류는 #1484 이전에 기록된 모델에서만 유효하고 실행기가 더 이상 아이콘 링크를 요청하지 않는다는 설명은 아직 동기화되지 않았습니다 (#1484).
 > 또한 `link`·`a`·`area`의 `relList.supports()`를 기준 엔진(Chrome 158 headless)에서 측정한 지원 토큰으로 답하고, 실행 중 추가된 `preload`·`modulepreload`·`prefetch` 링크는 서빙된 빌드의 일반 파일이면 `load`를 보내며 그 밖의 대상은 이벤트 없이 대기 요청으로 기록한다는 규칙은 아직 동기화되지 않았습니다 (#1488).
-> 또한 원본 head에 실행 중 추가된 리소스 힌트 `link`(rel 토큰이 모두 `dns-prefetch`·`modulepreload`·`preconnect`·`prefetch`·`preload`)를 runtime-only leaf로 인정하고, `prefetch`·`preload`·`modulepreload`의 대기·실패 요청은 그 링크에만 이벤트를 보내므로 leaf 증명을 막지 않되 네트워크 기록에 남아 비교에서 제외된다는 규칙은 아직 동기화되지 않았습니다 (#1488).
+> 또한 원본 head에 실행 중 추가된 리소스 힌트 `link`(rel 토큰이 모두 `dns-prefetch`·`modulepreload`·`preconnect`·`prefetch`·`preload`)는 그려지지 않으므로 runtime-only leaf와 따로 `runtimeResourceHintCount`로 세고 화면을 unverified로 만들지 않으며, 그 요청은 네트워크 기록에 남고 다른 런타임 추가 요소가 있으면 대기·실패한 힌트 요청도 그 증명을 막는다는 규칙은 아직 동기화되지 않았습니다 (#1488).
 > 또한 element-attached(inline) 스타일의 캐스케이드 우선순위에 대한 설명은 아직 동기화되지 않았습니다 (#957).
 > 또한 `captionSide`, `verticalAlign`, `overflowWrap` 어휘와 `display: contents` 자식 박스 끌어올림, 원자 inline 안의 좁은 float 추출, emergency wrapping 경계 설명은 아직 동기화되지 않았습니다 (#957).
 > 또한 뷰포트 scroll 이벤트를 디스패치하는 동안 요청된 animation-frame 콜백을 같은 렌더링 업데이트로 보고 시간 상태로 세지 않는 규칙은 아직 동기화되지 않았습니다 (#957).

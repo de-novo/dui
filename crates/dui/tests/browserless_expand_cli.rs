@@ -2100,34 +2100,55 @@ fn static_document_distinguishes_runtime_leaves_from_shipped_content() {
 
 #[test]
 fn static_document_accepts_runtime_resource_hint_links_in_head_only() {
-    for (script, expected) in [
+    const LEAF: &str = "const d=document.createElement('div');d.setAttribute('style','width:1px');document.body.append(d);";
+    // (script, status, resource hints, runtime-only leaves)
+    for (script, expected, hints, leaves) in [
         (
-            "const l=document.createElement('link');l.rel='prefetch';l.setAttribute('href','/other.html');document.head.append(l);",
+            "const l=document.createElement('link');l.rel='prefetch';l.setAttribute('href','/other.html');document.head.append(l);".to_owned(),
             "executed",
+            1,
+            0,
         ),
         (
-            "const l=document.createElement('link');l.rel='Preconnect dns-prefetch';l.setAttribute('href','https://cdn.example');l.setAttribute('crossorigin','');document.head.append(l);",
+            "const l=document.createElement('link');l.rel='Preconnect dns-prefetch';l.setAttribute('href','https://cdn.example');l.setAttribute('crossorigin','');document.head.append(l);".to_owned(),
             "executed",
+            1,
+            0,
         ),
         (
-            "const l=document.createElement('link');l.rel='prefetch stylesheet';l.setAttribute('href','/other.css');document.head.append(l);",
-            "execution-failed",
+            format!("const l=document.createElement('link');l.rel='prefetch';l.setAttribute('href','/examples.html');document.head.append(l);{LEAF}"),
+            "executed",
+            1,
+            1,
         ),
         (
-            "const l=document.createElement('link');l.rel='prefetch';l.setAttribute('href','/other.html');l.media='print';document.head.append(l);",
+            "const l=document.createElement('link');l.rel='prefetch stylesheet';l.setAttribute('href','/other.css');document.head.append(l);".to_owned(),
             "execution-failed",
+            0,
+            0,
         ),
         (
-            "const l=document.createElement('link');l.rel='prefetch';l.setAttribute('href','/other.html');document.body.append(l);",
+            "const l=document.createElement('link');l.rel='prefetch';l.setAttribute('href','/other.html');l.media='print';document.head.append(l);".to_owned(),
             "execution-failed",
+            0,
+            0,
         ),
         (
-            "const l=document.createElement('link');l.rel='prefetch';l.setAttribute('href','/other.html');document.head.append(l);fetch('/api/data');",
+            "const l=document.createElement('link');l.rel='prefetch';l.setAttribute('href','/other.html');document.body.append(l);".to_owned(),
             "execution-failed",
+            0,
+            0,
+        ),
+        // A pending hint request still leaves other runtime additions unproven.
+        (
+            format!("const l=document.createElement('link');l.rel='prefetch';l.setAttribute('href','/other.html');document.head.append(l);{LEAF}"),
+            "execution-failed",
+            0,
+            0,
         ),
     ] {
         let dir = tempfile::tempdir().expect("dir");
-        write_static_fixture(dir.path(), script, r#"<script src="./site.js"></script>"#);
+        write_static_fixture(dir.path(), &script, r#"<script src="./site.js"></script>"#);
         let out = dir.path().join("out.json");
         let report = dir.path().join("report.json");
         let (response, stderr) = run_static_expand(
@@ -2146,10 +2167,32 @@ fn static_document_accepts_runtime_resource_hint_links_in_head_only() {
         if expected == "executed" {
             let evidence: Value =
                 serde_json::from_slice(&fs::read(report).expect("report")).expect("json");
+            let scripts = &evidence["documentScripts"];
+            assert_eq!(scripts["runtimeResourceHintCount"], hints, "{script}");
+            assert_eq!(scripts["runtimeOnlyLeafCount"], leaves, "{script}");
+            // A link is never rendered, so only the drawn leaf can leave the screen unverified.
             assert_eq!(
-                evidence["documentScripts"]["runtimeOnlyLeafCount"], 1,
-                "{script}"
+                response["execution"]["verification"]["reason"].as_str(),
+                (leaves > 0).then_some("runtime-only-document-elements"),
+                "{script} {response}"
             );
+            let pending = evidence["network"]["pending"].as_array().expect("pending");
+            let answered = evidence["network"]["answered"].as_array().expect("answered");
+            if script.contains("/other.html") {
+                assert!(
+                    pending.iter().any(|entry| entry["type"] == "prefetch"
+                        && entry["url"].as_str().is_some_and(|url| url.ends_with("/other.html"))),
+                    "{script} {evidence}"
+                );
+            }
+            if script.contains("/examples.html") {
+                assert!(pending.is_empty(), "{script} {evidence}");
+                assert!(
+                    answered.iter().any(|entry| entry["type"] == "prefetch"
+                        && entry["source"] == "local-file"),
+                    "{script} {evidence}"
+                );
+            }
             assert!(
                 expanded_text(&expanded_root(&out, "index.html#document")).contains("Static"),
                 "{script}"

@@ -2303,19 +2303,10 @@ fn validate_static_document_execution(
             {
                 return Err(invalid());
             }
-            // A resource-hint request can only fire `load` or `error` at its own link.
-            // It stays in the ledger, so the screen stays out of comparison, but it
-            // cannot leave a runtime leaf incomplete (#1488).
-            let hint = |entry: &Value| {
-                matches!(
-                    entry["type"].as_str(),
-                    Some("prefetch" | "preload" | "modulepreload")
-                )
-            };
             if ["pending", "failed"].iter().any(|key| {
                 !execution["network"][key]
                     .as_array()
-                    .is_some_and(|entries| entries.iter().all(hint))
+                    .is_some_and(Vec::is_empty)
             }) {
                 return Err(
                     "execution-input-missing: runtime document additions have unresolved resources"
@@ -3013,27 +3004,37 @@ fn runtime_only_leaf(node: &Value, current: &str, parent: Option<&str>) -> bool 
                     .as_str()
                     .is_some_and(|s| !s.trim().is_empty())
         }
-        (Some("/html[1]/head[1]"), Some("link")) => {
-            current.starts_with("/html[1]/head[1]/link[")
-                && attrs.get("href").is_some_and(Value::is_string)
-                && attrs.iter().all(|(name, value)| {
-                    value.is_string()
-                        && matches!(
-                            name.as_str(),
-                            "as" | "crossorigin" | "fetchpriority" | "href" | "rel" | "type"
-                        )
-                })
-                && attrs
-                    .get("rel")
-                    .and_then(Value::as_str)
-                    .is_some_and(resource_hint_rel)
-        }
         _ => false,
     }
 }
 
-/// A head link whose rel tokens are all resource hints draws nothing and adds no style
-/// sheet: it only asks the user agent to fetch or connect ahead of use (#1488).
+/// A head link whose rel tokens are all resource hints is never rendered and adds no
+/// style sheet: it only asks the user agent to fetch or connect ahead of use (#1488).
+/// It is counted apart from runtime-only leaves and cannot leave the screen unverified.
+fn runtime_resource_hint(node: &Value, current: &str, parent: Option<&str>) -> bool {
+    let Some(attrs) = node["attributes"].as_object() else {
+        return false;
+    };
+    directly_created(node)
+        && node["tag"] == "link"
+        && node["children"].as_array().is_some_and(Vec::is_empty)
+        && parent == Some("/html[1]/head[1]")
+        && current.matches('/').count() == 3
+        && current.starts_with("/html[1]/head[1]/link[")
+        && attrs.get("href").is_some_and(Value::is_string)
+        && attrs.iter().all(|(name, value)| {
+            value.is_string()
+                && matches!(
+                    name.as_str(),
+                    "as" | "crossorigin" | "fetchpriority" | "href" | "rel" | "type"
+                )
+        })
+        && attrs
+            .get("rel")
+            .and_then(Value::as_str)
+            .is_some_and(resource_hint_rel)
+}
+
 fn resource_hint_rel(rel: &str) -> bool {
     let mut tokens = rel
         .split(['\t', '\n', '\u{c}', '\r', ' '])
@@ -3308,6 +3309,7 @@ fn shipped_paths(
     let mut remaining = vec![(&execution["tree"], None)];
     let mut styles = 0;
     let mut leaves = 0;
+    let mut hints = 0;
     let mut accessibility = 0;
     let mut additions = 0;
     let mut icons = 0;
@@ -3336,6 +3338,10 @@ fn shipped_paths(
         let Some(original) = node["shippedXpath"].as_str() else {
             if runtime_only_leaf(node, current, parent) {
                 leaves += 1;
+                continue;
+            }
+            if runtime_resource_hint(node, current, parent) {
+                hints += 1;
                 continue;
             }
             if let Some(count) = runtime_accessibility_group(node, current, parent) {
@@ -3405,6 +3411,9 @@ fn shipped_paths(
     if leaves != json_u64(execution["documentScripts"].get("runtimeOnlyLeafCount")) {
         return Err("execution-proof-missing: inconsistent runtime-only leaf evidence".into());
     }
+    if hints != json_u64(execution["documentScripts"].get("runtimeResourceHintCount")) {
+        return Err("execution-proof-missing: inconsistent resource hint evidence".into());
+    }
     if accessibility != json_u64(execution["documentScripts"].get("runtimeAccessibilityCount")) {
         return Err("execution-proof-missing: inconsistent runtime accessibility evidence".into());
     }
@@ -3416,7 +3425,7 @@ fn shipped_paths(
     }
     Ok((
         paths,
-        styles + leaves + accessibility + additions + 2 * icons,
+        styles + leaves + hints + accessibility + additions + 2 * icons,
     ))
 }
 

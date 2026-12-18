@@ -1497,6 +1497,22 @@ setTimeout(() => { document.body.dataset.events = events.join('|') || 'none'; },
             "{}",
             result["network"]
         );
+        let answered: Vec<&str> = result["network"]["answered"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["type"] == "prefetch" && entry["source"] == "local-file")
+            .filter_map(|entry| entry["url"].as_str())
+            .collect();
+        assert_eq!(
+            answered,
+            vec![
+                "https://dui.local/page.html",
+                "https://dui.local/second.html"
+            ],
+            "{}",
+            result["network"]
+        );
     }
 
     #[test]
