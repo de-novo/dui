@@ -9346,6 +9346,28 @@ fn wrap_case(rules: &[(&str, &str, &str, bool)]) -> dui_expand::ExpandedModel {
                 json!({"kind":"keyword","value":value}),
             );
             r["declarations"][0]["from"]["text"] = json!(format!("{name}:{value}"));
+            if name == "text-wrap" {
+                if matches!(value, "wrap" | "nowrap") {
+                    r["declarations"][0]["longhands"] = json!([
+                        {"cssProperty":"text-wrap-mode","value":{"kind":"keyword","value":value}}
+                    ]);
+                    r["declarations"][0]["omittedLonghandResets"] = json!([
+                        {"cssProperty":"text-wrap-style","value":{"kind":"keyword","value":"greedy"}}
+                    ]);
+                } else if matches!(value, "balance" | "pretty") {
+                    r["declarations"][0]["longhands"] = json!([
+                        {"cssProperty":"text-wrap-style","value":{"kind":"keyword","value":value}}
+                    ]);
+                    r["declarations"][0]["omittedLonghandResets"] = json!([
+                        {"cssProperty":"text-wrap-mode","value":{"kind":"keyword","value":"wrap"}}
+                    ]);
+                } else if matches!(value, "initial" | "inherit" | "unset" | "revert" | "revert-layer") {
+                    r["declarations"][0]["longhands"] = json!([
+                        {"cssProperty":"text-wrap-mode","value":{"kind":"keyword","value":value}},
+                        {"cssProperty":"text-wrap-style","value":{"kind":"keyword","value":value}}
+                    ]);
+                }
+            }
             r
         })
         .collect();
@@ -9422,7 +9444,7 @@ fn text_wrap_competes_with_white_space_by_priority_and_source_order() {
 }
 
 #[test]
-fn text_wrap_style_resets_only_the_mode_and_keeps_break_evidence() {
+fn text_wrap_style_resets_only_the_mode_and_is_modeled() {
     for style in ["balance", "pretty"] {
         for (space, expected) in [("nowrap", "normal"), ("pre", "pre-wrap")] {
             let expanded = wrap_case(&[
@@ -9433,12 +9455,13 @@ fn text_wrap_style_resets_only_the_mode_and_keeps_break_evidence() {
             assert_keyword(&title, sm::StyleProperty::WhiteSpace, expected);
             let leaf = nested_target(&expanded.model, &[0, 0]);
             assert_keyword(&leaf, sm::StyleProperty::WhiteSpace, expected);
+            assert_keyword(&title, sm::StyleProperty::LineBreakStrategy, style);
             assert!(
-                title
-                    .unmodeled_style
-                    .iter()
-                    .any(|s| s.css_property == "text-wrap")
+                title.unmodeled_style.is_empty(),
+                "{style}: {:?}",
+                title.unmodeled_style
             );
+            assert_keyword(&leaf, sm::StyleProperty::LineBreakStrategy, style);
         }
         let expanded = wrap_case(&[
             ("title", "white-space", "nowrap", true),
@@ -9447,17 +9470,15 @@ fn text_wrap_style_resets_only_the_mode_and_keeps_break_evidence() {
         ]);
         let title = target(&expanded.model);
         assert_keyword(&title, sm::StyleProperty::WhiteSpace, "nowrap");
+        assert_keyword(&title, sm::StyleProperty::LineBreakStrategy, style);
         assert!(
-            title
-                .unmodeled_style
-                .iter()
-                .any(|s| s.css_property == "text-wrap")
+            title.unmodeled_style.is_empty(),
+            "{style}: {:?}",
+            title.unmodeled_style
         );
-        assert_keyword(
-            &nested_target(&expanded.model, &[0, 0]),
-            sm::StyleProperty::WhiteSpace,
-            "normal",
-        );
+        let leaf = nested_target(&expanded.model, &[0, 0]);
+        assert_keyword(&leaf, sm::StyleProperty::WhiteSpace, "normal");
+        assert_keyword(&leaf, sm::StyleProperty::LineBreakStrategy, style);
     }
 }
 
@@ -9466,8 +9487,6 @@ fn text_wrap_preserves_unmodeled_evidence_for_unsupported_combinations() {
     for (name, value, mode) in [
         ("white-space", "pre-line", "nowrap"),
         ("white-space-collapse", "preserve", "nowrap"),
-        ("white-space", "normal", "balance"),
-        ("text-wrap-mode", "wrap", "pretty"),
     ] {
         let expanded = wrap_case(&[
             ("title", name, value, name == "text-wrap-mode"),
@@ -9475,10 +9494,9 @@ fn text_wrap_preserves_unmodeled_evidence_for_unsupported_combinations() {
         ]);
         let title = target(&expanded.model);
         assert!(
-            title
-                .unmodeled_style
-                .iter()
-                .any(|s| s.css_property == "text-wrap" && s.text == format!("text-wrap:{mode}")),
+            title.unmodeled_style.iter().any(
+                |s| s.css_property == "text-wrap-mode" && s.text == format!("text-wrap:{mode}")
+            ),
             "{name}:{value} and {mode}"
         );
     }
