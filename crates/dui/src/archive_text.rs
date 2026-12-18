@@ -73,12 +73,13 @@ fn family_name_record_is_exactly_adjusted(
         };
     }
     if unicode_encoded {
-        if raw.len() % 2 != 0 {
+        if !raw.len().is_multiple_of(2) {
             return (true, false);
         }
-        let units = raw
-            .chunks_exact(2)
-            .map(|pair| u16::from_be_bytes([pair[0], pair[1]]))
+        let (pairs, _) = raw.as_chunks::<2>();
+        let units = pairs
+            .iter()
+            .map(|pair| u16::from_be_bytes(*pair))
             .collect::<Vec<_>>();
         return match String::from_utf16(&units) {
             Ok(text) => (!text.is_empty(), exact(&text)),
@@ -291,18 +292,19 @@ impl FontData {
                 f64::from(hhea.line_gap),
             )
         };
-        if non_system_backend && !face.variation_coordinates().is_empty() {
-            if let Some(mvar) = face.tables().mvar {
-                for (tag, value) in [
-                    (b"hasc", &mut ascent),
-                    (b"hdsc", &mut descent),
-                    (b"hlgp", &mut line_gap),
-                ] {
-                    if let Some(delta) =
-                        mvar.metric_offset(Tag::from_bytes(tag), face.variation_coordinates())
-                    {
-                        *value += f64::from(delta);
-                    }
+        if non_system_backend
+            && !face.variation_coordinates().is_empty()
+            && let Some(mvar) = face.tables().mvar
+        {
+            for (tag, value) in [
+                (b"hasc", &mut ascent),
+                (b"hdsc", &mut descent),
+                (b"hlgp", &mut line_gap),
+            ] {
+                if let Some(delta) =
+                    mvar.metric_offset(Tag::from_bytes(tag), face.variation_coordinates())
+                {
+                    *value += f64::from(delta);
                 }
             }
         }
@@ -950,9 +952,9 @@ impl<'a, 's> ArchiveText<'a, 's> {
             }
             let choice = self.choice_for(family, weight, ch)?;
             choices.insert(ch, choice.index);
-            if !faces.contains_key(&choice.index) {
+            if let std::collections::btree_map::Entry::Vacant(entry) = faces.entry(choice.index) {
                 let metrics = self.vertical_for_choice(choice, weight)?;
-                faces.insert(choice.index, Self::scaled_vertical(metrics, size));
+                entry.insert(Self::scaled_vertical(metrics, size));
             }
         }
         Ok(PreparedLineMetrics {
