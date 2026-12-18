@@ -6341,6 +6341,94 @@ inline.setAttribute('data-metrics', [inline.offsetHeight, inline.offsetWidth].jo
 }
 
 #[test]
+fn textarea_rows_inside_atomic_inline_flex_keep_only_height_proven() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '.atomic { display: inline-flex; align-items: flex-start; margin: 0; } .control { appearance: auto; font-size: 10px; line-height: normal; padding: 8px; border: 1px solid; margin: 0; box-sizing: content-box; aspect-ratio: auto; }';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const atomic = document.createElement('div');
+atomic.className = 'atomic';
+const field = document.createElement('textarea');
+field.className = 'control';
+field.setAttribute('rows', '2');
+atomic.appendChild(field);
+root.appendChild(atomic);
+document.body.appendChild(root);
+field.setAttribute('data-metrics', [field.offsetHeight, field.offsetWidth, field.getBoundingClientRect().width, atomic.offsetWidth, atomic.getBoundingClientRect().width].join(','));
+"#,
+    );
+    let out = directory.path().join("atomic-control-height.json");
+    let report = directory.path().join("atomic-control-height-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    let by_api_and_xpath = |api: &str, suffix: &str| {
+        reads
+            .iter()
+            .find(|read| {
+                read["api"] == api
+                    && read["xpath"]
+                        .as_str()
+                        .is_some_and(|xpath| xpath.ends_with(suffix))
+            })
+            .unwrap_or_else(|| panic!("missing {api} for {suffix}: {reads:?}"))
+    };
+    let height = by_api_and_xpath("offsetHeight", "textarea[1]");
+    assert_eq!(height["status"], "known", "{reads:?}");
+    assert_eq!(height["answer"], 42, "{reads:?}");
+    for (api, suffix) in [
+        ("offsetWidth", "textarea[1]"),
+        ("getBoundingClientRect", "textarea[1]"),
+        ("offsetWidth", "div[1]"),
+        ("getBoundingClientRect", "div[1]"),
+    ] {
+        assert_eq!(
+            by_api_and_xpath(api, suffix)["status"],
+            "unknown",
+            "{api} {suffix}: {reads:?}"
+        );
+    }
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let field = find_element_by_class(&root, "control").expect("control");
+    assert_eq!(
+        field["props"]["data-metrics"]["value"], "42,NaN,NaN,NaN,NaN",
+        "{field}"
+    );
+    let rounds = report["layoutBridge"]["rounds"]
+        .as_array()
+        .expect("layout rounds");
+    assert!(
+        rounds
+            .iter()
+            .any(|round| round["unresolvedMeasurementEvidence"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|row| row["reasons"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|reason| {
+                        reason.as_str().is_some_and(|text| {
+                            text.contains("control-average-char-width-unproven")
+                        })
+                    }))),
+        "{report}"
+    );
+}
+
+#[test]
 fn backface_visibility_preserves_flat_rects_but_not_3d_proofs() {
     for (parent, child, proven) in [
         ("", "", true),

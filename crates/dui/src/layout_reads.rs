@@ -3368,13 +3368,31 @@ impl<'a> Context<'a> {
         let parent = entry.parent.as_deref()?;
         let style = |property| style_value(element, property);
         let inline_atomic = self.fact(id)?.inline_item.is_some();
+        let direct_child = self.box_parents.get(id).map(String::as_str) == Some(parent);
+        let row_flex_cross_start = direct_child
+            && horizontal_axis(&self.elements, id)
+            && matches!(self.display(parent), Some("flex" | "inline-flex"))
+            && !matches!(
+                self.style_keyword(parent, P::Direction),
+                Some("column" | "column-reverse")
+            )
+            && match self.style_keyword(id, P::AlignSelf) {
+                Some("start") => true,
+                None | Some("auto") => self.style_keyword(parent, P::AlignItems) == Some("start"),
+                _ => false,
+            };
         let placement_proven = if inline_atomic {
             // An atomic inline control does not fragment. Its border-box height
             // is fixed before line placement, even when the missing width makes
             // that placement and the line breakdown unknown.
             matches!(self.display(id), Some("inline" | "inline-block"))
+        } else if row_flex_cross_start {
+            // A row flex item at the cross-start edge is not stretched. With no
+            // aspect ratio, its physical height remains the control's rows height;
+            // the missing character width can affect only main-axis sizing.
+            true
         } else {
-            self.box_parents.get(id).map(String::as_str) == Some(parent)
+            direct_child
                 && self.display(id) == Some("block")
                 && matches!(self.display(parent), Some("block" | "flow-root"))
         };
