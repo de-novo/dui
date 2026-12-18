@@ -442,18 +442,24 @@ function sceneFor(property: string): SceneNode {
   if (property === "wordBreak") return textScene([], "LongUnbrokenLabel");
   if (property === "listStyleType") return listScene();
   // Line clamping needs a block container, clipped block-axis overflow and enough text
-  // to wrap past the clamp point at 120px.
+  // to wrap past the clamp point at 120px. The container is a clamp-ready block too
+  // (`blockEllipsis` is inherited from it), so an `inherit` cell's parent value lands on a
+  // block container the legacy clamp can draw.
   if (property === "maxLines" || property === "blockEllipsis") {
-    return textScene(
+    const scene = textScene(
       [
         decl("display", keyword("block")),
         decl("overflowY", keyword("hidden")),
-        property === "maxLines"
-          ? decl("blockEllipsis", keyword("ellipsis"))
-          : decl("maxLines", number(1)),
+        ...(property === "blockEllipsis" ? [decl("maxLines", number(1))] : []),
       ],
       "Ag jy Moon lines wrap past the clamp point",
     );
+    scene.style = [
+      ...(scene.style ?? []),
+      decl("display", keyword("block")),
+      ...(property === "maxLines" ? [decl("blockEllipsis", keyword("ellipsis"))] : []),
+    ];
+    return scene;
   }
   if (property === "writingDirection") {
     return textScene([decl("paddingStart", length(12)), decl("textAlign", keyword("start"))]);
