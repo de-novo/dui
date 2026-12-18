@@ -16806,6 +16806,27 @@ mod tests {
     }
 
     #[test]
+    fn atomic_flex_item_explicit_height_is_not_the_text_line_height() {
+        use sm::StyleProperty as P;
+        // Chrome answers 29px for the explicit border-box height and places the item at
+        // the container's 3px content edge. The inline token's text line height is only a
+        // measurement input, never a replacement for the specified size.
+        let tree = layout_test_tree(atomic_percentage_calc_tree(
+            definite_flex_container(),
+            vec![declaration(P::Height, px(29.0))],
+            false,
+        ));
+        let parent = box_by_id(&tree, "parent");
+        let probe = box_by_id(&tree, "probe");
+        assert!(
+            probe.unresolved.is_empty()
+                && (probe.height - 29.0).abs() < 0.01
+                && (probe.y - parent.y - 3.0).abs() < 0.01,
+            "{probe:?} in {parent:?}"
+        );
+    }
+
+    #[test]
     fn atomic_flex_item_percentage_calc_resolves_against_definite_container() {
         use sm::StyleProperty as P;
         // Chrome: a 36px border-box inline-flex container with 3px vertical padding has a
