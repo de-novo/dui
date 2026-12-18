@@ -22,7 +22,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 128
 - Measured Chrome CSS properties: 716
 - Measured Chrome CSS properties with no model mapping: 509
-- Model properties with zero supported renderer cells anywhere: 4
+- Model properties with zero supported renderer cells anywhere: 1
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -33,7 +33,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 3/1357 |
 | `macos-appkit` | 549/1357 |
 | `macos-swiftui` | 549/1357 |
-| `web` | 2092/2236 |
+| `web` | 2133/2280 |
 
 ## Table 1: model style properties
 
@@ -166,9 +166,9 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `containerType` | `all`, `container`, `container-type` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `maxLines` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
 | `blockEllipsis` | — | — | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/5 | no |
-| `textIndent` | `all`, `text-indent` | conservative, text-layout | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | yes |
-| `lineBreakStrategy` | `all`, `text-wrap`, `text-wrap-style` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | yes |
-| `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | yes |
+| `textIndent` | `all`, `text-indent` | conservative, text-layout | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
+| `lineBreakStrategy` | `all`, `text-wrap`, `text-wrap-style` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
+| `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
