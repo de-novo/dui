@@ -2,9 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> Status: dui 0.4 G3 experimental implementation. 377 of 1382 cells have official-renderer proof; 1005 remain unsupported.
->
-> Target role (decided 2026-12-18): this adapter is the starting point for the single GPUI renderer used by the GPUI viewer on desktop and web. The upgrade to GPUI 0.3 and the web build are tracked in [#1494](https://github.com/de-novo/dui/issues/1494).
+> Status: dui 0.4 G3 experimental implementation. 368 of 1942 cells have official-renderer proof; 1574 remain unsupported.
 
 The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. The proof path opens a real on-screen GPUI window on macOS, identifies that process-owned window directly, captures the window with macOS `screencapture`, converts the PNG to sRGB, and checks exact capture-scale pixel assertions. It is not a reimplementation of GPUI painting and it is not part of the default `dui` render path.
 
@@ -13,10 +11,10 @@ The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`
 | Item | Recorded value |
 |---|---|
 | Renderer | GPUI (`zed-industries/zed`, crates.io `gpui`) |
-| Crate version | `gpui 0.2.2` |
-| Source revision | `69e2130295c2649963eb639fc70b4f2ee8ea1624` |
+| Crate version | `gpui 0.3.0` |
+| Source revision | `531fd5df2f7fb9c6f8406f885c5254dfa5755ba9` |
 | OS | macOS 26.5.2 (25F84) |
-| SDK / toolchain | Xcode 26.6 (17F113), rustc 1.93.1, cargo 1.93.1 |
+| SDK / toolchain | Xcode 26.6 (17F113), rustc 1.100.1, cargo 1.100.1 |
 | GPU / display | Apple M1 Pro, Metal 4, built-in Liquid Retina XDR 3456×2234 Retina, backing scale factor 2.0 |
 | Capture viewport inputs | 390×844 and 1440×920 logical pixels |
 | Capture backing size | 780×1688 and 2880×1840 pixels at the recorded scale factor |
@@ -24,17 +22,17 @@ The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`
 
 ## Current cell result
 
-The complete generated inventory has **1382 cells**. The cell identifiers use the shared Android inventory convention, including `tracks:fr`, `tracks:auto`, `tracks:min-content`, and `tracks:max-content` rather than grouped track keyword cells. [`rules/render/gpui.json`](../../rules/render/gpui.json) currently records **377 supported** and **1005 unsupported** cells.
+The complete generated inventory has **1942 cells**. The cell identifiers use the shared Android inventory convention, including `tracks:fr`, `tracks:auto`, `tracks:min-content`, and `tracks:max-content` rather than grouped track keyword cells. [`rules/render/gpui.json`](../../rules/render/gpui.json) currently records **368 supported** and **1574 unsupported** cells.
 
 | Unsupported reason | Count |
 |---|---:|
-| `no-official-renderer-proof` | 33 |
-| `not-implemented` | 972 |
-| **Total unsupported** | **1005** |
+| `no-official-renderer-proof` | 41 |
+| `not-implemented` | 1533 |
+| **Total unsupported** | **1574** |
 
-Only a cell whose fixture passes at both 390×844 and 1440×920 is marked `supported`. Passing proof means that the exact window capture has the expected backing dimensions and every assertion sample matches its expected sRGB color with maximum RGB channel difference at most 2. Geometry assertions are expressed in logical geometry and multiplied by the recorded backing scale factor 2 before sampling. Every asserted edge is bracketed exactly at that scale: the last inside backing pixel and the first outside backing pixel are adjacent samples.
+Only a cell whose fixture passes at both 390×844 and 1440×920 is marked `supported`. Passing proof means that the exact window capture has the expected backing dimensions and every assertion sample matches its expected sRGB color with maximum RGB channel difference at most 2. Geometry assertions are probe recipes materialized from the shared `dui-layout` box tree exported by the same fixture run; the fixture supplies declared facts such as node identifiers, colors, text, and non-layout paint inputs. Every asserted straight edge is bracketed exactly at the recorded backing scale factor 2: the last inside backing pixel and the first outside backing pixel are adjacent samples. Curved radius assertions solve the elliptical border-edge equation and compare normal-offset inside and outside samples far enough from the antialiased transition to remain exact.
 
-The current proof coverage is intentionally narrow. It covers exact length and clamp resolution for width, height, width/height min/max constraints, logical row/column padding and margins in the LTR fixture direction, flex gaps, and one sRGB background-color fixture. It does not imply support for shorthand values, intrinsic sizing keywords, RTL writing, grid tracks, transforms, interactions, or motion.
+The current proof coverage is intentionally narrow. It covers exact length and clamp resolution for width, height, width/height min/max constraints, logical row/column padding and margins in the LTR fixture direction, flex gaps, simple flex container alignment/distribution/wrapping/growth, solid uniform borders, border radii including percentage radii, opacity, line-height-driven text layout, and one sRGB background-color fixture. Border-width and border-color fixtures declare `borderStyle: solid` because those cells test width or color, not absent-style behavior. It does not imply support for shorthand values, intrinsic sizing keywords, RTL writing, grid tracks, transforms, interactions, or motion.
 
 ## Layout
 
@@ -45,7 +43,7 @@ The current proof coverage is intentionally narrow. It covers exact length and c
 | [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | Canonical fixture validator using `dui-core` parsing and validation. |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | Schema v1 smoke fixture used by the capture harness. |
 | [`adapters/render-gpui/fixtures/cells/`](../../adapters/render-gpui/fixtures/cells/) | Generated per-cell source-model fixtures and capture assertions. |
-| [`adapters/render-gpui/scripts/cells.mjs`](../../adapters/render-gpui/scripts/cells.mjs) | Generates the canonical cell inventory from the merged schema and the `accepts` value table. |
+| [`adapters/render-gpui/scripts/cells.mjs`](../../adapters/render-gpui/scripts/cells.mjs) | Generates the canonical cell inventory from the merged schema by probing the canonical `dui-core` style validator. |
 | [`adapters/render-gpui/scripts/generate-cell-fixtures.mjs`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | Regenerates the per-cell fixtures and assertions. |
 | [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | Regenerates `rules/render/gpui.json` from the inventory and proof report. |
 | [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | Validates the column against `rules/render/schema.json` and checks for missing, duplicate, or extra cells. |
@@ -54,6 +52,7 @@ The current proof coverage is intentionally narrow. It covers exact length and c
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | CoreGraphics window-list probe used to identify the process-owned on-screen GPUI window. |
 | [`adapters/render-gpui/scripts/check-cell.mjs`](../../adapters/render-gpui/scripts/check-cell.mjs) | Re-runs one cell proof at both required viewport sizes. |
 | [`adapters/render-gpui/scripts/run-cell-proof.mjs`](../../adapters/render-gpui/scripts/run-cell-proof.mjs) | Runs all generated cell proofs and writes `target/cell-proof/report.json`. |
+| [`adapters/render-gpui/scripts/oracle-assertions.mjs`](../../adapters/render-gpui/scripts/oracle-assertions.mjs) | Materializes compact probe recipes against shared-layout evidence before pixel checking. |
 | [`adapters/render-gpui/scripts/assert-capture.mjs`](../../adapters/render-gpui/scripts/assert-capture.mjs) | Pixel assertion runner for captured PNGs: exact dimensions and RGB samples/regions with channel tolerance ≤ 2 by default. |
 | [`rules/render/gpui.json`](../../rules/render/gpui.json) | The GPUI platform column: renderer environment plus all cell results as JSON data. |
 
@@ -90,13 +89,15 @@ Proof output files are build artifacts under `adapters/render-gpui/target/` and 
 
 ## Shared layout mode
 
-Since the shared-layout rollout ([layout](layout.md) §10) the viewer computes geometry with `dui-layout` instead of its own Taffy tree. Text is measured with GPUI's own text system, so the fonts used for measuring and painting agree. The binary paints every box and `textLines` fragment at its exact shared-layout coordinates in one canvas pass — no re-layout, re-wrapping or re-alignment — and writes `--bounds-out` directly from the box tree. CSS-styled controls paint as CSS boxes; native-looking chrome is limited to controls with no author box styling and a non-`none` `appearance`. The readiness line reports `layoutMode` (`shared` or `legacy`) and a `glyphCoverage` object counting missing `.notdef` glyphs across fixed Hangul, CJK and emoji probes plus all measured and painted runs. `--layout-mode legacy` keeps the pre-rollout path for before/after evidence, and the renderer falls back to it with a stderr warning when shared layout fails. Placeholder strips export no geometry box, matching the legacy recorder and the web oracle.
+Since the shared-layout rollout ([layout](layout.md) §10) the viewer computes geometry with `dui-layout` instead of its own Taffy tree. Text is measured with GPUI's own text system, so the fonts used for measuring and painting agree. The binary paints every box and `textLines` fragment at its exact shared-layout coordinates in one canvas pass — no re-layout, re-wrapping or re-alignment — and writes `--bounds-out` directly from the box tree. The exported evidence includes resolved border/padding edges and node-relative text fragments so proof probes are materialized from the same geometry the renderer paints. CSS-styled controls paint as CSS boxes; native-looking chrome is limited to controls with no author box styling and a non-`none` `appearance`. The readiness line reports `layoutMode` (`shared` or `legacy`) and a `glyphCoverage` object counting missing `.notdef` glyphs across fixed Hangul, CJK and emoji probes plus all measured and painted runs. `--layout-mode legacy` keeps the pre-rollout path for before/after evidence, and the renderer falls back to it with a stderr warning when shared layout fails. Placeholder strips export no geometry box, matching the legacy recorder and the web oracle.
 
 `dui-layout` change in this rollout (additive, minimal): placeholder nodes are modeled as the canonical height-fixed single-line strip renderers actually paint (`nowrap`, one 12px line box plus the 4px vertical insets — 16px total), because the canonical strip's content is absolutely positioned and never wraps.
 
 ## Known implementation gaps
 
 - GPUI has a Taffy-backed subset of flexbox and grid layout, but it is not a browser CSS engine. Many CSS-like values in the source model have no direct GPUI API and require exact adapter-level implementation before they can be considered.
+- Percentage border widths are unsupported because CSS Backgrounds 3 gives `<line-width>` no percentage base and the source model does not define one separately.
+- `fontSize` and `color` glyph cells remain unproven because deterministic glyph-pixel samples require a shared font contract. Line-height geometry proofs do not fill that gap.
 - General paint-order transforms, RTL writing direction, independent per-edge border styles, dotted/dashed/double/groove/ridge/inset/outset borders, table display modes, fixed/sticky positioning, backdrop blur, dot-pattern backgrounds, box-shadow parsing, letter spacing, independent line spacing, optical font sizing, isolation, interaction conditions, and motion playback are not proven.
 - Logical margins and padding are currently proven only in the LTR fixture direction. RTL correctness remains unsupported until separately implemented and proven.
 - Grid track lists, `minmax`, intrinsic sizing keywords, most keyword values, token inheritance/unresolved behavior, state-dependent `when` conditions, roles, layers, and motion remain unsupported unless their individual cell entries say otherwise.

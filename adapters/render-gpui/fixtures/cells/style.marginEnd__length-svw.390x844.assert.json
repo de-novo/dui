@@ -1,30 +1,18 @@
 {
   "width": 780,
   "height": 1688,
-  "samples": [
+  "probes": [
     {
-      "x": 119,
-      "y": 44,
-      "rgb": "#123456",
-      "tolerance": 2
+      "type": "rectEdges",
+      "node": "node:target",
+      "inside": "#123456",
+      "outside": "#ffffff"
     },
     {
-      "x": 120,
-      "y": 44,
-      "rgb": "#ffffff",
-      "tolerance": 2
-    },
-    {
-      "x": 431,
-      "y": 44,
-      "rgb": "#ffffff",
-      "tolerance": 2
-    },
-    {
-      "x": 432,
-      "y": 44,
-      "rgb": "#2563eb",
-      "tolerance": 2
+      "type": "rectEdges",
+      "node": "node:sibling",
+      "inside": "#2563eb",
+      "outside": "#ffffff"
     }
   ]
 }

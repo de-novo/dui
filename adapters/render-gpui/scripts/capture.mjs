@@ -115,7 +115,9 @@ try {
   }
   if (assertion) {
     const { assertCapture } = await import("./assert-capture.mjs");
-    const failures = assertCapture(output, assertion);
+    const { resolveOracleAssertion } = await import("./oracle-assertions.mjs");
+    const concreteAssertion = resolveOracleAssertion(assertion, boundsOut);
+    const failures = assertCapture(output, concreteAssertion);
     if (failures.length) {
       console.error(failures.join("\n"));
       process.exitCode = 1;

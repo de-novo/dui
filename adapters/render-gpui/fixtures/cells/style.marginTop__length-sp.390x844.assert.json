@@ -1,18 +1,12 @@
 {
   "width": 780,
   "height": 1688,
-  "samples": [
+  "probes": [
     {
-      "x": 44,
-      "y": 135,
-      "rgb": "#ffffff",
-      "tolerance": 2
-    },
-    {
-      "x": 44,
-      "y": 136,
-      "rgb": "#123456",
-      "tolerance": 2
+      "type": "rectEdges",
+      "node": "node:target",
+      "inside": "#123456",
+      "outside": "#ffffff"
     }
   ]
 }

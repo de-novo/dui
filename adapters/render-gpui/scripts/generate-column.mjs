@@ -3,11 +3,39 @@
 // renderer source contains an explicit implementation path for that value; even
 // implemented paths remain unsupported until an official-renderer assertion passes.
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { generateCellIds, repoRoot } from "./cells.mjs";
 
-const SOURCE_MODEL_COMMIT = "9475b38368e85616a27043f7e41d23fd42d6ea25";
+function sourceModelCommit() {
+  try {
+    const commit = execFileSync(
+      "git",
+      [
+        "log",
+        "-1",
+        "--format=%H",
+        "--",
+        "schemas/source-model.v1.schema.json",
+        "crates/dui-core/src/source_model",
+      ],
+      { cwd: repoRoot, encoding: "utf8" },
+    ).trim();
+    if (/^[0-9a-f]{40}$/.test(commit)) return commit;
+  } catch {
+    // Fall through to the repository revision.
+  }
+  try {
+    return execFileSync("git", ["rev-parse", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).trim();
+  } catch {
+    throw new Error("unable to resolve git commit for sourceModelCommit");
+  }
+}
+
+const unsupportedRegardlessOfProof = new Map([
+  ["style.borderWidth=length:percent", "not-implemented"],
+]);
 
 const nominallyImplemented = new Set([
   "style.display=block",
@@ -44,6 +72,26 @@ const nominallyImplemented = new Set([
   "style.textAlign=start",
 ]);
 
+const implementedLengthUnits = new Set([
+  "px",
+  "rem",
+  "em",
+  "percent",
+  "pt",
+  "dp",
+  "vw",
+  "vh",
+  "svw",
+  "svh",
+  "lvw",
+  "lvh",
+  "dvw",
+  "dvh",
+  "vmin",
+  "vmax",
+  "sp",
+]);
+
 const lengthImplementedProperties = new Set([
   "width",
   "height",
@@ -65,8 +113,10 @@ const lengthImplementedProperties = new Set([
 ]);
 
 for (const cell of generateCellIds()) {
-  const match = /^style\.([^=]+)=length:/.exec(cell);
-  if (match && lengthImplementedProperties.has(match[1])) nominallyImplemented.add(cell);
+  const match = /^style\.([^=]+)=length:([^=]+)$/.exec(cell);
+  if (match && lengthImplementedProperties.has(match[1]) && implementedLengthUnits.has(match[2])) {
+    nominallyImplemented.add(cell);
+  }
   if (
     /^style\.(width|height|gap|rowGap|columnGap|paddingTop|paddingBottom|paddingStart|paddingEnd|marginTop|marginBottom|marginStart|marginEnd|borderWidth|borderRadius|fontSize|lineHeight)=clamp$/.test(
       cell,
@@ -89,7 +139,7 @@ const failed = new Set((proof.failed ?? []).map((entry) => entry.cell));
 const fixtureByCell = new Map(fixtureManifest.cells.map((entry) => [entry.cell, entry]));
 
 const cells = generateCellIds().map((cell) => {
-  if (passed.has(cell)) {
+  if (passed.has(cell) && !unsupportedRegardlessOfProof.has(cell)) {
     const fixture = fixtureByCell.get(cell);
     return {
       cell,
@@ -104,11 +154,12 @@ const cells = generateCellIds().map((cell) => {
   return {
     cell,
     status: "unsupported",
-    reason: failed.has(cell)
-      ? "assertion-failed"
-      : nominallyImplemented.has(cell)
-        ? "no-official-renderer-proof"
-        : "not-implemented",
+    reason: unsupportedRegardlessOfProof.get(cell)
+      ?? (failed.has(cell)
+        ? "assertion-failed"
+        : nominallyImplemented.has(cell)
+          ? "no-official-renderer-proof"
+          : "not-implemented"),
   };
 });
 
@@ -117,11 +168,11 @@ const column = {
   platform: "gpui",
   renderer: {
     name: "GPUI (zed-industries/zed crates.io gpui)",
-    version: "gpui 0.2.2; zed source revision 69e2130295c2649963eb639fc70b4f2ee8ea1624",
+    version: "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     environment:
-      "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, built-in Liquid Retina XDR 3456x2234 Retina, backing scale factor 2.0, rustc 1.93.1; font scale fixture input, default 1.0",
+      "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, built-in Liquid Retina XDR 3456x2234 Retina, backing scale factor 2.0, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0",
   },
-  sourceModelCommit: SOURCE_MODEL_COMMIT,
+  sourceModelCommit: sourceModelCommit(),
   cells,
 };
 

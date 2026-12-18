@@ -23,6 +23,7 @@ const results = [];
 for (const viewport of VIEWPORTS) {
   const key = `${viewport.width}x${viewport.height}`;
   const output = path.join(adapterRoot, `target/cell-proof/${encodeCell(cell)}.${key}.png`);
+  const boundsOut = path.join(adapterRoot, `target/cell-proof/${encodeCell(cell)}.${key}.layout.json`);
   const run = spawnSync(
     process.execPath,
     [
@@ -35,6 +36,8 @@ for (const viewport of VIEWPORTS) {
       String(viewport.height),
       "--out",
       output,
+      "--bounds-out",
+      boundsOut,
       "--assert",
       entry.checks[key],
     ],

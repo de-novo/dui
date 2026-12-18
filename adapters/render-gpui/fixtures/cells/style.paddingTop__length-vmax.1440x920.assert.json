@@ -1,30 +1,14 @@
 {
   "width": 2880,
   "height": 1840,
-  "samples": [
+  "probes": [
     {
-      "x": 44,
-      "y": 39,
-      "rgb": "#ffffff",
-      "tolerance": 2
-    },
-    {
-      "x": 44,
-      "y": 40,
-      "rgb": "#2563eb",
-      "tolerance": 2
-    },
-    {
-      "x": 44,
-      "y": 759,
-      "rgb": "#2563eb",
-      "tolerance": 2
-    },
-    {
-      "x": 44,
-      "y": 760,
-      "rgb": "#123456",
-      "tolerance": 2
+      "type": "paddingBoundary",
+      "target": "node:target",
+      "child": "node:child",
+      "side": "top",
+      "targetRgb": "#2563eb",
+      "childRgb": "#123456"
     }
   ]
 }
