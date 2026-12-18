@@ -35,7 +35,7 @@ flowchart LR
 | 输入 | 状态 |
 | --- | --- |
 | 应用 build 输出的 compiled CSS，或指向该 artifact 的 `--built-css` | 允许 |
-| 该样式表中的标准 CSS：custom properties、`var()`、`calc()`、`clamp()`、`color-mix()`、`oklch()`、`:is()`、`@media`、`@layer` | 在共享 CSS 模型范围内允许 |
+| 该样式表中的标准 CSS：custom properties、`var()`、`calc()`、`clamp()`、`color-mix()`、`oklch()`、`lab()`、`lch()`、`:is()`、`@media`、`@layer` | 在共享 CSS 模型范围内允许 |
 | 将由源码证据或无浏览器执行证明的 class 名称匹配到 compiled CSS selector | 允许 |
 | 按 #762 对应用构建后 JS 进行通用模块解析和执行 | 允许 |
 | 从 `p-8`、`teal-600` 等 class token 推断含义 | 禁止 |
