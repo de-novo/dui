@@ -3601,8 +3601,44 @@ impl<'a> Context<'a> {
     // measured inline extent. Never use this for wrapping or multiline text.
     fn bounded_text_line(&mut self, id: &str, node: &BoxNode, contained: bool) -> bool {
         use sm::StyleProperty as P;
-        let [run] = node.text_lines.as_slice() else {
-            return false;
+        let children = &self.elements[id].element.children;
+        let mut nested_run = None;
+        if node.text_lines.is_empty() {
+            for child in children {
+                let sm::Node::Element(element) = child else {
+                    continue;
+                };
+                let key = &element.id;
+                let inline_atomic = self
+                    .fact(key)
+                    .is_some_and(|fact| fact.inline_item == Some(true));
+                if !inline_atomic {
+                    continue;
+                }
+                let Some(item) = self.proven_box(key) else {
+                    continue;
+                };
+                let [fragment] = item.text_lines.as_slice() else {
+                    continue;
+                };
+                if nested_run.is_some() {
+                    nested_run = None;
+                    break;
+                }
+                let mut fragment = fragment.clone();
+                fragment.x += item.x - node.x;
+                fragment.y += item.y - node.y;
+                fragment.baseline += item.y - node.y;
+                nested_run = Some(fragment);
+            }
+        }
+        let run = match node.text_lines.as_slice() {
+            [run] => run,
+            [] => match nested_run.as_ref() {
+                Some(run) => run,
+                None => return false,
+            },
+            _ => return false,
         };
         if self.display(id) != Some("block")
             || !horizontal_axis(&self.elements, id)
@@ -3622,7 +3658,6 @@ impl<'a> Context<'a> {
         {
             return false;
         }
-        let children = &self.elements[id].element.children;
         let mut text_seen = false;
         for (index, child) in children.iter().enumerate() {
             match child {
