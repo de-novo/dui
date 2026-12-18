@@ -5181,6 +5181,7 @@ fn inline_content_for_parts(
                             });
                         }
                     } else {
+                        let content_start = chars.len();
                         append_chars(
                             &element.children,
                             &style,
@@ -5194,6 +5195,19 @@ fn inline_content_for_parts(
                         if creates_item && let Some(item) = item.filter(|item| items[*item].atomic)
                         {
                             prove_block_replaced_children(element, &style, env, items, item);
+                            if !chars[content_start..].iter().any(|part| {
+                                part.item
+                                    .is_some_and(|nested| atomic_root(items, nested) == item)
+                            }) {
+                                chars.push(InlineChar {
+                                    tab: None,
+                                    break_all: false,
+                                    ch: '\u{fffc}',
+                                    item: Some(item),
+                                    node_id: None,
+                                    style: items[item].style.clone(),
+                                });
+                            }
                         }
                     }
                 }
@@ -5263,6 +5277,9 @@ fn inline_content_for_parts(
                 &text
             };
             let mut measured = measurer.measure(run, measure_style, None);
+            if text == "\u{fffc}" && chars[start].item.is_some_and(|item| items[item].atomic) {
+                measured.width = 0.0;
+            }
             if let Some(tab) = &chars[start].tab {
                 measured.width = tab.advance(local_x);
             }
@@ -17452,6 +17469,250 @@ mod tests {
                 && (probe.height - 29.0).abs() < 0.01
                 && (probe.y - parent.y - 3.0).abs() < 0.01,
             "{probe:?} in {parent:?}"
+        );
+    }
+
+    fn atomic_input_line(container: sm::Element) -> sm::Element {
+        element(
+            "line",
+            "div",
+            vec![sm::Node::Element(container), text("after", "next")],
+        )
+    }
+
+    fn atomic_input_child(id: &str, style: Vec<sm::StyleDeclaration>) -> sm::Element {
+        let mut child = element(id, "div", Vec::new());
+        child.style.extend(style);
+        child
+    }
+
+    #[test]
+    fn atomic_inline_child_specified_width_is_honored() {
+        use sm::StyleProperty as P;
+        let child = atomic_input_child(
+            "probe",
+            vec![
+                declaration(P::Width, px(42.0)),
+                declaration(P::Height, px(20.0)),
+            ],
+        );
+        let mut container = element("container", "div", vec![sm::Node::Element(child)]);
+        container
+            .style
+            .push(declaration(P::Display, keyword("inline-flex")));
+        let tree = layout_test_tree(atomic_input_line(container));
+        let probe = box_by_id(&tree, "probe");
+        let container = box_by_id(&tree, "container");
+        assert!(
+            probe.unresolved.is_empty()
+                && (probe.width - 42.0).abs() < 0.01
+                && (container.width - 42.0).abs() < 0.01,
+            "{probe:?} in {container:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_inline_child_minimum_sizes_are_honored() {
+        use sm::StyleProperty as P;
+        let child = atomic_input_child(
+            "probe",
+            vec![
+                declaration(P::Width, px(20.0)),
+                declaration(P::Height, px(10.0)),
+                declaration(P::MinWidth, px(35.0)),
+                declaration(P::MinHeight, px(25.0)),
+            ],
+        );
+        let mut container = element("container", "div", vec![sm::Node::Element(child)]);
+        container
+            .style
+            .push(declaration(P::Display, keyword("inline-flex")));
+        let tree = layout_test_tree(atomic_input_line(container));
+        let probe = box_by_id(&tree, "probe");
+        assert!(
+            probe.unresolved.is_empty()
+                && (probe.width - 35.0).abs() < 0.01
+                && (probe.height - 25.0).abs() < 0.01,
+            "{probe:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_inline_child_maximum_sizes_are_honored() {
+        use sm::StyleProperty as P;
+        let child = atomic_input_child(
+            "probe",
+            vec![
+                declaration(P::Width, px(50.0)),
+                declaration(P::Height, px(40.0)),
+                declaration(P::MaxWidth, px(30.0)),
+                declaration(P::MaxHeight, px(22.0)),
+            ],
+        );
+        let mut container = element("container", "div", vec![sm::Node::Element(child)]);
+        container
+            .style
+            .push(declaration(P::Display, keyword("inline-flex")));
+        let tree = layout_test_tree(atomic_input_line(container));
+        let probe = box_by_id(&tree, "probe");
+        assert!(
+            probe.unresolved.is_empty()
+                && (probe.width - 30.0).abs() < 0.01
+                && (probe.height - 22.0).abs() < 0.01,
+            "{probe:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_inline_child_margin_padding_and_border_are_honored() {
+        use sm::StyleProperty as P;
+        let child = atomic_input_child(
+            "probe",
+            vec![
+                declaration(P::Width, px(20.0)),
+                declaration(P::Height, px(10.0)),
+                declaration(P::MarginStart, px(6.0)),
+                declaration(P::MarginEnd, px(7.0)),
+                declaration(P::MarginTop, px(8.0)),
+                declaration(P::MarginBottom, px(9.0)),
+                declaration(P::PaddingStart, px(2.0)),
+                declaration(P::PaddingEnd, px(3.0)),
+                declaration(P::PaddingTop, px(4.0)),
+                declaration(P::PaddingBottom, px(5.0)),
+                declaration(P::BorderLeftWidth, px(1.0)),
+                declaration(P::BorderRightWidth, px(1.0)),
+                declaration(P::BorderTopWidth, px(1.0)),
+                declaration(P::BorderBottomWidth, px(1.0)),
+            ],
+        );
+        let mut container = element("container", "div", vec![sm::Node::Element(child)]);
+        container
+            .style
+            .push(declaration(P::Display, keyword("inline-flex")));
+        let tree = layout_test_tree(atomic_input_line(container));
+        let probe = box_by_id(&tree, "probe");
+        let container = box_by_id(&tree, "container");
+        // content-box width/height plus 7px horizontal and 11px vertical extras;
+        // the flex container's content box is sized by the item's margin box.
+        assert!(
+            probe.unresolved.is_empty()
+                && (probe.width - 27.0).abs() < 0.01
+                && (probe.height - 21.0).abs() < 0.01
+                && (probe.x - container.x - 6.0).abs() < 0.01
+                && (probe.y - container.y - 8.0).abs() < 0.01
+                && (container.width - 40.0).abs() < 0.01
+                && (container.height - 38.0).abs() < 0.01,
+            "{probe:?} in {container:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_inline_row_flex_item_sizing_is_honored() {
+        use sm::StyleProperty as P;
+        let grow = atomic_input_child(
+            "grow",
+            vec![
+                declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+                declaration(P::FlexBasis, length(0.0, sm::LengthUnit::Percent)),
+                declaration(P::Height, px(10.0)),
+            ],
+        );
+        let fixed = atomic_input_child(
+            "fixed",
+            vec![
+                declaration(P::Width, px(20.0)),
+                declaration(P::Height, px(10.0)),
+            ],
+        );
+        let mut container = element(
+            "container",
+            "div",
+            vec![sm::Node::Element(grow), sm::Node::Element(fixed)],
+        );
+        container.style.extend([
+            declaration(P::Display, keyword("inline-flex")),
+            declaration(P::Width, px(100.0)),
+        ]);
+        let tree = layout_test_tree(atomic_input_line(container));
+        let grow = box_by_id(&tree, "grow");
+        let fixed = box_by_id(&tree, "fixed");
+        assert!(
+            grow.unresolved.is_empty()
+                && fixed.unresolved.is_empty()
+                && (grow.width - 80.0).abs() < 0.01
+                && (fixed.width - 20.0).abs() < 0.01
+                && (fixed.x - grow.x - 80.0).abs() < 0.01,
+            "{grow:?} and {fixed:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_inline_column_flex_item_sizing_is_honored() {
+        use sm::StyleProperty as P;
+        let grow = atomic_input_child(
+            "grow",
+            vec![
+                declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+                declaration(P::FlexBasis, length(0.0, sm::LengthUnit::Percent)),
+                declaration(P::Width, px(10.0)),
+            ],
+        );
+        let fixed = atomic_input_child(
+            "fixed",
+            vec![
+                declaration(P::Width, px(10.0)),
+                declaration(P::Height, px(30.0)),
+            ],
+        );
+        let mut container = element(
+            "container",
+            "div",
+            vec![sm::Node::Element(grow), sm::Node::Element(fixed)],
+        );
+        container.style.extend([
+            declaration(P::Display, keyword("inline-flex")),
+            declaration(P::Direction, keyword("column")),
+            declaration(P::Height, px(100.0)),
+        ]);
+        let tree = layout_test_tree(atomic_input_line(container));
+        let grow = box_by_id(&tree, "grow");
+        let fixed = box_by_id(&tree, "fixed");
+        assert!(
+            grow.unresolved.is_empty()
+                && fixed.unresolved.is_empty()
+                && (grow.height - 70.0).abs() < 0.01
+                && (fixed.height - 30.0).abs() < 0.01
+                && (fixed.y - grow.y - 70.0).abs() < 0.01,
+            "{grow:?} and {fixed:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_inline_grid_item_size_is_honored() {
+        use sm::StyleProperty as P;
+        let child = atomic_input_child(
+            "probe",
+            vec![
+                declaration(P::Width, px(40.0)),
+                declaration(P::Height, px(20.0)),
+            ],
+        );
+        let mut container = element("container", "div", vec![sm::Node::Element(child)]);
+        container.style.extend([
+            declaration(P::Display, keyword("inline-grid")),
+            declaration(P::GridTemplateColumns, fixed_grid_tracks(&[50.0])),
+            declaration(P::GridTemplateRows, fixed_grid_tracks(&[25.0])),
+        ]);
+        let tree = layout_test_tree(atomic_input_line(container));
+        let probe = box_by_id(&tree, "probe");
+        let container = box_by_id(&tree, "container");
+        assert!(
+            probe.unresolved.is_empty()
+                && (probe.width - 40.0).abs() < 0.01
+                && (probe.height - 20.0).abs() < 0.01
+                && (container.width - 50.0).abs() < 0.01
+                && (container.height - 25.0).abs() < 0.01,
+            "{probe:?} in {container:?}"
         );
     }
 
