@@ -5180,7 +5180,7 @@ fn inline_content_for_parts(
                         if display == "inline-table" {
                             push_unresolved_once(
                                 &mut unresolved,
-                                "display: inline-table layout in inline content is not proven",
+                                "display: inline-table layout is not proven",
                             );
                         }
                         let mut border_box_height = border_box_height;
@@ -7255,7 +7255,7 @@ impl<'a> Builder<'a> {
         {
             push_unresolved_once(
                 &mut style.unresolved,
-                "display: inline-table layout in inline content is not proven",
+                "display: inline-table layout is not proven",
             );
         }
         let display = keyword(&style.values, sm::StyleProperty::Display)
@@ -18515,9 +18515,10 @@ mod tests {
         }
         let table = box_by_id(&tree, "table");
         assert!(
-            table.unresolved.iter().any(|entry| {
-                entry == "display: inline-table layout in inline content is not proven"
-            }),
+            table
+                .unresolved
+                .iter()
+                .any(|entry| { entry == "display: inline-table layout is not proven" }),
             "{table:?}"
         );
     }
