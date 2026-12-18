@@ -8867,6 +8867,41 @@ fn container_query_uses_layout_proven_input_width() {
 }
 
 #[test]
+fn container_query_range_comparison_keeps_strict_edges() {
+    let query = json!({
+        "query":"(width > 200px)",
+        "logic":{
+            "type":"width",
+            "minWidth":{"value":200.0,"unit":"px"},
+            "minWidthExclusive":true
+        }
+    });
+    let at_edge = container_query_case_with_sizes(
+        query.clone(),
+        json!({"kind":"length","value":50.0,"unit":"percent"}),
+        true,
+        BTreeMap::from([("dui-expand/root/1".to_owned(), 200.0)]),
+    );
+    assert!(
+        width(&card_element(&at_edge.model)).is_none(),
+        "200px does not satisfy a strict width > 200px query: {at_edge:#?}"
+    );
+    let above_edge = container_query_case_with_sizes(
+        query,
+        json!({"kind":"length","value":50.0,"unit":"percent"}),
+        true,
+        BTreeMap::from([("dui-expand/root/1".to_owned(), 200.5)]),
+    );
+    assert!(
+        matches!(
+            width(&card_element(&above_edge.model)),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
+        ),
+        "200.5px satisfies the strict query: {above_edge:#?}"
+    );
+}
+
+#[test]
 fn container_query_not_and_or_use_tri_state_width_leaves() {
     let width_leaf = |min: f64| json!({"type":"width","minWidth":{"value":min,"unit":"px"}});
     for (logic, applies, label) in [

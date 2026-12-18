@@ -1888,8 +1888,14 @@ pub enum BuiltCssContainerLogic {
     Width {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         min_width: Option<Length>,
+        /// True for a strict lower bound from a range comparison (`width > x`).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        min_width_exclusive: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         max_width: Option<Length>,
+        /// True for a strict upper bound from a range comparison (`width < x`).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        max_width_exclusive: bool,
         /// True when the width facts query the logical inline size rather than the
         /// physical width; evaluation then requires a proven horizontal writing mode.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]

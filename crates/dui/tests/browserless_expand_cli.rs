@@ -4093,16 +4093,77 @@ fn query_container_retains_intrinsic_and_conditional_uncertainty() {
         ".panel{zoom:2}",
         ".automatic{zoom:2}",
         ".panel{container-type:size}",
-        "@container panel (min-width:10px){:is(.absent, .item){width:20px}}",
-        "@container (min-width:10px){:not(.absent){height:40px}}",
-        "@container panel (min-width:10px){@container (min-width:20px){.item{height:40px}}}",
     ] {
         let report = query_container_report(".panel{container:panel/inline-size}", css);
         let reads = &report["measurementReads"]["reads"];
-        assert_eq!(reads[0]["status"], "unknown", "{css}: {reads}");
+        assert!(
+            reads
+                .as_array()
+                .expect("reads")
+                .iter()
+                .all(|read| read["status"] == "unknown"),
+            "{css}: {reads}"
+        );
         assert_eq!(
             report["measurementReads"]["pendingResizes"], 1,
             "{css}: {reads}"
+        );
+    }
+
+    for (css, width, height, content_width, content_height) in [
+        (
+            "@container panel (min-width:10px){:is(.absent, .item){width:20px}}",
+            20.0,
+            18.0,
+            14.0,
+            12.0,
+        ),
+        (
+            "@container (min-width:10px){:not(.absent){height:40px}}",
+            24.0,
+            40.0,
+            18.0,
+            34.0,
+        ),
+        (
+            "@container panel (min-width:10px){@container (min-width:20px){.item{height:40px}}}",
+            24.0,
+            40.0,
+            18.0,
+            34.0,
+        ),
+    ] {
+        let report = query_container_report(".panel{container:panel/inline-size}", css);
+        let reads = report["measurementReads"]["reads"]
+            .as_array()
+            .expect("reads")
+            .clone();
+        assert_eq!(reads[0]["answer"].as_f64(), Some(width), "{css}: {reads:?}");
+        assert_eq!(
+            reads[1]["answer"].as_f64(),
+            Some(height),
+            "{css}: {reads:?}"
+        );
+        for read in &reads[2..8] {
+            assert_eq!(read["status"], "unknown", "{css}: {read}");
+        }
+        let resize = reads
+            .iter()
+            .find(|read| read["api"] == "ResizeObserver")
+            .expect("observer");
+        assert_eq!(
+            resize["answer"]["width"].as_f64(),
+            Some(content_width),
+            "{css}: {resize}"
+        );
+        assert_eq!(
+            resize["answer"]["height"].as_f64(),
+            Some(content_height),
+            "{css}: {resize}"
+        );
+        assert_eq!(
+            report["measurementReads"]["pendingResizes"], 0,
+            "{css}: {reads:?}"
         );
     }
 }
@@ -15303,27 +15364,27 @@ fn document_container_size_evidence(report: &Value) -> Vec<f64> {
 #[test]
 fn container_query_flex_content_width_decides_at_desktop_and_mobile() {
     for (viewport, expected_card, expected_container) in
-        [(1440.0, 100.0, 1200.0), (390.0, 40.0, 150.0)]
+        [(1440.0, 100.0, 1340.0), (390.0, 40.0, 290.0)]
     {
         let source_html = r#"<!doctype html><html><head><style>
-body{margin:0}.shell{display:flex;width:100%}.side{width:240px;flex:none}
+body{margin:0}.shell{display:flex;width:100%}.side{width:100px;flex:none}
 .content{display:grid;flex:1;min-width:0;container-type:inline-size}
 .card{height:20px}
-@container (min-width:501px){.card{width:100px}}
-@container (max-width:500px){.card{width:40px}}
+@container (width >= 80rem){.card{width:100px}}
+@container (width < 80rem){.card{width:40px}}
 </style></head><body><main><div class="shell"><div class="side"></div><div class="content"><div id="card-target" class="card"></div></div></div></main></body></html>"#;
         let built_html = r#"<!doctype html><html><head><style>
-body{margin:0}.shell{display:flex;width:100%}.side{width:240px;flex:none}
+body{margin:0}.shell{display:flex;width:100%}.side{width:100px;flex:none}
 .content{display:grid;flex:1;min-width:0;container-type:inline-size}
 .card{height:20px}
-@container (min-width:501px){.card{width:100px}}
-@container (max-width:500px){.card{width:40px}}
+@container (width >= 80rem){.card{width:100px}}
+@container (width < 80rem){.card{width:40px}}
 </style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
         let script = r#"
 const host = document.querySelector('main');
 host.innerHTML = '<div class="shell"><div class="side"></div><div class="content"><div id="card-target" class="card"></div></div></div>';
 const card = document.querySelector('.card');
-host.dataset.width = String(card.offsetWidth);
+host.dataset.width = String(card.getBoundingClientRect().width);
 "#;
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
@@ -15371,9 +15432,13 @@ host.dataset.width = String(card.offsetWidth);
             .as_array()
             .expect("reads")
             .iter()
-            .find(|read| read["api"] == "offsetWidth")
-            .expect("offsetWidth read");
-        assert_eq!(read["answer"].as_f64(), Some(expected_card), "{report}");
+            .find(|read| read["api"] == "getBoundingClientRect")
+            .expect("rectangle read");
+        assert_eq!(
+            read["answer"]["width"].as_f64(),
+            Some(expected_card),
+            "{report}"
+        );
         assert!(
             document_container_size_evidence(&report)
                 .iter()
@@ -15387,9 +15452,9 @@ host.dataset.width = String(card.offsetWidth);
 #[test]
 fn container_query_named_container_uses_the_name_filter_with_not() {
     let html = r#"<!doctype html><html><head><style>
-body{margin:0}.outer{container:outer/inline-size;width:800px;display:block}
+body{margin:0}.outer{container:content / inline-size;width:800px;display:block}
 .inner{container-type:inline-size;width:600px;display:block}.card{height:20px}
-@container outer not (width < 650px){.card{width:80px}}
+@container content not (width < 650px){.card{width:80px}}
 </style></head><body><main><div class="outer"><div class="inner"><div id="card-target" class="card"></div></div></div></main></body></html>"#;
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();
@@ -15425,7 +15490,7 @@ body{margin:0}.shell{display:flex;width:800px}.side{width:200px;flex:none}
     let script = r#"
 const host = document.querySelector('main');
 host.innerHTML = '<div class="shell"><div class="side"></div><div class="outer"><div class="inner"><div id="card-target" class="card"></div></div></div></div>';
-host.dataset.width = String(document.querySelector('.card').offsetWidth);
+host.dataset.width = String(document.querySelector('.card').getBoundingClientRect().width);
 "#;
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();
@@ -15489,7 +15554,7 @@ body{margin:0}.shell{display:flex;width:100%;container-type:inline-size}.side{fl
     let script = r#"
 const host = document.querySelector('main');
 host.innerHTML = '<div class="shell"><div class="side"></div><div class="content"><div id="card-target" class="card"></div></div></div>';
-host.dataset.width = String(document.querySelector('.card').offsetWidth);
+host.dataset.width = String(document.querySelector('.card').getBoundingClientRect().width);
 "#;
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();
@@ -15533,8 +15598,8 @@ host.dataset.width = String(document.querySelector('.card').offsetWidth);
         .as_array()
         .expect("reads")
         .iter()
-        .find(|read| read["api"] == "offsetWidth")
-        .expect("offsetWidth read");
+        .find(|read| read["api"] == "getBoundingClientRect")
+        .expect("rectangle read");
     assert_eq!(read["status"], "unknown", "{report}");
 }
 

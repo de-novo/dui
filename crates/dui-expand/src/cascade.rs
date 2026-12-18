@@ -4294,24 +4294,32 @@ fn container_logic_inline(logic: &sm::BuiltCssContainerLogic) -> bool {
 
 fn container_width_bounds_state(
     min_width: Option<&sm::Length>,
+    min_width_exclusive: bool,
     max_width: Option<&sm::Length>,
+    max_width_exclusive: bool,
     width: f64,
     root_font_size: Option<f64>,
     viewport: Option<Viewport>,
 ) -> (Tri, Vec<String>) {
     let mut state = Tri::Yes;
     let mut reasons = Vec::new();
-    for (bound, is_min) in [(min_width, true), (max_width, false)] {
+    for (bound, exclusive, is_min) in [
+        (min_width, min_width_exclusive, true),
+        (max_width, max_width_exclusive, false),
+    ] {
         let Some(length) = bound else {
             continue;
         };
         match query_length_px(length, root_font_size, viewport) {
             Some(px) => {
-                state = state.and(if (is_min && width >= px) || (!is_min && width <= px) {
-                    Tri::Yes
+                let matches = if is_min {
+                    if exclusive { width > px } else { width >= px }
+                } else if exclusive {
+                    width < px
                 } else {
-                    Tri::No
-                });
+                    width <= px
+                };
+                state = state.and(if matches { Tri::Yes } else { Tri::No });
             }
             None => {
                 state = state.and(Tri::Maybe);
@@ -4331,11 +4339,15 @@ fn container_logic_state(
     match logic {
         sm::BuiltCssContainerLogic::Width {
             min_width,
+            min_width_exclusive,
             max_width,
+            max_width_exclusive,
             ..
         } => container_width_bounds_state(
             min_width.as_ref(),
+            *min_width_exclusive,
             max_width.as_ref(),
+            *max_width_exclusive,
             width,
             root_font_size,
             viewport,
@@ -4406,42 +4418,6 @@ fn container_condition_state(
     let _guard = DepthGuard::enter();
     let inline_query =
         condition.inline_size || condition.logic.as_ref().is_some_and(container_logic_inline);
-    if inline_query {
-        let direction_rule_ids = exact_rule_ids(table, tree.table_identity, "direction")
-            .iter()
-            .cloned()
-            .collect();
-        let writing_mode_rule_ids = exact_rule_ids(table, tree.table_identity, "writing-mode")
-            .iter()
-            .cloned()
-            .collect();
-        match writing_proof(
-            table,
-            direction_rule_ids,
-            writing_mode_rule_ids,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        ) {
-            WritingProof::LtrHorizontal => {}
-            WritingProof::Unsupported => {
-                return ContainerConditionEvidence::new(
-                    Tri::Maybe,
-                    vec![
-                        "inline-size container query requires a proven horizontal writing mode"
-                            .into(),
-                    ],
-                );
-            }
-            WritingProof::Unknown => {
-                return ContainerConditionEvidence::new(
-                    Tri::Maybe,
-                    vec!["document writing mode or direction is unproven".into()],
-                );
-            }
-        }
-    }
     let resolution_key = (tree.evaluation_scope, element, condition.name.clone());
     let resolution = if let Some(cached) =
         CONTAINER_RESOLUTION_CACHE.with(|cache| cache.borrow().get(&resolution_key).copied())
@@ -4489,6 +4465,43 @@ fn container_condition_state(
         }
         ContainerResolution::Found(container) => {
             let mut waiting_containers = BTreeSet::new();
+            if inline_query {
+                let direction_rule_ids = exact_rule_ids(table, tree.table_identity, "direction")
+                    .iter()
+                    .cloned()
+                    .collect();
+                let writing_mode_rule_ids =
+                    exact_rule_ids(table, tree.table_identity, "writing-mode")
+                        .iter()
+                        .cloned()
+                        .collect();
+                match writing_proof(
+                    table,
+                    direction_rule_ids,
+                    writing_mode_rule_ids,
+                    tree,
+                    container,
+                    viewport,
+                    color_scheme,
+                ) {
+                    WritingProof::LtrHorizontal => {}
+                    WritingProof::Unsupported => {
+                        return ContainerConditionEvidence::new(
+                            Tri::Maybe,
+                            vec![
+                                "inline-size container query requires a proven horizontal writing mode"
+                                    .into(),
+                            ],
+                        );
+                    }
+                    WritingProof::Unknown => {
+                        return ContainerConditionEvidence::new(
+                            Tri::Maybe,
+                            vec!["document writing mode or direction is unproven".into()],
+                        );
+                    }
+                }
+            }
             let mut state = Tri::Yes;
             let needs_width = condition.min_width.is_some()
                 || condition.max_width.is_some()
@@ -4522,7 +4535,9 @@ fn container_condition_state(
                         } else {
                             let (bounds_state, bounds_reasons) = container_width_bounds_state(
                                 condition.min_width.as_ref(),
+                                false,
                                 condition.max_width.as_ref(),
+                                false,
                                 width,
                                 root_font_size,
                                 viewport,

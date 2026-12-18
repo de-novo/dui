@@ -1292,29 +1292,47 @@ fn container_length(raw: &str) -> Option<m::Length> {
     crate::value::length(raw).into_length()
 }
 
-fn tightest_min(existing: &mut Option<m::Length>, next: m::Length) {
-    *existing = match existing.take() {
-        Some(current) if current.value >= next.value => Some(current),
-        _ => Some(next),
-    };
-}
+type ContainerWidthBound = (m::Length, bool);
 
-fn tightest_max(existing: &mut Option<m::Length>, next: m::Length) {
-    *existing = match existing.take() {
-        Some(current) if current.value <= next.value => Some(current),
-        _ => Some(next),
+/// Merge one lower or upper width bound when both bounds use the same unit. Mixed units
+/// cannot be ordered before the cascade knows the root font size and viewport, so the
+/// caller keeps the structured Boolean leaves instead of inventing one tighter bound.
+fn merge_width_bound(
+    existing: &mut Option<ContainerWidthBound>,
+    next: m::Length,
+    exclusive: bool,
+    lower: bool,
+) -> bool {
+    let Some((current, current_exclusive)) = existing else {
+        *existing = Some((next, exclusive));
+        return true;
     };
+    if current.unit != next.unit {
+        return false;
+    }
+    let tighter = if lower {
+        next.value > current.value
+    } else {
+        next.value < current.value
+    };
+    if tighter {
+        *existing = Some((next, exclusive));
+    } else if next.value == current.value {
+        *current_exclusive |= exclusive;
+    }
+    true
 }
 
 /// Apply one `width <op> length` or `length <op> width` comparison, where `length_left`
-/// records which side of the operator the length token was on.
+/// records which side of the operator the length token was on. Returns false for an
+/// operator outside the CSS range-syntax comparison set.
 fn container_range_bound(
-    min_width: &mut Option<m::Length>,
-    max_width: &mut Option<m::Length>,
+    min_width: &mut Option<ContainerWidthBound>,
+    max_width: &mut Option<ContainerWidthBound>,
     op: &str,
     length: m::Length,
     length_left: bool,
-) {
+) -> bool {
     // Flip the operator direction when the length is the left operand.
     let op = if length_left {
         match op {
@@ -1322,32 +1340,17 @@ fn container_range_bound(
             ">" => "<",
             "<=" => ">=",
             ">=" => "<=",
-            other => other,
+            _ => return false,
         }
     } else {
         op
     };
     match op {
-        ">=" => tightest_min(min_width, length),
-        "<=" => tightest_max(max_width, length),
-        ">" => tightest_min(
-            min_width,
-            m::Length {
-                value: length.value.next_up(),
-                unit: length.unit,
-            },
-        ),
-        "<" => tightest_max(
-            max_width,
-            m::Length {
-                value: length.value.next_down(),
-                unit: length.unit,
-            },
-        ),
-        _ => {
-            tightest_min(min_width, length.clone());
-            tightest_max(max_width, length);
-        }
+        ">=" => merge_width_bound(min_width, length, false, true),
+        ">" => merge_width_bound(min_width, length, true, true),
+        "<=" => merge_width_bound(max_width, length, false, false),
+        "<" => merge_width_bound(max_width, length, true, false),
+        _ => false,
     }
 }
 
@@ -1356,8 +1359,8 @@ fn container_range_bound(
 /// the condition because the logical feature requires that proof.
 fn container_size_feature(
     inner: &str,
-    min_width: &mut Option<m::Length>,
-    max_width: &mut Option<m::Length>,
+    min_width: &mut Option<ContainerWidthBound>,
+    max_width: &mut Option<ContainerWidthBound>,
     inline_size: &mut bool,
 ) -> bool {
     let lower = inner.trim().to_ascii_lowercase();
@@ -1379,15 +1382,14 @@ fn container_size_feature(
         if inline {
             *inline_size = true;
         }
-        match name {
-            "min-width" | "min-inline-size" => tightest_min(min_width, length),
-            "max-width" | "max-inline-size" => tightest_max(max_width, length),
+        return match name {
+            "min-width" | "min-inline-size" => merge_width_bound(min_width, length, false, true),
+            "max-width" | "max-inline-size" => merge_width_bound(max_width, length, false, false),
             _ => {
-                tightest_min(min_width, length.clone());
-                tightest_max(max_width, length);
+                merge_width_bound(min_width, length.clone(), false, true)
+                    && merge_width_bound(max_width, length, false, false)
             }
-        }
-        return true;
+        };
     }
     // Range syntax: `width <op> length`, `length <op> width` or a two-sided range.
     // Pad comparison operators with spaces for tokenization, keeping two-character
@@ -1412,6 +1414,7 @@ fn container_size_feature(
         index += 1;
     }
     let tokens: Vec<&str> = spaced.split_ascii_whitespace().collect();
+    let comparison = |token: &str| matches!(token, "<" | "<=" | ">" | ">=");
     let feature_index = tokens
         .iter()
         .position(|token| width_feature(token) || inline_feature(token));
@@ -1428,28 +1431,33 @@ fn container_size_feature(
             let Some(length) = container_length(tokens[2]) else {
                 return false;
             };
-            container_range_bound(min_width, max_width, tokens[1], length, false);
-            true
+            comparison(tokens[1])
+                && container_range_bound(min_width, max_width, tokens[1], length, false)
         }
         (2, 3) => {
             // length <op> width
             let Some(length) = container_length(tokens[0]) else {
                 return false;
             };
-            container_range_bound(min_width, max_width, tokens[1], length, true);
-            true
+            comparison(tokens[1])
+                && container_range_bound(min_width, max_width, tokens[1], length, true)
         }
         (2, 5) => {
-            // length <op> width <op> length; both comparisons must point the same way
-            // for a contiguous range.
+            // length <op> width <op> length. Both comparisons must open in the
+            // same direction for a contiguous range.
+            if !comparison(tokens[1])
+                || !comparison(tokens[3])
+                || tokens[1].starts_with('<') != tokens[3].starts_with('<')
+            {
+                return false;
+            }
             let (Some(left), Some(right)) =
                 (container_length(tokens[0]), container_length(tokens[4]))
             else {
                 return false;
             };
-            container_range_bound(min_width, max_width, tokens[1], left, true);
-            container_range_bound(min_width, max_width, tokens[3], right, false);
-            true
+            container_range_bound(min_width, max_width, tokens[1], left, true)
+                && container_range_bound(min_width, max_width, tokens[3], right, false)
         }
         _ => false,
     }
@@ -1637,9 +1645,17 @@ fn container_logic_leaf(inner: &str) -> m::BuiltCssContainerLogic {
     let mut max_width = None;
     let mut inline_size = false;
     if container_size_feature(inner, &mut min_width, &mut max_width, &mut inline_size) {
+        let (min_width, min_width_exclusive) = min_width
+            .map(|(length, exclusive)| (Some(length), exclusive))
+            .unwrap_or((None, false));
+        let (max_width, max_width_exclusive) = max_width
+            .map(|(length, exclusive)| (Some(length), exclusive))
+            .unwrap_or((None, false));
         m::BuiltCssContainerLogic::Width {
             min_width,
+            min_width_exclusive,
             max_width,
+            max_width_exclusive,
             inline_size,
         }
     } else {
@@ -1685,23 +1701,38 @@ fn plain_container_conjunction(
             }
         }
     }
+    let mut min_width = None;
+    let mut max_width = None;
     for leaf in width_leaves {
         let m::BuiltCssContainerLogic::Width {
-            min_width,
-            max_width,
+            min_width: leaf_min,
+            min_width_exclusive,
+            max_width: leaf_max,
+            max_width_exclusive,
             inline_size,
         } = leaf
         else {
             continue;
         };
-        out.inline_size |= *inline_size;
-        if let Some(min) = min_width {
-            tightest_min(&mut out.min_width, min.clone());
+        // The legacy fields have inclusive semantics. Keep strict range comparisons in
+        // the typed tree rather than approximating them with floating-point neighbors.
+        if *min_width_exclusive || *max_width_exclusive {
+            return false;
         }
-        if let Some(max) = max_width {
-            tightest_max(&mut out.max_width, max.clone());
+        out.inline_size |= *inline_size;
+        if let Some(min) = leaf_min
+            && !merge_width_bound(&mut min_width, min.clone(), false, true)
+        {
+            return false;
+        }
+        if let Some(max) = leaf_max
+            && !merge_width_bound(&mut max_width, max.clone(), false, false)
+        {
+            return false;
         }
     }
+    out.min_width = min_width.map(|(length, _)| length);
+    out.max_width = max_width.map(|(length, _)| length);
     true
 }
 
@@ -6250,6 +6281,40 @@ mod tests {
                 .iter()
                 .any(|reason| reason.starts_with("container-logic:")),
             "{mixed:#?}"
+        );
+    }
+
+    #[test]
+    fn container_query_range_strictness_and_unit_conflicts_stay_structured() {
+        let strict = container_condition("(width > 400px)");
+        let Some(m::BuiltCssContainerLogic::Width {
+            min_width_exclusive,
+            ..
+        }) = &strict.logic
+        else {
+            panic!("a strict range must keep typed logic: {strict:#?}");
+        };
+        assert!(*min_width_exclusive, "{strict:#?}");
+        assert!(strict.min_width.is_none(), "{strict:#?}");
+
+        let mixed_units = container_condition("(min-width: 10px) and (min-width: 1rem)");
+        assert!(
+            matches!(
+                mixed_units.logic,
+                Some(m::BuiltCssContainerLogic::And { .. })
+            ),
+            "mixed units cannot be ordered before evaluation: {mixed_units:#?}"
+        );
+        assert!(mixed_units.min_width.is_none(), "{mixed_units:#?}");
+
+        let equality = container_condition("(width = 400px)");
+        assert!(equality.logic.is_none(), "{equality:#?}");
+        assert!(
+            equality
+                .unsupported
+                .iter()
+                .any(|reason| reason.starts_with("container-feature:")),
+            "{equality:#?}"
         );
     }
 

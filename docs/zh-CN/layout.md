@@ -1,5 +1,7 @@
 # 共享布局引擎
 
+> 2026-12-19：英文版新增容器查询宽度条件的 expand→layout 有界不动点、经布局证明的 content-box inline size 输入，以及测量读取守卫按未决规则收窄的规则（#1519）。本译文尚未同步。
+
 > 也未同步容器查询长度单位 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax` 的布局解析规则（按轴对最近的合格查询容器的 content box 解析，无合格容器时使用 small-viewport 回退）。
 > 也未同步盒树新增的 `border`/`padding` 边尺寸输出。
 
