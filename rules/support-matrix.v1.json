@@ -7,10 +7,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "display",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "display"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "display"
       ],
       "effectClasses": [
@@ -22,8 +23,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "display"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "display"
       ],
       "inherited": false,
       "property": "display",
@@ -62,10 +74,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "float",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "float"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "float"
       ],
       "effectClasses": [
@@ -77,8 +90,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "float"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "float"
       ],
       "inherited": false,
       "property": "float",
@@ -117,10 +141,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "clear",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "clear"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "clear"
       ],
       "effectClasses": [
@@ -132,8 +157,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "clear"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "clear"
       ],
       "inherited": false,
       "property": "clear",
@@ -172,10 +208,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "grid-template-columns",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "grid",
+        "grid-template",
         "grid-template-columns"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "grid-template-columns"
       ],
       "effectClasses": [
@@ -187,8 +226,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-template"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "grid-template-columns"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "grid",
+        "grid-template",
+        "grid-template-columns"
       ],
       "inherited": false,
       "property": "gridColumnMinimum",
@@ -227,10 +293,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "order",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "order"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "order"
       ],
       "effectClasses": [
@@ -242,8 +309,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "order"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "order"
       ],
       "inherited": false,
       "property": "order",
@@ -282,10 +360,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "overflow-x",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "overflow",
+        "overflow-inline",
         "overflow-x"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "overflow-x"
       ],
       "effectClasses": [
@@ -297,8 +378,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "overflow"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "overflow-inline"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "overflow-x"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "overflow",
+        "overflow-inline",
+        "overflow-x"
       ],
       "inherited": false,
       "property": "overflowX",
@@ -337,10 +445,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "flex-direction",
-      "chromeCssInputNames": [
-        "flex-direction"
-      ],
       "cssInputNames": [
+        "all",
+        "flex-direction",
+        "flex-flow"
+      ],
+      "directChromeCssInputNames": [
         "flex-direction"
       ],
       "effectClasses": [
@@ -352,8 +462,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "flex-direction"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "flex-flow"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "flex-direction",
+        "flex-flow"
       ],
       "inherited": false,
       "property": "direction",
@@ -392,10 +521,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "align-items",
-      "chromeCssInputNames": [
-        "align-items"
-      ],
       "cssInputNames": [
+        "align-items",
+        "all",
+        "place-items"
+      ],
+      "directChromeCssInputNames": [
         "align-items"
       ],
       "effectClasses": [
@@ -408,7 +539,26 @@
           "category": "conservative",
           "classified": false,
           "cssProperty": "align-items"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "place-items"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "align-items",
+        "all",
+        "place-items"
       ],
       "inherited": false,
       "property": "alignItems",
@@ -447,10 +597,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "justify-content",
-      "chromeCssInputNames": [
-        "justify-content"
-      ],
       "cssInputNames": [
+        "all",
+        "justify-content",
+        "place-content"
+      ],
+      "directChromeCssInputNames": [
         "justify-content"
       ],
       "effectClasses": [
@@ -462,8 +614,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "justify-content"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "place-content"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "justify-content",
+        "place-content"
       ],
       "inherited": false,
       "property": "justifyContent",
@@ -502,10 +673,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "flex-wrap",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "flex-flow",
         "flex-wrap"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "flex-wrap"
       ],
       "effectClasses": [
@@ -517,8 +690,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "flex-flow"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "flex-wrap"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "flex-flow",
+        "flex-wrap"
       ],
       "inherited": false,
       "property": "wrap",
@@ -557,10 +749,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "flex-grow",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "flex",
         "flex-grow"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "flex-grow"
       ],
       "effectClasses": [
@@ -572,8 +766,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "flex"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "flex-grow"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "flex",
+        "flex-grow"
       ],
       "inherited": false,
       "property": "grow",
@@ -612,10 +825,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "flex-shrink",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "flex",
         "flex-shrink"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "flex-shrink"
       ],
       "effectClasses": [
@@ -627,8 +842,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "flex"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "flex-shrink"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "flex",
+        "flex-shrink"
       ],
       "inherited": false,
       "property": "shrink",
@@ -667,10 +901,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "flex-basis",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "flex",
         "flex-basis"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "flex-basis"
       ],
       "effectClasses": [
@@ -682,8 +918,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "flex"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "flex-basis"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "flex",
+        "flex-basis"
       ],
       "inherited": false,
       "property": "flexBasis",
@@ -722,10 +977,14 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "row-gap",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "gap",
+        "grid-gap",
+        "grid-row-gap",
         "row-gap"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "row-gap"
       ],
       "effectClasses": [
@@ -737,8 +996,43 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "gap"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-gap"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-row-gap"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "row-gap"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "gap",
+        "grid-gap",
+        "grid-row-gap",
+        "row-gap"
       ],
       "inherited": false,
       "property": "rowGap",
@@ -777,10 +1071,14 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "column-gap",
-      "chromeCssInputNames": [
-        "column-gap"
-      ],
       "cssInputNames": [
+        "all",
+        "column-gap",
+        "gap",
+        "grid-column-gap",
+        "grid-gap"
+      ],
+      "directChromeCssInputNames": [
         "column-gap"
       ],
       "effectClasses": [
@@ -792,8 +1090,43 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "column-gap"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "gap"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-column-gap"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-gap"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "column-gap",
+        "gap",
+        "grid-column-gap",
+        "grid-gap"
       ],
       "inherited": false,
       "property": "columnGap",
@@ -832,10 +1165,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "column-count",
-      "chromeCssInputNames": [
-        "column-count"
-      ],
       "cssInputNames": [
+        "all",
+        "column-count",
+        "columns"
+      ],
+      "directChromeCssInputNames": [
         "column-count"
       ],
       "effectClasses": [
@@ -847,8 +1182,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "column-count"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "columns"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "column-count",
+        "columns"
       ],
       "inherited": false,
       "property": "columnCount",
@@ -887,10 +1241,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "column-width",
-      "chromeCssInputNames": [
-        "column-width"
-      ],
       "cssInputNames": [
+        "all",
+        "column-width",
+        "columns"
+      ],
+      "directChromeCssInputNames": [
         "column-width"
       ],
       "effectClasses": [
@@ -902,8 +1258,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "column-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "columns"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "column-width",
+        "columns"
       ],
       "inherited": false,
       "property": "columnWidth",
@@ -942,10 +1317,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "column-fill",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "column-fill"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "column-fill"
       ],
       "effectClasses": [
@@ -957,8 +1333,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "column-fill"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "column-fill"
       ],
       "inherited": false,
       "property": "columnFill",
@@ -997,10 +1384,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "column-span",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "column-span"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "column-span"
       ],
       "effectClasses": [
@@ -1012,8 +1400,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "column-span"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "column-span"
       ],
       "inherited": false,
       "property": "columnSpan",
@@ -1052,12 +1451,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "break-inside",
-      "chromeCssInputNames": [
+      "cssInputNames": [
         "-webkit-column-break-inside",
+        "all",
         "break-inside",
         "page-break-inside"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "-webkit-column-break-inside",
         "break-inside",
         "page-break-inside"
@@ -1078,6 +1478,13 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "break-inside"
         },
         {
@@ -1087,6 +1494,12 @@
           "classified": false,
           "cssProperty": "page-break-inside"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "-webkit-column-break-inside",
+        "all",
+        "break-inside",
+        "page-break-inside"
       ],
       "inherited": false,
       "property": "breakInside",
@@ -1125,10 +1538,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "gap",
-      "chromeCssInputNames": [],
       "cssInputNames": [
-        "gap"
+        "all",
+        "gap",
+        "grid-gap"
       ],
+      "directChromeCssInputNames": [],
       "effectClasses": [
         "conservative"
       ],
@@ -1138,8 +1553,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "gap"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-gap"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "gap",
+        "grid-gap"
       ],
       "inherited": false,
       "property": "gap",
@@ -1178,11 +1612,15 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "padding-top",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "padding",
+        "padding-block",
+        "padding-block-end",
         "padding-block-start",
         "padding-top"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "padding-block-start",
         "padding-top"
       ],
@@ -1190,6 +1628,34 @@
         "conservative"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "padding"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "padding-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "padding-block-end"
+        },
         {
           "affectsLayout": true,
           "affectsPaint": true,
@@ -1204,6 +1670,14 @@
           "classified": false,
           "cssProperty": "padding-top"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "padding",
+        "padding-block",
+        "padding-block-end",
+        "padding-block-start",
+        "padding-top"
       ],
       "inherited": false,
       "property": "paddingTop",
@@ -1242,11 +1716,15 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "padding-bottom",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "padding",
+        "padding-block",
         "padding-block-end",
+        "padding-block-start",
         "padding-bottom"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "padding-block-end",
         "padding-bottom"
       ],
@@ -1259,7 +1737,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "padding"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "padding-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "padding-block-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "padding-block-start"
         },
         {
           "affectsLayout": true,
@@ -1268,6 +1774,14 @@
           "classified": false,
           "cssProperty": "padding-bottom"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "padding",
+        "padding-block",
+        "padding-block-end",
+        "padding-block-start",
+        "padding-bottom"
       ],
       "inherited": false,
       "property": "paddingBottom",
@@ -1306,11 +1820,15 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "padding-inline-start",
-      "chromeCssInputNames": [
-        "padding-inline-start",
-        "padding-left"
-      ],
       "cssInputNames": [
+        "all",
+        "padding",
+        "padding-inline",
+        "padding-inline-start",
+        "padding-left",
+        "padding-right"
+      ],
+      "directChromeCssInputNames": [
         "padding-inline-start",
         "padding-left"
       ],
@@ -1318,6 +1836,27 @@
         "conservative"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "padding"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "padding-inline"
+        },
         {
           "affectsLayout": true,
           "affectsPaint": true,
@@ -1331,7 +1870,22 @@
           "category": "conservative",
           "classified": false,
           "cssProperty": "padding-left"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "padding-right"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "padding",
+        "padding-inline",
+        "padding-inline-start",
+        "padding-left",
+        "padding-right"
       ],
       "inherited": false,
       "property": "paddingStart",
@@ -1370,11 +1924,15 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "padding-inline-end",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "padding",
+        "padding-inline",
         "padding-inline-end",
+        "padding-left",
         "padding-right"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "padding-inline-end",
         "padding-right"
       ],
@@ -1387,7 +1945,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "padding"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "padding-inline"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "padding-inline-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "padding-left"
         },
         {
           "affectsLayout": true,
@@ -1396,6 +1982,14 @@
           "classified": false,
           "cssProperty": "padding-right"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "padding",
+        "padding-inline",
+        "padding-inline-end",
+        "padding-left",
+        "padding-right"
       ],
       "inherited": false,
       "property": "paddingEnd",
@@ -1434,11 +2028,15 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "margin-top",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "margin",
+        "margin-block",
+        "margin-block-end",
         "margin-block-start",
         "margin-top"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "margin-block-start",
         "margin-top"
       ],
@@ -1446,6 +2044,34 @@
         "conservative"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "margin"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "margin-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "margin-block-end"
+        },
         {
           "affectsLayout": true,
           "affectsPaint": true,
@@ -1460,6 +2086,14 @@
           "classified": false,
           "cssProperty": "margin-top"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "margin",
+        "margin-block",
+        "margin-block-end",
+        "margin-block-start",
+        "margin-top"
       ],
       "inherited": false,
       "property": "marginTop",
@@ -1498,11 +2132,15 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "margin-bottom",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "margin",
+        "margin-block",
         "margin-block-end",
+        "margin-block-start",
         "margin-bottom"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "margin-block-end",
         "margin-bottom"
       ],
@@ -1515,7 +2153,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "margin"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "margin-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "margin-block-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "margin-block-start"
         },
         {
           "affectsLayout": true,
@@ -1524,6 +2190,14 @@
           "classified": false,
           "cssProperty": "margin-bottom"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "margin",
+        "margin-block",
+        "margin-block-end",
+        "margin-block-start",
+        "margin-bottom"
       ],
       "inherited": false,
       "property": "marginBottom",
@@ -1562,11 +2236,15 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "margin-inline-start",
-      "chromeCssInputNames": [
-        "margin-inline-start",
-        "margin-left"
-      ],
       "cssInputNames": [
+        "all",
+        "margin",
+        "margin-inline",
+        "margin-inline-start",
+        "margin-left",
+        "margin-right"
+      ],
+      "directChromeCssInputNames": [
         "margin-inline-start",
         "margin-left"
       ],
@@ -1574,6 +2252,27 @@
         "conservative"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "margin"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "margin-inline"
+        },
         {
           "affectsLayout": true,
           "affectsPaint": true,
@@ -1587,7 +2286,22 @@
           "category": "conservative",
           "classified": false,
           "cssProperty": "margin-left"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "margin-right"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "margin",
+        "margin-inline",
+        "margin-inline-start",
+        "margin-left",
+        "margin-right"
       ],
       "inherited": false,
       "property": "marginStart",
@@ -1626,11 +2340,15 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "margin-inline-end",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "margin",
+        "margin-inline",
         "margin-inline-end",
+        "margin-left",
         "margin-right"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "margin-inline-end",
         "margin-right"
       ],
@@ -1643,7 +2361,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "margin"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "margin-inline"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "margin-inline-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "margin-left"
         },
         {
           "affectsLayout": true,
@@ -1652,6 +2398,14 @@
           "classified": false,
           "cssProperty": "margin-right"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "margin",
+        "margin-inline",
+        "margin-inline-end",
+        "margin-left",
+        "margin-right"
       ],
       "inherited": false,
       "property": "marginEnd",
@@ -1690,10 +2444,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "width",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "block-size",
+        "inline-size",
         "width"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "width"
       ],
       "effectClasses": [
@@ -1705,8 +2462,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "block-size"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "inline-size"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "width"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "block-size",
+        "inline-size",
+        "width"
       ],
       "inherited": false,
       "property": "width",
@@ -1745,10 +2529,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "height",
-      "chromeCssInputNames": [
-        "height"
-      ],
       "cssInputNames": [
+        "all",
+        "block-size",
+        "height",
+        "inline-size"
+      ],
+      "directChromeCssInputNames": [
         "height"
       ],
       "effectClasses": [
@@ -1760,8 +2547,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "block-size"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "height"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "inline-size"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "block-size",
+        "height",
+        "inline-size"
       ],
       "inherited": false,
       "property": "height",
@@ -1800,10 +2614,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "min-width",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "min-block-size",
+        "min-inline-size",
         "min-width"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "min-width"
       ],
       "effectClasses": [
@@ -1815,8 +2632,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "min-block-size"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "min-inline-size"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "min-width"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "min-block-size",
+        "min-inline-size",
+        "min-width"
       ],
       "inherited": false,
       "property": "minWidth",
@@ -1855,10 +2699,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "max-width",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "max-block-size",
+        "max-inline-size",
         "max-width"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "max-width"
       ],
       "effectClasses": [
@@ -1870,8 +2717,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "max-block-size"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "max-inline-size"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "max-width"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "max-block-size",
+        "max-inline-size",
+        "max-width"
       ],
       "inherited": false,
       "property": "maxWidth",
@@ -1910,10 +2784,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "min-height",
-      "chromeCssInputNames": [
-        "min-height"
-      ],
       "cssInputNames": [
+        "all",
+        "min-block-size",
+        "min-height",
+        "min-inline-size"
+      ],
+      "directChromeCssInputNames": [
         "min-height"
       ],
       "effectClasses": [
@@ -1925,8 +2802,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "min-block-size"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "min-height"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "min-inline-size"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "min-block-size",
+        "min-height",
+        "min-inline-size"
       ],
       "inherited": false,
       "property": "minHeight",
@@ -1965,10 +2869,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "max-height",
-      "chromeCssInputNames": [
-        "max-height"
-      ],
       "cssInputNames": [
+        "all",
+        "max-block-size",
+        "max-height",
+        "max-inline-size"
+      ],
+      "directChromeCssInputNames": [
         "max-height"
       ],
       "effectClasses": [
@@ -1980,8 +2887,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "max-block-size"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "max-height"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "max-inline-size"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "max-block-size",
+        "max-height",
+        "max-inline-size"
       ],
       "inherited": false,
       "property": "maxHeight",
@@ -2020,10 +2954,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "aspect-ratio",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "aspect-ratio"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "aspect-ratio"
       ],
       "effectClasses": [
@@ -2035,8 +2970,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "aspect-ratio"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "aspect-ratio"
       ],
       "inherited": false,
       "property": "aspectRatio",
@@ -2075,10 +3021,11 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "color",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "color"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "color"
       ],
       "effectClasses": [
@@ -2090,8 +3037,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "color"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "color"
       ],
       "inherited": true,
       "property": "color",
@@ -2130,11 +3088,12 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "background-color",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "background",
         "background-color"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "background",
         "background-color"
       ],
@@ -2142,6 +3101,13 @@
         "conservative"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
         {
           "affectsLayout": true,
           "affectsPaint": true,
@@ -2156,6 +3122,11 @@
           "classified": false,
           "cssProperty": "background-color"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "background",
+        "background-color"
       ],
       "inherited": false,
       "property": "background",
@@ -2194,10 +3165,32 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "border-color",
-      "chromeCssInputNames": [
-        "border-color"
-      ],
       "cssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-color",
+        "border-block-end",
+        "border-block-end-color",
+        "border-block-start",
+        "border-block-start-color",
+        "border-bottom",
+        "border-bottom-color",
+        "border-color",
+        "border-inline",
+        "border-inline-color",
+        "border-inline-end",
+        "border-inline-end-color",
+        "border-inline-start",
+        "border-inline-start-color",
+        "border-left",
+        "border-left-color",
+        "border-right",
+        "border-right-color",
+        "border-top",
+        "border-top-color"
+      ],
+      "directChromeCssInputNames": [
         "border-color"
       ],
       "effectClasses": [
@@ -2209,8 +3202,187 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-end-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-start"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-start-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-bottom"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-bottom-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-end-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-start"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-start-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-left"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-left-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-right"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-right-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-top"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-top-color"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-color",
+        "border-block-end",
+        "border-block-end-color",
+        "border-block-start",
+        "border-block-start-color",
+        "border-bottom",
+        "border-bottom-color",
+        "border-color",
+        "border-inline",
+        "border-inline-color",
+        "border-inline-end",
+        "border-inline-end-color",
+        "border-inline-start",
+        "border-inline-start-color",
+        "border-left",
+        "border-left-color",
+        "border-right",
+        "border-right-color",
+        "border-top",
+        "border-top-color"
       ],
       "inherited": false,
       "property": "borderColor",
@@ -2249,10 +3421,11 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "opacity",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "opacity"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "opacity"
       ],
       "effectClasses": [
@@ -2264,8 +3437,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "opacity"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "opacity"
       ],
       "inherited": false,
       "property": "opacity",
@@ -2304,10 +3488,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "font-family",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "font",
         "font-family"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "font-family"
       ],
       "effectClasses": [
@@ -2319,8 +3505,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "font-family"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "font",
+        "font-family"
       ],
       "inherited": true,
       "property": "fontFamily",
@@ -2359,10 +3564,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "font-size",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "font",
         "font-size"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "font-size"
       ],
       "effectClasses": [
@@ -2374,8 +3581,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "font-size"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "font",
+        "font-size"
       ],
       "inherited": true,
       "property": "fontSize",
@@ -2414,10 +3640,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "font-weight",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "font",
         "font-weight"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "font-weight"
       ],
       "effectClasses": [
@@ -2429,8 +3657,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "font-weight"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "font",
+        "font-weight"
       ],
       "inherited": true,
       "property": "fontWeight",
@@ -2469,10 +3716,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "font-style",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "font",
         "font-style"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "font-style"
       ],
       "effectClasses": [
@@ -2484,8 +3733,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "font-style"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "font",
+        "font-style"
       ],
       "inherited": true,
       "property": "fontStyle",
@@ -2524,10 +3792,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "line-height",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "font",
         "line-height"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "line-height"
       ],
       "effectClasses": [
@@ -2539,8 +3809,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "line-height"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "font",
+        "line-height"
       ],
       "inherited": true,
       "property": "lineHeight",
@@ -2579,10 +3868,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "letter-spacing",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "letter-spacing"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "letter-spacing"
       ],
       "effectClasses": [
@@ -2594,8 +3884,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "letter-spacing"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "letter-spacing"
       ],
       "inherited": true,
       "property": "letterSpacing",
@@ -2634,10 +3935,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "text-align",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "text-align"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "text-align"
       ],
       "effectClasses": [
@@ -2649,8 +3951,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "text-align"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-align"
       ],
       "inherited": true,
       "property": "textAlign",
@@ -2689,14 +4002,17 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "text-decoration-line",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "text-decoration",
         "text-decoration-line"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "text-decoration-line"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -2704,8 +4020,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "text-decoration-line"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-decoration",
+        "text-decoration-line"
       ],
       "inherited": false,
       "property": "textDecorationLine",
@@ -2744,10 +4079,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "border-collapse",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "border-collapse"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "border-collapse"
       ],
       "effectClasses": [
@@ -2759,8 +4095,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-collapse"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border-collapse"
       ],
       "inherited": true,
       "property": "borderCollapse",
@@ -2799,10 +4146,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "caption-side",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "caption-side"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "caption-side"
       ],
       "effectClasses": [
@@ -2814,8 +4162,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "caption-side"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "caption-side"
       ],
       "inherited": true,
       "property": "captionSide",
@@ -2854,10 +4213,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "vertical-align",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "vertical-align"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "vertical-align"
       ],
       "effectClasses": [
@@ -2869,8 +4229,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "vertical-align"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "vertical-align"
       ],
       "inherited": false,
       "property": "verticalAlign",
@@ -2909,10 +4280,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "text-transform",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "text-transform"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "text-transform"
       ],
       "effectClasses": [
@@ -2924,8 +4296,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "text-transform"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-transform"
       ],
       "inherited": true,
       "property": "textTransform",
@@ -2964,10 +4347,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "white-space",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "white-space"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "white-space"
       ],
       "effectClasses": [
@@ -2979,8 +4363,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "white-space"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "white-space"
       ],
       "inherited": true,
       "property": "whiteSpace",
@@ -3019,10 +4414,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "word-break",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "word-break"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "word-break"
       ],
       "effectClasses": [
@@ -3034,8 +4430,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "word-break"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "word-break"
       ],
       "inherited": true,
       "property": "wordBreak",
@@ -3074,18 +4481,27 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "overflow-wrap",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "overflow-wrap",
         "word-wrap"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "overflow-wrap",
         "word-wrap"
       ],
       "effectClasses": [
+        "conservative",
         "text-layout"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
         {
           "affectsLayout": true,
           "affectsPaint": false,
@@ -3100,6 +4516,11 @@
           "classified": true,
           "cssProperty": "word-wrap"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "overflow-wrap",
+        "word-wrap"
       ],
       "inherited": true,
       "property": "overflowWrap",
@@ -3138,16 +4559,25 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "backdrop-filter",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "backdrop-filter"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "backdrop-filter"
       ],
       "effectClasses": [
+        "conservative",
         "paint"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
         {
           "affectsLayout": false,
           "affectsPaint": true,
@@ -3155,6 +4585,10 @@
           "classified": true,
           "cssProperty": "backdrop-filter"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "backdrop-filter"
       ],
       "inherited": false,
       "property": "backdropBlur",
@@ -3193,10 +4627,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "position",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "position"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "position"
       ],
       "effectClasses": [
@@ -3208,8 +4643,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "position"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "position"
       ],
       "inherited": false,
       "property": "position",
@@ -3248,10 +4694,14 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "top",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "inset",
+        "inset-block",
+        "inset-block-start",
         "top"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "top"
       ],
       "effectClasses": [
@@ -3263,8 +4713,43 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "inset"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "inset-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "inset-block-start"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "top"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "inset",
+        "inset-block",
+        "inset-block-start",
+        "top"
       ],
       "inherited": false,
       "property": "top",
@@ -3303,10 +4788,14 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "right",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "inset",
+        "inset-inline",
+        "inset-inline-end",
         "right"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "right"
       ],
       "effectClasses": [
@@ -3318,8 +4807,43 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "inset"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "inset-inline"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "inset-inline-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "right"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "inset",
+        "inset-inline",
+        "inset-inline-end",
+        "right"
       ],
       "inherited": false,
       "property": "right",
@@ -3358,10 +4882,14 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "bottom",
-      "chromeCssInputNames": [
-        "bottom"
-      ],
       "cssInputNames": [
+        "all",
+        "bottom",
+        "inset",
+        "inset-block",
+        "inset-block-end"
+      ],
+      "directChromeCssInputNames": [
         "bottom"
       ],
       "effectClasses": [
@@ -3373,8 +4901,43 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "bottom"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "inset"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "inset-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "inset-block-end"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "bottom",
+        "inset",
+        "inset-block",
+        "inset-block-end"
       ],
       "inherited": false,
       "property": "bottom",
@@ -3413,10 +4976,14 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "left",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "inset",
+        "inset-inline",
+        "inset-inline-start",
         "left"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "left"
       ],
       "effectClasses": [
@@ -3428,8 +4995,43 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "inset"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "inset-inline"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "inset-inline-start"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "left"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "inset",
+        "inset-inline",
+        "inset-inline-start",
+        "left"
       ],
       "inherited": false,
       "property": "left",
@@ -3468,10 +5070,11 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "z-index",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "z-index"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "z-index"
       ],
       "effectClasses": [
@@ -3483,8 +5086,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "z-index"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "z-index"
       ],
       "inherited": false,
       "property": "zIndex",
@@ -3523,11 +5137,12 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "background-image",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "background",
         "background-image"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "background",
         "background-image"
       ],
@@ -3535,6 +5150,13 @@
         "conservative"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
         {
           "affectsLayout": true,
           "affectsPaint": true,
@@ -3549,6 +5171,11 @@
           "classified": false,
           "cssProperty": "background-image"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "background",
+        "background-image"
       ],
       "inherited": false,
       "property": "dotRadius",
@@ -3587,11 +5214,12 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "background-image",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "background",
         "background-image"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "background",
         "background-image"
       ],
@@ -3599,6 +5227,13 @@
         "conservative"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
         {
           "affectsLayout": true,
           "affectsPaint": true,
@@ -3613,6 +5248,11 @@
           "classified": false,
           "cssProperty": "background-image"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "background",
+        "background-image"
       ],
       "inherited": false,
       "property": "dotColor",
@@ -3651,11 +5291,12 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "background-size",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "background",
         "background-size"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "background",
         "background-size"
       ],
@@ -3663,6 +5304,13 @@
         "conservative"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
         {
           "affectsLayout": true,
           "affectsPaint": true,
@@ -3677,6 +5325,11 @@
           "classified": false,
           "cssProperty": "background-size"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "background",
+        "background-size"
       ],
       "inherited": false,
       "property": "tileWidth",
@@ -3715,11 +5368,12 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "background-size",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "background",
         "background-size"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "background",
         "background-size"
       ],
@@ -3727,6 +5381,13 @@
         "conservative"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
         {
           "affectsLayout": true,
           "affectsPaint": true,
@@ -3741,6 +5402,11 @@
           "classified": false,
           "cssProperty": "background-size"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "background",
+        "background-size"
       ],
       "inherited": false,
       "property": "tileHeight",
@@ -3779,10 +5445,11 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "box-shadow",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "box-shadow"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "box-shadow"
       ],
       "effectClasses": [
@@ -3794,8 +5461,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "box-shadow"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "box-shadow"
       ],
       "inherited": false,
       "property": "shadowX",
@@ -3834,10 +5512,11 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "box-shadow",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "box-shadow"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "box-shadow"
       ],
       "effectClasses": [
@@ -3849,8 +5528,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "box-shadow"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "box-shadow"
       ],
       "inherited": false,
       "property": "shadowY",
@@ -3889,10 +5579,11 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "box-shadow",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "box-shadow"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "box-shadow"
       ],
       "effectClasses": [
@@ -3904,8 +5595,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "box-shadow"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "box-shadow"
       ],
       "inherited": false,
       "property": "shadowBlur",
@@ -3944,10 +5646,11 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "box-shadow",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "box-shadow"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "box-shadow"
       ],
       "effectClasses": [
@@ -3959,8 +5662,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "box-shadow"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "box-shadow"
       ],
       "inherited": false,
       "property": "shadowSpread",
@@ -3999,10 +5713,11 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "box-shadow",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "box-shadow"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "box-shadow"
       ],
       "effectClasses": [
@@ -4014,8 +5729,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "box-shadow"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "box-shadow"
       ],
       "inherited": false,
       "property": "shadowColor",
@@ -4054,10 +5780,11 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "box-shadow",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "box-shadow"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "box-shadow"
       ],
       "effectClasses": [
@@ -4069,8 +5796,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "box-shadow"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "box-shadow"
       ],
       "inherited": false,
       "property": "boxShadow",
@@ -4109,10 +5847,13 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "border-top-left-radius",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "border-radius",
+        "border-start-start-radius",
         "border-top-left-radius"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "border-top-left-radius"
       ],
       "effectClasses": [
@@ -4124,8 +5865,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-start-start-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-top-left-radius"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border-radius",
+        "border-start-start-radius",
+        "border-top-left-radius"
       ],
       "inherited": false,
       "property": "borderTopLeftRadius",
@@ -4164,10 +5932,13 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "border-top-right-radius",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "border-radius",
+        "border-start-end-radius",
         "border-top-right-radius"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "border-top-right-radius"
       ],
       "effectClasses": [
@@ -4179,8 +5950,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-start-end-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-top-right-radius"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border-radius",
+        "border-start-end-radius",
+        "border-top-right-radius"
       ],
       "inherited": false,
       "property": "borderTopRightRadius",
@@ -4219,10 +6017,13 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "border-bottom-right-radius",
-      "chromeCssInputNames": [
-        "border-bottom-right-radius"
-      ],
       "cssInputNames": [
+        "all",
+        "border-bottom-right-radius",
+        "border-end-end-radius",
+        "border-radius"
+      ],
+      "directChromeCssInputNames": [
         "border-bottom-right-radius"
       ],
       "effectClasses": [
@@ -4234,8 +6035,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-bottom-right-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-end-end-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-radius"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border-bottom-right-radius",
+        "border-end-end-radius",
+        "border-radius"
       ],
       "inherited": false,
       "property": "borderBottomRightRadius",
@@ -4274,10 +6102,13 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "border-bottom-left-radius",
-      "chromeCssInputNames": [
-        "border-bottom-left-radius"
-      ],
       "cssInputNames": [
+        "all",
+        "border-bottom-left-radius",
+        "border-end-start-radius",
+        "border-radius"
+      ],
+      "directChromeCssInputNames": [
         "border-bottom-left-radius"
       ],
       "effectClasses": [
@@ -4289,8 +6120,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-bottom-left-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-end-start-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-radius"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border-bottom-left-radius",
+        "border-end-start-radius",
+        "border-radius"
       ],
       "inherited": false,
       "property": "borderBottomLeftRadius",
@@ -4329,10 +6187,20 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "border-style",
-      "chromeCssInputNames": [
-        "border-style"
-      ],
       "cssInputNames": [
+        "all",
+        "border",
+        "border-bottom",
+        "border-bottom-style",
+        "border-left",
+        "border-left-style",
+        "border-right",
+        "border-right-style",
+        "border-style",
+        "border-top",
+        "border-top-style"
+      ],
+      "directChromeCssInputNames": [
         "border-style"
       ],
       "effectClasses": [
@@ -4344,8 +6212,91 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-bottom"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-bottom-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-left"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-left-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-right"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-right-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-top"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-top-style"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-bottom",
+        "border-bottom-style",
+        "border-left",
+        "border-left-style",
+        "border-right",
+        "border-right-style",
+        "border-style",
+        "border-top",
+        "border-top-style"
       ],
       "inherited": false,
       "property": "borderStyle",
@@ -4384,10 +6335,18 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "border-top-width",
-      "chromeCssInputNames": [
-        "border-top-width"
-      ],
       "cssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-start",
+        "border-block-start-width",
+        "border-block-width",
+        "border-top",
+        "border-top-width",
+        "border-width"
+      ],
+      "directChromeCssInputNames": [
         "border-top-width"
       ],
       "effectClasses": [
@@ -4399,8 +6358,75 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-start"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-start-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-top"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-top-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-width"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-start",
+        "border-block-start-width",
+        "border-block-width",
+        "border-top",
+        "border-top-width",
+        "border-width"
       ],
       "inherited": false,
       "property": "borderTopWidth",
@@ -4439,10 +6465,18 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "border-top-color",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-color",
+        "border-block-start",
+        "border-block-start-color",
+        "border-color",
+        "border-top",
         "border-top-color"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "border-top-color"
       ],
       "effectClasses": [
@@ -4454,8 +6488,75 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-start"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-start-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-top"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-top-color"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-color",
+        "border-block-start",
+        "border-block-start-color",
+        "border-color",
+        "border-top",
+        "border-top-color"
       ],
       "inherited": false,
       "property": "borderTopColor",
@@ -4494,10 +6595,18 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "border-top-style",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-start",
+        "border-block-start-style",
+        "border-block-style",
+        "border-style",
+        "border-top",
         "border-top-style"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "border-top-style"
       ],
       "effectClasses": [
@@ -4509,8 +6618,75 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-start"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-start-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-top"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-top-style"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-start",
+        "border-block-start-style",
+        "border-block-style",
+        "border-style",
+        "border-top",
+        "border-top-style"
       ],
       "inherited": false,
       "property": "borderTopStyle",
@@ -4549,10 +6725,18 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "border-right-width",
-      "chromeCssInputNames": [
-        "border-right-width"
-      ],
       "cssInputNames": [
+        "all",
+        "border",
+        "border-inline",
+        "border-inline-end",
+        "border-inline-end-width",
+        "border-inline-width",
+        "border-right",
+        "border-right-width",
+        "border-width"
+      ],
+      "directChromeCssInputNames": [
         "border-right-width"
       ],
       "effectClasses": [
@@ -4564,8 +6748,75 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-end-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-right"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-right-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-width"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-inline",
+        "border-inline-end",
+        "border-inline-end-width",
+        "border-inline-width",
+        "border-right",
+        "border-right-width",
+        "border-width"
       ],
       "inherited": false,
       "property": "borderRightWidth",
@@ -4604,10 +6855,18 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "border-right-color",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "border",
+        "border-color",
+        "border-inline",
+        "border-inline-color",
+        "border-inline-end",
+        "border-inline-end-color",
+        "border-right",
         "border-right-color"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "border-right-color"
       ],
       "effectClasses": [
@@ -4619,8 +6878,75 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-end-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-right"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-right-color"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-color",
+        "border-inline",
+        "border-inline-color",
+        "border-inline-end",
+        "border-inline-end-color",
+        "border-right",
+        "border-right-color"
       ],
       "inherited": false,
       "property": "borderRightColor",
@@ -4659,10 +6985,18 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "border-right-style",
-      "chromeCssInputNames": [
-        "border-right-style"
-      ],
       "cssInputNames": [
+        "all",
+        "border",
+        "border-inline",
+        "border-inline-end",
+        "border-inline-end-style",
+        "border-inline-style",
+        "border-right",
+        "border-right-style",
+        "border-style"
+      ],
+      "directChromeCssInputNames": [
         "border-right-style"
       ],
       "effectClasses": [
@@ -4674,8 +7008,75 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-end-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-right"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-right-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-style"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-inline",
+        "border-inline-end",
+        "border-inline-end-style",
+        "border-inline-style",
+        "border-right",
+        "border-right-style",
+        "border-style"
       ],
       "inherited": false,
       "property": "borderRightStyle",
@@ -4714,10 +7115,18 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "border-bottom-width",
-      "chromeCssInputNames": [
-        "border-bottom-width"
-      ],
       "cssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-end",
+        "border-block-end-width",
+        "border-block-width",
+        "border-bottom",
+        "border-bottom-width",
+        "border-width"
+      ],
+      "directChromeCssInputNames": [
         "border-bottom-width"
       ],
       "effectClasses": [
@@ -4729,8 +7138,75 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-end-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-bottom"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-bottom-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-width"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-end",
+        "border-block-end-width",
+        "border-block-width",
+        "border-bottom",
+        "border-bottom-width",
+        "border-width"
       ],
       "inherited": false,
       "property": "borderBottomWidth",
@@ -4769,10 +7245,18 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "border-bottom-color",
-      "chromeCssInputNames": [
-        "border-bottom-color"
-      ],
       "cssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-color",
+        "border-block-end",
+        "border-block-end-color",
+        "border-bottom",
+        "border-bottom-color",
+        "border-color"
+      ],
+      "directChromeCssInputNames": [
         "border-bottom-color"
       ],
       "effectClasses": [
@@ -4784,8 +7268,75 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-end-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-bottom"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-bottom-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-color"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-color",
+        "border-block-end",
+        "border-block-end-color",
+        "border-bottom",
+        "border-bottom-color",
+        "border-color"
       ],
       "inherited": false,
       "property": "borderBottomColor",
@@ -4824,10 +7375,18 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "border-bottom-style",
-      "chromeCssInputNames": [
-        "border-bottom-style"
-      ],
       "cssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-end",
+        "border-block-end-style",
+        "border-block-style",
+        "border-bottom",
+        "border-bottom-style",
+        "border-style"
+      ],
+      "directChromeCssInputNames": [
         "border-bottom-style"
       ],
       "effectClasses": [
@@ -4839,8 +7398,75 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-end-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-bottom"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-bottom-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-style"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-end",
+        "border-block-end-style",
+        "border-block-style",
+        "border-bottom",
+        "border-bottom-style",
+        "border-style"
       ],
       "inherited": false,
       "property": "borderBottomStyle",
@@ -4879,10 +7505,18 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "border-left-width",
-      "chromeCssInputNames": [
-        "border-left-width"
-      ],
       "cssInputNames": [
+        "all",
+        "border",
+        "border-inline",
+        "border-inline-start",
+        "border-inline-start-width",
+        "border-inline-width",
+        "border-left",
+        "border-left-width",
+        "border-width"
+      ],
+      "directChromeCssInputNames": [
         "border-left-width"
       ],
       "effectClasses": [
@@ -4894,8 +7528,75 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-start"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-start-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-left"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-left-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-width"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-inline",
+        "border-inline-start",
+        "border-inline-start-width",
+        "border-inline-width",
+        "border-left",
+        "border-left-width",
+        "border-width"
       ],
       "inherited": false,
       "property": "borderLeftWidth",
@@ -4934,10 +7635,18 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "border-left-color",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "border",
+        "border-color",
+        "border-inline",
+        "border-inline-color",
+        "border-inline-start",
+        "border-inline-start-color",
+        "border-left",
         "border-left-color"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "border-left-color"
       ],
       "effectClasses": [
@@ -4949,8 +7658,75 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-start"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-start-color"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-left"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-left-color"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-color",
+        "border-inline",
+        "border-inline-color",
+        "border-inline-start",
+        "border-inline-start-color",
+        "border-left",
+        "border-left-color"
       ],
       "inherited": false,
       "property": "borderLeftColor",
@@ -4989,10 +7765,18 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "border-left-style",
-      "chromeCssInputNames": [
-        "border-left-style"
-      ],
       "cssInputNames": [
+        "all",
+        "border",
+        "border-inline",
+        "border-inline-start",
+        "border-inline-start-style",
+        "border-inline-style",
+        "border-left",
+        "border-left-style",
+        "border-style"
+      ],
+      "directChromeCssInputNames": [
         "border-left-style"
       ],
       "effectClasses": [
@@ -5004,8 +7788,75 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-start"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-start-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-left"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-left-style"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-style"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-inline",
+        "border-inline-start",
+        "border-inline-start-style",
+        "border-inline-style",
+        "border-left",
+        "border-left-style",
+        "border-style"
       ],
       "inherited": false,
       "property": "borderLeftStyle",
@@ -5044,10 +7895,19 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "border-radius",
-      "chromeCssInputNames": [
-        "border-radius"
-      ],
       "cssInputNames": [
+        "all",
+        "border-bottom-left-radius",
+        "border-bottom-right-radius",
+        "border-end-end-radius",
+        "border-end-start-radius",
+        "border-radius",
+        "border-start-end-radius",
+        "border-start-start-radius",
+        "border-top-left-radius",
+        "border-top-right-radius"
+      ],
+      "directChromeCssInputNames": [
         "border-radius"
       ],
       "effectClasses": [
@@ -5059,8 +7919,83 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-bottom-left-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-bottom-right-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-end-end-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-end-start-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-start-end-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-start-start-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-top-left-radius"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-top-right-radius"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border-bottom-left-radius",
+        "border-bottom-right-radius",
+        "border-end-end-radius",
+        "border-end-start-radius",
+        "border-radius",
+        "border-start-end-radius",
+        "border-start-start-radius",
+        "border-top-left-radius",
+        "border-top-right-radius"
       ],
       "inherited": false,
       "property": "borderRadius",
@@ -5099,10 +8034,33 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "border-width",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-end",
+        "border-block-end-width",
+        "border-block-start",
+        "border-block-start-width",
+        "border-block-width",
+        "border-bottom",
+        "border-bottom-width",
+        "border-image-width",
+        "border-inline",
+        "border-inline-end",
+        "border-inline-end-width",
+        "border-inline-start",
+        "border-inline-start-width",
+        "border-inline-width",
+        "border-left",
+        "border-left-width",
+        "border-right",
+        "border-right-width",
+        "border-top",
+        "border-top-width",
         "border-width"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "border-width"
       ],
       "effectClasses": [
@@ -5114,8 +8072,195 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-end-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-start"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-start-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-block-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-bottom"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-bottom-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-image-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-end"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-end-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-start"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-start-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-inline-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-left"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-left-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-right"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-right-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-top"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "border-top-width"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "border-width"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border",
+        "border-block",
+        "border-block-end",
+        "border-block-end-width",
+        "border-block-start",
+        "border-block-start-width",
+        "border-block-width",
+        "border-bottom",
+        "border-bottom-width",
+        "border-image-width",
+        "border-inline",
+        "border-inline-end",
+        "border-inline-end-width",
+        "border-inline-start",
+        "border-inline-start-width",
+        "border-inline-width",
+        "border-left",
+        "border-left-width",
+        "border-right",
+        "border-right-width",
+        "border-top",
+        "border-top-width",
+        "border-width"
       ],
       "inherited": false,
       "property": "borderWidth",
@@ -5154,10 +8299,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "overflow-y",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "overflow",
+        "overflow-block",
         "overflow-y"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "overflow-y"
       ],
       "effectClasses": [
@@ -5169,8 +8317,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "overflow"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "overflow-block"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "overflow-y"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "overflow",
+        "overflow-block",
+        "overflow-y"
       ],
       "inherited": false,
       "property": "overflowY",
@@ -5209,10 +8384,10 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "direction",
-      "chromeCssInputNames": [
+      "cssInputNames": [
         "direction"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "direction"
       ],
       "effectClasses": [
@@ -5226,6 +8401,9 @@
           "classified": false,
           "cssProperty": "direction"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "direction"
       ],
       "inherited": true,
       "property": "writingDirection",
@@ -5264,10 +8442,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "box-sizing",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "box-sizing"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "box-sizing"
       ],
       "effectClasses": [
@@ -5279,8 +8458,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "box-sizing"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "box-sizing"
       ],
       "inherited": false,
       "property": "boxSizing",
@@ -5319,10 +8509,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "grid-template-columns",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "grid",
+        "grid-template",
         "grid-template-columns"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "grid-template-columns"
       ],
       "effectClasses": [
@@ -5334,8 +8527,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-template"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "grid-template-columns"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "grid",
+        "grid-template",
+        "grid-template-columns"
       ],
       "inherited": false,
       "property": "gridTemplateColumns",
@@ -5374,10 +8594,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "grid-template-rows",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "grid",
+        "grid-template",
         "grid-template-rows"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "grid-template-rows"
       ],
       "effectClasses": [
@@ -5389,8 +8612,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-template"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "grid-template-rows"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "grid",
+        "grid-template",
+        "grid-template-rows"
       ],
       "inherited": false,
       "property": "gridTemplateRows",
@@ -5429,10 +8679,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "grid-auto-flow",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "grid",
         "grid-auto-flow"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "grid-auto-flow"
       ],
       "effectClasses": [
@@ -5444,8 +8696,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "grid-auto-flow"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "grid",
+        "grid-auto-flow"
       ],
       "inherited": false,
       "property": "gridAutoFlow",
@@ -5484,10 +8755,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "grid-auto-columns",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "grid",
         "grid-auto-columns"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "grid-auto-columns"
       ],
       "effectClasses": [
@@ -5499,8 +8772,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "grid-auto-columns"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "grid",
+        "grid-auto-columns"
       ],
       "inherited": false,
       "property": "gridAutoColumns",
@@ -5539,10 +8831,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "grid-auto-rows",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "grid",
         "grid-auto-rows"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "grid-auto-rows"
       ],
       "effectClasses": [
@@ -5554,8 +8848,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "grid-auto-rows"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "grid",
+        "grid-auto-rows"
       ],
       "inherited": false,
       "property": "gridAutoRows",
@@ -5594,10 +8907,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "grid-column-start",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "grid-area",
+        "grid-column",
         "grid-column-start"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "grid-column-start"
       ],
       "effectClasses": [
@@ -5609,8 +8925,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-area"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-column"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "grid-column-start"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "grid-area",
+        "grid-column",
+        "grid-column-start"
       ],
       "inherited": false,
       "property": "gridColumnStart",
@@ -5649,10 +8992,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "grid-column-end",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "grid-area",
+        "grid-column",
         "grid-column-end"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "grid-column-end"
       ],
       "effectClasses": [
@@ -5664,8 +9010,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-area"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-column"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "grid-column-end"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "grid-area",
+        "grid-column",
+        "grid-column-end"
       ],
       "inherited": false,
       "property": "gridColumnEnd",
@@ -5704,10 +9077,10 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "grid-column-end",
-      "chromeCssInputNames": [],
       "cssInputNames": [
         "grid-column-end"
       ],
+      "directChromeCssInputNames": [],
       "effectClasses": [
         "conservative"
       ],
@@ -5720,6 +9093,7 @@
           "cssProperty": "grid-column-end"
         }
       ],
+      "effectiveChromeCssInputNames": [],
       "inherited": false,
       "property": "gridColumnSpan",
       "renderers": {
@@ -5757,10 +9131,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "grid-row-start",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "grid-area",
+        "grid-row",
         "grid-row-start"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "grid-row-start"
       ],
       "effectClasses": [
@@ -5772,8 +9149,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-area"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-row"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "grid-row-start"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "grid-area",
+        "grid-row",
+        "grid-row-start"
       ],
       "inherited": false,
       "property": "gridRowStart",
@@ -5812,10 +9216,13 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "grid-row-end",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "grid-area",
+        "grid-row",
         "grid-row-end"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "grid-row-end"
       ],
       "effectClasses": [
@@ -5827,8 +9234,35 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-area"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "grid-row"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "grid-row-end"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "grid-area",
+        "grid-row",
+        "grid-row-end"
       ],
       "inherited": false,
       "property": "gridRowEnd",
@@ -5867,10 +9301,10 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "grid-row-end",
-      "chromeCssInputNames": [],
       "cssInputNames": [
         "grid-row-end"
       ],
+      "directChromeCssInputNames": [],
       "effectClasses": [
         "conservative"
       ],
@@ -5883,6 +9317,7 @@
           "cssProperty": "grid-row-end"
         }
       ],
+      "effectiveChromeCssInputNames": [],
       "inherited": false,
       "property": "gridRowSpan",
       "renderers": {
@@ -5920,13 +9355,14 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "transform",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "rotate",
         "scale",
         "transform",
         "translate"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "rotate",
         "scale",
         "transform",
@@ -5937,6 +9373,13 @@
         "transform"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
         {
           "affectsLayout": false,
           "affectsPaint": true,
@@ -5965,6 +9408,13 @@
           "classified": true,
           "cssProperty": "translate"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "rotate",
+        "scale",
+        "transform",
+        "translate"
       ],
       "inherited": false,
       "property": "transform",
@@ -6003,10 +9453,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "transform-origin",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "transform-origin"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "transform-origin"
       ],
       "effectClasses": [
@@ -6018,8 +9469,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "transform-origin"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "transform-origin"
       ],
       "inherited": false,
       "property": "transformOriginX",
@@ -6058,10 +9520,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "transform-origin",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "transform-origin"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "transform-origin"
       ],
       "effectClasses": [
@@ -6073,8 +9536,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "transform-origin"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "transform-origin"
       ],
       "inherited": false,
       "property": "transformOriginY",
@@ -6113,10 +9587,10 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "isolation",
-      "chromeCssInputNames": [
+      "cssInputNames": [
         "isolation"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "isolation"
       ],
       "effectClasses": [
@@ -6130,6 +9604,9 @@
           "classified": false,
           "cssProperty": "isolation"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "isolation"
       ],
       "inherited": false,
       "property": "isolation",
@@ -6168,10 +9645,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": null,
-      "chromeCssInputNames": [],
       "cssInputNames": [],
+      "directChromeCssInputNames": [],
       "effectClasses": [],
       "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
       "inherited": false,
       "property": "fontOpticalSize",
       "renderers": {
@@ -6209,10 +9687,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": null,
-      "chromeCssInputNames": [],
       "cssInputNames": [],
+      "directChromeCssInputNames": [],
       "effectClasses": [],
       "effectDetails": [],
+      "effectiveChromeCssInputNames": [],
       "inherited": false,
       "property": "lineSpacing",
       "renderers": {
@@ -6250,10 +9729,11 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "color-scheme",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "color-scheme"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "color-scheme"
       ],
       "effectClasses": [
@@ -6265,8 +9745,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "color-scheme"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "color-scheme"
       ],
       "inherited": false,
       "property": "colorScheme",
@@ -6305,10 +9796,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "justify-items",
-      "chromeCssInputNames": [
-        "justify-items"
-      ],
       "cssInputNames": [
+        "all",
+        "justify-items",
+        "place-items"
+      ],
+      "directChromeCssInputNames": [
         "justify-items"
       ],
       "effectClasses": [
@@ -6320,8 +9813,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "justify-items"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "place-items"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "justify-items",
+        "place-items"
       ],
       "inherited": false,
       "property": "justifyItems",
@@ -6360,10 +9872,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "justify-self",
-      "chromeCssInputNames": [
-        "justify-self"
-      ],
       "cssInputNames": [
+        "all",
+        "justify-self",
+        "place-self"
+      ],
+      "directChromeCssInputNames": [
         "justify-self"
       ],
       "effectClasses": [
@@ -6375,8 +9889,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "justify-self"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "place-self"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "justify-self",
+        "place-self"
       ],
       "inherited": false,
       "property": "justifySelf",
@@ -6415,10 +9948,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "align-self",
-      "chromeCssInputNames": [
-        "align-self"
-      ],
       "cssInputNames": [
+        "align-self",
+        "all",
+        "place-self"
+      ],
+      "directChromeCssInputNames": [
         "align-self"
       ],
       "effectClasses": [
@@ -6431,7 +9966,26 @@
           "category": "conservative",
           "classified": false,
           "cssProperty": "align-self"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "place-self"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "align-self",
+        "all",
+        "place-self"
       ],
       "inherited": false,
       "property": "alignSelf",
@@ -6470,10 +10024,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "align-content",
-      "chromeCssInputNames": [
-        "align-content"
-      ],
       "cssInputNames": [
+        "align-content",
+        "all",
+        "place-content"
+      ],
+      "directChromeCssInputNames": [
         "align-content"
       ],
       "effectClasses": [
@@ -6486,7 +10042,26 @@
           "category": "conservative",
           "classified": false,
           "cssProperty": "align-content"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "place-content"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "align-content",
+        "all",
+        "place-content"
       ],
       "inherited": false,
       "property": "alignContent",
@@ -6525,13 +10100,17 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "background-image",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "background",
         "background-clip",
         "background-image",
+        "background-origin",
+        "background-position",
+        "background-repeat",
         "background-size"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "background",
         "background-clip",
         "background-image",
@@ -6541,6 +10120,13 @@
         "conservative"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
         {
           "affectsLayout": true,
           "affectsPaint": true,
@@ -6567,8 +10153,39 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "background-origin"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "background-position"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "background-repeat"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "background-size"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "background",
+        "background-clip",
+        "background-image",
+        "background-origin",
+        "background-position",
+        "background-repeat",
+        "background-size"
       ],
       "inherited": false,
       "property": "fillLayers",
@@ -6607,11 +10224,12 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "background-clip",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "background",
         "background-clip"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "background",
         "background-clip"
       ],
@@ -6619,6 +10237,13 @@
         "conservative"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
         {
           "affectsLayout": true,
           "affectsPaint": true,
@@ -6633,6 +10258,11 @@
           "classified": false,
           "cssProperty": "background-clip"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "background",
+        "background-clip"
       ],
       "inherited": false,
       "property": "backgroundClip",
@@ -6671,10 +10301,12 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "appearance",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "-webkit-appearance",
+        "all",
         "appearance"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "appearance"
       ],
       "effectClasses": [
@@ -6686,8 +10318,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "-webkit-appearance"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "appearance"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "-webkit-appearance",
+        "all",
+        "appearance"
       ],
       "inherited": false,
       "property": "appearance",
@@ -6726,10 +10377,11 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": "visibility",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "visibility"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "visibility"
       ],
       "effectClasses": [
@@ -6741,8 +10393,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "visibility"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "visibility"
       ],
       "inherited": true,
       "property": "visibility",
@@ -6781,10 +10444,11 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "tab-size",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
         "tab-size"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "tab-size"
       ],
       "effectClasses": [
@@ -6796,8 +10460,19 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "tab-size"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "tab-size"
       ],
       "inherited": true,
       "property": "tabSize",
@@ -6836,16 +10511,33 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": "list-style-type",
-      "chromeCssInputNames": [
+      "cssInputNames": [
+        "all",
+        "list-style",
         "list-style-type"
       ],
-      "cssInputNames": [
+      "directChromeCssInputNames": [
         "list-style-type"
       ],
       "effectClasses": [
+        "conservative",
         "list"
       ],
       "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "list",
+          "classified": true,
+          "cssProperty": "list-style"
+        },
         {
           "affectsLayout": true,
           "affectsPaint": true,
@@ -6853,6 +10545,11 @@
           "classified": true,
           "cssProperty": "list-style-type"
         }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "list-style",
+        "list-style-type"
       ],
       "inherited": false,
       "property": "listStyleType",
@@ -7785,13 +11482,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "-webkit-app-region"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "-webkit-appearance"
     },
     {
       "affectsLayout": true,
@@ -8764,13 +12454,6 @@
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
-      "cssProperty": "all"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
       "cssProperty": "anchor-name"
     },
     {
@@ -8946,62 +12629,6 @@
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
-      "cssProperty": "border"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-block"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-block-color"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-block-end"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-block-start"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-block-style"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-block-width"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-bottom"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
       "cssProperty": "border-image"
     },
     {
@@ -9037,69 +12664,6 @@
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
-      "cssProperty": "border-image-width"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-inline"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-inline-color"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-inline-end"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-inline-start"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-inline-style"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-inline-width"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-left"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-right"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
       "cssProperty": "border-shape"
     },
     {
@@ -9108,13 +12672,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "border-spacing"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "border-top"
     },
     {
       "affectsLayout": true,
@@ -9325,13 +12882,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "column-wrap"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "columns"
     },
     {
       "affectsLayout": true,
@@ -9639,20 +13189,6 @@
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
-      "cssProperty": "flex"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "flex-flow"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
       "cssProperty": "flex-line-count"
     },
     {
@@ -9668,13 +13204,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "flood-opacity"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font"
     },
     {
       "affectsLayout": true,
@@ -9835,41 +13364,6 @@
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
-      "cssProperty": "grid"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "grid-area"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "grid-column"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "grid-row"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "grid-template"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
       "cssProperty": "grid-template-areas"
     },
     {
@@ -9913,27 +13407,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "initial-letter"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "inset"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "inset-block"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "inset-inline"
     },
     {
       "affectsLayout": false,
@@ -9989,13 +13462,6 @@
       "affectsPaint": true,
       "category": "list",
       "classified": true,
-      "cssProperty": "list-style"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "list",
-      "classified": true,
       "cssProperty": "list-style-image"
     },
     {
@@ -10004,27 +13470,6 @@
       "category": "list",
       "classified": true,
       "cssProperty": "list-style-position"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "margin"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "margin-block"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "margin-inline"
     },
     {
       "affectsLayout": true,
@@ -10265,13 +13710,6 @@
       "cssProperty": "outline-width"
     },
     {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "overflow"
-    },
-    {
       "affectsLayout": false,
       "affectsPaint": true,
       "category": "interaction",
@@ -10332,27 +13770,6 @@
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
-      "cssProperty": "padding"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "padding-block"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "padding-inline"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
       "cssProperty": "page"
     },
     {
@@ -10403,27 +13820,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "perspective-origin"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "place-content"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "place-items"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "place-self"
     },
     {
       "affectsLayout": false,
@@ -11165,13 +14561,6 @@
       "affectsPaint": true,
       "category": "paint",
       "classified": true,
-      "cssProperty": "text-decoration"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
       "cssProperty": "text-decoration-color"
     },
     {
@@ -11585,6 +14974,13 @@
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
+      "cssProperty": "writing-mode"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "conservative",
+      "classified": false,
       "cssProperty": "x"
     },
     {
@@ -11637,6 +15033,6 @@
         "total": 1913
       }
     },
-    "unhandledChromeProperties": 558
+    "unmappedChromeProperties": 515
   }
 }

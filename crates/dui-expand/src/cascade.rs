@@ -5710,7 +5710,7 @@ thread_local! {
         RefCell::new(BTreeMap::new());
 }
 
-fn logical_competitors(css_property: &str) -> Option<Rc<BTreeSet<String>>> {
+pub(crate) fn logical_competitors(css_property: &str) -> Option<Rc<BTreeSet<String>>> {
     if let Some(cached) =
         LOGICAL_COMPETITORS_CACHE.with(|cache| cache.borrow().get(css_property).cloned())
     {

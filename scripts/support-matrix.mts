@@ -13,6 +13,10 @@ export type ExpandSupportFacts = {
     cssProperty: string;
     handled: boolean;
     modelProperties: string[];
+    affectedModelProperties: string[];
+    decomposedCssProperties: string[];
+    logicalCompetitors: string[];
+    effectiveModelProperties: string[];
   }[];
 };
 
@@ -53,7 +57,8 @@ export type RendererCellSupport = { status: RendererCellStatus; reason?: string 
 export type ModelPropertyRow = {
   property: string;
   canonicalCssProperty: string | null;
-  chromeCssInputNames: string[];
+  directChromeCssInputNames: string[];
+  effectiveChromeCssInputNames: string[];
   cssInputNames: string[];
   effectClasses: string[];
   effectDetails: CssEffectFact[];
@@ -77,7 +82,7 @@ export type SupportMatrix = {
   summary: {
     modelProperties: number;
     chromePropertiesMeasured: number;
-    unhandledChromeProperties: number;
+    unmappedChromeProperties: number;
     modelPropertiesWithoutRendererSupport: number;
     inputConverterRegistryEntries: number;
     renderers: Record<string, RendererCount>;
@@ -197,22 +202,30 @@ export function buildSupportMatrix(input: SupportMatrixInput): SupportMatrix {
     cssInputNames.set(row.property, names);
   }
 
-  const chromeCssInputNames = new Map<string, Set<string>>();
+  const directChromeCssInputNames = new Map<string, Set<string>>();
+  const effectiveChromeCssInputNames = new Map<string, Set<string>>();
   const seenChromeProperties = new Set<string>();
   for (const row of input.expandFacts.chromeProperties) {
     if (seenChromeProperties.has(row.cssProperty)) {
       throw new Error(`duplicate Chrome CSS property ${row.cssProperty}`);
     }
     seenChromeProperties.add(row.cssProperty);
-    for (const property of row.modelProperties) {
+    for (const property of [...row.modelProperties, ...row.effectiveModelProperties]) {
       if (!modelProperties.has(property)) {
         throw new Error(
           `Chrome CSS property ${row.cssProperty} maps to unknown model property ${property}`,
         );
       }
-      const inverse = chromeCssInputNames.get(property) ?? new Set<string>();
+    }
+    for (const property of row.modelProperties) {
+      const inverse = directChromeCssInputNames.get(property) ?? new Set<string>();
       inverse.add(row.cssProperty);
-      chromeCssInputNames.set(property, inverse);
+      directChromeCssInputNames.set(property, inverse);
+    }
+    for (const property of row.effectiveModelProperties) {
+      const inverse = effectiveChromeCssInputNames.get(property) ?? new Set<string>();
+      inverse.add(row.cssProperty);
+      effectiveChromeCssInputNames.set(property, inverse);
       cssInputNames.get(property)?.add(row.cssProperty);
     }
   }
@@ -227,7 +240,12 @@ export function buildSupportMatrix(input: SupportMatrixInput): SupportMatrix {
     const layout = layoutByProperty.get(fact.property);
     if (!layout) throw new Error(`layout facts are missing model property ${fact.property}`);
     const names = [...(cssInputNames.get(fact.property) ?? new Set<string>())].sort();
-    const inverseNames = [...(chromeCssInputNames.get(fact.property) ?? new Set<string>())].sort();
+    const directInverseNames = [
+      ...(directChromeCssInputNames.get(fact.property) ?? new Set<string>()),
+    ].sort();
+    const effectiveInverseNames = [
+      ...(effectiveChromeCssInputNames.get(fact.property) ?? new Set<string>()),
+    ].sort();
     const effectDetails = names.map((name) => effectForCssProperty(name, input.cssEffects));
     const effectClasses = sortedUnique(effectDetails.map((effect) => effect.category));
     const renderers: Record<string, RendererCount> = {};
@@ -238,7 +256,8 @@ export function buildSupportMatrix(input: SupportMatrixInput): SupportMatrix {
     return {
       property: fact.property,
       canonicalCssProperty: fact.cssProperty,
-      chromeCssInputNames: inverseNames,
+      directChromeCssInputNames: directInverseNames,
+      effectiveChromeCssInputNames: effectiveInverseNames,
       cssInputNames: names,
       effectClasses,
       effectDetails,
@@ -257,7 +276,7 @@ export function buildSupportMatrix(input: SupportMatrixInput): SupportMatrix {
   }
 
   const styleGaps = input.expandFacts.chromeProperties
-    .filter((row) => !row.handled)
+    .filter((row) => row.effectiveModelProperties.length === 0)
     .map((row) => effectForCssProperty(row.cssProperty, input.cssEffects))
     .sort((left, right) => left.cssProperty.localeCompare(right.cssProperty));
 
@@ -287,7 +306,7 @@ export function buildSupportMatrix(input: SupportMatrixInput): SupportMatrix {
     summary: {
       modelProperties: rows.length,
       chromePropertiesMeasured: input.expandFacts.chromeProperties.length,
-      unhandledChromeProperties: styleGaps.length,
+      unmappedChromeProperties: styleGaps.length,
       modelPropertiesWithoutRendererSupport: rows.filter((row) =>
         rendererNames.every((renderer) => row.renderers[renderer].supported === 0),
       ).length,
@@ -333,7 +352,7 @@ export function renderSupportMatrixMarkdown(matrix: SupportMatrix): string {
     "## Generation inputs",
     "",
     "- Model property names and order: `$defs.styleProperty.enum` in `schemas/source-model.v1.schema.json`, deserialized through `dui_core::source_model::StyleProperty` by the Rust support-facts examples.",
-    "- CSS mappings and the handled bit: `crates/dui-expand/src/cascade.rs`, queried through the public wrappers in `dui-expand` and `crates/dui-expand/examples/support_facts.rs`. `handled` is the boolean returned for the measured Chrome spelling.",
+    "- CSS mappings: `crates/dui-expand/src/cascade.rs` and `crates/dui-css/src/properties.rs`, queried through public functions by `crates/dui-expand/examples/support_facts.rs`. The example recursively follows shorthand decomposition with the CSS-wide value `initial`, consults the cascade's logical/physical competitor registry, and combines those facts with `dui-css` property coverage into an effective property-level concept mapping. Table 2 uses that mapping, not the expansion longhand predicate alone, because the predicate also covers evidence-only inputs such as `writing-mode`.",
     "- Layout facts: `dui_layout::property_affects_geometry` and `dui_layout::inherited`, queried by `crates/dui-layout/examples/support_facts.rs`.",
     "- CSS effect classes: `crates/dui-css/rules/css-property-effects.v1.json`.",
     "- Renderer support: `rules/render/*.json` cells. A Table 1 renderer cell shows `supported/total` for rows whose cell name starts with `style.<property>=`.",
@@ -356,7 +375,7 @@ export function renderSupportMatrixMarkdown(matrix: SupportMatrix): string {
     "",
     `- Model properties: ${matrix.summary.modelProperties}`,
     `- Measured Chrome CSS properties: ${matrix.summary.chromePropertiesMeasured}`,
-    `- Unhandled Chrome CSS properties: ${matrix.summary.unhandledChromeProperties}`,
+    `- Measured Chrome CSS properties with no model mapping: ${matrix.summary.unmappedChromeProperties}`,
     `- Model properties with zero supported renderer cells anywhere: ${matrix.summary.modelPropertiesWithoutRendererSupport}`,
     `- Native input converter registry entries: ${matrix.summary.inputConverterRegistryEntries}`,
     "",
@@ -372,7 +391,7 @@ export function renderSupportMatrixMarkdown(matrix: SupportMatrix): string {
     "",
     "## Table 1: model style properties",
     "",
-    "`CSS input names` is the sorted union of the canonical model-to-CSS spelling and the measured Chrome spellings whose queried model-property list contains the row. The machine-readable output keeps those two facts separately as `canonicalCssProperty` and `chromeCssInputNames`.",
+    "`CSS input names` is the sorted union of the canonical model-to-CSS spelling and the measured Chrome spellings whose queried effective model-property mapping contains the row. This is a property-level concept mapping, not a value-level proof: writing-direction-sensitive spellings can appear beside both competing model concepts, and the renderer cells still record which value kinds draw. The machine-readable output keeps the direct expansion inverse, the effective inverse, and the canonical spelling separately as `directChromeCssInputNames`, `effectiveChromeCssInputNames`, and `canonicalCssProperty`.",
     "",
     tableRow([
       "Model property",
@@ -405,9 +424,9 @@ export function renderSupportMatrixMarkdown(matrix: SupportMatrix): string {
 
   lines.push(
     "",
-    "## Table 2: measured Chrome CSS properties without a handled mapping",
+    "## Table 2: measured Chrome CSS properties without a model mapping",
     "",
-    "Rows are measured Chrome CSS property names for which `dui_expand::is_handled_css_property` returned `false`, sorted by name.",
+    "Rows are measured Chrome CSS property names whose queried effective model-property mapping is empty, sorted by name. This is a model-vocabulary gap query; it is not a claim about whether a shorthand or evidence-only spelling participates in cascade processing.",
     "",
     "| Chrome CSS property | Effect class |",
     "|---|---|",

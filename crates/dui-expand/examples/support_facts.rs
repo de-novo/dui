@@ -1,6 +1,7 @@
 use dui_core::source_model as sm;
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::BTreeSet;
 use std::env;
 use std::error::Error;
 use std::fs;
@@ -26,6 +27,10 @@ struct ChromeCssFact {
     css_property: String,
     handled: bool,
     model_properties: Vec<sm::StyleProperty>,
+    affected_model_properties: Vec<sm::StyleProperty>,
+    decomposed_css_properties: Vec<String>,
+    logical_competitors: Vec<String>,
+    effective_model_properties: Vec<sm::StyleProperty>,
 }
 
 fn invalid_data(message: impl Into<String>) -> io::Error {
@@ -56,6 +61,54 @@ fn schema_style_properties(
         properties.push((name.to_owned(), property));
     }
     Ok(properties)
+}
+
+fn decomposed_css_properties(css_property: &str) -> Vec<String> {
+    let from = sm::StyleSource {
+        syntax: sm::StyleSyntax::Stylesheet,
+        text: format!("{css_property}: initial;"),
+        location: sm::Location {
+            file: "<support-facts>".into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 0,
+        },
+    };
+    let declaration = dui_css::expand_declaration(css_property, "initial", false, from);
+    declaration
+        .longhands
+        .iter()
+        .chain(declaration.omitted_longhand_resets.iter())
+        .map(|longhand| longhand.css_property.clone())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect()
+}
+
+fn collect_effective_model_properties(
+    css_property: &str,
+    seen: &mut BTreeSet<String>,
+    out: &mut BTreeSet<sm::StyleProperty>,
+) {
+    if !seen.insert(css_property.to_owned()) {
+        return;
+    }
+    out.extend(dui_expand::model_properties_for_css_property(css_property));
+    out.extend(dui_css::properties::affected(css_property));
+    for competitor in dui_expand::logical_competitors_for_css_property(css_property) {
+        out.extend(dui_expand::model_properties_for_css_property(&competitor));
+    }
+    for decomposed in decomposed_css_properties(css_property) {
+        collect_effective_model_properties(&decomposed, seen, out);
+    }
+}
+
+fn effective_model_properties(css_property: &str) -> Vec<sm::StyleProperty> {
+    let mut seen = BTreeSet::new();
+    let mut out = BTreeSet::new();
+    collect_effective_model_properties(css_property, &mut seen, &mut out);
+    out.into_iter().collect()
 }
 
 fn chrome_property_names(chrome_text: &str) -> Result<Vec<String>, Box<dyn Error>> {
@@ -102,6 +155,10 @@ fn run() -> Result<(), Box<dyn Error>> {
         .map(|css_property| ChromeCssFact {
             handled: dui_expand::is_handled_css_property(&css_property),
             model_properties: dui_expand::model_properties_for_css_property(&css_property),
+            affected_model_properties: dui_css::properties::affected(&css_property),
+            decomposed_css_properties: decomposed_css_properties(&css_property),
+            logical_competitors: dui_expand::logical_competitors_for_css_property(&css_property),
+            effective_model_properties: effective_model_properties(&css_property),
             css_property,
         })
         .collect();

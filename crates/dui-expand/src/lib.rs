@@ -114,6 +114,14 @@ pub fn is_handled_css_property(css_property: &str) -> bool {
     cascade::is_handled_css_property(css_property)
 }
 
+/// CSS spellings whose declarations compete with `css_property` through the registered
+/// logical/physical property mapping, in sorted order.
+pub fn logical_competitors_for_css_property(css_property: &str) -> Vec<String> {
+    cascade::logical_competitors(css_property)
+        .map(|competitors| competitors.iter().cloned().collect())
+        .unwrap_or_default()
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum StaticMediaState {
     No,

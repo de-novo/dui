@@ -56,7 +56,7 @@
       "required": [
         "modelProperties",
         "chromePropertiesMeasured",
-        "unhandledChromeProperties",
+        "unmappedChromeProperties",
         "modelPropertiesWithoutRendererSupport",
         "inputConverterRegistryEntries",
         "renderers"
@@ -64,7 +64,7 @@
       "properties": {
         "modelProperties": { "type": "integer", "minimum": 0 },
         "chromePropertiesMeasured": { "type": "integer", "minimum": 0 },
-        "unhandledChromeProperties": { "type": "integer", "minimum": 0 },
+        "unmappedChromeProperties": { "type": "integer", "minimum": 0 },
         "modelPropertiesWithoutRendererSupport": { "type": "integer", "minimum": 0 },
         "inputConverterRegistryEntries": { "type": "integer", "minimum": 0 },
         "renderers": {
@@ -111,7 +111,8 @@
       "required": [
         "property",
         "canonicalCssProperty",
-        "chromeCssInputNames",
+        "directChromeCssInputNames",
+        "effectiveChromeCssInputNames",
         "cssInputNames",
         "effectClasses",
         "effectDetails",
@@ -123,7 +124,12 @@
       "properties": {
         "property": { "type": "string", "minLength": 1 },
         "canonicalCssProperty": { "type": ["string", "null"] },
-        "chromeCssInputNames": {
+        "directChromeCssInputNames": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "effectiveChromeCssInputNames": {
           "type": "array",
           "items": { "type": "string", "minLength": 1 },
           "uniqueItems": true
