@@ -719,7 +719,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `tabSize` | non-negative number, or non-negative length/clamp (no `%`) | Inherited width of tab characters in preserved whitespace |
 | `captionSide` | keyword: `top`, `bottom` | The side of a table box where its caption box is placed |
 | `verticalAlign` | keyword: `baseline`, `top`, `middle`, `bottom`, `text-top`, `text-bottom`, `sub`, `super`, or a length/percentage | Inline-level box alignment; lengths and percentages are offsets from the baseline |
-| `wordBreak` | keyword: `normal`, `break-all` | Inherited soft line breaks within words |
+| `wordBreak` | keyword: `normal`, `break-all`, `break-word` | Inherited soft line breaks within words. The deprecated `break-word` has the effect of `normal` with `overflow-wrap: anywhere`, whatever `overflowWrap` says (CSS Text 3 §5.2) |
 | `overflowWrap` | keyword: `normal`, `break-word`, `anywhere` | Whether otherwise unbreakable text may use emergency breaks |
 | `listStyleType` | counter-style keyword or `none` | Inherited list marker type; the user-agent sheet supplies `disc`/`decimal` and nesting counters, and `none` proves the absence of a marker |
 | `columnCount` | positive integer number, or keyword `auto` | The multi-column count input used with `columnWidth`; `auto` means the width input decides the count |

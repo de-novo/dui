@@ -3675,7 +3675,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         ),
         P::BorderCollapse => (false, false, false, Some(&["collapse", "separate"])),
         P::CaptionSide => (false, false, false, Some(&["top", "bottom"])),
-        P::WordBreak => (false, false, false, Some(&["normal", "break-all"])),
+        P::WordBreak => (
+            false,
+            false,
+            false,
+            Some(&["normal", "break-all", "break-word"]),
+        ),
         P::OverflowWrap => (
             false,
             false,
