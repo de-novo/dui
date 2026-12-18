@@ -6646,7 +6646,7 @@ for (const [extra, content] of [
 
 #[test]
 fn text_indent_reset_only_unblocks_proven_measurements() {
-    for (indent, known) in [("0", true), ("0px", true), ("2em", false)] {
+    for (indent, known) in [("0", true), ("0px", true), ("2em", true)] {
         let directory = tempfile::tempdir().expect("tempdir");
         let script = r#"
 const sheet = document.createElement('style');
@@ -6741,7 +6741,6 @@ for (const probe of root.children) {
     for (class, property, layout_evidence, width) in [
         ("paint", "border-image", false, "40"),
         ("line", "line-break", true, "41"),
-        ("indent", "text-indent", true, "42"),
         ("spacing-zero", "border-spacing", true, "43"),
         ("spacing-leaf", "border-spacing", true, "44"),
     ] {
@@ -6756,6 +6755,33 @@ for (const probe of root.children) {
         assert_eq!(entries.len(), 1, "{class}: {element}");
         assert_eq!(entries[0]["affectsLayout"], layout_evidence, "{entries:?}");
     }
+
+    // `text-indent` is a modeled property now, so the literal zero winner never
+    // reaches the unmodeled discharge path: it cascades into the `textIndent`
+    // model property with no unmodeled residue, and the layout engine itself
+    // applies the zero indent. The read still answers because the box geometry
+    // is explicit.
+    let indent = find_element_by_class(&root, "indent").expect("indent");
+    assert_eq!(indent["props"]["data-width"]["value"], "42", "{indent}");
+    let unmodeled_indent: Vec<&Value> = indent["unmodeledStyle"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["cssProperty"] == "text-indent")
+        .collect();
+    assert!(unmodeled_indent.is_empty(), "{indent}");
+    let modeled_indent: Vec<&Value> = indent["style"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["property"] == "textIndent")
+        .collect();
+    assert_eq!(modeled_indent.len(), 1, "{indent}");
+    assert_eq!(
+        modeled_indent[0]["value"],
+        serde_json::json!({"kind": "length", "unit": "px", "value": 0}),
+        "{indent}"
+    );
 }
 
 /// Values that merely look close to the spec initial value still guard. So do a
@@ -15997,12 +16023,12 @@ fn text_wrap_keeps_overflow_pretty_and_inherited_breaks_unverified() {
         (
             "text-wrap:balance;width:42px",
             "Several words on several lines",
-            "NaN",
+            "40",
         ),
         (
             "text-wrap:pretty;width:42px",
             "Several words on several lines",
-            "NaN",
+            "40",
         ),
         (
             "white-space:nowrap!important;text-wrap:balance;width:42px",
@@ -16012,13 +16038,13 @@ fn text_wrap_keeps_overflow_pretty_and_inherited_breaks_unverified() {
         (
             "white-space:nowrap;text-wrap:pretty;width:42px",
             "Several words on several lines",
-            "NaN",
+            "40",
         ),
         ("text-wrap:balance", "A <span>nested</span> run", "NaN"),
         (
             "text-wrap:balance;white-space:nowrap",
             "<span style='white-space:normal'>Several words</span>",
-            "NaN",
+            "40",
         ),
     ] {
         let directory = tempfile::tempdir().expect("tempdir");
@@ -16842,42 +16868,67 @@ read('abcd');
 
 #[test]
 fn flattened_block_order_uses_the_actual_container_for_measurements() {
-    // Keep "several" wider than the column. Ordinary pretty wrapping now
-    // handles the non-overflowing case and would remove the intended blocker.
+    // The article needs a permanently unproven blocker so the header
+    // measurement exercises the flattened-order fallback. An atomic inline
+    // box is outside the measured pretty/balance subset, so its element keeps
+    // an unresolved line-break strategy instead of silently greedy geometry.
+    let blocker = "<span style='display:inline-block;width:4px;height:4px'></span>";
+    let article = |tail: &str| format!("Many words need{blocker}several lines{tail}");
     for (layout, content, known) in [
         (
             "",
-            "<div><div><header></header></div></div><article>Many words need several lines</article>",
+            format!(
+                "<div><div><header></header></div></div><article>{}</article>",
+                article("")
+            ),
             true,
         ),
         (
             "",
-            "<div><header></header><div><article>Many words need several lines</article></div></div>",
+            format!(
+                "<div><header></header><div><article>{}</article></div></div>",
+                article("")
+            ),
             true,
         ),
         (
             "",
-            "<div><article>Many words need several lines</article></div><header></header>",
+            format!(
+                "<div><article>{}</article></div><header></header>",
+                article("")
+            ),
             false,
         ),
         (
             "display:flex",
-            "<div><header></header><article>Many words need several lines</article></div>",
+            format!(
+                "<div><header></header><article>{}</article></div>",
+                article("")
+            ),
             false,
         ),
         (
             "display:grid",
-            "<div><header></header><article>Many words need several lines</article></div>",
+            format!(
+                "<div><header></header><article>{}</article></div>",
+                article("")
+            ),
             false,
         ),
         (
             "",
-            "<div><header style='float:left'></header></div><article>Many words need several lines</article>",
+            format!(
+                "<div><header style='float:left'></header></div><article>{}</article>",
+                article("")
+            ),
             false,
         ),
         (
             "",
-            "<div><header style='position:absolute'></header></div><article>Many words need several lines</article>",
+            format!(
+                "<div><header style='position:absolute'></header></div><article>{}</article>",
+                article("")
+            ),
             false,
         ),
     ] {
@@ -16997,11 +17048,13 @@ fn short_balanced_blocks_keep_uniform_line_extents_without_proving_fragments() {
         ("balance", 3, "60"),
         ("balance", 4, "80"),
         ("balance", 5, "100"),
-        ("balance", 6, "NaN"),
+        ("balance", 6, "120"),
         ("pretty", 2, "40"),
         ("pretty;column-count:2", 3, "NaN"),
         ("balance;column-count:2", 3, "NaN"),
-        ("balance;height:20px;overflow:hidden", 3, "NaN"),
+        // Clipping does not move boxes: the clipped height is the explicit 20px
+        // and the following block stays directly below it.
+        ("balance;height:20px;overflow:hidden", 3, "20"),
     ] {
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
@@ -17153,33 +17206,52 @@ new IntersectionObserver(mark, {root:uncertain}).observe(known);
 
 #[test]
 fn pretty_wrap_moves_the_inline_word_and_preserves_the_next_block() {
-    for (style, text, line) in [
-        ("text-wrap:pretty", "Plan your <span>next</span> trip", "1"),
-        ("text-wrap:wrap", "Plan your <span>next</span> trip", "0"),
+    for (style, text, line, expected_top) in [
+        (
+            "text-wrap:pretty",
+            "Plan your <span>next</span> trip",
+            "1",
+            "40",
+        ),
+        (
+            "text-wrap:wrap",
+            "Plan your <span>next</span> trip",
+            "0",
+            "40",
+        ),
         (
             "text-wrap:pretty",
             "Plan your <span>next</span> trip today",
             "0",
+            "40",
         ),
+        // The nowrap mode wins over the shorthand's omitted mode reset, so no
+        // line ever wraps and the strategy is inert: one proven line.
         (
             "text-wrap:pretty;white-space:nowrap",
             "Plan your <span>next</span> trip",
-            "unknown",
+            "0",
+            "20",
         ),
         (
             "text-wrap:pretty",
             "Plan your <span style='display:inline-block'>next</span> trip",
             "unknown",
+            "NaN",
         ),
         (
             "text-wrap:pretty",
             "Plan your <span>next</span><br>trip",
             "unknown",
+            "NaN",
         ),
+        // Clipping does not move boxes: the span keeps its second-line position
+        // and the following block stays directly below the clipped height.
         (
             "text-wrap:pretty;height:20px;overflow:hidden",
             "Plan your <span>next</span> trip",
-            "unknown",
+            "1",
+            "20",
         ),
     ] {
         let html = format!(
@@ -17217,8 +17289,10 @@ new IntersectionObserver(([e])=>main.dataset.visible=String(e.isIntersecting)).o
             actual.contains(&format!("data-line=\"{line}\"")),
             "{style} {text} {actual}"
         );
-        let top = if line == "unknown" { "NaN" } else { "40" };
-        assert!(actual.contains(&format!("data-top=\"{top}\"")), "{actual}");
+        assert!(
+            actual.contains(&format!("data-top=\"{expected_top}\"")),
+            "{actual}"
+        );
         assert_eq!(
             actual.contains("data-visible=\"true\""),
             line != "unknown",
@@ -17299,8 +17373,8 @@ fn responsive_breaks_preserve_the_measured_following_block() {
         ("block", 360, "64,40,104"),
         ("inline", 360, "64,40,104"),
         ("none", 360, "32,20,52"),
-        ("none", 105, "NaN,NaN,NaN"),
-        ("inline", 45, "NaN,NaN,NaN"),
+        ("none", 105, "32,20,52"),
+        ("inline", 45, "64,40,104"),
     ] {
         let html = format!(
             r#"<!doctype html><html><head><style>

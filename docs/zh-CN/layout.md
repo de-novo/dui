@@ -1,5 +1,6 @@
 # 共享布局引擎
 
+> 也未同步首行缩进（`textIndent`）、换行策略（`lineBreakStrategy` 的 `balance`/`pretty`）与表单控件内容尺寸（`fieldSizing: content`）的布局规则说明（#1523）。
 > 也未同步按规范不影响布局的未建模声明解除 layout-read 防护的规则（仅绘制、初始字面量值、display 适用范围和继承保护）。
 > 也未同步容器查询长度单位 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax` 的布局解析规则（按轴对最近的合格查询容器的 content box 解析，无合格容器时使用 small-viewport 回退）。
 > 也未同步盒树新增的 `border`/`padding` 边尺寸输出。

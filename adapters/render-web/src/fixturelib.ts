@@ -682,6 +682,19 @@ export function referenceCssFor(
     case "listStyleType":
       pushKeyword(css, "list-style-type", value);
       break;
+    case "textIndent":
+      push(css, "text-indent", scalar);
+      break;
+    case "lineBreakStrategy":
+      // Native break selection lives in `text-wrap-style`; the model's `greedy`
+      // is the initial `auto`. It still emits so a non-winning declaration
+      // earlier in the reference cascade cannot leak through.
+      if (keywordValue)
+        push(css, "text-wrap-style", keywordValue === "greedy" ? "auto" : keywordValue);
+      break;
+    case "fieldSizing":
+      pushKeyword(css, "field-sizing", value);
+      break;
     case "maxLines": {
       // The legacy clamp spans several longhands, so a later `none` cannot undo an earlier
       // number declaration by itself; draw from the element's winning value only.
@@ -725,6 +738,8 @@ const INHERITED_PROPERTIES = new Set([
   "textAlign",
   "textTransform",
   "tabSize",
+  "textIndent",
+  "lineBreakStrategy",
   "visibility",
   "whiteSpace",
   "wordBreak",
