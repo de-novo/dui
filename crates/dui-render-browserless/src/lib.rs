@@ -1408,6 +1408,72 @@ request('/unknown','blob');
     }
 
     #[test]
+    fn icon_links_are_not_page_resources() {
+        let result = run_resource_fixture(
+            r#"
+const events = [];
+function icon(rel, href) {
+  const link = document.createElement('link');
+  link.rel = rel;
+  link.href = href;
+  link.onload = () => events.push('load ' + href);
+  link.onerror = () => events.push('error ' + href);
+  link.addEventListener('load', () => events.push('listener load ' + href));
+  link.addEventListener('error', () => events.push('listener error ' + href));
+  document.head.appendChild(link);
+  return link;
+}
+icon('icon', '/favicon.svg');
+icon('icon', '/missing.ico');
+icon('shortcut icon', 'https://assets.example/favicon.png');
+const later = icon('help', '/missing-later.ico');
+const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+const image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+image.setAttribute('href', '/missing-image.svg');
+svg.appendChild(image);
+document.body.appendChild(svg);
+setTimeout(() => {
+  later.rel = 'icon';
+  later.href = '/favicon.svg';
+  setTimeout(() => { document.body.dataset.events = events.join('|') || 'none'; }, 50);
+}, 10);
+"#,
+            serde_json::json!({"resources": {}}),
+            &[(
+                "favicon.svg",
+                b"<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+            )],
+        );
+        assert!(
+            result["html"]
+                .as_str()
+                .is_some_and(|h| h.contains("data-events=\"none\"")),
+            "{} {}",
+            result["html"],
+            result["errors"]
+        );
+        let entries: Vec<&serde_json::Value> = ["answered", "failed", "pending"]
+            .iter()
+            .flat_map(|status| result["network"][*status].as_array().into_iter().flatten())
+            .collect();
+        assert!(
+            entries.iter().all(|entry| entry["type"] != "icon"
+                && !entry["url"]
+                    .as_str()
+                    .is_some_and(|url| url.contains(".ico") || url.contains("favicon"))),
+            "{}",
+            result["network"]
+        );
+        // SVG external references are still document requests.
+        assert!(
+            entries.iter().any(|entry| entry["type"] == "svg-image"
+                && entry["url"] == "https://dui.local/missing-image.svg"),
+            "{}",
+            result["network"]
+        );
+    }
+
+    #[test]
     fn dialog_close_preserves_results_and_queues_events_only_for_open_dialogs() {
         let result = run_timer_fixture(
             r#"

@@ -3871,14 +3871,14 @@ if (window.HTMLImageElement) {
 }
 const externalResourceStates = new WeakMap();
 const externalResourceLedger = new Set();
+// A link with the icon keyword is not a document resource (#1484). The HTML Standard gives it
+// fetch setup steps but no steps that process the response for the document, so no load or
+// error event reaches the element, and the icon is only used for the browser's own interface.
+// It never draws in the viewport. The reference engine was checked: headless Chrome makes no
+// request for it and runs no handler. Requesting it here would run handlers the reference
+// never runs, and an unavailable icon would block a screen it cannot change.
 function externalResourceSpec(element) {
   if (!element || element.nodeType !== 1) return null;
-  if (element.localName === 'link') {
-    const rel = (element.getAttribute('rel') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-    if (!rel.some((token) => token === 'icon')) return null;
-    const href = element.getAttribute('href') ?? '';
-    return { type: 'icon', url: href };
-  }
   if (element.localName === 'image') {
     const href = element.getAttribute('href') ?? element.getAttribute('xlink:href') ?? '';
     return { type: 'svg-image', url: href };
@@ -3979,7 +3979,7 @@ function imageContentTypeAcceptedForWorker(contentType) {
 function scanExternalResources(rootNode) {
   if (!rootNode) return;
   if (rootNode.nodeType === 1) processExternalResource(rootNode);
-  if (rootNode.querySelectorAll) for (const element of rootNode.querySelectorAll('link,image,use')) processExternalResource(element);
+  if (rootNode.querySelectorAll) for (const element of rootNode.querySelectorAll('image,use')) processExternalResource(element);
 }
 const externalResourceObserver = new window.MutationObserver((records) => {
   for (const record of records) {
@@ -3991,7 +3991,7 @@ externalResourceObserver.observe(window.document, {
   childList: true,
   subtree: true,
   attributes: true,
-  attributeFilter: ['href', 'xlink:href', 'rel'],
+  attributeFilter: ['href', 'xlink:href'],
 });
 scanExternalResources(window.document);
 

@@ -7,6 +7,7 @@
 > 또한 정의된 inset이 각 축에 있는 absolute/fixed 박스는 containing block과 자기 하위 트리에만 의존한다는 레이아웃 읽기 증명 규칙은 아직 동기화되지 않았습니다 (#958).
 > 또한 Chromium 이중 font-size 상태, `fontSizeEvidence`, 입력 상태 `environment.fontMinimums` 및 해당 reader 기능 협상 규칙은 아직 동기화되지 않았습니다 (#957).
 > 또한 자동 스크롤 검사가 보낸 `scroll` 이벤트를 디스패치하는 동안 예약된 작업과 그 작업이 이어서 예약한 작업의 시각을 시간 상태로 제공하지 않고 변경만 `time-dependent`로 남기는 규칙은 아직 동기화되지 않았습니다 (#1481).
+> 또한 `executedDocument.remoteResources`의 `icon` 종류는 #1484 이전에 기록된 모델에서만 유효하고 실행기가 더 이상 아이콘 링크를 요청하지 않는다는 설명은 아직 동기화되지 않았습니다 (#1484).
 > 또한 element-attached(inline) 스타일의 캐스케이드 우선순위에 대한 설명은 아직 동기화되지 않았습니다 (#957).
 > 또한 `captionSide`, `verticalAlign`, `overflowWrap` 어휘와 `display: contents` 자식 박스 끌어올림, 원자 inline 안의 좁은 float 추출, emergency wrapping 경계 설명은 아직 동기화되지 않았습니다 (#957).
 > 또한 뷰포트 scroll 이벤트를 디스패치하는 동안 요청된 animation-frame 콜백을 같은 렌더링 업데이트로 보고 시간 상태로 세지 않는 규칙은 아직 동기화되지 않았습니다 (#957).
