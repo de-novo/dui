@@ -1270,8 +1270,14 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
     let white_space = keyword(&style.values, sm::StyleProperty::WhiteSpace)
         .unwrap_or("normal")
         .to_owned();
-    let overflow_wrap = keyword(&style.values, sm::StyleProperty::OverflowWrap)
-        .unwrap_or("normal")
+    // CSS Text 3 §5.2: the deprecated `word-break: break-word` has the same effect as
+    // `word-break: normal` with `overflow-wrap: anywhere`, whatever overflow-wrap says.
+    let overflow_wrap =
+        if keyword(&style.values, sm::StyleProperty::WordBreak) == Some("break-word") {
+            "anywhere"
+        } else {
+            keyword(&style.values, sm::StyleProperty::OverflowWrap).unwrap_or("normal")
+        }
         .to_owned();
     TextStyle {
         font: TextFont {
@@ -11309,6 +11315,50 @@ mod tests {
         assert_eq!(
             layout(sm::StyleProperty::OverflowWrap, "break-word"),
             ["ab", "cdefg"]
+        );
+    }
+
+    #[test]
+    fn deprecated_word_break_break_word_wraps_like_overflow_wrap_anywhere() {
+        let lines = |property, value, width| {
+            let mut root = sized_text_root("root", "ab cdefghij", width);
+            root.style.push(declaration(property, keyword(value)));
+            root.style.push(declaration(
+                sm::StyleProperty::OverflowWrap,
+                keyword("normal"),
+            ));
+            let tree = layout_test_tree(root);
+            box_by_id(&tree, "root")
+                .text_lines
+                .iter()
+                .map(|line| line.text.clone())
+                .collect::<Vec<_>>()
+        };
+        for width in [12.0, 30.0, 45.0] {
+            let mut anywhere = sized_text_root("root", "ab cdefghij", width);
+            anywhere.style.push(declaration(
+                sm::StyleProperty::OverflowWrap,
+                keyword("anywhere"),
+            ));
+            let tree = layout_test_tree(anywhere);
+            let expected = box_by_id(&tree, "root")
+                .text_lines
+                .iter()
+                .map(|line| line.text.clone())
+                .collect::<Vec<_>>();
+            assert_eq!(
+                lines(sm::StyleProperty::WordBreak, "break-word", width),
+                expected
+            );
+        }
+        // An explicit `overflow-wrap: normal` alone keeps the long word whole.
+        assert_eq!(
+            lines(sm::StyleProperty::WordBreak, "normal", 30.0),
+            ["ab", "cdefghij"]
+        );
+        assert_ne!(
+            lines(sm::StyleProperty::WordBreak, "break-word", 30.0),
+            ["ab", "cdefghij"]
         );
     }
 

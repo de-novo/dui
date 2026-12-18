@@ -4472,8 +4472,8 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
-          "total": 5
+          "supported": 5,
+          "total": 6
         }
       },
       "viewerCssProperty": "word-break"
@@ -15029,8 +15029,8 @@
         "total": 1357
       },
       "web": {
-        "supported": 1773,
-        "total": 1913
+        "supported": 1774,
+        "total": 1914
       }
     },
     "unmappedChromeProperties": 515

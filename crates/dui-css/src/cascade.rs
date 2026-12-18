@@ -2072,7 +2072,7 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     }
     if css_property == "word-break" {
         let value = raw.to_ascii_lowercase();
-        return if matches!(value.as_str(), "normal" | "break-all")
+        return if matches!(value.as_str(), "normal" | "break-all" | "break-word")
             || css_wide_keyword(raw).is_some()
         {
             m::StyleValue::Keyword { value }
@@ -5441,9 +5441,10 @@ mod tests {
     }
 
     #[test]
-    fn word_break_preserves_css_wide_keywords_and_rejects_emergency_wrapping() {
+    fn word_break_preserves_css_wide_keywords_and_keeps_unsupported_values_unresolved() {
         for (raw, expected) in [
             ("BREAK-ALL", "break-all"),
+            ("Break-Word", "break-word"),
             ("initial", "initial"),
             ("unset", "unset"),
         ] {
@@ -5451,10 +5452,12 @@ mod tests {
                 matches!(typed_value("word-break", raw), m::StyleValue::Keyword { value } if value == expected)
             );
         }
-        assert!(matches!(
-            typed_value("word-break", "break-word"),
-            m::StyleValue::Unresolved { .. }
-        ));
+        for raw in ["keep-all", "auto-phrase", "manual"] {
+            assert!(matches!(
+                typed_value("word-break", raw),
+                m::StyleValue::Unresolved { .. }
+            ));
+        }
     }
 
     #[test]
