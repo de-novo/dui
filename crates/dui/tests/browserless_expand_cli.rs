@@ -18226,3 +18226,36 @@ fn percentage_calc_height_resolves_for_a_flex_item_in_a_definite_container() {
         "{report}"
     );
 }
+
+#[test]
+fn percentage_calc_height_resolves_in_a_block_level_definite_flex_container() {
+    // CSS Flexbox 1 §9.8: a block-level flex container with a definite 40px height gives its
+    // row items a definite percentage basis. Chrome answers 39px.
+    let (answer, report) = percentage_calc_probe(
+        r#"<div style="display:flex;height:40px"><div id="probe" style="flex:1;height:calc(100% - 1px)">A</div></div>"#,
+    );
+    assert_eq!(answer, "39", "{report}");
+}
+
+#[test]
+fn percentage_calc_height_stays_unknown_without_a_definite_container() {
+    for (label, body) in [
+        (
+            "content-sized container",
+            r#"<div style="display:inline-flex;padding:3px"><button id="probe" style="display:inline-flex;flex:1;height:calc(100% - 1px)">A</button></div>"#,
+        ),
+        (
+            "basis depends on an unresolved sibling",
+            r#"<div style="display:flex;flex-direction:column;height:80px"><div style="height:calc(10% + var(--missing))">B</div><div style="display:flex;flex:1"><div id="probe" style="height:calc(100% - 1px)">A</div></div></div>"#,
+        ),
+    ] {
+        let (answer, report) = percentage_calc_probe(body);
+        assert_eq!(answer, "unknown", "{label}: {report}");
+        assert!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"]
+                .as_u64()
+                .is_some_and(|count| count > 0),
+            "{label}: {report}"
+        );
+    }
+}
