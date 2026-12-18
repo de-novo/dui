@@ -428,7 +428,6 @@ struct Record {
     tag: Option<String>,
     taffy: NodeId,
     parent: Option<NodeId>,
-    item_context: ItemContext,
     unresolved: Vec<String>,
     inline_items: Vec<InlineItem>,
     inline_tokens: Vec<InlineToken>,
@@ -6316,7 +6315,6 @@ impl<'a> Builder<'a> {
             tag,
             taffy: node,
             parent,
-            item_context: self.child_item_context,
             unresolved,
             inline_items,
             inline_tokens,
@@ -6555,7 +6553,6 @@ impl<'a> Builder<'a> {
             tag: None,
             taffy: node,
             parent: None,
-            item_context: ItemContext::Flow,
             unresolved: Vec::new(),
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
@@ -6627,7 +6624,6 @@ impl<'a> Builder<'a> {
             tag: None,
             taffy: table,
             parent: None,
-            item_context: ItemContext::Flow,
             unresolved: Vec::new(),
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
@@ -7145,7 +7141,6 @@ impl<'a> Builder<'a> {
             tag: Some(element.tag.clone()),
             taffy: node,
             parent,
-            item_context: self.child_item_context,
             unresolved,
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
@@ -10183,10 +10178,12 @@ fn resolve_flow_heights(builder: &mut Builder<'_>) -> Result<BTreeMap<u64, f64>,
                 parent_style.flex_direction,
                 FlexDirection::Column | FlexDirection::ColumnReverse
             );
-        if parent_style.display == Display::Grid
-            || indefinite_flex_main_size
-            || parent.item_context == ItemContext::OtherItem
-        {
+        // A flex/grid ancestor of the parent can stretch or flex the parent away from
+        // its specified height. That does not make the specified input circular here:
+        // the post-layout check below compares the parent's used content height with
+        // this basis and retries with the calculation unresolved if flex negotiation
+        // disproved it.
+        if parent_style.display == Display::Grid || indefinite_flex_main_size {
             continue;
         }
         let Some(basis) = independent_content_height(parent, parent_style) else {
