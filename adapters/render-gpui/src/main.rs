@@ -10,8 +10,7 @@ use dui_render_gpui::{
 };
 use gpui::prelude::*;
 use gpui::{
-    Application, Bounds, Context, Menu, MenuItem, Window, WindowBounds, WindowOptions, actions,
-    div, px, size,
+    Bounds, Context, Menu, MenuItem, Window, WindowBounds, WindowOptions, actions, div, px, size,
 };
 use serde_json::Value;
 use std::{env, fs, path::PathBuf, process};
@@ -106,12 +105,13 @@ fn main() {
         .map(|path| BoundsRecorder::writing_to(path.clone()));
     let bounds_out = args.bounds_out.clone();
     let component = args.component.clone();
-    Application::new().run(move |cx| {
+    let unresolved_count = report.unresolved.len();
+    let unrenderable_count = report.unrenderable.len();
+    gpui_platform::application().run(move |cx| {
         cx.on_action(quit);
-        cx.set_menus(vec![Menu {
-            name: "dui render gpui".into(),
-            items: vec![MenuItem::action("Quit", Quit)],
-        }]);
+        cx.set_menus(vec![
+            Menu::new("dui render gpui").items([MenuItem::action("Quit", Quit)]),
+        ]);
         cx.activate(true);
         use std::cell::RefCell;
         use std::rc::Rc;
@@ -132,7 +132,7 @@ fn main() {
             size: size(px(width), px(height)),
         };
         let outcome_write = outcome.clone();
-        let open_result = cx.open_window(
+        let opening = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: None,
@@ -193,19 +193,24 @@ fn main() {
                 })
             },
         );
-        let outcome = outcome.borrow();
-        let layout_mode = outcome.mode;
-        let coverage_missing = outcome.missing;
-        let coverage_total = outcome.total;
-        let probe_missing = outcome.probe_missing;
-        drop(outcome);
-        if let Err(error) = open_result {
-            eprintln!("dui-render-gpui: failed to open GPUI window: {error}");
-            process::exit(3);
-        }
-        println!("{{\"ready\":true,\"renderer\":\"gpui\",\"layoutMode\":\"{layout_mode}\",\"width\":{width},\"height\":{height},\"unresolved\":{},\"unrenderable\":{},\"glyphCoverage\":{{\"missing\":{coverage_missing},\"total\":{coverage_total},\"probeMissing\":{probe_missing}}}}}", report.unresolved.len(), report.unrenderable.len());
-        use std::io::Write as _;
-        let _ = std::io::stdout().flush();
+        cx.spawn(async move |_cx| match opening.await {
+            Ok(_) => {
+                let outcome = outcome.borrow();
+                let layout_mode = outcome.mode;
+                let coverage_missing = outcome.missing;
+                let coverage_total = outcome.total;
+                let probe_missing = outcome.probe_missing;
+                drop(outcome);
+                println!("{{\"ready\":true,\"renderer\":\"gpui\",\"layoutMode\":\"{layout_mode}\",\"width\":{width},\"height\":{height},\"unresolved\":{unresolved_count},\"unrenderable\":{unrenderable_count},\"glyphCoverage\":{{\"missing\":{coverage_missing},\"total\":{coverage_total},\"probeMissing\":{probe_missing}}}}}");
+                use std::io::Write as _;
+                let _ = std::io::stdout().flush();
+            }
+            Err(error) => {
+                eprintln!("dui-render-gpui: failed to open GPUI window: {error}");
+                process::exit(3);
+            }
+        })
+        .detach();
     });
 }
 

@@ -1,0 +1,695 @@
+GPUI 0.3 dependency license audit
+lock package instances: 608
+lock unique name/version rows: 608
+macOS runtime packages: 295
+wasm runtime packages: 290
+runtime result: FAIL
+
+Method:
+  - runtime means a normal target dependency in cargo tree for the exact target, excluding dev, build and proc-macro edges
+  - build-only means the package appears in the target's non-dev graph only through a build dependency or proc-macro edge
+  - lock-only means the package is in Cargo.lock but absent from both audited target graphs; it may belong to another target or configuration
+  - an SPDX OR expression passes when at least one alternative is allowlisted; an AND expression requires every term to be allowlisted
+
+Important dependency paths:
+  - icu_segmenter: gpui -> icu_segmenter (direct, macOS and wasm)
+  - option-ext: gpui_platform -> gpui_platform_macos -> gpui_platform_apple -> zed-font-kit -> dirs -> dirs-sys -> option-ext (macOS only)
+  - unicode-ident: wasm-bindgen -> wasm-bindgen-shared -> unicode-ident (wasm only)
+  - cbindgen: gpui_platform_apple build dependency (macOS host tool only)
+
+License expression counts in Cargo.lock (package instances):
+   1  (MIT OR Apache-2.0) AND Apache-2.0
+   1  (MIT OR Apache-2.0) AND NCSA
+   1  (MIT OR Apache-2.0) AND Unicode-3.0
+   1  0BSD OR MIT OR Apache-2.0
+  27  Apache-2.0
+   1  Apache-2.0 OR BSL-1.0
+   1  Apache-2.0 OR GPL-2.0-only
+  60  Apache-2.0 OR MIT
+   2  Apache-2.0 OR MIT OR Zlib
+   5  Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+   4  Apache-2.0/MIT
+   4  BSD-2-Clause
+   2  BSD-2-Clause OR Apache-2.0 OR MIT
+   1  BSD-2-Clause OR MIT OR Apache-2.0
+  10  BSD-3-Clause
+   2  BSD-3-Clause OR Apache-2.0
+   1  CC0-1.0 OR Apache-2.0
+   1  CC0-1.0 OR MIT-0 OR Apache-2.0
+   1  ISC
+ 106  MIT
+   1  MIT / Apache-2.0
+ 280  MIT OR Apache-2.0
+   2  MIT OR Apache-2.0 OR LGPL-2.1-or-later
+   7  MIT OR Apache-2.0 OR Zlib
+   2  MIT OR Zlib OR Apache-2.0
+  25  MIT/Apache-2.0
+   3  MPL-2.0
+  22  Unicode-3.0
+  11  Unlicense OR MIT
+   4  Unlicense/MIT
+   3  Zlib
+  16  Zlib OR Apache-2.0 OR MIT
+
+Runtime entries outside the allowlist:
+  icu_collections 2.4.0: Unicode-3.0 (macOS runtime, web runtime)
+  icu_locale_core 2.4.0: Unicode-3.0 (macOS runtime, web runtime)
+  icu_locale_fallback 2.4.0: Unicode-3.0 (macOS runtime, web runtime)
+  icu_locale_fallback_data 2.4.0: Unicode-3.0 (macOS runtime, web runtime)
+  icu_normalizer 2.4.0: Unicode-3.0 (macOS runtime, web runtime)
+  icu_normalizer_data 2.4.0: Unicode-3.0 (macOS runtime, web runtime)
+  icu_properties 2.4.0: Unicode-3.0 (macOS runtime, web runtime)
+  icu_properties_data 2.4.0: Unicode-3.0 (macOS runtime, web runtime)
+  icu_provider 2.4.0: Unicode-3.0 (macOS runtime, web runtime)
+  icu_segmenter 2.4.0: Unicode-3.0 (macOS runtime, web runtime)
+  icu_segmenter_data 2.4.0: Unicode-3.0 (macOS runtime, web runtime)
+  litemap 0.8.3: Unicode-3.0 (macOS runtime, web runtime)
+  option-ext 0.2.0: MPL-2.0 (macOS runtime, web absent)
+  potential_utf 0.1.6: Unicode-3.0 (macOS runtime, web runtime)
+  tinystr 0.8.5: Unicode-3.0 (macOS runtime, web runtime)
+  unicode-ident 1.0.27: (MIT OR Apache-2.0) AND Unicode-3.0 (macOS build-only, web runtime)
+  writeable 0.6.4: Unicode-3.0 (macOS runtime, web runtime)
+  yoke 0.8.4: Unicode-3.0 (macOS runtime, web runtime)
+  zerofrom 0.1.8: Unicode-3.0 (macOS runtime, web runtime)
+  zerotrie 0.2.5: Unicode-3.0 (macOS runtime, web runtime)
+  zerovec 0.11.9: Unicode-3.0 (macOS runtime, web runtime)
+
+Build-only entries outside the allowlist:
+  cbindgen 0.28.0: MPL-2.0 (macOS build-only, web absent)
+  yoke-derive 0.8.4: Unicode-3.0 (macOS build-only, web build-only)
+  zerofrom-derive 0.1.8: Unicode-3.0 (macOS build-only, web build-only)
+  zerovec-derive 0.11.7: Unicode-3.0 (macOS build-only, web build-only)
+
+Lock entries outside the allowlist but absent from both audited target graphs:
+  dwrote 0.11.5: MPL-2.0
+  libfuzzer-sys 0.4.13: (MIT OR Apache-2.0) AND NCSA
+
+Every lock package instance (license; macOS status; web status):
+  accesskit 0.24.1: MIT OR Apache-2.0; runtime; runtime
+  accesskit_consumer 0.38.0: MIT OR Apache-2.0; runtime; absent
+  accesskit_macos 0.26.3: MIT OR Apache-2.0; runtime; absent
+  accesskit_windows 0.34.0: MIT OR Apache-2.0; absent; absent
+  addr2line 0.27.1: Apache-2.0 OR MIT; runtime; runtime
+  adler2 2.0.1: 0BSD OR MIT OR Apache-2.0; runtime; runtime
+  aes 0.9.4: MIT OR Apache-2.0; absent; absent
+  aho-corasick 1.1.5: Unlicense OR MIT; runtime; runtime
+  aligned 0.4.3: MIT OR Apache-2.0; runtime; runtime
+  aligned-vec 0.6.4: MIT; runtime; runtime
+  allocator-api2 0.2.22: MIT OR Apache-2.0; absent; absent
+  android_system_properties 0.1.7: MIT OR Apache-2.0; absent; absent
+  anyhow 1.0.105: MIT OR Apache-2.0; runtime; runtime
+  arbitrary 1.5.0: MIT OR Apache-2.0; absent; absent
+  arg_enum_proc_macro 0.3.4: MIT; build-only; build-only
+  arrayref 0.3.9: BSD-2-Clause; runtime; runtime
+  arrayvec 0.7.9: MIT OR Apache-2.0; runtime; runtime
+  as-slice 0.2.1: MIT OR Apache-2.0; runtime; runtime
+  ash 0.38.0+1.3.281: MIT OR Apache-2.0; absent; absent
+  ashpd 0.14.3: MIT; absent; absent
+  async-channel 2.5.0: Apache-2.0 OR MIT; runtime; runtime
+  async-executor 1.14.1: Apache-2.0 OR MIT; absent; absent
+  async-fs 2.3.0: Apache-2.0 OR MIT; absent; absent
+  async-io 2.6.0: Apache-2.0 OR MIT; absent; absent
+  async-lock 3.5.0: Apache-2.0 OR MIT; absent; absent
+  async-net 2.0.0: Apache-2.0 OR MIT; absent; absent
+  async-process 2.6.0: Apache-2.0 OR MIT; absent; absent
+  async-signal 0.2.15: Apache-2.0 OR MIT; absent; absent
+  async-task 4.8.0: Apache-2.0 OR MIT; runtime; runtime
+  async-trait 0.1.92: MIT OR Apache-2.0; absent; absent
+  atomic-waker 1.1.2: Apache-2.0 OR MIT; absent; absent
+  autocfg 1.5.2: Apache-2.0 OR MIT; build-only; build-only
+  av-scenechange 0.14.1: MIT; runtime; runtime
+  av1-grain 0.2.5: BSD-2-Clause; runtime; runtime
+  avif-serialize 0.8.9: BSD-3-Clause; runtime; runtime
+  backtrace 0.3.77: MIT OR Apache-2.0; runtime; runtime
+  base64 0.22.1: MIT OR Apache-2.0; runtime; runtime
+  base64 0.23.1: MIT OR Apache-2.0; runtime; runtime
+  bit_field 0.10.4: MIT OR Apache-2.0; runtime; runtime
+  bit-set 0.11.1: Apache-2.0 OR MIT; absent; runtime
+  bit-vec 0.10.2: Apache-2.0 OR MIT; absent; runtime
+  bitflags 1.3.2: MIT/Apache-2.0; runtime; runtime
+  bitflags 2.13.2: MIT OR Apache-2.0; runtime; runtime
+  bitstream-io 4.10.0: MIT/Apache-2.0; runtime; runtime
+  block-buffer 0.10.4: MIT OR Apache-2.0; runtime; runtime
+  block-buffer 0.12.2: MIT OR Apache-2.0; absent; absent
+  block-padding 0.4.2: MIT OR Apache-2.0; absent; absent
+  block2 0.5.1: MIT; absent; absent
+  block2 0.6.2: MIT; runtime; absent
+  blocking 1.7.0: Apache-2.0 OR MIT; absent; absent
+  built 0.8.1: MIT; build-only; build-only
+  bumpalo 3.20.4: MIT OR Apache-2.0; absent; build-only
+  bytemuck 1.25.2: Zlib OR Apache-2.0 OR MIT; runtime; runtime
+  bytemuck_derive 1.12.1: Zlib OR Apache-2.0 OR MIT; build-only; build-only
+  byteorder 1.5.1: Unlicense OR MIT; runtime; runtime
+  byteorder-lite 0.1.0: Unlicense OR MIT; runtime; runtime
+  bytes 1.12.2: MIT; runtime; runtime
+  calloop 0.14.5: MIT; absent; absent
+  cbc 0.2.1: MIT OR Apache-2.0; absent; absent
+  cbindgen 0.28.0: MPL-2.0; build-only; absent
+  cc 1.14.0: MIT OR Apache-2.0; absent; absent
+  cfg_aliases 0.2.2: MIT; absent; build-only
+  cfg-if 1.0.5: MIT OR Apache-2.0; runtime; runtime
+  cipher 0.5.2: MIT OR Apache-2.0; absent; absent
+  cmov 0.5.4: Apache-2.0 OR MIT; absent; absent
+  codespan-reporting 0.13.1: Apache-2.0; absent; runtime
+  color_quant 1.1.0: MIT; runtime; runtime
+  concurrent-queue 2.5.0: Apache-2.0 OR MIT; runtime; runtime
+  console_error_panic_hook 0.1.7: Apache-2.0/MIT; absent; runtime
+  const-oid 0.10.3: Apache-2.0 OR MIT; absent; absent
+  convert_case 0.10.0: MIT; build-only; build-only
+  core_maths 0.1.1: MIT; runtime; runtime
+  core-foundation 0.10.1: MIT OR Apache-2.0; runtime; absent
+  core-foundation-sys 0.8.7: MIT OR Apache-2.0; runtime; absent
+  core-graphics 0.24.0: MIT OR Apache-2.0; runtime; absent
+  core-graphics-types 0.2.0: MIT OR Apache-2.0; runtime; absent
+  core-text 21.0.0: MIT OR Apache-2.0; runtime; absent
+  cosmic-text 0.19.0: MIT OR Apache-2.0; absent; runtime
+  cpubits 0.1.1: MIT OR Apache-2.0; absent; absent
+  cpufeatures 0.2.17: MIT OR Apache-2.0; runtime; absent
+  cpufeatures 0.3.2: MIT OR Apache-2.0; absent; absent
+  crc32fast 1.5.6: MIT OR Apache-2.0; runtime; runtime
+  crossbeam-deque 0.8.8: MIT OR Apache-2.0; runtime; runtime
+  crossbeam-epoch 0.9.21: MIT OR Apache-2.0; runtime; runtime
+  crossbeam-utils 0.8.23: MIT OR Apache-2.0; runtime; runtime
+  crunchy 0.2.4: MIT; absent; absent
+  crypto-common 0.1.7: MIT OR Apache-2.0; runtime; runtime
+  crypto-common 0.2.2: MIT OR Apache-2.0; absent; absent
+  csv 1.4.0: Unlicense/MIT; runtime; runtime
+  csv-core 0.1.13: Unlicense/MIT; runtime; runtime
+  ctor 1.0.15: Apache-2.0 OR MIT; runtime; absent
+  ctutils 0.4.9: Apache-2.0 OR MIT; absent; absent
+  damascene-fonts-roboto 0.1.0: (MIT OR Apache-2.0) AND Apache-2.0; absent; runtime
+  data-url 0.3.2: MIT OR Apache-2.0; runtime; runtime
+  deranged 0.5.9: MIT OR Apache-2.0; absent; absent
+  derive_more 2.1.1: MIT; runtime; runtime
+  derive_more-impl 2.1.1: MIT; build-only; build-only
+  digest 0.10.7: MIT OR Apache-2.0; runtime; runtime
+  digest 0.11.3: MIT OR Apache-2.0; absent; absent
+  dirs 6.0.0: MIT OR Apache-2.0; runtime; absent
+  dirs-sys 0.5.0: MIT OR Apache-2.0; runtime; absent
+  dispatch2 0.3.1: Zlib OR Apache-2.0 OR MIT; runtime; absent
+  displaydoc 0.2.7: MIT OR Apache-2.0; build-only; build-only
+  dlib 0.5.3: MIT; absent; absent
+  document-features 0.2.12: MIT OR Apache-2.0; absent; build-only
+  dui-core 0.2.0: Apache-2.0; runtime; runtime
+  dui-layout 0.2.0: Apache-2.0; runtime; runtime
+  dui-render-gpui 0.1.0: Apache-2.0; runtime; runtime
+  dunce 1.0.5: CC0-1.0 OR MIT-0 OR Apache-2.0; absent; absent
+  dwrote 0.11.5: MPL-2.0; absent; absent
+  dyn-clone 1.0.20: MIT OR Apache-2.0; runtime; runtime
+  either 1.19.0: MIT OR Apache-2.0; runtime; runtime
+  embed-resource 3.0.12: MIT; absent; absent
+  endi 1.1.1: MIT; absent; absent
+  enumn 0.1.14: MIT OR Apache-2.0; build-only; build-only
+  equator 0.4.2: MIT; runtime; runtime
+  equator-macro 0.4.2: MIT; build-only; build-only
+  equivalent 1.0.3: Apache-2.0 OR MIT; runtime; runtime
+  errno 0.3.15: MIT OR Apache-2.0; build-only; absent
+  etagere 0.2.15: MIT/Apache-2.0; runtime; runtime
+  euclid 0.22.14: MIT OR Apache-2.0; runtime; runtime
+  event-listener 5.4.2: Apache-2.0 OR MIT; runtime; runtime
+  event-listener-strategy 0.5.4: Apache-2.0 OR MIT; runtime; runtime
+  exr 1.74.3: BSD-3-Clause; runtime; runtime
+  fastrand 2.5.0: Apache-2.0 OR MIT; build-only; absent
+  fax 0.2.7: MIT; runtime; runtime
+  fdeflate 0.3.7: MIT OR Apache-2.0; runtime; runtime
+  find-msvc-tools 0.1.18: MIT OR Apache-2.0; absent; absent
+  flate2 1.1.11: MIT OR Apache-2.0; runtime; runtime
+  float-cmp 0.9.0: MIT; runtime; runtime
+  float-ord 0.3.2: MIT / Apache-2.0; runtime; absent
+  flume 0.12.0: Apache-2.0/MIT; runtime; runtime
+  foldhash 0.2.0: Zlib; runtime; runtime
+  font-types 0.11.3: MIT OR Apache-2.0; absent; runtime
+  font-types 0.12.7: MIT OR Apache-2.0; runtime; runtime
+  fontconfig-parser 0.5.9: MIT; absent; absent
+  fontdb 0.23.0: MIT; runtime; runtime
+  fontdb 0.24.0: MIT; runtime; runtime
+  foreign-types 0.5.0: MIT/Apache-2.0; runtime; absent
+  foreign-types-macros 0.2.4: MIT/Apache-2.0; build-only; absent
+  foreign-types-shared 0.3.1: MIT/Apache-2.0; runtime; absent
+  form_urlencoded 1.2.3: MIT OR Apache-2.0; runtime; runtime
+  freetype-sys 0.20.1: MIT; absent; absent
+  futures 0.3.34: MIT OR Apache-2.0; runtime; runtime
+  futures-channel 0.3.34: MIT OR Apache-2.0; runtime; runtime
+  futures-core 0.3.34: MIT OR Apache-2.0; runtime; runtime
+  futures-executor 0.3.34: MIT OR Apache-2.0; runtime; runtime
+  futures-io 0.3.34: MIT OR Apache-2.0; runtime; runtime
+  futures-lite 2.7.0: Apache-2.0 OR MIT; absent; absent
+  futures-macro 0.3.34: MIT OR Apache-2.0; build-only; build-only
+  futures-sink 0.3.34: MIT OR Apache-2.0; runtime; runtime
+  futures-task 0.3.34: MIT OR Apache-2.0; runtime; runtime
+  futures-util 0.3.34: MIT OR Apache-2.0; runtime; runtime
+  generic-array 0.14.7: MIT; runtime; runtime
+  getrandom 0.2.17: MIT OR Apache-2.0; absent; absent
+  getrandom 0.3.4: MIT OR Apache-2.0; runtime; runtime
+  getrandom 0.4.4: MIT OR Apache-2.0; runtime; absent
+  gif 0.13.3: MIT OR Apache-2.0; runtime; runtime
+  gif 0.14.2: MIT OR Apache-2.0; runtime; runtime
+  gimli 0.34.1: MIT OR Apache-2.0; runtime; runtime
+  gl_generator 0.14.0: Apache-2.0; absent; absent
+  glow 0.18.0: MIT OR Apache-2.0 OR Zlib; absent; runtime
+  glutin_wgl_sys 0.6.1: Apache-2.0; absent; absent
+  gpu-allocator 0.28.0: MIT OR Apache-2.0; absent; absent
+  gpui 0.3.0: Apache-2.0; runtime; runtime
+  gpui_derive_refineable 0.3.0: Apache-2.0; build-only; build-only
+  gpui_http_client 0.3.0: Apache-2.0; runtime; runtime
+  gpui_platform 0.3.0: Apache-2.0; runtime; runtime
+  gpui_platform_apple 0.3.0: Apache-2.0; runtime; absent
+  gpui_platform_ios 0.3.0: Apache-2.0; absent; absent
+  gpui_platform_linux 0.3.0: Apache-2.0; absent; absent
+  gpui_platform_macos 0.3.0: Apache-2.0; runtime; absent
+  gpui_platform_web 0.3.0: Apache-2.0; absent; runtime
+  gpui_platform_windows 0.3.0: Apache-2.0; absent; absent
+  gpui_refineable 0.3.0: Apache-2.0; runtime; runtime
+  gpui_renderer_d3d11 0.3.0: Apache-2.0; absent; absent
+  gpui_renderer_wgpu 0.3.0: Apache-2.0; absent; runtime
+  gpui_scheduler 0.3.0: Apache-2.0; runtime; runtime
+  gpui_shared_string 0.3.0: Apache-2.0; runtime; runtime
+  gpui_sum_tree 0.3.0: Apache-2.0; runtime; runtime
+  gpui_util 0.3.0: Apache-2.0; runtime; runtime
+  gpui-macros 0.3.0: Apache-2.0; build-only; build-only
+  half 2.7.1: MIT OR Apache-2.0; runtime; runtime
+  harfrust 0.12.0: MIT; runtime; runtime
+  harfrust 0.5.2: MIT; absent; runtime
+  hash32 0.3.1: MIT OR Apache-2.0; runtime; runtime
+  hashbrown 0.16.1: MIT OR Apache-2.0; runtime; absent
+  hashbrown 0.17.2: MIT OR Apache-2.0; runtime; runtime
+  heapless 0.9.4: MIT OR Apache-2.0; runtime; runtime
+  heck 0.4.1: MIT OR Apache-2.0; build-only; absent
+  heck 0.5.0: MIT OR Apache-2.0; build-only; build-only
+  hermit-abi 0.5.3: MIT OR Apache-2.0; absent; absent
+  hex 0.4.3: MIT OR Apache-2.0; absent; absent
+  hkdf 0.13.0: MIT OR Apache-2.0; absent; absent
+  hmac 0.13.0: MIT OR Apache-2.0; absent; absent
+  http 1.6.0: MIT OR Apache-2.0; runtime; runtime
+  http-body 1.1.0: MIT; runtime; runtime
+  hybrid-array 0.4.16: MIT OR Apache-2.0; absent; absent
+  icu_collections 2.4.0: Unicode-3.0; runtime; runtime
+  icu_locale_core 2.4.0: Unicode-3.0; runtime; runtime
+  icu_locale_fallback 2.4.0: Unicode-3.0; runtime; runtime
+  icu_locale_fallback_data 2.4.0: Unicode-3.0; runtime; runtime
+  icu_normalizer 2.4.0: Unicode-3.0; runtime; runtime
+  icu_normalizer_data 2.4.0: Unicode-3.0; runtime; runtime
+  icu_properties 2.4.0: Unicode-3.0; runtime; runtime
+  icu_properties_data 2.4.0: Unicode-3.0; runtime; runtime
+  icu_provider 2.4.0: Unicode-3.0; runtime; runtime
+  icu_segmenter 2.4.0: Unicode-3.0; runtime; runtime
+  icu_segmenter_data 2.4.0: Unicode-3.0; runtime; runtime
+  idna 1.1.0: MIT OR Apache-2.0; runtime; runtime
+  idna_adapter 1.2.2: Apache-2.0 OR MIT; runtime; runtime
+  image 0.25.10: MIT OR Apache-2.0; runtime; runtime
+  image-webp 0.2.5: MIT OR Apache-2.0; runtime; runtime
+  imagesize 0.13.0: MIT; runtime; runtime
+  imagesize 0.15.0: MIT; runtime; runtime
+  imgref 1.12.3: CC0-1.0 OR Apache-2.0; runtime; runtime
+  indexmap 2.15.0: Apache-2.0 OR MIT; runtime; runtime
+  inout 0.2.6: MIT OR Apache-2.0; absent; absent
+  interpolate_name 0.2.4: MIT; absent; absent
+  inventory 0.3.27: MIT OR Apache-2.0; runtime; runtime
+  itertools 0.14.0: MIT OR Apache-2.0; runtime; runtime
+  itoa 1.0.19: MIT OR Apache-2.0; runtime; runtime
+  jiff 0.2.46: Unlicense OR MIT; runtime; runtime
+  jiff-core 0.1.8: Unlicense OR MIT; runtime; runtime
+  jiff-static 0.2.46: Unlicense OR MIT; absent; absent
+  jiff-tzdb 0.1.10: Unlicense OR MIT; absent; runtime
+  jiff-tzdb-platform 0.1.3: Unlicense OR MIT; absent; runtime
+  jni-sys 0.3.1: MIT OR Apache-2.0; absent; absent
+  jni-sys 0.4.1: MIT OR Apache-2.0; absent; absent
+  jni-sys-macros 0.4.1: MIT OR Apache-2.0; absent; absent
+  jobserver 0.1.36: MIT OR Apache-2.0; absent; absent
+  js-sys 0.3.107: MIT OR Apache-2.0; absent; runtime
+  khronos_api 3.1.0: Apache-2.0; absent; absent
+  khronos-egl 6.0.0: MIT/Apache-2.0; absent; absent
+  kurbo 0.11.3: Apache-2.0 OR MIT; runtime; runtime
+  kurbo 0.13.2: Apache-2.0 OR MIT; runtime; runtime
+  lazy_static 1.5.1: MIT OR Apache-2.0; runtime; absent
+  lebe 0.5.3: BSD-3-Clause; runtime; runtime
+  libc 0.2.191: MIT OR Apache-2.0; runtime; runtime
+  libfuzzer-sys 0.4.13: (MIT OR Apache-2.0) AND NCSA; absent; absent
+  libloading 0.8.9: ISC; absent; absent
+  libm 0.2.16: MIT; runtime; runtime
+  libredox 0.1.25: MIT; absent; absent
+  linebender_resource_handle 0.1.1: Apache-2.0 OR MIT; absent; runtime
+  link-section 0.19.5: Apache-2.0 OR MIT; runtime; absent
+  linktime-proc-macro 0.2.3: Apache-2.0 OR MIT; build-only; absent
+  linux-raw-sys 0.12.1: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT; absent; absent
+  litemap 0.8.3: Unicode-3.0; runtime; runtime
+  litrs 1.1.0: MIT OR Apache-2.0; absent; build-only
+  lock_api 0.4.14: MIT OR Apache-2.0; runtime; runtime
+  log 0.4.35: MIT OR Apache-2.0; runtime; runtime
+  loop9 0.1.5: MIT; runtime; runtime
+  lyon_geom 1.0.20: MIT OR Apache-2.0; runtime; runtime
+  lyon_path 1.0.19: MIT OR Apache-2.0; runtime; runtime
+  mac-notification-sys 0.6.16: MIT/Apache-2.0; absent; absent
+  mach2 0.6.0: BSD-2-Clause OR MIT OR Apache-2.0; runtime; absent
+  macro_rules_attribute 0.2.3: Apache-2.0 OR MIT OR Zlib; absent; runtime
+  macro_rules_attribute-proc_macro 0.2.3: Apache-2.0 OR MIT OR Zlib; absent; build-only
+  maybe-rayon 0.1.1: MIT; runtime; runtime
+  md-5 0.11.0: MIT OR Apache-2.0; absent; absent
+  memchr 2.8.4: Unlicense OR MIT; runtime; runtime
+  memmap2 0.9.12: MIT OR Apache-2.0; runtime; runtime
+  memoffset 0.9.1: MIT; absent; absent
+  miniz_oxide 0.8.9: MIT OR Zlib OR Apache-2.0; runtime; runtime
+  miniz_oxide 0.9.1: MIT OR Zlib OR Apache-2.0; runtime; runtime
+  mio 1.2.6: MIT; absent; absent
+  moxcms 0.8.2: BSD-3-Clause OR Apache-2.0; runtime; runtime
+  multiversion 0.8.1: MIT OR Apache-2.0; absent; absent
+  multiversion-macros 0.8.1: MIT OR Apache-2.0; absent; absent
+  naga 31.0.1: MIT OR Apache-2.0; absent; runtime
+  naga-types 31.0.1: MIT OR Apache-2.0; absent; runtime
+  ndk-sys 0.6.0+11769913: MIT OR Apache-2.0; absent; absent
+  new_debug_unreachable 1.0.6: MIT; runtime; runtime
+  no_std_io2 0.9.4: Apache-2.0 OR MIT; runtime; runtime
+  nom 8.0.0: MIT; runtime; runtime
+  noop_proc_macro 0.3.0: MIT; build-only; build-only
+  notify-rust 4.19.0: MIT OR Apache-2.0; absent; absent
+  ntapi 0.4.3: Apache-2.0 OR MIT; absent; absent
+  num 0.4.3: MIT OR Apache-2.0; absent; absent
+  num_cpus 1.17.0: MIT OR Apache-2.0; runtime; runtime
+  num-bigint 0.4.8: MIT OR Apache-2.0; runtime; runtime
+  num-bigint-dig 0.9.1: MIT/Apache-2.0; absent; absent
+  num-complex 0.4.6: MIT OR Apache-2.0; absent; absent
+  num-conv 0.2.2: MIT OR Apache-2.0; absent; absent
+  num-derive 0.4.2: MIT OR Apache-2.0; build-only; build-only
+  num-integer 0.1.47: MIT OR Apache-2.0; runtime; runtime
+  num-iter 0.1.46: MIT OR Apache-2.0; absent; absent
+  num-rational 0.4.2: MIT OR Apache-2.0; runtime; runtime
+  num-traits 0.2.19: MIT OR Apache-2.0; runtime; runtime
+  objc-sys 0.3.5: MIT; runtime; absent
+  objc2 0.5.3: MIT; runtime; absent
+  objc2 0.6.5: MIT; runtime; absent
+  objc2-app-kit 0.2.2: MIT; runtime; absent
+  objc2-app-kit 0.3.2: Zlib OR Apache-2.0 OR MIT; runtime; absent
+  objc2-core-data 0.2.2: MIT; absent; absent
+  objc2-core-foundation 0.3.2: Zlib OR Apache-2.0 OR MIT; runtime; absent
+  objc2-core-graphics 0.3.2: Zlib OR Apache-2.0 OR MIT; runtime; absent
+  objc2-core-image 0.2.2: MIT; absent; absent
+  objc2-core-text 0.3.2: Zlib OR Apache-2.0 OR MIT; runtime; absent
+  objc2-core-video 0.3.2: Zlib OR Apache-2.0 OR MIT; runtime; absent
+  objc2-encode 4.1.0: MIT; runtime; absent
+  objc2-foundation 0.2.2: MIT; runtime; absent
+  objc2-foundation 0.3.2: MIT; runtime; absent
+  objc2-io-surface 0.3.2: Zlib OR Apache-2.0 OR MIT; absent; absent
+  objc2-metal 0.2.2: MIT; absent; absent
+  objc2-metal 0.3.2: Zlib OR Apache-2.0 OR MIT; runtime; absent
+  objc2-quartz-core 0.2.2: MIT; absent; absent
+  objc2-quartz-core 0.3.2: Zlib OR Apache-2.0 OR MIT; runtime; absent
+  objc2-security 0.3.2: Zlib OR Apache-2.0 OR MIT; runtime; absent
+  objc2-ui-kit 0.3.2: Zlib OR Apache-2.0 OR MIT; absent; absent
+  objc2-uniform-type-identifiers 0.3.2: Zlib OR Apache-2.0 OR MIT; runtime; absent
+  objc2-user-notifications 0.3.2: Zlib OR Apache-2.0 OR MIT; runtime; absent
+  object 0.40.0: Apache-2.0 OR MIT; runtime; runtime
+  once_cell 1.21.4: MIT OR Apache-2.0; runtime; runtime
+  oo7 0.7.3: MIT; absent; absent
+  option-ext 0.2.0: MPL-2.0; runtime; absent
+  ordered-float 5.5.1: MIT; absent; absent
+  ordered-stream 0.2.0: MIT OR Apache-2.0; absent; absent
+  parking 2.2.1: Apache-2.0 OR MIT; runtime; runtime
+  parking_lot 0.12.5: MIT OR Apache-2.0; runtime; runtime
+  parking_lot_core 0.9.12: MIT OR Apache-2.0; runtime; runtime
+  paste 1.0.15: MIT OR Apache-2.0; build-only; build-only
+  pastey 0.1.1: MIT OR Apache-2.0; build-only; build-only
+  pastey 0.2.3: MIT OR Apache-2.0; absent; build-only
+  pathfinder_geometry 0.5.1: MIT/Apache-2.0; runtime; absent
+  pathfinder_simd 0.5.7: MIT OR Apache-2.0; runtime; absent
+  pbkdf2 0.13.0: MIT OR Apache-2.0; absent; absent
+  percent-encoding 2.3.2: MIT OR Apache-2.0; runtime; runtime
+  pico-args 0.5.0: MIT; runtime; runtime
+  pin-project 1.2.0: Apache-2.0 OR MIT; runtime; runtime
+  pin-project-internal 1.2.0: Apache-2.0 OR MIT; build-only; build-only
+  pin-project-lite 0.2.19: Apache-2.0 OR MIT; runtime; runtime
+  piper 0.2.5: MIT OR Apache-2.0; absent; absent
+  pkg-config 0.3.34: MIT OR Apache-2.0; absent; absent
+  png 0.17.16: MIT OR Apache-2.0; runtime; runtime
+  png 0.18.1: MIT OR Apache-2.0; runtime; runtime
+  polling 3.12.0: Apache-2.0 OR MIT; absent; absent
+  pollster 0.4.0: Apache-2.0/MIT; runtime; absent
+  polycool 0.4.0: MIT OR Apache-2.0; runtime; runtime
+  portable-atomic 1.15.0: Apache-2.0 OR MIT; absent; absent
+  portable-atomic-util 0.2.8: Apache-2.0 OR MIT; absent; absent
+  potential_utf 0.1.6: Unicode-3.0; runtime; runtime
+  powerfmt 0.2.1: MIT OR Apache-2.0; absent; absent
+  ppv-lite86 0.2.21: MIT OR Apache-2.0; runtime; runtime
+  presser 0.3.1: MIT OR Apache-2.0; absent; absent
+  proc-macro2 1.0.107: MIT OR Apache-2.0; build-only; build-only
+  profiling 1.0.18: MIT OR Apache-2.0; runtime; runtime
+  profiling-procmacros 1.0.18: MIT OR Apache-2.0; build-only; build-only
+  pxfm 0.2.2: BSD-3-Clause OR Apache-2.0; runtime; runtime
+  qoi 0.4.1: MIT/Apache-2.0; runtime; runtime
+  quick-error 2.0.1: MIT/Apache-2.0; runtime; runtime
+  quick-xml 0.41.0: MIT; absent; absent
+  quote 1.0.47: MIT OR Apache-2.0; build-only; build-only
+  r-efi 5.3.0: MIT OR Apache-2.0 OR LGPL-2.1-or-later; absent; absent
+  r-efi 7.2.0: MIT OR Apache-2.0 OR LGPL-2.1-or-later; absent; absent
+  rand 0.8.8: MIT OR Apache-2.0; absent; absent
+  rand 0.9.5: MIT OR Apache-2.0; runtime; runtime
+  rand_chacha 0.3.1: MIT OR Apache-2.0; absent; absent
+  rand_chacha 0.9.0: MIT OR Apache-2.0; runtime; runtime
+  rand_core 0.6.4: MIT OR Apache-2.0; absent; absent
+  rand_core 0.9.5: MIT OR Apache-2.0; runtime; runtime
+  range-alloc 0.1.5: MIT OR Apache-2.0; absent; absent
+  rangemap 1.9.0: MIT/Apache-2.0; absent; runtime
+  rav1e 0.8.1: BSD-2-Clause; runtime; runtime
+  ravif 0.13.0: BSD-3-Clause; runtime; runtime
+  raw-window-handle 0.6.2: MIT OR Apache-2.0 OR Zlib; runtime; runtime
+  raw-window-metal 1.1.0: MIT OR Apache-2.0; absent; absent
+  rayon 1.12.0: MIT OR Apache-2.0; runtime; runtime
+  rayon-core 1.13.0: MIT OR Apache-2.0; runtime; runtime
+  read-fonts 0.37.0: MIT OR Apache-2.0; absent; runtime
+  read-fonts 0.41.0: MIT OR Apache-2.0; runtime; runtime
+  read-fonts 0.47.0: MIT OR Apache-2.0; absent; runtime
+  redox_syscall 0.5.18: MIT; absent; absent
+  redox_users 0.5.3: MIT; absent; absent
+  ref-cast 1.0.27: MIT OR Apache-2.0; runtime; runtime
+  ref-cast-impl 1.0.27: MIT OR Apache-2.0; build-only; build-only
+  regex 1.13.2: MIT OR Apache-2.0; runtime; runtime
+  regex-automata 0.4.19: MIT OR Apache-2.0; runtime; runtime
+  regex-syntax 0.8.12: MIT OR Apache-2.0; runtime; runtime
+  renderdoc-sys 1.1.0: MIT OR Apache-2.0; absent; absent
+  resvg 0.45.1: Apache-2.0 OR MIT; runtime; runtime
+  resvg 0.49.0: Apache-2.0 OR MIT; runtime; runtime
+  rgb 0.8.53: MIT; runtime; runtime
+  roxmltree 0.20.0: MIT OR Apache-2.0; runtime; runtime
+  roxmltree 0.21.3: MIT OR Apache-2.0; runtime; runtime
+  rustc_version 0.4.1: MIT OR Apache-2.0; build-only; build-only
+  rustc-demangle 0.1.28: MIT/Apache-2.0; runtime; runtime
+  rustc-hash 1.1.0: Apache-2.0/MIT; absent; runtime
+  rustc-hash 2.1.5: Apache-2.0 OR MIT; runtime; runtime
+  rustix 1.1.6: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT; build-only; absent
+  rustversion 1.0.23: MIT OR Apache-2.0; absent; build-only
+  rustybuzz 0.20.1: MIT; runtime; runtime
+  ryu 1.0.23: Apache-2.0 OR BSL-1.0; runtime; runtime
+  same-file 1.0.6: Unlicense/MIT; runtime; absent
+  schemars 1.2.3: MIT; runtime; runtime
+  schemars_derive 1.2.3: MIT; build-only; build-only
+  scopeguard 1.2.0: MIT OR Apache-2.0; runtime; runtime
+  seahash 4.1.0: MIT; runtime; runtime
+  self_cell 1.3.0: Apache-2.0 OR GPL-2.0-only; absent; runtime
+  semver 1.0.28: MIT OR Apache-2.0; runtime; build-only
+  serde 1.0.230: MIT OR Apache-2.0; runtime; runtime
+  serde_bytes 0.11.19: MIT OR Apache-2.0; absent; absent
+  serde_core 1.0.230: MIT OR Apache-2.0; runtime; runtime
+  serde_derive 1.0.230: MIT OR Apache-2.0; build-only; build-only
+  serde_derive_internals 0.30.0: MIT OR Apache-2.0; build-only; build-only
+  serde_json 1.0.157: MIT OR Apache-2.0; runtime; runtime
+  serde_repr 0.1.21: MIT OR Apache-2.0; absent; absent
+  serde_spanned 0.6.9: MIT OR Apache-2.0; build-only; absent
+  serde_spanned 1.1.3: MIT OR Apache-2.0; absent; absent
+  serde_urlencoded 0.7.1: MIT/Apache-2.0; runtime; runtime
+  sha1_smol 1.0.1: BSD-3-Clause; absent; absent
+  sha2 0.10.9: MIT OR Apache-2.0; runtime; runtime
+  sha2 0.11.3: MIT OR Apache-2.0; absent; absent
+  shlex 2.0.1: MIT OR Apache-2.0; absent; absent
+  signal-hook-registry 1.4.9: MIT OR Apache-2.0; absent; absent
+  simd_helpers 0.1.1: MIT; build-only; build-only
+  simd-adler32 0.3.10: MIT; runtime; runtime
+  simplecss 0.2.2: Apache-2.0 OR MIT; runtime; runtime
+  siphasher 1.0.5: MIT OR Apache-2.0; runtime; runtime
+  skrifa 0.40.0: MIT OR Apache-2.0; absent; runtime
+  skrifa 0.44.0: MIT OR Apache-2.0; runtime; runtime
+  skrifa 0.50.0: MIT OR Apache-2.0; absent; runtime
+  slab 0.4.12: MIT; runtime; runtime
+  slotmap 1.1.1: Zlib; runtime; runtime
+  smallvec 1.16.6: MIT OR Apache-2.0; runtime; runtime
+  smol 2.0.2: Apache-2.0 OR MIT; absent; absent
+  smol_str 0.3.7: MIT OR Apache-2.0; runtime; runtime
+  socket2 0.6.7: MIT OR Apache-2.0; absent; absent
+  spin 0.10.1: MIT; runtime; runtime
+  spin 0.9.9: MIT; runtime; runtime
+  spirv 0.4.0+sdk-1.4.341.0: Apache-2.0; absent; absent
+  stable_deref_trait 1.2.1: MIT OR Apache-2.0; runtime; runtime
+  static_assertions 1.1.0: MIT OR Apache-2.0; absent; runtime
+  strict-num 0.1.1: MIT; runtime; runtime
+  strum 0.28.0: MIT; runtime; runtime
+  strum_macros 0.28.0: MIT; build-only; build-only
+  subtle 2.6.1: BSD-3-Clause; absent; absent
+  svg_fmt 0.4.5: MIT/Apache-2.0; runtime; runtime
+  svgtypes 0.15.3: Apache-2.0 OR MIT; runtime; runtime
+  svgtypes 0.16.2: Apache-2.0 OR MIT; runtime; runtime
+  swash 0.2.11: Apache-2.0 OR MIT; absent; runtime
+  syn 2.0.119: MIT OR Apache-2.0; build-only; build-only
+  syn 3.0.10: MIT OR Apache-2.0; build-only; build-only
+  synstructure 0.14.0: MIT; build-only; build-only
+  sys-locale 0.3.2: MIT OR Apache-2.0; absent; runtime
+  sysinfo 0.31.4: MIT; absent; absent
+  taffy 0.16.1: MIT; runtime; runtime
+  target-features 0.1.6: MIT OR Apache-2.0; absent; absent
+  tauri-winrt-notification 0.8.1: MIT OR Apache-2.0; absent; absent
+  tempfile 3.27.0: MIT OR Apache-2.0; build-only; absent
+  termcolor 1.4.1: Unlicense OR MIT; absent; absent
+  thiserror 2.0.21: MIT OR Apache-2.0; runtime; runtime
+  thiserror-impl 2.0.21: MIT OR Apache-2.0; build-only; build-only
+  tiff 0.11.3: MIT; runtime; runtime
+  time 0.3.55: MIT OR Apache-2.0; absent; absent
+  time-core 0.1.9: MIT OR Apache-2.0; absent; absent
+  tiny-skia 0.11.4: BSD-3-Clause; runtime; runtime
+  tiny-skia 0.12.0: BSD-3-Clause; runtime; runtime
+  tiny-skia-path 0.11.4: BSD-3-Clause; runtime; runtime
+  tiny-skia-path 0.12.0: BSD-3-Clause; runtime; runtime
+  tinystr 0.8.5: Unicode-3.0; runtime; runtime
+  tinyvec 1.13.3: Zlib OR Apache-2.0 OR MIT; runtime; runtime
+  tokio 1.54.2: MIT; absent; absent
+  toml 0.8.23: MIT OR Apache-2.0; build-only; absent
+  toml 1.2.3+spec-1.1.0: MIT OR Apache-2.0; absent; absent
+  toml_datetime 0.6.11: MIT OR Apache-2.0; build-only; absent
+  toml_datetime 1.1.3+spec-1.1.0: MIT OR Apache-2.0; absent; absent
+  toml_edit 0.22.27: MIT OR Apache-2.0; build-only; absent
+  toml_parser 1.1.7+spec-1.1.0: MIT OR Apache-2.0; absent; absent
+  toml_write 0.1.2: MIT OR Apache-2.0; build-only; absent
+  toml_writer 1.2.0+spec-1.1.0: MIT OR Apache-2.0; absent; absent
+  tracing 0.1.45: MIT; absent; absent
+  tracing-attributes 0.1.32: MIT; absent; absent
+  tracing-core 0.1.37: MIT; absent; absent
+  ttf-parser 0.25.1: MIT OR Apache-2.0; runtime; runtime
+  typenum 1.20.1: MIT OR Apache-2.0; runtime; runtime
+  uds_windows 1.2.1: MIT; absent; absent
+  unicode-bidi 0.3.18: MIT OR Apache-2.0; runtime; runtime
+  unicode-bidi-mirroring 0.4.0: MIT/Apache-2.0; runtime; runtime
+  unicode-ccc 0.4.0: MIT/Apache-2.0; runtime; runtime
+  unicode-ident 1.0.27: (MIT OR Apache-2.0) AND Unicode-3.0; build-only; runtime
+  unicode-linebreak 0.1.5: Apache-2.0; runtime; runtime
+  unicode-properties 0.1.3: MIT/Apache-2.0; runtime; runtime
+  unicode-script 0.5.9: MIT OR Apache-2.0; runtime; runtime
+  unicode-segmentation 1.14.0: MIT OR Apache-2.0; runtime; runtime
+  unicode-vo 0.1.0: MIT/Apache-2.0; runtime; runtime
+  unicode-width 0.2.3: MIT OR Apache-2.0; absent; runtime
+  url 2.5.9: MIT OR Apache-2.0; runtime; runtime
+  usvg 0.45.1: Apache-2.0 OR MIT; runtime; runtime
+  usvg 0.49.0: Apache-2.0 OR MIT; runtime; runtime
+  utf_types 1.0.0: Apache-2.0 OR MIT; runtime; runtime
+  utf8_iter 1.1.0: Apache-2.0 OR MIT; runtime; runtime
+  uuid 1.29.3: Apache-2.0 OR MIT; runtime; runtime
+  v_frame 0.3.9: BSD-2-Clause; runtime; runtime
+  version_check 0.9.5: MIT/Apache-2.0; build-only; build-only
+  vswhom 0.1.0: MIT; absent; absent
+  vswhom-sys 0.1.3: MIT; absent; absent
+  waker-fn 1.2.0: Apache-2.0 OR MIT; runtime; runtime
+  walkdir 2.5.1: Unlicense/MIT; runtime; absent
+  wasi 0.11.1+wasi-snapshot-preview1: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT; absent; absent
+  wasip2 1.0.4+wasi-0.2.12: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT; absent; absent
+  wasm-bindgen 0.2.130: MIT OR Apache-2.0; absent; runtime
+  wasm-bindgen-futures 0.4.80: MIT OR Apache-2.0; absent; runtime
+  wasm-bindgen-macro 0.2.130: MIT OR Apache-2.0; absent; build-only
+  wasm-bindgen-macro-support 0.2.130: MIT OR Apache-2.0; absent; build-only
+  wasm-bindgen-shared 0.2.130: MIT OR Apache-2.0; absent; runtime
+  wayland-sys 0.31.11: MIT; absent; absent
+  web-sys 0.3.107: MIT OR Apache-2.0; absent; runtime
+  web-time 1.1.0: MIT OR Apache-2.0; runtime; runtime
+  weezl 0.1.12: MIT OR Apache-2.0; runtime; runtime
+  wgpu 31.0.1: MIT OR Apache-2.0; absent; runtime
+  wgpu-core 31.0.1: MIT OR Apache-2.0; absent; runtime
+  wgpu-core-deps-apple 31.0.1: MIT OR Apache-2.0; absent; absent
+  wgpu-core-deps-emscripten 31.0.1: MIT OR Apache-2.0; absent; absent
+  wgpu-core-deps-linux-android-bsd 31.0.1: MIT OR Apache-2.0; absent; absent
+  wgpu-core-deps-wasm 31.0.1: MIT OR Apache-2.0; absent; runtime
+  wgpu-core-deps-windows 31.0.1: MIT OR Apache-2.0; absent; absent
+  wgpu-hal 31.0.1: MIT OR Apache-2.0; absent; runtime
+  wgpu-naga-bridge 31.0.1: MIT OR Apache-2.0; absent; runtime
+  wgpu-sync 31.0.1: MIT OR Apache-2.0; absent; runtime
+  wgpu-types 31.0.1: MIT OR Apache-2.0; absent; runtime
+  which 8.0.7: MIT; absent; absent
+  winapi 0.3.9: MIT/Apache-2.0; absent; absent
+  winapi-i686-pc-windows-gnu 0.4.0: MIT/Apache-2.0; absent; absent
+  winapi-util 0.1.11: Unlicense OR MIT; absent; absent
+  winapi-x86_64-pc-windows-gnu 0.4.0: MIT/Apache-2.0; absent; absent
+  windows 0.57.0: MIT OR Apache-2.0; absent; absent
+  windows 0.61.3: MIT OR Apache-2.0; absent; absent
+  windows 0.62.2: MIT OR Apache-2.0; absent; absent
+  windows_aarch64_gnullvm 0.52.6: MIT OR Apache-2.0; absent; absent
+  windows_aarch64_msvc 0.52.6: MIT OR Apache-2.0; absent; absent
+  windows_i686_gnu 0.52.6: MIT OR Apache-2.0; absent; absent
+  windows_i686_gnullvm 0.52.6: MIT OR Apache-2.0; absent; absent
+  windows_i686_msvc 0.52.6: MIT OR Apache-2.0; absent; absent
+  windows_x86_64_gnu 0.52.6: MIT OR Apache-2.0; absent; absent
+  windows_x86_64_gnullvm 0.52.6: MIT OR Apache-2.0; absent; absent
+  windows_x86_64_msvc 0.52.6: MIT OR Apache-2.0; absent; absent
+  windows-capture 1.5.0: MIT; absent; absent
+  windows-collections 0.2.0: MIT OR Apache-2.0; absent; absent
+  windows-collections 0.3.2: MIT OR Apache-2.0; absent; absent
+  windows-core 0.57.0: MIT OR Apache-2.0; absent; absent
+  windows-core 0.61.2: MIT OR Apache-2.0; absent; absent
+  windows-core 0.62.2: MIT OR Apache-2.0; absent; absent
+  windows-future 0.2.1: MIT OR Apache-2.0; absent; absent
+  windows-future 0.3.2: MIT OR Apache-2.0; absent; absent
+  windows-implement 0.57.0: MIT OR Apache-2.0; absent; absent
+  windows-implement 0.60.2: MIT OR Apache-2.0; absent; absent
+  windows-interface 0.57.0: MIT OR Apache-2.0; absent; absent
+  windows-interface 0.59.3: MIT OR Apache-2.0; absent; absent
+  windows-link 0.1.3: MIT OR Apache-2.0; absent; absent
+  windows-link 0.101.0: MIT OR Apache-2.0; absent; absent
+  windows-link 0.2.1: MIT OR Apache-2.0; absent; absent
+  windows-numerics 0.2.0: MIT OR Apache-2.0; absent; absent
+  windows-numerics 0.3.1: MIT OR Apache-2.0; absent; absent
+  windows-registry 0.6.1: MIT OR Apache-2.0; absent; absent
+  windows-result 0.1.2: MIT OR Apache-2.0; absent; absent
+  windows-result 0.3.4: MIT OR Apache-2.0; absent; absent
+  windows-result 0.4.1: MIT OR Apache-2.0; absent; absent
+  windows-strings 0.4.2: MIT OR Apache-2.0; absent; absent
+  windows-strings 0.5.1: MIT OR Apache-2.0; absent; absent
+  windows-sys 0.101.0: MIT OR Apache-2.0; absent; absent
+  windows-sys 0.61.2: MIT OR Apache-2.0; absent; absent
+  windows-targets 0.52.6: MIT OR Apache-2.0; absent; absent
+  windows-threading 0.1.0: MIT OR Apache-2.0; absent; absent
+  windows-threading 0.2.1: MIT OR Apache-2.0; absent; absent
+  windows-version 0.1.7: MIT OR Apache-2.0; absent; absent
+  winnow 0.7.15: MIT; build-only; absent
+  winnow 1.0.5: MIT; absent; absent
+  winreg 0.56.0: MIT; absent; absent
+  wio 0.2.2: MIT/Apache-2.0; absent; absent
+  wit-bindgen 0.57.1: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT; absent; absent
+  writeable 0.6.4: Unicode-3.0; runtime; runtime
+  x11 2.21.0: MIT; absent; absent
+  xcb 1.7.1: MIT; absent; absent
+  xml-rs 0.8.29: MIT; absent; absent
+  xmlwriter 0.1.0: MIT; runtime; runtime
+  y4m 0.8.0: MIT; runtime; runtime
+  yazi 0.2.2: Apache-2.0 OR MIT; absent; runtime
+  yeslogic-fontconfig-sys 6.0.2: MIT; absent; absent
+  yoke 0.8.4: Unicode-3.0; runtime; runtime
+  yoke-derive 0.8.4: Unicode-3.0; build-only; build-only
+  zbus 6.7.0: MIT; absent; absent
+  zbus_macros 6.7.0: MIT; absent; absent
+  zbus_utils 6.2.0: MIT; absent; absent
+  zcheapstr 1.4.0: MIT; absent; absent
+  zed-font-kit 0.3.0: MIT OR Apache-2.0; runtime; absent
+  zed-scap 0.3.0: MIT; absent; absent
+  zeno 0.3.3: Apache-2.0 OR MIT; absent; runtime
+  zerocopy 0.8.66: BSD-2-Clause OR Apache-2.0 OR MIT; runtime; runtime
+  zerocopy-derive 0.8.66: BSD-2-Clause OR Apache-2.0 OR MIT; build-only; build-only
+  zerofrom 0.1.8: Unicode-3.0; runtime; runtime
+  zerofrom-derive 0.1.8: Unicode-3.0; build-only; build-only
+  zeroize 1.9.2: Apache-2.0 OR MIT; absent; absent
+  zeroize_derive 1.5.0: Apache-2.0 OR MIT; absent; absent
+  zerotrie 0.2.5: Unicode-3.0; runtime; runtime
+  zerovec 0.11.9: Unicode-3.0; runtime; runtime
+  zerovec-derive 0.11.7: Unicode-3.0; build-only; build-only
+  zgvariant 2.0.0: MIT; absent; absent
+  zgvariant_derive 2.0.0: MIT; absent; absent
+  zlib-rs 0.6.10: Zlib; absent; absent
+  zmij 1.0.23: MIT; runtime; runtime
+  zocket 0.2.1: MIT; absent; absent
+  zruntime 0.2.5: MIT; absent; absent
+  zune-core 0.4.12: MIT OR Apache-2.0 OR Zlib; runtime; runtime
+  zune-core 0.5.5: MIT OR Apache-2.0 OR Zlib; runtime; runtime
+  zune-inflate 0.2.55: MIT OR Apache-2.0 OR Zlib; runtime; runtime
+  zune-jpeg 0.4.21: MIT OR Apache-2.0 OR Zlib; runtime; runtime
+  zune-jpeg 0.5.17: MIT OR Apache-2.0 OR Zlib; runtime; runtime

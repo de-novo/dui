@@ -15,15 +15,28 @@ use dui_layout::{
 };
 use gpui::prelude::*;
 use gpui::{
-    App, BorderStyle, Bounds, Corners, Edges, Font, FontFallbacks, FontStyle, FontWeight, Hsla,
-    Pixels, Point, SharedString, StrikethroughStyle, TextRun, UnderlineStyle, Window,
-    WindowTextSystem, fill, point, px, size,
+    App, BorderStyle, Bounds, ContentMask, Corners, Edges, Font, FontFallbacks, FontStyle,
+    FontWeight, Hsla, Pixels, Point, SharedString, StrikethroughStyle, TextAlign, TextRun,
+    UnderlineStyle, Window, WindowTextSystem, fill, point, px, size,
 };
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use std::sync::Arc;
+
+#[cfg(target_family = "wasm")]
+const PLATFORM_SANS_FAMILY: &str = "Roboto";
+#[cfg(not(target_family = "wasm"))]
+const PLATFORM_SANS_FAMILY: &str = ".SystemUIFont";
+#[cfg(target_family = "wasm")]
+const PLATFORM_MONO_FAMILY: &str = "Roboto";
+#[cfg(not(target_family = "wasm"))]
+const PLATFORM_MONO_FAMILY: &str = "Menlo";
+#[cfg(target_family = "wasm")]
+const PLATFORM_SERIF_FAMILY: &str = "Roboto";
+#[cfg(not(target_family = "wasm"))]
+const PLATFORM_SERIF_FAMILY: &str = "Times New Roman";
 
 fn shared_family_names(stack: &str) -> Vec<String> {
     let mut families = Vec::new();
@@ -35,9 +48,11 @@ fn shared_family_names(stack: &str) -> Vec<String> {
         let lower = name.to_ascii_lowercase();
         let mapped = match lower.as_str() {
             "system-ui" | "-apple-system" | "blinkmacsystemfont" | "ui-sans-serif"
-            | "sans-serif" => ".SystemUIFont".to_owned(),
-            "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => "Menlo".to_owned(),
-            "serif" | "ui-serif" => "Times New Roman".to_owned(),
+            | "sans-serif" => PLATFORM_SANS_FAMILY.to_owned(),
+            "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => {
+                PLATFORM_MONO_FAMILY.to_owned()
+            }
+            "serif" | "ui-serif" => PLATFORM_SERIF_FAMILY.to_owned(),
             _ => name.to_owned(),
         };
         if !families.iter().any(|family: &String| family == &mapped) {
@@ -45,11 +60,14 @@ fn shared_family_names(stack: &str) -> Vec<String> {
         }
     }
     if families.is_empty() {
-        families.push(".SystemUIFont".to_owned());
+        families.push(PLATFORM_SANS_FAMILY.to_owned());
     }
     families
 }
 
+#[cfg(target_family = "wasm")]
+const PLATFORM_TEXT_FALLBACKS: &[&str] = &["Roboto"];
+#[cfg(not(target_family = "wasm"))]
 const PLATFORM_TEXT_FALLBACKS: &[&str] = &[
     ".SystemUIFont",
     "Helvetica",
@@ -255,12 +273,12 @@ fn text_run(font: Font, len: usize) -> TextRun {
 /// white-space normalization, word wrapping at spaces within the available width and
 /// normal line height from rounded shaped ascent and descent.
 pub(crate) struct GpuiTextMeasurer {
-    text_system: Arc<WindowTextSystem>,
+    text_system: Rc<WindowTextSystem>,
     coverage: GlyphCoverage,
 }
 
 impl GpuiTextMeasurer {
-    fn new(text_system: Arc<WindowTextSystem>, coverage: GlyphCoverage) -> Self {
+    fn new(text_system: Rc<WindowTextSystem>, coverage: GlyphCoverage) -> Self {
         Self {
             text_system,
             coverage,
@@ -431,7 +449,7 @@ pub fn layout_shared(
     model: &Value,
     env: &RenderEnv,
     component: Option<&str>,
-    text_system: Arc<WindowTextSystem>,
+    text_system: Rc<WindowTextSystem>,
 ) -> Result<SharedLayout, String> {
     let source: SourceModel = serde_json::from_value(model.clone())
         .map_err(|error| format!("model does not parse as schema v1: {error}"))?;
@@ -452,6 +470,7 @@ pub fn layout_shared(
             },
             line_height: None,
             white_space: "normal".to_owned(),
+            overflow_wrap: "normal".to_owned(),
         };
         measurer.measure(probe, &style, None);
     }
@@ -884,7 +903,7 @@ fn paint_image_node(
         if let Ok(svg) = serialized_inline_svg(model_node, color)
             && let Some(image) = rasterize_svg(&svg, f32::from(rect.size.width))
         {
-            let _ = window.paint_image(rect, Corners::all(px(0.0)), image, 0, false);
+            let _ = window.paint_image(rect, rect, Corners::all(px(0.0)), image, 0, false);
         }
         return;
     }
@@ -893,7 +912,7 @@ fn paint_image_node(
         && let Ok(bytes) = std::fs::read(path)
         && let Some(image) = crate::decode_fill_image(&bytes)
     {
-        let _ = window.paint_image(rect, Corners::all(px(0.0)), image, 0, false);
+        let _ = window.paint_image(rect, rect, Corners::all(px(0.0)), image, 0, false);
     }
 }
 
@@ -959,7 +978,7 @@ fn paint_fragment(
         px((node.x + fragment.x) as f32),
         px((node.y + fragment.baseline) as f32 - f32::from(ascent)),
     );
-    let _ = line.paint(origin, ascent + descent, window, cx);
+    let _ = line.paint(origin, ascent + descent, TextAlign::Left, None, window, cx);
 }
 
 fn control_display_text(node: &Value) -> Option<String> {
@@ -1104,7 +1123,7 @@ fn paint_control_text(
     };
     let y = rect.origin.y + px(spare.max(0.0) / 2.0);
     let origin = point(rect.origin.x + px(inset + x_offset), y);
-    let _ = line.paint(origin, line_height, window, cx);
+    let _ = line.paint(origin, line_height, TextAlign::Left, None, window, cx);
 }
 
 struct SharedPainter<'a> {
@@ -1124,8 +1143,10 @@ impl<'a> SharedPainter<'a> {
             |axis: &str| matches!(keyword(values, axis), Some("hidden" | "clip" | "scroll"));
         let rect = frame(node);
         if clips("overflowX") || clips("overflowY") {
-            window.paint_layer(rect, |window| {
-                self.paint_box_contents(node, values, window, cx);
+            window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
+                window.paint_layer(|window| {
+                    self.paint_box_contents(node, values, window, cx);
+                });
             });
         } else {
             self.paint_box_contents(node, values, window, cx);

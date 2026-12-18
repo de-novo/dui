@@ -1,0 +1,5122 @@
+{
+  "command": "node adapters/render-gpui/scripts/audit-licenses.mjs (uses cargo metadata --locked for license metadata and cargo tree --locked --target <target> for platform reachability)",
+  "allowedLicenses": [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib"
+  ],
+  "methodNotes": [
+    "runtime means a normal target dependency in cargo tree for the exact target, excluding dev, build and proc-macro edges",
+    "build-only means the package appears in the target's non-dev graph only through a build dependency or proc-macro edge",
+    "lock-only means the package is in Cargo.lock but absent from both audited target graphs; it may belong to another target or configuration",
+    "an SPDX OR expression passes when at least one alternative is allowlisted; an AND expression requires every term to be allowlisted"
+  ],
+  "importantDependencyPaths": {
+    "icu_segmenter": "gpui -> icu_segmenter (direct, macOS and wasm)",
+    "option-ext": "gpui_platform -> gpui_platform_macos -> gpui_platform_apple -> zed-font-kit -> dirs -> dirs-sys -> option-ext (macOS only)",
+    "unicode-ident": "wasm-bindgen -> wasm-bindgen-shared -> unicode-ident (wasm only)",
+    "cbindgen": "gpui_platform_apple build dependency (macOS host tool only)"
+  },
+  "lockPackageInstances": 608,
+  "lockUniqueNameVersions": 608,
+  "macosRuntimePackages": 295,
+  "webRuntimePackages": 290,
+  "licenseCounts": {
+    "(MIT OR Apache-2.0) AND Apache-2.0": 1,
+    "(MIT OR Apache-2.0) AND NCSA": 1,
+    "(MIT OR Apache-2.0) AND Unicode-3.0": 1,
+    "0BSD OR MIT OR Apache-2.0": 1,
+    "Apache-2.0": 27,
+    "Apache-2.0 OR BSL-1.0": 1,
+    "Apache-2.0 OR GPL-2.0-only": 1,
+    "Apache-2.0 OR MIT": 60,
+    "Apache-2.0 OR MIT OR Zlib": 2,
+    "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT": 5,
+    "Apache-2.0/MIT": 4,
+    "BSD-2-Clause": 4,
+    "BSD-2-Clause OR Apache-2.0 OR MIT": 2,
+    "BSD-2-Clause OR MIT OR Apache-2.0": 1,
+    "BSD-3-Clause": 10,
+    "BSD-3-Clause OR Apache-2.0": 2,
+    "CC0-1.0 OR Apache-2.0": 1,
+    "CC0-1.0 OR MIT-0 OR Apache-2.0": 1,
+    "ISC": 1,
+    "MIT": 106,
+    "MIT / Apache-2.0": 1,
+    "MIT OR Apache-2.0": 280,
+    "MIT OR Apache-2.0 OR LGPL-2.1-or-later": 2,
+    "MIT OR Apache-2.0 OR Zlib": 7,
+    "MIT OR Zlib OR Apache-2.0": 2,
+    "MIT/Apache-2.0": 25,
+    "MPL-2.0": 3,
+    "Unicode-3.0": 22,
+    "Unlicense OR MIT": 11,
+    "Unlicense/MIT": 4,
+    "Zlib": 3,
+    "Zlib OR Apache-2.0 OR MIT": 16
+  },
+  "disallowedRuntime": [
+    {
+      "name": "icu_collections",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_locale_core",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_locale_fallback",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_locale_fallback_data",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_normalizer",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_normalizer_data",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_properties",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_properties_data",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_provider",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_segmenter",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_segmenter_data",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "litemap",
+      "version": "0.8.3",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "option-ext",
+      "version": "0.2.0",
+      "license": "MPL-2.0",
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "potential_utf",
+      "version": "0.1.6",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "tinystr",
+      "version": "0.8.5",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "macos": "build-only",
+      "web": "runtime"
+    },
+    {
+      "name": "writeable",
+      "version": "0.6.4",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "yoke",
+      "version": "0.8.4",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "zerofrom",
+      "version": "0.1.8",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "zerotrie",
+      "version": "0.2.5",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "zerovec",
+      "version": "0.11.9",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime"
+    }
+  ],
+  "disallowedBuildOnly": [
+    {
+      "name": "cbindgen",
+      "version": "0.28.0",
+      "license": "MPL-2.0",
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "yoke-derive",
+      "version": "0.8.4",
+      "license": "Unicode-3.0",
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "zerofrom-derive",
+      "version": "0.1.8",
+      "license": "Unicode-3.0",
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "zerovec-derive",
+      "version": "0.11.7",
+      "license": "Unicode-3.0",
+      "macos": "build-only",
+      "web": "build-only"
+    }
+  ],
+  "disallowedLockOnly": [
+    {
+      "name": "dwrote",
+      "version": "0.11.5",
+      "license": "MPL-2.0",
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "libfuzzer-sys",
+      "version": "0.4.13",
+      "license": "(MIT OR Apache-2.0) AND NCSA",
+      "macos": "absent",
+      "web": "absent"
+    }
+  ],
+  "packages": [
+    {
+      "name": "accesskit",
+      "version": "0.24.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "accesskit_consumer",
+      "version": "0.38.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "accesskit_macos",
+      "version": "0.26.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "accesskit_windows",
+      "version": "0.34.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "addr2line",
+      "version": "0.27.1",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "adler2",
+      "version": "2.0.1",
+      "license": "0BSD OR MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "aes",
+      "version": "0.9.4",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "aho-corasick",
+      "version": "1.1.5",
+      "license": "Unlicense OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "aligned",
+      "version": "0.4.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "aligned-vec",
+      "version": "0.6.4",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "allocator-api2",
+      "version": "0.2.22",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "android_system_properties",
+      "version": "0.1.7",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "anyhow",
+      "version": "1.0.105",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "arbitrary",
+      "version": "1.5.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "arg_enum_proc_macro",
+      "version": "0.3.4",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "arrayref",
+      "version": "0.3.9",
+      "license": "BSD-2-Clause",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "arrayvec",
+      "version": "0.7.9",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "as-slice",
+      "version": "0.2.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "ash",
+      "version": "0.38.0+1.3.281",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "ashpd",
+      "version": "0.14.3",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "async-channel",
+      "version": "2.5.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "async-executor",
+      "version": "1.14.1",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "async-fs",
+      "version": "2.3.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "async-io",
+      "version": "2.6.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "async-lock",
+      "version": "3.5.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "async-net",
+      "version": "2.0.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "async-process",
+      "version": "2.6.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "async-signal",
+      "version": "0.2.15",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "async-task",
+      "version": "4.8.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "async-trait",
+      "version": "0.1.92",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "atomic-waker",
+      "version": "1.1.2",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "autocfg",
+      "version": "1.5.2",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "av-scenechange",
+      "version": "0.14.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "av1-grain",
+      "version": "0.2.5",
+      "license": "BSD-2-Clause",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "avif-serialize",
+      "version": "0.8.9",
+      "license": "BSD-3-Clause",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "backtrace",
+      "version": "0.3.77",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "base64",
+      "version": "0.22.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "base64",
+      "version": "0.23.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "bit_field",
+      "version": "0.10.4",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "bit-set",
+      "version": "0.11.1",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "bit-vec",
+      "version": "0.10.2",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "bitflags",
+      "version": "1.3.2",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "bitflags",
+      "version": "2.13.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "bitstream-io",
+      "version": "4.10.0",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "block-buffer",
+      "version": "0.10.4",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "block-buffer",
+      "version": "0.12.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "block-padding",
+      "version": "0.4.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "block2",
+      "version": "0.5.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "block2",
+      "version": "0.6.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "blocking",
+      "version": "1.7.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "built",
+      "version": "0.8.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "bumpalo",
+      "version": "3.20.4",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "build-only"
+    },
+    {
+      "name": "bytemuck",
+      "version": "1.25.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "bytemuck_derive",
+      "version": "1.12.1",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "byteorder",
+      "version": "1.5.1",
+      "license": "Unlicense OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "byteorder-lite",
+      "version": "0.1.0",
+      "license": "Unlicense OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "bytes",
+      "version": "1.12.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "calloop",
+      "version": "0.14.5",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "cbc",
+      "version": "0.2.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "cbindgen",
+      "version": "0.28.0",
+      "license": "MPL-2.0",
+      "licenseAllowed": false,
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "cc",
+      "version": "1.14.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "cfg_aliases",
+      "version": "0.2.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "build-only"
+    },
+    {
+      "name": "cfg-if",
+      "version": "1.0.5",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "cipher",
+      "version": "0.5.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "cmov",
+      "version": "0.5.4",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "codespan-reporting",
+      "version": "0.13.1",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "color_quant",
+      "version": "1.1.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "concurrent-queue",
+      "version": "2.5.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "console_error_panic_hook",
+      "version": "0.1.7",
+      "license": "Apache-2.0/MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "const-oid",
+      "version": "0.10.3",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "convert_case",
+      "version": "0.10.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "core_maths",
+      "version": "0.1.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "core-foundation",
+      "version": "0.10.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "core-foundation-sys",
+      "version": "0.8.7",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "core-graphics",
+      "version": "0.24.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "core-graphics-types",
+      "version": "0.2.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "core-text",
+      "version": "21.0.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "cosmic-text",
+      "version": "0.19.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "cpubits",
+      "version": "0.1.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "cpufeatures",
+      "version": "0.2.17",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "cpufeatures",
+      "version": "0.3.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "crc32fast",
+      "version": "1.5.6",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "crossbeam-deque",
+      "version": "0.8.8",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "crossbeam-epoch",
+      "version": "0.9.21",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "crossbeam-utils",
+      "version": "0.8.23",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "crunchy",
+      "version": "0.2.4",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "crypto-common",
+      "version": "0.1.7",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "crypto-common",
+      "version": "0.2.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "csv",
+      "version": "1.4.0",
+      "license": "Unlicense/MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "csv-core",
+      "version": "0.1.13",
+      "license": "Unlicense/MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "ctor",
+      "version": "1.0.15",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "ctutils",
+      "version": "0.4.9",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "damascene-fonts-roboto",
+      "version": "0.1.0",
+      "license": "(MIT OR Apache-2.0) AND Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "data-url",
+      "version": "0.3.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "deranged",
+      "version": "0.5.9",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "derive_more",
+      "version": "2.1.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "derive_more-impl",
+      "version": "2.1.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "digest",
+      "version": "0.10.7",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "digest",
+      "version": "0.11.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "dirs",
+      "version": "6.0.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "dirs-sys",
+      "version": "0.5.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "dispatch2",
+      "version": "0.3.1",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "displaydoc",
+      "version": "0.2.7",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "dlib",
+      "version": "0.5.3",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "document-features",
+      "version": "0.2.12",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "build-only"
+    },
+    {
+      "name": "dui-core",
+      "version": "0.2.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "dui-layout",
+      "version": "0.2.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "dui-render-gpui",
+      "version": "0.1.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "dunce",
+      "version": "1.0.5",
+      "license": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "dwrote",
+      "version": "0.11.5",
+      "license": "MPL-2.0",
+      "licenseAllowed": false,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "dyn-clone",
+      "version": "1.0.20",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "either",
+      "version": "1.19.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "embed-resource",
+      "version": "3.0.12",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "endi",
+      "version": "1.1.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "enumn",
+      "version": "0.1.14",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "equator",
+      "version": "0.4.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "equator-macro",
+      "version": "0.4.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "equivalent",
+      "version": "1.0.3",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "errno",
+      "version": "0.3.15",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "etagere",
+      "version": "0.2.15",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "euclid",
+      "version": "0.22.14",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "event-listener",
+      "version": "5.4.2",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "event-listener-strategy",
+      "version": "0.5.4",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "exr",
+      "version": "1.74.3",
+      "license": "BSD-3-Clause",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "fastrand",
+      "version": "2.5.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "fax",
+      "version": "0.2.7",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "fdeflate",
+      "version": "0.3.7",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "find-msvc-tools",
+      "version": "0.1.18",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "flate2",
+      "version": "1.1.11",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "float-cmp",
+      "version": "0.9.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "float-ord",
+      "version": "0.3.2",
+      "license": "MIT / Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "flume",
+      "version": "0.12.0",
+      "license": "Apache-2.0/MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "foldhash",
+      "version": "0.2.0",
+      "license": "Zlib",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "font-types",
+      "version": "0.11.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "font-types",
+      "version": "0.12.7",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "fontconfig-parser",
+      "version": "0.5.9",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "fontdb",
+      "version": "0.23.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "fontdb",
+      "version": "0.24.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "foreign-types",
+      "version": "0.5.0",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "foreign-types-macros",
+      "version": "0.2.4",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "foreign-types-shared",
+      "version": "0.3.1",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "form_urlencoded",
+      "version": "1.2.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "freetype-sys",
+      "version": "0.20.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "futures",
+      "version": "0.3.34",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "futures-channel",
+      "version": "0.3.34",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "futures-core",
+      "version": "0.3.34",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "futures-executor",
+      "version": "0.3.34",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "futures-io",
+      "version": "0.3.34",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "futures-lite",
+      "version": "2.7.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "futures-macro",
+      "version": "0.3.34",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "futures-sink",
+      "version": "0.3.34",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "futures-task",
+      "version": "0.3.34",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "futures-util",
+      "version": "0.3.34",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "generic-array",
+      "version": "0.14.7",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "getrandom",
+      "version": "0.2.17",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "getrandom",
+      "version": "0.3.4",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "getrandom",
+      "version": "0.4.4",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "gif",
+      "version": "0.13.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "gif",
+      "version": "0.14.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "gimli",
+      "version": "0.34.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "gl_generator",
+      "version": "0.14.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "glow",
+      "version": "0.18.0",
+      "license": "MIT OR Apache-2.0 OR Zlib",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "glutin_wgl_sys",
+      "version": "0.6.1",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "gpu-allocator",
+      "version": "0.28.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "gpui",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "gpui_derive_refineable",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "gpui_http_client",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "gpui_platform",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "gpui_platform_apple",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "gpui_platform_ios",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "gpui_platform_linux",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "gpui_platform_macos",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "gpui_platform_web",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "gpui_platform_windows",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "gpui_refineable",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "gpui_renderer_d3d11",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "gpui_renderer_wgpu",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "gpui_scheduler",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "gpui_shared_string",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "gpui_sum_tree",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "gpui_util",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "gpui-macros",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "half",
+      "version": "2.7.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "harfrust",
+      "version": "0.12.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "harfrust",
+      "version": "0.5.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "hash32",
+      "version": "0.3.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "hashbrown",
+      "version": "0.16.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "hashbrown",
+      "version": "0.17.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "heapless",
+      "version": "0.9.4",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "heck",
+      "version": "0.4.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "heck",
+      "version": "0.5.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "hermit-abi",
+      "version": "0.5.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "hex",
+      "version": "0.4.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "hkdf",
+      "version": "0.13.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "hmac",
+      "version": "0.13.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "http",
+      "version": "1.6.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "http-body",
+      "version": "1.1.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "hybrid-array",
+      "version": "0.4.16",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "icu_collections",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_locale_core",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_locale_fallback",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_locale_fallback_data",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_normalizer",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_normalizer_data",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_properties",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_properties_data",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_provider",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_segmenter",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "icu_segmenter_data",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "idna",
+      "version": "1.1.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "idna_adapter",
+      "version": "1.2.2",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "image",
+      "version": "0.25.10",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "image-webp",
+      "version": "0.2.5",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "imagesize",
+      "version": "0.13.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "imagesize",
+      "version": "0.15.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "imgref",
+      "version": "1.12.3",
+      "license": "CC0-1.0 OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "indexmap",
+      "version": "2.15.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "inout",
+      "version": "0.2.6",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "interpolate_name",
+      "version": "0.2.4",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "inventory",
+      "version": "0.3.27",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "itertools",
+      "version": "0.14.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "itoa",
+      "version": "1.0.19",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "jiff",
+      "version": "0.2.46",
+      "license": "Unlicense OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "jiff-core",
+      "version": "0.1.8",
+      "license": "Unlicense OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "jiff-static",
+      "version": "0.2.46",
+      "license": "Unlicense OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "jiff-tzdb",
+      "version": "0.1.10",
+      "license": "Unlicense OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "jiff-tzdb-platform",
+      "version": "0.1.3",
+      "license": "Unlicense OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "jni-sys",
+      "version": "0.3.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "jni-sys",
+      "version": "0.4.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "jni-sys-macros",
+      "version": "0.4.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "jobserver",
+      "version": "0.1.36",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "js-sys",
+      "version": "0.3.107",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "khronos_api",
+      "version": "3.1.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "khronos-egl",
+      "version": "6.0.0",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "kurbo",
+      "version": "0.11.3",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "kurbo",
+      "version": "0.13.2",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "lazy_static",
+      "version": "1.5.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "lebe",
+      "version": "0.5.3",
+      "license": "BSD-3-Clause",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "libc",
+      "version": "0.2.191",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "libfuzzer-sys",
+      "version": "0.4.13",
+      "license": "(MIT OR Apache-2.0) AND NCSA",
+      "licenseAllowed": false,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "libloading",
+      "version": "0.8.9",
+      "license": "ISC",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "libm",
+      "version": "0.2.16",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "libredox",
+      "version": "0.1.25",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "linebender_resource_handle",
+      "version": "0.1.1",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "link-section",
+      "version": "0.19.5",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "linktime-proc-macro",
+      "version": "0.2.3",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "linux-raw-sys",
+      "version": "0.12.1",
+      "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "litemap",
+      "version": "0.8.3",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "litrs",
+      "version": "1.1.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "build-only"
+    },
+    {
+      "name": "lock_api",
+      "version": "0.4.14",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "log",
+      "version": "0.4.35",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "loop9",
+      "version": "0.1.5",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "lyon_geom",
+      "version": "1.0.20",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "lyon_path",
+      "version": "1.0.19",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "mac-notification-sys",
+      "version": "0.6.16",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "mach2",
+      "version": "0.6.0",
+      "license": "BSD-2-Clause OR MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "macro_rules_attribute",
+      "version": "0.2.3",
+      "license": "Apache-2.0 OR MIT OR Zlib",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "macro_rules_attribute-proc_macro",
+      "version": "0.2.3",
+      "license": "Apache-2.0 OR MIT OR Zlib",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "build-only"
+    },
+    {
+      "name": "maybe-rayon",
+      "version": "0.1.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "md-5",
+      "version": "0.11.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "memchr",
+      "version": "2.8.4",
+      "license": "Unlicense OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "memmap2",
+      "version": "0.9.12",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "memoffset",
+      "version": "0.9.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "miniz_oxide",
+      "version": "0.8.9",
+      "license": "MIT OR Zlib OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "miniz_oxide",
+      "version": "0.9.1",
+      "license": "MIT OR Zlib OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "mio",
+      "version": "1.2.6",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "moxcms",
+      "version": "0.8.2",
+      "license": "BSD-3-Clause OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "multiversion",
+      "version": "0.8.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "multiversion-macros",
+      "version": "0.8.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "naga",
+      "version": "31.0.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "naga-types",
+      "version": "31.0.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "ndk-sys",
+      "version": "0.6.0+11769913",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "new_debug_unreachable",
+      "version": "1.0.6",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "no_std_io2",
+      "version": "0.9.4",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "nom",
+      "version": "8.0.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "noop_proc_macro",
+      "version": "0.3.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "notify-rust",
+      "version": "4.19.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "ntapi",
+      "version": "0.4.3",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "num",
+      "version": "0.4.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "num_cpus",
+      "version": "1.17.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "num-bigint",
+      "version": "0.4.8",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "num-bigint-dig",
+      "version": "0.9.1",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "num-complex",
+      "version": "0.4.6",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "num-conv",
+      "version": "0.2.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "num-derive",
+      "version": "0.4.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "num-integer",
+      "version": "0.1.47",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "num-iter",
+      "version": "0.1.46",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "num-rational",
+      "version": "0.4.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "num-traits",
+      "version": "0.2.19",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "objc-sys",
+      "version": "0.3.5",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2",
+      "version": "0.5.3",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2",
+      "version": "0.6.5",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-app-kit",
+      "version": "0.2.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-app-kit",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-core-data",
+      "version": "0.2.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-core-foundation",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-core-graphics",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-core-image",
+      "version": "0.2.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-core-text",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-core-video",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-encode",
+      "version": "4.1.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-foundation",
+      "version": "0.2.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-foundation",
+      "version": "0.3.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-io-surface",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-metal",
+      "version": "0.2.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-metal",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-quartz-core",
+      "version": "0.2.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-quartz-core",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-security",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-ui-kit",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-uniform-type-identifiers",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "objc2-user-notifications",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "object",
+      "version": "0.40.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "once_cell",
+      "version": "1.21.4",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "oo7",
+      "version": "0.7.3",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "option-ext",
+      "version": "0.2.0",
+      "license": "MPL-2.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "ordered-float",
+      "version": "5.5.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "ordered-stream",
+      "version": "0.2.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "parking",
+      "version": "2.2.1",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "parking_lot",
+      "version": "0.12.5",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "parking_lot_core",
+      "version": "0.9.12",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "paste",
+      "version": "1.0.15",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "pastey",
+      "version": "0.1.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "pastey",
+      "version": "0.2.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "build-only"
+    },
+    {
+      "name": "pathfinder_geometry",
+      "version": "0.5.1",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "pathfinder_simd",
+      "version": "0.5.7",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "pbkdf2",
+      "version": "0.13.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "percent-encoding",
+      "version": "2.3.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "pico-args",
+      "version": "0.5.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "pin-project",
+      "version": "1.2.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "pin-project-internal",
+      "version": "1.2.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "pin-project-lite",
+      "version": "0.2.19",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "piper",
+      "version": "0.2.5",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "pkg-config",
+      "version": "0.3.34",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "png",
+      "version": "0.17.16",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "png",
+      "version": "0.18.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "polling",
+      "version": "3.12.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "pollster",
+      "version": "0.4.0",
+      "license": "Apache-2.0/MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "polycool",
+      "version": "0.4.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "portable-atomic",
+      "version": "1.15.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "portable-atomic-util",
+      "version": "0.2.8",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "potential_utf",
+      "version": "0.1.6",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "powerfmt",
+      "version": "0.2.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "ppv-lite86",
+      "version": "0.2.21",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "presser",
+      "version": "0.3.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "proc-macro2",
+      "version": "1.0.107",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "profiling",
+      "version": "1.0.18",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "profiling-procmacros",
+      "version": "1.0.18",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "pxfm",
+      "version": "0.2.2",
+      "license": "BSD-3-Clause OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "qoi",
+      "version": "0.4.1",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "quick-error",
+      "version": "2.0.1",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "quick-xml",
+      "version": "0.41.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "quote",
+      "version": "1.0.47",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "r-efi",
+      "version": "5.3.0",
+      "license": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "r-efi",
+      "version": "7.2.0",
+      "license": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "rand",
+      "version": "0.8.8",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "rand",
+      "version": "0.9.5",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "rand_chacha",
+      "version": "0.3.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "rand_chacha",
+      "version": "0.9.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "rand_core",
+      "version": "0.6.4",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "rand_core",
+      "version": "0.9.5",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "range-alloc",
+      "version": "0.1.5",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "rangemap",
+      "version": "1.9.0",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "rav1e",
+      "version": "0.8.1",
+      "license": "BSD-2-Clause",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "ravif",
+      "version": "0.13.0",
+      "license": "BSD-3-Clause",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "raw-window-handle",
+      "version": "0.6.2",
+      "license": "MIT OR Apache-2.0 OR Zlib",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "raw-window-metal",
+      "version": "1.1.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "rayon",
+      "version": "1.12.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "rayon-core",
+      "version": "1.13.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "read-fonts",
+      "version": "0.37.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "read-fonts",
+      "version": "0.41.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "read-fonts",
+      "version": "0.47.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "redox_syscall",
+      "version": "0.5.18",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "redox_users",
+      "version": "0.5.3",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "ref-cast",
+      "version": "1.0.27",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "ref-cast-impl",
+      "version": "1.0.27",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "regex",
+      "version": "1.13.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "regex-automata",
+      "version": "0.4.19",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "regex-syntax",
+      "version": "0.8.12",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "renderdoc-sys",
+      "version": "1.1.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "resvg",
+      "version": "0.45.1",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "resvg",
+      "version": "0.49.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "rgb",
+      "version": "0.8.53",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "roxmltree",
+      "version": "0.20.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "roxmltree",
+      "version": "0.21.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "rustc_version",
+      "version": "0.4.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "rustc-demangle",
+      "version": "0.1.28",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "rustc-hash",
+      "version": "1.1.0",
+      "license": "Apache-2.0/MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "rustc-hash",
+      "version": "2.1.5",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "rustix",
+      "version": "1.1.6",
+      "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "rustversion",
+      "version": "1.0.23",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "build-only"
+    },
+    {
+      "name": "rustybuzz",
+      "version": "0.20.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "ryu",
+      "version": "1.0.23",
+      "license": "Apache-2.0 OR BSL-1.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "same-file",
+      "version": "1.0.6",
+      "license": "Unlicense/MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "schemars",
+      "version": "1.2.3",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "schemars_derive",
+      "version": "1.2.3",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "scopeguard",
+      "version": "1.2.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "seahash",
+      "version": "4.1.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "self_cell",
+      "version": "1.3.0",
+      "license": "Apache-2.0 OR GPL-2.0-only",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "semver",
+      "version": "1.0.28",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "build-only"
+    },
+    {
+      "name": "serde",
+      "version": "1.0.230",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "serde_bytes",
+      "version": "0.11.19",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "serde_core",
+      "version": "1.0.230",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "serde_derive",
+      "version": "1.0.230",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "serde_derive_internals",
+      "version": "0.30.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "serde_json",
+      "version": "1.0.157",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "serde_repr",
+      "version": "0.1.21",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "serde_spanned",
+      "version": "0.6.9",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "serde_spanned",
+      "version": "1.1.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "serde_urlencoded",
+      "version": "0.7.1",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "sha1_smol",
+      "version": "1.0.1",
+      "license": "BSD-3-Clause",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "sha2",
+      "version": "0.10.9",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "sha2",
+      "version": "0.11.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "shlex",
+      "version": "2.0.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "signal-hook-registry",
+      "version": "1.4.9",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "simd_helpers",
+      "version": "0.1.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "simd-adler32",
+      "version": "0.3.10",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "simplecss",
+      "version": "0.2.2",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "siphasher",
+      "version": "1.0.5",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "skrifa",
+      "version": "0.40.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "skrifa",
+      "version": "0.44.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "skrifa",
+      "version": "0.50.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "slab",
+      "version": "0.4.12",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "slotmap",
+      "version": "1.1.1",
+      "license": "Zlib",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "smallvec",
+      "version": "1.16.6",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "smol",
+      "version": "2.0.2",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "smol_str",
+      "version": "0.3.7",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "socket2",
+      "version": "0.6.7",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "spin",
+      "version": "0.10.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "spin",
+      "version": "0.9.9",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "spirv",
+      "version": "0.4.0+sdk-1.4.341.0",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "stable_deref_trait",
+      "version": "1.2.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "static_assertions",
+      "version": "1.1.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "strict-num",
+      "version": "0.1.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "strum",
+      "version": "0.28.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "strum_macros",
+      "version": "0.28.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "subtle",
+      "version": "2.6.1",
+      "license": "BSD-3-Clause",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "svg_fmt",
+      "version": "0.4.5",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "svgtypes",
+      "version": "0.15.3",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "svgtypes",
+      "version": "0.16.2",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "swash",
+      "version": "0.2.11",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "syn",
+      "version": "2.0.119",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "syn",
+      "version": "3.0.10",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "synstructure",
+      "version": "0.14.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "sys-locale",
+      "version": "0.3.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "sysinfo",
+      "version": "0.31.4",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "taffy",
+      "version": "0.16.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "target-features",
+      "version": "0.1.6",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "tauri-winrt-notification",
+      "version": "0.8.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "tempfile",
+      "version": "3.27.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "termcolor",
+      "version": "1.4.1",
+      "license": "Unlicense OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "thiserror",
+      "version": "2.0.21",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "thiserror-impl",
+      "version": "2.0.21",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "tiff",
+      "version": "0.11.3",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "time",
+      "version": "0.3.55",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "time-core",
+      "version": "0.1.9",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "tiny-skia",
+      "version": "0.11.4",
+      "license": "BSD-3-Clause",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "tiny-skia",
+      "version": "0.12.0",
+      "license": "BSD-3-Clause",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "tiny-skia-path",
+      "version": "0.11.4",
+      "license": "BSD-3-Clause",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "tiny-skia-path",
+      "version": "0.12.0",
+      "license": "BSD-3-Clause",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "tinystr",
+      "version": "0.8.5",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "tinyvec",
+      "version": "1.13.3",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "tokio",
+      "version": "1.54.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "toml",
+      "version": "0.8.23",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "toml",
+      "version": "1.2.3+spec-1.1.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "toml_datetime",
+      "version": "0.6.11",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "toml_datetime",
+      "version": "1.1.3+spec-1.1.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "toml_edit",
+      "version": "0.22.27",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "toml_parser",
+      "version": "1.1.7+spec-1.1.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "toml_write",
+      "version": "0.1.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "toml_writer",
+      "version": "1.2.0+spec-1.1.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "tracing",
+      "version": "0.1.45",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "tracing-attributes",
+      "version": "0.1.32",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "tracing-core",
+      "version": "0.1.37",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "ttf-parser",
+      "version": "0.25.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "typenum",
+      "version": "1.20.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "uds_windows",
+      "version": "1.2.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "unicode-bidi",
+      "version": "0.3.18",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "unicode-bidi-mirroring",
+      "version": "0.4.0",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "unicode-ccc",
+      "version": "0.4.0",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "build-only",
+      "web": "runtime"
+    },
+    {
+      "name": "unicode-linebreak",
+      "version": "0.1.5",
+      "license": "Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "unicode-properties",
+      "version": "0.1.3",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "unicode-script",
+      "version": "0.5.9",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "unicode-segmentation",
+      "version": "1.14.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "unicode-vo",
+      "version": "0.1.0",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "unicode-width",
+      "version": "0.2.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "url",
+      "version": "2.5.9",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "usvg",
+      "version": "0.45.1",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "usvg",
+      "version": "0.49.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "utf_types",
+      "version": "1.0.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "utf8_iter",
+      "version": "1.1.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "uuid",
+      "version": "1.29.3",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "v_frame",
+      "version": "0.3.9",
+      "license": "BSD-2-Clause",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "version_check",
+      "version": "0.9.5",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "vswhom",
+      "version": "0.1.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "vswhom-sys",
+      "version": "0.1.3",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "waker-fn",
+      "version": "1.2.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "walkdir",
+      "version": "2.5.1",
+      "license": "Unlicense/MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "wasi",
+      "version": "0.11.1+wasi-snapshot-preview1",
+      "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "wasip2",
+      "version": "1.0.4+wasi-0.2.12",
+      "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "wasm-bindgen",
+      "version": "0.2.130",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "wasm-bindgen-futures",
+      "version": "0.4.80",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "wasm-bindgen-macro",
+      "version": "0.2.130",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "build-only"
+    },
+    {
+      "name": "wasm-bindgen-macro-support",
+      "version": "0.2.130",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "build-only"
+    },
+    {
+      "name": "wasm-bindgen-shared",
+      "version": "0.2.130",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "wayland-sys",
+      "version": "0.31.11",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "web-sys",
+      "version": "0.3.107",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "web-time",
+      "version": "1.1.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "weezl",
+      "version": "0.1.12",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "wgpu",
+      "version": "31.0.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "wgpu-core",
+      "version": "31.0.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "wgpu-core-deps-apple",
+      "version": "31.0.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "wgpu-core-deps-emscripten",
+      "version": "31.0.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "wgpu-core-deps-linux-android-bsd",
+      "version": "31.0.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "wgpu-core-deps-wasm",
+      "version": "31.0.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "wgpu-core-deps-windows",
+      "version": "31.0.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "wgpu-hal",
+      "version": "31.0.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "wgpu-naga-bridge",
+      "version": "31.0.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "wgpu-sync",
+      "version": "31.0.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "wgpu-types",
+      "version": "31.0.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "which",
+      "version": "8.0.7",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "winapi",
+      "version": "0.3.9",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "winapi-i686-pc-windows-gnu",
+      "version": "0.4.0",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "winapi-util",
+      "version": "0.1.11",
+      "license": "Unlicense OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "winapi-x86_64-pc-windows-gnu",
+      "version": "0.4.0",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows",
+      "version": "0.57.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows",
+      "version": "0.61.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows",
+      "version": "0.62.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows_aarch64_gnullvm",
+      "version": "0.52.6",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows_aarch64_msvc",
+      "version": "0.52.6",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows_i686_gnu",
+      "version": "0.52.6",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows_i686_gnullvm",
+      "version": "0.52.6",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows_i686_msvc",
+      "version": "0.52.6",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows_x86_64_gnu",
+      "version": "0.52.6",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows_x86_64_gnullvm",
+      "version": "0.52.6",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows_x86_64_msvc",
+      "version": "0.52.6",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-capture",
+      "version": "1.5.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-collections",
+      "version": "0.2.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-collections",
+      "version": "0.3.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-core",
+      "version": "0.57.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-core",
+      "version": "0.61.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-core",
+      "version": "0.62.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-future",
+      "version": "0.2.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-future",
+      "version": "0.3.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-implement",
+      "version": "0.57.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-implement",
+      "version": "0.60.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-interface",
+      "version": "0.57.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-interface",
+      "version": "0.59.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-link",
+      "version": "0.1.3",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-link",
+      "version": "0.101.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-link",
+      "version": "0.2.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-numerics",
+      "version": "0.2.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-numerics",
+      "version": "0.3.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-registry",
+      "version": "0.6.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-result",
+      "version": "0.1.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-result",
+      "version": "0.3.4",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-result",
+      "version": "0.4.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-strings",
+      "version": "0.4.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-strings",
+      "version": "0.5.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-sys",
+      "version": "0.101.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-sys",
+      "version": "0.61.2",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-targets",
+      "version": "0.52.6",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-threading",
+      "version": "0.1.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-threading",
+      "version": "0.2.1",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "windows-version",
+      "version": "0.1.7",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "winnow",
+      "version": "0.7.15",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "absent"
+    },
+    {
+      "name": "winnow",
+      "version": "1.0.5",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "winreg",
+      "version": "0.56.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "wio",
+      "version": "0.2.2",
+      "license": "MIT/Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "wit-bindgen",
+      "version": "0.57.1",
+      "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "writeable",
+      "version": "0.6.4",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "x11",
+      "version": "2.21.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "xcb",
+      "version": "1.7.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "xml-rs",
+      "version": "0.8.29",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "xmlwriter",
+      "version": "0.1.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "y4m",
+      "version": "0.8.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "yazi",
+      "version": "0.2.2",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "yeslogic-fontconfig-sys",
+      "version": "6.0.2",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "yoke",
+      "version": "0.8.4",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "yoke-derive",
+      "version": "0.8.4",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "zbus",
+      "version": "6.7.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "zbus_macros",
+      "version": "6.7.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "zbus_utils",
+      "version": "6.2.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "zcheapstr",
+      "version": "1.4.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "zed-font-kit",
+      "version": "0.3.0",
+      "license": "MIT OR Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "absent"
+    },
+    {
+      "name": "zed-scap",
+      "version": "0.3.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "zeno",
+      "version": "0.3.3",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
+    },
+    {
+      "name": "zerocopy",
+      "version": "0.8.66",
+      "license": "BSD-2-Clause OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "zerocopy-derive",
+      "version": "0.8.66",
+      "license": "BSD-2-Clause OR Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "zerofrom",
+      "version": "0.1.8",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "zerofrom-derive",
+      "version": "0.1.8",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "zeroize",
+      "version": "1.9.2",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "zeroize_derive",
+      "version": "1.5.0",
+      "license": "Apache-2.0 OR MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "zerotrie",
+      "version": "0.2.5",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "zerovec",
+      "version": "0.11.9",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "zerovec-derive",
+      "version": "0.11.7",
+      "license": "Unicode-3.0",
+      "licenseAllowed": false,
+      "macos": "build-only",
+      "web": "build-only"
+    },
+    {
+      "name": "zgvariant",
+      "version": "2.0.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "zgvariant_derive",
+      "version": "2.0.0",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "zlib-rs",
+      "version": "0.6.10",
+      "license": "Zlib",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "zmij",
+      "version": "1.0.23",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "zocket",
+      "version": "0.2.1",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "zruntime",
+      "version": "0.2.5",
+      "license": "MIT",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "absent"
+    },
+    {
+      "name": "zune-core",
+      "version": "0.4.12",
+      "license": "MIT OR Apache-2.0 OR Zlib",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "zune-core",
+      "version": "0.5.5",
+      "license": "MIT OR Apache-2.0 OR Zlib",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "zune-inflate",
+      "version": "0.2.55",
+      "license": "MIT OR Apache-2.0 OR Zlib",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "zune-jpeg",
+      "version": "0.4.21",
+      "license": "MIT OR Apache-2.0 OR Zlib",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    },
+    {
+      "name": "zune-jpeg",
+      "version": "0.5.17",
+      "license": "MIT OR Apache-2.0 OR Zlib",
+      "licenseAllowed": true,
+      "macos": "runtime",
+      "web": "runtime"
+    }
+  ]
+}

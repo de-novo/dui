@@ -1,0 +1,269 @@
+{
+  "purpose": "Context for the GPUI 0.3 license audit: whether currently disallowed runtime license entries already existed in the pre-upgrade desktop graph",
+  "preupgradeCommit": "8b3eb221ea13763b95e59c7138bcc8cdc3c0b99f",
+  "preupgradeCaveat": "GPUI 0.2.2 desktop-only adapter; there was no supported wasm web target in that tree. The exact source needed one semantically neutral overflow_wrap compile repair to build and run the cell-proof control because of current dui-layout API drift. cargo metadata/tree dependency resolution does not compile that source and was unchanged.",
+  "method": "cargo metadata --locked for licenses; cargo tree --locked --target aarch64-apple-darwin -e no-dev,no-build,no-proc-macro for normal macOS runtime reachability",
+  "currentDisallowedRuntimeWithPreupgradeReachability": [
+    {
+      "name": "icu_collections",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "icu_locale_core",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "icu_locale_fallback",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": false
+    },
+    {
+      "name": "icu_locale_fallback_data",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": false
+    },
+    {
+      "name": "icu_normalizer",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "icu_normalizer_data",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "icu_properties",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "icu_properties_data",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "icu_provider",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "icu_segmenter",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": false
+    },
+    {
+      "name": "icu_segmenter_data",
+      "version": "2.4.0",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": false
+    },
+    {
+      "name": "litemap",
+      "version": "0.8.3",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "option-ext",
+      "version": "0.2.0",
+      "license": "MPL-2.0",
+      "macos": "runtime",
+      "web": "absent",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "potential_utf",
+      "version": "0.1.6",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "tinystr",
+      "version": "0.8.5",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "macos": "build-only",
+      "web": "runtime",
+      "preupgradeMacosRuntime": false
+    },
+    {
+      "name": "writeable",
+      "version": "0.6.4",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "yoke",
+      "version": "0.8.4",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "zerofrom",
+      "version": "0.1.8",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "zerotrie",
+      "version": "0.2.5",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    },
+    {
+      "name": "zerovec",
+      "version": "0.11.9",
+      "license": "Unicode-3.0",
+      "macos": "runtime",
+      "web": "runtime",
+      "preupgradeMacosRuntime": true
+    }
+  ],
+  "preupgradeMacosRuntimeEntriesOutsideCurrentAllowlist": [
+    {
+      "name": "icu_collections",
+      "version": "2.4.0",
+      "license": "Unicode-3.0"
+    },
+    {
+      "name": "icu_locale_core",
+      "version": "2.4.0",
+      "license": "Unicode-3.0"
+    },
+    {
+      "name": "icu_normalizer",
+      "version": "2.4.0",
+      "license": "Unicode-3.0"
+    },
+    {
+      "name": "icu_normalizer_data",
+      "version": "2.4.0",
+      "license": "Unicode-3.0"
+    },
+    {
+      "name": "icu_properties",
+      "version": "2.4.0",
+      "license": "Unicode-3.0"
+    },
+    {
+      "name": "icu_properties_data",
+      "version": "2.4.0",
+      "license": "Unicode-3.0"
+    },
+    {
+      "name": "icu_provider",
+      "version": "2.4.0",
+      "license": "Unicode-3.0"
+    },
+    {
+      "name": "litemap",
+      "version": "0.8.3",
+      "license": "Unicode-3.0"
+    },
+    {
+      "name": "option-ext",
+      "version": "0.2.0",
+      "license": "MPL-2.0"
+    },
+    {
+      "name": "potential_utf",
+      "version": "0.1.6",
+      "license": "Unicode-3.0"
+    },
+    {
+      "name": "tinystr",
+      "version": "0.8.5",
+      "license": "Unicode-3.0"
+    },
+    {
+      "name": "unicode-properties",
+      "version": "0.1.5",
+      "license": "(MIT OR Apache-2.0) AND Unicode-3.0"
+    },
+    {
+      "name": "writeable",
+      "version": "0.6.4",
+      "license": "Unicode-3.0"
+    },
+    {
+      "name": "yoke",
+      "version": "0.8.4",
+      "license": "Unicode-3.0"
+    },
+    {
+      "name": "zerofrom",
+      "version": "0.1.8",
+      "license": "Unicode-3.0"
+    },
+    {
+      "name": "zerotrie",
+      "version": "0.2.5",
+      "license": "Unicode-3.0"
+    },
+    {
+      "name": "zerovec",
+      "version": "0.11.9",
+      "license": "Unicode-3.0"
+    }
+  ],
+  "summary": {
+    "currentDisallowedRuntimeCount": 21,
+    "alreadyInPreupgradeMacosRuntimeCount": 16,
+    "newOrChangedInCurrentCount": 5,
+    "preupgradeMacosEntriesOutsideCurrentAllowlistCount": 17
+  }
+}

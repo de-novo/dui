@@ -841,6 +841,7 @@ fn parse_box_shadow(
             offset: point(px(lengths[0]), px(lengths[1])),
             blur_radius: px(lengths.get(2).copied().unwrap_or(0.0)),
             spread_radius: px(lengths.get(3).copied().unwrap_or(0.0)),
+            inset: false,
         });
     }
     if !unsupported_layers.is_empty() {
@@ -1340,7 +1341,8 @@ fn paint_fill_layers(
             let width = tile_width.ceil().max(1.0) as u32;
             let height = tile_height.ceil().max(1.0) as u32;
             if let Some(image) = fill_paint_image(&paint, width, height, env) {
-                let _ = window.paint_image(tile, gpui::Corners::all(px(0.0)), image, 0, false);
+                let _ =
+                    window.paint_image(tile, tile, gpui::Corners::all(px(0.0)), image, 0, false);
             }
         };
         let xs: Vec<f32> = if repeat_x == "noRepeat" {
@@ -1677,7 +1679,7 @@ fn apply_values(
         Some(RValue::Keyword(keyword)) if keyword == "grid"
     );
     if grid_layout && !values.contains_key("gridTemplateColumns") {
-        element.style().grid_cols = Some(1);
+        element = element.grid_cols(1);
     }
 
     if let Some(value) = values.get("alignItems") {
@@ -2265,6 +2267,7 @@ fn apply_values(
                 offset: point(px(x), px(y)),
                 blur_radius: px(length_or_zero("shadowBlur").unwrap_or(0.0)),
                 spread_radius: px(length_or_zero("shadowSpread").unwrap_or(0.0)),
+                inset: false,
             }]);
         }
     }
@@ -2841,14 +2844,6 @@ impl InlineRunsElement {
                 px(max_y - min_y + line_height_f32),
             ),
         })
-    }
-}
-
-impl IntoElement for InlineRunsElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
     }
 }
 
@@ -3503,14 +3498,6 @@ impl SvgRecordedElement {
     }
 }
 
-impl IntoElement for SvgRecordedElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
-
 impl Element for SvgRecordedElement {
     type RequestLayoutState = gpui::AnyElement;
     type PrepaintState = ();
@@ -4160,14 +4147,6 @@ impl RecordedElement {
     }
 }
 
-impl IntoElement for RecordedElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
-
 impl Element for RecordedElement {
     type RequestLayoutState = gpui::AnyElement;
     type PrepaintState = ();
@@ -4338,14 +4317,6 @@ impl AnnotatedElement {
             child: Some(child),
             issues,
         }
-    }
-}
-
-impl IntoElement for AnnotatedElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
     }
 }
 
@@ -4594,7 +4565,13 @@ mod tests {
         values.insert("display".to_owned(), RValue::Keyword("grid".to_owned()));
         let (mut element, issues) = apply_values(div(), &values, &env());
         assert!(issues.is_empty(), "unexpected issues: {issues:?}");
-        assert_eq!(element.style().grid_cols, Some(1));
+        assert_eq!(
+            element.style().grid_cols,
+            Some(gpui::GridTemplate {
+                repeat: 1,
+                min_size: gpui::GridTemplateMinSize::Zero,
+            })
+        );
     }
 
     #[test]
