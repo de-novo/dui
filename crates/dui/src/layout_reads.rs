@@ -2559,7 +2559,9 @@ impl<'a> Context<'a> {
         let inline_only = inline_size_only(entry.element);
         if (inline_only || self.query_containers.contains(id))
             && (self.fixed_inline_grid(id, entry.element)
-                || self.fact(id).is_some_and(|f| f.inline_size_contained))
+                || self
+                    .fact(id)
+                    .is_some_and(|f| f.inline_size_contained || f.inline_size_input_proven))
         {
             if inline_only {
                 out.insert("contain".to_owned());

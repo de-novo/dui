@@ -8669,16 +8669,19 @@ fn container_definite_input_proven(
     true
 }
 
-/// On a flex item's main axis, `flex-basis` overrides the preferred size. Only an
-/// absolute basis is independent of the item's contents in the proven subset. `auto`
-/// falls through to the width or height input; content-based and percentage bases stay
-/// unproven here rather than borrowing an unrelated geometry fact.
+/// On a flex item's main axis, `flex-basis` overrides the preferred size. An absolute
+/// basis is independent of the item's contents. A percentage basis is independent when
+/// the flex container's own main-axis input is proven independent of its contents; it
+/// stays unproven otherwise because an indefinite row can fall back to content sizing.
+/// `auto` falls through to the width or height input and content-based bases stay unproven.
 fn container_flex_basis_override(
     builder: &Builder<'_>,
-    record: &Record,
-    style: &Style,
+    indices: &BTreeMap<u64, usize>,
+    index: usize,
     axis: ContainerAxis,
+    depth: usize,
 ) -> Option<bool> {
+    let record = builder.records.get(index)?;
     let parent = record.parent?;
     let parent_style = builder.tree.style(parent).ok()?;
     if parent_style.display != Display::Flex {
@@ -8691,9 +8694,15 @@ fn container_flex_basis_override(
     if axis != main_axis {
         return None;
     }
+    let style = builder.tree.style(record.taffy).ok()?;
     match style.flex_basis.expand() {
         taffy::style::ExpandedDimension::Auto => None,
         taffy::style::ExpandedDimension::Length(_) => Some(true),
+        taffy::style::ExpandedDimension::Percent(_) => {
+            indices.get(&u64::from(parent)).map(|&parent_index| {
+                container_axis_input_independent(builder, indices, parent_index, axis, depth + 1)
+            })
+        }
         _ => Some(false),
     }
 }
@@ -8723,7 +8732,8 @@ fn container_axis_input_independent(
     if axis == ContainerAxis::Inline && builder.contained.contains(&record.model_id) {
         return true;
     }
-    if let Some(basis_proven) = container_flex_basis_override(builder, record, style, axis) {
+    if let Some(basis_proven) = container_flex_basis_override(builder, indices, index, axis, depth)
+    {
         return basis_proven && container_definite_input_proven(builder, record, style, axis);
     }
     match container_axis_dimension(style, axis).expand() {

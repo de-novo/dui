@@ -4029,7 +4029,7 @@ new ResizeObserver(([entry]) => {
 }
 
 #[test]
-fn query_container_fixed_item_proves_sizes_without_fabricating_coordinates() {
+fn query_container_fixed_item_proves_geometry_when_container_rules_are_decided() {
     let report = query_container_report(
         ".panel{container:panel/inline-size}",
         "@container panel (width > 10px){:is(.unused > *, .absent){width:30px}}",
@@ -4042,25 +4042,31 @@ fn query_container_fixed_item_proves_sizes_without_fabricating_coordinates() {
     let reads = report["measurementReads"]["reads"]
         .as_array()
         .expect("reads");
-    assert_eq!(last["sizeOnlyBoxes"], 1, "{reads:?}");
-    let partial = last["unresolvedMeasurementEvidence"]
-        .as_array()
-        .expect("evidence")
-        .iter()
-        .find(|entry| entry["sizeOnly"] == true)
-        .expect("partial");
-    assert_eq!(partial["xpath"], reads[0]["xpath"]);
+    assert_eq!(last["sizeOnlyBoxes"], 0, "{reads:?}");
     assert!(
-        partial["reasons"][0]
-            .as_str()
-            .expect("reason")
-            .contains("container-type")
+        last["unresolvedMeasurementEvidence"]
+            .as_array()
+            .expect("evidence")
+            .iter()
+            .all(|entry| entry["sizeOnly"] != true),
+        "{reads:?}"
     );
     assert_eq!(reads[0]["answer"], 24);
     assert_eq!(reads[1]["answer"], 18);
-    for read in &reads[2..8] {
-        assert_eq!(read["status"], "unknown", "{read}");
+    for read in [&reads[2], &reads[3]] {
+        assert_eq!(read["status"], "known", "{read}");
+        assert_eq!(read["answer"]["x"], 8, "{read}");
+        assert_eq!(read["answer"]["y"], 8, "{read}");
+        assert_eq!(read["answer"]["width"], 24, "{read}");
+        assert_eq!(read["answer"]["height"], 18, "{read}");
     }
+    assert_eq!(reads[4]["status"], "unknown", "{reads:?}");
+    for read in &reads[5..8] {
+        assert_eq!(read["status"], "known", "{read}");
+    }
+    assert_eq!(reads[5]["answer"], 22);
+    assert_eq!(reads[6]["answer"], 22);
+    assert_eq!(reads[7]["answer"], 0);
     let resize = reads
         .iter()
         .find(|r| r["api"] == "ResizeObserver")
@@ -4081,15 +4087,53 @@ fn query_container_sibling_keeps_position_uncertain_but_not_a_fixed_size() {
 }
 
 #[test]
-fn query_container_retains_intrinsic_and_conditional_uncertainty() {
+fn query_container_measurement_proof_separates_geometry_from_uncertainty() {
+    for (css, border_width, content_width) in [
+        (".item{width:auto}", 6.0, 0.0),
+        (".item{width:23.5px}", 23.5, 17.5),
+        (".item{width:var(--missing)}", 6.0, 0.0),
+        (".item{flex-grow:1}", 374.0, 368.0),
+        (".item{width:50%}", 187.0, 181.0),
+        (".item{flex-shrink:1}", 24.0, 18.0),
+        (".item{padding:5%}", 39.4, 0.0),
+    ] {
+        let report = query_container_report(".panel{container:panel/inline-size}", css);
+        let reads = report["measurementReads"]["reads"]
+            .as_array()
+            .expect("reads")
+            .clone();
+        for (index, read) in reads.iter().enumerate() {
+            if index == 4 {
+                assert_eq!(read["status"], "unknown", "{css}: {read}");
+            } else {
+                assert_eq!(read["status"], "known", "{css}: {read}");
+            }
+        }
+        for read in [&reads[2], &reads[3]] {
+            let width = read["answer"]["width"].as_f64().expect("rect width");
+            assert!(
+                (width - border_width).abs() < 0.001,
+                "{css}: expected {border_width}, got {width} in {read}"
+            );
+            assert_eq!(read["answer"]["x"], 8, "{css}: {read}");
+            assert_eq!(read["answer"]["y"], 8, "{css}: {read}");
+        }
+        let resize = reads
+            .iter()
+            .find(|read| read["api"] == "ResizeObserver")
+            .expect("observer");
+        let resize_width = resize["answer"]["width"].as_f64().expect("resize width");
+        assert!(
+            (resize_width - content_width).abs() < 0.001,
+            "{css}: expected content width {content_width}, got {resize_width} in {resize}"
+        );
+        assert_eq!(
+            report["measurementReads"]["pendingResizes"], 0,
+            "{css}: {reads:?}"
+        );
+    }
+
     for css in [
-        ".item{width:auto}",
-        ".item{width:23.5px}",
-        ".item{width:var(--missing)}",
-        ".item{flex-grow:1}",
-        ".item{width:50%}",
-        ".item{flex-shrink:1}",
-        ".item{padding:5%}",
         ".panel{zoom:2}",
         ".automatic{zoom:2}",
         ".panel{container-type:size}",
@@ -4144,8 +4188,19 @@ fn query_container_retains_intrinsic_and_conditional_uncertainty() {
             Some(height),
             "{css}: {reads:?}"
         );
-        for read in &reads[2..8] {
-            assert_eq!(read["status"], "unknown", "{css}: {read}");
+        for read in [&reads[2], &reads[3]] {
+            assert_eq!(read["status"], "known", "{css}: {read}");
+            assert_eq!(read["answer"]["x"], 8, "{css}: {read}");
+            assert_eq!(read["answer"]["y"], 8, "{css}: {read}");
+            assert_eq!(
+                read["answer"]["width"].as_f64(),
+                Some(width),
+                "{css}: {read}"
+            );
+        }
+        assert_eq!(reads[4]["status"], "unknown", "{css}: {reads:?}");
+        for read in &reads[5..8] {
+            assert_eq!(read["status"], "known", "{css}: {read}");
         }
         let resize = reads
             .iter()
@@ -15368,14 +15423,14 @@ fn container_query_flex_content_width_decides_at_desktop_and_mobile() {
     {
         let source_html = r#"<!doctype html><html><head><style>
 body{margin:0}.shell{display:flex;width:100%}.side{width:100px;flex:none}
-.content{display:grid;flex:1;min-width:0;container-type:inline-size}
+.content{flex:1;min-width:0;container-type:inline-size}
 .card{height:20px}
 @container (width >= 80rem){.card{width:100px}}
 @container (width < 80rem){.card{width:40px}}
 </style></head><body><main><div class="shell"><div class="side"></div><div class="content"><div id="card-target" class="card"></div></div></div></main></body></html>"#;
         let built_html = r#"<!doctype html><html><head><style>
 body{margin:0}.shell{display:flex;width:100%}.side{width:100px;flex:none}
-.content{display:grid;flex:1;min-width:0;container-type:inline-size}
+.content{flex:1;min-width:0;container-type:inline-size}
 .card{height:20px}
 @container (width >= 80rem){.card{width:100px}}
 @container (width < 80rem){.card{width:40px}}
