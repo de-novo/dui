@@ -8,6 +8,8 @@
 > 也未同步 Chromium 双重 font-size 状态、`fontSizeEvidence`、输入状态 `environment.fontMinimums` 及对应读取器功能协商规则（#957）。
 > 也未同步以下规则：在派发自动滚动扫描的 scroll 事件期间调度的任务及其后续调度的任务，其截止时刻不作为时间状态提供，只将其变更保留为 `time-dependent`（#1481）。
 > 也未同步以下说明：`executedDocument.remoteResources` 的 `icon` 类型仅在 #1484 之前写入的模型中有效，执行器不再请求图标链接（#1484）。
+> 也未同步以下规则：`link`、`a`、`area` 的 `relList.supports()` 按参考引擎（Chrome 158 headless）实测的支持令牌回答；运行时添加的 `preload`、`modulepreload`、`prefetch` 链接若指向已服务构建中的普通文件则触发 `load`，其他目标不触发事件并记录为待定请求（#1488）。
+> 也未同步以下规则：原始 head 中运行时添加、rel 令牌全部为资源提示（`dns-prefetch`、`modulepreload`、`preconnect`、`prefetch`、`preload`）的 `link` 不会被渲染，因此与 runtime-only leaf 分开计为 `runtimeResourceHintCount`，不会使画面成为 unverified；其请求仍留在网络记录中，若文档还有其他运行时添加元素，待定或失败的提示请求同样阻止该证明（#1488）。
 > 也未同步 element-attached（inline）样式的层叠优先级的说明（#957）。
 > 也未同步 `captionSide`、`verticalAlign`、`overflowWrap` 词汇，以及 `display: contents` 子盒提升、原子 inline 内窄范围 float 提取和 emergency wrapping 边界说明（#957）。
 > 也未同步在派发视口 scroll 事件期间请求的 animation-frame 回调属于同一次渲染更新、不计为时间状态的规则（#957）。

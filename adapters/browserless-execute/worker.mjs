@@ -1914,21 +1914,66 @@ async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbacks = 81
   return { fired, recurringFired, remaining: virtualTimers.size, virtualNow };
 }
 
-// Local preload resource loads are answered from files. Unknown resources never
-// complete. The load event is asynchronous, as in a browser, so listeners attached
-// immediately after append still observe it. Stylesheet links are not handled here:
-// jsdom fetches them through `localResourceInterceptor` and fires `load` or `error`
-// from that fetch's outcome.
+// `relList.supports()` is feature detection, and applications branch on it. jsdom
+// supports only `stylesheet` on link and throws for a and area, so code took fallback
+// paths the reference engine never takes (a prefetch `fetch` instead of a prefetch link,
+// a modulepreload polyfill). The HTML Standard leaves a link's supported tokens to the
+// user agent, so these are the reference engine's answers, measured in Chrome 158
+// headless (#1488). Other token lists keep jsdom's own validation.
+const REFERENCE_REL_TOKENS = new Map([
+  ['link', new Set(['alternate', 'apple-touch-icon', 'apple-touch-icon-precomposed', 'canonical',
+    'compression-dictionary', 'dns-prefetch', 'icon', 'manifest', 'modulepreload', 'next',
+    'preconnect', 'prefetch', 'preload', 'prerender', 'stylesheet'])],
+  ['a', new Set(['noopener', 'noreferrer', 'opener'])],
+  ['area', new Set(['noopener', 'noreferrer', 'opener'])],
+]);
+{
+  const tokenListImpl = Object.getPrototypeOf(idlUtils.implForWrapper(window.document.createElement('link').relList));
+  const validationSteps = tokenListImpl._validationSteps;
+  tokenListImpl._validationSteps = function (token) {
+    const owner = this._element;
+    const tokens = this._attributeLocalName === 'rel' && owner?._namespaceURI === 'http://www.w3.org/1999/xhtml'
+      ? REFERENCE_REL_TOKENS.get(owner._localName) : undefined;
+    if (!tokens) return validationSteps.call(this, token);
+    return tokens.has(token.replace(/[A-Z]/g, (letter) => letter.toLowerCase()));
+  };
+}
+
+// Preload and prefetch links that name a file in the served build load from it. The
+// load event is asynchronous, as in a browser, so listeners attached immediately after
+// append still observe it. Any other target fires neither event and stays pending in the
+// network ledger with its reason: its outcome depends on a server dui does not run.
+// Stylesheet links are not handled here: jsdom fetches them through
+// `localResourceInterceptor` and fires `load` or `error` from that fetch's outcome.
 const resourceObserver = new window.MutationObserver((records) => {
   for (const record of records) {
     for (const node of record.addedNodes) {
       if (node?.nodeType !== 1 || node.localName !== "link") continue;
-      const rel = node.getAttribute("rel") ?? "";
-      if (!["modulepreload", "preload"].includes(rel)) continue;
+      const rel = (node.getAttribute("rel") ?? "").replace(/[A-Z]/g, (letter) => letter.toLowerCase())
+        .split(/[\t\n\f\r ]+/).filter(Boolean);
+      if (rel.includes("stylesheet")) continue;
+      const kind = ["modulepreload", "preload", "prefetch"].find((token) => rel.includes(token));
+      if (!kind) continue;
       const href = node.getAttribute("href");
-      const file = href ? resolveLocal(href) : null;
-      if (!file) continue;
-      setTimeout(() => node.dispatchEvent(new window.Event("load")), 0);
+      if (!href) continue;
+      const file = resolveLocal(href);
+      let isFile = false;
+      try { isFile = Boolean(file) && statSync(file).isFile(); } catch { isFile = false; }
+      let url = href;
+      try { url = new URL(href, window.document.baseURI).href; } catch { url = href; }
+      if (isFile) {
+        network.answered.push({ url, type: kind, source: "local-file", file });
+        setTimeout(() => node.dispatchEvent(new window.Event("load")), 0);
+        continue;
+      }
+      network.pending.push({
+        url,
+        type: kind,
+        source: "unavailable",
+        reason: crossOriginUrl(url)
+          ? "no recorded remote response"
+          : "no file in the served build answers this path",
+      });
     }
   }
 });
@@ -2548,11 +2593,12 @@ function snapshotLimit(doc) {
 // only travel on measurement snapshots, never as final mutation evidence.
 function liveDocumentCounts(doc) {
   if (!documentScriptsMode) return undefined;
-  const counts = { runtimeOnlyLeafCount: 0, runtimeAccessibilityCount: 0, runtimeContainerCount: 0, runtimeIconCount: 0 };
+  const counts = { runtimeOnlyLeafCount: 0, runtimeResourceHintCount: 0, runtimeAccessibilityCount: 0, runtimeContainerCount: 0, runtimeIconCount: 0 };
   for (const element of doc.querySelectorAll('*')) {
     if (shippedPaths.has(element)) continue;
     if (vectorReplacement(element) && element.localName === 'svg') counts.runtimeIconCount += 1;
     else if (runtimeOnlyLeaf(element)) counts.runtimeOnlyLeafCount += 1;
+    else if (runtimeResourceHint(element)) counts.runtimeResourceHintCount += 1;
     else if (runtimeAccessibilityNode(element)) counts.runtimeAccessibilityCount += 1;
     else if (runtimeDocumentOwner(element)) counts.runtimeContainerCount += 1;
   }
@@ -8255,7 +8301,7 @@ function documentElementProvenance(node) {
     if (replaced) return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
       mechanism: 'createElementNS', replaced };
     const addition = runtimeDocumentOwner(node);
-    if (addition || runtimeOnlyLeaf(node) || runtimeAccessibilityNode(node)) {
+    if (addition || runtimeOnlyLeaf(node) || runtimeResourceHint(node) || runtimeAccessibilityNode(node)) {
       return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
         mechanism: addition?.mechanism ?? 'createElement', runtimeOwner: addition?.owner,
         runtimeAnnotation: addition?.annotation };
@@ -8427,6 +8473,7 @@ function documentMutationEvidence() {
   if (!documentScriptsMode) return undefined;
   let connectedGeneratedCount = 0;
   let runtimeOnlyLeafCount = 0;
+  let runtimeResourceHintCount = 0;
   let runtimeAccessibilityCount = 0;
   let runtimeIconCount = 0;
   let runtimeContainerCount = 0;
@@ -8439,6 +8486,7 @@ function documentMutationEvidence() {
     if (vectorReplacement(element)) {
       if (element.localName === 'svg') runtimeIconCount += 1;
     } else if (runtimeOnlyLeaf(element)) runtimeOnlyLeafCount += 1;
+    else if (runtimeResourceHint(element)) runtimeResourceHintCount += 1;
     else if (runtimeAccessibilityNode(element)) runtimeAccessibilityCount += 1;
     else if (runtimeDocumentOwner(element)) runtimeContainerCount += 1;
     else continue;
@@ -8450,6 +8498,7 @@ function documentMutationEvidence() {
     unprovenMutationCount: documentScriptMutations.unprovenMutationCount + witnessedAdditions - survivingAdditions,
     connectedGeneratedCount,
     runtimeOnlyLeafCount,
+    runtimeResourceHintCount,
     runtimeAccessibilityCount,
     runtimeContainerCount,
     runtimeIconCount,
@@ -8461,10 +8510,31 @@ function documentMutationEvidence() {
 // later merely by disappearing. Live generated CSS is verified by the host.
 // Ownership, not invisibility. Keep the actual box and styles in the tree.
 // The host independently checks the selected snapshot and all dependencies.
+// A head link whose rel tokens are all resource hints draws nothing and adds no style
+// sheet. It only asks the user agent to fetch or connect ahead of use (#1488).
+const RESOURCE_HINT_RELS = new Set(['dns-prefetch', 'modulepreload', 'preconnect', 'prefetch', 'preload']);
+const RESOURCE_HINT_ATTRIBUTES = new Set(['as', 'crossorigin', 'fetchpriority', 'href', 'rel', 'type']);
+function resourceHintLink(element) {
+  const names = Array.from(element.attributes, (attribute) => attribute.name);
+  if (!names.includes('rel') || !names.includes('href') ||
+      names.some((name) => !RESOURCE_HINT_ATTRIBUTES.has(name))) return false;
+  const tokens = element.getAttribute('rel').replace(/[A-Z]/g, (letter) => letter.toLowerCase())
+    .split(/[\t\n\f\r ]+/).filter(Boolean);
+  return tokens.length > 0 && tokens.every((token) => RESOURCE_HINT_RELS.has(token));
+}
+function createdLeaf(element) {
+  return elementProvenance.get(element)?.mechanism === 'createElement' &&
+    element.ownerDocument === window.document && !element.childNodes.length &&
+    !hasShadowTree(element) && !shippedPaths.has(element);
+}
+// Counted apart from runtime-only leaves: the element is never rendered, so it
+// cannot leave the drawn screen unverified. Its requests stay in the network ledger.
+function runtimeResourceHint(element) {
+  return createdLeaf(element) && element instanceof window.HTMLLinkElement &&
+    shippedPaths.get(element.parentElement) === '/html[1]/head[1]' && resourceHintLink(element);
+}
 function runtimeOnlyLeaf(element) {
-  if (elementProvenance.get(element)?.mechanism !== 'createElement' ||
-      element.ownerDocument !== window.document || element.childNodes.length ||
-      hasShadowTree(element) || shippedPaths.has(element)) return false;
+  if (!createdLeaf(element)) return false;
   const owner = shippedPaths.get(element.parentElement);
   if (owner === '/html[1]/head[1]' && element instanceof window.HTMLMetaElement) {
     return element.attributes.length === 2 && element.hasAttribute('content') &&
@@ -8519,7 +8589,8 @@ function accountedHelper(element, mutation) {
   if (element instanceof window.HTMLFieldSetElement) return detachedSelectorProbe(element, mutation);
   if (mutation && element.parentElement instanceof window.HTMLFieldSetElement &&
       !shippedPaths.has(element.parentElement)) return false;
-  if (vectorReplacement(element) || runtimeOnlyLeaf(element) || runtimeAccessibilityNode(element) || runtimeDocumentOwner(element)) {
+  if (vectorReplacement(element) || runtimeOnlyLeaf(element) || runtimeResourceHint(element) ||
+      runtimeAccessibilityNode(element) || runtimeDocumentOwner(element)) {
     if (!liveAdditions.has(element)) {
       liveAdditions.add(element);
       witnessedAdditions += 1;
