@@ -3162,6 +3162,51 @@ fn border_medium_solid_computes_the_shorthand_keyword_width() {
 }
 
 #[test]
+fn extracted_inline_border_width_keyword_computes_with_the_winning_style() {
+    let mut inline_style = Vec::new();
+    for property in [
+        "borderStyle",
+        "borderTopStyle",
+        "borderRightStyle",
+        "borderBottomStyle",
+        "borderLeftStyle",
+    ] {
+        inline_style.push(json!({
+            "property":property,
+            "value":{"kind":"keyword","value":"solid"},
+            "from":{"syntax":"inline","text":"border-style: solid;","location":location()},
+        }));
+    }
+    for property in [
+        "borderWidth",
+        "borderTopWidth",
+        "borderRightWidth",
+        "borderBottomWidth",
+        "borderLeftWidth",
+    ] {
+        inline_style.push(json!({
+            "property":property,
+            "value":{"kind":"unresolved","text":"medium","reason":"CSS value has no neutral typed representation for this property"},
+            "from":{"syntax":"inline","text":"border-width: medium;","location":location()},
+        }));
+    }
+    let target_node = element("target@0", "span", "", vec![], inline_style);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let width = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let expanded = expand(&model(root, vec![width], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    for property in [
+        sm::StyleProperty::BorderWidth,
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderRightWidth,
+        sm::StyleProperty::BorderBottomWidth,
+        sm::StyleProperty::BorderLeftWidth,
+    ] {
+        assert_border_width_px(&target, property, 3.0);
+    }
+}
+
+#[test]
 fn border_width_keywords_compute_per_side_when_the_style_is_visible() {
     let target = border_computation_case(
         vec![

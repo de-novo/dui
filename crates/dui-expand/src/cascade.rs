@@ -13052,6 +13052,18 @@ fn border_width_is_zero(value: &sm::StyleValue) -> bool {
     }
 }
 
+fn specified_border_width_keyword_px(value: &sm::StyleValue) -> Option<f64> {
+    match value {
+        sm::StyleValue::Keyword { value } => dui_css::value::border_width_keyword_px(value),
+        sm::StyleValue::Unresolved { text, reason, .. }
+            if reason == crate::NO_NEUTRAL_TYPED_REPRESENTATION =>
+        {
+            dui_css::value::border_width_keyword_px(text.trim())
+        }
+        _ => None,
+    }
+}
+
 fn computed_border_width_value(
     style: &[sm::StyleDeclaration],
     width_property: sm::StyleProperty,
@@ -13092,7 +13104,8 @@ fn computed_border_width_value(
             unit: sm::LengthUnit::Px,
         };
     }
-    if matches!(width_value, sm::StyleValue::Unresolved { .. }) {
+    let keyword_px = specified_border_width_keyword_px(width_value);
+    if matches!(width_value, sm::StyleValue::Unresolved { .. }) && keyword_px.is_none() {
         return width_value.clone();
     }
     if styles
@@ -13110,15 +13123,16 @@ fn computed_border_width_value(
             "constituent border widths do not compute to one uniform value",
         );
     }
+    if let Some(px) = keyword_px {
+        return sm::StyleValue::Length {
+            value: px,
+            unit: sm::LengthUnit::Px,
+        };
+    }
     match width_value {
-        sm::StyleValue::Keyword { value } => dui_css::value::border_width_keyword_px(value)
-            .map(|px| sm::StyleValue::Length {
-                value: px,
-                unit: sm::LengthUnit::Px,
-            })
-            .unwrap_or_else(|| {
-                unresolved_border_width(width_text.to_owned(), crate::UNREPRESENTABLE_CSS_WINNER)
-            }),
+        sm::StyleValue::Keyword { .. } => {
+            unresolved_border_width(width_text.to_owned(), crate::UNREPRESENTABLE_CSS_WINNER)
+        }
         _ => width_value.clone(),
     }
 }

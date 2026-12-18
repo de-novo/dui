@@ -9,6 +9,8 @@
 /// A winning declaration was identified, but the schema cannot encode its value.
 pub const UNREPRESENTABLE_CSS_WINNER: &str =
     "the winning built-CSS value is not representable for the model property";
+pub(crate) const NO_NEUTRAL_TYPED_REPRESENTATION: &str =
+    "CSS value has no neutral typed representation for this property";
 
 mod cascade;
 mod class_expr;
@@ -5823,7 +5825,7 @@ impl<'a> Expander<'a> {
                             } else {
                                 sm::StyleValue::Unresolved {
                                     text: raw.clone(),
-                                    reason: "CSS value has no neutral typed representation for this property".into(),
+                                    reason: NO_NEUTRAL_TYPED_REPRESENTATION.into(),
                                     refinement: None,
                                 }
                             };
