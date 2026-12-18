@@ -1,8 +1,8 @@
 GPUI 0.3 dependency license audit
-lock package instances: 607
-lock unique name/version rows: 607
+lock package instances: 608
+lock unique name/version rows: 608
 macOS runtime packages: 295
-wasm runtime packages: 289
+wasm runtime packages: 290
 runtime result: FAIL
 
 Method:
@@ -17,6 +17,7 @@ Important dependency paths:
   - cbindgen: gpui_platform_apple build dependency (macOS host tool only)
 
 License expression counts in Cargo.lock (package instances):
+   1  (MIT OR Apache-2.0) AND Apache-2.0
    1  (MIT OR Apache-2.0) AND NCSA
    1  (MIT OR Apache-2.0) AND Unicode-3.0
    1  0BSD OR MIT OR Apache-2.0
@@ -171,6 +172,7 @@ Every lock package instance (license; macOS status; web status):
   csv-core 0.1.13: Unlicense/MIT; runtime; runtime
   ctor 1.0.15: Apache-2.0 OR MIT; runtime; absent
   ctutils 0.4.9: Apache-2.0 OR MIT; absent; absent
+  damascene-fonts-roboto 0.1.0: (MIT OR Apache-2.0) AND Apache-2.0; absent; runtime
   data-url 0.3.2: MIT OR Apache-2.0; runtime; runtime
   deranged 0.5.9: MIT OR Apache-2.0; absent; absent
   derive_more 2.1.1: MIT; runtime; runtime

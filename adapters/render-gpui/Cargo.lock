@@ -889,6 +889,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "damascene-fonts-roboto"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a3349861f3c89e5cd89cf66b07a13b3ee750760a32e2e4943d2283a31c068874"
+
+[[package]]
 name = "data-url"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1030,6 +1036,7 @@ dependencies = [
 name = "dui-render-gpui"
 version = "0.1.0"
 dependencies = [
+ "damascene-fonts-roboto",
  "dui-core",
  "dui-layout",
  "gpui",
@@ -1040,6 +1047,8 @@ dependencies = [
  "serde_json",
  "smallvec",
  "usvg 0.45.1",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]

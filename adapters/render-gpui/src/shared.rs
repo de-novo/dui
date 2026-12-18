@@ -25,6 +25,19 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
+#[cfg(target_family = "wasm")]
+const PLATFORM_SANS_FAMILY: &str = "Roboto";
+#[cfg(not(target_family = "wasm"))]
+const PLATFORM_SANS_FAMILY: &str = ".SystemUIFont";
+#[cfg(target_family = "wasm")]
+const PLATFORM_MONO_FAMILY: &str = "Roboto";
+#[cfg(not(target_family = "wasm"))]
+const PLATFORM_MONO_FAMILY: &str = "Menlo";
+#[cfg(target_family = "wasm")]
+const PLATFORM_SERIF_FAMILY: &str = "Roboto";
+#[cfg(not(target_family = "wasm"))]
+const PLATFORM_SERIF_FAMILY: &str = "Times New Roman";
+
 fn shared_family_names(stack: &str) -> Vec<String> {
     let mut families = Vec::new();
     for raw in stack.split(',') {
@@ -35,9 +48,11 @@ fn shared_family_names(stack: &str) -> Vec<String> {
         let lower = name.to_ascii_lowercase();
         let mapped = match lower.as_str() {
             "system-ui" | "-apple-system" | "blinkmacsystemfont" | "ui-sans-serif"
-            | "sans-serif" => ".SystemUIFont".to_owned(),
-            "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => "Menlo".to_owned(),
-            "serif" | "ui-serif" => "Times New Roman".to_owned(),
+            | "sans-serif" => PLATFORM_SANS_FAMILY.to_owned(),
+            "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => {
+                PLATFORM_MONO_FAMILY.to_owned()
+            }
+            "serif" | "ui-serif" => PLATFORM_SERIF_FAMILY.to_owned(),
             _ => name.to_owned(),
         };
         if !families.iter().any(|family: &String| family == &mapped) {
@@ -45,11 +60,14 @@ fn shared_family_names(stack: &str) -> Vec<String> {
         }
     }
     if families.is_empty() {
-        families.push(".SystemUIFont".to_owned());
+        families.push(PLATFORM_SANS_FAMILY.to_owned());
     }
     families
 }
 
+#[cfg(target_family = "wasm")]
+const PLATFORM_TEXT_FALLBACKS: &[&str] = &["Roboto"];
+#[cfg(not(target_family = "wasm"))]
 const PLATFORM_TEXT_FALLBACKS: &[&str] = &[
     ".SystemUIFont",
     "Helvetica",

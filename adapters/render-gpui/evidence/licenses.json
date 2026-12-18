@@ -19,11 +19,12 @@
     "unicode-ident": "wasm-bindgen -> wasm-bindgen-shared -> unicode-ident (wasm only)",
     "cbindgen": "gpui_platform_apple build dependency (macOS host tool only)"
   },
-  "lockPackageInstances": 607,
-  "lockUniqueNameVersions": 607,
+  "lockPackageInstances": 608,
+  "lockUniqueNameVersions": 608,
   "macosRuntimePackages": 295,
-  "webRuntimePackages": 289,
+  "webRuntimePackages": 290,
   "licenseCounts": {
+    "(MIT OR Apache-2.0) AND Apache-2.0": 1,
     "(MIT OR Apache-2.0) AND NCSA": 1,
     "(MIT OR Apache-2.0) AND Unicode-3.0": 1,
     "0BSD OR MIT OR Apache-2.0": 1,
@@ -971,6 +972,14 @@
       "licenseAllowed": true,
       "macos": "absent",
       "web": "absent"
+    },
+    {
+      "name": "damascene-fonts-roboto",
+      "version": "0.1.0",
+      "license": "(MIT OR Apache-2.0) AND Apache-2.0",
+      "licenseAllowed": true,
+      "macos": "absent",
+      "web": "runtime"
     },
     {
       "name": "data-url",

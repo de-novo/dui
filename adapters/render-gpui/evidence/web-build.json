@@ -1,0 +1,9 @@
+{
+  "command": "trunk build --release --locked --cargo-profile release-wasm (trunk 0.22.2, wasm-bindgen 0.2.130, wasm-opt version_131)",
+  "elapsedSeconds": 116.55,
+  "wasm": {
+    "file": "/Users/denovo/.t3/worktrees/dui/t3-094a3e0f-d894ee61a6e9ceaf/adapters/render-gpui/target/web/dui-render-gpui-web-8c00454849ed5045_bg.wasm",
+    "bytes": 11141702,
+    "gzipBytes": 4652213
+  }
+}

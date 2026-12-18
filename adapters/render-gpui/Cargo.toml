@@ -23,10 +23,19 @@ version = "=0.3.0"
 default-features = false
 features = ["font-kit"]
 
-[target.'cfg(target_family = "wasm")'.dependencies.gpui_platform]
-version = "=0.3.0"
-default-features = false
+[target.'cfg(target_family = "wasm")'.dependencies]
+gpui_platform = { version = "=0.3.0", default-features = false }
+wasm-bindgen = "=0.2.130"
+web-sys = { version = "=0.3.107", features = ["Window", "Document", "Element", "console"] }
+damascene-fonts-roboto = "=0.1.0"
 
 [profile.dev]
 debug = 0
 incremental = false
+
+[profile.release-wasm]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
