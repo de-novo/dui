@@ -2873,6 +2873,7 @@ fn unparseable_rule_in_built_css_maps_with_affected_rule_unknown_and_siblings_in
             }),
             root_font_size: None,
             settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
         },
     )
     .expect("expand screen");
@@ -3017,6 +3018,7 @@ export default function App() {
             }),
             root_font_size: None,
             settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
         },
     )
     .expect("expansion");
