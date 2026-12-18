@@ -541,6 +541,11 @@ fn own_geometry_unknowns(
             {
                 continue;
             }
+            if property == Some(sm::StyleProperty::ContainerType)
+                && ignored_unmodeled.contains("container-type")
+            {
+                continue;
+            }
             if empty_independent_grid && property.is_some_and(grid_template_model_property) {
                 continue;
             }
@@ -560,7 +565,35 @@ fn own_geometry_unknowns(
             && effect.layout_depends_on.is_none()
             && !ignored_unmodeled.contains(css_property)
     };
+    // `container-type` is modeled now, but size containment is still not a layout feature
+    // the solver applies. Give the same conservative evidence the unmodeled winner carried,
+    // except where the query-container proof has explicitly discounted it. Older artifacts
+    // can still carry the unmodeled entry; never report the same fact twice.
+    let node_container_type_unresolved = node.is_some_and(|node| {
+        node.unresolved.iter().any(|entry| {
+            dui_layout::unresolved_entry_property(entry) == Some(sm::StyleProperty::ContainerType)
+        })
+    });
+    let unmodeled_container_type = element
+        .unmodeled_style
+        .iter()
+        .any(|unmodeled| unmodeled.css_property == "container-type");
+    let modeled_container_type_unknown = !ignored_unmodeled.contains("container-type")
+        && !node_container_type_unresolved
+        && !unmodeled_container_type
+        && container_type_winner(element).is_some();
+    let mut modeled_container_type_inserted = false;
     for unmodeled in &element.unmodeled_style {
+        if modeled_container_type_unknown
+            && !modeled_container_type_inserted
+            && unmodeled.css_property.as_str() > "container-type"
+        {
+            out.push((
+                None,
+                "unmodeled property container-type may affect layout".to_owned(),
+            ));
+            modeled_container_type_inserted = true;
+        }
         let float_no_effect = unmodeled.css_property == "float"
             && (float_inapplicable || float_value_is_none(&unmodeled.text));
         let grid_no_effect =
@@ -574,6 +607,12 @@ fn own_geometry_unknowns(
                 ),
             ));
         }
+    }
+    if modeled_container_type_unknown && !modeled_container_type_inserted {
+        out.push((
+            None,
+            "unmodeled property container-type may affect layout".to_owned(),
+        ));
     }
     for unresolved in &element.unresolved_style {
         let paint_only = element.unmodeled_style.iter().any(|unmodeled| {
@@ -1242,6 +1281,35 @@ fn possible_visibility_collapse(el: &sm::Element) -> bool {
     })
 }
 
+/// The effective modeled `container-type` declaration in a settled element. Expansion
+/// writes one winning declaration per property; taking the last entry mirrors the rest of
+/// this module when older or partially settled models carry competing evidence.
+fn container_type_winner(element: &sm::Element) -> Option<&sm::StyleDeclaration> {
+    element
+        .style
+        .iter()
+        .rfind(|declaration| declaration.property == sm::StyleProperty::ContainerType)
+}
+
+/// A proven author `container-type: inline-size` winner. The declaration source keeps the
+/// compiled rule text and location, including the `container` shorthand whose longhand
+/// expansion established the value.
+fn proven_inline_size_container_type(element: &sm::Element) -> Option<&sm::StyleDeclaration> {
+    let declaration = container_type_winner(element)?;
+    (declaration.when.is_none()
+        && declaration.from.syntax != sm::StyleSyntax::UserAgent
+        && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "inline-size"))
+    .then_some(declaration)
+}
+
+fn has_container_type_evidence(element: &sm::Element) -> bool {
+    container_type_winner(element).is_some()
+        || element
+            .unmodeled_style
+            .iter()
+            .any(|style| style.css_property == "container-type")
+}
+
 fn independent_query_containers(
     elements: &BTreeMap<String, ElementEntry<'_>>,
     cascade: Option<&sm::BuiltCssCascade>,
@@ -1252,12 +1320,7 @@ fn independent_query_containers(
     let targets: Vec<_> = elements
         .values()
         .filter_map(|entry| {
-            entry
-                .element
-                .unmodeled_style
-                .iter()
-                .find(|style| style.css_property == "container-type")
-                .map(|style| (&entry.element.id, style))
+            proven_inline_size_container_type(entry.element).map(|style| (&entry.element.id, style))
         })
         .collect();
     if targets.is_empty()
@@ -1329,9 +1392,9 @@ fn independent_query_containers(
     targets
         .into_iter()
         .filter_map(|(id, style)| {
-            let loc = &style.location;
+            let loc = &style.from.location;
             inline_sizes
-                .contains(&(&loc.file, loc.start, loc.end, &style.text))
+                .contains(&(&loc.file, loc.start, loc.end, &style.from.text))
                 .then(|| id.clone())
         })
         .collect()
@@ -1523,9 +1586,9 @@ pub(crate) fn measurement_elements<'a>(
             || !keyword_is_auto(style_value(el, P::Width))
             || style_value(el, P::AspectRatio).is_some()
             || !horizontal_axis(&index.elements, id)
+            || (has_container_type_evidence(el) && !index.query_containers.contains(id))
             || el.unmodeled_style.iter().any(|s| {
                 s.css_property.starts_with("contain-intrinsic-")
-                    || (s.css_property == "container-type" && !index.query_containers.contains(id))
                     || (s.css_property == "contain" && !inline_size_only(el))
             })
         {

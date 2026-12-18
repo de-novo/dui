@@ -8517,12 +8517,18 @@ fn container_dimension_proven(record: &Record, axis: ContainerAxis) -> bool {
             "width:",
             "minWidth:",
             "maxWidth:",
+            "marginStart:",
+            "marginEnd:",
             "paddingStart:",
             "paddingEnd:",
             "borderLeftWidth:",
             "borderRightWidth:",
             "borderWidth:",
             "boxSizing:",
+            "flexBasis:",
+            "display:",
+            "position:",
+            "float:",
         ],
         ContainerAxis::Block => &[
             "height:",
@@ -8534,12 +8540,287 @@ fn container_dimension_proven(record: &Record, axis: ContainerAxis) -> bool {
             "borderBottomWidth:",
             "borderWidth:",
             "boxSizing:",
+            "flexBasis:",
+            "display:",
+            "position:",
+            "float:",
         ],
     };
     !record
         .unresolved
         .iter()
         .any(|entry| prefixes.iter().any(|prefix| entry.starts_with(prefix)))
+}
+
+fn container_axis_dimension(style: &Style, axis: ContainerAxis) -> Dimension {
+    match axis {
+        ContainerAxis::Inline => style.size.width,
+        ContainerAxis::Block => style.size.height,
+    }
+}
+
+fn container_axis_minimum(style: &Style, axis: ContainerAxis) -> LengthPercentageAuto {
+    match axis {
+        ContainerAxis::Inline => style.min_size.width,
+        ContainerAxis::Block => style.min_size.height,
+    }
+}
+
+fn container_axis_maximum(style: &Style, axis: ContainerAxis) -> LengthPercentageAuto {
+    match axis {
+        ContainerAxis::Inline => style.max_size.width,
+        ContainerAxis::Block => style.max_size.height,
+    }
+}
+
+fn container_axis_auto(record: &Record, axis: ContainerAxis) -> Option<bool> {
+    match axis {
+        ContainerAxis::Inline => record.width_auto,
+        ContainerAxis::Block => record.height_auto,
+    }
+}
+
+/// Container units use the content box. Percentage padding can re-enter layout through
+/// the containing block (including shrink-to-fit cycles), so the proven subset accepts
+/// only absolute padding and border widths on the measured axis.
+fn container_axis_insets_absolute(style: &Style, axis: ContainerAxis) -> bool {
+    use taffy::style::ExpandedLengthPercentage as LP;
+    let (padding, border) = match axis {
+        ContainerAxis::Inline => (
+            [style.padding.left, style.padding.right],
+            [style.border.left, style.border.right],
+        ),
+        ContainerAxis::Block => (
+            [style.padding.top, style.padding.bottom],
+            [style.border.top, style.border.bottom],
+        ),
+    };
+    padding
+        .into_iter()
+        .chain(border)
+        .all(|value| matches!(value.expand(), LP::Length(_)))
+}
+
+fn container_fill_margins_absolute_or_auto(style: &Style) -> bool {
+    use taffy::style::ExpandedLengthPercentageAuto as Auto;
+    [style.margin.left, style.margin.right]
+        .into_iter()
+        .all(|value| matches!(value.expand(), Auto::Length(_) | Auto::Auto))
+}
+
+fn container_table_display(display: Option<&str>) -> bool {
+    matches!(
+        display,
+        Some(
+            "table"
+                | "inline-table"
+                | "table-row"
+                | "table-row-group"
+                | "table-header-group"
+                | "table-footer-group"
+                | "table-cell"
+                | "table-caption"
+                | "table-column"
+                | "table-column-group"
+        )
+    )
+}
+
+/// A definite preferred size is independent of the element's contents only when no
+/// automatic minimum can silently replace it by a content measurement. Flex and grid
+/// items have such content-based automatic minima; ordinary block layout treats the
+/// automatic minimum as zero. Table layout can grow even a fixed preferred width from
+/// contents, so it is outside the proven subset.
+fn container_definite_input_proven(
+    builder: &Builder<'_>,
+    record: &Record,
+    style: &Style,
+    axis: ContainerAxis,
+) -> bool {
+    use taffy::style::ExpandedLengthPercentageAuto as Auto;
+    if matches!(
+        record.display.as_deref(),
+        None | Some("inline" | "contents" | "none")
+    ) || container_table_display(record.display.as_deref())
+    {
+        return false;
+    }
+    let minimum = container_axis_minimum(style, axis).expand();
+    let maximum = container_axis_maximum(style, axis).expand();
+    if !matches!(minimum, Auto::Length(_) | Auto::Auto)
+        || !matches!(maximum, Auto::Length(_) | Auto::Auto)
+    {
+        return false;
+    }
+    if matches!(minimum, Auto::Auto)
+        && record.parent.is_some_and(|parent| {
+            builder.tree.style(parent).is_ok_and(|parent_style| {
+                matches!(parent_style.display, Display::Flex | Display::Grid)
+            })
+        })
+    {
+        return false;
+    }
+    true
+}
+
+/// On a flex item's main axis, `flex-basis` overrides the preferred size. Only an
+/// absolute basis is independent of the item's contents in the proven subset. `auto`
+/// falls through to the width or height input; content-based and percentage bases stay
+/// unproven here rather than borrowing an unrelated geometry fact.
+fn container_flex_basis_override(
+    builder: &Builder<'_>,
+    record: &Record,
+    style: &Style,
+    axis: ContainerAxis,
+) -> Option<bool> {
+    let parent = record.parent?;
+    let parent_style = builder.tree.style(parent).ok()?;
+    if parent_style.display != Display::Flex {
+        return None;
+    }
+    let main_axis = match parent_style.flex_direction {
+        FlexDirection::Row | FlexDirection::RowReverse => ContainerAxis::Inline,
+        FlexDirection::Column | FlexDirection::ColumnReverse => ContainerAxis::Block,
+    };
+    if axis != main_axis {
+        return None;
+    }
+    match style.flex_basis.expand() {
+        taffy::style::ExpandedDimension::Auto => None,
+        taffy::style::ExpandedDimension::Length(_) => Some(true),
+        _ => Some(false),
+    }
+}
+
+fn container_axis_input_independent(
+    builder: &Builder<'_>,
+    indices: &BTreeMap<u64, usize>,
+    index: usize,
+    axis: ContainerAxis,
+    depth: usize,
+) -> bool {
+    if depth > 24 {
+        return false;
+    }
+    let Some(record) = builder.records.get(index) else {
+        return false;
+    };
+    let Ok(style) = builder.tree.style(record.taffy) else {
+        return false;
+    };
+    if !container_axis_insets_absolute(style, axis) {
+        return false;
+    }
+    // When the containment pass detached this grid, its inline contribution was laid out
+    // as empty and then the contents were measured in the final box. That is an actual
+    // application of inline-size containment, so the resulting inline geometry may be used.
+    if axis == ContainerAxis::Inline && builder.contained.contains(&record.model_id) {
+        return true;
+    }
+    if let Some(basis_proven) = container_flex_basis_override(builder, record, style, axis) {
+        return basis_proven && container_definite_input_proven(builder, record, style, axis);
+    }
+    match container_axis_dimension(style, axis).expand() {
+        taffy::style::ExpandedDimension::Length(_) => {
+            // A length can also be a substituted intrinsic, multicol, or other post-pass
+            // size. Only an explicit non-auto input (or the viewport-sized root inline
+            // box) is a definite input rather than a content-dependent used size.
+            let definite_input = container_axis_auto(record, axis) == Some(false)
+                || (axis == ContainerAxis::Inline && record.parent.is_none());
+            definite_input && container_definite_input_proven(builder, record, style, axis)
+        }
+        taffy::style::ExpandedDimension::Percent(_) => {
+            if !container_definite_input_proven(builder, record, style, axis)
+                || matches!(record.position.as_deref(), Some("absolute" | "fixed"))
+            {
+                return false;
+            }
+            let Some(parent) = record.parent else {
+                // The initial containing block is the settled layout viewport.
+                return true;
+            };
+            let Some(&parent_index) = indices.get(&u64::from(parent)) else {
+                return false;
+            };
+            // Grid item percentages resolve against their grid area, not simply the grid
+            // container's content box. An auto or content-sized track can feed the item's
+            // own contents back into that area, so only a separately proven track sizing
+            // rule could use this input. That proof does not exist yet.
+            if builder
+                .tree
+                .style(parent)
+                .is_ok_and(|parent_style| parent_style.display == Display::Grid)
+            {
+                return false;
+            }
+            // A percentage input is definite only when the containing block's axis is
+            // itself independent. The tree walk is acyclic; the depth bound is only a
+            // defense against malformed anonymous-box parent chains.
+            container_axis_input_independent(builder, indices, parent_index, axis, depth + 1)
+        }
+        taffy::style::ExpandedDimension::Auto if axis == ContainerAxis::Inline => {
+            // CSS2 §10.3.3: an in-flow block-level box with inline size auto fills the
+            // containing block. That used width does not intrinsically depend on the
+            // box's own contents. The same is not true for floats, atomic inlines,
+            // out-of-flow boxes, tables, or flex/grid items.
+            let mut multicol_ancestor = false;
+            let mut ancestor = record.parent;
+            while let Some(taffy) = ancestor {
+                let Some(&ancestor_index) = indices.get(&u64::from(taffy)) else {
+                    break;
+                };
+                let ancestor_record = &builder.records[ancestor_index];
+                multicol_ancestor |= ancestor_record.column_count.is_some()
+                    || ancestor_record.column_width.is_some();
+                ancestor = ancestor_record.parent;
+            }
+            // The root inline box is viewport-sized, so descendant floats cannot narrow it.
+            // Other fill-available boxes can be affected by a float in their formatting
+            // context; without a same-context proof, any float in the layout tree stays unsafe.
+            if record.width_auto != Some(true)
+                || record.float.is_some()
+                || multicol_ancestor
+                || style.aspect_ratio.is_some()
+                || !container_fill_margins_absolute_or_auto(style)
+                || !container_definite_input_proven(builder, record, style, axis)
+                || (record.parent.is_some()
+                    && builder
+                        .records
+                        .iter()
+                        .any(|candidate| candidate.float.is_some()))
+                || !matches!(
+                    record.position.as_deref(),
+                    None | Some("static" | "relative" | "sticky")
+                )
+                || !matches!(
+                    record.display.as_deref(),
+                    Some("block" | "flow-root" | "list-item" | "flex" | "grid")
+                )
+            {
+                return false;
+            }
+            let Some(parent) = record.parent else {
+                return true;
+            };
+            let Some(&parent_index) = indices.get(&u64::from(parent)) else {
+                return false;
+            };
+            let Ok(parent_style) = builder.tree.style(parent) else {
+                return false;
+            };
+            if matches!(parent_style.display, Display::Flex | Display::Grid)
+                || matches!(
+                    builder.records[parent_index].display.as_deref(),
+                    Some("inline")
+                )
+            {
+                return false;
+            }
+            container_axis_input_independent(builder, indices, parent_index, axis, depth + 1)
+        }
+        _ => false,
+    }
 }
 
 fn container_type_establishes(container_type: Option<&str>, axis: ContainerAxis) -> bool {
@@ -8564,7 +8845,9 @@ fn container_axis_basis(
         };
         let candidate = &builder.records[parent_index];
         if container_type_establishes(candidate.container_type.as_deref(), axis) {
-            if !container_dimension_proven(candidate, axis) {
+            if !container_dimension_proven(candidate, axis)
+                || !container_axis_input_independent(builder, indices, parent_index, axis, 0)
+            {
                 return Ok(None);
             }
             let layout = builder
@@ -11514,6 +11797,258 @@ mod tests {
             "{child:?}"
         );
         assert!((child.width - 100.0).abs() > 0.001, "{child:?}");
+    }
+
+    #[test]
+    fn size_container_auto_block_size_keeps_cqh_unresolved() {
+        use sm::StyleProperty as P;
+        let mut probe = element("cq-probe", "div", Vec::new());
+        probe.style.extend([
+            declaration(P::Width, px(10.0)),
+            declaration(P::Height, length(50.0, sm::LengthUnit::Cqh)),
+        ]);
+        let mut content = element("cq-content", "div", Vec::new());
+        content.style.extend([
+            declaration(P::Width, px(10.0)),
+            declaration(P::Height, px(80.0)),
+        ]);
+        let mut container = element(
+            "cq-container",
+            "div",
+            vec![sm::Node::Element(content), sm::Node::Element(probe)],
+        );
+        container.style.extend([
+            declaration(P::ContainerType, keyword("size")),
+            declaration(P::Width, px(200.0)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let probe = box_by_id(&tree, "cq-probe");
+        // Without size containment the auto block size would be 80 and 50cqh would be 40.
+        // Chrome sizes the contained box as empty instead. dui does not implement that
+        // phase yet, so the length must remain unknown rather than use the uncontained 80.
+        assert!((probe.height - 40.0).abs() > 0.001, "{probe:?}");
+        assert!(
+            probe.unresolved.iter().any(|entry| {
+                entry.starts_with("height:")
+                    && entry.contains("the query-container geometry is not proven")
+            }),
+            "{probe:?}"
+        );
+    }
+
+    #[test]
+    fn inline_size_container_shrink_to_fit_flex_item_keeps_cqw_unresolved() {
+        use sm::StyleProperty as P;
+        let mut probe = element("cq-probe", "div", Vec::new());
+        probe.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut content = element("cq-content", "div", Vec::new());
+        content.style.extend([
+            declaration(P::Width, px(160.0)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut container = element(
+            "cq-container",
+            "div",
+            vec![sm::Node::Element(content), sm::Node::Element(probe)],
+        );
+        container
+            .style
+            .push(declaration(P::ContainerType, keyword("inline-size")));
+        let mut flex = displayed(
+            element("cq-flex", "div", vec![sm::Node::Element(container)]),
+            "flex",
+        );
+        flex.style.extend([
+            declaration(P::Width, px(400.0)),
+            declaration(P::Height, px(100.0)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(flex)]);
+        let tree = layout_test_tree(root);
+        let probe = box_by_id(&tree, "cq-probe");
+        // The uncontained shrink-to-fit width is 160, which would incorrectly give 80.
+        // Inline-size containment sizes the flex item's inline axis as empty in Chrome.
+        assert!((probe.width - 80.0).abs() > 0.001, "{probe:?}");
+        assert!(
+            probe.unresolved.iter().any(|entry| {
+                entry.starts_with("width:")
+                    && entry.contains("the query-container geometry is not proven")
+            }),
+            "{probe:?}"
+        );
+    }
+
+    #[test]
+    fn definite_query_container_size_still_resolves_exactly() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, length(50.0, sm::LengthUnit::Cqh)),
+        ]);
+        let container = sized_container(
+            "cq-container",
+            "size",
+            311.0,
+            137.0,
+            vec![sm::Node::Element(child)],
+        );
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        assert!((child.width - 155.5).abs() < 0.001, "{child:?}");
+        assert!((child.height - 68.5).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn fill_available_inline_size_container_resolves_cqw() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut container = element("cq-container", "div", vec![sm::Node::Element(child)]);
+        container
+            .style
+            .push(declaration(P::ContainerType, keyword("inline-size")));
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        // The auto-width block container fills the 500px test viewport.
+        assert!((child.width - 250.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn percentage_inline_size_container_resolves_when_its_basis_is_definite() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut container = element("cq-container", "div", vec![sm::Node::Element(child)]);
+        container.style.extend([
+            declaration(P::ContainerType, keyword("inline-size")),
+            declaration(P::Width, length(100.0, sm::LengthUnit::Percent)),
+        ]);
+        let mut parent = element("cq-parent", "div", vec![sm::Node::Element(container)]);
+        parent.style.extend([
+            declaration(P::Width, px(400.0)),
+            declaration(P::Height, px(100.0)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(parent)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        assert!((child.width - 200.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn grid_item_percentage_width_does_not_use_a_content_sized_area() {
+        use sm::StyleProperty as P;
+        let mut probe = element("cq-probe", "div", Vec::new());
+        probe.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut content = element("cq-content", "div", Vec::new());
+        content.style.extend([
+            declaration(P::Width, px(160.0)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut container = element(
+            "cq-container",
+            "div",
+            vec![sm::Node::Element(content), sm::Node::Element(probe)],
+        );
+        container.style.extend([
+            declaration(P::ContainerType, keyword("inline-size")),
+            declaration(P::Width, length(100.0, sm::LengthUnit::Percent)),
+        ]);
+        let mut grid = displayed(
+            element("cq-grid", "div", vec![sm::Node::Element(container)]),
+            "grid",
+        );
+        grid.style.extend([
+            declaration(P::Width, px(500.0)),
+            declaration(
+                P::GridTemplateColumns,
+                sm::StyleValue::Tracks {
+                    tracks: vec![sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto)],
+                },
+            ),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(grid)]);
+        let tree = layout_test_tree(root);
+        let probe = box_by_id(&tree, "cq-probe");
+        assert!(
+            probe.unresolved.iter().any(|entry| {
+                entry.starts_with("width:")
+                    && entry.contains("the query-container geometry is not proven")
+            }),
+            "{probe:?}"
+        );
+    }
+
+    #[test]
+    fn applied_inline_containment_proves_the_final_grid_width_for_cqw() {
+        use sm::StyleProperty as P;
+        let mut probe = element("cq-probe", "div", Vec::new());
+        probe.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut wide = element("cq-wide", "div", Vec::new());
+        wide.style.extend([
+            declaration(P::Width, px(400.0)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut container = displayed(
+            element(
+                "contained",
+                "div",
+                vec![sm::Node::Element(wide), sm::Node::Element(probe)],
+            ),
+            "grid",
+        );
+        container
+            .style
+            .push(declaration(P::ContainerType, keyword("inline-size")));
+        let mut root = displayed(
+            element("root", "div", vec![sm::Node::Element(container)]),
+            "grid",
+        );
+        root.style.extend([
+            declaration(P::Width, px(500.0)),
+            declaration(P::GridTemplateColumns, fixed_grid_tracks(&[300.0, 40.0])),
+        ]);
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            color_scheme: None,
+        };
+        let (tree, facts) = layout_model_with_inline_containment(
+            &test_model(root),
+            &input,
+            &mut DeterministicTextMeasurer::default(),
+            &BTreeSet::from(["contained".to_owned()]),
+        )
+        .expect("contained layout");
+        assert!(facts["contained"].inline_size_contained);
+        let container = box_by_id(&tree, "contained");
+        let probe = box_by_id(&tree, "cq-probe");
+        assert!((container.width - 300.0).abs() < 0.001, "{container:?}");
+        assert!((probe.width - 150.0).abs() < 0.001, "{probe:?}");
+        assert!(probe.unresolved.is_empty(), "{probe:?}");
     }
 
     #[test]
