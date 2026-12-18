@@ -509,6 +509,9 @@ function stylesheetOwner(node) {
 const cssomModifiedSheets = new WeakSet();
 let scrollStyleRevision = 0;
 function markCssomModified(sheet) {
+  // A CSSOM write can start or change an animation without a mutation record,
+  // so it advances the same clock document mutations do.
+  lastMutationTime = virtualNow;
   if (sheet && typeof sheet === 'object') {
     cssomModifiedSheets.add(sheet);
     scrollStyleRevision++;
@@ -585,6 +588,37 @@ try {
   }
 } catch (error) {
   missingBrowserApis.push(`CSSOM write tracking: ${error instanceof Error ? error.message : String(error)}`);
+}
+
+// Form-control IDL state changes selector matching without any mutation record:
+// property writes such as `input.checked = true` are not attribute writes. Patch the
+// setters whose settled state the runtime records. A write that leaves the state
+// unchanged cannot change matching, so it does not advance the clock.
+try {
+  const patchControlSetter = (prototype, name) => {
+    if (!prototype) return;
+    const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
+    if (!descriptor || typeof descriptor.set !== 'function' || typeof descriptor.get !== 'function') return;
+    const originalSet = descriptor.set;
+    const originalGet = descriptor.get;
+    Object.defineProperty(prototype, name, {
+      ...descriptor,
+      set(value) {
+        const before = originalGet.call(this);
+        originalSet.call(this, value);
+        if (!Object.is(originalGet.call(this), before)) lastMutationTime = virtualNow;
+      },
+    });
+  };
+  const input = window.HTMLInputElement?.prototype;
+  for (const name of ['checked', 'indeterminate', 'value']) {
+    patchControlSetter(input, name);
+  }
+  patchControlSetter(window.HTMLTextAreaElement?.prototype, 'value');
+  patchControlSetter(window.HTMLSelectElement?.prototype, 'selectedIndex');
+  patchControlSetter(window.HTMLOptionElement?.prototype, 'selected');
+} catch (error) {
+  missingBrowserApis.push(`control-state write tracking: ${error instanceof Error ? error.message : String(error)}`);
 }
 
 // Initial inline-sheet evidence is captured before application code runs. CSSOM
@@ -777,6 +811,9 @@ let runningCallbackStateTime = null;
 // delays longer than the entire state horizon after settle, preserving
 // pre-scheduled one-shots and zero-delay continuations at the same time.
 let distantTimerDepth = 0;
+// The virtual time of the last change to any input the style system reads: a document
+// mutation, a form-control IDL state change or a CSSOM write. The document is quiet —
+// and can settle — once no such input has changed for SETTLE_QUIET_MS.
 let lastMutationTime = 0;
 let settleTime = null;
 const requestedExecutionTime = state.executionTime && typeof state.executionTime === 'object' ? state.executionTime : { selection: 'combined' };
@@ -868,6 +905,11 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     kind,
     timeMs,
     afterSettleMs: kind === 'settle' || settleTime === null ? 0 : Math.max(0, timeMs - settleTime),
+    // Animations and transitions can only start or change when an input the style
+    // system reads changes: a document mutation, a form-control IDL state change
+    // or a CSSOM write (or the initial parse). The quiet window ending at this
+    // capture is the proven minimum age of every effect visible in it.
+    quietMs: Math.max(0, timeMs - lastMutationTime),
     provenance: executionTimeProvenance(kind, timeMs),
     settledUrl: window.location?.href ?? baseUrl,
     location: {
@@ -2968,7 +3010,7 @@ function measuredRectFrom(element, api, found) {
     recordMeasurementRead(element, api, found, rectMeasurementAnswer(rect));
     return rect;
   }
-  const useVisual = found.box && transformNeedsVisualRect(element);
+  const useVisual = found.box && (transformNeedsVisualRect(element) || found.box.visualRectRequired === true);
   const offset = elementScrollOffset(element);
   const box = !offset || (useVisual && found.box.visualStatus === 'unresolved') ? null : found.box;
   if (!box) {
@@ -3437,7 +3479,7 @@ function intersectionRectFor(element, api) {
     recordMeasurementRead(element, api, found, rectMeasurementAnswer(rect));
     return rect;
   }
-  const useVisual = found.box && transformNeedsVisualRect(element);
+  const useVisual = found.box && (transformNeedsVisualRect(element) || found.box.visualRectRequired === true);
   const offset = elementScrollOffset(element);
   const box = !offset || (useVisual && found.box.visualStatus === 'unresolved') ? null : found.box;
   if (!box) {
@@ -9055,6 +9097,7 @@ const timeStateOptions = settleTime === null
         kind: 'settle',
         timeMs: settleTime,
         afterSettleMs: 0,
+        quietMs: SETTLE_QUIET_MS,
         provenance: 'time:settle',
       },
       ...offeredPostSettleTimes.map((timeMs) => ({
@@ -9176,6 +9219,7 @@ const result = {
           kind: selectedSnapshot.kind,
           timeMs: selectedSnapshot.timeMs,
           afterSettleMs: selectedSnapshot.afterSettleMs,
+          quietMs: selectedSnapshot.quietMs,
           provenance: selectedSnapshot.provenance,
         }
       : null,
