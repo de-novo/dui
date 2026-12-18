@@ -204,6 +204,8 @@ struct InlineSubtree {
     content_box: bool,
     out_of_flow: Vec<sm::Node>,
     root: Option<Box<BoxNode>>,
+    facts: LayoutFacts,
+    width_basis: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -222,6 +224,7 @@ struct InlineItem {
     vertical_start: f64,
     vertical_end: f64,
     vertical_extras: f64,
+    content_box: bool,
     margin_left: f64,
     margin_right: f64,
     margin_top: f64,
@@ -241,6 +244,9 @@ struct InlineItem {
     /// box, and whether the box sits at that container's cross-start edge. Item bounds use
     /// it instead of the item's text line height.
     resolved_percent_height: Option<(f64, bool)>,
+    inline_content_ascent: f64,
+    inline_content_descent: f64,
+    inline_content_line_height: f64,
     subtree: Option<InlineSubtree>,
     style: TextStyle,
 }
@@ -422,6 +428,7 @@ struct Record {
     tag: Option<String>,
     taffy: NodeId,
     parent: Option<NodeId>,
+    item_context: ItemContext,
     unresolved: Vec<String>,
     inline_items: Vec<InlineItem>,
     inline_tokens: Vec<InlineToken>,
@@ -458,7 +465,7 @@ struct Record {
     block_ellipsis: bool,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ItemContext {
     Flow,
     FlexRow,
@@ -3766,26 +3773,6 @@ fn inline_box_extras(
     )
 }
 
-fn shallow_element(element: &sm::Element) -> sm::Element {
-    sm::Element {
-        prop_sources: element.prop_sources.clone(),
-        id: element.id.clone(),
-        tag: element.tag.clone(),
-        role: element.role,
-        role_provenance: element.role_provenance.clone(),
-        module: element.module.clone(),
-        package: element.package.clone(),
-        props: element.props.clone(),
-        class_evidence: element.class_evidence.clone(),
-        style: element.style.clone(),
-        unresolved_style: element.unresolved_style.clone(),
-        unmodeled_style: element.unmodeled_style.clone(),
-        generated_text: element.generated_text.clone(),
-        children: Vec::new(),
-        location: element.location.clone(),
-    }
-}
-
 fn signed_non_percent_style_length_px(
     value: Option<&sm::StyleValue>,
     env: LayoutEnvironment,
@@ -4206,6 +4193,72 @@ fn inline_item_within(items: &[InlineItem], mut item: usize, container: usize) -
     }
 }
 
+fn inline_item_inside_laid_out_subtree(items: &[InlineItem], item: usize) -> bool {
+    let mut container = items.get(item).and_then(|item| item.container);
+    while let Some(index) = container {
+        let ancestor = &items[index];
+        if ancestor.atomic
+            && ancestor
+                .subtree
+                .as_ref()
+                .is_some_and(|subtree| subtree.root.is_some())
+        {
+            return true;
+        }
+        container = ancestor.container;
+    }
+    false
+}
+
+/// Refresh the parent-line measurement token of a non-replaced atomic inline
+/// container after its independent formatting context has been laid out again.
+/// Only the atomic box's outer size participates in the parent line; the text
+/// runs inside the independent context are painted from the nested box tree.
+fn refresh_atomic_container_token(token: &mut InlineToken, item: &InlineItem, item_index: usize) {
+    let outer_height = item
+        .border_box_height
+        .unwrap_or(item.inline_content_line_height + item.vertical_extras);
+    let layout_ascent = item.vertical_start + item.inline_content_ascent;
+    let layout_descent = item.vertical_end + item.inline_content_descent;
+    for segment in &mut token.segments {
+        if segment.item == Some(item_index) {
+            segment.height = outer_height;
+            segment.layout_ascent = layout_ascent;
+            segment.layout_descent = layout_descent;
+        }
+    }
+    let margin_ascent = layout_ascent + item.margin_top;
+    let margin_descent = layout_descent + item.margin_bottom;
+    let margin_height = (outer_height + item.margin_top + item.margin_bottom).max(0.0);
+    let refresh_margin = |segment: &mut InlineSegment| {
+        segment.height = margin_height;
+        segment.layout_ascent = margin_ascent;
+        segment.layout_descent = margin_descent;
+    };
+    if item.margin_left != 0.0 || item.margin_top != 0.0 || item.margin_bottom != 0.0 {
+        if let Some(first) = token.segments.first_mut()
+            && first.item.is_none()
+            && first.text.is_empty()
+            && (first.width - item.margin_left).abs() < 0.01
+        {
+            refresh_margin(first);
+        }
+    }
+    if item.margin_right != 0.0 || item.margin_top != 0.0 || item.margin_bottom != 0.0 {
+        if let Some(last) = token.segments.last_mut()
+            && last.item.is_none()
+            && last.text.is_empty()
+            && (last.width - item.margin_right).abs() < 0.01
+        {
+            refresh_margin(last);
+        }
+    }
+    if let Some(width) = item.border_box_width {
+        token.width = item.margin_left + width + item.margin_right;
+    }
+    token.line_height = item.inline_content_line_height.max(margin_height);
+}
+
 /// Whether this atomic inline item already has significant inline content before the
 /// float's static position. Collapsible white space at the start does not count (CSS 2.1
 /// §16.6.1); preserved white space does.
@@ -4482,6 +4535,7 @@ fn append_replaced(
         vertical_start,
         vertical_end,
         vertical_extras: vertical_start + vertical_end,
+        content_box: keyword(&style.values, sm::StyleProperty::BoxSizing) != Some("border-box"),
         margin_left,
         margin_right,
         margin_top,
@@ -4494,6 +4548,9 @@ fn append_replaced(
         percent_height_basis: None,
         cross_start_items: false,
         resolved_percent_height: None,
+        inline_content_ascent: 0.0,
+        inline_content_descent: 0.0,
+        inline_content_line_height: 0.0,
         subtree: None,
         style: item_text_style.clone(),
     });
@@ -5078,6 +5135,7 @@ fn inline_content_for_parts(
                             vertical_start,
                             vertical_end,
                             vertical_extras,
+                            content_box,
                             margin_left,
                             margin_right,
                             margin_top,
@@ -5094,13 +5152,18 @@ fn inline_content_for_parts(
                             percent_height_basis,
                             cross_start_items,
                             resolved_percent_height,
+                            inline_content_ascent: 0.0,
+                            inline_content_descent: 0.0,
+                            inline_content_line_height: 0.0,
                             subtree: atomic.then_some(InlineSubtree {
-                                element: shallow_element(element),
+                                element: element.clone(),
                                 inherited: inherited.clone(),
                                 env,
                                 content_box,
                                 out_of_flow: Vec::new(),
                                 root: None,
+                                facts: LayoutFacts::new(),
+                                width_basis: env.width,
                             }),
                             style: item_text_style.clone(),
                         });
@@ -5493,26 +5556,9 @@ fn inline_content_for_parts(
                 .iter()
                 .map(|segment| segment.layout_ascent + segment.layout_descent)
                 .fold(content_line_height, f64::max);
-            let item = &items[item_index];
-            let outer_height = item.border_box_height.unwrap_or_else(|| {
-                item.intrinsic
-                    .map(|(_, height)| height + item.vertical_extras)
-                    .unwrap_or(token.line_height + item.vertical_extras)
-            });
-            let (atomic_layout_ascent, atomic_layout_descent) = if item.intrinsic.is_some() {
-                let vertical_offset = item
-                    .replaced
-                    .map(|replaced| replaced.vertical_offset)
-                    .unwrap_or(0.0);
-                // CSS 2.1 §10.8.1: an inline-level replaced element's baseline is its
-                // bottom margin edge. The border-box distance above the baseline therefore
-                // includes a positive bottom margin, while the bottom margin edge itself
-                // is the descent edge.
-                (
-                    outer_height + vertical_offset + item.margin_bottom,
-                    -vertical_offset - item.margin_bottom,
-                )
-            } else {
+            if items[item_index].atomic
+                && !replaced_element_tag(&items[item_index].tag.clone().unwrap_or_default())
+            {
                 let content_ascent = token
                     .segments
                     .iter()
@@ -5533,9 +5579,80 @@ fn inline_content_for_parts(
                     })
                     .map(|segment| segment.layout_descent)
                     .fold(0.0f64, f64::max);
+                items[item_index].inline_content_ascent = content_ascent;
+                items[item_index].inline_content_descent = content_descent;
+                items[item_index].inline_content_line_height = token.line_height;
+                let display = items[item_index].display.clone();
+                if matches!(
+                    display.as_str(),
+                    "inline-block" | "inline-flex" | "inline-grid"
+                ) {
+                    let fallback_width = token.width.max(0.0);
+                    let probe_input = items[item_index].subtree.as_ref().map(|subtree| {
+                        let mut element = subtree.element.clone();
+                        apply_resolved_atomic_child_heights(&mut element, &items);
+                        (element, subtree.inherited.clone(), subtree.env)
+                    });
+                    if let Some((element, inherited, subtree_env)) = probe_input {
+                        let computed = compute_style(&element.style, &inherited, subtree_env);
+                        match inline_atomic_subtree_probe(
+                            &element,
+                            &computed,
+                            &inherited,
+                            subtree_env,
+                            &display,
+                            None,
+                            Some(fallback_width),
+                            measurer,
+                        ) {
+                            Ok((root, facts)) => {
+                                let item = &mut items[item_index];
+                                if root.width.is_finite() {
+                                    item.border_box_width = Some(root.width);
+                                }
+                                if root.height.is_finite() {
+                                    item.border_box_height = Some(root.height);
+                                }
+                                if let Some(subtree) = item.subtree.as_mut() {
+                                    subtree.root = Some(Box::new(root));
+                                    subtree.facts = facts;
+                                }
+                            }
+                            Err(_) => {
+                                let item = &mut items[item_index];
+                                let reason = "inline atomic contents: nested layout is not proven"
+                                    .to_owned();
+                                if !item.unresolved.contains(&reason) {
+                                    item.unresolved.push(reason);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let item = &items[item_index];
+            let outer_height = item.border_box_height.unwrap_or_else(|| {
+                item.intrinsic
+                    .map(|(_, height)| height + item.vertical_extras)
+                    .unwrap_or(token.line_height + item.vertical_extras)
+            });
+            let (atomic_layout_ascent, atomic_layout_descent) = if item.intrinsic.is_some() {
+                let vertical_offset = item
+                    .replaced
+                    .map(|replaced| replaced.vertical_offset)
+                    .unwrap_or(0.0);
+                // CSS 2.1 §10.8.1: an inline-level replaced element's baseline is its
+                // bottom margin edge. The border-box distance above the baseline therefore
+                // includes a positive bottom margin, while the bottom margin edge itself
+                // is the descent edge.
                 (
-                    item.vertical_start + content_ascent,
-                    item.vertical_end + content_descent,
+                    outer_height + vertical_offset + item.margin_bottom,
+                    -vertical_offset - item.margin_bottom,
+                )
+            } else {
+                (
+                    item.vertical_start + item.inline_content_ascent,
+                    item.vertical_end + item.inline_content_descent,
                 )
             };
             for segment in &mut token.segments {
@@ -6295,6 +6412,7 @@ impl<'a> Builder<'a> {
             tag,
             taffy: node,
             parent,
+            item_context: self.child_item_context,
             unresolved,
             inline_items,
             inline_tokens,
@@ -6533,6 +6651,7 @@ impl<'a> Builder<'a> {
             tag: None,
             taffy: node,
             parent: None,
+            item_context: ItemContext::Flow,
             unresolved: Vec::new(),
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
@@ -6604,6 +6723,7 @@ impl<'a> Builder<'a> {
             tag: None,
             taffy: table,
             parent: None,
+            item_context: ItemContext::Flow,
             unresolved: Vec::new(),
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
@@ -6720,10 +6840,12 @@ impl<'a> Builder<'a> {
         if inline_tokens.is_empty() {
             return None;
         }
-        if items.iter().any(|item| {
-            item.unresolved
-                .iter()
-                .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN))
+        if items.iter().enumerate().any(|(index, item)| {
+            !inline_item_inside_laid_out_subtree(&items, index)
+                && item
+                    .unresolved
+                    .iter()
+                    .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN))
         }) {
             let reason = format!("inline content: {REPLACED_SIZE_UNKNOWN}");
             if !style.unresolved.contains(&reason) {
@@ -6928,10 +7050,12 @@ impl<'a> Builder<'a> {
                 }
             }
             // A line box holding a replaced box of unknown size has an unknown height.
-            if items.iter().any(|item| {
-                item.unresolved
-                    .iter()
-                    .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN))
+            if items.iter().enumerate().any(|(index, item)| {
+                !inline_item_inside_laid_out_subtree(&items, index)
+                    && item
+                        .unresolved
+                        .iter()
+                        .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN))
             }) {
                 let reason = format!("inline content: {REPLACED_SIZE_UNKNOWN}");
                 if !style.unresolved.contains(&reason) {
@@ -7117,6 +7241,7 @@ impl<'a> Builder<'a> {
             tag: Some(element.tag.clone()),
             taffy: node,
             parent,
+            item_context: self.child_item_context,
             unresolved,
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
@@ -7803,15 +7928,23 @@ fn inline_text_fragments(
     merged
 }
 
+fn collect_source_text_ids(nodes: &[sm::Node], out: &mut BTreeSet<String>) {
+    for node in nodes {
+        match node {
+            sm::Node::Text(text) => {
+                out.insert(text.id.clone());
+            }
+            sm::Node::Element(element) => collect_source_text_ids(&element.children, out),
+            sm::Node::Fragment(fragment) => collect_source_text_ids(&fragment.children, out),
+            _ => {}
+        }
+    }
+}
+
 fn translate_box_node(node: &BoxNode, dx: f64, dy: f64) -> BoxNode {
     let mut out = node.clone();
     out.x += dx;
     out.y += dy;
-    for fragment in &mut out.text_lines {
-        fragment.x += dx;
-        fragment.y += dy;
-        fragment.baseline += dy;
-    }
     out.children = out
         .children
         .iter()
@@ -7939,6 +8072,23 @@ fn absolute_box(
                 .map(|context| context.float_rects.as_slice())
                 .unwrap_or(&[]),
         );
+        let mut laid_out_text_ids = BTreeSet::new();
+        for item in &record.inline_items {
+            if let Some(subtree) = item.subtree.as_ref()
+                && subtree.root.is_some()
+            {
+                collect_source_text_ids(&subtree.element.children, &mut laid_out_text_ids);
+            }
+        }
+        let text_lines: Vec<_> = text_lines
+            .into_iter()
+            .filter(|fragment| {
+                fragment
+                    .node_id
+                    .as_ref()
+                    .is_none_or(|id| !laid_out_text_ids.contains(id))
+            })
+            .collect();
         let text_height = text_lines
             .iter()
             .map(|fragment| fragment.y + fragment.height)
@@ -7981,6 +8131,9 @@ fn absolute_box(
                     .unwrap_or(&[]),
             );
             for (index, item) in record.inline_items.iter().enumerate() {
+                if inline_item_inside_laid_out_subtree(&record.inline_items, index) {
+                    continue;
+                }
                 if let Some((left, top, right, bottom)) = bounds.get(index).copied().flatten() {
                     let x = content_x + left;
                     let y = content_y + top;
@@ -8002,9 +8155,22 @@ fn absolute_box(
                     if let Some(subtree) = &item.subtree
                         && let Some(root) = &subtree.root
                     {
-                        for child in &root.children {
-                            item_box.children.push(translate_box_node(child, x, y));
+                        for reason in &root.unresolved {
+                            if !item_box.unresolved.contains(reason) {
+                                item_box.unresolved.push(reason.clone());
+                            }
                         }
+                        if (item_box.width - root.width).abs() > 0.01
+                            || (item_box.height - root.height).abs() > 0.01
+                        {
+                            let reason = "inline atomic contents: line-box size differs from independent layout".to_owned();
+                            if !item_box.unresolved.contains(&reason) {
+                                item_box.unresolved.push(reason);
+                            }
+                        }
+                        let placed = translate_box_node(root, x - root.x, y - root.y);
+                        item_box.text_lines = placed.text_lines;
+                        item_box.children = placed.children;
                     }
                     out.children.push(item_box);
                 }
@@ -8194,6 +8360,178 @@ fn apply_table_widths(
                 .collect();
             tree.set_style(*row, style)
                 .map_err(|error| LayoutError(error.to_string()))?;
+        }
+    }
+    Ok(())
+}
+
+// Atomic inline containers are measured before the parent line's containing
+// width is known. Replay their independent formatting context with the used
+// inline containing width, then measure the parent line again. This is the
+// same shrink-to-fit/percentage basis CSS gives the atomic box; viewport units
+// still come from the original layout environment.
+fn replay_inline_atomic_contexts(
+    builder: &mut Builder<'_>,
+    root: NodeId,
+    available: Size<AvailableSpace>,
+) -> Result<(), LayoutError> {
+    struct Job {
+        record_index: usize,
+        item_index: usize,
+        element: sm::Element,
+        inherited: ComputedStyle,
+        env: LayoutEnvironment,
+        display: String,
+        width_basis: f64,
+        fallback_width: Option<f64>,
+    }
+
+    let mut converged = false;
+    for _pass in 0..6 {
+        let mut jobs = Vec::new();
+        for (record_index, record) in builder.records.iter().enumerate() {
+            if !record.inline_items.iter().enumerate().any(|(index, item)| {
+                item.subtree
+                    .as_ref()
+                    .is_some_and(|subtree| subtree.root.is_some())
+                    && !inline_item_inside_laid_out_subtree(&record.inline_items, index)
+            }) {
+                continue;
+            }
+            let layout = builder
+                .tree
+                .layout(record.taffy)
+                .map_err(|error| LayoutError(error.to_string()))?;
+            let content_width = (f64::from(layout.size.width)
+                - f64::from(layout.border.left)
+                - f64::from(layout.border.right)
+                - f64::from(layout.padding.left)
+                - f64::from(layout.padding.right))
+            .max(0.0);
+            for (item_index, item) in record.inline_items.iter().enumerate() {
+                if inline_item_inside_laid_out_subtree(&record.inline_items, item_index) {
+                    continue;
+                }
+                let Some(subtree) = item.subtree.as_ref() else {
+                    continue;
+                };
+                if subtree.root.is_none() || (subtree.width_basis - content_width).abs() <= 0.01 {
+                    continue;
+                }
+                let mut element = subtree.element.clone();
+                apply_resolved_atomic_child_heights(&mut element, &record.inline_items);
+                let fallback_width = record
+                    .inline_tokens
+                    .iter()
+                    .find(|token| {
+                        token
+                            .segments
+                            .iter()
+                            .any(|segment| segment.item == Some(item_index))
+                    })
+                    .map(|token| token.width.max(0.0));
+                jobs.push(Job {
+                    record_index,
+                    item_index,
+                    element,
+                    inherited: subtree.inherited.clone(),
+                    env: subtree.env,
+                    display: item.display.clone(),
+                    width_basis: content_width,
+                    fallback_width,
+                });
+            }
+        }
+        if jobs.is_empty() {
+            converged = true;
+            break;
+        }
+
+        let mut results = Vec::new();
+        for job in jobs {
+            let computed = compute_style(&job.element.style, &job.inherited, job.env);
+            let outcome = inline_atomic_subtree_probe(
+                &job.element,
+                &computed,
+                &job.inherited,
+                job.env,
+                &job.display,
+                Some(job.width_basis),
+                job.fallback_width,
+                &mut *builder.measurer,
+            );
+            results.push((job, outcome));
+        }
+
+        for (job, outcome) in results {
+            match outcome {
+                Ok((root_box, facts)) => {
+                    let record = &mut builder.records[job.record_index];
+                    let Some(item) = record.inline_items.get_mut(job.item_index) else {
+                        continue;
+                    };
+                    if root_box.width.is_finite() {
+                        item.border_box_width = Some(root_box.width);
+                    }
+                    if root_box.height.is_finite() {
+                        item.border_box_height = Some(root_box.height);
+                    }
+                    if let Some(subtree) = item.subtree.as_mut() {
+                        subtree.width_basis = job.width_basis;
+                        subtree.root = Some(Box::new(root_box));
+                        subtree.facts = facts;
+                    }
+                    let item = item.clone();
+                    let tokens = {
+                        if let Some(token) = record.inline_tokens.iter_mut().find(|token| {
+                            token
+                                .segments
+                                .iter()
+                                .any(|segment| segment.item == Some(job.item_index))
+                        }) {
+                            refresh_atomic_container_token(token, &item, job.item_index);
+                        }
+                        record.inline_tokens.clone()
+                    };
+                    if let Some(context) = builder.tree.get_node_context_mut(record.taffy) {
+                        context.inline_tokens = tokens;
+                    }
+                    builder
+                        .tree
+                        .mark_dirty(record.taffy)
+                        .map_err(|error| LayoutError(error.to_string()))?;
+                }
+                Err(_) => {
+                    let record = &mut builder.records[job.record_index];
+                    if let Some(item) = record.inline_items.get_mut(job.item_index) {
+                        let reason =
+                            "inline atomic contents: nested layout is not proven".to_owned();
+                        if !item.unresolved.contains(&reason) {
+                            item.unresolved.push(reason);
+                        }
+                        if let Some(subtree) = item.subtree.as_mut() {
+                            subtree.width_basis = job.width_basis;
+                        }
+                    }
+                }
+            }
+        }
+        builder.compute_layout(root, available)?;
+    }
+
+    if !converged {
+        let reason = "inline atomic contents: containing-width replay did not converge".to_owned();
+        for record in &mut builder.records {
+            for item in &mut record.inline_items {
+                if item
+                    .subtree
+                    .as_ref()
+                    .is_some_and(|subtree| subtree.root.is_some())
+                    && !item.unresolved.contains(&reason)
+                {
+                    item.unresolved.push(reason.clone());
+                }
+            }
         }
     }
     Ok(())
@@ -9926,7 +10264,19 @@ fn resolve_flow_heights(builder: &mut Builder<'_>) -> Result<BTreeMap<u64, f64>,
                 .style(r.taffy)
                 .map_err(|e| LayoutError(e.to_string()))
         };
-        let Some(basis) = independent_content_height(parent, style_for(parent)?) else {
+        let parent_style = style_for(parent)?;
+        let indefinite_flex_main_size = parent_style.display == Display::Flex
+            && matches!(
+                parent_style.flex_direction,
+                FlexDirection::Column | FlexDirection::ColumnReverse
+            );
+        if parent_style.display == Display::Grid
+            || indefinite_flex_main_size
+            || parent.item_context == ItemContext::OtherItem
+        {
+            continue;
+        }
+        let Some(basis) = independent_content_height(parent, parent_style) else {
             continue;
         };
         // Suppressed subtrees have no containing box to compare against.
@@ -10318,8 +10668,8 @@ fn inline_layout_declaration(
 fn inline_subtree_model(
     mut element: sm::Element,
     inherited: &ComputedStyle,
-    width: f64,
-    height: f64,
+    width_override: Option<sm::StyleValue>,
+    height_override: Option<sm::StyleValue>,
 ) -> sm::SourceModel {
     let location = element.location.clone();
     let mut style: Vec<sm::StyleDeclaration> = inherited
@@ -10329,22 +10679,20 @@ fn inline_subtree_model(
         .map(|(property, value)| inline_layout_declaration(*property, value.clone(), &location))
         .collect();
     style.extend(element.style);
-    style.push(inline_layout_declaration(
-        sm::StyleProperty::Width,
-        sm::StyleValue::Length {
-            value: width,
-            unit: sm::LengthUnit::Px,
-        },
-        &location,
-    ));
-    style.push(inline_layout_declaration(
-        sm::StyleProperty::Height,
-        sm::StyleValue::Length {
-            value: height,
-            unit: sm::LengthUnit::Px,
-        },
-        &location,
-    ));
+    if let Some(width) = width_override {
+        style.push(inline_layout_declaration(
+            sm::StyleProperty::Width,
+            width,
+            &location,
+        ));
+    }
+    if let Some(height) = height_override {
+        style.push(inline_layout_declaration(
+            sm::StyleProperty::Height,
+            height,
+            &location,
+        ));
+    }
     element.style = style;
     sm::SourceModel {
         schema_version: sm::SCHEMA_VERSION,
@@ -10376,6 +10724,175 @@ fn inline_subtree_model(
         environment: None,
         executed_document: None,
     }
+}
+
+fn apply_resolved_atomic_child_heights(element: &mut sm::Element, items: &[InlineItem]) {
+    for child in &mut element.children {
+        let sm::Node::Element(child) = child else {
+            continue;
+        };
+        let resolved = items
+            .iter()
+            .find(|item| item.id == child.id)
+            .and_then(|item| {
+                item.resolved_percent_height.map(|(border_height, _)| {
+                    (border_height, item.content_box, item.vertical_extras)
+                })
+            });
+        if let Some((border_height, content_box, vertical_extras)) = resolved {
+            let specified = if content_box {
+                (border_height - vertical_extras).max(0.0)
+            } else {
+                border_height
+            };
+            child
+                .style
+                .retain(|declaration| declaration.property != sm::StyleProperty::Height);
+            let location = child.location.clone();
+            child.style.push(inline_layout_declaration(
+                sm::StyleProperty::Height,
+                sm::StyleValue::Length {
+                    value: specified,
+                    unit: sm::LengthUnit::Px,
+                },
+                &location,
+            ));
+            continue;
+        }
+        // The independent block layout can resolve some in-flow percentage calc heights
+        // against its own constrained parent. That proof is not yet valid while the parent
+        // itself is an atomic item of an outer line unless the inline formatter established
+        // the basis above. Keep the value unknown rather than letting the nested pass prove
+        // a different containing block.
+        for declaration in &mut child.style {
+            if declaration.property != sm::StyleProperty::Height {
+                continue;
+            }
+            if let sm::StyleValue::Unresolved {
+                reason,
+                text,
+                refinement: _,
+            } = &mut declaration.value
+                && text.contains('%')
+                && reason == sm::PENDING_CSS_CALCULATION
+            {
+                *reason = "atomic inline containing block height is not proven".to_owned();
+            }
+        }
+    }
+}
+
+fn inline_subtree_layout_pass(
+    model: &sm::SourceModel,
+    input: &LayoutInput,
+    width_space: RootWidthSpace,
+    width_basis: Option<f64>,
+    measurer: &mut dyn TextMeasurer,
+) -> Result<(BoxTree, LayoutFacts), LayoutError> {
+    layout_impl(
+        model,
+        input,
+        measurer,
+        &BTreeSet::new(),
+        true,
+        width_space,
+        width_basis,
+    )
+}
+
+fn inline_atomic_subtree_probe(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+    display: &str,
+    width_basis: Option<f64>,
+    fallback_width: Option<f64>,
+    measurer: &mut dyn TextMeasurer,
+) -> Result<(BoxNode, LayoutFacts), LayoutError> {
+    use sm::StyleProperty as P;
+    let font_size = specified_font_size_of(style, env, env.root_font_size);
+    let (horizontal_start, horizontal_end, _, _) = inline_box_extras(style, env, font_size);
+    let border_box = keyword(&style.values, P::BoxSizing) == Some("border-box");
+    let fallback_length = |width: f64| {
+        let width = if border_box {
+            width + horizontal_start + horizontal_end
+        } else {
+            width
+        };
+        Some(sm::StyleValue::Length {
+            value: width.max(0.0),
+            unit: sm::LengthUnit::Px,
+        })
+    };
+    let border_width_length = |border_width: f64| {
+        let width = if border_box {
+            border_width
+        } else {
+            border_width - horizontal_start - horizontal_end
+        };
+        Some(sm::StyleValue::Length {
+            value: width.max(0.0),
+            unit: sm::LengthUnit::Px,
+        })
+    };
+    let fit_width = || {
+        Some(sm::StyleValue::Keyword {
+            value: "fit".to_owned(),
+        })
+    };
+    let input = LayoutInput {
+        component: "inline-subtree".to_owned(),
+        width: env.width,
+        height: env.height,
+        root_font_size: Some(env.root_font_size),
+        font_scale: Some(env.font_scale),
+        color_scheme: Some(if env.dark { "dark" } else { "light" }.to_owned()),
+    };
+    let pass = |width_override: Option<sm::StyleValue>,
+                width_space: RootWidthSpace,
+                measurer: &mut dyn TextMeasurer| {
+        let model = inline_subtree_model(element.clone(), inherited, width_override, None);
+        inline_subtree_layout_pass(&model, &input, width_space, width_basis, measurer)
+    };
+    let auto_width = match style.values.get(&P::Width) {
+        None => true,
+        Some(sm::StyleValue::Keyword { value }) => value == "auto",
+        Some(_) => false,
+    };
+    let width_override = if auto_width {
+        let max_probe = pass(None, RootWidthSpace::MaxContent, measurer).ok();
+        let min_probe = pass(None, RootWidthSpace::MinContent, measurer).ok();
+        let intrinsic = max_probe.and_then(|(max_tree, _)| {
+            min_probe.and_then(|(min_tree, _)| {
+                let preferred = f64::from(max_tree.root.width);
+                let preferred_minimum = f64::from(min_tree.root.width);
+                (preferred.is_finite() && preferred_minimum.is_finite())
+                    .then_some((preferred_minimum.min(preferred), preferred))
+            })
+        });
+        if let Some((preferred_minimum, preferred)) = intrinsic {
+            // CSS 2.1 §10.3.9 shrink-to-fit: min(max(preferred minimum,
+            // available), preferred). This first pass uses the inline formatter's
+            // current containing width; the final line pass validates that basis.
+            let available = width_basis.unwrap_or(env.width).max(0.0);
+            let border_width = preferred.min(preferred_minimum.max(available));
+            border_width_length(border_width)
+        } else {
+            match (display, fallback_width) {
+                ("inline-block", Some(width)) => fallback_length(width),
+                _ => fit_width(),
+            }
+        }
+    } else {
+        None
+    };
+    let (tree, mut facts) = pass(width_override, RootWidthSpace::Definite, measurer)?;
+    // The nested root is the same source element as the outer atomic inline item. The
+    // outer item fact carries its inline participation; descendant facts carry the
+    // formatting context inside the independent atomic box.
+    facts.remove(&element.id);
+    Ok((tree.root, facts))
 }
 
 fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutError> {
@@ -10428,7 +10945,7 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
             let Some(subtree) = item.subtree.as_ref() else {
                 continue;
             };
-            if subtree.out_of_flow.is_empty() {
+            if subtree.out_of_flow.is_empty() || subtree.root.is_some() {
                 continue;
             }
             let Some((left, top, right, bottom)) = bounds.get(item_index).copied().flatten() else {
@@ -10450,7 +10967,18 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
             };
             let mut element = subtree.element.clone();
             element.children = subtree.out_of_flow.clone();
-            let model = inline_subtree_model(element, &subtree.inherited, width, height);
+            let model = inline_subtree_model(
+                element,
+                &subtree.inherited,
+                Some(sm::StyleValue::Length {
+                    value: width,
+                    unit: sm::LengthUnit::Px,
+                }),
+                Some(sm::StyleValue::Length {
+                    value: height,
+                    unit: sm::LengthUnit::Px,
+                }),
+            );
             let input = LayoutInput {
                 component: "inline-subtree".to_owned(),
                 width: subtree.env.width,
@@ -10943,7 +11471,15 @@ pub fn layout_model_with_facts(
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
-    layout_impl(model, input, measurer, &BTreeSet::new(), true)
+    layout_impl(
+        model,
+        input,
+        measurer,
+        &BTreeSet::new(),
+        true,
+        RootWidthSpace::Definite,
+        None,
+    )
 }
 
 /// Lay out auto-width grids with proven horizontal inline-size containment.
@@ -10955,10 +11491,25 @@ pub fn layout_model_with_inline_containment(
     measurer: &mut dyn TextMeasurer,
     ids: &BTreeSet<String>,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
-    match layout_impl(model, input, measurer, ids, true) {
+    match layout_impl(
+        model,
+        input,
+        measurer,
+        ids,
+        true,
+        RootWidthSpace::Definite,
+        None,
+    ) {
         Err(_) if !ids.is_empty() => layout_model_with_facts(model, input, measurer),
         result => result,
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RootWidthSpace {
+    Definite,
+    MinContent,
+    MaxContent,
 }
 
 fn layout_impl(
@@ -10967,6 +11518,8 @@ fn layout_impl(
     measurer: &mut dyn TextMeasurer,
     ids: &BTreeSet<String>,
     resolve_flow: bool,
+    root_width_space: RootWidthSpace,
+    width_basis: Option<f64>,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
     let component = model
         .components
@@ -11033,6 +11586,7 @@ fn layout_impl(
         contained: BTreeSet::new(),
     };
     builder.tree.disable_rounding();
+    let layout_width = width_basis.unwrap_or(input.width);
     let roots = builder.build_node(&component.root, &document_values, None);
     let Some(root) = roots.first().copied() else {
         return Err(LayoutError(
@@ -11044,15 +11598,19 @@ fn layout_impl(
         .style(root)
         .cloned()
         .map_err(|error| LayoutError(error.to_string()))?;
-    if root_style.size.width == Dimension::auto() {
-        root_style.size.width = Dimension::length(input.width as f32);
+    if root_width_space == RootWidthSpace::Definite && root_style.size.width == Dimension::auto() {
+        root_style.size.width = Dimension::length(layout_width as f32);
     }
     builder
         .tree
         .set_style(root, root_style)
         .map_err(|error| LayoutError(error.to_string()))?;
     let available = Size {
-        width: AvailableSpace::Definite(input.width as f32),
+        width: match root_width_space {
+            RootWidthSpace::Definite => AvailableSpace::Definite(layout_width as f32),
+            RootWidthSpace::MinContent => AvailableSpace::MinContent,
+            RootWidthSpace::MaxContent => AvailableSpace::MaxContent,
+        },
         height: AvailableSpace::Definite(input.height as f32),
     };
     let bases = if resolve_flow {
@@ -11112,6 +11670,7 @@ fn layout_impl(
     }
     reflow_percentage_caps(&mut builder, root, available)?;
     reflow_ratio_items(&mut builder, root, available)?;
+    replay_inline_atomic_contexts(&mut builder, root, available)?;
     // Flex negotiation, intrinsic sizing or a later constraint can change
     // the used height. Discard the entire dependent layout in that case.
     // The retry leaves all in-flow percentage calculations unresolved.
@@ -11123,7 +11682,15 @@ fn layout_impl(
         let actual = layout_content_height(layout);
         if (actual - basis).abs() > 0.0001 || !actual.is_finite() {
             drop(builder);
-            return layout_impl(model, input, measurer, ids, false);
+            return layout_impl(
+                model,
+                input,
+                measurer,
+                ids,
+                false,
+                root_width_space,
+                width_basis,
+            );
         }
     }
     prepare_inline_out_of_flow(&mut builder)?;
@@ -11408,6 +11975,11 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                 },
             });
         for item in &record.inline_items {
+            if let Some(subtree) = &item.subtree {
+                for (id, fact) in &subtree.facts {
+                    facts.entry(id.clone()).or_insert_with(|| fact.clone());
+                }
+            }
             facts
                 .entry(item.id.clone())
                 .or_insert_with(|| NodeLayoutFacts {
@@ -14256,15 +14828,15 @@ mod tests {
     #[test]
     fn full_line_inline_block_keeps_mixed_or_constrained_boxes_atomic() {
         use sm::StyleProperty as P;
-        for (prop, value) in [
-            (P::Width, keyword("auto")),
-            (P::Width, length(50.0, sm::LengthUnit::Percent)),
-            (P::BoxSizing, keyword("content-box")),
-            (P::VerticalAlign, keyword("baseline")),
-            (P::Position, keyword("absolute")),
-            (P::MaxWidth, px(100.0)),
-            (P::MarginStart, px(3.0)),
-            (P::Height, px(40.0)),
+        for (prop, value, expected_width, expected_height) in [
+            (P::Width, keyword("auto"), 163.0, 64.0),
+            (P::Width, length(50.0, sm::LengthUnit::Percent), 81.5, 112.0),
+            (P::BoxSizing, keyword("content-box"), 187.0, 40.0),
+            (P::VerticalAlign, keyword("baseline"), 163.0, 64.0),
+            (P::Position, keyword("absolute"), 163.0, 64.0),
+            (P::MaxWidth, px(100.0), 100.0, 88.0),
+            (P::MarginStart, px(3.0), 163.0, 64.0),
+            (P::Height, px(40.0), 163.0, 40.0),
         ] {
             let mut parent = full_line_control(163.0, "normal");
             let sm::Node::Element(control) = &mut parent.children[0] else {
@@ -14273,12 +14845,17 @@ mod tests {
             control.style.retain(|d| d.property != prop);
             control.style.push(declaration(prop, value));
             let tree = layout_test_tree(parent);
-            assert_eq!(box_by_id(&tree, "control").height, 40.0, "{prop:?}");
+            let control = box_by_id(&tree, "control");
+            assert!(
+                (control.width - expected_width).abs() < 0.01
+                    && (control.height - expected_height).abs() < 0.01,
+                "{prop:?}: {control:?}"
+            );
         }
         let mut parent = full_line_control(163.0, "normal");
         parent.children.push(text("suffix", " after"));
         let tree = layout_test_tree(parent);
-        assert_eq!(box_by_id(&tree, "control").height, 40.0);
+        assert_eq!(box_by_id(&tree, "control").height, 64.0);
     }
 
     #[test]
@@ -18164,7 +18741,7 @@ mod tests {
     }
 
     #[test]
-    fn block_display_svg_beside_other_atomic_content_stays_unknown() {
+    fn block_display_svg_inside_atomic_content_uses_container_layout() {
         fn literal(value: &str) -> sm::Expr {
             sm::Expr::Literal {
                 value: serde_json::Value::String(value.to_owned()),
@@ -18249,13 +18826,46 @@ mod tests {
         let tree = layout_test_tree(root);
         for id in ["with-text-icon", "wrapped-icon", "column-icon"] {
             let icon = box_by_id(&tree, id);
-            assert!(
-                icon.unresolved
-                    .iter()
-                    .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN)),
-                "{icon:?}"
-            );
+            assert!(icon.unresolved.is_empty(), "{icon:?}");
         }
+
+        let with_text = box_by_id(&tree, "with-text");
+        let with_text_icon = box_by_id(&tree, "with-text-icon");
+        assert!((with_text.width - 57.6).abs() < 0.01, "{with_text:?}");
+        assert!((with_text.height - 60.0).abs() < 0.01, "{with_text:?}");
+        assert!(
+            (with_text_icon.x - with_text.x - 8.0).abs() < 0.01
+                && (with_text_icon.y - with_text.y - 8.0).abs() < 0.01,
+            "{with_text_icon:?} in {with_text:?}"
+        );
+
+        let wrapped = box_by_id(&tree, "wrapped");
+        let wrapper = box_by_id(&tree, "wrapper");
+        let wrapped_icon = box_by_id(&tree, "wrapped-icon");
+        assert!((wrapped.width - 57.6).abs() < 0.01, "{wrapped:?}");
+        assert!((wrapped.height - 60.0).abs() < 0.01, "{wrapped:?}");
+        assert!(
+            (wrapper.x - wrapped.x - 8.0).abs() < 0.01
+                && (wrapper.y - wrapped.y - 8.0).abs() < 0.01
+                && (wrapper.height - 44.0).abs() < 0.01,
+            "{wrapper:?} in {wrapped:?}"
+        );
+        assert!(
+            (wrapped_icon.x - wrapper.x).abs() < 0.01 && (wrapped_icon.y - wrapper.y).abs() < 0.01,
+            "{wrapped_icon:?} in {wrapper:?}"
+        );
+
+        let column = box_by_id(&tree, "column");
+        let column_icon = box_by_id(&tree, "column-icon");
+        let column_label = box_by_id(&tree, "column-label");
+        assert!((column.width - 41.6).abs() < 0.01, "{column:?}");
+        assert!((column.height - 39.2).abs() < 0.01, "{column:?}");
+        assert!(
+            (column_icon.x - column.x).abs() < 0.01
+                && (column_icon.y - column.y).abs() < 0.01
+                && (column_label.y - column_icon.y - 20.0).abs() < 0.01,
+            "{column_icon:?} and {column_label:?} in {column:?}"
+        );
 
         // Collapsible white space beside the sole block child generates no box
         // (CSS 2.1 §9.2.2.1): the box is still the 36x36 the sole child proves.
