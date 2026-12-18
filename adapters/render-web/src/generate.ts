@@ -666,13 +666,14 @@ function main(): void {
   ]);
   const multicolWithoutOfficialProof = new Set(["style.columnFill=balance-all"]);
   // The reference engine draws a line clamp only through the legacy clamp, which always
-  // inserts an ellipsis; render-web reports `no-ellipsis` clamps unresolved.
+  // inserts an ellipsis; render-web reports `no-ellipsis` clamps unresolved, so the
+  // cell runs and its assertion fails.
   const lineClampWithoutEllipsis = new Set(["style.blockEllipsis=no-ellipsis"]);
   const unsupportedReason = (cell: Cell): string | undefined => {
     if (cell.id === "style.borderWidth=length:percent") return "assertion-failed";
     if (multicolAssertionFailures.has(cell.id)) return "assertion-failed";
     if (multicolWithoutOfficialProof.has(cell.id)) return "no-official-renderer-proof";
-    if (lineClampWithoutEllipsis.has(cell.id)) return "not-implemented";
+    if (lineClampWithoutEllipsis.has(cell.id)) return "assertion-failed";
     if (isInvalidInherit(cell)) return "no-official-renderer-proof";
     if (isUnimplementedStyle(cell)) return "not-implemented";
     if (cell.value?.kind === "unresolved") return "placeholder-only";
