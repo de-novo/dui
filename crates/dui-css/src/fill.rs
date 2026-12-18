@@ -701,6 +701,115 @@ pub(super) fn split_top(raw: &str, delimiter: char) -> Option<Vec<&str>> {
     })
 }
 
+fn apply_layer_list<T: Clone>(
+    layers: &mut [m::FillLayer],
+    raw: &str,
+    parse: impl Fn(&str) -> Option<T>,
+    assign: impl Fn(&mut m::FillLayer, T),
+) -> Option<()> {
+    let values = split_top(raw, ',')?
+        .iter()
+        .map(|part| parse(part.trim()))
+        .collect::<Option<Vec<_>>>()?;
+    if values.is_empty() {
+        return None;
+    }
+    let layer_count = layers.len();
+    for (i, layer) in layers.iter_mut().enumerate() {
+        let css_index = layer_count - 1 - i;
+        assign(layer, values[css_index % values.len()].clone());
+    }
+    Some(())
+}
+
+pub fn apply_size(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
+    apply_layer_list(layers, raw, parse_size, |layer, value| {
+        layer.size = Some(value);
+    })
+}
+
+pub fn apply_position(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
+    apply_layer_list(layers, raw, parse_position, |layer, value| {
+        layer.position = Some(value);
+    })
+}
+
+pub fn apply_repeat(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
+    apply_layer_list(layers, raw, parse_repeat, |layer, value| {
+        layer.repeat = Some(value);
+    })
+}
+
+pub fn apply_origin(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
+    apply_layer_list(layers, raw, parse_box, |layer, value| {
+        layer.origin = Some(value);
+    })
+}
+
+pub fn apply_clip(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
+    apply_layer_list(layers, raw, parse_box, |layer, value| {
+        layer.clip = Some(value);
+    })
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct LayerGeometry<'a> {
+    pub size: Option<&'a str>,
+    pub position: Option<&'a str>,
+    pub repeat: Option<&'a str>,
+    pub origin: Option<&'a str>,
+    pub clip: Option<&'a str>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FillCompositionError {
+    Image,
+    Size,
+    Position,
+    Repeat,
+    Origin,
+    Clip,
+}
+
+impl FillCompositionError {
+    pub fn css_property(self) -> &'static str {
+        match self {
+            Self::Image => "background-image",
+            Self::Size => "background-size",
+            Self::Position => "background-position",
+            Self::Repeat => "background-repeat",
+            Self::Origin => "background-origin",
+            Self::Clip => "background-clip",
+        }
+    }
+}
+
+pub fn compose_layers(
+    image: &str,
+    geometry: LayerGeometry<'_>,
+) -> Result<Vec<m::FillLayer>, FillCompositionError> {
+    let mut layers = parse_layers(image).ok_or(FillCompositionError::Image)?;
+    if layers.is_empty() {
+        return Ok(layers);
+    }
+    if let Some(value) = geometry.size {
+        apply_size(&mut layers, value).ok_or(FillCompositionError::Size)?;
+    }
+    if let Some(value) = geometry.position {
+        apply_position(&mut layers, value).ok_or(FillCompositionError::Position)?;
+    }
+    if let Some(value) = geometry.repeat {
+        apply_repeat(&mut layers, value).ok_or(FillCompositionError::Repeat)?;
+    }
+    if let Some(value) = geometry.origin {
+        apply_origin(&mut layers, value).ok_or(FillCompositionError::Origin)?;
+    }
+    if let Some(value) = geometry.clip {
+        apply_clip(&mut layers, value).ok_or(FillCompositionError::Clip)?;
+    }
+    Ok(layers)
+}
+
 // Combine the layer-aligned longhands found in one declaration block. CSS repeats a
 // shorter geometry list across the image list. The input uses unit separators because
 // it is an internal extraction representation, not source syntax.
@@ -710,72 +819,115 @@ pub fn parse_context(raw: &str) -> Option<Vec<m::FillLayer>> {
         let (name, value) = field.split_once('\x1f')?;
         fields.insert(name, value);
     }
-    let mut layers = parse_layers(fields.get("image")?)?;
+    compose_layers(
+        fields.get("image")?,
+        LayerGeometry {
+            size: fields.get("size").copied(),
+            position: fields.get("position").copied(),
+            repeat: fields.get("repeat").copied(),
+            origin: fields.get("origin").copied(),
+            clip: fields.get("clip").copied(),
+        },
+    )
+    .ok()
+}
+
+pub fn size_scalar_text(property: m::StyleProperty, text: &str) -> Option<Option<m::StyleValue>> {
+    use m::StyleProperty as P;
+    if !matches!(property, P::TileWidth | P::TileHeight) {
+        return None;
+    }
+    let parts = split_top(text.trim(), ',')?;
+    if parts.len() != 1 {
+        return Some(None);
+    }
+    let size = parse_size(parts[0].trim())?;
+    let length = match (property, size) {
+        (
+            P::TileWidth,
+            m::FillSize::Explicit {
+                width: Some(length),
+                ..
+            },
+        ) => Some(length),
+        (
+            P::TileHeight,
+            m::FillSize::Explicit {
+                height: Some(length),
+                ..
+            },
+        ) => Some(length),
+        _ => None,
+    };
+    Some(length.map(|length| m::StyleValue::Length {
+        value: length.value,
+        unit: length.unit,
+    }))
+}
+
+pub fn scalar_from_layers(
+    property: m::StyleProperty,
+    layers: &[m::FillLayer],
+) -> Option<Option<m::StyleValue>> {
+    use m::StyleProperty as P;
+    if !matches!(
+        property,
+        P::DotRadius | P::DotColor | P::TileWidth | P::TileHeight
+    ) {
+        return None;
+    }
     if layers.is_empty() {
-        return Some(layers);
+        return Some(None);
     }
-    let layer_count = layers.len();
-    if let Some(value) = fields.get("size") {
-        let values = split_top(value, ',')?
-            .iter()
-            .map(|part| parse_size(part.trim()))
-            .collect::<Option<Vec<_>>>()?;
-        if !values.is_empty() {
-            for (i, layer) in layers.iter_mut().enumerate() {
-                let css_index = layer_count - 1 - i;
-                layer.size = Some(values[css_index % values.len()].clone());
+    let [layer] = layers else {
+        return Some(None);
+    };
+    let scalar = match property {
+        P::TileWidth => match &layer.size {
+            Some(m::FillSize::Explicit {
+                width: Some(length),
+                ..
+            }) => Some(m::StyleValue::Length {
+                value: length.value,
+                unit: length.unit,
+            }),
+            _ => None,
+        },
+        P::TileHeight => match &layer.size {
+            Some(m::FillSize::Explicit {
+                height: Some(length),
+                ..
+            }) => Some(m::StyleValue::Length {
+                value: length.value,
+                unit: length.unit,
+            }),
+            _ => None,
+        },
+        P::DotRadius | P::DotColor => {
+            let m::FillPaint::RadialGradient { stops, .. } = &layer.paint else {
+                return Some(None);
+            };
+            let [ink, clear] = stops.as_slice() else {
+                return Some(None);
+            };
+            if clear.color != "#00000000" || ink.start != clear.start {
+                return Some(None);
+            }
+            if property == P::DotColor {
+                Some(m::StyleValue::Color {
+                    value: ink.color.clone(),
+                    css: None,
+                })
+            } else {
+                ink.start.as_ref().map(|length| m::StyleValue::Length {
+                    value: length.value,
+                    unit: length.unit,
+                })
             }
         }
-    }
-    if let Some(value) = fields.get("position") {
-        let values = split_top(value, ',')?
-            .iter()
-            .map(|part| parse_position(part.trim()))
-            .collect::<Option<Vec<_>>>()?;
-        if !values.is_empty() {
-            for (i, layer) in layers.iter_mut().enumerate() {
-                let css_index = layer_count - 1 - i;
-                layer.position = Some(values[css_index % values.len()].clone());
-            }
-        }
-    }
-    if let Some(value) = fields.get("repeat") {
-        let values = split_top(value, ',')?
-            .iter()
-            .map(|part| parse_repeat(part.trim()))
-            .collect::<Option<Vec<_>>>()?;
-        if !values.is_empty() {
-            for (i, layer) in layers.iter_mut().enumerate() {
-                let css_index = layer_count - 1 - i;
-                layer.repeat = Some(values[css_index % values.len()].clone());
-            }
-        }
-    }
-    if let Some(value) = fields.get("origin") {
-        let values = split_top(value, ',')?
-            .iter()
-            .map(|part| parse_box(part.trim()))
-            .collect::<Option<Vec<_>>>()?;
-        if !values.is_empty() {
-            for (i, layer) in layers.iter_mut().enumerate() {
-                let css_index = layer_count - 1 - i;
-                layer.origin = Some(values[css_index % values.len()]);
-            }
-        }
-    }
-    if let Some(value) = fields.get("clip") {
-        let values = split_top(value, ',')?
-            .iter()
-            .map(|part| parse_box(part.trim()))
-            .collect::<Option<Vec<_>>>()?;
-        if !values.is_empty() {
-            for (i, layer) in layers.iter_mut().enumerate() {
-                let css_index = layer_count - 1 - i;
-                layer.clip = Some(values[css_index % values.len()]);
-            }
-        }
-    }
-    Some(layers)
+        _ => None,
+    }?;
+    Some(Some(scalar))
 }
 
 #[cfg(test)]
