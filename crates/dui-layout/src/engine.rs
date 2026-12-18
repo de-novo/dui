@@ -182,6 +182,7 @@ struct FloatRect {
 struct LeafContext {
     text: String,
     style: TextStyle,
+    container_normal_line_height: Option<f64>,
     intrinsic: Option<(f64, f64)>,
     float_rects: Vec<FloatRect>,
     replaced_shrink_to_available: bool,
@@ -1996,6 +1997,13 @@ fn effective_line_height(style: &TextStyle) -> f64 {
         .line_height
         .unwrap_or(style.font.size * 1.2)
         .max(style.font.size)
+}
+
+fn container_fallback_line_height(style: &TextStyle, normal_line_height: Option<f64>) -> f64 {
+    if let Some(explicit) = style.line_height {
+        return explicit.max(style.font.size);
+    }
+    normal_line_height.unwrap_or_else(|| effective_line_height(style))
 }
 
 fn inherited_only(style: &ComputedStyle) -> ComputedStyle {
@@ -6248,9 +6256,15 @@ impl<'a> Builder<'a> {
         );
         let clamp_untokenized =
             leaf_max_lines.is_some() && inline_tokens.is_empty() && !text.is_empty();
+        let container_normal_line_height = if text_style.line_height.is_none() {
+            self.env.font.lh
+        } else {
+            None
+        };
         let context = LeafContext {
             text,
             style: text_style,
+            container_normal_line_height,
             intrinsic,
             float_rects: Vec::new(),
             replaced_shrink_to_available: intrinsic.is_some()
@@ -8445,7 +8459,10 @@ fn compute_tree_layout(
                     };
                     let width_limit =
                         width_limit.map(|width| (width - context.measure_insets.width).max(0.0));
-                    let fallback_line_height = effective_line_height(&context.style);
+                    let fallback_line_height = container_fallback_line_height(
+                        &context.style,
+                        context.container_normal_line_height,
+                    );
                     let mut measured = if context.inline_tokens.is_empty() {
                         measurer.measure(&context.text, &context.style, width_limit)
                     } else {
@@ -11441,7 +11458,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::measure::DeterministicTextMeasurer;
+    use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
     fn test_text_style() -> TextStyle {
         TextStyle {
@@ -14143,6 +14160,46 @@ mod tests {
         assert_eq!(tokens.len(), 1);
         assert_eq!(tokens[0].line_height, 17.0);
         assert_eq!(tokens[0].segments[0].height, 17.0);
+    }
+
+    struct SmallNormalMetricsMeasurer;
+
+    impl TextMeasurer for SmallNormalMetricsMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            _available_width: Option<f64>,
+        ) -> TextMeasure {
+            TextMeasure {
+                width: text.chars().count() as f64 * style.font.size * 0.5,
+                height: 8.0,
+                ascent: 6.0,
+            }
+        }
+
+        fn font_metrics(&mut self, _style: &TextStyle) -> FontMetrics {
+            FontMetrics {
+                normal_line_height: Some(8.0),
+                ..FontMetrics::default()
+            }
+        }
+    }
+
+    #[test]
+    fn block_strut_normal_line_height_comes_from_the_measurer_even_below_the_fallback() {
+        let model = test_model(sized_text_root("root", "normal", 100.0));
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            color_scheme: None,
+        };
+        let mut measurer = SmallNormalMetricsMeasurer;
+        let tree = layout_model(&model, &input, &mut measurer).expect("layout test model");
+        assert_eq!(box_by_id(&tree, "root").height, 8.0);
     }
 
     struct UnknownNormalLineHeightMeasurer {
