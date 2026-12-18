@@ -37,6 +37,20 @@ if (!fs.existsSync(binary)) {
   process.exit(2);
 }
 fs.mkdirSync(path.dirname(output), { recursive: true });
+if (boundsOut !== undefined) fs.rmSync(boundsOut, { force: true });
+
+function readinessPayload(text) {
+  const line = text
+    .split(/\r?\n/)
+    .reverse()
+    .find((item) => item.includes('"ready":true'));
+  if (!line) return null;
+  try {
+    return JSON.parse(line);
+  } catch {
+    return null;
+  }
+}
 
 const binaryArgs = ["--input", input, "--width", String(width), "--height", String(height)];
 if (colorScheme !== undefined) {
@@ -71,6 +85,15 @@ const ready = new Promise((resolve, reject) => {
 
 try {
   await ready;
+  if (assertion) {
+    const spec = JSON.parse(fs.readFileSync(assertion, "utf8"));
+    const readiness = readinessPayload(stdout);
+    if (spec.probes?.length && readiness?.layoutMode !== "shared") {
+      throw new Error(
+        `shared-layout proof requires layoutMode shared, got ${readiness?.layoutMode ?? "unreadable readiness"}`,
+      );
+    }
+  }
   await new Promise((resolve) => setTimeout(resolve, 750));
   const windowList = spawnSync(
     "swift",
