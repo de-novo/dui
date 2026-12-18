@@ -5749,6 +5749,12 @@ fn length_unit_name(unit: sm::LengthUnit) -> &'static str {
         sm::LengthUnit::Dvh => "dvh",
         sm::LengthUnit::Vmin => "vmin",
         sm::LengthUnit::Vmax => "vmax",
+        sm::LengthUnit::Cqw => "cqw",
+        sm::LengthUnit::Cqh => "cqh",
+        sm::LengthUnit::Cqi => "cqi",
+        sm::LengthUnit::Cqb => "cqb",
+        sm::LengthUnit::Cqmin => "cqmin",
+        sm::LengthUnit::Cqmax => "cqmax",
         sm::LengthUnit::Px => "px",
         sm::LengthUnit::Rem => "rem",
         sm::LengthUnit::Em => "em",
@@ -6544,6 +6550,12 @@ fn parse_length_text(text: &str) -> Option<sm::StyleValue> {
         ("dvh", sm::LengthUnit::Dvh),
         ("vmin", sm::LengthUnit::Vmin),
         ("vmax", sm::LengthUnit::Vmax),
+        ("cqmin", sm::LengthUnit::Cqmin),
+        ("cqmax", sm::LengthUnit::Cqmax),
+        ("cqw", sm::LengthUnit::Cqw),
+        ("cqh", sm::LengthUnit::Cqh),
+        ("cqi", sm::LengthUnit::Cqi),
+        ("cqb", sm::LengthUnit::Cqb),
         ("rem", sm::LengthUnit::Rem),
         ("rlh", sm::LengthUnit::Rlh),
         ("em", sm::LengthUnit::Em),
@@ -6829,6 +6841,12 @@ impl CssCalcParser<'_> {
                 sm::LengthUnit::Px,
                 self.viewport?.width.max(self.viewport?.height?) / 100.0,
             ),
+            "cqw" => (sm::LengthUnit::Cqw, 1.0),
+            "cqh" => (sm::LengthUnit::Cqh, 1.0),
+            "cqi" => (sm::LengthUnit::Cqi, 1.0),
+            "cqb" => (sm::LengthUnit::Cqb, 1.0),
+            "cqmin" => (sm::LengthUnit::Cqmin, 1.0),
+            "cqmax" => (sm::LengthUnit::Cqmax, 1.0),
             "em" => self
                 .font_em_px
                 .map_or((sm::LengthUnit::Em, 1.0), |reference| {
@@ -7751,6 +7769,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::Appearance => "appearance",
+        P::ContainerType => "container-type",
         P::Visibility => "visibility",
         P::TabSize => "tab-size",
         P::WritingDirection => "direction",
@@ -7865,6 +7884,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "box-shadow" => P::BoxShadow,
         "box-sizing" => P::BoxSizing,
         "appearance" => P::Appearance,
+        "container-type" => P::ContainerType,
         "visibility" => P::Visibility,
         "tab-size" => P::TabSize,
         "direction" => P::WritingDirection,
@@ -11662,7 +11682,13 @@ fn resolve_inherited_length_px(
         sm::LengthUnit::Vmax => Ok(viewport
             .and_then(|vp| vp.height.map(|height| vp.width.max(height)))
             .map(|edge| normalize(length.value * edge / 100.0))),
-        sm::LengthUnit::Sp => Ok(None),
+        sm::LengthUnit::Sp
+        | sm::LengthUnit::Cqw
+        | sm::LengthUnit::Cqh
+        | sm::LengthUnit::Cqi
+        | sm::LengthUnit::Cqb
+        | sm::LengthUnit::Cqmin
+        | sm::LengthUnit::Cqmax => Ok(None),
     }
 }
 
@@ -11762,6 +11788,12 @@ fn font_size_length_absolutely_sized(
         | sm::LengthUnit::Dvh
         | sm::LengthUnit::Vmin
         | sm::LengthUnit::Vmax
+        | sm::LengthUnit::Cqw
+        | sm::LengthUnit::Cqh
+        | sm::LengthUnit::Cqi
+        | sm::LengthUnit::Cqb
+        | sm::LengthUnit::Cqmin
+        | sm::LengthUnit::Cqmax
         | sm::LengthUnit::Sp => true,
     }
 }
@@ -12257,6 +12289,12 @@ fn initial_root_font_size(
             | sm::LengthUnit::Dvh
             | sm::LengthUnit::Vmin
             | sm::LengthUnit::Vmax
+            | sm::LengthUnit::Cqw
+            | sm::LengthUnit::Cqh
+            | sm::LengthUnit::Cqi
+            | sm::LengthUnit::Cqb
+            | sm::LengthUnit::Cqmin
+            | sm::LengthUnit::Cqmax
             | sm::LengthUnit::Rem
             | sm::LengthUnit::Em
             | sm::LengthUnit::Ch
@@ -16449,6 +16487,25 @@ mod font_relative_calc_tests {
         assert!(evaluate_calc_text("calc(1ch + 1ex)", None).is_none());
         assert!(evaluate_calc_text("min(1ch, 1px)", None).is_none());
     }
+
+    #[test]
+    fn container_query_calc_stays_symbolic_in_expansion() {
+        // Homogeneous calculations fold within one container unit.
+        assert_eq!(
+            length("calc(2cqw + 3cqw)"),
+            Some((5.0, sm::LengthUnit::Cqw))
+        );
+        assert_eq!(length("calc(6cqi / 2)"), Some((3.0, sm::LengthUnit::Cqi)));
+        assert_eq!(
+            length("min(10cqmax, 5cqmax)"),
+            Some((5.0, sm::LengthUnit::Cqmax))
+        );
+        // Mixing container units with other length bases cannot evaluate without a
+        // query container; the original text must survive for layout resolution.
+        assert!(evaluate_calc_text("calc(10cqw + 4px)", None).is_none());
+        assert!(evaluate_calc_text("min(80cqw, 150px)", None).is_none());
+        assert!(evaluate_calc_text("calc(1cqw + 1cqh)", None).is_none());
+    }
 }
 
 #[cfg(test)]
@@ -16615,6 +16672,110 @@ mod inherited_font_relative_tests {
             hard_px: 0,
             logical_px: 6,
         })
+    }
+
+    #[test]
+    fn container_type_and_container_query_lengths_survive_expansion() {
+        let root = elem(
+            "html-node",
+            "html",
+            vec![],
+            vec![elem(
+                "body-node",
+                "body",
+                vec![],
+                vec![elem(
+                    "container-node",
+                    "div",
+                    vec![style_decl(
+                        "containerType",
+                        json!({"kind": "keyword", "value": "size"}),
+                        "container-type: size;",
+                    )],
+                    vec![elem(
+                        "child-node",
+                        "div",
+                        vec![
+                            style_decl(
+                                "width",
+                                json!({"kind": "length", "value": 50, "unit": "cqw"}),
+                                "width: 50cqw;",
+                            ),
+                            style_decl(
+                                "borderRadius",
+                                json!({"kind": "length", "value": 5, "unit": "cqh"}),
+                                "border-radius: 5cqh;",
+                            ),
+                            style_decl(
+                                "paddingStart",
+                                json!({"kind": "length", "value": 7, "unit": "cqmin"}),
+                                "padding-inline-start: 7cqmin;",
+                            ),
+                        ],
+                        vec![],
+                    )],
+                )],
+            )],
+        );
+        let expanded = expand_tree(root);
+        let container = find_by_id(&expanded, "container-node");
+        assert!(
+            matches!(
+                effective_value(container, sm::StyleProperty::ContainerType),
+                sm::StyleValue::Keyword { value } if value == "size"
+            ),
+            "container-type must stay a typed keyword: {:?}",
+            effective_value(container, sm::StyleProperty::ContainerType)
+        );
+        let child = find_by_id(&expanded, "child-node");
+        for (property, unit, expected) in [
+            (sm::StyleProperty::Width, sm::LengthUnit::Cqw, 50.0),
+            (sm::StyleProperty::BorderRadius, sm::LengthUnit::Cqh, 5.0),
+            (sm::StyleProperty::PaddingStart, sm::LengthUnit::Cqmin, 7.0),
+        ] {
+            assert!(
+                matches!(
+                    effective_value(child, property),
+                    sm::StyleValue::Length { value, unit: actual } if *actual == unit && (*value - expected).abs() < 1e-6
+                ),
+                "{property:?} must stay a typed container query length: {:?}",
+                effective_value(child, property)
+            );
+        }
+    }
+
+    #[test]
+    fn mixed_container_calc_stays_unresolved_text_with_the_calc_evidence() {
+        let root = elem(
+            "html-node",
+            "html",
+            vec![],
+            vec![elem(
+                "child-node",
+                "div",
+                vec![style_decl(
+                    "width",
+                    json!({
+                        "kind": "unresolved",
+                        "text": "calc(10cqw + 4px)",
+                        "reason": "test unresolved mixed calc"
+                    }),
+                    "width: calc(10cqw + 4px);",
+                )],
+                vec![],
+            )],
+        );
+        let expanded = expand_tree(root);
+        let child = find_by_id(&expanded, "child-node");
+        let sm::StyleValue::Unresolved { text, .. } =
+            effective_value(child, sm::StyleProperty::Width)
+        else {
+            panic!(
+                "mixed calc must stay unresolved for layout: {:?}",
+                effective_value(child, sm::StyleProperty::Width)
+            );
+        };
+        assert!(text.contains("cqw"), "{text}");
     }
 
     #[test]

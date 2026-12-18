@@ -2312,6 +2312,9 @@ pub enum StyleProperty {
     TabSize,
     /// CSS Lists 3 list-style-type: the marker counter style, or `none` for no marker.
     ListStyleType,
+    /// CSS Containment 3 container-type: whether this element is a query container
+    /// for inline-axis size queries or for both axes.
+    ContainerType,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -2635,6 +2638,12 @@ pub enum LengthUnit {
     Dvh,
     Vmin,
     Vmax,
+    Cqw,
+    Cqh,
+    Cqi,
+    Cqb,
+    Cqmin,
+    Cqmax,
     Px,
     Rem,
     Em,
@@ -2665,6 +2674,7 @@ pub enum ReaderFeature {
     StyleProperty(StyleProperty),
     SpLength,
     FontRelativeLength,
+    ContainerQueryLength,
     TracksValue,
     TransformsValue,
     LayerNode,
@@ -2737,8 +2747,10 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::BreakInside),
             ReaderFeature::StyleProperty(StyleProperty::Float),
             ReaderFeature::StyleProperty(StyleProperty::Clear),
+            ReaderFeature::StyleProperty(StyleProperty::ContainerType),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
+            ReaderFeature::ContainerQueryLength,
             ReaderFeature::TracksValue,
             ReaderFeature::TransformsValue,
             ReaderFeature::LayerNode,

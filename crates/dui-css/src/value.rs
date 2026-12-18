@@ -842,6 +842,12 @@ pub fn numeric_length(s: &str) -> Option<m::Length> {
         ("dvh", m::LengthUnit::Dvh),
         ("vmin", m::LengthUnit::Vmin),
         ("vmax", m::LengthUnit::Vmax),
+        ("cqmin", m::LengthUnit::Cqmin),
+        ("cqmax", m::LengthUnit::Cqmax),
+        ("cqw", m::LengthUnit::Cqw),
+        ("cqh", m::LengthUnit::Cqh),
+        ("cqi", m::LengthUnit::Cqi),
+        ("cqb", m::LengthUnit::Cqb),
         ("vw", m::LengthUnit::Vw),
         ("vh", m::LengthUnit::Vh),
         ("rem", m::LengthUnit::Rem),
@@ -2720,6 +2726,44 @@ mod tests {
         ));
         assert!(transform_origin("revert").is_none());
         assert!(transform_origin("revert-layer").is_none());
+    }
+
+    #[test]
+    fn numeric_length_parses_container_query_units() {
+        for (text, value, unit) in [
+            ("10cqw", 10.0, m::LengthUnit::Cqw),
+            ("2.5cqh", 2.5, m::LengthUnit::Cqh),
+            ("7cqi", 7.0, m::LengthUnit::Cqi),
+            ("3cqb", 3.0, m::LengthUnit::Cqb),
+            ("1cqmin", 1.0, m::LengthUnit::Cqmin),
+            ("12cqmax", 12.0, m::LengthUnit::Cqmax),
+        ] {
+            assert_eq!(
+                numeric_length(text),
+                Some(m::Length { value, unit }),
+                "{text}"
+            );
+        }
+        // `cqmin`/`cqmax` must win over a `cq` prefix parse; invalid suffixes stay rejected.
+        assert!(numeric_length("10cq").is_none());
+        assert!(numeric_length("10cqx").is_none());
+        assert!(numeric_length("10cqww").is_none());
+    }
+
+    #[test]
+    fn container_query_lengths_export_as_plain_typed_lengths() {
+        // Unlike viewport units the container query units are representable in the model
+        // as-is, so they do not need the unresolved-with-refinement wrapper.
+        let value = length("4cqh").expect("length");
+        assert_eq!(
+            value,
+            V::Length {
+                value: 4.0,
+                unit: m::LengthUnit::Cqh
+            }
+        );
+        assert!(!needs_refinement(&value));
+        assert_eq!(export_value(value.clone(), "4cqh"), value);
     }
 
     #[test]

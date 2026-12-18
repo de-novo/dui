@@ -4053,6 +4053,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::Appearance => "appearance",
+        P::ContainerType => "container-type",
         P::Visibility => "visibility",
         P::TabSize => "tab-size",
         P::ListStyleType => "list-style-type",

@@ -586,6 +586,12 @@ fn length_unit_text(unit: m::LengthUnit) -> &'static str {
         m::LengthUnit::Dvh => "dvh",
         m::LengthUnit::Vmin => "vmin",
         m::LengthUnit::Vmax => "vmax",
+        m::LengthUnit::Cqw => "cqw",
+        m::LengthUnit::Cqh => "cqh",
+        m::LengthUnit::Cqi => "cqi",
+        m::LengthUnit::Cqb => "cqb",
+        m::LengthUnit::Cqmin => "cqmin",
+        m::LengthUnit::Cqmax => "cqmax",
         m::LengthUnit::Pt => "pt",
     }
 }

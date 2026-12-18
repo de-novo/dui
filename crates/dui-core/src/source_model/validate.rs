@@ -2851,6 +2851,7 @@ impl FeatureScan {
                 | P::AlignContent
                 | P::Float
                 | P::Clear
+                | P::ContainerType
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
@@ -2870,6 +2871,17 @@ impl FeatureScan {
                 | super::LengthUnit::Rlh
         ) {
             self.mark(ReaderFeature::FontRelativeLength, pointer);
+        }
+        if matches!(
+            length.unit,
+            super::LengthUnit::Cqw
+                | super::LengthUnit::Cqh
+                | super::LengthUnit::Cqi
+                | super::LengthUnit::Cqb
+                | super::LengthUnit::Cqmin
+                | super::LengthUnit::Cqmax
+        ) {
+            self.mark(ReaderFeature::ContainerQueryLength, pointer);
         }
     }
 
@@ -3783,6 +3795,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::Isolation => (false, false, false, Some(&["auto", "isolate"])),
         P::FontOpticalSize => (true, false, false, Some(&["auto"])),
         P::GridAutoFlow => (false, false, false, Some(&["row", "column"])),
+        P::ContainerType => (
+            false,
+            false,
+            false,
+            Some(&["normal", "size", "inline-size"]),
+        ),
         P::GridAutoRows
         | P::GridAutoColumns
         | P::GridTemplateColumns

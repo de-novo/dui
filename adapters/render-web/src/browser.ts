@@ -374,6 +374,17 @@ function lengthInPx(length: Json, input: Required<RenderInput>, percentBase = 0)
       return (value / 100) * Math.min(window.innerWidth, window.innerHeight);
     case "vmax":
       return (value / 100) * Math.max(window.innerWidth, window.innerHeight);
+    case "cqw":
+    case "cqi":
+      // No element context is available here; use the specified small-viewport fallback.
+      return (value / 100) * window.innerWidth;
+    case "cqh":
+    case "cqb":
+      return (value / 100) * window.innerHeight;
+    case "cqmin":
+      return (value / 100) * Math.min(window.innerWidth, window.innerHeight);
+    case "cqmax":
+      return (value / 100) * Math.max(window.innerWidth, window.innerHeight);
     default:
       return value;
   }
@@ -2162,6 +2173,7 @@ function applyResolvedStyle(
 
   setKeyword("direction", "writingDirection");
   setKeyword("appearance", "appearance");
+  setKeyword("container-type", "containerType");
   setKeyword("box-sizing", "boxSizing");
   const flow = keywordCss(values.gridAutoFlow);
   if (flow === "row" || flow === "column") style.gridAutoFlow = flow;

@@ -2003,7 +2003,8 @@
         "appearance",
         "visibility",
         "tabSize",
-        "listStyleType"
+        "listStyleType",
+        "containerType"
       ]
     },
     "length": {
@@ -2041,6 +2042,12 @@
             "dvh",
             "vmin",
             "vmax",
+            "cqw",
+            "cqh",
+            "cqi",
+            "cqb",
+            "cqmin",
+            "cqmax",
             "sp"
           ]
         }
@@ -2089,6 +2096,12 @@
                 "dvh",
                 "vmin",
                 "vmax",
+                "cqw",
+                "cqh",
+                "cqi",
+                "cqb",
+                "cqmin",
+                "cqmax",
                 "sp"
               ]
             }
@@ -2294,6 +2307,12 @@
                 "dvh",
                 "vmin",
                 "vmax",
+                "cqw",
+                "cqh",
+                "cqi",
+                "cqb",
+                "cqmin",
+                "cqmax",
                 "sp"
               ]
             }
