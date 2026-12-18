@@ -17712,6 +17712,30 @@ mod tests {
     }
 
     #[test]
+    fn atomic_inline_child_percentless_calc_sizes_are_honored() {
+        use sm::StyleProperty as P;
+        let child = atomic_input_child(
+            "probe",
+            vec![
+                declaration(P::Width, flow_calc("calc(30px + 12px)")),
+                declaration(P::Height, flow_calc("calc(10px + 10px)")),
+            ],
+        );
+        let mut container = element("container", "div", vec![sm::Node::Element(child)]);
+        container
+            .style
+            .push(declaration(P::Display, keyword("inline-flex")));
+        let tree = layout_test_tree(atomic_input_line(container));
+        let probe = box_by_id(&tree, "probe");
+        assert!(
+            probe.unresolved.is_empty()
+                && (probe.width - 42.0).abs() < 0.01
+                && (probe.height - 20.0).abs() < 0.01,
+            "{probe:?}"
+        );
+    }
+
+    #[test]
     fn atomic_inline_border_width_shorthand_does_not_expand_shrink_to_fit_width() {
         use sm::StyleProperty as P;
         let child = atomic_input_child(
