@@ -15696,6 +15696,79 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.containerType=unresolved"
     },
     {
+      "cell": "style.maxLines=number",
+      "status": "supported",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxLines--number.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=number"
+    },
+    {
+      "cell": "style.maxLines=none",
+      "status": "supported",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxLines--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=none"
+    },
+    {
+      "cell": "style.maxLines=inherit",
+      "status": "supported",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxLines--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=inherit"
+    },
+    {
+      "cell": "style.maxLines=token",
+      "status": "supported",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxLines--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=token"
+    },
+    {
+      "cell": "style.maxLines=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxLines--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=unresolved"
+    },
+    {
+      "cell": "style.blockEllipsis=ellipsis",
+      "status": "supported",
+      "mapping": "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.blockEllipsis--ellipsis.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blockEllipsis=ellipsis"
+    },
+    {
+      "cell": "style.blockEllipsis=no-ellipsis",
+      "status": "unsupported",
+      "reason": "assertion-failed",
+      "mapping": "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.blockEllipsis--no-ellipsis.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blockEllipsis=no-ellipsis"
+    },
+    {
+      "cell": "style.blockEllipsis=inherit",
+      "status": "supported",
+      "mapping": "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.blockEllipsis--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blockEllipsis=inherit"
+    },
+    {
+      "cell": "style.blockEllipsis=token",
+      "status": "supported",
+      "mapping": "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.blockEllipsis--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blockEllipsis=token"
+    },
+    {
+      "cell": "style.blockEllipsis=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.blockEllipsis--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.blockEllipsis=unresolved"
+    },
+    {
       "cell": "when.minWidth",
       "status": "supported",
       "mapping": "adapter evaluates the source-model condition and applies the declaration only when it holds",

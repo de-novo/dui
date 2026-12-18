@@ -6584,8 +6584,12 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
     assert_eq!(probe["props"]["data-top"]["value"], "0", "{probe}");
 }
 
+/// CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp is a block
+/// line-clamp container (`maxLines`). Chrome 158 offsetHeight for the nine cases:
+/// 20, 40, 20, 40, 20, 40, 20, 20, 20. The horizontal box, the block child, the
+/// unmodeled zoom and the visible-overflow clamp stay unknown.
 #[test]
-fn legacy_clamp_only_allows_a_complete_inline_flow_within_the_limit() {
+fn legacy_clamp_answers_proven_clamps_from_layout() {
     let dir = tempfile::tempdir().expect("tempdir");
     write_fixture(
         dir.path(),
@@ -6632,9 +6636,10 @@ for (const [extra, content] of [
         .as_array()
         .expect("measurements");
     assert_eq!(reads.len(), 9);
-    assert_eq!(reads[0]["answer"], 20, "{reads:?}");
-    assert_eq!(reads[1]["answer"], 40, "{reads:?}");
-    for read in &reads[2..] {
+    for (index, answer) in [(0, 20), (1, 40), (2, 20), (3, 40), (8, 20)] {
+        assert_eq!(reads[index]["answer"], answer, "{index}: {reads:?}");
+    }
+    for read in &reads[4..8] {
         assert_eq!(read["status"], "unknown", "{read}");
     }
 }

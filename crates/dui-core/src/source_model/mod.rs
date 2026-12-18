@@ -2315,6 +2315,19 @@ pub enum StyleProperty {
     /// CSS Containment 3 container-type: whether this element is a query container
     /// for inline-axis size queries or for both axes.
     ContainerType,
+    /// Line clamping: a positive integer `N` makes this block container a line-clamp
+    /// container whose clamp point follows its `N`th descendant in-flow line box
+    /// (CSS Overflow 4 §max-lines, §line-clamp-containers). Content after the clamp
+    /// point is not painted and does not count toward the automatic block size. The
+    /// container establishes an independent block formatting context. `none` means no
+    /// line limit. Platform line caps (TextView maxLines, Compose maxLines, UILabel
+    /// numberOfLines, SwiftUI lineLimit, Flutter maxLines) express the same concept.
+    MaxLines,
+    /// CSS Overflow 4 §block-ellipsis: `ellipsis` inserts an ellipsis at the end of the
+    /// line box that immediately precedes the clamp point; `no-ellipsis` leaves that line
+    /// unchanged. Kept separate from [`StyleProperty::MaxLines`] because every platform
+    /// treats the overflow marker as its own setting.
+    BlockEllipsis,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -2748,6 +2761,8 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::Float),
             ReaderFeature::StyleProperty(StyleProperty::Clear),
             ReaderFeature::StyleProperty(StyleProperty::ContainerType),
+            ReaderFeature::StyleProperty(StyleProperty::MaxLines),
+            ReaderFeature::StyleProperty(StyleProperty::BlockEllipsis),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

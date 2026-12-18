@@ -2,6 +2,7 @@
 
 mod generated;
 mod grid_areas;
+mod line_clamp;
 
 use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
@@ -14693,6 +14694,9 @@ fn decide_with_merged_table(
         &mut report.unmodeled_winners_by_property,
         &mut report.elements_degraded_by_unmodeled,
     );
+    // CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp becomes a
+    // block container with `maxLines`; every other legacy box stays unresolved.
+    line_clamp::apply(root, false);
     // Completion can omit both absent and undecidable properties. Ask the
     // merged author + user-agent cascade which it was, only on demand.
     let box_default = |id: &str, property: sm::StyleProperty| {
