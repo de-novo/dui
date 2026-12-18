@@ -19,9 +19,9 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 125
+- Model properties: 128
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 513
+- Measured Chrome CSS properties with no model mapping: 509
 - Model properties with zero supported renderer cells anywhere: 1
 - Native input converter registry entries: 0
 
@@ -33,7 +33,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 3/1357 |
 | `macos-appkit` | 549/1357 |
 | `macos-swiftui` | 549/1357 |
-| `web` | 2092/2236 |
+| `web` | 2133/2280 |
 
 ## Table 1: model style properties
 
@@ -77,10 +77,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `minHeight` | `all`, `min-block-size`, `min-height`, `min-inline-size` | conservative | yes | no | 0/24 | 18/30 | 18/24 | 0/24 | 18/24 | 18/24 | 35/36 | yes |
 | `maxHeight` | `all`, `max-block-size`, `max-height`, `max-inline-size` | conservative | yes | no | 0/24 | 18/31 | 18/24 | 0/24 | 18/24 | 18/24 | 36/37 | yes |
 | `aspectRatio` | `all`, `aspect-ratio` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
-| `color` | `all`, `color` | conservative | no | yes | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
-| `background` | `all`, `background`, `background-color` | conservative | no | no | 3/4 | 1/4 | 1/4 | 1/4 | 1/4 | 1/4 | 3/4 | yes |
-| `borderColor` | `all`, `border`, `border-block`, `border-block-color`, `border-block-end`, `border-block-end-color`, `border-block-start`, `border-block-start-color`, `border-bottom`, `border-bottom-color`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-end`, `border-inline-end-color`, `border-inline-start`, `border-inline-start-color`, `border-left`, `border-left-color`, `border-right`, `border-right-color`, `border-top`, `border-top-color` | conservative | no | no | 2/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
-| `opacity` | `all`, `opacity` | conservative | no | no | 2/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
+| `color` | `all`, `color` | conservative, paint | no | yes | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
+| `background` | `all`, `background`, `background-color` | conservative, paint | no | no | 3/4 | 1/4 | 1/4 | 1/4 | 1/4 | 1/4 | 3/4 | yes |
+| `borderColor` | `all`, `border`, `border-block`, `border-block-color`, `border-block-end`, `border-block-end-color`, `border-block-start`, `border-block-start-color`, `border-bottom`, `border-bottom-color`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-end`, `border-inline-end-color`, `border-inline-start`, `border-inline-start-color`, `border-left`, `border-left-color`, `border-right`, `border-right-color`, `border-top`, `border-top-color` | conservative, paint | no | no | 2/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
+| `opacity` | `all`, `opacity` | conservative, paint | no | no | 2/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
 | `fontFamily` | `all`, `font`, `font-family` | conservative | yes | yes | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
 | `fontSize` | `all`, `font`, `font-size` | conservative | yes | yes | 0/21 | 0/37 | 0/21 | 0/21 | 0/21 | 0/21 | 42/43 | yes |
 | `fontWeight` | `all`, `font`, `font-weight` | conservative | yes | yes | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
@@ -107,28 +107,28 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `dotColor` | `all`, `background`, `background-image` | conservative | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | no |
 | `tileWidth` | `all`, `background`, `background-size` | conservative | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
 | `tileHeight` | `all`, `background`, `background-size` | conservative | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
-| `shadowX` | `all`, `box-shadow` | conservative | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
-| `shadowY` | `all`, `box-shadow` | conservative | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
-| `shadowBlur` | `all`, `box-shadow` | conservative | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
-| `shadowSpread` | `all`, `box-shadow` | conservative | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
-| `shadowColor` | `all`, `box-shadow` | conservative | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | no |
-| `boxShadow` | `all`, `box-shadow` | conservative | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
+| `shadowX` | `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
+| `shadowY` | `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
+| `shadowBlur` | `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
+| `shadowSpread` | `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
+| `shadowColor` | `all`, `box-shadow` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | no |
+| `boxShadow` | `all`, `box-shadow` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
 | `borderTopLeftRadius` | `all`, `border-radius`, `border-start-start-radius`, `border-top-left-radius` | conservative | no | no | 0/21 | 0/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | yes |
 | `borderTopRightRadius` | `all`, `border-radius`, `border-start-end-radius`, `border-top-right-radius` | conservative | no | no | 0/21 | 0/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | yes |
 | `borderBottomRightRadius` | `all`, `border-bottom-right-radius`, `border-end-end-radius`, `border-radius` | conservative | no | no | 0/21 | 0/27 | 7/21 | 0/21 | 12/21 | 12/21 | 32/33 | yes |
 | `borderBottomLeftRadius` | `all`, `border-bottom-left-radius`, `border-end-start-radius`, `border-radius` | conservative | no | no | 0/21 | 0/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | yes |
 | `borderStyle` | `all`, `border`, `border-bottom`, `border-bottom-style`, `border-left`, `border-left-style`, `border-right`, `border-right-style`, `border-style`, `border-top`, `border-top-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | yes |
 | `borderTopWidth` | `all`, `border`, `border-block`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-top`, `border-top-width`, `border-width` | conservative | yes | no | 8/21 | 0/27 | 7/21 | 0/21 | 17/21 | 17/21 | 32/33 | yes |
-| `borderTopColor` | `all`, `border`, `border-block`, `border-block-color`, `border-block-start`, `border-block-start-color`, `border-color`, `border-top`, `border-top-color` | conservative | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
+| `borderTopColor` | `all`, `border`, `border-block`, `border-block-color`, `border-block-start`, `border-block-start-color`, `border-color`, `border-top`, `border-top-color` | conservative, paint | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
 | `borderTopStyle` | `all`, `border`, `border-block`, `border-block-start`, `border-block-start-style`, `border-block-style`, `border-style`, `border-top`, `border-top-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | yes |
 | `borderRightWidth` | `all`, `border`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-width`, `border-right`, `border-right-width`, `border-width` | conservative | yes | no | 8/21 | 0/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | yes |
-| `borderRightColor` | `all`, `border`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-end`, `border-inline-end-color`, `border-right`, `border-right-color` | conservative | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
+| `borderRightColor` | `all`, `border`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-end`, `border-inline-end-color`, `border-right`, `border-right-color` | conservative, paint | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
 | `borderRightStyle` | `all`, `border`, `border-inline`, `border-inline-end`, `border-inline-end-style`, `border-inline-style`, `border-right`, `border-right-style`, `border-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | yes |
 | `borderBottomWidth` | `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-width`, `border-bottom`, `border-bottom-width`, `border-width` | conservative | yes | no | 8/21 | 0/27 | 7/21 | 0/21 | 17/21 | 17/21 | 32/33 | yes |
-| `borderBottomColor` | `all`, `border`, `border-block`, `border-block-color`, `border-block-end`, `border-block-end-color`, `border-bottom`, `border-bottom-color`, `border-color` | conservative | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
+| `borderBottomColor` | `all`, `border`, `border-block`, `border-block-color`, `border-block-end`, `border-block-end-color`, `border-bottom`, `border-bottom-color`, `border-color` | conservative, paint | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
 | `borderBottomStyle` | `all`, `border`, `border-block`, `border-block-end`, `border-block-end-style`, `border-block-style`, `border-bottom`, `border-bottom-style`, `border-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | yes |
 | `borderLeftWidth` | `all`, `border`, `border-inline`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-left`, `border-left-width`, `border-width` | conservative | yes | no | 8/21 | 0/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | yes |
-| `borderLeftColor` | `all`, `border`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-start`, `border-inline-start-color`, `border-left`, `border-left-color` | conservative | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
+| `borderLeftColor` | `all`, `border`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-start`, `border-inline-start-color`, `border-left`, `border-left-color` | conservative, paint | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
 | `borderLeftStyle` | `all`, `border`, `border-inline`, `border-inline-start`, `border-inline-start-style`, `border-inline-style`, `border-left`, `border-left-style`, `border-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | yes |
 | `borderRadius` | `all`, `border-bottom-left-radius`, `border-bottom-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-left-radius`, `border-top-right-radius` | conservative | no | no | 0/21 | 17/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | yes |
 | `borderWidth` | `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-bottom`, `border-bottom-width`, `border-image-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-left`, `border-left-width`, `border-right`, `border-right-width`, `border-top`, `border-top-width`, `border-width` | conservative, paint | yes | no | 8/21 | 16/27 | 7/21 | 0/21 | 18/21 | 18/21 | 31/33 | yes |
@@ -147,8 +147,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `gridRowEnd` | `all`, `grid-area`, `grid-row`, `grid-row-end` | conservative | yes | no | 0/5 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 | `gridRowSpan` | `grid-row-end` | conservative | yes | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | no |
 | `transform` | `all`, `rotate`, `scale`, `transform`, `translate` | conservative, transform | yes | no | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 5/7 | no |
-| `transformOriginX` | `all`, `transform-origin` | conservative | yes | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
-| `transformOriginY` | `all`, `transform-origin` | conservative | yes | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
+| `transformOriginX` | `all`, `transform-origin` | conservative, transform | yes | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
+| `transformOriginY` | `all`, `transform-origin` | conservative, transform | yes | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
 | `isolation` | `isolation` | conservative | no | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | yes |
 | `fontOpticalSize` | — | — | yes | no | 0/22 | 0/28 | 0/22 | 0/22 | 0/22 | 0/22 | 33/34 | no |
 | `lineSpacing` | — | — | yes | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
@@ -166,6 +166,9 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `containerType` | `all`, `container`, `container-type` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `maxLines` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
 | `blockEllipsis` | — | — | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/5 | no |
+| `textIndent` | `all`, `text-indent` | conservative, text-layout | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
+| `lineBreakStrategy` | `all`, `text-wrap`, `text-wrap-style` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
+| `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
@@ -307,7 +310,7 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `-webkit-text-stroke` | conservative |
 | `-webkit-text-stroke-color` | conservative |
 | `-webkit-text-stroke-width` | conservative |
-| `-webkit-transform` | conservative |
+| `-webkit-transform` | transform |
 | `-webkit-transform-origin` | conservative |
 | `-webkit-transform-origin-x` | conservative |
 | `-webkit-transform-origin-y` | conservative |
@@ -422,7 +425,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `dominant-baseline` | conservative |
 | `dynamic-range-limit` | conservative |
 | `empty-cells` | conservative |
-| `field-sizing` | conservative |
 | `fill` | paint |
 | `fill-opacity` | paint |
 | `fill-rule` | paint |
@@ -633,7 +635,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-emphasis-position` | conservative |
 | `text-emphasis-style` | conservative |
 | `text-fit` | conservative |
-| `text-indent` | text-layout |
 | `text-justify` | conservative |
 | `text-orientation` | conservative |
 | `text-overflow` | paint |
@@ -643,9 +644,7 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-spacing-trim` | conservative |
 | `text-underline-offset` | paint |
 | `text-underline-position` | paint |
-| `text-wrap` | conservative |
 | `text-wrap-mode` | conservative |
-| `text-wrap-style` | conservative |
 | `timeline-scope` | conservative |
 | `timeline-trigger` | conservative |
 | `timeline-trigger-activation-range` | conservative |

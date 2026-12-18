@@ -157,6 +157,10 @@ struct ElementTree {
     subject_index: Option<SubjectIndex>,
     #[serde(skip)]
     autofocus: OnceCell<Vec<AutofocusEvidence>>,
+    /// Style-input quiet window in milliseconds for a settled executed expansion. Static
+    /// expansions and unproven clocks carry `None`, so no animation is treated as finished.
+    #[serde(skip)]
+    execution_quiet_ms: Option<u64>,
 }
 
 #[derive(Debug)]
@@ -1758,6 +1762,7 @@ fn build_tree(
         by_id,
         table_identity: 0,
         evaluation_scope: 0,
+        execution_quiet_ms: None,
     }
 }
 
@@ -7773,6 +7778,9 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::ContainerType => "container-type",
         P::Visibility => "visibility",
         P::TabSize => "tab-size",
+        P::TextIndent => "text-indent",
+        P::LineBreakStrategy => "text-wrap-style",
+        P::FieldSizing => "field-sizing",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::ListStyleType => "list-style-type",
@@ -7888,6 +7896,9 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "container-type" => P::ContainerType,
         "visibility" => P::Visibility,
         "tab-size" => P::TabSize,
+        "text-indent" => P::TextIndent,
+        "text-wrap-style" => P::LineBreakStrategy,
+        "field-sizing" => P::FieldSizing,
         "direction" => P::WritingDirection,
         "isolation" => P::Isolation,
         "list-style-type" => P::ListStyleType,
@@ -8917,6 +8928,7 @@ fn initial_model_value(
         P::Top | P::Right | P::Bottom | P::Left | P::ZIndex => keyword("auto"),
         P::OverflowX | P::OverflowY => keyword("visible"),
         P::Float | P::Clear => keyword("none"),
+        P::FieldSizing => keyword("fixed"),
         P::Direction | P::GridAutoFlow => keyword("row"),
         P::GridAutoColumns | P::GridAutoRows => Some(sm::StyleValue::Tracks {
             tracks: vec![sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto)],
@@ -9329,20 +9341,30 @@ fn animation_candidate_rule_ids(
     {
         return cached;
     }
-    let mut ids = BTreeSet::new();
-    for property in [
-        "animation",
-        "animation-name",
-        "-webkit-animation",
-        "-webkit-animation-name",
-    ] {
-        ids.extend(
-            inferred_candidate_rule_ids(table, table_id, property)
-                .iter()
-                .cloned(),
-        );
-    }
-    let out = intern_candidate_rule_ids(table_id, ids.into_iter().collect::<Vec<_>>());
+    // Scan the rule set rather than a fixed property list: animation longhands added by
+    // newer CSS Animations levels must make the finished-state proof conservative instead
+    // of disappearing from the evidence. The result is cached once per table.
+    let ids = table
+        .rules
+        .iter()
+        .filter(|rule| {
+            rule.declarations.iter().any(|declaration| {
+                declaration
+                    .longhands
+                    .iter()
+                    .chain(declaration.omitted_longhand_resets.iter())
+                    .any(|longhand| {
+                        let property = longhand
+                            .css_property
+                            .strip_prefix("-webkit-")
+                            .unwrap_or(&longhand.css_property);
+                        property == "animation" || property.starts_with("animation-")
+                    })
+            })
+        })
+        .map(|rule| rule.id.clone())
+        .collect::<Vec<_>>();
+    let out = intern_candidate_rule_ids(table_id, ids);
     ANIMATION_CANDIDATE_IDS_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, out.clone());
     });
@@ -9356,6 +9378,55 @@ fn animation_declaration_property(css_property: &str) -> bool {
             .unwrap_or(css_property),
         "animation" | "animation-name"
     )
+}
+
+/// Animation declarations whose computed values can carry document-clock timing evidence.
+/// The shorthand is not locally decomposed, but a winning unmodeled longhand can still
+/// expose its substituted value to a consumer that coordinates the list itself.
+fn animation_timing_declaration_property(css_property: &str) -> bool {
+    matches!(
+        css_property
+            .strip_prefix("-webkit-")
+            .unwrap_or(css_property),
+        "animation"
+            | "animation-name"
+            | "animation-duration"
+            | "animation-delay"
+            | "animation-iteration-count"
+            | "animation-direction"
+            | "animation-fill-mode"
+            | "animation-play-state"
+            | "animation-timing-function"
+            | "animation-timeline"
+            | "animation-composition"
+    )
+}
+
+fn substituted_animation_value(
+    text: &str,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Option<String> {
+    let raw = custom_declaration_raw_text(text)?;
+    if !raw.to_ascii_lowercase().contains("var(") {
+        return None;
+    }
+    let Substitution::Value { text, .. } = substitute_vars(
+        raw,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        &mut BTreeSet::new(),
+        0,
+    ) else {
+        return None;
+    };
+    (text.chars().count() <= 512).then_some(text)
 }
 
 fn animation_value_text(value: &sm::StyleValue) -> Option<&str> {
@@ -9374,7 +9445,11 @@ fn animation_rule_values(rule: &sm::BuiltCssRule) -> Vec<(String, Option<String>
             .iter()
             .chain(declaration.omitted_longhand_resets.iter())
         {
-            if animation_declaration_property(&longhand.css_property) {
+            let property = longhand
+                .css_property
+                .strip_prefix("-webkit-")
+                .unwrap_or(&longhand.css_property);
+            if property == "animation" || property.starts_with("animation-") {
                 out.push((
                     longhand.css_property.clone(),
                     animation_value_text(&longhand.value).map(str::to_owned),
@@ -9436,6 +9511,238 @@ enum AnimationLookup {
     CustomProperty,
 }
 
+/// The virtual document time represented by execution evidence. An exact selected state is
+/// authoritative; combined execution includes every post-settle state, so only the first
+/// settle state is a safe lower bound for the monotonic finished check.
+/// The proven minimum age in milliseconds of every animation visible in the measured
+/// document state. Effects start or change only when an input the style system reads
+/// changes — a document mutation, a form-control IDL state change or a CSSOM write — so
+/// the quiet window ending at the capture — not the absolute document clock — is
+/// the budget a finite animation must fit into before it can be finished. Elements a
+/// post-settle callback mutated are already unresolved through the time-dependent
+/// evidence instead.
+fn execution_quiet_ms(time: &sm::ExecutionTimeEvidence) -> Option<u64> {
+    if let Some(selection) = time.selection.as_ref() {
+        return selection.quiet_ms;
+    }
+    time.offered
+        .first()
+        .filter(|state| state.kind == "settle")
+        .and_then(|state| state.quiet_ms)
+}
+
+/// CSS Animations 1 §4: active duration is duration times iteration count,
+/// shifted by delay. A shorthand item is inert after that end only when its fill mode does
+/// not retain the final or initial keyframe. `quiet_ms` is the proven minimum age of every
+/// animation in the measured state: effects start only when an input the style system
+/// reads changes, and the capture follows a quiet window of at least that length.
+fn finished_without_effect(
+    timing: &dui_css::animation::SingleAnimationTiming,
+    quiet_ms: u64,
+) -> bool {
+    use dui_css::animation::{AnimationFillMode, AnimationIterationCount, AnimationPlayState};
+    if !timing.document_timeline || timing.play_state == AnimationPlayState::Paused {
+        return false;
+    }
+    let AnimationIterationCount::Finite(count) = timing.iteration_count else {
+        return false;
+    };
+    let end_ms = timing.delay_ms + timing.duration_ms * count;
+    end_ms <= quiet_ms as f64 + 1e-6
+        && matches!(
+            timing.fill_mode,
+            AnimationFillMode::None | AnimationFillMode::Backwards
+        )
+}
+
+/// Conservative settled-execution proof. Every potentially applying animation
+/// declaration must prove that no animation effect exists at the settled document-clock
+/// time. The candidate values are a superset of what can win the cascade, so the proof
+/// takes the worst case of every candidate plus each longhand's initial value: the true
+/// computed value is one of them. Mixed shorthand and timing longhand competition,
+/// unknown sheets, inline animation evidence, an unresolved variable, an unparsed value,
+/// a paused or infinite or non-document-timeline candidate, or a fill mode that retains
+/// a value all keep the existing override evidence rather than guessing the winner.
+fn animations_finished_without_effect(
+    values: &[(String, Option<String>)],
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    evaluation_tree: &ElementTree,
+) -> bool {
+    let Some(quiet_ms) = tree.execution_quiet_ms else {
+        return false;
+    };
+    if !table.unknown_sheets.is_empty()
+        || tree.element(element).inline_style_possible
+        || values.is_empty()
+    {
+        return false;
+    }
+
+    let mut shorthand_items = Vec::new();
+    let mut has_shorthand = false;
+    let mut timing_longhand_seen = false;
+    let mut any_active_name = false;
+    // The initial values participate in every maximum: a candidate declaration can lose
+    // the cascade, in which case the longhand takes its initial value (duration 0s,
+    // delay 0s, iteration-count 1). Fill-mode, play-state and timeline initials are the
+    // inert defaults, so only explicit candidates can make them worse.
+    let mut max_duration_ms = 0.0f64;
+    let mut max_delay_ms = 0.0f64;
+    let mut max_count = 1.0f64;
+    let mut fill_may_retain = false;
+    let mut may_be_paused = false;
+    let mut may_be_non_document = false;
+
+    for (property, raw) in values {
+        let canonical = property.strip_prefix("-webkit-").unwrap_or(property);
+        let Some(raw) = raw.as_deref() else {
+            return false;
+        };
+        let substituted = if raw.to_ascii_lowercase().contains("var(") {
+            let Substitution::Value { text, .. } = substitute_vars(
+                raw,
+                table,
+                evaluation_tree,
+                element,
+                viewport,
+                color_scheme,
+                &mut BTreeSet::new(),
+                0,
+            ) else {
+                return false;
+            };
+            text
+        } else {
+            raw.to_owned()
+        };
+        match canonical {
+            "animation" => {
+                has_shorthand = true;
+                let dui_css::animation::AnimationTimings::Items(items) =
+                    dui_css::animation::animation_shorthand_timings(&substituted)
+                else {
+                    return false;
+                };
+                shorthand_items.extend(items);
+            }
+            "animation-name" => {
+                timing_longhand_seen = true;
+                let Some(names) = dui_css::animation::animation_name_values(&substituted) else {
+                    return false;
+                };
+                if names.iter().any(Option::is_some) {
+                    any_active_name = true;
+                }
+            }
+            "animation-duration" => {
+                timing_longhand_seen = true;
+                let Some(durations) = dui_css::animation::animation_duration_values(&substituted)
+                else {
+                    return false;
+                };
+                for duration in durations {
+                    max_duration_ms = max_duration_ms.max(duration);
+                }
+            }
+            "animation-delay" => {
+                timing_longhand_seen = true;
+                let Some(delays) = dui_css::animation::animation_delay_values(&substituted) else {
+                    return false;
+                };
+                for delay in delays {
+                    max_delay_ms = max_delay_ms.max(delay);
+                }
+            }
+            "animation-iteration-count" => {
+                timing_longhand_seen = true;
+                let Some(counts) =
+                    dui_css::animation::animation_iteration_count_values(&substituted)
+                else {
+                    return false;
+                };
+                for count in counts {
+                    match count {
+                        dui_css::animation::AnimationIterationCount::Finite(count) => {
+                            max_count = max_count.max(count);
+                        }
+                        dui_css::animation::AnimationIterationCount::Infinite => return false,
+                    }
+                }
+            }
+            "animation-fill-mode" => {
+                timing_longhand_seen = true;
+                let Some(modes) = dui_css::animation::animation_fill_mode_values(&substituted)
+                else {
+                    return false;
+                };
+                if modes.iter().any(|mode| {
+                    matches!(
+                        mode,
+                        dui_css::animation::AnimationFillMode::Forwards
+                            | dui_css::animation::AnimationFillMode::Both
+                    )
+                }) {
+                    fill_may_retain = true;
+                }
+            }
+            "animation-play-state" => {
+                timing_longhand_seen = true;
+                let Some(states) = dui_css::animation::animation_play_state_values(&substituted)
+                else {
+                    return false;
+                };
+                if states.contains(&dui_css::animation::AnimationPlayState::Paused) {
+                    may_be_paused = true;
+                }
+            }
+            "animation-timeline" => {
+                timing_longhand_seen = true;
+                let Some(document) =
+                    dui_css::animation::animation_document_timeline_values(&substituted)
+                else {
+                    return false;
+                };
+                if document.iter().any(|document| !document) {
+                    may_be_non_document = true;
+                }
+            }
+            // Direction, timing-function and composition change how an active effect is
+            // applied, never whether an effect exists at the settled time.
+            "animation-direction" | "animation-timing-function" | "animation-composition" => {}
+            // Future or unrecognized animation longhands (for example animation-range)
+            // are outside this proof.
+            _ => return false,
+        }
+    }
+
+    if has_shorthand {
+        // A shorthand resets every longhand at its own cascade position while a competing
+        // longhand can still win its own property. That interaction is full cascade order,
+        // which this proof does not reconstruct.
+        if timing_longhand_seen {
+            return false;
+        }
+        return shorthand_items
+            .iter()
+            .all(|timing| timing.name.is_none() || finished_without_effect(timing, quiet_ms));
+    }
+
+    if !any_active_name {
+        // No candidate names a keyframes rule: the computed animation-name is `none`
+        // either way, so there is no animation at all.
+        return true;
+    }
+    if may_be_paused || may_be_non_document || fill_may_retain {
+        return false;
+    }
+    let end_ms = max_delay_ms + max_duration_ms * max_count;
+    end_ms <= quiet_ms as f64 + 1e-6
+}
+
 fn animation_override_evidence_uncached(
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
@@ -9469,6 +9776,7 @@ fn animation_override_evidence_uncached(
             by_id: tree.by_id.clone(),
             table_identity: tree.table_identity,
             evaluation_scope: next_evaluation_scope(),
+            execution_quiet_ms: tree.execution_quiet_ms,
         };
         (table, &uncertain_tree)
     } else {
@@ -9476,6 +9784,7 @@ fn animation_override_evidence_uncached(
     };
 
     let mut merged = dui_css::animation::AnimationNames::None;
+    let mut timing_values = Vec::new();
     for rule_id in rule_ids.iter() {
         let Some(rule_index) = rule_index_by_id(table, tree.table_identity, rule_id) else {
             return AnimationOverrideEvidence::All;
@@ -9501,7 +9810,11 @@ fn animation_override_evidence_uncached(
         {
             continue;
         }
+        timing_values.extend(values.iter().cloned());
         for (property, raw) in values {
+            if !animation_declaration_property(&property) {
+                continue;
+            }
             let parsed = raw.map_or(dui_css::animation::AnimationNames::Unknown, |raw| {
                 let substituted = if raw.to_ascii_lowercase().contains("var(") {
                     if matches!(lookup, AnimationLookup::CustomProperty) {
@@ -9532,6 +9845,17 @@ fn animation_override_evidence_uncached(
                 return AnimationOverrideEvidence::All;
             }
         }
+    }
+    if animations_finished_without_effect(
+        &timing_values,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        evaluation_tree,
+    ) {
+        return AnimationOverrideEvidence::None;
     }
     match merged {
         dui_css::animation::AnimationNames::None => AnimationOverrideEvidence::None,
@@ -10576,7 +10900,11 @@ fn unmodeled_css_properties(table: &sm::BuiltCssCascade) -> Vec<String> {
             if declaration.from.syntax == sm::StyleSyntax::UserAgent {
                 continue;
             }
-            for longhand in &declaration.longhands {
+            for longhand in declaration
+                .longhands
+                .iter()
+                .chain(declaration.omitted_longhand_resets.iter())
+            {
                 let prop = longhand.css_property.as_str();
                 if prop.is_empty() || prop.starts_with("--") || is_handled_css_property(prop) {
                     continue;
@@ -10607,6 +10935,7 @@ fn unmodeled_candidate_rule_ids(
                     && declaration
                         .longhands
                         .iter()
+                        .chain(declaration.omitted_longhand_resets.iter())
                         .any(|longhand| longhand.css_property == css_property)
             })
         })
@@ -10742,6 +11071,15 @@ fn collect_unmodeled_decisions(
                     custom_declaration_raw_text(&from.text).and_then(|raw| {
                         substituted_spacing(raw, table, tree, element_index, viewport, color_scheme)
                     })
+                } else if animation_timing_declaration_property(css_property) {
+                    substituted_animation_value(
+                        &from.text,
+                        table,
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                    )
                 } else {
                     None
                 };
@@ -11320,6 +11658,7 @@ mod tests {
             evaluation_scope: super::next_evaluation_scope(),
             subject_index: None,
             autofocus: Default::default(),
+            execution_quiet_ms: None,
         };
         let check = |tree: &ElementTree, index, selector: &str, expected| {
             let (ast, _, _) = dui_css::parse_selector(selector);
@@ -11440,6 +11779,7 @@ mod tests {
                 by_id: Default::default(),
                 table_identity: super::next_table_identity(),
                 evaluation_scope: super::next_evaluation_scope(),
+                execution_quiet_ms: None,
             };
             for depth in [2, 32, 33, 67] {
                 assert_eq!(
@@ -11479,6 +11819,7 @@ mod tests {
             by_id: std::collections::BTreeMap::new(),
             table_identity: 0,
             evaluation_scope: 0,
+            execution_quiet_ms: None,
         };
         assert_eq!(
             element_namespace_state(&tree, 2, super::HTML_NAMESPACE),
@@ -11580,7 +11921,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 16] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 18] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -11595,6 +11936,8 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 16] = [
     sm::StyleProperty::OverflowWrap,
     sm::StyleProperty::Visibility,
     sm::StyleProperty::TabSize,
+    sm::StyleProperty::TextIndent,
+    sm::StyleProperty::LineBreakStrategy,
     sm::StyleProperty::CaptionSide,
     sm::StyleProperty::ListStyleType,
 ];
@@ -11703,6 +12046,7 @@ fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::LineHeight
             | sm::StyleProperty::LetterSpacing
             | sm::StyleProperty::TabSize
+            | sm::StyleProperty::TextIndent
     )
 }
 
@@ -12034,6 +12378,136 @@ fn compute_font_size_inherited(
     }
 }
 
+/// CSS Text 3 §8.1: a text-indent percentage is itself the computed value, while
+/// font-relative lengths become absolute on the element that declares them. Keep the
+/// percentage symbolic for layout and resolve only the compounding length components.
+fn compute_text_indent_inherited(
+    value: &sm::StyleValue,
+    from: &sm::StyleSource,
+    reference_font_size: Option<FontSizeState>,
+    root_font_size: Option<FontSizeState>,
+    viewport: Option<Viewport>,
+    depth: usize,
+) -> (sm::StyleValue, Option<f64>) {
+    if depth > 8 {
+        return (
+            sm::StyleValue::Unresolved {
+                text: from.text.clone(),
+                reason: "Token recursion while computing inherited text-indent".into(),
+                refinement: None,
+            },
+            None,
+        );
+    }
+    let component = |length: &sm::Length| -> Result<(sm::Length, Option<f64>), String> {
+        if length.unit == sm::LengthUnit::Percent {
+            return Ok((length.clone(), None));
+        }
+        match resolve_inherited_length_px(
+            length,
+            sm::StyleProperty::TextIndent,
+            reference_font_size,
+            root_font_size,
+            viewport,
+        )? {
+            Some(px) if px.is_finite() => {
+                if matches!(
+                    length.unit,
+                    sm::LengthUnit::Em
+                        | sm::LengthUnit::Ch
+                        | sm::LengthUnit::Ex
+                        | sm::LengthUnit::Cap
+                        | sm::LengthUnit::Ic
+                        | sm::LengthUnit::Lh
+                ) {
+                    Ok((
+                        sm::Length {
+                            value: px,
+                            unit: sm::LengthUnit::Px,
+                        },
+                        Some(px),
+                    ))
+                } else {
+                    Ok((length.clone(), Some(px)))
+                }
+            }
+            _ => Ok((length.clone(), None)),
+        }
+    };
+    match value {
+        sm::StyleValue::Token { resolved, .. } => match resolved.as_deref() {
+            Some(inner) => compute_text_indent_inherited(
+                inner,
+                from,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            ),
+            None => (value.clone(), None),
+        },
+        sm::StyleValue::Length {
+            value: amount,
+            unit,
+        } => {
+            let length = sm::Length {
+                value: *amount,
+                unit: *unit,
+            };
+            match component(&length) {
+                Ok((length, px)) => (
+                    sm::StyleValue::Length {
+                        value: length.value,
+                        unit: length.unit,
+                    },
+                    px,
+                ),
+                Err(reason) => (
+                    sm::StyleValue::Unresolved {
+                        text: from.text.clone(),
+                        reason,
+                        refinement: None,
+                    },
+                    None,
+                ),
+            }
+        }
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            let resolved = [min, preferred, max].map(component);
+            let [min, preferred, max] = resolved;
+            match (min, preferred, max) {
+                (Ok((min, _)), Ok((preferred, px)), Ok((max, _))) => (
+                    sm::StyleValue::Clamp {
+                        min,
+                        preferred,
+                        max,
+                    },
+                    px,
+                ),
+                (Err(reason), _, _) | (_, Err(reason), _) | (_, _, Err(reason)) => (
+                    sm::StyleValue::Unresolved {
+                        text: from.text.clone(),
+                        reason,
+                        refinement: None,
+                    },
+                    None,
+                ),
+            }
+        }
+        sm::StyleValue::Number { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
+    }
+}
+
 fn compute_inherited_value(
     property: sm::StyleProperty,
     value: &sm::StyleValue,
@@ -12045,6 +12519,16 @@ fn compute_inherited_value(
     minimums: Option<sm::FontSizeMinimums>,
     depth: usize,
 ) -> (sm::StyleValue, Option<f64>) {
+    if property == sm::StyleProperty::TextIndent {
+        return compute_text_indent_inherited(
+            value,
+            from,
+            reference_font_size,
+            root_font_size,
+            viewport,
+            depth,
+        );
+    }
     if !inherits_font_relative_length(property) {
         return (value.clone(), None);
     }
@@ -12240,7 +12724,8 @@ fn value_compounds_on_inheritance(
     // time, unlike font-relative dimensions that depend on the parent.
     let compounds = |unit| {
         length_unit_compounds_on_inheritance(unit)
-            && (unit != sm::LengthUnit::Percent || !is_box_length(property))
+            && (unit != sm::LengthUnit::Percent
+                || (!is_box_length(property) && property != sm::StyleProperty::TextIndent))
     };
     match value {
         sm::StyleValue::Token { resolved, .. } => resolved
@@ -12328,6 +12813,8 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::OverflowWrap => "overflow-wrap",
         P::Visibility => "visibility",
         P::TabSize => "tab-size",
+        P::TextIndent => "text-indent",
+        P::LineBreakStrategy => "text-wrap-style",
         P::CaptionSide => "caption-side",
         P::ListStyleType => "list-style-type",
         _ => return None,
@@ -12357,6 +12844,13 @@ fn initial_inherited_value(css_property: &str) -> Option<sm::StyleValue> {
             value: "visible".into(),
         }),
         "tab-size" => Some(sm::StyleValue::Number { value: 8.0 }),
+        "text-indent" => Some(sm::StyleValue::Length {
+            value: 0.0,
+            unit: sm::LengthUnit::Px,
+        }),
+        "text-wrap-style" => Some(sm::StyleValue::Keyword {
+            value: "greedy".into(),
+        }),
         "word-break" | "overflow-wrap" => Some(sm::StyleValue::Keyword {
             value: "normal".into(),
         }),
@@ -12453,7 +12947,10 @@ fn inherited_context(
     for property in INHERITED_PROPERTIES {
         // Keep sparse inherited properties absent until a declaration supplies them.
         if let Some(css_property) = inherited_property_css(property)
-            && !matches!(css_property, "visibility" | "tab-size" | "word-break")
+            && !matches!(
+                css_property,
+                "visibility" | "tab-size" | "word-break" | "text-indent" | "text-wrap-style"
+            )
         {
             let initial = if property == sm::StyleProperty::FontSize {
                 root_default_font_state.map(|state| sm::StyleValue::Length {
@@ -13517,9 +14014,7 @@ impl WrapCascade<'_> {
         let Some(entries) = self.pending.get_mut(&element.id) else {
             return;
         };
-        let is_mode = |entry: &sm::UnmodeledStyle| {
-            matches!(entry.css_property.as_str(), "text-wrap" | "text-wrap-mode")
-        };
+        let is_mode = |entry: &sm::UnmodeledStyle| entry.css_property == "text-wrap-mode";
         if !entries.iter().any(is_mode) {
             return;
         }
@@ -13577,27 +14072,7 @@ impl WrapCascade<'_> {
         if !matches!(decide(&["white-space-collapse"]), Decision::Absent) {
             return;
         }
-        // A style-only shorthand resets the wrapping mode to wrap. Resolve
-        // that longhand independently of the line-breaking algorithm.
-        let mut styled = false;
-        if entries
-            .iter()
-            .any(|entry| entry.css_property == "text-wrap")
-        {
-            let Decision::Winner {
-                value: sm::StyleValue::Keyword { value },
-                ..
-            } = decide(&["text-wrap"])
-            else {
-                return;
-            };
-            match value.as_str() {
-                "balance" | "pretty" => styled = true,
-                "nowrap" | "wrap" | "initial" | "inherit" | "unset" => {}
-                _ => return,
-            }
-        }
-        let names = ["white-space", "text-wrap", "text-wrap-mode"];
+        let names = ["white-space", "text-wrap-mode"];
         if names.iter().any(|name| {
             css_animation_may_override(
                 self.table,
@@ -13624,7 +14099,6 @@ impl WrapCascade<'_> {
             let nowrap = match value.as_str() {
                 "nowrap" => true,
                 "wrap" | "initial" => false,
-                "balance" | "pretty" if declaration_css_property == "text-wrap" => false,
                 "inherit" | "unset" => match parent.get(&property) {
                     Some((sm::StyleValue::Keyword { value }, _)) => match value.as_str() {
                         "pre" | "nowrap" => true,
@@ -13652,18 +14126,7 @@ impl WrapCascade<'_> {
             decl.provenance = None;
             context.insert(property, (decl.value.clone(), decl.from.clone()));
         }
-        // A descendant can turn wrapping back on and inherit the style.
-        // Only a closed text leaf with a proven no-wrap mode is independent.
-        let inert_leaf = matches!(&decl.value, sm::StyleValue::Keyword { value }
-            if matches!(value.as_str(), "nowrap" | "pre"))
-            && !element.children.is_empty()
-            && element
-                .children
-                .iter()
-                .all(|child| matches!(child, sm::Node::Text(_)));
-        entries.retain(|entry| {
-            !is_mode(entry) || (styled && !inert_leaf && entry.css_property == "text-wrap")
-        });
+        entries.retain(|entry| !is_mode(entry));
     }
 }
 
@@ -14545,6 +15008,15 @@ fn decide_with_merged_table(
     tree.subject_index = Some(SubjectIndex::new(table));
     tree.table_identity = table_id;
     tree.evaluation_scope = next_evaluation_scope();
+    tree.execution_quiet_ms = settled_execution
+        .then(|| {
+            source_model
+                .executed_document
+                .as_ref()
+                .and_then(|document| document.time.as_ref())
+                .and_then(execution_quiet_ms)
+        })
+        .flatten();
     let relevant_attrs = cascade_relevant_attribute_names(table);
     let tree_key = tree_cascade_fingerprint(&tree, &relevant_attrs);
     let preserve_tree_caches = LAST_DECISION_TREE.with(|cached| {
@@ -15613,6 +16085,7 @@ mod cascade_determinism_tests {
             by_id: BTreeMap::from([("target".to_owned(), 0)]),
             table_identity,
             evaluation_scope: next_evaluation_scope(),
+            execution_quiet_ms: None,
         }
     }
 
@@ -17155,6 +17628,110 @@ mod inherited_font_relative_tests {
             ),
             "150% on 20px parent must inherit as 30px on 12px child: {:?}",
             effective_value(pct_child, sm::StyleProperty::LineHeight)
+        );
+    }
+
+    #[test]
+    fn sparse_text_indent_is_absent_until_a_declaration_supplies_it() {
+        let root = elem(
+            "plain-root",
+            "div",
+            vec![],
+            vec![elem("plain-child", "div", vec![], vec![])],
+        );
+        let expanded = expand_tree(root);
+        for id in ["plain-root", "plain-child"] {
+            let element = find_by_id(&expanded, id);
+            assert!(
+                !element
+                    .style
+                    .iter()
+                    .any(|declaration| declaration.property == sm::StyleProperty::TextIndent),
+                "zero text-indent must not be materialized on every element: {:?}",
+                element.style
+            );
+        }
+    }
+
+    #[test]
+    fn text_indent_freezes_font_relative_inheritance_and_keeps_percentages_symbolic() {
+        let root = elem(
+            "indent-root",
+            "div",
+            vec![],
+            vec![
+                elem(
+                    "em-indent-parent",
+                    "div",
+                    vec![
+                        style_decl(
+                            "fontSize",
+                            json!({"kind": "length", "value": 20, "unit": "px"}),
+                            "font-size: 20px;",
+                        ),
+                        style_decl(
+                            "textIndent",
+                            json!({"kind": "length", "value": 2, "unit": "em"}),
+                            "text-indent: 2em;",
+                        ),
+                    ],
+                    vec![elem(
+                        "em-indent-child",
+                        "div",
+                        vec![style_decl(
+                            "fontSize",
+                            json!({"kind": "length", "value": 10, "unit": "px"}),
+                            "font-size: 10px;",
+                        )],
+                        vec![],
+                    )],
+                ),
+                elem(
+                    "percent-indent-parent",
+                    "div",
+                    vec![
+                        style_decl(
+                            "fontSize",
+                            json!({"kind": "length", "value": 20, "unit": "px"}),
+                            "font-size: 20px;",
+                        ),
+                        style_decl(
+                            "textIndent",
+                            json!({"kind": "length", "value": 25, "unit": "percent"}),
+                            "text-indent: 25%;",
+                        ),
+                    ],
+                    vec![elem(
+                        "percent-indent-child",
+                        "div",
+                        vec![style_decl(
+                            "fontSize",
+                            json!({"kind": "length", "value": 10, "unit": "px"}),
+                            "font-size: 10px;",
+                        )],
+                        vec![],
+                    )],
+                ),
+            ],
+        );
+        let expanded = expand_tree(root);
+        let em_child = find_by_id(&expanded, "em-indent-child");
+        assert!(
+            matches!(
+                effective_value(em_child, sm::StyleProperty::TextIndent),
+                sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value - 40.0).abs() < 1e-6
+            ),
+            "2em on a 20px parent must inherit as the computed 40px: {:?}",
+            effective_value(em_child, sm::StyleProperty::TextIndent)
+        );
+        let percent_child = find_by_id(&expanded, "percent-indent-child");
+        assert!(
+            matches!(
+                effective_value(percent_child, sm::StyleProperty::TextIndent),
+                sm::StyleValue::Length { value, unit: sm::LengthUnit::Percent } if (*value - 25.0).abs() < 1e-6
+            ),
+            "text-indent percentages are computed values and must not freeze against font size: {:?}",
+            effective_value(percent_child, sm::StyleProperty::TextIndent)
         );
     }
 

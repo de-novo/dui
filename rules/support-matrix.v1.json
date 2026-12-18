@@ -3029,7 +3029,8 @@
         "color"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -3040,10 +3041,10 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "color"
         }
       ],
@@ -3098,7 +3099,8 @@
         "background-color"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -3116,10 +3118,10 @@
           "cssProperty": "background"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background-color"
         }
       ],
@@ -3194,7 +3196,8 @@
         "border-color"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -3261,17 +3264,17 @@
           "cssProperty": "border-bottom"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "border-bottom-color"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "border-color"
         },
         {
@@ -3324,10 +3327,10 @@
           "cssProperty": "border-left"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "border-left-color"
         },
         {
@@ -3338,10 +3341,10 @@
           "cssProperty": "border-right"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "border-right-color"
         },
         {
@@ -3352,10 +3355,10 @@
           "cssProperty": "border-top"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "border-top-color"
         }
       ],
@@ -3429,7 +3432,8 @@
         "opacity"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -3440,10 +3444,10 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "opacity"
         }
       ],
@@ -5453,7 +5457,8 @@
         "box-shadow"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -5464,10 +5469,10 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "box-shadow"
         }
       ],
@@ -5520,7 +5525,8 @@
         "box-shadow"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -5531,10 +5537,10 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "box-shadow"
         }
       ],
@@ -5587,7 +5593,8 @@
         "box-shadow"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -5598,10 +5605,10 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "box-shadow"
         }
       ],
@@ -5654,7 +5661,8 @@
         "box-shadow"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -5665,10 +5673,10 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "box-shadow"
         }
       ],
@@ -5721,7 +5729,8 @@
         "box-shadow"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -5732,10 +5741,10 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "box-shadow"
         }
       ],
@@ -5788,7 +5797,8 @@
         "box-shadow"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -5799,10 +5809,10 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "box-shadow"
         }
       ],
@@ -6480,7 +6490,8 @@
         "border-top-color"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -6526,10 +6537,10 @@
           "cssProperty": "border-block-start-color"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "border-color"
         },
         {
@@ -6540,10 +6551,10 @@
           "cssProperty": "border-top"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "border-top-color"
         }
       ],
@@ -6870,7 +6881,8 @@
         "border-right-color"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -6888,10 +6900,10 @@
           "cssProperty": "border"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "border-color"
         },
         {
@@ -6930,10 +6942,10 @@
           "cssProperty": "border-right"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "border-right-color"
         }
       ],
@@ -7260,7 +7272,8 @@
         "border-bottom-color"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -7313,17 +7326,17 @@
           "cssProperty": "border-bottom"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "border-bottom-color"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "border-color"
         }
       ],
@@ -7650,7 +7663,8 @@
         "border-left-color"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -7668,10 +7682,10 @@
           "cssProperty": "border"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "border-color"
         },
         {
@@ -7710,10 +7724,10 @@
           "cssProperty": "border-left"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "border-left-color"
         }
       ],
@@ -9396,10 +9410,10 @@
           "cssProperty": "scale"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "transform",
+          "classified": true,
           "cssProperty": "transform"
         },
         {
@@ -9462,7 +9476,8 @@
         "transform-origin"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "transform"
       ],
       "effectDetails": [
         {
@@ -9473,10 +9488,10 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "transform",
+          "classified": true,
           "cssProperty": "transform-origin"
         }
       ],
@@ -9529,7 +9544,8 @@
         "transform-origin"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "transform"
       ],
       "effectDetails": [
         {
@@ -9540,10 +9556,10 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "transform",
+          "classified": true,
           "cssProperty": "transform-origin"
         }
       ],
@@ -10745,6 +10761,217 @@
         }
       },
       "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "text-indent",
+      "cssInputNames": [
+        "all",
+        "text-indent"
+      ],
+      "directChromeCssInputNames": [
+        "text-indent"
+      ],
+      "effectClasses": [
+        "conservative",
+        "text-layout"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": false,
+          "category": "text-layout",
+          "classified": true,
+          "cssProperty": "text-indent"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-indent"
+      ],
+      "inherited": true,
+      "property": "textIndent",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 32,
+          "total": 33
+        }
+      },
+      "viewerCssProperty": "text-indent"
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "text-wrap-style",
+      "cssInputNames": [
+        "all",
+        "text-wrap",
+        "text-wrap-style"
+      ],
+      "directChromeCssInputNames": [
+        "text-wrap-style"
+      ],
+      "effectClasses": [
+        "conservative"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "text-wrap"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "text-wrap-style"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-wrap",
+        "text-wrap-style"
+      ],
+      "inherited": true,
+      "property": "lineBreakStrategy",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 5,
+          "total": 6
+        }
+      },
+      "viewerCssProperty": "text-wrap-style"
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "field-sizing",
+      "cssInputNames": [
+        "all",
+        "field-sizing"
+      ],
+      "directChromeCssInputNames": [
+        "field-sizing"
+      ],
+      "effectClasses": [
+        "conservative"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "field-sizing"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "field-sizing"
+      ],
+      "inherited": false,
+      "property": "fieldSizing",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 4,
+          "total": 5
+        }
+      },
+      "viewerCssProperty": "field-sizing"
     }
   ],
   "nonStyleCells": [
@@ -12496,10 +12723,10 @@
       "cssProperty": "-webkit-text-stroke-width"
     },
     {
-      "affectsLayout": true,
+      "affectsLayout": false,
       "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "category": "transform",
+      "classified": true,
       "cssProperty": "-webkit-transform"
     },
     {
@@ -13299,13 +13526,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "empty-cells"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "field-sizing"
     },
     {
       "affectsLayout": false,
@@ -14779,13 +14999,6 @@
     },
     {
       "affectsLayout": true,
-      "affectsPaint": false,
-      "category": "text-layout",
-      "classified": true,
-      "cssProperty": "text-indent"
-    },
-    {
-      "affectsLayout": true,
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
@@ -14852,21 +15065,7 @@
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
-      "cssProperty": "text-wrap"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
       "cssProperty": "text-wrap-mode"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "text-wrap-style"
     },
     {
       "affectsLayout": true,
@@ -15152,7 +15351,7 @@
   "summary": {
     "chromePropertiesMeasured": 716,
     "inputConverterRegistryEntries": 0,
-    "modelProperties": 125,
+    "modelProperties": 128,
     "modelPropertiesWithoutRendererSupport": 1,
     "renderers": {
       "android": {
@@ -15180,10 +15379,10 @@
         "total": 1357
       },
       "web": {
-        "supported": 2092,
-        "total": 2236
+        "supported": 2133,
+        "total": 2280
       }
     },
-    "unmappedChromeProperties": 513
+    "unmappedChromeProperties": 509
   }
 }

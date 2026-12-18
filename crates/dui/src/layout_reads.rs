@@ -30,6 +30,7 @@
 //! advances come from an approximate measurer and decide exactly the overflow such reads
 //! test.
 
+mod animation;
 mod controls;
 mod grid;
 mod scroll_flow;
@@ -106,7 +107,18 @@ pub(crate) struct MeasurementElements<'a> {
     elements: BTreeMap<String, ElementEntry<'a>>,
     children: BTreeMap<String, Vec<String>>,
     query_containers: BTreeSet<String>,
+    animation_effects: BTreeMap<String, animation::AnimationLayoutEffect>,
     pub(crate) inline_containment: BTreeSet<String>,
+}
+
+impl MeasurementElements<'_> {
+    pub(crate) fn transform_animation_elements(&self) -> BTreeSet<String> {
+        self.animation_effects
+            .iter()
+            .filter(|(_, effect)| **effect == animation::AnimationLayoutEffect::Transform)
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
 }
 
 struct Context<'a> {
@@ -120,8 +132,7 @@ struct Context<'a> {
     estimated_advances_only: bool,
     marker_content_possible: bool,
     placeholder_metrics_unknown: bool,
-    animation_cascade_safe: bool,
-    paint_animations: BTreeSet<String>,
+    animation_effects: BTreeMap<String, animation::AnimationLayoutEffect>,
     size_containment_excluded: bool,
     // Proven inline-size winners with no potentially matching container rules.
     query_containers: BTreeSet<String>,
@@ -182,7 +193,7 @@ enum Taint {
     /// descendant size can still be independent when no query can select a rule.
     InlineContainment,
     /// The unknown only changes where the element and its descendants are drawn (an
-    /// unresolved transform): transforms do not affect layout (CSS Transforms 1 §3), so
+    /// unresolved transform): transforms do not affect layout (CSS Transforms 1 §2), so
     /// no box outside the subtree moves.
     Subtree,
     /// A fixed scroll viewport exposes its outer box only. Its descendants
@@ -1098,147 +1109,6 @@ fn selector_has_marker_subject(ast: &sm::CssSelectorAst) -> bool {
     })
 }
 
-// Keep paint diagnostics. Geometry can ignore a named effect only when
-// every definition, including conditional duplicates, is paint-only.
-fn paint_animations(cascade: Option<&sm::BuiltCssCascade>) -> BTreeSet<String> {
-    let Some(table) = cascade.filter(|table| table.unknown_sheets.is_empty()) else {
-        return BTreeSet::new();
-    };
-    let mut names = BTreeSet::new();
-    let mut unsafe_names = BTreeSet::new();
-    for frame in &table.keyframes {
-        if !frame.properties_unknown
-            && !frame.properties.is_empty()
-            && frame.properties.iter().all(|p| {
-                matches!(
-                    p.as_str(),
-                    "box-shadow"
-                        | "opacity"
-                        | "color"
-                        | "background-color"
-                        | "border-left-color"
-                        | "border-right-color"
-                        | "border-top-color"
-                        | "border-bottom-color"
-                )
-            })
-        {
-            names.insert(frame.name.clone());
-        } else {
-            unsafe_names.insert(&frame.name);
-        }
-    }
-    names.retain(|name| !unsafe_names.contains(name));
-    names
-}
-
-// CSS Animations 1 §3.2. Check the original executed inline style too.
-// A style object alone loses duplicates and priorities.
-fn geometry_safe_animation<'a>(
-    element: &'a sm::Element,
-    safe: &BTreeSet<String>,
-) -> Option<&'a str> {
-    let mut entries = element.unmodeled_style.iter().filter(|entry| {
-        matches!(
-            entry.css_property.as_str(),
-            "animation" | "animation-name" | "-webkit-animation" | "-webkit-animation-name" | "all"
-        )
-    });
-    let winner = entries.next()?;
-    if entries.next().is_some() || winner.css_property == "all" {
-        return None;
-    }
-    let declared = declaration_value_text(&winner.text);
-    let reset = winner.syntax == sm::StyleSyntax::Inline
-        && matches!(
-            winner.css_property.as_str(),
-            "animation-name" | "-webkit-animation-name"
-        )
-        && declared.eq_ignore_ascii_case("none");
-    if !reset && safe.is_empty() {
-        return None;
-    }
-    if winner.syntax == sm::StyleSyntax::Inline {
-        let sm::Expr::Literal {
-            value: Value::String(raw),
-        } = element.props.get("data-dui-execution-inline-style")?
-        else {
-            return None;
-        };
-        if raw.contains("/*") || raw.contains('\\') {
-            return None;
-        }
-        let mut matching = false;
-        for part in dui_css::split_declarations(raw) {
-            let (key, value) = part.split_once(':')?;
-            let key = key.trim().to_ascii_lowercase();
-            if matches!(
-                key.as_str(),
-                "animation"
-                    | "animation-name"
-                    | "-webkit-animation"
-                    | "-webkit-animation-name"
-                    | "all"
-            ) {
-                if matching
-                    || key != winner.css_property
-                    || !(value.trim() == declared
-                        || (reset && value.trim().eq_ignore_ascii_case("none")))
-                {
-                    return None;
-                }
-                matching = true;
-            }
-        }
-        if !matching {
-            return None;
-        }
-    } else if winner.syntax != sm::StyleSyntax::Stylesheet {
-        return None;
-    }
-    if reset {
-        return Some(&winner.css_property);
-    }
-    let (name, _) = winner.text.split_once(':')?;
-    if !name.trim().eq_ignore_ascii_case(&winner.css_property) {
-        return None;
-    }
-    let dui_css::animation::AnimationNames::Names(names) =
-        dui_css::animation::animation_names(&winner.css_property, declared)
-    else {
-        return None;
-    };
-    (!names.is_empty() && names.is_subset(safe)).then_some(&winner.css_property)
-}
-
-// CSS Cascade 5 §6.1. A normal inline reset wins over ordinary rules.
-// Keep this check independent of selector matching: even one potentially
-// active important animation anywhere in the sheet prevents the shortcut.
-fn animation_cascade_safe(cascade: Option<&sm::BuiltCssCascade>) -> bool {
-    cascade.is_some_and(|table| {
-        table.unknown_sheets.is_empty()
-            && !table.rules.iter().any(|rule| {
-                rule.declarations.iter().any(|declaration| {
-                    if !rule.important && !declaration.important {
-                        return false;
-                    }
-                    match declaration
-                        .css_property
-                        .strip_prefix("-webkit-")
-                        .unwrap_or(&declaration.css_property)
-                    {
-                        "all" => true,
-                        "animation" | "animation-name" => {
-                            !declaration_value_text(&declaration.from.text)
-                                .eq_ignore_ascii_case("none")
-                        }
-                        _ => false,
-                    }
-                })
-            })
-    })
-}
-
 /// Whether any author `::marker` rule may give the marker contents directly. The cascade
 /// evaluator does not place pseudo-elements, so a potentially matching non-`normal` content
 /// declaration stays conservative evidence rather than being matched per element here.
@@ -1528,6 +1398,7 @@ fn horizontal_axis(elements: &BTreeMap<String, ElementEntry<'_>>, id: &str) -> b
 pub(crate) fn measurement_elements<'a>(
     root: &'a sm::Node,
     cascade: Option<&sm::BuiltCssCascade>,
+    execution_time: Option<&sm::ExecutionTimeEvidence>,
 ) -> MeasurementElements<'a> {
     use sm::StyleProperty as P;
     let mut index = MeasurementElements::default();
@@ -1552,6 +1423,16 @@ pub(crate) fn measurement_elements<'a>(
         }
         index.inline_containment.insert(id.clone());
     }
+    index.animation_effects = index
+        .elements
+        .iter()
+        .map(|(id, entry)| {
+            (
+                id.clone(),
+                animation::animation_effect(entry.element, cascade, execution_time),
+            )
+        })
+        .collect();
     index
 }
 
@@ -2034,39 +1915,41 @@ impl<'a> Context<'a> {
 
     // Use measured inline bounds for eligible pretty runs. Otherwise only
     // direct text can establish a single line or a balanced block extent.
+    // The expanded model carries the cascade winner as `lineBreakStrategy`;
+    // both the wrapping mode and the strategy are resolved longhands now, so
+    // no raw shorthand evidence is needed here.
     fn wrap_style_preserves_box(&self, id: &str, element: &sm::Element) -> bool {
-        let mut styles = element
-            .unmodeled_style
+        let mut strategies = element
+            .style
             .iter()
-            .filter(|s| s.css_property == "text-wrap");
-        let Some(style) = styles.next() else {
+            .filter(|s| s.property == sm::StyleProperty::LineBreakStrategy);
+        let Some(strategy) = strategies.next() else {
             return false;
         };
-        if styles.next().is_some()
-            || !matches!(
-                simple_css_keyword(&style.text).as_deref(),
-                Some("balance" | "pretty")
-            )
+        let sm::StyleValue::Keyword {
+            value: strategy_keyword,
+        } = &strategy.value
+        else {
+            return false;
+        };
+        if strategies.next().is_some()
+            || strategy.when.is_some()
+            || !matches!(strategy_keyword.as_str(), "balance" | "pretty")
             || self.display(id) != Some("block")
             || !horizontal_axis(&self.elements, id)
         {
             return false;
         }
-        // The resolved wrapping mode must come from this very shorthand.
-        // A raw declaration alone does not establish cascade priority.
+        // The computed wrapping mode must be normal. An absent winner is the
+        // initial value; a present one must be a single unconditional keyword.
         let mut modes = element
             .style
             .iter()
             .filter(|s| s.property == sm::StyleProperty::WhiteSpace);
-        let Some(mode) = modes.next() else {
-            return false;
-        };
-        if modes.next().is_some()
-            || mode.when.is_some()
-            || mode.from.location != style.location
-            || mode.from.syntax != style.syntax
-            || mode.from.text != style.text
-            || !matches!(&mode.value, sm::StyleValue::Keyword { value } if value == "normal")
+        if let Some(mode) = modes.next()
+            && (modes.next().is_some()
+                || mode.when.is_some()
+                || !matches!(&mode.value, sm::StyleValue::Keyword { value } if value == "normal"))
         {
             return false;
         }
@@ -2086,9 +1969,7 @@ impl<'a> Context<'a> {
                     })
             });
         }
-        if simple_css_keyword(&style.text).as_deref() == Some("balance")
-            && self.balanced_segments(id, element)
-        {
+        if strategy_keyword == "balance" && self.balanced_segments(id, element) {
             return true;
         }
         let [sm::Node::Text(text)] = element.children.as_slice() else {
@@ -2110,7 +1991,7 @@ impl<'a> Context<'a> {
             return false;
         }
         if node.text_lines.iter().any(|line| line.line != 0) {
-            return simple_css_keyword(&style.text).as_deref() == Some("balance")
+            return strategy_keyword == "balance"
                 && node.unresolved.is_empty()
                 && [
                     sm::StyleProperty::ColumnCount,
@@ -2118,10 +1999,10 @@ impl<'a> Context<'a> {
                 ]
                 .into_iter()
                 .all(|p| style_value(element, p).is_none())
-                && element.unmodeled_style.iter().all(|s| {
-                    s.css_property == "text-wrap"
-                        || !dui_css::property_effects::classify(&s.css_property).affects_layout
-                })
+                && element
+                    .unmodeled_style
+                    .iter()
+                    .all(|s| !dui_css::property_effects::classify(&s.css_property).affects_layout)
                 && Self::balanced_block_extent(node, &content);
         }
         let rendered: String = node.text_lines.iter().map(|f| f.text.as_str()).collect();
@@ -2452,10 +2333,14 @@ impl<'a> Context<'a> {
             out.insert("content-visibility".to_owned());
             out.insert("contain-intrinsic-size".to_owned());
         }
-        if self.animation_cascade_safe
-            && let Some(name) = geometry_safe_animation(entry.element, &self.paint_animations)
-        {
-            out.insert(name.to_owned());
+        if !matches!(
+            self.animation_effects
+                .get(id)
+                .copied()
+                .unwrap_or(animation::AnimationLayoutEffect::Layout),
+            animation::AnimationLayoutEffect::Layout
+        ) {
+            out.extend(animation::animation_declaration_properties(entry.element));
         }
         // WHATWG Compatibility Standard §3.4.4: the legacy box longhands only act on a
         // `-webkit-box` / `-webkit-inline-box`, and CSS Overflow 4 §webkit-line-clamp
@@ -2928,13 +2813,32 @@ impl<'a> Context<'a> {
         let ids = self.elements.keys().cloned().collect::<Vec<_>>();
         for id in ids {
             let local = self.local_proof(&id);
+            let transform_animation = self
+                .animation_effects
+                .get(&id)
+                .copied()
+                .unwrap_or(animation::AnimationLayoutEffect::Inert)
+                == animation::AnimationLayoutEffect::Transform
+                && matches!(local.proof, Proof::Proven | Proof::Unproven(_))
+                && self.boxes.contains_key(&id);
             let reason = match local.proof {
-                Proof::Unproven(reason) => reason,
-                Proof::NoBox => "display: contents children are not laid out".to_owned(),
-                Proof::Hidden | Proof::Proven => continue,
+                Proof::Unproven(reason) => Some(reason),
+                Proof::NoBox => Some("display: contents children are not laid out".to_owned()),
+                Proof::Hidden | Proof::Proven => None,
             };
-            if !matches!(local.taints, Taint::None | Taint::ScrollContents) {
-                self.unknowns.entry(id).or_insert((reason, local.taints));
+            if let Some(reason) = reason
+                && !matches!(local.taints, Taint::None | Taint::ScrollContents)
+            {
+                self.unknowns
+                    .entry(id.clone())
+                    .or_insert((reason, local.taints));
+            }
+            if transform_animation {
+                self.unknowns.entry(id).or_insert((
+                    "CSS animation transform keyframes make the visual rectangle unproven"
+                        .to_owned(),
+                    Taint::Subtree,
+                ));
             }
         }
     }
@@ -3408,6 +3312,38 @@ impl<'a> Context<'a> {
         }))
     }
 
+    /// Whether every reason this element is unproven is visual-transform evidence.
+    /// Transformations do not change CSS box layout (CSS Transforms 1 §2), while
+    /// CSSOM `offset*`/`client*` explicitly ignore transforms. Such a box can supply
+    /// those untransformed metrics even though its transformed rectangle and affected
+    /// scrollable overflow remain unknown.
+    fn visual_only_metrics(&mut self, id: &str) -> bool {
+        let Some(node) = self.boxes.get(id).copied() else {
+            return false;
+        };
+        if !finite(node) {
+            return false;
+        }
+        let local = self.local_proof(id);
+        let mut visual_seen = false;
+        if !matches!(local.proof, Proof::Proven) {
+            if local.taints != Taint::Subtree {
+                return false;
+            }
+            visual_seen = true;
+        }
+        for (unknown, (_, taint)) in &self.unknowns {
+            if !self.unknown_affects_read(unknown, id, *taint) {
+                continue;
+            }
+            if *taint != Taint::Subtree {
+                return false;
+            }
+            visual_seen = true;
+        }
+        visual_seen
+    }
+
     fn proven_box(&mut self, id: &str) -> Option<&'a BoxNode> {
         (self.proof(id) == Proof::Proven)
             .then(|| self.boxes.get(id).copied())
@@ -3721,7 +3657,7 @@ impl<'a> Context<'a> {
         clipped: bool,
         fixed_outside: bool,
     ) -> Option<()> {
-        // CSS Overflow 3 §2.2: only descendants whose containing-block chain
+        // CSS Overflow 3 §3.3: only descendants whose containing-block chain
         // reaches this scrollport contribute. A fixed descendant can bypass
         // several positioned ancestors, but not a possible transform/filter.
         let fixed_outside = fixed_outside
@@ -5421,8 +5357,7 @@ pub(crate) fn measurement_boxes(
         estimated_advances_only,
         marker_content_possible: marker_content_may_override(cascade),
         placeholder_metrics_unknown: controls::placeholder_metrics_unknown(cascade),
-        animation_cascade_safe: animation_cascade_safe(cascade),
-        paint_animations: paint_animations(cascade),
+        animation_effects: index.animation_effects,
         size_containment_excluded: size_containment_excluded(cascade),
         query_containers: index.query_containers,
         local_proofs: BTreeMap::new(),
@@ -5503,6 +5438,15 @@ pub(crate) fn measurement_boxes(
                 boxes.insert(xpath, value);
             }
             Proof::Unproven(reason) => {
+                if ctx.visual_only_metrics(&id)
+                    && let Some(node) = ctx.boxes.get(&id).copied()
+                {
+                    let visual = visuals.get(&id).copied().flatten();
+                    let mut value = proven_box_json(&mut ctx, &id, node, visual);
+                    value["visualRectRequired"] = json!(true);
+                    boxes.insert(xpath, value);
+                    continue;
+                }
                 let mut row = json!({"xpath": xpath, "reasons": [reason]});
                 if let Some(size) = ctx.independent_size(&id) {
                     boxes.insert(xpath.clone(), size);
@@ -5600,7 +5544,7 @@ mod tests {
     }
 
     fn dependency_context<'a>(root: &'a sm::Node, facts: &'a LayoutFacts) -> Context<'a> {
-        let index = measurement_elements(root, None);
+        let index = measurement_elements(root, None, None);
         Context {
             elements: index.elements,
             children: index.children,
@@ -5611,8 +5555,7 @@ mod tests {
             estimated_advances_only: true,
             marker_content_possible: false,
             placeholder_metrics_unknown: false,
-            animation_cascade_safe: false,
-            paint_animations: BTreeSet::new(),
+            animation_effects: BTreeMap::new(),
             size_containment_excluded: false,
             query_containers: BTreeSet::new(),
             local_proofs: BTreeMap::new(),
@@ -5810,7 +5753,14 @@ mod tests {
             affects_paint: true,
             location: location(),
         });
-        assert_eq!(geometry_safe_animation(&row, &BTreeSet::new()), None);
+        row.props.insert(
+            "data-dui-execution-inline-style".into(),
+            literal("animation-name: none;"),
+        );
+        assert_eq!(
+            animation::animation_effect(&row, None, None),
+            animation::AnimationLayoutEffect::Inert
+        );
         for raw in [
             "animation-name: var(--name);",
             "animation-name: none, grow;",
@@ -5824,8 +5774,8 @@ mod tests {
             row.props
                 .insert("data-dui-execution-inline-style".into(), literal(raw));
             assert_eq!(
-                geometry_safe_animation(&row, &BTreeSet::new()),
-                None,
+                animation::animation_effect(&row, None, None),
+                animation::AnimationLayoutEffect::Layout,
                 "{raw}"
             );
         }
@@ -5834,8 +5784,8 @@ mod tests {
             literal("color:red;animation-name:NONE"),
         );
         assert_eq!(
-            geometry_safe_animation(&row, &BTreeSet::new()),
-            Some("animation-name")
+            animation::animation_effect(&row, None, None),
+            animation::AnimationLayoutEffect::Inert
         );
     }
 
@@ -5923,7 +5873,7 @@ mod tests {
             Some(translated_visual(20.0, 30.0, 100.0, 100.0)),
         )]);
         measurement_boxes(
-            measurement_elements(&root, None),
+            measurement_elements(&root, None, None),
             &tree,
             &facts,
             &visuals,

@@ -121,6 +121,12 @@ pub struct ExecutionTimeState {
     pub kind: String,
     pub time_ms: u64,
     pub after_settle_ms: u64,
+    /// Quiet window in milliseconds ending at this state's capture. Effects can only
+    /// start or change when an input the style system reads changes: a document mutation,
+    /// observed form-control IDL state or a CSSOM write. Every animation visible in the
+    /// capture is at least this old. Absent when the window is not proven.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quiet_ms: Option<u64>,
     pub provenance: String,
 }
 
@@ -2328,6 +2334,13 @@ pub enum StyleProperty {
     /// unchanged. Kept separate from [`StyleProperty::MaxLines`] because every platform
     /// treats the overflow marker as its own setting.
     BlockEllipsis,
+    /// CSS Text 3 text-indent: the inline-start offset of the affected formatted lines.
+    TextIndent,
+    /// CSS Text 4 text-wrap-style as a line-break strategy: greedy, balance or pretty.
+    LineBreakStrategy,
+    /// CSS Forms 1 field-sizing: whether a form control keeps its default preferred
+    /// size or derives its intrinsic size from its content.
+    FieldSizing,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -2763,6 +2776,9 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::ContainerType),
             ReaderFeature::StyleProperty(StyleProperty::MaxLines),
             ReaderFeature::StyleProperty(StyleProperty::BlockEllipsis),
+            ReaderFeature::StyleProperty(StyleProperty::TextIndent),
+            ReaderFeature::StyleProperty(StyleProperty::LineBreakStrategy),
+            ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,
