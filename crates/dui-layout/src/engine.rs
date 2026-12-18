@@ -4067,103 +4067,6 @@ fn block_level_display(display: &str) -> bool {
     matches!(display, "block" | "flow-root")
 }
 
-/// Check the block-level replaced children that `append_replaced` sized inside the atomic
-/// inline box `item`. The box's contents are measured as one content run, which is the
-/// browser's placement only in two cases:
-///
-/// - the box is a row `inline-flex` container: its children are blockified flex items laid
-///   out along one row whatever their own `display` (CSS Flexbox §4, §9);
-/// - the replaced element is the box's only in-flow content: any other text or element would
-///   share the box's block formatting context and stack on its own line (CSS 2.1 §9.2.1.1).
-///   Collapsible white space next to it generates no box (CSS 2.1 §9.2.2.1).
-///
-/// Anything else stays unknown rather than placing the child beside its siblings.
-fn prove_block_replaced_children(
-    element: &sm::Element,
-    style: &ComputedStyle,
-    env: LayoutEnvironment,
-    items: &mut [InlineItem],
-    item: usize,
-) {
-    let block_children = (0..items.len())
-        .filter(|child| {
-            *child != item
-                && items[*child].container == Some(item)
-                && items[*child].replaced.is_some()
-                && block_level_display(&items[*child].display)
-        })
-        .collect::<Vec<_>>();
-    if block_children.is_empty() {
-        return;
-    }
-    let row_flex = items[item].display == "inline-flex"
-        && keyword(&style.values, sm::StyleProperty::Direction).is_none_or(|value| value == "row");
-    if row_flex {
-        return;
-    }
-    let mut in_flow_elements = 0usize;
-    let sole = block_children.len() == 1
-        && sole_in_flow_content(&element.children, style, env, &mut in_flow_elements)
-        && in_flow_elements == 1;
-    if sole {
-        return;
-    }
-    for child in block_children {
-        let child = &mut items[child];
-        child.replaced = None;
-        child.intrinsic = Some((0.0, 0.0));
-        child.unresolved.push(format!(
-            "{REPLACED_SIZE_UNKNOWN}: block-level replaced element shares an atomic inline box \
-             with other in-flow content"
-        ));
-    }
-}
-
-/// Count the in-flow elements in `nodes` (through fragments) and report whether every text
-/// node is collapsible white space. Absolutely positioned, fixed and `display: none` elements
-/// generate no in-flow box.
-fn sole_in_flow_content(
-    nodes: &[sm::Node],
-    inherited: &ComputedStyle,
-    env: LayoutEnvironment,
-    in_flow_elements: &mut usize,
-) -> bool {
-    let collapsible = matches!(
-        keyword(&inherited.values, sm::StyleProperty::WhiteSpace),
-        None | Some("normal" | "nowrap")
-    );
-    nodes.iter().all(|node| match node {
-        sm::Node::Text(text) => {
-            collapsible
-                && text.parts.iter().all(|part| {
-                    literal_expr(part).is_some_and(|content| {
-                        content
-                            .chars()
-                            .all(|ch| matches!(ch, ' ' | '\t' | '\n' | '\r'))
-                    })
-                })
-        }
-        sm::Node::Element(child) => {
-            let style = compute_style(&child.style, inherited, env);
-            let display = keyword(&style.values, sm::StyleProperty::Display)
-                .unwrap_or_else(|| default_display(&child.tag));
-            let out_of_flow = display == "none"
-                || matches!(
-                    keyword(&style.values, sm::StyleProperty::Position),
-                    Some("absolute" | "fixed")
-                );
-            if !out_of_flow {
-                *in_flow_elements += 1;
-            }
-            true
-        }
-        sm::Node::Fragment(fragment) => {
-            sole_in_flow_content(&fragment.children, inherited, env, in_flow_elements)
-        }
-        _ => false,
-    })
-}
-
 fn physical_margin_length_px(
     style: &ComputedStyle,
     env: LayoutEnvironment,
@@ -4433,12 +4336,11 @@ fn append_replaced(
     // CSS 2.1 §10.3.4 determines the width of a block-level replaced element as for an
     // inline replaced element, and §10.6.2 uses one height rule for both. A block-level
     // replaced child of an atomic inline box is inside that box's independent formatting
-    // context, so it does not split the outer inline box (CSS 2.1 §9.2.1.1). Only a direct
-    // child is sized here: inside a nested inline element it would split that element
-    // instead. Whether the atomic box's single content run places it as the browser does is
-    // proven after the box's children are known (`prove_block_replaced_children`). Outside an
-    // atomic inline box a block-level child must have been split into block layout instead;
-    // if it reaches this path its participation is unknown.
+    // context, so it does not split the outer inline box (CSS 2.1 §9.2.1.1). The inline
+    // item only seeds the parent-line measurement here; the atomic subtree's independent
+    // block/flex/grid layout is the placement proof. Outside an atomic inline box a
+    // block-level child must have been split into block layout instead; if it reaches this
+    // path its participation is unknown.
     let size = if matches!(display, "inline" | "inline-block")
         || (nested_in_atomic && direct_child_of_item && block_level_display(display))
     {
@@ -4498,10 +4400,12 @@ fn append_replaced(
             }
             return;
         }
-        if let Some(container) = containing_item {
+        if let Some(container) = containing_item.filter(|container| !items[*container].atomic) {
             push_float_inside_inline_unknown(&mut items[container].unresolved);
         }
-        push_float_inside_inline_unknown(&mut unresolved);
+        if containing_item.is_none_or(|container| !items[container].atomic) {
+            push_float_inside_inline_unknown(&mut unresolved);
+        }
     }
     // Padding and borders alone cannot prove the size of a native control.
     // In particular they must not turn an unresolved control into a visible box.
@@ -4944,7 +4848,9 @@ fn inline_content_for_parts(
                             }
                             continue;
                         }
-                        push_float_inside_inline_unknown(&mut items[container].unresolved);
+                        if !items[container].atomic {
+                            push_float_inside_inline_unknown(&mut items[container].unresolved);
+                        }
                     }
                     if inline_replaced_element(element) {
                         let parent = match containing_item {
@@ -5194,7 +5100,6 @@ fn inline_content_for_parts(
                         );
                         if creates_item && let Some(item) = item.filter(|item| items[*item].atomic)
                         {
-                            prove_block_replaced_children(element, &style, env, items, item);
                             if !chars[content_start..].iter().any(|part| {
                                 part.item
                                     .is_some_and(|nested| atomic_root(items, nested) == item)
@@ -6240,6 +6145,25 @@ fn push_unresolved_once(unresolved: &mut Vec<String>, reason: &str) {
     if !unresolved.iter().any(|entry| entry == reason) {
         unresolved.push(reason.to_owned());
     }
+}
+
+fn pending_calc_length_evidence(entry: &str) -> bool {
+    let Some((property, reason)) = entry.split_once(':') else {
+        return false;
+    };
+    matches!(
+        property,
+        "width"
+            | "height"
+            | "minWidth"
+            | "maxWidth"
+            | "minHeight"
+            | "maxHeight"
+            | "top"
+            | "right"
+            | "bottom"
+            | "left"
+    ) && reason.trim() == sm::PENDING_CSS_CALCULATION
 }
 
 impl<'a> Builder<'a> {
@@ -8172,6 +8096,15 @@ fn absolute_box(
                     if let Some(subtree) = &item.subtree
                         && let Some(root) = &subtree.root
                     {
+                        item_box.border = root.border;
+                        item_box.padding = root.padding;
+                        // The nested layout owns the atomic element's flow geometry. If it
+                        // resolved a calc that the parent-line probe had only recorded as
+                        // pending, do not keep that stale evidence beside the proven result.
+                        item_box.unresolved.retain(|entry| {
+                            !pending_calc_length_evidence(entry)
+                                || root.unresolved.iter().any(|nested| nested == entry)
+                        });
                         for reason in &root.unresolved {
                             if !item_box.unresolved.contains(reason) {
                                 item_box.unresolved.push(reason.clone());
@@ -10685,8 +10618,7 @@ fn inline_layout_declaration(
 fn inline_subtree_model(
     mut element: sm::Element,
     inherited: &ComputedStyle,
-    width_override: Option<sm::StyleValue>,
-    height_override: Option<sm::StyleValue>,
+    overrides: Vec<(sm::StyleProperty, sm::StyleValue)>,
 ) -> sm::SourceModel {
     let location = element.location.clone();
     let mut style: Vec<sm::StyleDeclaration> = inherited
@@ -10696,19 +10628,9 @@ fn inline_subtree_model(
         .map(|(property, value)| inline_layout_declaration(*property, value.clone(), &location))
         .collect();
     style.extend(element.style);
-    if let Some(width) = width_override {
-        style.push(inline_layout_declaration(
-            sm::StyleProperty::Width,
-            width,
-            &location,
-        ));
-    }
-    if let Some(height) = height_override {
-        style.push(inline_layout_declaration(
-            sm::StyleProperty::Height,
-            height,
-            &location,
-        ));
+    for (property, value) in overrides {
+        style.retain(|declaration| declaration.property != property);
+        style.push(inline_layout_declaration(property, value, &location));
     }
     element.style = style;
     sm::SourceModel {
@@ -10775,26 +10697,6 @@ fn apply_resolved_atomic_child_heights(element: &mut sm::Element, items: &[Inlin
                 &location,
             ));
             continue;
-        }
-        // The independent block layout can resolve some in-flow percentage calc heights
-        // against its own constrained parent. That proof is not yet valid while the parent
-        // itself is an atomic item of an outer line unless the inline formatter established
-        // the basis above. Keep the value unknown rather than letting the nested pass prove
-        // a different containing block.
-        for declaration in &mut child.style {
-            if declaration.property != sm::StyleProperty::Height {
-                continue;
-            }
-            if let sm::StyleValue::Unresolved {
-                reason,
-                text,
-                refinement: _,
-            } = &mut declaration.value
-                && text.contains('%')
-                && reason == sm::PENDING_CSS_CALCULATION
-            {
-                *reason = "atomic inline containing block height is not proven".to_owned();
-            }
         }
     }
 }
@@ -10873,17 +10775,46 @@ fn inline_atomic_subtree_probe(
         font_scale: Some(env.font_scale),
         color_scheme: Some(if env.dark { "dark" } else { "light" }.to_owned()),
     };
+    // A percentage vertical size of the atomic root depends on the outer block
+    // containing block, not on the viewport-height input of this independent probe.
+    // Until that outer basis is proven, do not let the nested root resolve it against
+    // the viewport. The fallback is auto/no constraint plus explicit unresolved evidence.
+    let mut vertical_size_reasons = Vec::new();
+    let mut vertical_size_overrides = Vec::new();
+    for property in [P::Height, P::MinHeight, P::MaxHeight] {
+        if style
+            .values
+            .get(&property)
+            .is_some_and(length_contains_percentage)
+        {
+            vertical_size_overrides.push((
+                property,
+                sm::StyleValue::Keyword {
+                    value: "auto".to_owned(),
+                },
+            ));
+            vertical_size_reasons.push(format!(
+                "{}: atomic inline percentage height basis is not proven",
+                container_property_name(property)
+            ));
+        }
+    }
     let pass = |width_override: Option<sm::StyleValue>,
                 width_space: RootWidthSpace,
                 measurer: &mut dyn TextMeasurer| {
-        let model = inline_subtree_model(element.clone(), inherited, width_override, None);
+        let mut overrides = vertical_size_overrides.clone();
+        if let Some(width) = width_override {
+            overrides.push((P::Width, width));
+        }
+        let model = inline_subtree_model(element.clone(), inherited, overrides);
         inline_subtree_layout_pass(&model, &input, width_space, width_basis, measurer)
     };
-    let auto_width = match style.values.get(&P::Width) {
-        None => true,
-        Some(sm::StyleValue::Keyword { value }) => value == "auto",
-        Some(_) => false,
-    };
+    let auto_width = !style.unresolved_values.contains_key(&P::Width)
+        && match style.values.get(&P::Width) {
+            None => true,
+            Some(sm::StyleValue::Keyword { value }) => value == "auto",
+            Some(_) => false,
+        };
     let width_override = if auto_width {
         let max_probe = pass(None, RootWidthSpace::MaxContent, measurer).ok();
         let min_probe = pass(None, RootWidthSpace::MinContent, measurer).ok();
@@ -10916,11 +10847,17 @@ fn inline_atomic_subtree_probe(
         None
     };
     let (tree, mut facts) = pass(width_override, RootWidthSpace::Definite, measurer)?;
+    let mut root = tree.root;
+    for reason in vertical_size_reasons {
+        if !root.unresolved.contains(&reason) {
+            root.unresolved.push(reason);
+        }
+    }
     // The nested root is the same source element as the outer atomic inline item. The
     // outer item fact carries its inline participation; descendant facts carry the
     // formatting context inside the independent atomic box.
     facts.remove(&element.id);
-    Ok((tree.root, facts))
+    Ok((root, facts))
 }
 
 fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutError> {
@@ -10998,14 +10935,22 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
             let model = inline_subtree_model(
                 element,
                 &subtree.inherited,
-                Some(sm::StyleValue::Length {
-                    value: width,
-                    unit: sm::LengthUnit::Px,
-                }),
-                Some(sm::StyleValue::Length {
-                    value: height,
-                    unit: sm::LengthUnit::Px,
-                }),
+                vec![
+                    (
+                        sm::StyleProperty::Width,
+                        sm::StyleValue::Length {
+                            value: width,
+                            unit: sm::LengthUnit::Px,
+                        },
+                    ),
+                    (
+                        sm::StyleProperty::Height,
+                        sm::StyleValue::Length {
+                            value: height,
+                            unit: sm::LengthUnit::Px,
+                        },
+                    ),
+                ],
             );
             let input = LayoutInput {
                 component: "inline-subtree".to_owned(),
@@ -16210,7 +16155,7 @@ mod tests {
     }
 
     #[test]
-    fn float_inside_atomic_inline_content_marks_the_container_unknown() {
+    fn float_inside_atomic_inline_content_uses_independent_layout() {
         let mut inner = element("inner-float", "span", vec![text("inner-float-text", "F")]);
         inner.style.extend([
             declaration(sm::StyleProperty::Float, keyword("left")),
@@ -16234,12 +16179,15 @@ mod tests {
         let root = element("root", "div", vec![sm::Node::Element(paragraph)]);
         let tree = layout_test_tree(root);
         let outer = box_by_id(&tree, "outer-inline-block");
+        let inner = box_by_id(&tree, "inner-float");
         assert!(
-            outer.unresolved.iter().any(|reason| {
-                reason.as_str()
-                    == "float: floated box inside inline content requires block-in-inline layout"
-            }),
-            "{outer:?}"
+            outer.unresolved.is_empty()
+                && inner.unresolved.is_empty()
+                && (outer.width - 40.0).abs() < 0.01
+                && (outer.height - 20.0).abs() < 0.01
+                && (inner.width - 40.0).abs() < 0.01
+                && (inner.height - 20.0).abs() < 0.01,
+            "{inner:?} in {outer:?}"
         );
     }
 
@@ -17467,7 +17415,9 @@ mod tests {
         assert!(
             probe.unresolved.is_empty()
                 && (probe.height - 29.0).abs() < 0.01
-                && (probe.y - parent.y - 3.0).abs() < 0.01,
+                && (probe.y - parent.y - 3.0).abs() < 0.01
+                && parent.padding.top == 3.0
+                && parent.padding.bottom == 3.0,
             "{probe:?} in {parent:?}"
         );
     }
@@ -17508,6 +17458,193 @@ mod tests {
                 && (probe.width - 42.0).abs() < 0.01
                 && (container.width - 42.0).abs() < 0.01,
             "{probe:?} in {container:?}"
+        );
+    }
+
+    #[test]
+    fn nested_atomic_inline_boxes_use_independent_layouts() {
+        use sm::StyleProperty as P;
+        let innermost = atomic_input_child(
+            "innermost",
+            vec![
+                declaration(P::Width, px(30.0)),
+                declaration(P::Height, px(20.0)),
+            ],
+        );
+        let mut inner = element("inner", "span", vec![sm::Node::Element(innermost)]);
+        inner
+            .style
+            .push(declaration(P::Display, keyword("inline-block")));
+        let mut outer = element("outer", "span", vec![sm::Node::Element(inner)]);
+        outer
+            .style
+            .push(declaration(P::Display, keyword("inline-block")));
+        let tree = layout_test_tree(atomic_input_line(outer));
+        let outer_box = box_by_id(&tree, "outer");
+        let inner_box = box_by_id(&tree, "inner");
+        let innermost_box = box_by_id(&tree, "innermost");
+        assert!(
+            outer_box.unresolved.is_empty()
+                && inner_box.unresolved.is_empty()
+                && innermost_box.unresolved.is_empty()
+                && (outer_box.width - 30.0).abs() < 0.01
+                && (outer_box.height - 20.0).abs() < 0.01
+                && (inner_box.width - 30.0).abs() < 0.01
+                && (innermost_box.width - 30.0).abs() < 0.01,
+            "{outer_box:?} {inner_box:?} {innermost_box:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_inline_percentless_calc_width_is_honored() {
+        use sm::StyleProperty as P;
+        let child = atomic_input_child(
+            "probe",
+            vec![
+                declaration(P::Width, px(5.0)),
+                declaration(P::Height, px(9.0)),
+            ],
+        );
+        let mut container = element("container", "div", vec![sm::Node::Element(child)]);
+        container.style.extend([
+            declaration(P::Display, keyword("inline-block")),
+            declaration(
+                P::Width,
+                sm::StyleValue::Unresolved {
+                    reason: sm::PENDING_CSS_CALCULATION.to_owned(),
+                    text: "calc(10px + 20px)".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        let tree = layout_test_tree(atomic_input_line(container));
+        let container = box_by_id(&tree, "container");
+        assert!(
+            container.unresolved.is_empty() && (container.width - 30.0).abs() < 0.01,
+            "{container:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_inline_percentless_calc_width_does_not_shrink_to_the_line() {
+        use sm::StyleProperty as P;
+        let child = atomic_input_child(
+            "probe",
+            vec![
+                declaration(P::Width, px(5.0)),
+                declaration(P::Height, px(9.0)),
+            ],
+        );
+        let mut container = element("container", "div", vec![sm::Node::Element(child)]);
+        container.style.extend([
+            declaration(P::Display, keyword("inline-block")),
+            declaration(
+                P::Width,
+                sm::StyleValue::Unresolved {
+                    reason: sm::PENDING_CSS_CALCULATION.to_owned(),
+                    text: "calc(80px + 20px)".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        let mut line = atomic_input_line(container);
+        line.style.push(declaration(P::Width, px(80.0)));
+        let tree = layout_test_tree(line);
+        let container = box_by_id(&tree, "container");
+        assert!(
+            container.unresolved.is_empty() && (container.width - 100.0).abs() < 0.01,
+            "{container:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_inline_percentless_calc_height_is_honored() {
+        use sm::StyleProperty as P;
+        let child = atomic_input_child(
+            "probe",
+            vec![
+                declaration(P::Width, px(5.0)),
+                declaration(P::Height, px(9.0)),
+            ],
+        );
+        let mut container = element("container", "div", vec![sm::Node::Element(child)]);
+        container.style.extend([
+            declaration(P::Display, keyword("inline-block")),
+            declaration(
+                P::Height,
+                sm::StyleValue::Unresolved {
+                    reason: sm::PENDING_CSS_CALCULATION.to_owned(),
+                    text: "calc(20px + 10px)".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        let tree = layout_test_tree(atomic_input_line(container));
+        let container = box_by_id(&tree, "container");
+        assert!(
+            container.unresolved.is_empty() && (container.height - 30.0).abs() < 0.01,
+            "{container:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_inline_percentage_calc_width_stays_unknown() {
+        use sm::StyleProperty as P;
+        let child = atomic_input_child(
+            "probe",
+            vec![
+                declaration(P::Width, px(5.0)),
+                declaration(P::Height, px(9.0)),
+            ],
+        );
+        let mut container = element("container", "div", vec![sm::Node::Element(child)]);
+        container.style.extend([
+            declaration(P::Display, keyword("inline-block")),
+            declaration(
+                P::Width,
+                sm::StyleValue::Unresolved {
+                    reason: sm::PENDING_CSS_CALCULATION.to_owned(),
+                    text: "calc(50% + 10px)".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        let mut line = atomic_input_line(container);
+        line.style.push(declaration(P::Width, px(100.0)));
+        let tree = layout_test_tree(line);
+        let container = box_by_id(&tree, "container");
+        assert!(
+            container
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("width:")),
+            "{container:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_inline_child_percentage_sizes_use_the_atomic_content_box() {
+        use sm::StyleProperty as P;
+        let child = atomic_input_child(
+            "probe",
+            vec![
+                declaration(P::Width, length(50.0, sm::LengthUnit::Percent)),
+                declaration(P::Height, length(50.0, sm::LengthUnit::Percent)),
+            ],
+        );
+        let mut container = element("container", "div", vec![sm::Node::Element(child)]);
+        container.style.extend([
+            declaration(P::Display, keyword("inline-block")),
+            declaration(P::Width, px(100.0)),
+            declaration(P::Height, px(50.0)),
+        ]);
+        let tree = layout_test_tree(atomic_input_line(container));
+        let probe = box_by_id(&tree, "probe");
+        assert!(
+            probe.unresolved.is_empty()
+                && (probe.width - 50.0).abs() < 0.01
+                && (probe.height - 25.0).abs() < 0.01,
+            "{probe:?}"
         );
     }
 
@@ -17600,6 +17737,12 @@ mod tests {
                 && (probe.height - 21.0).abs() < 0.01
                 && (probe.x - container.x - 6.0).abs() < 0.01
                 && (probe.y - container.y - 8.0).abs() < 0.01
+                && probe.padding.left == 2.0
+                && probe.padding.right == 3.0
+                && probe.padding.top == 4.0
+                && probe.padding.bottom == 5.0
+                && probe.border.left == 1.0
+                && probe.border.top == 1.0
                 && (container.width - 40.0).abs() < 0.01
                 && (container.height - 38.0).abs() < 0.01,
             "{probe:?} in {container:?}"
@@ -17762,6 +17905,62 @@ mod tests {
     }
 
     #[test]
+    fn atomic_flex_item_percentage_calc_uses_the_constrained_container_height() {
+        use sm::StyleProperty as P;
+        // CSS Sizing 3 §5 keeps a height definite when definite min/max constraints clamp
+        // it. The 36px border-box height clamps to 20px, so calc(100% - 1px) is 19px.
+        let container = vec![
+            declaration(P::Display, keyword("inline-flex")),
+            declaration(P::Height, px(36.0)),
+            declaration(P::MaxHeight, px(20.0)),
+            declaration(P::BoxSizing, keyword("border-box")),
+        ];
+        let item = vec![declaration(P::Height, flow_calc("calc(100% - 1px)"))];
+        let tree = layout_test_tree(atomic_percentage_calc_tree(container, item, false));
+        let node = box_by_id(&tree, "probe");
+        assert!(
+            node.unresolved.is_empty() && (node.height - 19.0).abs() < 0.01,
+            "{node:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_flex_item_percentage_calc_resolves_known_font_metrics() {
+        use sm::StyleProperty as P;
+        let container = vec![
+            declaration(P::Display, keyword("inline-flex")),
+            declaration(P::Height, px(36.0)),
+            declaration(P::BoxSizing, keyword("border-box")),
+        ];
+        let item = vec![declaration(P::Height, flow_calc("calc(100% - 1ch)"))];
+        let tree = layout_test_tree(atomic_percentage_calc_tree(container, item, false));
+        let node = box_by_id(&tree, "probe");
+        assert!(
+            node.unresolved.is_empty() && (node.height - 27.68).abs() < 0.01,
+            "{node:?}"
+        );
+    }
+
+    #[test]
+    fn atomic_inline_percentage_height_does_not_use_the_viewport() {
+        use sm::StyleProperty as P;
+        let container = vec![
+            declaration(P::Display, keyword("inline-flex")),
+            declaration(P::Height, length(50.0, sm::LengthUnit::Percent)),
+        ];
+        let item = vec![declaration(P::Width, px(10.0))];
+        let tree = layout_test_tree(atomic_percentage_calc_tree(container, item, false));
+        let parent = box_by_id(&tree, "parent");
+        assert!(
+            (parent.height - 19.2).abs() < 0.01
+                && parent.unresolved.iter().any(|entry| {
+                    entry.starts_with("height: atomic inline percentage height basis")
+                }),
+            "{parent:?}"
+        );
+    }
+
+    #[test]
     fn atomic_flex_item_percentage_calc_stays_unresolved_without_a_proven_basis() {
         use sm::StyleProperty as P;
         let base = || {
@@ -17822,15 +18021,6 @@ mod tests {
                 false,
             ),
             (
-                "container max-height",
-                with(vec![
-                    declaration(P::Height, px(36.0)),
-                    declaration(P::MaxHeight, px(20.0)),
-                ]),
-                None,
-                false,
-            ),
-            (
                 "container percentage padding",
                 with(vec![
                     declaration(P::Height, px(36.0)),
@@ -17843,12 +18033,6 @@ mod tests {
                 "unknown term",
                 with(vec![declaration(P::Height, px(36.0))]),
                 Some(flow_calc("calc(100% - var(--gap))")),
-                false,
-            ),
-            (
-                "font metric term",
-                with(vec![declaration(P::Height, px(36.0))]),
-                Some(flow_calc("calc(100% - 1ch)")),
                 false,
             ),
             (
@@ -19094,9 +19278,9 @@ mod tests {
         }
 
         // In an inline-block the block SVG and the text are stacked as two block boxes
-        // (CSS 2.1 §9.2.1.1), not placed on one line; a nested inline wrapper is split by its
-        // block child; a column flex container stacks its items. None of those placements is
-        // the single content run, so the SVG stays unknown instead of being drawn beside text.
+        // (CSS 2.1 §9.2.1.1); a nested inline wrapper is split by its block child; and a
+        // column flex container stacks its items. The independent container layout proves
+        // those placements instead of treating the atomic content as one flat inline run.
         let root = element(
             "root",
             "div",
