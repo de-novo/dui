@@ -108,6 +108,24 @@
             }
           },
           {
+            "property": "background",
+            "value": {
+              "kind": "color",
+              "value": "#ffffff"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "background: fixture",
+              "location": {
+                "file": "src/App.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
             "property": "paddingStart",
             "value": {
               "kind": "length",
@@ -162,6 +180,25 @@
                 "end": 1
               }
             }
+          },
+          {
+            "property": "fontSize",
+            "value": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "fontSize: fixture",
+              "location": {
+                "file": "src/App.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
           }
         ],
         "children": [
@@ -182,7 +219,7 @@
                 "property": "width",
                 "value": {
                   "kind": "length",
-                  "value": 300,
+                  "value": 200,
                   "unit": "px"
                 },
                 "from": {

@@ -7,7 +7,10 @@ import { pixelAt, readPng } from "./png.mjs";
 
 export function assertCapture(imagePath, assertionPath) {
   const png = readPng(imagePath);
-  const assertion = JSON.parse(fs.readFileSync(assertionPath, "utf8"));
+  const assertion =
+    typeof assertionPath === "string"
+      ? JSON.parse(fs.readFileSync(assertionPath, "utf8"))
+      : assertionPath;
   const failures = [];
   if (assertion.width && assertion.width !== png.width)
     failures.push(`width expected ${assertion.width}, got ${png.width}`);

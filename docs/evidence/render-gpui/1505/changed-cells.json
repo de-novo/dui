@@ -1,0 +1,6272 @@
+[
+  {
+    "cell": "role.routeOutlet",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignContent=baseline",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignContent=center",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignContent=end",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignContent=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignContent=spaceAround",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignContent=spaceBetween",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignContent=spaceEvenly",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignContent=start",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignContent=stretch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignContent=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignContent=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignSelf=auto",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignSelf=baseline",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignSelf=center",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignSelf=end",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignSelf=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignSelf=start",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignSelf=stretch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignSelf=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.alignSelf=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.appearance=auto",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.appearance=button",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.appearance=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.appearance=menulist",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.appearance=none",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.appearance=textfield",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.appearance=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.appearance=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.aspectRatio=auto",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.aspectRatio=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.aspectRatio=number",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.aspectRatio=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.aspectRatio=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.backdropBlur=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.backdropBlur=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.backdropBlur=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.backdropBlur=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.backdropBlur=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.backdropBlur=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.backgroundClip=border-box",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.backgroundClip=content-box",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.backgroundClip=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.backgroundClip=padding-box",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.backgroundClip=text",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.backgroundClip=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.backgroundClip=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomLeftRadius=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomLeftRadius=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomLeftRadius=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomLeftRadius=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomLeftRadius=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomLeftRadius=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomRightRadius=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomRightRadius=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomRightRadius=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomRightRadius=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomRightRadius=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomRightRadius=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomWidth=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomWidth=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomWidth=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomWidth=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomWidth=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderBottomWidth=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderLeftWidth=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderLeftWidth=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderLeftWidth=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderLeftWidth=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderLeftWidth=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderLeftWidth=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderRadius=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderRadius=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderRadius=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderRadius=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderRadius=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderRadius=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderRightWidth=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderRightWidth=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderRightWidth=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderRightWidth=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderRightWidth=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderRightWidth=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopLeftRadius=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopLeftRadius=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopLeftRadius=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopLeftRadius=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopLeftRadius=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopLeftRadius=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopRightRadius=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopRightRadius=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopRightRadius=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopRightRadius=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopRightRadius=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopRightRadius=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopWidth=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopWidth=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopWidth=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopWidth=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopWidth=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderTopWidth=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderWidth=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderWidth=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderWidth=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderWidth=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderWidth=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderWidth=length:percent",
+    "change": "status-changed",
+    "before": {
+      "status": "supported"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.borderWidth=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.bottom=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.bottom=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.bottom=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.bottom=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.bottom=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.bottom=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.breakInside=auto",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.breakInside=avoid",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.breakInside=avoid-column",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.breakInside=avoid-page",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.breakInside=avoid-region",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.breakInside=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.breakInside=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.breakInside=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.captionSide=bottom",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.captionSide=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.captionSide=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.captionSide=top",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.captionSide=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.clear=both",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.clear=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.clear=inline-end",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.clear=inline-start",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.clear=left",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.clear=none",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.clear=right",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.clear=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.clear=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.color=color",
+    "change": "status-changed",
+    "before": {
+      "status": "supported"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    }
+  },
+  {
+    "cell": "style.colorScheme=dark",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.colorScheme=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.colorScheme=light",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.colorScheme=normal",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.colorScheme=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.colorScheme=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnCount=auto",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnCount=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnCount=number",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnCount=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnCount=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnFill=auto",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnFill=balance",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnFill=balance-all",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnFill=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnFill=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnFill=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnGap=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnGap=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnGap=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnGap=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnGap=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnGap=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnSpan=all",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnSpan=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnSpan=none",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnSpan=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnSpan=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=auto",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=clamp",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:dp",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:dvh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:dvw",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:em",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:lvh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:lvw",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:pt",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:px",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:rem",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:sp",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:svh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:svw",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:vh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:vmax",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:vmin",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=length:vw",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.columnWidth=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.direction=column-reverse",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.direction=row-reverse",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.display=table-caption",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.display=table-footer-group",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.display=table-header-group",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.display=table-row-group",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.dotRadius=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.dotRadius=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.dotRadius=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.dotRadius=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.dotRadius=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.dotRadius=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fillLayers=fillLayers",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fillLayers=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fillLayers=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fillLayers=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.flexBasis=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.flexBasis=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.flexBasis=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.flexBasis=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.flexBasis=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.flexBasis=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.float=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.float=inline-end",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.float=inline-start",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.float=left",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.float=none",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.float=right",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.float=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.float=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontOpticalSize=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontOpticalSize=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontOpticalSize=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontOpticalSize=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontOpticalSize=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontOpticalSize=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=clamp",
+    "change": "status-changed",
+    "before": {
+      "status": "supported"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    }
+  },
+  {
+    "cell": "style.fontSize=large",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=larger",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=length:dp",
+    "change": "status-changed",
+    "before": {
+      "status": "supported"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    }
+  },
+  {
+    "cell": "style.fontSize=length:em",
+    "change": "status-changed",
+    "before": {
+      "status": "supported"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    }
+  },
+  {
+    "cell": "style.fontSize=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=length:pt",
+    "change": "status-changed",
+    "before": {
+      "status": "supported"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    }
+  },
+  {
+    "cell": "style.fontSize=length:px",
+    "change": "status-changed",
+    "before": {
+      "status": "supported"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    }
+  },
+  {
+    "cell": "style.fontSize=length:rem",
+    "change": "status-changed",
+    "before": {
+      "status": "supported"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    }
+  },
+  {
+    "cell": "style.fontSize=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=length:sp",
+    "change": "status-changed",
+    "before": {
+      "status": "supported"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    }
+  },
+  {
+    "cell": "style.fontSize=medium",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=small",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=smaller",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=x-large",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=x-small",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=xx-large",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=xx-small",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.fontSize=xxx-large",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gap=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gap=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gap=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gap=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gap=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gap=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoColumns=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoColumns=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoColumns=tracks",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoColumns=tracks:auto",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoColumns=tracks:fr",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoColumns=tracks:length",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoColumns=tracks:max-content",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoColumns=tracks:min-content",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoColumns=tracks:minmax",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoColumns=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoFlow=column",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoFlow=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoFlow=row",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoFlow=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoFlow=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoRows=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoRows=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoRows=tracks",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoRows=tracks:auto",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoRows=tracks:fr",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoRows=tracks:length",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoRows=tracks:max-content",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoRows=tracks:min-content",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoRows=tracks:minmax",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridAutoRows=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridColumnEnd=auto",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridColumnEnd=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridColumnEnd=number",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridColumnEnd=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridColumnEnd=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridColumnMinimum=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridColumnMinimum=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridColumnMinimum=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridColumnMinimum=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridColumnMinimum=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridColumnMinimum=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridRowEnd=auto",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridRowEnd=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridRowEnd=number",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridRowEnd=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.gridRowEnd=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.height=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.height=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.height=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.height=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.height=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.height=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifyContent=stretch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifyItems=baseline",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifyItems=center",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifyItems=end",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifyItems=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifyItems=start",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifyItems=stretch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifyItems=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifyItems=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifySelf=auto",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifySelf=baseline",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifySelf=center",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifySelf=end",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifySelf=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifySelf=start",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifySelf=stretch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifySelf=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.justifySelf=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.left=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.left=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.left=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.left=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.left=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.left=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.letterSpacing=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.letterSpacing=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.letterSpacing=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.letterSpacing=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.letterSpacing=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.letterSpacing=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.letterSpacing=normal",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.lineHeight=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.lineHeight=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.lineHeight=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.lineHeight=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.lineHeight=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.lineHeight=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.lineHeight=normal",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.lineSpacing=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.lineSpacing=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.lineSpacing=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.lineSpacing=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.lineSpacing=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.lineSpacing=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.listStyleType=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.listStyleType=text",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.listStyleType=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.listStyleType=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginBottom=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginBottom=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginBottom=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginBottom=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginBottom=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginBottom=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginEnd=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginEnd=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginEnd=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginEnd=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginEnd=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginEnd=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginStart=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginStart=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginStart=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginStart=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginStart=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginStart=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginTop=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginTop=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginTop=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginTop=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginTop=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.marginTop=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.maxHeight=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.maxHeight=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.maxHeight=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.maxHeight=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.maxHeight=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.maxHeight=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.maxHeight=none",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.maxWidth=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.maxWidth=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.maxWidth=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.maxWidth=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.maxWidth=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.maxWidth=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.maxWidth=none",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.minHeight=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.minHeight=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.minHeight=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.minHeight=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.minHeight=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.minHeight=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.minWidth=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.minWidth=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.minWidth=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.minWidth=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.minWidth=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.minWidth=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.overflowWrap=anywhere",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.overflowWrap=break-word",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.overflowWrap=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.overflowWrap=normal",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.overflowWrap=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.overflowWrap=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingBottom=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingBottom=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingBottom=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingBottom=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingBottom=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingBottom=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingEnd=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingEnd=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingEnd=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingEnd=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingEnd=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingEnd=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingStart=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingStart=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingStart=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingStart=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingStart=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingStart=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingTop=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingTop=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingTop=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingTop=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingTop=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.paddingTop=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.right=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.right=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.right=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.right=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.right=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.right=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.rowGap=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.rowGap=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.rowGap=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.rowGap=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.rowGap=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.rowGap=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowBlur=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowBlur=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowBlur=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowBlur=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowBlur=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowBlur=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowSpread=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowSpread=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowSpread=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowSpread=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowSpread=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowSpread=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowX=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowX=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowX=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowX=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowX=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowX=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowY=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowY=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowY=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowY=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowY=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.shadowY=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=clamp",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:dp",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:dvh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:dvw",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:em",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:lvh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:lvw",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:pt",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:px",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:rem",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:sp",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:svh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:svw",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:vh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:vmax",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:vmin",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=length:vw",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=number",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tabSize=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.textAlign=-webkit-center",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.textAlign=-webkit-left",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.textAlign=-webkit-right",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tileHeight=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tileHeight=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tileHeight=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tileHeight=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tileHeight=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tileHeight=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tileWidth=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tileWidth=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tileWidth=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tileWidth=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tileWidth=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.tileWidth=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.top=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.top=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.top=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.top=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.top=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.top=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.transformOriginX=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.transformOriginX=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.transformOriginX=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.transformOriginX=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.transformOriginX=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.transformOriginX=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.transformOriginY=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.transformOriginY=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.transformOriginY=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.transformOriginY=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.transformOriginY=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.transformOriginY=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=clamp",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:dp",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:dvh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:dvw",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:em",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:lvh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:lvw",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:percent",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:pt",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:px",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:rem",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:sp",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:svh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:svw",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:vh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:vmax",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:vmin",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.verticalAlign=length:vw",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.visibility=collapse",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.visibility=hidden",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.visibility=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.visibility=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.visibility=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.visibility=visible",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.width=length:cap",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.width=length:ch",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.width=length:ex",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.width=length:ic",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.width=length:lh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.width=length:rlh",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.wordBreak=break-all",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.wordBreak=break-word",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.wordBreak=inherit",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.wordBreak=normal",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.wordBreak=token",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  },
+  {
+    "cell": "style.wordBreak=unresolved",
+    "change": "added-by-inventory-correction",
+    "before": {
+      "status": "absent"
+    },
+    "after": {
+      "status": "unsupported",
+      "reason": "not-implemented"
+    }
+  }
+]

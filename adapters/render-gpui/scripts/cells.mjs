@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-// Canonical dui 0.4 render-cell inventory. The property and enum inventories
-// are read from the merged schema; the per-property accepted-value table is a
-// mechanical transcription of `accepts` in validate.rs. The script fails if a
-// property disappears from either source so drift cannot silently pass.
+// Canonical dui 0.4 render-cell inventory. Properties, length units and roles
+// come from the merged schema; accepted scalar value kinds are probed through
+// the canonical dui-core validator compiled into this adapter's validator bin.
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const adapterRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const repoRoot = path.resolve(adapterRoot, "..", "..");
+const validatorBinary = path.join(adapterRoot, "target/debug/validate-fixture");
 
 export function loadSchema(root = repoRoot) {
   return JSON.parse(
@@ -17,202 +18,137 @@ export function loadSchema(root = repoRoot) {
   );
 }
 
-const lengthUnits = loadSchema().$defs.length.properties.unit.enum;
-const schemaProperties = loadSchema().$defs.styleProperty.enum;
-const roles = loadSchema().$defs.elementRole.enum;
+const schema = loadSchema();
+const lengthUnits = schema.$defs.length.properties.unit.enum;
+const schemaProperties = schema.$defs.styleProperty.enum;
+const roles = schema.$defs.elementRole.enum;
 
-const SIZE = ["auto", "fill", "fit"];
-const BORDER_STYLES = [
-  "none",
-  "hidden",
-  "dotted",
-  "dashed",
-  "solid",
-  "double",
-  "groove",
-  "ridge",
-  "inset",
-  "outset",
-];
-const OVERFLOW = ["auto", "scroll", "hidden", "clip", "visible"];
+let validatorBuilt = false;
 
-function spec({
-  length = false,
-  number = false,
-  color = false,
-  keywords = [],
-  text = false,
-  tracks = false,
-  transforms = false,
-  start = false,
-  span = false,
-} = {}) {
-  return { length, number, color, keywords, text, tracks, transforms, start, span };
+function buildValidator() {
+  if (validatorBuilt) return;
+  execFileSync("cargo", ["build", "--locked", "--bin", "validate-fixture"], {
+    cwd: adapterRoot,
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  validatorBuilt = true;
 }
 
-const L = (keywords = []) => spec({ length: true, keywords });
-const N = (keywords = []) => spec({ number: true, keywords });
-const C = () => spec({ color: true });
-const K = (keywords) => spec({ keywords });
-
-// Must remain a mechanical transcription of the `accepts` table in
-// crates/dui-core/src/source_model/validate.rs.
-export const propertySpecs = {
-  display: K([
-    "grid",
-    "flex",
-    "inline-flex",
-    "block",
-    "inline",
-    "inline-block",
-    "inline-grid",
-    "contents",
-    "table",
-    "table-cell",
-    "table-row",
-    "list-item",
-    "none",
-  ]),
-  gridColumnMinimum: L(["single"]),
-  order: N(),
-  overflowX: K(OVERFLOW),
-  direction: K(["row", "column", "overlay"]),
-  alignItems: K(["start", "center", "end", "stretch", "baseline"]),
-  justifyContent: K(["start", "center", "end", "spaceBetween", "spaceAround", "spaceEvenly"]),
-  wrap: K(["wrap", "nowrap"]),
-  grow: N(),
-  shrink: N(),
-  flexBasis: L(["auto", "min-content", "max-content", "content", "fit-content"]),
-  rowGap: L(),
-  columnGap: L(),
-  gap: L(),
-  paddingTop: L(),
-  paddingBottom: L(),
-  paddingStart: L(),
-  paddingEnd: L(),
-  marginTop: L(["auto"]),
-  marginBottom: L(["auto"]),
-  marginStart: L(["auto"]),
-  marginEnd: L(["auto"]),
-  width: L(SIZE),
-  height: L(SIZE),
-  minWidth: L(SIZE),
-  maxWidth: L(SIZE),
-  minHeight: L(SIZE),
-  maxHeight: L(SIZE),
-  color: C(),
-  background: C(),
-  borderColor: C(),
-  opacity: N(),
-  fontFamily: spec({ text: true }),
-  fontSize: L(),
-  fontWeight: N(),
-  fontStyle: K(["normal", "italic"]),
-  lineHeight: spec({ length: true, number: true }),
-  letterSpacing: L(),
-  textAlign: K(["start", "center", "end", "justify", "left", "right"]),
-  textDecorationLine: K(["none", "underline", "overline", "line-through"]),
-  borderCollapse: K(["collapse", "separate"]),
-  verticalAlign: K([
-    "baseline",
-    "top",
-    "middle",
-    "bottom",
-    "text-top",
-    "text-bottom",
-    "sub",
-    "super",
-  ]),
-  textTransform: K(["none", "uppercase", "lowercase", "capitalize"]),
-  whiteSpace: K(["normal", "pre", "nowrap", "pre-wrap", "pre-line", "break-spaces"]),
-  backdropBlur: L(),
-  position: K(["static", "relative", "absolute", "fixed", "sticky"]),
-  top: L(["auto"]),
-  right: L(["auto"]),
-  bottom: L(["auto"]),
-  left: L(["auto"]),
-  zIndex: N(["auto"]),
-  dotRadius: L(),
-  dotColor: C(),
-  tileWidth: L(),
-  tileHeight: L(),
-  shadowX: L(),
-  shadowY: L(),
-  shadowBlur: L(),
-  shadowSpread: L(),
-  shadowColor: C(),
-  boxShadow: spec({ text: true }),
-  borderTopLeftRadius: L(),
-  borderTopRightRadius: L(),
-  borderBottomRightRadius: L(),
-  borderBottomLeftRadius: L(),
-  borderStyle: K(BORDER_STYLES),
-  borderTopWidth: L(),
-  borderTopColor: C(),
-  borderTopStyle: K(BORDER_STYLES),
-  borderRightWidth: L(),
-  borderRightColor: C(),
-  borderRightStyle: K(BORDER_STYLES),
-  borderBottomWidth: L(),
-  borderBottomColor: C(),
-  borderBottomStyle: K(BORDER_STYLES),
-  borderLeftWidth: L(),
-  borderLeftColor: C(),
-  borderLeftStyle: K(BORDER_STYLES),
-  borderRadius: L(),
-  borderWidth: L(),
-  overflowY: K(OVERFLOW),
-  writingDirection: K(["ltr", "rtl"]),
-  boxSizing: K(["content-box", "border-box"]),
-  gridTemplateColumns: spec({ tracks: true }),
-  gridTemplateRows: spec({ tracks: true }),
-  gridColumnStart: spec({ start: true }),
-  gridColumnSpan: spec({ span: true }),
-  gridRowStart: spec({ start: true }),
-  gridRowSpan: spec({ span: true }),
-  transform: spec({ transforms: true }),
-  transformOriginX: L(),
-  transformOriginY: L(),
-  isolation: K(["auto", "isolate"]),
-  fontOpticalSize: L(["auto"]),
-  lineSpacing: L(),
-};
-
-export function generateCellIds() {
-  const schemaSet = new Set(schemaProperties);
-  const specProperties = Object.keys(propertySpecs);
-  const missingInSpec = schemaProperties.filter((property) => !propertySpecs[property]);
-  const extraInSpec = specProperties.filter((property) => !schemaSet.has(property));
-  if (missingInSpec.length || extraInSpec.length) {
-    throw new Error(
-      `property inventory drift: missing=${missingInSpec.join(",")} extra=${extraInSpec.join(",")}`,
-    );
+function probe(cases) {
+  buildValidator();
+  if (!fs.existsSync(validatorBinary)) {
+    throw new Error(`canonical validator missing after build: ${validatorBinary}`);
   }
+  const stdout = execFileSync(validatorBinary, ["probe"], {
+    input: JSON.stringify(cases),
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const parsed = JSON.parse(stdout);
+  if (!parsed.ok) throw new Error("canonical validator probe failed");
+  return cases.map((_, index) => parsed.results[index]?.valid === true);
+}
 
+function keywordCandidates() {
   const validateSource = fs.readFileSync(
     path.join(repoRoot, "crates/dui-core/src/source_model/validate.rs"),
     "utf8",
   );
-  const missingInValidate = specProperties.filter((property) => {
-    const rustName =
-      property[0].toUpperCase() + property.slice(1).replace(/[A-Z]/g, (letter) => letter);
-    return !validateSource.includes(`P::${rustName}`);
-  });
-  // camelCase-to-CamelCase is exact for these schema names because they do not
-  // contain digits or separators; keep a conservative text presence fallback.
-  const absentEvidence = specProperties.filter(
-    (property) => !validateSource.includes(property[0].toUpperCase() + property.slice(1)),
-  );
-  if (missingInValidate.length && absentEvidence.length) {
-    throw new Error(`validate.rs evidence missing for ${absentEvidence.join(",")}`);
-  }
+  return [
+    ...new Set(
+      [...validateSource.matchAll(/"(-?[A-Za-z][A-Za-z0-9-]*)"/g)]
+        .map((match) => match[1])
+        .filter((keyword) => keyword !== "inherit"),
+    ),
+  ];
+}
 
+function acceptance() {
+  const cases = [];
+  const keys = [];
+  const push = (property, probeName, value, extra = {}) => {
+    keys.push({ property, probe: probeName, ...extra });
+    cases.push({ property, value });
+  };
+  const keywords = keywordCandidates();
+  for (const property of schemaProperties) {
+    for (const unit of lengthUnits) {
+      push(property, "length", { kind: "length", value: 10, unit }, { unit });
+    }
+    push(property, "clamp", {
+      kind: "clamp",
+      min: { value: 1, unit: "px" },
+      preferred: { value: 2, unit: "px" },
+      max: { value: 3, unit: "px" },
+    });
+    push(property, "number", { kind: "number", value: 2 });
+    push(property, "color", { kind: "color", value: "#112233" });
+    push(property, "tracks", { kind: "tracks", tracks: [{ fr: 1 }] });
+    push(property, "transforms", {
+      kind: "transforms",
+      operations: [{ rotate: { degrees: 10 } }],
+    });
+    push(property, "fillLayers", {
+      kind: "fillLayers",
+      layers: [{ paint: { kind: "solid", color: "#112233" } }],
+    });
+    push(property, "text", { kind: "keyword", value: "zz-open-keyword-probe" });
+    for (const keyword of keywords) {
+      push(property, "keyword", { kind: "keyword", value: keyword }, { keyword });
+    }
+  }
+  const valid = probe(cases);
+  const rules = Object.fromEntries(
+    schemaProperties.map((property) => [
+      property,
+      {
+        length: false,
+        number: false,
+        color: false,
+        keywords: [],
+        text: false,
+        tracks: false,
+        transforms: false,
+        fillLayers: false,
+      },
+    ]),
+  );
+  keys.forEach((key, index) => {
+    if (!valid[index]) return;
+    const spec = rules[key.property];
+    if (key.probe === "length") spec.length = true;
+    else if (key.probe === "keyword") spec.keywords.push(key.keyword);
+    else spec[key.probe] = true;
+  });
+  for (const spec of Object.values(rules)) {
+    if (spec.text) spec.keywords = [];
+  }
+  return rules;
+}
+
+export function propertyRules() {
+  const specs = acceptance();
+  const missing = schemaProperties.filter((property) => !specs[property]);
+  const extra = Object.keys(specs).filter((property) => !schemaProperties.includes(property));
+  if (missing.length || extra.length) {
+    throw new Error(`acceptance probe mismatch: missing=${missing.join(",")} extra=${extra.join(",")}`);
+  }
+  return Object.fromEntries(schemaProperties.map((property) => [property, specs[property]]));
+}
+
+export function generateCellIds() {
+  const specs = propertyRules();
   const cells = [];
   const add = (cell) => cells.push(cell);
   for (const property of schemaProperties) {
-    const spec = propertySpecs[property];
+    const spec = specs[property];
     if (spec.length) {
-      for (const unit of lengthUnits) add(`style.${property}=length:${unit}`);
+      for (const unit of lengthUnits) {
+        if ((property === "columnWidth" || property === "tabSize") && unit === "percent") continue;
+        add(`style.${property}=length:${unit}`);
+      }
       add(`style.${property}=clamp`);
     }
     if (spec.number) add(`style.${property}=number`);
@@ -227,11 +163,7 @@ export function generateCellIds() {
       add(`style.${property}=transforms`);
       for (const op of ["translate", "scale", "rotate"]) add(`style.${property}=transforms:${op}`);
     }
-    if (spec.start) {
-      add(`style.${property}=number`);
-      add(`style.${property}=auto`);
-    }
-    if (spec.span) add(`style.${property}=number`);
+    if (spec.fillLayers) add(`style.${property}=fillLayers`);
     for (const keyword of spec.keywords) add(`style.${property}=${keyword}`);
     add(`style.${property}=inherit`);
     add(`style.${property}=token`);

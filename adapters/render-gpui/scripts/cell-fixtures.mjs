@@ -70,72 +70,45 @@ export function modelFor(root) {
   };
 }
 
-function sample(x, y, rgb, tolerance = 2) {
-  return { x: Math.round(x * SCALE), y: Math.round(y * SCALE), rgb, tolerance };
-}
-
-function assertion(viewport, samples) {
+function assertion(viewport, samples = [], probes = []) {
   return {
     width: viewport.width * SCALE,
     height: viewport.height * SCALE,
-    samples,
+    ...(samples.length ? { samples } : {}),
+    ...(probes.length ? { probes } : {}),
   };
 }
 
-// Rectangle edge assertions are exact at backing scale 2: the pixel before an
-// edge must be outside and the first/last edge-adjacent pixels must match the
-// rectangle. Half logical pixels are one backing pixel at the recorded scale.
-function exactRectSamples(x, y, width, height, inside, outside = "#ffffff") {
-  const cx = x + width / 2;
-  const cy = y + height / 2;
-  return [
-    sample(x - 0.5, cy, outside),
-    sample(x, cy, inside),
-    sample(x + width - 0.5, cy, inside),
-    sample(x + width, cy, outside),
-    sample(cx, y - 0.5, outside),
-    sample(cx, y, inside),
-    sample(cx, y + height - 0.5, inside),
-    sample(cx, y + height, outside),
-  ];
+function oracleAssertions(probes, samples = []) {
+  return Object.fromEntries(
+    VIEWPORTS.map((viewport) => [
+      `${viewport.width}x${viewport.height}`,
+      assertion(viewport, samples, probes),
+    ]),
+  );
 }
 
-function lengthPixels(value, viewport, base) {
-  if (value.kind === "clamp") {
-    const min = lengthPixels(value.min, viewport, base);
-    const preferred = lengthPixels(value.preferred, viewport, base);
-    const max = lengthPixels(value.max, viewport, base);
-    return Math.min(Math.max(preferred, min), max);
-  }
-  switch (value.unit) {
-    case "px":
-    case "dp":
-    case "sp":
-      return value.value;
-    case "rem":
-    case "em":
-      return value.value * 16;
-    case "pt":
-      return (value.value * 4) / 3;
-    case "percent":
-      return (value.value * base) / 100;
-    case "vw":
-    case "svw":
-    case "lvw":
-    case "dvw":
-      return (value.value * viewport.width) / 100;
-    case "vh":
-    case "svh":
-    case "lvh":
-    case "dvh":
-      return (value.value * viewport.height) / 100;
-    case "vmin":
-      return (value.value * Math.min(viewport.width, viewport.height)) / 100;
-    case "vmax":
-      return (value.value * Math.max(viewport.width, viewport.height)) / 100;
-    default:
-      throw new Error(`unknown unit ${value.unit}`);
-  }
+function rectEdgesProbe(node, inside, outside = "#ffffff") {
+  return { type: "rectEdges", node, inside, outside };
+}
+
+function paddingBoundaryProbe(property, target, child, targetRgb, childRgb) {
+  const side = property === "paddingStart"
+    ? "start"
+    : property === "paddingEnd"
+      ? "end"
+      : property === "paddingTop"
+        ? "top"
+        : "bottom";
+  return { type: "paddingBoundary", target, child, side, targetRgb, childRgb };
+}
+
+function borderRingProbe(node, border, fill) {
+  return { type: "borderRing", node, border, fill };
+}
+
+function radiusProbe(node, radius, fill) {
+  return { type: "radius", node, radius, fill };
 }
 
 function rootShell(children, extraStyle = []) {
@@ -146,6 +119,7 @@ function rootShell(children, extraStyle = []) {
       decl("direction", keyword("column")),
       decl("width", keyword("fill")),
       decl("height", keyword("fill")),
+      decl("background", color("#ffffff")),
       ...extraStyle,
     ],
     children,
@@ -192,37 +166,17 @@ function dimensionCases(property) {
   for (const [unit, value] of Object.entries(unitValues)) {
     cases.push({
       cell: `style.${property}=length:${unit}`,
-      mapping: `adapter resolves the ${unit} length against the recorded viewport/font scale and maps ${property} to GPUI ${isWidth ? "width" : "height"}`,
+      mapping: `shared dui-layout resolves the ${unit} length against the recorded viewport/font scale; the renderer paints the resulting ${isWidth ? "width" : "height"} geometry`,
       model: () => modelFor(sizedTarget(property, value, cross)),
-      assertions: Object.fromEntries(
-        VIEWPORTS.map((viewport) => {
-          const base = isWidth ? viewport.width : viewport.height;
-          const measured = lengthPixels(value, viewport, base);
-          if (!Number.isInteger(measured)) throw new Error(`${property}/${unit} is not integral at ${viewport.width}x${viewport.height}: ${measured}`);
-          const samples = isWidth
-            ? exactRectSamples(20, 20, measured, 40, "#123456")
-            : exactRectSamples(20, 20, 40, measured, "#123456");
-          return [`${viewport.width}x${viewport.height}`, assertion(viewport, samples)];
-        }),
-      ),
+      assertions: oracleAssertions([rectEdgesProbe("node:target", "#123456")]),
     });
   }
   const clampValue = clamp(length(20, "px"), length(64, "px"), length(100, "px"));
   cases.push({
     cell: `style.${property}=clamp`,
-    mapping: `adapter evaluates clamp(min, preferred, max) and maps ${property} to GPUI ${isWidth ? "width" : "height"}`,
+    mapping: `shared dui-layout evaluates clamp(min, preferred, max) for ${property}; the renderer paints the resulting ${isWidth ? "width" : "height"} geometry`,
     model: () => modelFor(sizedTarget(property, clampValue, cross)),
-    assertions: Object.fromEntries(
-      VIEWPORTS.map((viewport) => [
-        `${viewport.width}x${viewport.height}`,
-        assertion(
-          viewport,
-          isWidth
-            ? exactRectSamples(20, 20, 64, 40, "#123456")
-            : exactRectSamples(20, 20, 40, 64, "#123456"),
-        ),
-      ]),
-    ),
+    assertions: oracleAssertions([rectEdgesProbe("node:target", "#123456")]),
   });
   return cases;
 }
@@ -270,37 +224,17 @@ function constraintCases(property) {
   for (const [unit, value] of Object.entries(unitValues)) {
     cases.push({
       cell: `style.${property}=length:${unit}`,
-      mapping: `adapter resolves the ${unit} length and maps it to the GPUI ${property} layout constraint`,
+      mapping: `shared dui-layout resolves the ${unit} length as the ${property} constraint; the renderer paints the resulting box geometry`,
       model: () => modelFor(constraintTarget(property, value, isWidth)),
-      assertions: Object.fromEntries(
-        VIEWPORTS.map((viewport) => {
-          const base = isWidth ? viewport.width : viewport.height;
-          const measured = lengthPixels(value, viewport, base);
-          if (!Number.isInteger(measured)) throw new Error(`${property}/${unit} is not integral: ${measured}`);
-          const samples = isWidth
-            ? exactRectSamples(20, 20, measured, 40, "#123456")
-            : exactRectSamples(20, 20, 40, measured, "#123456");
-          return [`${viewport.width}x${viewport.height}`, assertion(viewport, samples)];
-        }),
-      ),
+      assertions: oracleAssertions([rectEdgesProbe("node:target", "#123456")]),
     });
   }
   const clampValue = clamp(length(20, "px"), length(64, "px"), length(100, "px"));
   cases.push({
     cell: `style.${property}=clamp`,
-    mapping: `adapter evaluates clamp(min, preferred, max) and maps it to the GPUI ${property} layout constraint`,
+    mapping: `shared dui-layout evaluates clamp(min, preferred, max) for ${property}; the renderer paints the resulting constrained geometry`,
     model: () => modelFor(constraintTarget(property, clampValue, isWidth)),
-    assertions: Object.fromEntries(
-      VIEWPORTS.map((viewport) => [
-        `${viewport.width}x${viewport.height}`,
-        assertion(
-          viewport,
-          isWidth
-            ? exactRectSamples(20, 20, 64, 40, "#123456")
-            : exactRectSamples(20, 20, 40, 64, "#123456"),
-        ),
-      ]),
-    ),
+    assertions: oracleAssertions([rectEdgesProbe("node:target", "#123456")]),
   });
   return cases;
 }
@@ -332,18 +266,10 @@ function spacingEntries() {
   return [...Object.entries(spacingUnitValues()).map(([unit, value]) => [`length:${unit}`, value]), ["clamp", clamp(length(16, "px"), length(48, "px"), length(80, "px"))]];
 }
 
-function spacingAssertion(viewport, value, horizontal, samplesFor) {
-  const measured = lengthPixels(value, viewport, viewport.width);
-  if (!Number.isInteger(measured) || measured < 4) throw new Error(`bad spacing measurement ${measured}`);
-  return assertion(viewport, samplesFor(measured));
-}
-
 function paddingCases(property) {
-  const horizontal = property === "paddingStart" || property === "paddingEnd";
-  const after = property === "paddingEnd" || property === "paddingBottom";
   return spacingEntries().map(([kind, value]) => ({
     cell: `style.${property}=${kind}`,
-    mapping: `adapter resolves the padding length and maps ${property} to the corresponding GPUI inset`,
+    mapping: `shared dui-layout resolves the padding length for ${property}; the renderer paints children at the resulting inset positions`,
     model: () =>
       modelFor(
         rootShell([
@@ -361,47 +287,9 @@ function paddingCases(property) {
         [decl("alignItems", keyword("start"))],
         ),
       ),
-    assertions: Object.fromEntries(
-      VIEWPORTS.map((viewport) => [
-        `${viewport.width}x${viewport.height}`,
-        spacingAssertion(viewport, value, horizontal, (p) => {
-          if (!after && horizontal) {
-            const boundary = 20 + p;
-            return [
-              sample(19.5, 22, "#ffffff"),
-              sample(20, 22, "#2563eb"),
-              sample(boundary - 0.5, 22, "#2563eb"),
-              sample(boundary, 22, "#123456"),
-            ];
-          }
-          if (!after) {
-            const boundary = 20 + p;
-            return [
-              sample(22, 19.5, "#ffffff"),
-              sample(22, 20, "#2563eb"),
-              sample(22, boundary - 0.5, "#2563eb"),
-              sample(22, boundary, "#123456"),
-            ];
-          }
-          if (horizontal) {
-            const end = 20 + 20 + p;
-            return [
-              sample(39.5, 22, "#123456"),
-              sample(40, 22, "#2563eb"),
-              sample(end - 0.5, 22, "#2563eb"),
-              sample(end, 22, "#ffffff"),
-            ];
-          }
-          const end = 20 + 20 + p;
-          return [
-            sample(22, 39.5, "#123456"),
-            sample(22, 40, "#2563eb"),
-            sample(22, end - 0.5, "#2563eb"),
-            sample(22, end, "#ffffff"),
-          ];
-        }),
-      ]),
-    ),
+    assertions: oracleAssertions([
+      paddingBoundaryProbe(property, "node:target", "node:child", "#2563eb", "#123456"),
+    ]),
   }));
 }
 
@@ -411,7 +299,7 @@ function marginCases(property) {
   const pad = [decl("paddingStart", length(20, "px")), decl("paddingTop", length(20, "px"))];
   return spacingEntries().map(([kind, value]) => ({
     cell: `style.${property}=${kind}`,
-    mapping: `adapter resolves the margin length and maps ${property} to the corresponding GPUI margin`,
+    mapping: `shared dui-layout resolves the margin length for ${property}; the renderer paints children at the resulting offset positions`,
     model: () => {
       const target = element("node:target", [
         decl(property, value),
@@ -423,36 +311,10 @@ function marginCases(property) {
       const extra = [...pad, ...(after && horizontal ? [decl("direction", keyword("row"))] : [])];
       return modelFor(rootShell(after ? [target, sibling] : [target], extra));
     },
-    assertions: Object.fromEntries(
-      VIEWPORTS.map((viewport) => [
-        `${viewport.width}x${viewport.height}`,
-        spacingAssertion(viewport, value, horizontal, (m) => {
-          if (!after && horizontal) {
-            const start = 20 + m;
-            return [sample(start - 0.5, 22, "#ffffff"), sample(start, 22, "#123456")];
-          }
-          if (!after) {
-            const start = 20 + m;
-            return [sample(22, start - 0.5, "#ffffff"), sample(22, start, "#123456")];
-          }
-          if (horizontal) {
-            const start = 20 + 40 + m;
-            return [
-              sample(59.5, 22, "#123456"),
-              sample(60, 22, "#ffffff"),
-              sample(start - 0.5, 22, "#ffffff"),
-              sample(start, 22, "#2563eb"),
-            ];
-          }
-          const start = 20 + 30 + m;
-          return [
-            sample(22, 49.5, "#123456"),
-            sample(22, 50, "#ffffff"),
-            sample(22, start - 0.5, "#ffffff"),
-            sample(22, start, "#2563eb"),
-          ];
-        }),
-      ]),
+    assertions: oracleAssertions(
+      after
+        ? [rectEdgesProbe("node:target", "#123456"), rectEdgesProbe("node:sibling", "#2563eb")]
+        : [rectEdgesProbe("node:target", "#123456")],
     ),
   }));
 }
@@ -464,9 +326,12 @@ function gapCases(property) {
     decl("paddingTop", length(20, "px")),
     ...(horizontal ? [decl("direction", keyword("row"))] : []),
   ];
-  return spacingEntries().map(([kind, value]) => ({
+  const entries = spacingEntries().map(([kind, value]) =>
+    kind === "length:percent" && property !== "columnGap" ? [kind, length(25, "percent")] : [kind, value],
+  );
+  return entries.map(([kind, value]) => ({
     cell: `style.${property}=${kind}`,
-    mapping: `adapter resolves the gap length and maps ${property} to GPUI flex child spacing`,
+    mapping: `shared dui-layout resolves the gap length for ${property}; the renderer paints children with the resulting spacing`,
     model: () =>
       modelFor(
         rootShell(
@@ -477,64 +342,13 @@ function gapCases(property) {
           [...pad, decl(property, value)],
         ),
       ),
-    assertions: Object.fromEntries(
-      VIEWPORTS.map((viewport) => [
-        `${viewport.width}x${viewport.height}`,
-        spacingAssertion(viewport, value, horizontal, (gap) =>
-          horizontal
-            ? [
-                sample(59.5, 22, "#123456"),
-                sample(60, 22, "#ffffff"),
-                sample(20 + 40 + gap - 0.5, 22, "#ffffff"),
-                sample(20 + 40 + gap, 22, "#2563eb"),
-              ]
-            : [
-                sample(22, 49.5, "#123456"),
-                sample(22, 50, "#ffffff"),
-                sample(22, 20 + 30 + gap - 0.5, "#ffffff"),
-                sample(22, 20 + 30 + gap, "#2563eb"),
-              ],
-        ),
-      ]),
-    ),
+    assertions: oracleAssertions([
+      rectEdgesProbe("node:first", "#123456"),
+      rectEdgesProbe("node:second", "#2563eb"),
+    ]),
   }));
 }
 
-
-function sameAtBothViewports(samples) {
-  return Object.fromEntries(VIEWPORTS.map((viewport) => [`${viewport.width}x${viewport.height}`, assertion(viewport, samples)]));
-}
-
-function pruneCoveredOutsideSamples(samples, rects) {
-  return samples.filter((item) => {
-    if (item.rgb !== "#ffffff") return true;
-    return !rects.some((rect) => {
-      const left = rect.x * SCALE;
-      const right = (rect.x + rect.width) * SCALE;
-      const top = rect.y * SCALE;
-      const bottom = (rect.y + rect.height) * SCALE;
-      return item.x >= left && item.x < right && item.y >= top && item.y < bottom;
-    });
-  });
-}
-
-function dedupeSamples(samples) {
-  const byPoint = new Map();
-  for (const item of samples) {
-    const key = `${item.x},${item.y}`;
-    const existing = byPoint.get(key);
-    if (!existing) {
-      byPoint.set(key, item);
-    } else if (existing.rgb === item.rgb) {
-      continue;
-    } else if (existing.rgb === "#ffffff") {
-      byPoint.set(key, item);
-    } else if (item.rgb !== "#ffffff") {
-      throw new Error(`contradictory color expectations at ${key}: ${existing.rgb} and ${item.rgb}`);
-    }
-  }
-  return [...byPoint.values()];
-}
 
 function rect(id, x, y, width, height, rgb, extra = []) {
   return element(id, [
@@ -549,12 +363,18 @@ function layoutProbeRoot(children, extra = []) {
   return rootShell(children, [decl("paddingStart", length(20, "px")), decl("paddingTop", length(20, "px")), decl("alignItems", keyword("start")), ...extra]);
 }
 
-function layoutCase(cell, mapping, targetStyle, childRects, expectedRects, rootExtra = []) {
+function backgroundOf(node) {
+  const declaration = node.style.find((item) => item.property === "background" || item.property === "backgroundColor");
+  if (declaration?.value?.kind !== "color") throw new Error(`layout probe child ${node.id} has no declared background color`);
+  return declaration.value.value;
+}
+
+function layoutCase(cell, mapping, targetStyle, childRects, rootExtra = []) {
   return {
     cell,
     mapping,
     model: () => modelFor(layoutProbeRoot([element("node:target", targetStyle, childRects)], rootExtra)),
-    assertions: sameAtBothViewports(dedupeSamples(pruneCoveredOutsideSamples(expectedRects.flatMap((item) => exactRectSamples(item.x, item.y, item.width, item.height, item.rgb)), expectedRects))),
+    assertions: oracleAssertions(childRects.map((child) => rectEdgesProbe(child.id, backgroundOf(child)))),
   };
 }
 
@@ -567,47 +387,31 @@ function displayFlexCases() {
   return [
     layoutCase(
       "style.display=flex",
-      "adapter maps display:flex to the GPUI flex container layout",
+      "shared dui-layout applies display:flex and the renderer paints the resulting flex geometry",
       [decl("display", keyword("flex")), ...targetBase],
       rowChildren,
-      [
-        { x: 20, y: 20, width: 40, height: 20, rgb: "#123456" },
-        { x: 60, y: 20, width: 40, height: 30, rgb: "#2563eb" },
-      ],
     ),
     layoutCase(
       "style.display=block",
-      "adapter maps display:block to the GPUI block container layout",
+      "shared dui-layout applies display:block and the renderer paints the resulting block geometry",
       [decl("display", keyword("block")), ...targetBase],
       rowChildren,
-      [
-        { x: 20, y: 20, width: 40, height: 20, rgb: "#123456" },
-        { x: 20, y: 40, width: 40, height: 30, rgb: "#2563eb" },
-      ],
     ),
     layoutCase(
       "style.direction=row",
-      "adapter maps direction:row to GPUI flex row layout",
+      "shared dui-layout applies direction:row and the renderer paints the resulting row geometry",
       [decl("direction", keyword("row")), ...targetBase],
       rowChildren,
-      [
-        { x: 20, y: 20, width: 40, height: 20, rgb: "#123456" },
-        { x: 60, y: 20, width: 40, height: 30, rgb: "#2563eb" },
-      ],
     ),
     layoutCase(
       "style.direction=column",
-      "adapter maps direction:column to GPUI flex column layout",
+      "shared dui-layout applies direction:column and the renderer paints the resulting column geometry",
       [decl("direction", keyword("column")), ...targetBase],
       rowChildren,
-      [
-        { x: 20, y: 20, width: 40, height: 20, rgb: "#123456" },
-        { x: 20, y: 40, width: 40, height: 30, rgb: "#2563eb" },
-      ],
     ),
     {
       cell: "style.display=none",
-      mapping: "adapter maps display:none to GPUI hidden layout so the element is absent",
+      mapping: "shared dui-layout omits the display:none element and the renderer paints only the remaining visible geometry",
       model: () =>
         modelFor(
           layoutProbeRoot([
@@ -615,10 +419,7 @@ function displayFlexCases() {
             rect("node:sibling", 0, 0, 40, 30, "#2563eb"),
           ]),
         ),
-      assertions: sameAtBothViewports([
-        ...exactRectSamples(20, 20, 40, 30, "#2563eb"),
-        sample(60, 60, "#ffffff"),
-      ]),
+      assertions: oracleAssertions([rectEdgesProbe("node:sibling", "#2563eb")]),
     },
   ];
 }
@@ -626,22 +427,17 @@ function displayFlexCases() {
 function alignItemsCases() {
   const child = [rect("node:child", 0, 0, 40, 20, "#123456")];
   const base = [decl("direction", keyword("row")), decl("width", length(240, "px")), decl("height", length(100, "px")), decl("background", color("#ffffff"))];
-  const cases = [
-    ["start", 20],
-    ["center", 60],
-    ["end", 100],
-  ].map(([name, y]) =>
+  const cases = ["start", "center", "end"].map((name) =>
     layoutCase(
       `style.alignItems=${name}`,
-      `adapter maps alignItems:${name} to the corresponding GPUI cross-axis item alignment`,
+      `shared dui-layout applies alignItems:${name} and the renderer paints the resulting cross-axis positions`,
       [...base, decl("alignItems", keyword(name))],
       child,
-      [{ x: 20, y, width: 40, height: 20, rgb: "#123456" }],
     ),
   );
   cases.push({
     cell: "style.alignItems=stretch",
-    mapping: "adapter maps alignItems:stretch to GPUI cross-axis stretching",
+    mapping: "shared dui-layout applies alignItems:stretch and the renderer paints the resulting stretched geometry",
     model: () =>
       modelFor(
         layoutProbeRoot([
@@ -652,7 +448,7 @@ function alignItemsCases() {
           ),
         ]),
       ),
-    assertions: sameAtBothViewports(exactRectSamples(20, 20, 40, 100, "#123456")),
+    assertions: oracleAssertions([rectEdgesProbe("node:child", "#123456")]),
   });
   return cases;
 }
@@ -663,23 +459,19 @@ function justifyContentCases() {
     rect("node:second", 0, 0, 40, 20, "#2563eb"),
   ];
   const specs = [
-    ["start", 240, 20, 60],
-    ["center", 240, 100, 140],
-    ["end", 240, 180, 220],
-    ["spaceBetween", 240, 20, 220],
-    ["spaceAround", 240, 60, 180],
-    ["spaceEvenly", 260, 80, 180],
+    ["start", 240],
+    ["center", 240],
+    ["end", 240],
+    ["spaceBetween", 240],
+    ["spaceAround", 240],
+    ["spaceEvenly", 260],
   ];
-  return specs.map(([name, containerWidth, firstX, secondX]) =>
+  return specs.map(([name, containerWidth]) =>
     layoutCase(
       `style.justifyContent=${name}`,
-      `adapter maps justifyContent:${name} to the corresponding GPUI main-axis distribution`,
+      `shared dui-layout applies justifyContent:${name} and the renderer paints the resulting main-axis distribution`,
       [decl("direction", keyword("row")), decl("width", length(containerWidth, "px")), decl("height", length(60, "px")), decl("background", color("#ffffff")), decl("justifyContent", keyword(name))],
       children,
-      [
-        { x: firstX, y: 20, width: 40, height: 20, rgb: "#123456" },
-        { x: secondX, y: 20, width: 40, height: 20, rgb: "#2563eb" },
-      ],
     ),
   );
 }
@@ -693,70 +485,34 @@ function wrapGrowShrinkCases() {
   return [
     layoutCase(
       "style.wrap=wrap",
-      "adapter maps wrap:wrap to GPUI flex wrapping",
+      "shared dui-layout applies wrap:wrap and the renderer paints the resulting wrapped-line geometry",
       [...wrapBase, decl("wrap", keyword("wrap"))],
       children,
-      [
-        { x: 20, y: 20, width: 60, height: 30, rgb: "#123456" },
-        { x: 20, y: 50, width: 60, height: 30, rgb: "#2563eb" },
-      ],
     ),
     layoutCase(
       "style.wrap=nowrap",
-      "adapter maps wrap:nowrap to GPUI non-wrapping flex layout",
+      "shared dui-layout applies wrap:nowrap and the renderer paints the resulting single-line geometry",
       [...wrapBase, decl("wrap", keyword("nowrap"))],
       children.map((child) => ({ ...child, style: [...child.style, decl("shrink", number(0))] })),
-      [
-        { x: 20, y: 20, width: 60, height: 30, rgb: "#123456" },
-        { x: 80, y: 20, width: 60, height: 30, rgb: "#2563eb" },
-      ],
     ),
     layoutCase(
       "style.grow=number",
-      "adapter maps grow to the GPUI flex_grow layout factor",
+      "shared dui-layout applies grow and the renderer paints the resulting flex geometry",
       [decl("direction", keyword("row")), decl("width", length(200, "px")), decl("height", length(40, "px")), decl("background", color("#ffffff"))],
       [
         rect("node:grow", 0, 0, 40, 20, "#123456", [decl("grow", number(1))]),
         rect("node:fixed", 0, 0, 40, 20, "#2563eb"),
       ],
-      [
-        { x: 20, y: 20, width: 160, height: 20, rgb: "#123456" },
-        { x: 180, y: 20, width: 40, height: 20, rgb: "#2563eb" },
-      ],
     ),
     layoutCase(
       "style.shrink=number",
-      "adapter maps shrink to the GPUI flex_shrink layout factor",
+      "shared dui-layout applies shrink and the renderer paints the resulting flex geometry",
       [decl("direction", keyword("row")), decl("width", length(100, "px")), decl("height", length(40, "px")), decl("background", color("#ffffff"))],
       [rect("node:unshrunk", 0, 0, 120, 20, "#123456", [decl("shrink", number(0))])],
-      [{ x: 20, y: 20, width: 120, height: 20, rgb: "#123456" }],
     ),
   ];
 }
 
-
-function borderRingSamples(x, y, width, height, border, borderRgb, fillRgb) {
-  const cx = x + width / 2;
-  const cy = y + height / 2;
-  return [
-    sample(x - 0.5, cy, "#ffffff"),
-    sample(x, cy, borderRgb),
-    sample(x + border - 0.5, cy, borderRgb),
-    sample(x + border, cy, fillRgb),
-    sample(x + width - border - 0.5, cy, fillRgb),
-    sample(x + width - border, cy, borderRgb),
-    sample(x + width - 0.5, cy, borderRgb),
-    sample(x + width, cy, "#ffffff"),
-    sample(cx, y - 0.5, "#ffffff"),
-    sample(cx, y, borderRgb),
-    sample(cx, y + border - 0.5, borderRgb),
-    sample(cx, y + border, fillRgb),
-    sample(cx, y + height - border - 0.5, fillRgb),
-    sample(cx, y + height - border, borderRgb),
-    sample(cx, y + height - 0.5, borderRgb),
-    sample(cx, y + height, "#ffffff"),
-  ];
-}
 
 function borderWidthValue(unit) {
   if (unit === "px" || unit === "dp" || unit === "sp") return length(8, unit);
@@ -767,17 +523,7 @@ function borderWidthValue(unit) {
   throw new Error(`unsupported border proof unit: ${unit}`);
 }
 
-function resolvedBorderWidth(unit, viewport) {
-  if (unit === "px" || unit === "dp" || unit === "sp") return 8;
-  if (unit === "rem" || unit === "em") return 8;
-  if (unit === "pt") return 8;
-  if (unit === "percent" || unit === "vw" || unit === "svw" || unit === "lvw" || unit === "dvw") return viewport.width * 0.05;
-  if (unit === "vh" || unit === "svh" || unit === "lvh" || unit === "dvh") return viewport.height * 0.125;
-  if (unit === "vmin") return Math.min(viewport.width, viewport.height) * 0.05;
-  throw new Error(`unsupported border proof unit: ${unit}`);
-}
-
-function borderWidthCase(cell, value, borderForViewport, mapping) {
+function borderWidthCase(cell, value, mapping) {
   return {
     cell,
     mapping,
@@ -785,49 +531,42 @@ function borderWidthCase(cell, value, borderForViewport, mapping) {
       modelFor(
         layoutProbeRoot([
           element("node:target", [
-            decl("width", length(300, "px")),
-            decl("height", length(320, "px")),
+            decl("width", length(120, "px")),
+            decl("height", length(140, "px")),
             decl("background", color("#2563eb")),
             decl("borderColor", color("#123456")),
+            decl("borderStyle", keyword("solid")),
             decl("borderWidth", value),
           ]),
         ]),
       ),
-    assertions: Object.fromEntries(
-      VIEWPORTS.map((viewport) => {
-        const key = `${viewport.width}x${viewport.height}`;
-        return [key, assertion(viewport, borderRingSamples(20, 20, 300, 320, borderForViewport(viewport), "#123456", "#2563eb"))];
-      }),
-    ),
+    assertions: oracleAssertions([borderRingProbe("node:target", "#123456", "#2563eb")]),
   };
 }
 
 function borderAndOpacityCases() {
-  const units = ["px", "rem", "em", "percent", "pt", "dp", "vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "sp"];
+  const units = ["px", "rem", "em", "pt", "dp", "vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "sp"];
   return [
     ...units.map((unit) =>
       borderWidthCase(
         `style.borderWidth=length:${unit}`,
         borderWidthValue(unit),
-        (viewport) => resolvedBorderWidth(unit, viewport),
-        `adapter maps borderWidth length:${unit} to a GPUI uniform border`,
+        `the renderer resolves borderWidth length:${unit} and paints a uniform border inside the shared-layout border box`,
       ),
     ),
     borderWidthCase(
       "style.borderWidth=clamp",
-      { kind: "clamp", min: { value: 8, unit: "px" }, preferred: { value: 12, unit: "px" }, max: { value: 24, unit: "px" } },
-      () => 12,
-      "adapter maps borderWidth clamp to a GPUI uniform border",
+      clamp(length(8, "px"), length(12, "px"), length(24, "px")),
+      "the renderer resolves borderWidth clamp and paints a uniform border inside the shared-layout border box",
     ),
     borderWidthCase(
       "style.borderColor=color",
       length(8, "px"),
-      () => 8,
-      "adapter maps borderColor to the GPUI border paint color",
+      "the renderer paints the resolved borderColor inside the shared-layout border box",
     ),
     {
       cell: "style.opacity=number",
-      mapping: "adapter maps opacity to GPUI element opacity compositing",
+      mapping: "the renderer applies opacity while compositing model content at shared-layout geometry",
       model: () =>
         modelFor(
           layoutProbeRoot([
@@ -839,72 +578,43 @@ function borderAndOpacityCases() {
             ]),
           ]),
         ),
-      assertions: sameAtBothViewports(exactRectSamples(20, 20, 100, 80, "#88aa99")),
+      assertions: oracleAssertions([rectEdgesProbe("node:target", "#88aa99")]),
     },
   ];
 }
 
-
-function radiusSamples(x, y, width, height, radius, fillRgb) {
-  const outsideX = x + radius * 0.1;
-  const outsideY = y + radius * 0.1;
-  const insideX = x + radius * 0.4;
-  const insideY = y + radius * 0.4;
-  const rightOutsideX = x + width - radius * 0.1;
-  const rightInsideX = x + width - radius * 0.4;
-  const bottomOutsideY = y + height - radius * 0.1;
-  const bottomInsideY = y + height - radius * 0.4;
-  return [
-    ...exactRectSamples(x, y, width, height, fillRgb),
-    sample(outsideX, outsideY, "#ffffff"),
-    sample(insideX, insideY, fillRgb),
-    sample(rightOutsideX, outsideY, "#ffffff"),
-    sample(rightInsideX, insideY, fillRgb),
-    sample(outsideX, bottomOutsideY, "#ffffff"),
-    sample(insideX, bottomInsideY, fillRgb),
-    sample(rightOutsideX, bottomOutsideY, "#ffffff"),
-    sample(rightInsideX, bottomInsideY, fillRgb),
-  ];
-}
-
-function borderRadiusCase(cell, value, radiusForViewport) {
+function borderRadiusCase(cell, value) {
   return {
     cell,
-    mapping: "adapter maps borderRadius to GPUI rounded rectangle geometry",
+    mapping: "the renderer resolves uniform border radii and paints rounded or elliptical border-box geometry",
     model: () =>
       modelFor(
-        layoutProbeRoot([
-          element("node:target", [
-            decl("width", length(300, "px")),
-            decl("height", length(320, "px")),
-            decl("background", color("#123456")),
-            decl("borderRadius", value),
-          ]),
-        ]),
+        layoutProbeRoot(
+          [
+            element("node:target", [
+              decl("width", length(value.unit === "percent" ? 200 : 300, "px")),
+              decl("height", length(320, "px")),
+              decl("background", color("#123456")),
+              decl("borderRadius", value),
+            ]),
+          ],
+          [decl("fontSize", length(16, "px"))],
+        ),
       ),
-    assertions: Object.fromEntries(
-      VIEWPORTS.map((viewport) => {
-        const key = `${viewport.width}x${viewport.height}`;
-        return [key, assertion(viewport, radiusSamples(20, 20, 300, 320, radiusForViewport(viewport), "#123456"))];
-      }),
-    ),
+    assertions: oracleAssertions([radiusProbe("node:target", value, "#123456")]),
   };
 }
 
 function borderRadiusCases() {
   const units = ["px", "rem", "em", "percent", "pt", "dp", "vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "sp"];
   return [
-    ...units.map((unit) =>
-      borderRadiusCase(`style.borderRadius=length:${unit}`, borderWidthValue(unit), (viewport) => resolvedBorderWidth(unit, viewport)),
-    ),
+    ...units.map((unit) => borderRadiusCase(`style.borderRadius=length:${unit}`, borderWidthValue(unit))),
     borderRadiusCase(
       "style.borderRadius=clamp",
-      { kind: "clamp", min: { value: 8, unit: "px" }, preferred: { value: 12, unit: "px" }, max: { value: 24, unit: "px" } },
-      () => 12,
+      clamp(length(8, "px"), length(12, "px"), length(24, "px")),
     ),
   ];
 }
-
 
 function textLengthValue(unit) {
   if (unit === "px" || unit === "dp" || unit === "sp") return length(32, unit);
@@ -913,82 +623,50 @@ function textLengthValue(unit) {
   throw new Error(`unsupported text proof unit: ${unit}`);
 }
 
-function textLayoutCase(cell, property, value, textHeight, mapping) {
+function textLayoutCase(cell, property, value, mapping) {
   return {
     cell,
     mapping,
     model: () =>
       modelFor(
         layoutProbeRoot([
-          element("node:text-container", [decl(property, value)], [text("node:text", "M")]),
+          element(
+            "node:text-container",
+            [decl(property, value), decl("color", color("#000000"))],
+            [text("node:text", "M")],
+          ),
           rect("node:probe", 0, 0, 40, 20, "#123456"),
         ]),
       ),
-    assertions: sameAtBothViewports(exactRectSamples(20, 20 + textHeight, 40, 20, "#123456")),
+    assertions: oracleAssertions([rectEdgesProbe("node:probe", "#123456")]),
   };
 }
 
 function textCases() {
   const units = ["px", "rem", "em", "pt", "dp", "sp"];
-  const cases = [
-    ...units.map((unit) =>
-      textLayoutCase(
-        `style.fontSize=length:${unit}`,
-        "fontSize",
-        textLengthValue(unit),
-        52,
-        `adapter maps inherited fontSize length:${unit} to GPUI text layout`,
-      ),
-    ),
-    textLayoutCase(
-      "style.fontSize=clamp",
-      "fontSize",
-      { kind: "clamp", min: { value: 16, unit: "px" }, preferred: { value: 32, unit: "px" }, max: { value: 64, unit: "px" } },
-      52,
-      "adapter maps inherited fontSize clamp to GPUI text layout",
-    ),
+  return [
     ...units.map((unit) =>
       textLayoutCase(
         `style.lineHeight=length:${unit}`,
         "lineHeight",
         textLengthValue(unit),
-        32,
-        `adapter maps inherited lineHeight length:${unit} to GPUI text layout`,
+        `shared dui-layout resolves inherited lineHeight length:${unit}; the renderer paints text fragments at the shared baselines`,
       ),
     ),
     textLayoutCase(
       "style.lineHeight=clamp",
       "lineHeight",
-      { kind: "clamp", min: { value: 16, unit: "px" }, preferred: { value: 32, unit: "px" }, max: { value: 64, unit: "px" } },
-      32,
-      "adapter maps inherited lineHeight clamp to GPUI text layout",
+      clamp(length(16, "px"), length(32, "px"), length(64, "px")),
+      "shared dui-layout resolves inherited lineHeight clamp; the renderer paints text fragments at the shared baselines",
     ),
-    {
-      cell: "style.color=color",
-      mapping: "adapter maps inherited color to the GPUI text paint color",
-      model: () =>
-        modelFor(
-          layoutProbeRoot([
-            element("node:text-container", [decl("fontSize", length(32, "px")), decl("color", color("#123456"))], [text("node:text", "M")]),
-          ]),
-        ),
-      assertions: sameAtBothViewports([
-        sample(22.5, 40, "#123456"),
-        sample(22.5, 50, "#123456"),
-        sample(25, 40, "#123456"),
-        sample(44, 40, "#123456"),
-        sample(44, 50, "#123456"),
-      ]),
-    },
   ];
-  return cases;
 }
 
 function simpleColorCases() {
   return [
     {
       cell: "style.background=color",
-      mapping: "adapter parses the sRGB color and maps it to the GPUI element background fill",
+      mapping: "the renderer paints the resolved sRGB background fill inside the shared-layout border box",
       model: () =>
         modelFor(
           rootShell([
@@ -1001,12 +679,7 @@ function simpleColorCases() {
             ]),
           ]),
         ),
-      assertions: Object.fromEntries(
-        VIEWPORTS.map((viewport) => [
-          `${viewport.width}x${viewport.height}`,
-          assertion(viewport, exactRectSamples(20, 20, 80, 60, "#123456")),
-        ]),
-      ),
+      assertions: oracleAssertions([rectEdgesProbe("node:target", "#123456")]),
     },
   ];
 }

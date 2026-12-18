@@ -4,9 +4,9 @@
 //! screenshot that window. It is an opt-in evidence path, never part of the default map path.
 
 use dui_render_gpui::{
-    BoundsRecorder, RenderEnv, SharedLayout, analyze_model, canvas_background, flatten_boxes,
-    layout_shared, render_env_for_model, render_model_with_bounds, render_shared_tree,
-    resolve_document_color_scheme, shared_paint_context,
+    BoundsRecorder, RenderEnv, SharedLayout, analyze_model, canvas_background,
+    flatten_layout_evidence, layout_shared, render_env_for_model, render_model_with_bounds,
+    render_shared_tree, resolve_document_color_scheme, shared_paint_context,
 };
 use gpui::prelude::*;
 use gpui::{
@@ -156,7 +156,8 @@ fn main() {
                             outcome_write.borrow_mut().probe_missing = layout.probe_missing;
                             if let Some(context) = shared_paint_context(&model, &effective_env) {
                                 if let Some(path) = bounds_out.as_ref() {
-                                    let boxes = flatten_boxes(&layout.tree, Some(&context));
+                                    let boxes =
+                                        flatten_layout_evidence(&layout.tree, Some(&context));
                                     if let Ok(json) = serde_json::to_string_pretty(&boxes) {
                                         if let Some(parent) = path.parent()
                                             && !parent.as_os_str().is_empty()

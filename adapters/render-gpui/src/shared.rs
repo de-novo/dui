@@ -11,7 +11,8 @@ use crate::{
 };
 use dui_core::source_model::SourceModel;
 use dui_layout::{
-    BoxNode, BoxTree, LayoutInput, TextMeasure, TextMeasurer, TextStyle, layout_model,
+    BoxNode, BoxTree, EdgeSizes, LayoutInput, TextLineFragment, TextMeasure, TextMeasurer,
+    TextStyle, layout_model,
 };
 use gpui::prelude::*;
 use gpui::{
@@ -19,6 +20,7 @@ use gpui::{
     FontWeight, Hsla, Pixels, Point, SharedString, StrikethroughStyle, TextAlign, TextRun,
     UnderlineStyle, Window, WindowTextSystem, fill, point, px, size,
 };
+use serde::Serialize;
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
@@ -491,13 +493,33 @@ pub fn layout_shared(
     })
 }
 
-pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Vec<LayoutBox> {
-    let mut out: BTreeMap<String, LayoutBox> = BTreeMap::new();
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LayoutEvidenceBox {
+    pub id: String,
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tag: Option<String>,
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    pub border: EdgeSizes,
+    pub padding: EdgeSizes,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub text_lines: Vec<TextLineFragment>,
+}
+
+fn flatten_evidence(
+    tree: &BoxTree,
+    context: Option<&SharedPaintContext>,
+) -> Vec<LayoutEvidenceBox> {
+    let mut out: BTreeMap<String, LayoutEvidenceBox> = BTreeMap::new();
     fn walk(
         node: &BoxNode,
         context: Option<&SharedPaintContext>,
         inside_closed_select: bool,
-        out: &mut BTreeMap<String, LayoutBox>,
+        out: &mut BTreeMap<String, LayoutEvidenceBox>,
     ) {
         if node.kind == "placeholder" {
             // Placeholder strips are renderer artifacts, not semantic elements; like the
@@ -513,8 +535,10 @@ pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Ve
         let suppressed = inside_closed_select || closed_select;
         out.insert(
             node.id.clone(),
-            LayoutBox {
+            LayoutEvidenceBox {
                 id: node.id.clone(),
+                kind: node.kind.clone(),
+                tag: node.tag.clone(),
                 x: if inside_closed_select {
                     0.0
                 } else {
@@ -535,6 +559,9 @@ pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Ve
                 } else {
                     node.height as f32
                 },
+                border: node.border,
+                padding: node.padding,
+                text_lines: node.text_lines.clone(),
             },
         );
         for child in &node.children {
@@ -543,7 +570,7 @@ pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Ve
     }
     walk(&tree.root, context, false, &mut out);
     if let Some(context) = context {
-        fn zero_model_descendants(node: &Value, out: &mut BTreeMap<String, LayoutBox>) {
+        fn zero_model_descendants(node: &Value, out: &mut BTreeMap<String, LayoutEvidenceBox>) {
             for child in node
                 .get("children")
                 .and_then(Value::as_array)
@@ -553,13 +580,19 @@ pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Ve
                 if child.get("kind").and_then(Value::as_str) == Some("element")
                     && let Some(id) = child.get("id").and_then(Value::as_str)
                 {
-                    out.entry(id.to_owned()).or_insert_with(|| LayoutBox {
-                        id: id.to_owned(),
-                        x: 0.0,
-                        y: 0.0,
-                        width: 0.0,
-                        height: 0.0,
-                    });
+                    out.entry(id.to_owned())
+                        .or_insert_with(|| LayoutEvidenceBox {
+                            id: id.to_owned(),
+                            kind: "element".to_owned(),
+                            tag: child.get("tag").and_then(Value::as_str).map(str::to_owned),
+                            x: 0.0,
+                            y: 0.0,
+                            width: 0.0,
+                            height: 0.0,
+                            border: EdgeSizes::default(),
+                            padding: EdgeSizes::default(),
+                            text_lines: Vec::new(),
+                        });
                 }
                 zero_model_descendants(child, out);
             }
@@ -571,6 +604,28 @@ pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Ve
         }
     }
     out.into_values().collect()
+}
+
+/// Full shared-layout evidence exported for proof oracles: the same box geometry used by
+/// painting, plus resolved border/padding edges and node-relative text fragments.
+pub fn flatten_layout_evidence(
+    tree: &BoxTree,
+    context: Option<&SharedPaintContext>,
+) -> Vec<LayoutEvidenceBox> {
+    flatten_evidence(tree, context)
+}
+
+pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Vec<LayoutBox> {
+    flatten_evidence(tree, context)
+        .into_iter()
+        .map(|node| LayoutBox {
+            id: node.id,
+            x: node.x,
+            y: node.y,
+            width: node.width,
+            height: node.height,
+        })
+        .collect()
 }
 
 pub struct SharedPaintContext {
@@ -666,32 +721,265 @@ fn color_value(values: &BTreeMap<String, crate::RValue>, name: &str) -> Option<u
     }
 }
 
-fn corner_radii(values: &BTreeMap<String, crate::RValue>) -> Corners<Pixels> {
-    let uniform = length_px_value(values, "borderRadius").unwrap_or(0.0);
-    let corner = |name: &str| px(length_px_value(values, name).unwrap_or(uniform).max(0.0));
-    Corners {
-        top_left: corner("borderTopLeftRadius"),
-        top_right: corner("borderTopRightRadius"),
-        bottom_right: corner("borderBottomRightRadius"),
-        bottom_left: corner("borderBottomLeftRadius"),
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct EllipticalRadius {
+    horizontal: f32,
+    vertical: f32,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct EllipticalRadii {
+    top_left: EllipticalRadius,
+    top_right: EllipticalRadius,
+    bottom_right: EllipticalRadius,
+    bottom_left: EllipticalRadius,
+}
+
+fn scale_radii(mut radii: EllipticalRadii, width: f32, height: f32) -> EllipticalRadii {
+    if width <= 0.0 || height <= 0.0 {
+        return EllipticalRadii::default();
+    }
+    let mut scale = 1.0f32;
+    for (sum, available) in [
+        (
+            radii.top_left.horizontal + radii.top_right.horizontal,
+            width,
+        ),
+        (
+            radii.bottom_left.horizontal + radii.bottom_right.horizontal,
+            width,
+        ),
+        (radii.top_left.vertical + radii.bottom_left.vertical, height),
+        (
+            radii.top_right.vertical + radii.bottom_right.vertical,
+            height,
+        ),
+    ] {
+        if sum > available && sum > 0.0 {
+            scale = scale.min(available / sum);
+        }
+    }
+    for corner in [
+        &mut radii.top_left,
+        &mut radii.top_right,
+        &mut radii.bottom_right,
+        &mut radii.bottom_left,
+    ] {
+        corner.horizontal *= scale;
+        corner.vertical *= scale;
+    }
+    radii
+}
+
+fn radius_value(
+    values: &BTreeMap<String, crate::RValue>,
+    name: &str,
+    width: f32,
+    height: f32,
+) -> Option<EllipticalRadius> {
+    match values.get(name) {
+        Some(crate::RValue::Length(crate::LengthValue::Px(radius))) => Some(EllipticalRadius {
+            horizontal: radius.max(0.0),
+            vertical: radius.max(0.0),
+        }),
+        Some(crate::RValue::Length(crate::LengthValue::Fraction(fraction))) => {
+            let fraction = fraction.max(0.0);
+            Some(EllipticalRadius {
+                horizontal: fraction * width,
+                vertical: fraction * height,
+            })
+        }
+        _ => None,
     }
 }
 
-/// CSS caps corner radii at half the box dimensions; expanded models carry the unclamped
-/// pill value (INT_MAX px), which GPU rasterization cannot represent.
-fn clamped_radii(
+/// CSS caps corner radii by scaling every radius when adjacent sums overflow the box;
+/// expanded models may carry the unclamped pill value (INT_MAX px), which GPU rasterization
+/// cannot represent.
+fn elliptical_radii(
     values: &BTreeMap<String, crate::RValue>,
     rect: Bounds<Pixels>,
-) -> Corners<Pixels> {
-    let radii = corner_radii(values);
-    let cap = f32::from(rect.size.width.min(rect.size.height)) / 2.0;
-    let clamp = |radius: Pixels| px(f32::from(radius).min(cap));
-    Corners {
-        top_left: clamp(radii.top_left),
-        top_right: clamp(radii.top_right),
-        bottom_right: clamp(radii.bottom_right),
-        bottom_left: clamp(radii.bottom_left),
+) -> EllipticalRadii {
+    let width = f32::from(rect.size.width);
+    let height = f32::from(rect.size.height);
+    let uniform = radius_value(values, "borderRadius", width, height).unwrap_or_default();
+    let corner = |name: &str| radius_value(values, name, width, height).unwrap_or(uniform);
+    scale_radii(
+        EllipticalRadii {
+            top_left: corner("borderTopLeftRadius"),
+            top_right: corner("borderTopRightRadius"),
+            bottom_right: corner("borderBottomRightRadius"),
+            bottom_left: corner("borderBottomLeftRadius"),
+        },
+        width,
+        height,
+    )
+}
+
+fn circular_radii(radii: EllipticalRadii) -> Option<Corners<Pixels>> {
+    let corners = [
+        radii.top_left,
+        radii.top_right,
+        radii.bottom_right,
+        radii.bottom_left,
+    ];
+    if corners
+        .iter()
+        .all(|radius| radius.horizontal == radius.vertical)
+    {
+        Some(Corners {
+            top_left: px(radii.top_left.horizontal),
+            top_right: px(radii.top_right.horizontal),
+            bottom_right: px(radii.bottom_right.horizontal),
+            bottom_left: px(radii.bottom_left.horizontal),
+        })
+    } else {
+        None
     }
+}
+
+fn contour_point(x: f32, y: f32) -> Point<Pixels> {
+    point(px(x), px(y))
+}
+
+fn rounded_rectangle_contour(
+    builder: &mut gpui::PathBuilder,
+    rect: Bounds<Pixels>,
+    radii: EllipticalRadii,
+) {
+    let left = f32::from(rect.origin.x);
+    let top = f32::from(rect.origin.y);
+    let right = left + f32::from(rect.size.width);
+    let bottom = top + f32::from(rect.size.height);
+    fn corner_arc(
+        builder: &mut gpui::PathBuilder,
+        center: Point<Pixels>,
+        radius: EllipticalRadius,
+        start_degrees: f32,
+        end_degrees: f32,
+        end: Point<Pixels>,
+    ) {
+        if radius.horizontal <= 0.0 || radius.vertical <= 0.0 {
+            builder.line_to(end);
+            return;
+        }
+        let steps = 32;
+        for step in 1..steps {
+            let angle = (start_degrees
+                + (end_degrees - start_degrees) * step as f32 / steps as f32)
+                .to_radians();
+            builder.line_to(point(
+                center.x + px(angle.cos() * radius.horizontal),
+                center.y + px(angle.sin() * radius.vertical),
+            ));
+        }
+        builder.line_to(end);
+    }
+
+    builder.move_to(contour_point(left + radii.top_left.horizontal, top));
+    builder.line_to(contour_point(right - radii.top_right.horizontal, top));
+    corner_arc(
+        builder,
+        contour_point(
+            right - radii.top_right.horizontal,
+            top + radii.top_right.vertical,
+        ),
+        radii.top_right,
+        -90.0,
+        0.0,
+        contour_point(right, top + radii.top_right.vertical),
+    );
+    builder.line_to(contour_point(right, bottom - radii.bottom_right.vertical));
+    corner_arc(
+        builder,
+        contour_point(
+            right - radii.bottom_right.horizontal,
+            bottom - radii.bottom_right.vertical,
+        ),
+        radii.bottom_right,
+        0.0,
+        90.0,
+        contour_point(right - radii.bottom_right.horizontal, bottom),
+    );
+    builder.line_to(contour_point(left + radii.bottom_left.horizontal, bottom));
+    corner_arc(
+        builder,
+        contour_point(
+            left + radii.bottom_left.horizontal,
+            bottom - radii.bottom_left.vertical,
+        ),
+        radii.bottom_left,
+        90.0,
+        180.0,
+        contour_point(left, bottom - radii.bottom_left.vertical),
+    );
+    builder.line_to(contour_point(left, top + radii.top_left.vertical));
+    corner_arc(
+        builder,
+        contour_point(
+            left + radii.top_left.horizontal,
+            top + radii.top_left.vertical,
+        ),
+        radii.top_left,
+        180.0,
+        270.0,
+        contour_point(left + radii.top_left.horizontal, top),
+    );
+    builder.close();
+}
+
+fn rounded_rectangle_path(rect: Bounds<Pixels>, radii: EllipticalRadii) -> Option<gpui::Path> {
+    let mut builder = gpui::PathBuilder::fill();
+    rounded_rectangle_contour(&mut builder, rect, radii);
+    builder.build().ok()
+}
+
+fn inset_border_radii(
+    radii: EllipticalRadii,
+    widths: Edges<Pixels>,
+    inner_width: f32,
+    inner_height: f32,
+) -> EllipticalRadii {
+    let left = f32::from(widths.left);
+    let right = f32::from(widths.right);
+    let top = f32::from(widths.top);
+    let bottom = f32::from(widths.bottom);
+    let inset = |radius: EllipticalRadius, horizontal: f32, vertical: f32| EllipticalRadius {
+        horizontal: (radius.horizontal - horizontal).max(0.0),
+        vertical: (radius.vertical - vertical).max(0.0),
+    };
+    scale_radii(
+        EllipticalRadii {
+            top_left: inset(radii.top_left, left, top),
+            top_right: inset(radii.top_right, right, top),
+            bottom_right: inset(radii.bottom_right, right, bottom),
+            bottom_left: inset(radii.bottom_left, left, bottom),
+        },
+        inner_width,
+        inner_height,
+    )
+}
+
+fn rounded_border_path(
+    rect: Bounds<Pixels>,
+    radii: EllipticalRadii,
+    widths: Edges<Pixels>,
+) -> Option<gpui::Path> {
+    let left_width = f32::from(widths.left);
+    let top_width = f32::from(widths.top);
+    let right_width = f32::from(widths.right);
+    let bottom_width = f32::from(widths.bottom);
+    let inner_width = (f32::from(rect.size.width) - left_width - right_width).max(0.0);
+    let inner_height = (f32::from(rect.size.height) - top_width - bottom_width).max(0.0);
+    let inner = Bounds {
+        origin: point(rect.origin.x + widths.left, rect.origin.y + widths.top),
+        size: size(px(inner_width), px(inner_height)),
+    };
+    let inner_radii = inset_border_radii(radii, widths, inner_width, inner_height);
+    let mut builder = gpui::PathBuilder::fill();
+    rounded_rectangle_contour(&mut builder, rect, radii);
+    rounded_rectangle_contour(&mut builder, inner, inner_radii);
+    builder.build().ok()
 }
 
 fn frame(node: &BoxNode) -> Bounds<Pixels> {
@@ -781,11 +1069,16 @@ fn paint_fill(
     window: &mut Window,
 ) {
     let rect = frame(node);
-    let radii = clamped_radii(values, rect);
+    let radii = elliptical_radii(values, rect);
     if let Some(color) =
         color_value(values, "backgroundColor").or_else(|| color_value(values, "background"))
     {
-        window.paint_quad(quad(rect, radii, with_opacity(hsla(color), opacity)));
+        let ink = with_opacity(hsla(color), opacity);
+        if let Some(circular) = circular_radii(radii) {
+            window.paint_quad(quad(rect, circular, ink));
+        } else if let Some(path) = rounded_rectangle_path(rect, radii) {
+            window.paint_path(path, ink);
+        }
     }
     if let Some(crate::RValue::FillLayers(layers)) = values.get("fillLayers") {
         paint_fill_layers(rect, layers, values, env, window);
@@ -799,16 +1092,11 @@ fn paint_border(
     window: &mut Window,
 ) {
     let rect = frame(node);
-    let border_width = |side: &str| {
-        length_px_value(values, &format!("border{side}Width"))
-            .or_else(|| length_px_value(values, "borderWidth"))
-            .unwrap_or(0.0)
-    };
     let widths = Edges {
-        top: px(border_width("Top")),
-        right: px(border_width("Right")),
-        bottom: px(border_width("Bottom")),
-        left: px(border_width("Left")),
+        top: px(node.border.top as f32),
+        right: px(node.border.right as f32),
+        bottom: px(node.border.bottom as f32),
+        left: px(node.border.left as f32),
     };
     let max_width = [
         f32::from(widths.top),
@@ -838,11 +1126,16 @@ fn paint_border(
         .or_else(|| color_value(values, "borderColor"))
         .unwrap_or(0x000000ff);
     let mut quad = fill(rect, Hsla::transparent_black());
-    quad.corner_radii = clamped_radii(values, rect);
     quad.border_widths = widths;
     quad.border_color = with_opacity(hsla(color), opacity);
-    quad.border_style = BorderStyle::Solid;
-    window.paint_quad(quad);
+    let radii = elliptical_radii(values, rect);
+    if let Some(circular) = circular_radii(radii) {
+        quad.corner_radii = circular;
+        quad.border_style = BorderStyle::Solid;
+        window.paint_quad(quad);
+    } else if let Some(path) = rounded_border_path(rect, radii, widths) {
+        window.paint_path(path, with_opacity(hsla(color), opacity));
+    }
 }
 
 fn rasterize_svg(svg: &str, target_width: f32) -> Option<Arc<gpui::RenderImage>> {
@@ -1263,4 +1556,88 @@ pub fn render_shared_tree(
         },
     );
     canvas.size_full().into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rect(width: f32, height: f32) -> Bounds<Pixels> {
+        Bounds {
+            origin: point(px(0.0), px(0.0)),
+            size: size(px(width), px(height)),
+        }
+    }
+
+    fn values_with_radius(value: crate::LengthValue) -> BTreeMap<String, crate::RValue> {
+        BTreeMap::from([("borderRadius".to_owned(), crate::RValue::Length(value))])
+    }
+
+    #[test]
+    fn percentage_radius_uses_border_box_width_and_height_by_axis() {
+        let radii = elliptical_radii(
+            &values_with_radius(crate::LengthValue::Fraction(0.05)),
+            rect(300.0, 320.0),
+        );
+        assert_eq!(
+            radii.top_left,
+            EllipticalRadius {
+                horizontal: 15.0,
+                vertical: 16.0,
+            }
+        );
+        assert_eq!(circular_radii(radii), None);
+    }
+
+    #[test]
+    fn overflowing_radii_scale_all_corners_uniformly() {
+        let radii = elliptical_radii(
+            &values_with_radius(crate::LengthValue::Px(200.0)),
+            rect(300.0, 320.0),
+        );
+        for corner in [
+            radii.top_left,
+            radii.top_right,
+            radii.bottom_right,
+            radii.bottom_left,
+        ] {
+            assert_eq!(
+                corner,
+                EllipticalRadius {
+                    horizontal: 150.0,
+                    vertical: 150.0,
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn border_inner_radii_are_inset_by_edge_widths() {
+        let outer = EllipticalRadii {
+            top_left: EllipticalRadius {
+                horizontal: 15.0,
+                vertical: 16.0,
+            },
+            top_right: EllipticalRadius {
+                horizontal: 15.0,
+                vertical: 16.0,
+            },
+            bottom_right: EllipticalRadius {
+                horizontal: 15.0,
+                vertical: 16.0,
+            },
+            bottom_left: EllipticalRadius {
+                horizontal: 15.0,
+                vertical: 16.0,
+            },
+        };
+        let inner = inset_border_radii(outer, Edges::all(px(8.0)), 284.0, 304.0);
+        assert_eq!(
+            inner.top_left,
+            EllipticalRadius {
+                horizontal: 7.0,
+                vertical: 8.0,
+            }
+        );
+    }
 }

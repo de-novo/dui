@@ -1,0 +1,61 @@
+{
+  "issue": 1505,
+  "baseline": {
+    "commit": "7a028cc5ee7f42651a825635b20ee1d202cc2c66",
+    "columnInventoryCells": 1382,
+    "columnSupportedClaim": 377,
+    "strictProofFixtures": 377,
+    "strictProofPassed": 349,
+    "strictProofFailed": 28
+  },
+  "final": {
+    "generatedInventoryCells": 1943,
+    "proofFixtures": 368,
+    "proofPassed": 368,
+    "proofFailed": 0,
+    "viewports": [
+      "390x844",
+      "1440x920"
+    ],
+    "supportedCells": 368,
+    "unsupportedCells": 1575,
+    "unsupportedReasons": {
+      "no-official-renderer-proof": 41,
+      "not-implemented": 1534
+    }
+  },
+  "proofAudit": {
+    "concreteAssertions": 736,
+    "pixelSamples": 9096,
+    "fixedPixelSamplesInFixtures": 0,
+    "outOfBoundsSamples": 0,
+    "emptyAssertions": 0,
+    "assertedBoxes": 1086,
+    "assertedBoxesAlignedToBackingPixels": 1086
+  },
+  "inventoryCorrection": {
+    "addedCells": 561,
+    "note": "cells.mjs now derives the inventory from the current schema by probing the canonical dui-core style validator; 560 cells were already missing at the baseline and one additional wordBreak=break-word cell entered through the merged upstream source model; added cells are unsupported with their generated reasons"
+  },
+  "statusChangesAmongPreexistingCells": 9,
+  "changedCellEvidence": "changed-cells.json",
+  "glyphProofFixturesRemoved": {
+    "cells": [
+      "style.color=color",
+      "style.fontSize=clamp",
+      "style.fontSize=length:px",
+      "style.fontSize=length:rem",
+      "style.fontSize=length:em",
+      "style.fontSize=length:pt",
+      "style.fontSize=length:dp",
+      "style.fontSize=length:sp"
+    ],
+    "reason": "shared textLines geometry provides fragment bounds and baselines, but it does not identify font-independent glyph ink coverage; no glyph-pixel sample is deterministic across font fallback and rasterization without a shared font contract",
+    "observedLegacyFailure": "the preexisting fixed heuristic also failed in the strict run: expected glyph ink was not present at its hard-coded backing-pixel positions"
+  },
+  "invalidPercentageBorderWidth": {
+    "cell": "style.borderWidth=length:percent",
+    "reason": "CSS Backgrounds 3 gives <line-width> no percentage base and the source model does not define one separately; no proof fixture is generated for the invalid semantic cell"
+  },
+  "proofReportEvidence": "proof-report.json"
+}

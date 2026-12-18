@@ -24,8 +24,8 @@ use std::sync::Arc;
 
 mod shared;
 pub use shared::{
-    GlyphCoverage, SharedLayout, SharedPaintContext, flatten_boxes, layout_shared,
-    render_shared_tree, shared_paint_context,
+    GlyphCoverage, SharedLayout, SharedPaintContext, flatten_boxes, flatten_layout_evidence,
+    layout_shared, render_shared_tree, shared_paint_context,
 };
 
 #[derive(Clone, Debug)]
@@ -283,7 +283,8 @@ fn length_px(
 ) -> Option<LengthValue> {
     let number = length.get("value").and_then(Value::as_f64)? as f32;
     match length.get("unit").and_then(Value::as_str)? {
-        "px" | "pt" | "dp" => Some(LengthValue::Px(number)),
+        "px" | "dp" => Some(LengthValue::Px(number)),
+        "pt" => Some(LengthValue::Px(number * 96.0 / 72.0)),
         "rem" => Some(LengthValue::Px(number * env.root_font_size)),
         "em" => Some(LengthValue::Px(number * font_size)),
         "sp" => Some(LengthValue::Px(number * env.font_scale)),
@@ -4427,6 +4428,10 @@ mod tests {
         assert_eq!(
             length_px(&json!({"value":50,"unit":"vw"}), &env(), 10.0, 100.0),
             Some(LengthValue::Px(195.0))
+        );
+        assert_eq!(
+            length_px(&json!({"value":24,"unit":"pt"}), &env(), 10.0, 100.0),
+            Some(LengthValue::Px(32.0))
         );
         assert_eq!(
             length_px(&json!({"value":2,"unit":"sp"}), &env(), 10.0, 100.0),

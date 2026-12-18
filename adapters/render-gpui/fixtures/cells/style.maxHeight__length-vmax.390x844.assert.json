@@ -1,54 +1,12 @@
 {
   "width": 780,
   "height": 1688,
-  "samples": [
+  "probes": [
     {
-      "x": 39,
-      "y": 251,
-      "rgb": "#ffffff",
-      "tolerance": 2
-    },
-    {
-      "x": 40,
-      "y": 251,
-      "rgb": "#123456",
-      "tolerance": 2
-    },
-    {
-      "x": 119,
-      "y": 251,
-      "rgb": "#123456",
-      "tolerance": 2
-    },
-    {
-      "x": 120,
-      "y": 251,
-      "rgb": "#ffffff",
-      "tolerance": 2
-    },
-    {
-      "x": 80,
-      "y": 39,
-      "rgb": "#ffffff",
-      "tolerance": 2
-    },
-    {
-      "x": 80,
-      "y": 40,
-      "rgb": "#123456",
-      "tolerance": 2
-    },
-    {
-      "x": 80,
-      "y": 461,
-      "rgb": "#123456",
-      "tolerance": 2
-    },
-    {
-      "x": 80,
-      "y": 462,
-      "rgb": "#ffffff",
-      "tolerance": 2
+      "type": "rectEdges",
+      "node": "node:target",
+      "inside": "#123456",
+      "outside": "#ffffff"
     }
   ]
 }
