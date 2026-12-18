@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-19: 영어판에 애니메이션 선언의 치환 값 노출과 키프레임 효과·종료 상태에 따른 layout-read guard 범위 규칙이 추가되었다(#1526). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 spec-inert unmodeled 선언의 layout-read guard 해제 규칙(페인트 전용, 초기 리터럴 값, display 적용 범위, 상속되는 비초깃값 보호)이 추가되었다(#1522). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판 스타일 속성 표에 `maxLines`(CSS Overflow 4 `max-lines`, 줄 제한 컨테이너)와 상속되는 `blockEllipsis`(`ellipsis`/`no-ellipsis`) 행이 추가되었다(#1520). 이 번역은 표를 아직 반영하지 않았다.
 > 2026-12-18: 영어판에 컨테이너 쿼리 길이 단위 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax`와 `containerType` 속성이 추가되고, 레이아웃에서 각 단위를 해당 축의 가장 가까운 적격 조상 쿼리 컨테이너의 content box에 대해 small-viewport 대체 값과 함께 해석한다는 규칙이 추가되었다(#1511). 이 번역은 아직 반영하지 않았다.
