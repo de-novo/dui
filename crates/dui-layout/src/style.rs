@@ -87,6 +87,8 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::WritingDirection
             | sm::StyleProperty::Visibility
             | sm::StyleProperty::TabSize
+            // CSS Overflow 4 §block-ellipsis: Inherited: yes.
+            | sm::StyleProperty::BlockEllipsis
     )
 }
 
