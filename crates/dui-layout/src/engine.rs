@@ -2,7 +2,7 @@ mod containment;
 mod fixed_table;
 mod pretty;
 
-use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle};
+use crate::measure::{FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle};
 use crate::style::{
     ComputedStyle, FontUnitMetrics, LayoutEnvironment, compute_style, font_relative_unit,
     value_length_px,
@@ -159,6 +159,9 @@ struct LeafContext {
     text: String,
     style: TextStyle,
     intrinsic: Option<(f64, f64)>,
+    /// The intrinsic size carries no preferred aspect ratio (text entry form
+    /// controls): one automatic axis never transfers through the other axis.
+    intrinsic_ratio_free: bool,
     float_rects: Vec<FloatRect>,
     replaced_shrink_to_available: bool,
     no_wrap: bool,
@@ -2123,6 +2126,201 @@ fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
     }
 }
 
+/// Rules for parsing non-negative integers
+/// (<https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#rules-for-parsing-non-negative-integers>).
+/// Leading ASCII whitespace and one optional plus sign are skipped, trailing
+/// non-digits are ignored, and anything else without a leading digit is an error.
+fn html_non_negative_integer(text: &str) -> Option<f64> {
+    let text = text.trim_start_matches(|ch: char| ch.is_ascii_whitespace());
+    let text = text.strip_prefix('+').unwrap_or(text);
+    let digits = text.len() - text.trim_start_matches(|ch: char| ch.is_ascii_digit()).len();
+    if digits == 0 {
+        return None;
+    }
+    let mut value = 0.0f64;
+    for byte in text.bytes().take(digits) {
+        value = value * 10.0 + f64::from(byte - b'0');
+    }
+    Some(value)
+}
+
+/// HTML input element types whose rendering is the text entry widget of
+/// HTML Standard 15.5.6: Text, Telephone, URL, Email, Search and Password.
+/// The type attribute is enumerated with invalid and missing value defaults
+/// in the Text state, so only an exact ASCII-case-insensitive keyword of one
+/// of the other states excludes the element.
+fn text_entry_input(element: &sm::Element) -> bool {
+    let Some(raw) = element.props.get("type").and_then(literal_expr) else {
+        return true;
+    };
+    !matches!(
+        raw.to_ascii_lowercase().as_str(),
+        "hidden"
+            | "date"
+            | "month"
+            | "week"
+            | "time"
+            | "datetime-local"
+            | "number"
+            | "range"
+            | "color"
+            | "checkbox"
+            | "radio"
+            | "file"
+            | "submit"
+            | "image"
+            | "reset"
+            | "button"
+    )
+}
+
+/// The element types HTML Standard gives a default preferred size through
+/// font-derived character widths: the text entry widget input states and
+/// textarea.
+fn text_entry_control(element: &sm::Element) -> bool {
+    match element.tag.as_str() {
+        "input" => text_entry_input(element),
+        "textarea" => true,
+        _ => false,
+    }
+}
+
+/// A simple keyword value of an unmodeled winning declaration, mirroring the
+/// declaration text shape `property: value` with an optional `!important`.
+fn unmodeled_keyword(text: &str) -> Option<String> {
+    let value = text
+        .split_once(':')
+        .map(|(_, value)| value)
+        .unwrap_or(text)
+        .trim()
+        .trim_end_matches(';')
+        .trim();
+    let value = if value
+        .get(value.len().saturating_sub(10)..)
+        .is_some_and(|suffix| suffix.eq_ignore_ascii_case("!important"))
+    {
+        value[..value.len() - 10].trim_end()
+    } else {
+        value
+    };
+    let lower = value.to_ascii_lowercase();
+    (!lower.is_empty()
+        && lower
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')))
+    .then_some(lower)
+}
+
+/// HTML Standard 15.5.6 and 15.5.17: the intrinsic content-box size of a text
+/// entry widget input or a textarea, derived from its character width/height
+/// and the average and maximum character widths of its primary font.
+///
+/// Input inline size is `(size-1) x avg + max` for the size attribute's value
+/// or 20 when absent or unparsable. Textarea effective width is `cols x avg +
+/// sbw` and its effective height is rows lines plus the height of a scrollbar.
+/// The reference environment lays out overlay scrollbars, so both scrollbar
+/// thicknesses are zero here. The element's letter-spacing does not affect the
+/// result. A size the primary font cannot prove stays unknown with a reason;
+/// `appearance` other than native and `field-sizing: content` do not use this
+/// rule at all.
+fn form_control_intrinsic_size(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+) -> Result<(f64, f64), String> {
+    if style
+        .unresolved_values
+        .contains_key(&sm::StyleProperty::Appearance)
+    {
+        return Err("appearance is not proven".to_owned());
+    }
+    // CSS UI 4 initializes appearance to none; only the UA/author-declared auto
+    // value keeps the native widget rendering this size rule belongs to.
+    if keyword(&style.values, sm::StyleProperty::Appearance) != Some("auto") {
+        return Err("control does not use its native appearance".to_owned());
+    }
+    let field_sizing = element
+        .unmodeled_style
+        .iter()
+        .filter(|entry| entry.css_property == "field-sizing")
+        .collect::<Vec<_>>();
+    if !field_sizing.is_empty() {
+        let [entry] = field_sizing.as_slice() else {
+            return Err("field-sizing is not proven".to_owned());
+        };
+        match unmodeled_keyword(&entry.text).as_deref() {
+            Some("fixed") => {}
+            Some("content") => {
+                return Err("field-sizing: content sizes the control from its text".to_owned());
+            }
+            _ => return Err("field-sizing is not proven".to_owned()),
+        }
+    }
+    if style
+        .unresolved_values
+        .contains_key(&sm::StyleProperty::LineHeight)
+    {
+        return Err("line-height is not a proven length".to_owned());
+    }
+    let text = text_style(style, env);
+    let metrics = measurer.font_metrics(&text);
+    let average = metrics
+        .average_character_width
+        .filter(|width| width.is_finite() && *width >= 0.0);
+    let maximum = metrics
+        .maximum_character_width
+        .filter(|width| width.is_finite() && *width >= 0.0);
+    let specified_line_height = text.line_height.filter(|height| height.is_finite());
+    let normal_line_height = metrics
+        .proven_normal_line_height
+        .filter(|height| height.is_finite() && *height > 0.0);
+    let attribute = |name: &str| {
+        element
+            .props
+            .get(name)
+            .and_then(literal_expr)
+            .and_then(|raw| html_non_negative_integer(&raw))
+    };
+    let width = if element.tag == "input" {
+        // HTML 15.5.6: with a size attribute that parses without error use its
+        // value, otherwise 20, then convert a character width to pixels.
+        let size = attribute("size").unwrap_or(20.0);
+        match (average, maximum) {
+            (Some(avg), Some(max)) => Ok(((size - 1.0) * avg + max).max(0.0)),
+            (None, _) => Err("average character width of the primary font is unknown"),
+            (_, None) => Err("maximum character width of the primary font is unknown"),
+        }
+    } else {
+        // HTML form-elements: a positive parsed cols value is the character
+        // width, otherwise 20. The effective width adds the scrollbar width,
+        // which is zero for the overlay scrollbars of this environment.
+        let cols = attribute("cols").filter(|cols| *cols > 0.0).unwrap_or(20.0);
+        match average {
+            Some(avg) => Ok((cols * avg).max(0.0)),
+            None => Err("average character width of the primary font is unknown"),
+        }
+    };
+    let height = if element.tag == "input" {
+        // A one-line control: the used line-height is no smaller than normal.
+        match normal_line_height {
+            Some(normal) => Ok(specified_line_height.map_or(normal, |line| line.max(normal))),
+            None => Err("normal line height of the primary font is unknown"),
+        }
+    } else {
+        let rows = attribute("rows").filter(|rows| *rows > 0.0).unwrap_or(2.0);
+        match specified_line_height.or(normal_line_height) {
+            Some(line) => Ok((rows * line).max(0.0)),
+            None => Err("line height of the control text is unknown"),
+        }
+    };
+    match (width, height) {
+        (Ok(width), Ok(height)) => Ok((width, height)),
+        (Err(reason), _) => Err(format!("width: {reason}")),
+        (_, Err(reason)) => Err(format!("height: {reason}")),
+    }
+}
+
 fn grid_track_length(
     length: &sm::Length,
     env: LayoutEnvironment,
@@ -3487,6 +3685,7 @@ fn replaced_inline_size(
     extras: (f64, f64),
     vertical_offset: f64,
     block_parent: Option<&ComputedStyle>,
+    measurer: &mut dyn TextMeasurer,
 ) -> Result<ReplacedInline, String> {
     let (horizontal_extras, vertical_extras) = extras;
     let tag = element.tag.as_str();
@@ -3572,17 +3771,23 @@ fn replaced_inline_size(
         }
     };
     let height_auto = height.is_none();
+    // A text entry control has no intrinsic aspect ratio: its font-derived
+    // size fills each automatic axis independently of the other axis.
+    let control = text_entry_control(element)
+        .then(|| form_control_intrinsic_size(element, style, env, measurer));
     if width.is_none() {
         width = height
             .zip(ratio)
             .map(|(height, ratio)| height * ratio)
-            .or(natural.map(|(width, _)| width));
+            .or(natural.map(|(width, _)| width))
+            .or_else(|| control.as_ref().and_then(|size| size.as_ref().ok()).map(|(width, _)| *width));
     }
     if height.is_none() {
         height = width
             .zip(ratio)
             .map(|(width, ratio)| width / ratio)
-            .or(natural.map(|(_, height)| height));
+            .or(natural.map(|(_, height)| height))
+            .or_else(|| control.as_ref().and_then(|size| size.as_ref().ok()).map(|(_, height)| *height));
     }
     if tag == "svg" {
         // CSS Images 3 §4.3.1: with no intrinsic dimension for a missing axis, the axis
@@ -3622,6 +3827,9 @@ fn replaced_inline_size(
         width = Some(content(fraction * basis, horizontal_extras));
     }
     let (Some(mut width), Some(mut height)) = (width, height) else {
+        if let Some(Err(reason)) = control {
+            return Err(reason);
+        }
         return Err("no natural size and no definite CSS size".to_owned());
     };
     let mut percent_max_width = None;
@@ -3652,7 +3860,11 @@ fn replaced_inline_size(
     let min_width = definite(sm::StyleProperty::MinWidth, horizontal_extras)?;
     let max_height = definite(sm::StyleProperty::MaxHeight, vertical_extras)?;
     let min_height = definite(sm::StyleProperty::MinHeight, vertical_extras)?;
-    let ratio = ratio.or_else(|| (height > 0.0).then(|| width / height));
+    // A text entry control has no intrinsic aspect ratio: width and height
+    // constraints never transfer across its axes.
+    let ratio = ratio.or_else(|| {
+        (control.is_none() && height > 0.0).then(|| width / height)
+    });
     if let Some(limit) = max_width.filter(|limit| width > *limit) {
         width = limit;
         if height_auto && let Some(ratio) = ratio {
@@ -4182,6 +4394,7 @@ fn append_replaced(
     items: &mut Vec<InlineItem>,
     chars: &mut Vec<InlineChar>,
     parent: ReplacedParent<'_>,
+    measurer: &mut dyn TextMeasurer,
 ) {
     let (containing_item, direct_child_of_item, block_parent) = match parent {
         ReplacedParent::Block(style) => (None, false, Some(style)),
@@ -4228,6 +4441,7 @@ fn append_replaced(
             ),
             vertical_offset,
             block_parent,
+            measurer,
         )
     } else {
         Err(format!("display {display} inside inline content"))
@@ -4722,7 +4936,7 @@ fn inline_content_for_parts(
                             },
                             None => ReplacedParent::Block(inherited),
                         };
-                        append_replaced(element, &style, env, items, chars, parent);
+                        append_replaced(element, &style, env, items, chars, parent, measurer);
                         continue;
                     }
                     let element_display = keyword(&style.values, sm::StyleProperty::Display)
@@ -5941,6 +6155,7 @@ impl<'a> Builder<'a> {
     ) -> NodeId {
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
         if taffy_style.aspect_ratio.is_none()
+            && !matches!(tag.as_deref(), Some("input" | "textarea"))
             && let Some((natural_width, natural_height)) = intrinsic
             && natural_width > 0.0
             && natural_height > 0.0
@@ -6018,6 +6233,7 @@ impl<'a> Builder<'a> {
             text,
             style: text_style,
             intrinsic,
+            intrinsic_ratio_free: matches!(tag.as_deref(), Some("input" | "textarea")),
             float_rects: Vec::new(),
             replaced_shrink_to_available: intrinsic.is_some()
                 && !style.values.contains_key(&sm::StyleProperty::Width)
@@ -6676,6 +6892,30 @@ impl<'a> Builder<'a> {
         let no_children = element.children.is_empty();
         let intrinsic = if replaced_size_unknown.is_some() {
             Some((0.0, 0.0))
+        } else if text_entry_control(element) {
+            // A block-level or item-context control is a leaf instead of an inline
+            // atomic box. The same font-derived size applies to its automatic axes;
+            // an unproven one stays a zero box with its reason, never a guessed size.
+            // An axis a definite CSS size already proves never needs the intrinsic
+            // size, so an unproven intrinsic size reports its reason only then.
+            let width_auto =
+                css_size_auto_with_pending(&style, sm::StyleProperty::Width) == Some(true);
+            let height_auto =
+                css_size_auto_with_pending(&style, sm::StyleProperty::Height) == Some(true);
+            if width_auto || height_auto {
+                match form_control_intrinsic_size(element, &style, self.env, self.measurer) {
+                    Ok(size) => Some(size),
+                    Err(reason) => {
+                        let reason = format!("{REPLACED_SIZE_UNKNOWN}: {reason}");
+                        if !style.unresolved.contains(&reason) {
+                            style.unresolved.push(reason);
+                        }
+                        Some((0.0, 0.0))
+                    }
+                }
+            } else {
+                None
+            }
         } else {
             replaced_intrinsic(element)
         };
@@ -8083,7 +8323,9 @@ fn compute_tree_layout(
                         // A zero natural axis carries no aspect ratio. Keep the
                         // independent axis, including zero, instead of transferring
                         // a known width into the height of a control or vice versa.
-                        let ratio = (natural_width > 0.0 && natural_height > 0.0)
+                        let ratio = (natural_width > 0.0
+                            && natural_height > 0.0
+                            && !context.intrinsic_ratio_free)
                             .then(|| natural_height / natural_width);
                         return match (known_dimensions.width, known_dimensions.height) {
                             (Some(width), Some(height)) => Size { width, height },
@@ -12374,6 +12616,7 @@ mod tests {
             declaration(sm::StyleProperty::Display, keyword("block")),
             declaration(sm::StyleProperty::Width, px(100.0)),
             declaration(sm::StyleProperty::FontSize, px(16.0)),
+            declaration(sm::StyleProperty::Appearance, keyword("auto")),
             declaration(
                 sm::StyleProperty::MinHeight,
                 sm::StyleValue::Unresolved {
@@ -12465,7 +12708,16 @@ mod tests {
         let input_box = box_by_id(&tree, "exact-input");
         assert!((input_box.width - 887.65625).abs() < 0.01, "{input_box:?}");
         assert!((input_box.height - 31.0).abs() < 0.01, "{input_box:?}");
-        assert!(input_box.unresolved.is_empty(), "{input_box:?}");
+        // appearance: none never uses the native widget size, so the automatic
+        // height's intrinsic content stays unknown even though the calc
+        // min-height clamp keeps the used height at 31px.
+        assert!(
+            input_box
+                .unresolved
+                .iter()
+                .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN)),
+            "{input_box:?}"
+        );
     }
 
     #[test]
@@ -12668,11 +12920,10 @@ mod tests {
             dark: false,
             font: FontUnitMetrics {
                 ch: Some(5.2),
-                ex: None,
-                cap: None,
                 ic: Some(10.0),
                 lh: Some(12.0),
                 rlh: Some(15.0),
+                ..FontUnitMetrics::default()
             },
         };
         let px = parse_calc_length("calc(10ch + 2px)", env, 10.0, 0.0).expect("calc");
@@ -12841,6 +13092,368 @@ mod tests {
                 .iter()
                 .any(|line| line.text == "Memo" && line.node_id.as_deref() == Some("value")),
             "{root:?}"
+        );
+    }
+
+    /// A text entry input or textarea the UA stylesheet renders with its native
+    /// appearance: inline-block, appearance auto, and a proven 10px font whose
+    /// deterministic metrics are avg 5.2px, max 10px and a 12px normal line.
+    fn native_text_control(id: &str, tag: &str) -> sm::Element {
+        let mut control = element(id, tag, vec![]);
+        control.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("inline-block")),
+            declaration(sm::StyleProperty::Appearance, keyword("auto")),
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+        ]);
+        control
+    }
+
+    fn string_prop(control: &mut sm::Element, name: &str, value: &str) {
+        control.props.insert(
+            name.to_owned(),
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            },
+        );
+    }
+
+    fn assert_size(node: &BoxNode, width: f64, height: f64) {
+        assert!(
+            (node.width - width).abs() < 0.01 && (node.height - height).abs() < 0.01,
+            "expected {width}x{height}: {node:?}"
+        );
+    }
+
+    #[test]
+    fn text_entry_controls_use_font_derived_intrinsic_size() {
+        let tree = layout_test_tree(element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(native_text_control("input", "input")),
+                sm::Node::Element(native_text_control("area", "textarea")),
+            ],
+        ));
+        // HTML converting a character width to pixels: (size-1) x avg + max
+        // with size 20, avg 5.2 and max 10 is 108.8; one line is 12px.
+        let input = box_by_id(&tree, "input");
+        assert_size(input, 108.8, 12.0);
+        assert!(input.unresolved.is_empty(), "{input:?}");
+        // HTML textarea effective width cols x avg with cols 20 is 104; the
+        // height is rows 2 lines of 12px. Overlay scrollbars are zero-width.
+        let area = box_by_id(&tree, "area");
+        assert_size(area, 104.0, 24.0);
+        assert!(area.unresolved.is_empty(), "{area:?}");
+    }
+
+    #[test]
+    fn text_entry_size_and_type_attributes_scale_the_intrinsic_width() {
+        let mut sized = native_text_control("sized", "input");
+        string_prop(&mut sized, "size", "5");
+        let mut invalid = native_text_control("invalid", "input");
+        string_prop(&mut invalid, "size", "abc");
+        let mut negative = native_text_control("negative", "input");
+        string_prop(&mut negative, "size", "-3");
+        let mut checkbox = native_text_control("checkbox", "input");
+        string_prop(&mut checkbox, "type", "checkbox");
+        let mut password = native_text_control("password", "input");
+        string_prop(&mut password, "type", "PassWord");
+        let tree = layout_test_tree(element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(sized),
+                sm::Node::Element(invalid),
+                sm::Node::Element(negative),
+                sm::Node::Element(checkbox),
+                sm::Node::Element(password),
+            ],
+        ));
+        // size 5 converts as (5-1) x 5.2 + 10.
+        assert!((box_by_id(&tree, "sized").width - 30.8).abs() < 0.01);
+        // An unparsable or negative size falls back to the default 20.
+        assert!((box_by_id(&tree, "invalid").width - 108.8).abs() < 0.01);
+        assert!((box_by_id(&tree, "negative").width - 108.8).abs() < 0.01);
+        // The password state is a text entry widget, ASCII case-insensitively.
+        assert!((box_by_id(&tree, "password").width - 108.8).abs() < 0.01);
+        // The checkbox state is not: it keeps the unproven zero size.
+        let checkbox = box_by_id(&tree, "checkbox");
+        assert_eq!((checkbox.width, checkbox.height), (0.0, 0.0), "{checkbox:?}");
+    }
+
+    #[test]
+    fn textarea_cols_and_rows_scale_the_intrinsic_size() {
+        let mut area = native_text_control("area", "textarea");
+        string_prop(&mut area, "cols", "30");
+        string_prop(&mut area, "rows", "4");
+        let mut zero = native_text_control("zero", "textarea");
+        string_prop(&mut zero, "cols", "0");
+        string_prop(&mut zero, "rows", "0");
+        let tree = layout_test_tree(element(
+            "root",
+            "div",
+            vec![sm::Node::Element(area), sm::Node::Element(zero)],
+        ));
+        // 30 x 5.2 wide, 4 lines of 12px high.
+        assert_size(box_by_id(&tree, "area"), 156.0, 48.0);
+        // cols/rows limited to only positive numbers fall back to 20 and 2.
+        assert_size(box_by_id(&tree, "zero"), 104.0, 24.0);
+    }
+
+    #[test]
+    fn text_entry_intrinsic_content_size_is_independent_of_box_sizing() {
+        for sizing in ["content-box", "border-box"] {
+            let mut control = native_text_control("control", "input");
+            control.style.extend([
+                declaration(sm::StyleProperty::BoxSizing, keyword(sizing)),
+                declaration(sm::StyleProperty::PaddingStart, px(8.0)),
+                declaration(sm::StyleProperty::PaddingEnd, px(8.0)),
+                declaration(sm::StyleProperty::PaddingTop, px(8.0)),
+                declaration(sm::StyleProperty::PaddingBottom, px(8.0)),
+                declaration(sm::StyleProperty::BorderLeftWidth, px(1.0)),
+                declaration(sm::StyleProperty::BorderRightWidth, px(1.0)),
+                declaration(sm::StyleProperty::BorderTopWidth, px(1.0)),
+                declaration(sm::StyleProperty::BorderBottomWidth, px(1.0)),
+            ]);
+            let tree = layout_test_tree(element(
+                "root",
+                "div",
+                vec![sm::Node::Element(control)],
+            ));
+            let node = box_by_id(&tree, "control");
+            // The font-derived size is the intrinsic content-box size, so the
+            // padding and border add outside it whichever box-sizing wins.
+            assert!(
+                (node.width - 126.8).abs() < 0.01 && (node.height - 30.0).abs() < 0.01,
+                "{sizing} {node:?}"
+            );
+            assert!(node.unresolved.is_empty(), "{sizing} {node:?}");
+        }
+    }
+
+    #[test]
+    fn text_entry_explicit_sizes_win_and_axes_stay_independent() {
+        let mut exact = native_text_control("exact", "input");
+        exact.style.extend([
+            declaration(sm::StyleProperty::Width, px(50.0)),
+            declaration(sm::StyleProperty::Height, px(22.0)),
+        ]);
+        let mut tall = native_text_control("tall", "input");
+        tall.style
+            .push(declaration(sm::StyleProperty::Height, px(22.0)));
+        let mut clamped = native_text_control("clamped", "input");
+        clamped
+            .style
+            .push(declaration(sm::StyleProperty::MaxWidth, px(60.0)));
+        let tree = layout_test_tree(element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(exact),
+                sm::Node::Element(tall),
+                sm::Node::Element(clamped),
+            ],
+        ));
+        assert_size(box_by_id(&tree, "exact"), 50.0, 22.0);
+        // A proven height never transfers into the width: the control has no
+        // intrinsic aspect ratio.
+        assert_size(box_by_id(&tree, "tall"), 108.8, 22.0);
+        // A width constraint clamps the width only; the height stays one line.
+        assert_size(box_by_id(&tree, "clamped"), 60.0, 12.0);
+    }
+
+    #[test]
+    fn text_entry_input_line_height_floors_at_normal() {
+        let mut small = native_text_control("small", "input");
+        small
+            .style
+            .push(declaration(sm::StyleProperty::LineHeight, px(8.0)));
+        let mut large = native_text_control("large", "input");
+        large
+            .style
+            .push(declaration(sm::StyleProperty::LineHeight, px(20.0)));
+        let mut number = native_text_control("number", "input");
+        number.style.push(declaration(
+            sm::StyleProperty::LineHeight,
+            sm::StyleValue::Number { value: 2.0 },
+        ));
+        let mut area = native_text_control("area", "textarea");
+        area.style
+            .push(declaration(sm::StyleProperty::LineHeight, px(15.0)));
+        string_prop(&mut area, "rows", "3");
+        let tree = layout_test_tree(element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(small),
+                sm::Node::Element(large),
+                sm::Node::Element(number),
+                sm::Node::Element(area),
+            ],
+        ));
+        // HTML: the used line-height of a text entry input is a length no
+        // smaller than normal; the 10px font's normal line is 12px.
+        assert!((box_by_id(&tree, "small").height - 12.0).abs() < 0.01);
+        assert!((box_by_id(&tree, "large").height - 20.0).abs() < 0.01);
+        assert!((box_by_id(&tree, "number").height - 20.0).abs() < 0.01);
+        // A textarea multiplies its rows by its own line-height with no floor.
+        assert!((box_by_id(&tree, "area").height - 45.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn block_text_entry_controls_use_the_same_intrinsic_size() {
+        let mut input = native_text_control("input", "input");
+        input.style[0] = declaration(sm::StyleProperty::Display, keyword("block"));
+        let mut area = native_text_control("area", "textarea");
+        area.style[0] = declaration(sm::StyleProperty::Display, keyword("block"));
+        let tree = layout_test_tree(element(
+            "root",
+            "div",
+            vec![sm::Node::Element(input), sm::Node::Element(area)],
+        ));
+        let input = box_by_id(&tree, "input");
+        assert_size(input, 108.8, 12.0);
+        assert!(input.unresolved.is_empty(), "{input:?}");
+        let area = box_by_id(&tree, "area");
+        assert_size(area, 104.0, 24.0);
+        assert!(area.unresolved.is_empty(), "{area:?}");
+    }
+
+    #[test]
+    fn text_entry_negative_appearance_states_stay_unknown_with_a_reason() {
+        let mut none = native_text_control("none", "input");
+        none.style[1] = declaration(sm::StyleProperty::Appearance, keyword("none"));
+        let mut missing = element("missing", "input", vec![]);
+        missing.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("inline-block")),
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+        ]);
+        let mut unresolved = native_text_control("unresolved", "input");
+        unresolved.style[1] = declaration(
+            sm::StyleProperty::Appearance,
+            sm::StyleValue::Unresolved {
+                reason: "runtime class".to_owned(),
+                text: "var(--appearance)".to_owned(),
+                refinement: None,
+            },
+        );
+        let mut field_sizing = native_text_control("field-sizing", "textarea");
+        field_sizing.unmodeled_style.push(sm::UnmodeledStyle {
+            substituted_value: None,
+            css_property: "field-sizing".to_owned(),
+            syntax: sm::StyleSyntax::Inline,
+            text: "field-sizing: content".to_owned(),
+            affects_paint: false,
+            affects_layout: true,
+            location: location(),
+        });
+        let tree = layout_test_tree(element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(none),
+                sm::Node::Element(missing),
+                sm::Node::Element(unresolved),
+                sm::Node::Element(field_sizing),
+            ],
+        ));
+        let none = box_by_id(&tree, "none");
+        assert_eq!((none.width, none.height), (0.0, 0.0), "{none:?}");
+        assert!(
+            none.unresolved
+                .iter()
+                .any(|reason| reason.contains("native appearance")),
+            "{none:?}"
+        );
+        let missing = box_by_id(&tree, "missing");
+        assert_eq!((missing.width, missing.height), (0.0, 0.0), "{missing:?}");
+        assert!(
+            missing
+                .unresolved
+                .iter()
+                .any(|reason| reason.contains("native appearance")),
+            "{missing:?}"
+        );
+        let unresolved = box_by_id(&tree, "unresolved");
+        assert_eq!(
+            (unresolved.width, unresolved.height),
+            (0.0, 0.0),
+            "{unresolved:?}"
+        );
+        assert!(
+            unresolved
+                .unresolved
+                .iter()
+                .any(|reason| reason.starts_with(REPLACED_SIZE_UNKNOWN)),
+            "{unresolved:?}"
+        );
+        let sized = box_by_id(&tree, "field-sizing");
+        assert_eq!((sized.width, sized.height), (0.0, 0.0), "{sized:?}");
+        assert!(
+            sized
+                .unresolved
+                .iter()
+                .any(|reason| reason.contains("field-sizing")),
+            "{sized:?}"
+        );
+    }
+
+    /// A measurer that cannot prove the primary font's character widths: the
+    /// intrinsic size must stay unknown instead of falling back to estimates.
+    struct UnprovenFontMeasurer {
+        inner: DeterministicTextMeasurer,
+    }
+
+    impl TextMeasurer for UnprovenFontMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            available_width: Option<f64>,
+        ) -> TextMeasure {
+            self.inner.measure(text, style, available_width)
+        }
+
+        fn uniform_ascii_advance(&self, word: &str, style: &TextStyle) -> Option<f64> {
+            self.inner.uniform_ascii_advance(word, style)
+        }
+
+        fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
+            let mut metrics = self.inner.font_metrics(style);
+            metrics.average_character_width = None;
+            metrics.maximum_character_width = None;
+            metrics.proven_normal_line_height = None;
+            metrics
+        }
+    }
+
+    #[test]
+    fn text_entry_unproven_font_metrics_stay_unknown_with_a_reason() {
+        let control = native_text_control("control", "input");
+        let model = test_model(element(
+            "root",
+            "div",
+            vec![sm::Node::Element(control)],
+        ));
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            color_scheme: None,
+        };
+        let mut measurer = UnprovenFontMeasurer {
+            inner: DeterministicTextMeasurer::default(),
+        };
+        let tree = layout_model(&model, &input, &mut measurer).expect("layout");
+        let node = box_by_id(&tree, "control");
+        assert_eq!((node.width, node.height), (0.0, 0.0), "{node:?}");
+        assert!(
+            node.unresolved
+                .iter()
+                .any(|reason| reason.contains("average character width")),
+            "{node:?}"
         );
     }
 
