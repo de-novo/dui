@@ -331,6 +331,126 @@ fn oklch_color(s: &str) -> Option<AbsoluteColor> {
     Some(AbsoluteColor::oklch(lightness, chroma, hue, alpha))
 }
 
+// CIE Lab and LCH (CSS Color 4 §8, https://www.w3.org/TR/css-color-4/#lab-colors).
+// Lightness is a percentage or a number in [0, 100], clamped at parsed-value time.
+// For `a`/`b`, 100% is 125; for LCH chroma, 100% is 150 and negative chroma clamps to 0.
+fn lab_lightness(raw: &str) -> Option<f64> {
+    let value = match raw.strip_suffix('%') {
+        Some(percent) => percent.parse::<f64>().ok()?,
+        None => raw.parse::<f64>().ok()?,
+    };
+    Some(value.clamp(0.0, 100.0))
+}
+
+fn lab_component(raw: &str, percent_reference: f64) -> Option<f64> {
+    match raw.strip_suffix('%') {
+        Some(percent) => Some(percent.parse::<f64>().ok()? / 100.0 * percent_reference),
+        None => raw.parse::<f64>().ok(),
+    }
+}
+
+// Lab (D50) -> XYZ D50 -> Bradford chromatic adaptation to D65 -> linear sRGB, using the
+// constants of CSS Color 4 §18 (https://www.w3.org/TR/css-color-4/#color-conversion-code).
+// Channels stay unclamped so mixes and gamut checks see the exact coordinates.
+fn lab_to_srgb(lightness: f64, a: f64, b: f64, alpha: f64) -> AbsoluteColor {
+    const KAPPA: f64 = 24389.0 / 27.0;
+    const EPSILON: f64 = 216.0 / 24389.0;
+    const D50: [f64; 3] = [0.3457 / 0.3585, 1.0, (1.0 - 0.3457 - 0.3585) / 0.3585];
+    const D50_TO_D65: [[f64; 3]; 3] = [
+        [0.955473421488075, -0.02309845494876471, 0.06325924320057072],
+        [
+            -0.0283697093338637,
+            1.0099953980813041,
+            0.021041441191917323,
+        ],
+        [
+            0.012314014864481998,
+            -0.020507649298898964,
+            1.330365926242124,
+        ],
+    ];
+    const XYZ_D65_TO_LINEAR_SRGB: [[f64; 3]; 3] = [
+        [3.2409699419045226, -1.537383177570094, -0.4986107602930034],
+        [-0.9692436362808796, 1.8759675015077202, 0.04155505740717559],
+        [
+            0.05563007969699366,
+            -0.20397695888897652,
+            1.0569715142428786,
+        ],
+    ];
+    let f1 = (lightness + 16.0) / 116.0;
+    let f0 = a / 500.0 + f1;
+    let f2 = f1 - b / 200.0;
+    let x = if f0.powi(3) > EPSILON {
+        f0.powi(3)
+    } else {
+        (116.0 * f0 - 16.0) / KAPPA
+    };
+    let y = if lightness > KAPPA * EPSILON {
+        f1.powi(3)
+    } else {
+        lightness / KAPPA
+    };
+    let z = if f2.powi(3) > EPSILON {
+        f2.powi(3)
+    } else {
+        (116.0 * f2 - 16.0) / KAPPA
+    };
+    let d50 = [x * D50[0], y * D50[1], z * D50[2]];
+    let multiply = |matrix: &[[f64; 3]; 3], v: [f64; 3]| {
+        [
+            matrix[0][0] * v[0] + matrix[0][1] * v[1] + matrix[0][2] * v[2],
+            matrix[1][0] * v[0] + matrix[1][1] * v[1] + matrix[1][2] * v[2],
+            matrix[2][0] * v[0] + matrix[2][1] * v[1] + matrix[2][2] * v[2],
+        ]
+    };
+    let linear = multiply(&XYZ_D65_TO_LINEAR_SRGB, multiply(&D50_TO_D65, d50));
+    AbsoluteColor::srgb(
+        srgb_encode(linear[0]),
+        srgb_encode(linear[1]),
+        srgb_encode(linear[2]),
+        alpha,
+    )
+}
+
+fn lab_color(s: &str) -> Option<AbsoluteColor> {
+    let inner = s.strip_prefix("lab(")?.strip_suffix(')')?;
+    let (color, alpha) = split_function_alpha(inner)?;
+    let parts: Vec<&str> = color.split_ascii_whitespace().collect();
+    if parts.len() != 3 {
+        return None;
+    }
+    let lightness = lab_lightness(parts[0])?;
+    let a = lab_component(parts[1], 125.0)?;
+    let b = lab_component(parts[2], 125.0)?;
+    if ![lightness, a, b].iter().all(|v| v.is_finite()) {
+        return None;
+    }
+    Some(lab_to_srgb(lightness, a, b, alpha))
+}
+
+fn lch_color(s: &str) -> Option<AbsoluteColor> {
+    let inner = s.strip_prefix("lch(")?.strip_suffix(')')?;
+    let (color, alpha) = split_function_alpha(inner)?;
+    let parts: Vec<&str> = color.split_ascii_whitespace().collect();
+    if parts.len() != 3 {
+        return None;
+    }
+    let lightness = lab_lightness(parts[0])?;
+    let chroma = lab_component(parts[1], 150.0)?.max(0.0);
+    let hue = parse_hue(parts[2])?;
+    if ![lightness, chroma, hue].iter().all(|v| v.is_finite()) {
+        return None;
+    }
+    let hue = hue.to_radians();
+    Some(lab_to_srgb(
+        lightness,
+        chroma * hue.cos(),
+        chroma * hue.sin(),
+        alpha,
+    ))
+}
+
 // CSS Color 4 opaque sRGB coordinates (https://www.w3.org/TR/css-color-4/#named-colors).
 // The caller folds ASCII case. System colors and currentColor need external evidence.
 fn named_color_hex(lower: &str) -> Option<&'static str> {
@@ -490,6 +610,8 @@ fn absolute_color(s: &str) -> Option<AbsoluteColor> {
         .or_else(|| hex_color(s))
         .or_else(|| oklab_color(&s.to_ascii_lowercase()))
         .or_else(|| oklch_color(&s.to_ascii_lowercase()))
+        .or_else(|| lab_color(&s.to_ascii_lowercase()))
+        .or_else(|| lch_color(&s.to_ascii_lowercase()))
 }
 
 fn color_parts(raw: &str) -> Option<(AbsoluteColor, Option<f64>)> {
@@ -2458,6 +2580,48 @@ mod tests {
             color("color-mix(in srgb, RED 50%, DodgerBlue)"),
             color("color-mix(in srgb, #ff0000 50%, #1e90ff)")
         );
+    }
+
+    #[test]
+    fn cie_lab_and_lch_convert_to_the_srgb_a_compiler_emits_as_fallback() {
+        // CSS compilers emit an sRGB fallback before an `@supports (color: lab(...))`
+        // override. Each pair below is such a fallback and its Lab form; converting the
+        // Lab form through CSS Color 4 must reproduce the fallback hex exactly.
+        for (lab, hex) in [
+            ("lab(90.952% 0 -.0000119209)", "#e5e5e5"),
+            ("lab(35.7244% 0 -.00000596046)", "#545454"),
+            ("lab(88.3966% -1.20768 -3.51993)", "#d9dfe4"),
+            ("lab(27.8806% .774384 -11.0783)", "#3c4253"),
+            ("lab(100% 0 0/.1)", "#ffffff1a"),
+            ("lab(0% 0 0)", "#000000"),
+            ("LAB(100 0 0)", "#ffffff"),
+        ] {
+            assert_eq!(
+                color(lab),
+                Some(V::Color {
+                    value: hex.into(),
+                    css: None
+                }),
+                "{lab}"
+            );
+        }
+        // LCH is the polar form of the same space: hue does not matter at zero chroma,
+        // and 100% chroma is 150.
+        assert_eq!(color("lch(90.952% 0 270deg)"), color("lab(90.952% 0 0)"));
+        assert_eq!(
+            color("lch(50% 100% 0)"),
+            color("lab(50% 150 0)"),
+            "percentage chroma"
+        );
+        assert_eq!(
+            color("lch(50% 40 90deg)").map(|v| format!("{v:?}")),
+            color("lab(50% 0 40)").map(|v| format!("{v:?}"))
+        );
+        // Lightness clamps at parsed-value time; malformed input is not a color.
+        assert_eq!(color("lab(120% 0 0)"), color("lab(100% 0 0)"));
+        assert_eq!(color("lab(50% 0)"), None);
+        assert_eq!(color("lab(50% 0 0 0)"), None);
+        assert_eq!(color("lch(50% 10 nonsense)"), None);
     }
 
     #[test]
