@@ -42,6 +42,8 @@ An adapter maps:
 - Navigation (routers, links, destinations)
 - Style syntax onto the model's style properties, keeping token names in a token layer. Properties are defined by on-screen meaning and cover every supported platform's style concepts, not only those all platforms share ([#1491](https://github.com/de-novo/dui/issues/1491))
 
+See the generated [style support matrix](support-matrix.md) for current style input and renderer coverage.
+
 Style difficulty:
 
 - Proven source facts, inline styles, and standard CSS declarations map directly.
