@@ -10918,6 +10918,41 @@ mod tests {
     }
 
     #[test]
+    fn zero_border_width_does_not_expand_the_border_box() {
+        let sized = |id: &str, border_width: f64| {
+            let mut element = element(id, "div", Vec::new());
+            element
+                .style
+                .push(declaration(sm::StyleProperty::Width, px(10.0)));
+            element
+                .style
+                .push(declaration(sm::StyleProperty::Height, px(10.0)));
+            element.style.push(declaration(
+                sm::StyleProperty::BorderWidth,
+                px(border_width),
+            ));
+            sm::Node::Element(element)
+        };
+        let root = element(
+            "border-root",
+            "div",
+            vec![sized("zero-border", 0.0), sized("visible-border", 3.0)],
+        );
+        let tree = layout_test_tree(root);
+        let zero = box_by_id(&tree, "zero-border");
+        assert_eq!(zero.width, 10.0);
+        assert_eq!(zero.height, 10.0);
+        assert_eq!(zero.border.left, 0.0);
+        assert_eq!(zero.border.right, 0.0);
+        assert_eq!(zero.border.top, 0.0);
+        assert_eq!(zero.border.bottom, 0.0);
+        let visible = box_by_id(&tree, "visible-border");
+        assert_eq!(visible.width, 16.0);
+        assert_eq!(visible.height, 16.0);
+        assert_eq!(visible.border.left, 3.0);
+    }
+
+    #[test]
     fn display_contents_children_participate_in_parent_flex_layout() {
         let mut first = element("contents-first", "div", Vec::new());
         first
