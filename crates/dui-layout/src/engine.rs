@@ -10719,6 +10719,31 @@ fn inline_subtree_layout_pass(
     )
 }
 
+fn mark_atomic_external_positioned_unknown(
+    node: &mut BoxNode,
+    facts: &LayoutFacts,
+    positioned_ancestor_inside: bool,
+) {
+    let position = facts
+        .get(&node.id)
+        .and_then(|fact| fact.position.as_deref());
+    let external_absolute = position == Some("absolute") && !positioned_ancestor_inside;
+    let fixed = position == Some("fixed");
+    if external_absolute || fixed {
+        let reason = if fixed {
+            "position: fixed box inside an atomic inline box uses the viewport containing block, which is not proven"
+        } else {
+            "position: absolute box inside an atomic inline box uses an external containing block, which is not proven"
+        };
+        push_unresolved_once(&mut node.unresolved, reason);
+    }
+    let positioned_inside =
+        positioned_ancestor_inside || position.is_some_and(|position| position != "static");
+    for child in &mut node.children {
+        mark_atomic_external_positioned_unknown(child, facts, positioned_inside);
+    }
+}
+
 fn inline_atomic_subtree_probe(
     element: &sm::Element,
     style: &ComputedStyle,
@@ -10853,6 +10878,13 @@ fn inline_atomic_subtree_probe(
             root.unresolved.push(reason);
         }
     }
+    // An out-of-flow descendant whose containing block is outside this independent
+    // subtree cannot be placed from the subtree alone. Keep its box unknown rather than
+    // translating viewport/outer-ancestor coordinates as if they were local to the
+    // atomic box. Descendants contained by a positioned box inside the subtree remain
+    // proven by that nested layout.
+    let root_positioned = keyword(&style.values, P::Position).is_some_and(|p| p != "static");
+    mark_atomic_external_positioned_unknown(&mut root, &facts, root_positioned);
     // The nested root is the same source element as the outer atomic inline item. The
     // outer item fact carries its inline participation; descendant facts carry the
     // formatting context inside the independent atomic box.
@@ -16155,6 +16187,70 @@ mod tests {
     }
 
     #[test]
+    fn absolute_child_with_external_containing_block_inside_atomic_stays_unknown() {
+        use sm::StyleProperty as P;
+        let mut child = element("absolute-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Position, keyword("absolute")),
+            declaration(P::Width, px(10.0)),
+            declaration(P::Height, px(10.0)),
+            declaration(P::Top, px(20.0)),
+            declaration(P::Left, px(30.0)),
+        ]);
+        let mut atomic = element("atomic", "span", vec![sm::Node::Element(child)]);
+        atomic.style.extend([
+            declaration(P::Display, keyword("inline-block")),
+            declaration(P::Width, px(20.0)),
+            declaration(P::Height, px(20.0)),
+        ]);
+        let mut outer = element(
+            "outer",
+            "div",
+            vec![text("before", "before"), sm::Node::Element(atomic)],
+        );
+        outer.style.extend([
+            declaration(P::Position, keyword("relative")),
+            declaration(P::Width, px(100.0)),
+            declaration(P::Height, px(100.0)),
+            declaration(P::MarginTop, px(50.0)),
+            declaration(P::MarginStart, px(100.0)),
+        ]);
+        let tree = layout_test_tree(outer);
+        let child_box = box_by_id(&tree, "absolute-child");
+        assert!(
+            child_box.unresolved.iter().any(|entry| {
+                entry.starts_with("position: absolute box inside an atomic inline box")
+            }),
+            "{child_box:?}"
+        );
+    }
+
+    #[test]
+    fn fixed_child_inside_atomic_stays_unknown() {
+        use sm::StyleProperty as P;
+        let mut child = element("fixed-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Position, keyword("fixed")),
+            declaration(P::Width, px(10.0)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut atomic = element("atomic", "span", vec![sm::Node::Element(child)]);
+        atomic.style.extend([
+            declaration(P::Display, keyword("inline-block")),
+            declaration(P::Width, px(20.0)),
+            declaration(P::Height, px(20.0)),
+        ]);
+        let tree = layout_test_tree(element("outer", "div", vec![sm::Node::Element(atomic)]));
+        let child_box = box_by_id(&tree, "fixed-child");
+        assert!(
+            child_box.unresolved.iter().any(|entry| {
+                entry.starts_with("position: fixed box inside an atomic inline box")
+            }),
+            "{child_box:?}"
+        );
+    }
+
+    #[test]
     fn float_inside_atomic_inline_content_uses_independent_layout() {
         let mut inner = element("inner-float", "span", vec![text("inner-float-text", "F")]);
         inner.style.extend([
@@ -17439,26 +17535,30 @@ mod tests {
     #[test]
     fn atomic_inline_child_specified_width_is_honored() {
         use sm::StyleProperty as P;
-        let child = atomic_input_child(
-            "probe",
-            vec![
-                declaration(P::Width, px(42.0)),
-                declaration(P::Height, px(20.0)),
-            ],
-        );
-        let mut container = element("container", "div", vec![sm::Node::Element(child)]);
-        container
-            .style
-            .push(declaration(P::Display, keyword("inline-flex")));
-        let tree = layout_test_tree(atomic_input_line(container));
-        let probe = box_by_id(&tree, "probe");
-        let container = box_by_id(&tree, "container");
-        assert!(
-            probe.unresolved.is_empty()
-                && (probe.width - 42.0).abs() < 0.01
-                && (container.width - 42.0).abs() < 0.01,
-            "{probe:?} in {container:?}"
-        );
+        for display in ["inline-flex", "inline-block"] {
+            let child = atomic_input_child(
+                "probe",
+                vec![
+                    declaration(P::Width, px(42.0)),
+                    declaration(P::Height, px(20.0)),
+                ],
+            );
+            let mut container = element("container", "div", vec![sm::Node::Element(child)]);
+            container
+                .style
+                .push(declaration(P::Display, keyword(display)));
+            let tree = layout_test_tree(atomic_input_line(container));
+            let probe = box_by_id(&tree, "probe");
+            let container = box_by_id(&tree, "container");
+            assert!(
+                probe.unresolved.is_empty()
+                    && (probe.width - 42.0).abs() < 0.01
+                    && (probe.height - 20.0).abs() < 0.01
+                    && (container.width - 42.0).abs() < 0.01
+                    && (container.height - 20.0).abs() < 0.01,
+                "{display}: {probe:?} in {container:?}"
+            );
+        }
     }
 
     #[test]

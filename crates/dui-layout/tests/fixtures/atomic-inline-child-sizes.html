@@ -98,6 +98,11 @@
 </section>
 
 <section class="case">
+  <span class="label">float-child: inline-block includes a left-floated 40px by 20px child in its independent formatting context</span>
+  <div class="line"><div id="float-container" data-measure class="container" style="display:inline-block"><div id="float-probe" data-measure class="probe" style="float:left;width:40px;height:20px"></div></div></div>
+</section>
+
+<section class="case">
   <span class="label">nested-svg: auto inline-block includes a block SVG child's definite replaced size</span>
   <div class="line"><button id="svg-button" data-measure class="container" style="display:inline-block;padding:8px;border:0;font:16px/24px monospace"><svg id="svg-icon" data-measure width="20" height="20" viewBox="0 0 24 24" style="display:block"></svg></button></div>
 </section>
