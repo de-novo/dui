@@ -265,6 +265,7 @@ function representativeValue(property: string): Json {
     lineSpacing: length(4),
     aspectRatio: number(1.5),
     appearance: keyword("none"),
+    containerType: keyword("inline-size"),
     colorScheme: keyword("dark"),
     visibility: keyword("hidden"),
     tabSize: number(4),

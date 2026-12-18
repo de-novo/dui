@@ -63,6 +63,12 @@ export const LENGTH_EXAMPLES: Record<string, number> = {
   dvh: 3,
   vmin: 6,
   vmax: 2,
+  cqw: 6,
+  cqh: 3,
+  cqi: 6,
+  cqb: 3,
+  cqmin: 3,
+  cqmax: 6,
   sp: 16,
 };
 
