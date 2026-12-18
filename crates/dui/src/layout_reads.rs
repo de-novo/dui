@@ -2051,13 +2051,12 @@ impl<'a> Context<'a> {
             .style
             .iter()
             .filter(|s| s.property == sm::StyleProperty::WhiteSpace);
-        if let Some(mode) = modes.next() {
-            if modes.next().is_some()
+        if let Some(mode) = modes.next()
+            && (modes.next().is_some()
                 || mode.when.is_some()
-                || !matches!(&mode.value, sm::StyleValue::Keyword { value } if value == "normal")
-            {
-                return false;
-            }
+                || !matches!(&mode.value, sm::StyleValue::Keyword { value } if value == "normal"))
+        {
+            return false;
         }
         if self.fact(id).is_some_and(|f| f.pretty_wrapped) {
             return self.boxes.get(id).is_some_and(|node| {
