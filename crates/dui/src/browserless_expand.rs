@@ -8054,6 +8054,7 @@ fn layout_proven_container_sizes(
     width: f64,
     height: f64,
     root_font_size: Option<f64>,
+    cascade_report: Option<&dui_expand::BuiltCssCascadeReport>,
 ) -> Result<BTreeMap<String, f64>, String> {
     let input = LayoutInput {
         component: component.to_owned(),
@@ -8070,7 +8071,11 @@ fn layout_proven_container_sizes(
         .find(|candidate| candidate.id == component)
         .ok_or_else(|| format!("layout-unavailable: missing component {component}"))?
         .root;
-    let index = crate::layout_reads::measurement_elements(root, model.built_css_cascade.as_ref());
+    let index = crate::layout_reads::measurement_elements_with_report(
+        root,
+        model.built_css_cascade.as_ref(),
+        cascade_report,
+    );
     let (tree, facts) = layout_model_with_inline_containment(
         model,
         &input,
@@ -8155,6 +8160,7 @@ fn expand_container_query_fixed_point_with(
             width,
             height,
             options.root_font_size,
+            Some(&expanded.report.built_css_cascade),
         ) {
             Ok(sizes) => sizes,
             Err(error) => {
@@ -8162,14 +8168,7 @@ fn expand_container_query_fixed_point_with(
                 BTreeMap::new()
             }
         };
-        let mut changed = false;
-        for (id, size) in next {
-            if proven.get(&id) != Some(&size) {
-                changed = true;
-                proven.insert(id, size);
-            }
-        }
-        if !changed {
+        if next == proven {
             return Ok(ContainerFixedPointExpansion {
                 expanded,
                 converged: true,
@@ -8178,6 +8177,7 @@ fn expand_container_query_fixed_point_with(
                 layout_error,
             });
         }
+        proven = next;
     }
     let mut fallback_options = options.clone();
     fallback_options.proven_container_inline_sizes.clear();
@@ -8198,6 +8198,7 @@ fn measurement_feedback(
     width: f64,
     height: f64,
     root_font_size: Option<f64>,
+    cascade_report: Option<&dui_expand::BuiltCssCascadeReport>,
 ) -> Result<(Value, std::collections::BTreeMap<String, (f64, f64)>), String> {
     let input = LayoutInput {
         component: component.to_owned(),
@@ -8232,7 +8233,11 @@ fn measurement_feedback(
         }
         return Ok((json!({"probes":probes}), Default::default()));
     }
-    let index = crate::layout_reads::measurement_elements(root, model.built_css_cascade.as_ref());
+    let index = crate::layout_reads::measurement_elements_with_report(
+        root,
+        model.built_css_cascade.as_ref(),
+        cascade_report,
+    );
     let (tree, facts) = layout_model_with_inline_containment(
         model,
         &input,
@@ -8466,6 +8471,7 @@ fn snapshot_feedback(
         width,
         height,
         options.root_font_size,
+        Some(&expanded.report.built_css_cascade),
     )
     .ok()?;
     Some(feedback)
@@ -10124,6 +10130,7 @@ pub fn prepare_model<'a>(
                 layout_width,
                 layout_height,
                 expand_options.root_font_size,
+                Some(&expanded.report.built_css_cascade),
             ) {
                 Ok(feedback) => feedback,
                 Err(error) => {

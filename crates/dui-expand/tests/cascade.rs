@@ -1,7 +1,7 @@
 use dui_core::source_model as sm;
 use dui_expand::{ExpandOptions, InputValues, MediaEnvironment, Viewport, expand_model};
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn location() -> Value {
     json!({"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1})
@@ -174,6 +174,31 @@ fn expand_with_media(
 
 fn expand(source: &sm::SourceModel, width: Option<f64>) -> dui_expand::ExpandedModel {
     expand_with_execution(source, width, false)
+}
+
+fn expand_with_container_sizes(
+    source: &sm::SourceModel,
+    width: Option<f64>,
+    proven_container_inline_sizes: BTreeMap<String, f64>,
+) -> dui_expand::ExpandedModel {
+    expand_model(
+        source,
+        &ExpandOptions {
+            component: "root".into(),
+            values: InputValues::default(),
+            viewport: width.map(|width| Viewport {
+                width,
+                height: Some(844.0),
+                initial_font_size: 16.0,
+                color_scheme: None,
+                media: MediaEnvironment::default(),
+            }),
+            root_font_size: None,
+            settled_execution: false,
+            proven_container_inline_sizes,
+        },
+    )
+    .expect("expansion")
 }
 
 fn target(model: &sm::SourceModel) -> sm::Element {
@@ -8717,6 +8742,15 @@ fn container_query_case(
     container_width: Value,
     with_container_type: bool,
 ) -> dui_expand::ExpandedModel {
+    container_query_case_with_sizes(query, container_width, with_container_type, BTreeMap::new())
+}
+
+fn container_query_case_with_sizes(
+    query: Value,
+    container_width: Value,
+    with_container_type: bool,
+    proven_container_inline_sizes: BTreeMap<String, f64>,
+) -> dui_expand::ExpandedModel {
     let mut rules = vec![width_rule(
         "r-width",
         json!({"compounds":[class(&["container"])]}),
@@ -8753,7 +8787,11 @@ fn container_query_case(
     let card = element("card@0", "div", "card", vec![], vec![target_decl]);
     let container = element("container@0", "div", "container", vec![card], vec![]);
     let root = element("root@0", "section", "shell", vec![container], vec![]);
-    expand(&model(root, rules, vec![]), Some(800.0))
+    expand_with_container_sizes(
+        &model(root, rules, vec![]),
+        Some(800.0),
+        proven_container_inline_sizes,
+    )
 }
 
 fn card_element(model: &sm::SourceModel) -> sm::Element {
@@ -8809,6 +8847,74 @@ fn container_query_stays_unresolved_with_named_evidence_when_size_is_unproven() 
                 if reason.contains("content-box inline size")
         ),
         "a percentage container width is not compile-time proof, so the named evidence must surface: {card:#?}"
+    );
+}
+
+#[test]
+fn container_query_uses_layout_proven_input_width() {
+    let query = json!({"query":"(min-width: 150px)","minWidth":{"value":150.0,"unit":"px"}});
+    let expanded = container_query_case_with_sizes(
+        query,
+        json!({"kind":"length","value":50.0,"unit":"percent"}),
+        true,
+        BTreeMap::from([("dui-expand/root/1".to_owned(), 200.0)]),
+    );
+    let card = card_element(&expanded.model);
+    assert!(
+        matches!(width(&card), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "the shell-proven 200px input must decide the query even though compile-time width is unproven: {card:#?}"
+    );
+}
+
+#[test]
+fn container_query_not_and_or_use_tri_state_width_leaves() {
+    let width_leaf = |min: f64| json!({"type":"width","minWidth":{"value":min,"unit":"px"}});
+    for (logic, applies, label) in [
+        (
+            json!({"type":"not","query":width_leaf(250.0)}),
+            true,
+            "not false is true",
+        ),
+        (
+            json!({"type":"not","query":width_leaf(150.0)}),
+            false,
+            "not true is false",
+        ),
+        (
+            json!({"type":"or","queries":[width_leaf(250.0),width_leaf(150.0)]}),
+            true,
+            "one true disjunct is enough",
+        ),
+        (
+            json!({"type":"and","queries":[width_leaf(150.0),width_leaf(250.0)]}),
+            false,
+            "one false conjunct is enough",
+        ),
+    ] {
+        let query = json!({"query":"boolean fixture","logic":logic});
+        let expanded = container_query_case(query, json!(null), true);
+        let card = card_element(&expanded.model);
+        assert_eq!(
+            matches!(width(&card), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+            applies,
+            "{label}: {card:#?}"
+        );
+    }
+}
+
+#[test]
+fn container_query_boolean_logic_can_decide_despite_an_unsupported_leaf() {
+    let query = json!({"query":"(min-width: 150px) or (height > 10px)","logic":{
+        "type":"or","queries":[
+            {"type":"width","minWidth":{"value":150.0,"unit":"px"}},
+            {"type":"unsupported","reason":"container-feature:height > 10px"}
+        ]
+    },"unsupported":["container-feature:height > 10px"]});
+    let expanded = container_query_case(query, json!(null), true);
+    let card = card_element(&expanded.model);
+    assert!(
+        matches!(width(&card), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "the true width disjunct decides the or even though height is unsupported: {card:#?}"
     );
 }
 

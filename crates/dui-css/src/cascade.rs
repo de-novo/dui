@@ -6206,4 +6206,73 @@ mod tests {
             m::StyleValue::Keyword { value } if value == "avoid-column"
         ));
     }
+
+    #[test]
+    fn container_query_boolean_logic_is_typed() {
+        let plain = container_condition("(min-width: 400px) and (max-width: 800px)");
+        assert_eq!(plain.logic, None, "{plain:#?}");
+        assert!(plain.min_width.is_some() && plain.max_width.is_some());
+        assert!(plain.unsupported.is_empty(), "{plain:#?}");
+
+        let negated = container_condition("not (min-width: 500px)");
+        let Some(m::BuiltCssContainerLogic::Not { query }) = &negated.logic else {
+            panic!("not query must stay typed: {negated:#?}");
+        };
+        assert!(
+            matches!(
+                query.as_ref(),
+                m::BuiltCssContainerLogic::Width {
+                    min_width: Some(_),
+                    ..
+                }
+            ),
+            "{negated:#?}"
+        );
+        assert!(negated.min_width.is_none() && negated.max_width.is_none());
+
+        let either = container_condition("(width > 400px) or (inline-size <= 200px)");
+        let Some(m::BuiltCssContainerLogic::Or { queries }) = &either.logic else {
+            panic!("or query must stay typed: {either:#?}");
+        };
+        assert_eq!(queries.len(), 2, "{either:#?}");
+        assert!(
+            queries
+                .iter()
+                .all(|query| matches!(query, m::BuiltCssContainerLogic::Width { .. }))
+        );
+        assert!(either.unsupported.is_empty(), "{either:#?}");
+
+        let mixed = container_condition("(width > 1px) and (width < 2px) or (width < 3px)");
+        assert_eq!(mixed.logic, None, "{mixed:#?}");
+        assert!(
+            mixed
+                .unsupported
+                .iter()
+                .any(|reason| reason.starts_with("container-logic:")),
+            "{mixed:#?}"
+        );
+    }
+
+    #[test]
+    fn container_query_unsupported_leaves_stay_inside_boolean_logic() {
+        let condition = container_condition("(width > 400px) or (height > 200px)");
+        let Some(m::BuiltCssContainerLogic::Or { queries }) = &condition.logic else {
+            panic!("or query must stay typed: {condition:#?}");
+        };
+        assert!(matches!(
+            queries[0],
+            m::BuiltCssContainerLogic::Width { .. }
+        ));
+        assert!(
+            matches!(&queries[1], m::BuiltCssContainerLogic::Unsupported { reason } if reason.contains("height")),
+            "{condition:#?}"
+        );
+        assert!(
+            condition
+                .unsupported
+                .iter()
+                .any(|reason| reason.contains("height")),
+            "{condition:#?}"
+        );
+    }
 }

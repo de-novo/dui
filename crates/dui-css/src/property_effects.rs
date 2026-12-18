@@ -5,6 +5,7 @@
 //! affecting both paint and layout (`affects_paint: true, affects_layout: true`).
 //! This module contains no hardcoded CSS property name lists and performs no I/O.
 
+use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
@@ -69,6 +70,18 @@ impl PropertyEffect {
     pub fn degrades(self) -> bool {
         self.affects_paint || self.affects_layout
     }
+}
+
+/// `visibility: visible` and `visibility: hidden` paint or hide an element but do not
+/// change its box. `collapse` is different in flex, grid, ruby and table contexts, so only
+/// the two ordinary keywords are paint-only evidence (CSS Flexbox 1 §5.6, CSS Grid 2 §9.7,
+/// CSS Tables 3 §6.1).
+pub fn visibility_declaration_is_paint_only(declaration: &sm::BuiltCssDeclaration) -> bool {
+    declaration.css_property == "visibility"
+        && declaration.longhands.len() == 1
+        && declaration.longhands[0].css_property == "visibility"
+        && matches!(&declaration.longhands[0].value, sm::StyleValue::Keyword { value }
+            if matches!(value.as_str(), "visible" | "hidden"))
 }
 
 fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {

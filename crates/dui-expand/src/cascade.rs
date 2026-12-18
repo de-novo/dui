@@ -40,6 +40,22 @@ pub struct BuiltCssCascadeReport {
     pub elements_degraded_by_unmodeled: u64,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rows: Vec<BuiltCssCascadeRowReport>,
+    /// Layout-affecting container rules whose match remains undecided, keyed by element id.
+    /// Layout proof uses this to keep the container-containment guard only where a rule can
+    /// still change the subtree; empty means every potentially matching rule was decided.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub undecided_container_rules: BTreeMap<String, Vec<BuiltCssUndecidedContainerRule>>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BuiltCssUndecidedContainerRule {
+    pub rule_id: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reasons: Vec<String>,
+    /// Query containers whose content-box inline sizes this rule is still waiting for.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub waiting_container_ids: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -4238,6 +4254,22 @@ fn proven_container_content_width(
     Some(content)
 }
 
+struct ContainerConditionEvidence {
+    state: Tri,
+    reasons: Vec<String>,
+    waiting_containers: BTreeSet<usize>,
+}
+
+impl ContainerConditionEvidence {
+    fn new(state: Tri, reasons: Vec<String>) -> Self {
+        Self {
+            state,
+            reasons,
+            waiting_containers: BTreeSet::new(),
+        }
+    }
+}
+
 fn container_logic_needs_width(logic: &sm::BuiltCssContainerLogic) -> bool {
     match logic {
         sm::BuiltCssContainerLogic::Width { .. } => true,
@@ -4351,10 +4383,10 @@ fn container_condition_state(
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-) -> (Tri, Vec<String>) {
+) -> ContainerConditionEvidence {
     let mut reasons = Vec::new();
     if CONTAINER_EVAL_DEPTH.with(|depth| depth.get()) >= 8 {
-        return (
+        return ContainerConditionEvidence::new(
             Tri::Maybe,
             vec!["container query evidence depends on nested container query evidence".into()],
         );
@@ -4394,7 +4426,7 @@ fn container_condition_state(
         ) {
             WritingProof::LtrHorizontal => {}
             WritingProof::Unsupported => {
-                return (
+                return ContainerConditionEvidence::new(
                     Tri::Maybe,
                     vec![
                         "inline-size container query requires a proven horizontal writing mode"
@@ -4403,7 +4435,7 @@ fn container_condition_state(
                 );
             }
             WritingProof::Unknown => {
-                return (
+                return ContainerConditionEvidence::new(
                     Tri::Maybe,
                     vec!["document writing mode or direction is unproven".into()],
                 );
@@ -4450,12 +4482,13 @@ fn container_condition_state(
         resolution
     };
     match resolution {
-        ContainerResolution::Missing => (Tri::No, reasons),
+        ContainerResolution::Missing => ContainerConditionEvidence::new(Tri::No, reasons),
         ContainerResolution::Unknown => {
             reasons.push("eligibility of an ancestor as query container is unproven".into());
-            (Tri::Maybe, reasons)
+            ContainerConditionEvidence::new(Tri::Maybe, reasons)
         }
         ContainerResolution::Found(container) => {
+            let mut waiting_containers = BTreeSet::new();
             let mut state = Tri::Yes;
             let needs_width = condition.min_width.is_some()
                 || condition.max_width.is_some()
@@ -4500,6 +4533,7 @@ fn container_condition_state(
                     }
                     None => {
                         state = Tri::Maybe;
+                        waiting_containers.insert(container);
                         reasons.push(
                             "query container content-box inline size is not compile-time proven"
                                 .into(),
@@ -4515,7 +4549,11 @@ fn container_condition_state(
                     ));
                 }
             }
-            (state, reasons)
+            ContainerConditionEvidence {
+                state,
+                reasons,
+                waiting_containers,
+            }
         }
     }
 }
@@ -4559,10 +4597,10 @@ fn rule_state_uncached(
         reasons.extend(media_reasons);
     }
     for condition in &rule.containers {
-        let (container, container_reasons) =
+        let container =
             container_condition_state(condition, table, tree, element, viewport, color_scheme);
-        state = state.and(container);
-        reasons.extend(container_reasons);
+        state = state.and(container.state);
+        reasons.extend(container.reasons);
     }
     let unsupported_limits: Vec<_> = rule
         .match_limits
@@ -14645,6 +14683,75 @@ fn apply_inline_cascade_competition(
     }
 }
 
+fn rule_can_affect_layout(rule: &sm::BuiltCssRule) -> bool {
+    rule.declarations.iter().any(|declaration| {
+        !dui_css::property_effects::visibility_declaration_is_paint_only(declaration)
+            && dui_css::property_effects::classify(&declaration.css_property).affects_layout
+    })
+}
+
+/// Record only the evidence layout needs: rules that are still possible for an element,
+/// carry a container condition, and can affect geometry. Decided yes/no rules need no
+/// containment guard. A rule whose selector is also unknown stays undecided, which is
+/// conservative but exactly matches the layout guard's contract.
+fn collect_undecided_container_rules(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> BTreeMap<String, Vec<BuiltCssUndecidedContainerRule>> {
+    let mut ids_by_index = vec![None; tree.elements.len()];
+    for (id, index) in &tree.by_id {
+        ids_by_index[*index] = Some(id.as_str());
+    }
+    let mut out = BTreeMap::new();
+    for (element_id, element_index) in &tree.by_id {
+        let mut undecided = Vec::new();
+        for (rule_index, rule) in table.rules.iter().enumerate() {
+            if rule.containers.is_empty() || !rule_can_affect_layout(rule) {
+                continue;
+            }
+            let (state, reasons) = rule_state(
+                rule,
+                rule_index,
+                table,
+                tree,
+                *element_index,
+                viewport,
+                color_scheme,
+            );
+            if state != Tri::Maybe {
+                continue;
+            }
+            let mut waiting = BTreeSet::new();
+            for condition in &rule.containers {
+                let evidence = container_condition_state(
+                    condition,
+                    table,
+                    tree,
+                    *element_index,
+                    viewport,
+                    color_scheme,
+                );
+                waiting.extend(evidence.waiting_containers);
+            }
+            undecided.push(BuiltCssUndecidedContainerRule {
+                rule_id: rule.id.clone(),
+                reasons,
+                waiting_container_ids: waiting
+                    .into_iter()
+                    .filter_map(|index| ids_by_index.get(index).copied().flatten())
+                    .map(str::to_owned)
+                    .collect(),
+            });
+        }
+        if !undecided.is_empty() {
+            out.insert(element_id.clone(), undecided);
+        }
+    }
+    out
+}
+
 fn decide_with_merged_table(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,
@@ -14900,6 +15007,8 @@ fn decide_with_merged_table(
     report.decided_absent = counts.1;
     report.still_unresolved = counts.2;
     report.still_unresolved_by_reason = residue;
+    report.undecided_container_rules =
+        collect_undecided_container_rules(table, &tree, viewport, color_scheme);
     // Only cross-round proof and context caches can be reused after this pass.
     clear_custom_value_cache(true, true);
     report

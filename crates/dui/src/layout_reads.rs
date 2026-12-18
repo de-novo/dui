@@ -126,9 +126,6 @@ struct Context<'a> {
     zero_indent: Option<sm::StyleSource>,
     // Proven inline-size winners with no potentially matching container rules.
     query_containers: BTreeSet<String>,
-    /// Candidates offered to the layout engine for inline-size containment. Their facts
-    /// say whether the solver actually isolated the contribution.
-    inline_containment: BTreeSet<String>,
     /// Proofs from the element and its ancestors alone.
     local_proofs: BTreeMap<String, LocalProof>,
     /// Elements with an own unknown, with the first reason and the reach of that unknown.
@@ -1250,11 +1247,7 @@ fn missing_required_class(selector: &sm::CssSelectorAst, classes: &BTreeSet<Stri
 // CSS Display §4. Visibility preserves geometry except for collapse. Do not
 // infer which branch paints, or allow a query to override a possible collapse.
 fn paints_visibility_only(d: &sm::BuiltCssDeclaration) -> bool {
-    d.css_property == "visibility"
-        && d.longhands.len() == 1
-        && d.longhands[0].css_property == "visibility"
-        && matches!(&d.longhands[0].value, sm::StyleValue::Keyword { value }
-            if matches!(value.as_str(), "visible" | "hidden"))
+    dui_css::property_effects::visibility_declaration_is_paint_only(d)
 }
 
 // A query can leave the winning visibility unresolved. Check the competing
@@ -1400,6 +1393,78 @@ fn independent_query_containers(
                 .contains(&(&loc.file, loc.start, loc.end, &style.from.text))
                 .then(|| id.clone())
         })
+        .collect()
+}
+
+fn undecided_container_subtree(
+    elements: &BTreeMap<String, ElementEntry<'_>>,
+    children: &BTreeMap<String, Vec<String>>,
+    report: &dui_expand::BuiltCssCascadeReport,
+) -> BTreeSet<String> {
+    let mut blocked = BTreeSet::new();
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for (id, entry) in elements {
+            if blocked.contains(id) {
+                continue;
+            }
+            let child_blocked = children
+                .get(id)
+                .into_iter()
+                .flatten()
+                .any(|child| blocked.contains(child));
+            if report
+                .undecided_container_rules
+                .contains_key(&entry.element.id)
+                || child_blocked
+            {
+                blocked.insert(id.clone());
+                changed = true;
+            }
+        }
+    }
+    blocked
+}
+
+/// Query containers whose potentially matching layout-affecting rules were all decided
+/// by this expansion. The cascade report is authoritative: it knows selector and query
+/// outcomes, while layout only needs the resulting guarantee before it may honour the
+/// container's inline-size containment.
+fn decided_query_containers(
+    elements: &BTreeMap<String, ElementEntry<'_>>,
+    children: &BTreeMap<String, Vec<String>>,
+    cascade: Option<&sm::BuiltCssCascade>,
+    report: &dui_expand::BuiltCssCascadeReport,
+) -> BTreeSet<String> {
+    let Some(table) = cascade else {
+        return BTreeSet::new();
+    };
+    if !table.unknown_sheets.is_empty()
+        || table
+            .match_limits
+            .iter()
+            .any(|limit| limit.starts_with("@container"))
+    {
+        return BTreeSet::new();
+    }
+    // `visibility: collapse` can remove or size boxes in several layout modes. A
+    // paint-only visibility query is safe to skip only when no competing collapse
+    // evidence can turn that visibility decision into a layout decision.
+    if elements
+        .values()
+        .any(|entry| possible_visibility_collapse(entry.element))
+    {
+        return BTreeSet::new();
+    }
+    let blocked = undecided_container_subtree(elements, children, report);
+    elements
+        .values()
+        .filter(|entry| {
+            proven_inline_size_container_type(entry.element).is_some()
+                && !blocked.contains(&entry.element.id)
+        })
+        .map(|entry| entry.element.id.clone())
         .collect()
 }
 
@@ -1572,18 +1637,21 @@ fn horizontal_axis(elements: &BTreeMap<String, ElementEntry<'_>>, id: &str) -> b
 
 /// Only offer the layout engine axes with known containment semantics. The
 /// engine must independently confirm that its intrinsic sizing pass succeeded.
-pub(crate) fn measurement_elements<'a>(
+pub(crate) fn measurement_elements_with_report<'a>(
     root: &'a sm::Node,
     cascade: Option<&sm::BuiltCssCascade>,
+    cascade_report: Option<&dui_expand::BuiltCssCascadeReport>,
 ) -> MeasurementElements<'a> {
     use sm::StyleProperty as P;
     let mut index = MeasurementElements::default();
     collect_elements(root, None, false, &mut index);
-    index.query_containers = independent_query_containers(&index.elements, cascade);
+    index.query_containers = cascade_report.map_or_else(
+        || independent_query_containers(&index.elements, cascade),
+        |report| decided_query_containers(&index.elements, &index.children, cascade, report),
+    );
     for (id, entry) in &index.elements {
         let el = entry.element;
         if entry.inside_svg
-            || entry.xpath.is_none()
             || !(inline_size_only(el) || proven_inline_size_container_type(el).is_some())
             || !matches!(style_value(el, P::Display), Some(sm::StyleValue::Keyword { value }) if value == "grid")
             || !keyword_is_auto(style_value(el, P::Width))
@@ -2703,7 +2771,7 @@ impl<'a> Context<'a> {
     /// outside the containment boundary uses the same proof relation as measurement reads.
     fn proven_container_inline_widths(&mut self) -> BTreeMap<String, f64> {
         let mut out = BTreeMap::new();
-        let candidates = self.inline_containment.iter().cloned().collect::<Vec<_>>();
+        let candidates = self.elements.keys().cloned().collect::<Vec<_>>();
         for id in candidates {
             if !self.container_width_input_proven(&id) {
                 continue;
@@ -5538,7 +5606,6 @@ fn measurement_context<'a>(
         size_containment_excluded: size_containment_excluded(cascade),
         zero_indent: compiled_zero_indent(cascade),
         query_containers: index.query_containers,
-        inline_containment: index.inline_containment,
         local_proofs: BTreeMap::new(),
         unknowns: BTreeMap::new(),
         independent_grids: BTreeSet::new(),
@@ -5743,7 +5810,7 @@ mod tests {
     }
 
     fn dependency_context<'a>(root: &'a sm::Node, facts: &'a LayoutFacts) -> Context<'a> {
-        let index = measurement_elements(root, None);
+        let index = measurement_elements_with_report(root, None, None);
         Context {
             elements: index.elements,
             children: index.children,
@@ -5759,7 +5826,6 @@ mod tests {
             size_containment_excluded: false,
             zero_indent: None,
             query_containers: BTreeSet::new(),
-            inline_containment: BTreeSet::new(),
             local_proofs: BTreeMap::new(),
             unknowns: BTreeMap::new(),
             independent_grids: BTreeSet::new(),
@@ -5994,7 +6060,7 @@ mod tests {
             Some(translated_visual(20.0, 30.0, 100.0, 100.0)),
         )]);
         measurement_boxes(
-            measurement_elements(&root, None),
+            measurement_elements_with_report(&root, None, None),
             &tree,
             &facts,
             &visuals,

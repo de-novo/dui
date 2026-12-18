@@ -1884,6 +1884,7 @@ impl MediaForcedColors {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
 pub enum BuiltCssContainerLogic {
+    #[serde(rename_all = "camelCase")]
     Width {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         min_width: Option<Length>,

@@ -17,6 +17,7 @@ mod class_expr;
 mod environment;
 mod viewport;
 
+pub use cascade::{BuiltCssCascadeReport, BuiltCssUndecidedContainerRule};
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};

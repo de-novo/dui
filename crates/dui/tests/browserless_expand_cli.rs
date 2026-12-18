@@ -10438,9 +10438,10 @@ fn write_document_app_fixture(
     .expect("snapshot");
 }
 
-fn run_document_app_expand(
+fn run_document_app_expand_viewport(
     root: &Path,
     component: &str,
+    width: f64,
     out: &Path,
     extra: &[&str],
 ) -> (Value, String) {
@@ -10451,7 +10452,7 @@ fn run_document_app_expand(
         .arg("--component")
         .arg(component)
         .arg("--width")
-        .arg("1440")
+        .arg(width.to_string())
         .arg("--height")
         .arg("920")
         .arg("--out")
@@ -10459,6 +10460,47 @@ fn run_document_app_expand(
         .arg("--execute")
         .arg("--execute-root")
         .arg(root.join("doc-app/dist"))
+        .args(extra);
+    let output = command.output().expect("dui expand runs");
+    (
+        serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+            serde_json::json!({
+                "status":"not-json",
+                "stderr":String::from_utf8_lossy(&output.stderr)
+            })
+        }),
+        String::from_utf8_lossy(&output.stderr).to_string(),
+    )
+}
+
+fn run_document_app_expand(
+    root: &Path,
+    component: &str,
+    out: &Path,
+    extra: &[&str],
+) -> (Value, String) {
+    run_document_app_expand_viewport(root, component, 1440.0, out, extra)
+}
+
+fn run_document_app_static_expand_viewport(
+    root: &Path,
+    component: &str,
+    width: f64,
+    out: &Path,
+    extra: &[&str],
+) -> (Value, String) {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .arg("expand")
+        .arg(root.join("doc-model/source-model.json"))
+        .arg("--component")
+        .arg(component)
+        .arg("--width")
+        .arg(width.to_string())
+        .arg("--height")
+        .arg("920")
+        .arg("--out")
+        .arg(out)
         .args(extra);
     let output = command.output().expect("dui expand runs");
     (
@@ -15193,7 +15235,7 @@ host.dataset.result = [a.width,a.height,b.width,b.height,c.x,c.width].join(',');
         (
             "container:panel/inline-size",
             "@container panel (width > 20px){div{width:25px}}",
-            "NaN,NaN,NaN,NaN,NaN,NaN",
+            "72,34,25,34,72,228",
         ),
         (
             "contain:inline-size",
@@ -15223,6 +15265,338 @@ host.dataset.result = [a.width,a.height,b.width,b.height,c.x,c.width].join(',');
             "{rule} {extra} {document}"
         );
     }
+}
+
+fn expanded_width_by_id(model: &Value, id: &str) -> Option<f64> {
+    let root = &model["components"][0]["root"];
+    let element = expanded_element_by_id(root, id)?;
+    style_entries(element, "width")
+        .first()
+        .and_then(|entry| style_length_px(entry))
+}
+
+fn expanded_width_state_by_id<'a>(model: &'a Value, id: &str) -> Option<&'a Value> {
+    let root = &model["components"][0]["root"];
+    let element = expanded_element_by_id(root, id)?;
+    style_entries(element, "width")
+        .first()
+        .and_then(|entry| entry.get("value"))
+}
+
+fn document_container_size_evidence(report: &Value) -> Vec<f64> {
+    report["layoutBridge"]["rounds"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .last()
+        .into_iter()
+        .flat_map(|round| {
+            round["containerInlineSizes"]
+                .as_object()
+                .into_iter()
+                .flatten()
+        })
+        .filter_map(|(_, width)| width.as_f64())
+        .collect()
+}
+
+#[test]
+fn container_query_flex_content_width_decides_at_desktop_and_mobile() {
+    for (viewport, expected_card, expected_container) in
+        [(1440.0, 100.0, 1200.0), (390.0, 40.0, 150.0)]
+    {
+        let source_html = r#"<!doctype html><html><head><style>
+body{margin:0}.shell{display:flex;width:100%}.side{width:240px;flex:none}
+.content{display:grid;flex:1;min-width:0;container-type:inline-size}
+.card{height:20px}
+@container (min-width:501px){.card{width:100px}}
+@container (max-width:500px){.card{width:40px}}
+</style></head><body><main><div class="shell"><div class="side"></div><div class="content"><div id="card-target" class="card"></div></div></div></main></body></html>"#;
+        let built_html = r#"<!doctype html><html><head><style>
+body{margin:0}.shell{display:flex;width:100%}.side{width:240px;flex:none}
+.content{display:grid;flex:1;min-width:0;container-type:inline-size}
+.card{height:20px}
+@container (min-width:501px){.card{width:100px}}
+@container (max-width:500px){.card{width:40px}}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+        let script = r#"
+const host = document.querySelector('main');
+host.innerHTML = '<div class="shell"><div class="side"></div><div class="content"><div id="card-target" class="card"></div></div></div>';
+const card = document.querySelector('.card');
+host.dataset.width = String(card.offsetWidth);
+"#;
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, source_html, built_html, script, &[]);
+        let static_out = root.join("static-expanded.json");
+        let (static_response, static_stderr) = run_document_app_static_expand_viewport(
+            root,
+            "index.html#document",
+            viewport,
+            &static_out,
+            &[],
+        );
+        assert_eq!(
+            static_response["status"], "ok",
+            "{static_stderr} {static_response}"
+        );
+        let static_model = expanded_model(&static_out);
+        assert_eq!(
+            expanded_width_by_id(&static_model, "card-target"),
+            Some(expected_card),
+            "static expansion at {viewport}: {static_model}"
+        );
+
+        let report_path = root.join("report.json");
+        let out = root.join("expanded.json");
+        let (response, stderr) = run_document_app_expand_viewport(
+            root,
+            "index.html#document",
+            viewport,
+            &out,
+            &["--execution-report", report_path.to_str().expect("path")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let model = expanded_model(&out);
+        assert_eq!(
+            expanded_width_by_id(&model, "card-target"),
+            Some(expected_card),
+            "executed expansion at {viewport}: {model}"
+        );
+        let report = report_json(&report_path);
+        let read = report["measurementReads"]["reads"]
+            .as_array()
+            .expect("reads")
+            .iter()
+            .find(|read| read["api"] == "offsetWidth")
+            .expect("offsetWidth read");
+        assert_eq!(read["answer"].as_f64(), Some(expected_card), "{report}");
+        assert!(
+            document_container_size_evidence(&report)
+                .iter()
+                .any(|width| (*width - expected_container).abs() < 0.25),
+            "expected a proven {expected_container}px container in {report}"
+        );
+        assert_eq!(report["layoutBridge"]["converged"], true, "{report}");
+    }
+}
+
+#[test]
+fn container_query_named_container_uses_the_name_filter_with_not() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}.outer{container:outer/inline-size;width:800px;display:block}
+.inner{container-type:inline-size;width:600px;display:block}.card{height:20px}
+@container outer not (width < 650px){.card{width:80px}}
+</style></head><body><main><div class="outer"><div class="inner"><div id="card-target" class="card"></div></div></div></main></body></html>"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, "", &[]);
+    let out = root.join("expanded.json");
+    let (response, stderr) =
+        run_document_app_static_expand_viewport(root, "index.html#document", 1440.0, &out, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let model = expanded_model(&out);
+    assert_eq!(
+        expanded_width_by_id(&model, "card-target"),
+        Some(80.0),
+        "the named 800px outer container, not the unnamed 600px inner container, decides: {model}"
+    );
+}
+
+#[test]
+fn container_query_nested_containers_converge_in_two_size_rounds() {
+    let source_html = r#"<!doctype html><html><head><style>
+body{margin:0}.shell{display:flex;width:800px}.side{width:200px;flex:none}
+.outer{container:outer/inline-size;display:grid;flex:1;min-width:0;justify-items:start}
+.inner{container:inner/inline-size;display:block;min-width:0}.card{height:20px}
+@container outer (width > 500px){.inner{width:400px}}
+@container inner (width > 300px){.card{width:70px}}
+</style></head><body><main><div class="shell"><div class="side"></div><div class="outer"><div class="inner"><div id="card-target" class="card"></div></div></div></div></main></body></html>"#;
+    let built_html = r#"<!doctype html><html><head><style>
+body{margin:0}.shell{display:flex;width:800px}.side{width:200px;flex:none}
+.outer{container:outer/inline-size;display:grid;flex:1;min-width:0;justify-items:start}
+.inner{container:inner/inline-size;display:block;min-width:0}.card{height:20px}
+@container outer (width > 500px){.inner{width:400px}}
+@container inner (width > 300px){.card{width:70px}}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const host = document.querySelector('main');
+host.innerHTML = '<div class="shell"><div class="side"></div><div class="outer"><div class="inner"><div id="card-target" class="card"></div></div></div></div>';
+host.dataset.width = String(document.querySelector('.card').offsetWidth);
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, source_html, built_html, script, &[]);
+    let static_out = root.join("static-expanded.json");
+    let (static_response, static_stderr) = run_document_app_static_expand_viewport(
+        root,
+        "index.html#document",
+        1440.0,
+        &static_out,
+        &[],
+    );
+    assert_eq!(
+        static_response["status"], "ok",
+        "{static_stderr} {static_response}"
+    );
+    let static_model = expanded_model(&static_out);
+    assert_eq!(
+        expanded_width_by_id(&static_model, "card-target"),
+        Some(70.0),
+        "nested static fixed point: {static_model}"
+    );
+
+    let report_path = root.join("report.json");
+    let out = root.join("expanded.json");
+    let (response, stderr) = run_document_app_expand_viewport(
+        root,
+        "index.html#document",
+        1440.0,
+        &out,
+        &["--execution-report", report_path.to_str().expect("path")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report_path);
+    let rounds = report["layoutBridge"]["rounds"].as_array().expect("rounds");
+    assert!(
+        rounds
+            .iter()
+            .any(|round| round["containerQueryRounds"].as_u64() >= Some(3)),
+        "outer and inner sizes need separate fixed-point rounds: {report}"
+    );
+}
+
+#[test]
+fn container_query_size_stays_unproven_when_an_unresolved_sibling_participates() {
+    let source_html = r#"<!doctype html><html><head><style>
+body{margin:0}.shell{display:flex;width:100%;container-type:inline-size}.side{flex:none}
+.content{display:grid;flex:1;min-width:0;container-type:inline-size}.card{height:20px}
+@container (height > 0px){.side{width:240px}}
+@container (min-width:1px){.card{width:100px}}
+</style></head><body><main><div class="shell"><div class="side"></div><div class="content"><div id="card-target" class="card"></div></div></div></main></body></html>"#;
+    let built_html = r#"<!doctype html><html><head><style>
+body{margin:0}.shell{display:flex;width:100%;container-type:inline-size}.side{flex:none}
+.content{display:grid;flex:1;min-width:0;container-type:inline-size}.card{height:20px}
+@container (height > 0px){.side{width:240px}}
+@container (min-width:1px){.card{width:100px}}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const host = document.querySelector('main');
+host.innerHTML = '<div class="shell"><div class="side"></div><div class="content"><div id="card-target" class="card"></div></div></div>';
+host.dataset.width = String(document.querySelector('.card').offsetWidth);
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, source_html, built_html, script, &[]);
+    let report_path = root.join("report.json");
+    let out = root.join("expanded.json");
+    let (response, stderr) = run_document_app_expand_viewport(
+        root,
+        "index.html#document",
+        1440.0,
+        &out,
+        &["--execution-report", report_path.to_str().expect("path")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let model = expanded_model(&out);
+    let width = expanded_width_state_by_id(&model, "card-target").expect("card width state");
+    assert_eq!(width["kind"], "unresolved", "{model}");
+    assert!(
+        width["reason"]
+            .as_str()
+            .expect("reason")
+            .contains("content-box inline size"),
+        "{width}"
+    );
+    let report = report_json(&report_path);
+    let content =
+        find_element_by_class(&model["components"][0]["root"], "content").expect("content element");
+    let content_id = content["id"].as_str().expect("content id");
+    assert!(
+        report["layoutBridge"]["rounds"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .all(|round| round["containerInlineSizes"].get(content_id).is_none()),
+        "the unresolved sibling must prevent the content width proof: {report}"
+    );
+    let read = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads")
+        .iter()
+        .find(|read| read["api"] == "offsetWidth")
+        .expect("offsetWidth read");
+    assert_eq!(read["status"], "unknown", "{report}");
+}
+
+#[test]
+fn undecided_container_rule_keeps_the_layout_read_guard() {
+    let source_html = r#"<!doctype html><html><head><style>
+body{margin:0}.content{box-sizing:border-box;display:grid;width:800px;min-width:800px;max-width:800px;container-type:inline-size}
+.spacer{height:10px}.card{width:40px;height:20px}
+@container (width > 500px) and (height > 10px){.spacer{height:50px}}
+</style></head><body><main><div class="content"><div class="spacer"></div><div id="card-target" class="card"></div></div></main></body></html>"#;
+    let built_html = r#"<!doctype html><html><head><style>
+body{margin:0}.content{box-sizing:border-box;display:grid;width:800px;min-width:800px;max-width:800px;container-type:inline-size}
+.spacer{height:10px}.card{width:40px;height:20px}
+@container (width > 500px) and (height > 10px){.spacer{height:50px}}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const host = document.querySelector('main');
+host.innerHTML = '<div class="content"><div class="spacer"></div><div id="card-target" class="card"></div></div>';
+void document.querySelector('.card').getBoundingClientRect();
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, source_html, built_html, script, &[]);
+    let report_path = root.join("report.json");
+    let out = root.join("expanded.json");
+    let (response, stderr) = run_document_app_expand_viewport(
+        root,
+        "index.html#document",
+        1440.0,
+        &out,
+        &["--execution-report", report_path.to_str().expect("path")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report_path);
+    let read = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads")
+        .iter()
+        .find(|read| read["api"] == "getBoundingClientRect")
+        .expect("rectangle read");
+    assert_eq!(read["status"], "unknown", "{report}");
+    let last = report["layoutBridge"]["rounds"]
+        .as_array()
+        .expect("rounds")
+        .last()
+        .expect("round");
+    let evidence = last["unresolvedMeasurementEvidence"]
+        .as_array()
+        .expect("evidence");
+    assert!(
+        evidence.iter().any(|entry| entry["reasons"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .any(|reason| reason.contains("container-type"))),
+        "an undecided layout-affecting rule must retain the containment guard: {report}"
+    );
+    assert_eq!(report["layoutBridge"]["converged"], true, "{report}");
 }
 
 #[test]
