@@ -13,3 +13,7 @@ serde_json.workspace = true
 sha2.workspace = true
 regex.workspace = true
 url.workspace = true
+
+[[example]]
+name = "support-facts"
+path = "examples/support_facts.rs"

@@ -86,6 +86,34 @@ pub fn media_query_match(
     }
 }
 
+/// Canonical CSS spelling used when a model property is projected back to CSS.
+///
+/// This queries the cascade mapping registry; it does not carry an independent list.
+pub fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
+    cascade::style_css_property(property)
+}
+
+/// First model property registered for one CSS property spelling, when the spelling has
+/// a single-property cascade mapping. Multi-property spellings are reported by
+/// [`model_properties_for_css_property`].
+pub fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProperty> {
+    cascade::model_property_for_css_property(css_property)
+}
+
+/// Model properties registered for one CSS property spelling.
+///
+/// The result includes the cascade registry's multi-property decompositions and is
+/// empty when the spelling has no direct model mapping.
+pub fn model_properties_for_css_property(css_property: &str) -> Vec<sm::StyleProperty> {
+    cascade::model_properties_for_css_property(css_property)
+}
+
+/// Whether built-CSS expansion consumes one CSS property spelling, either through a
+/// direct model mapping or through a registered logical/shorthand decomposition.
+pub fn is_handled_css_property(css_property: &str) -> bool {
+    cascade::is_handled_css_property(css_property)
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum StaticMediaState {
     No,

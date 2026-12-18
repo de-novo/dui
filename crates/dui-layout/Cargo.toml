@@ -16,3 +16,7 @@ unicode-linebreak.workspace = true
 serde_json.workspace = true
 fontdb.workspace = true
 rustybuzz.workspace = true
+
+[[example]]
+name = "support-facts"
+path = "examples/support_facts.rs"
