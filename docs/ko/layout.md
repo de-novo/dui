@@ -4,6 +4,7 @@
 > spec-inert unmodeled 선언의 layout-read guard 해제 규칙(페인트 전용, 초기 리터럴 값, display 적용 범위와 상속 보호)도 아직 동기화되지 않았습니다.
 > 컨테이너 쿼리 길이 단위 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax`의 레이아웃 해석(축별 가장 가까운 적격 쿼리 컨테이너의 content box, 없으면 small-viewport 대체)은 아직 동기화되지 않았습니다.
 > 또한 박스 트리에 추가된 `border`/`padding` 가장자리 크기 출력은 아직 동기화되지 않았습니다.
+> 또한 퍼센트 `calc()` 크기의 기준(블록·flex 항목, 줄 안 원자 상자의 직접 원자 자식, 절대 위치 상자)과 해석되지 않은 채 남는 경우는 아직 동기화되지 않았습니다.
 > 또한 줄 제한 컨테이너(`maxLines`)의 레이아웃 규칙과 박스 트리에 추가된 `blockEllipsis` 출력은 아직 동기화되지 않았습니다.
 
 [English](../en/layout.md) | [简体中文](../zh-CN/layout.md) | 한국어
