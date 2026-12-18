@@ -111,6 +111,12 @@ fn length_px(
         }
         sm::LengthUnit::Vmin => length.value * env.width.min(env.height) / 100.0,
         sm::LengthUnit::Vmax => length.value * env.width.max(env.height) / 100.0,
+        sm::LengthUnit::Cqw
+        | sm::LengthUnit::Cqh
+        | sm::LengthUnit::Cqi
+        | sm::LengthUnit::Cqb
+        | sm::LengthUnit::Cqmin
+        | sm::LengthUnit::Cqmax => return None,
         sm::LengthUnit::Ch => length.value * env.font.ch?,
         sm::LengthUnit::Ex => length.value * env.font.ex?,
         sm::LengthUnit::Cap => length.value * env.font.cap?,
@@ -434,6 +440,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::Appearance => "appearance",
             sm::StyleProperty::Visibility => "visibility",
             sm::StyleProperty::TabSize => "tabSize",
+            sm::StyleProperty::ContainerType => "containerType",
         }
     }
 }
@@ -553,6 +560,7 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::BorderWidth
         | sm::StyleProperty::WritingDirection
         | sm::StyleProperty::BoxSizing
+        | sm::StyleProperty::ContainerType
         | sm::StyleProperty::GridTemplateColumns
         | sm::StyleProperty::GridTemplateRows
         | sm::StyleProperty::GridAutoFlow

@@ -4,6 +4,7 @@ export const directCss: Record<string, string> = {
   clear: "clear",
   isolation: "isolation",
   appearance: "appearance",
+  containerType: "container-type",
   order: "order",
   overflowX: "overflow-x",
   overflowY: "overflow-y",

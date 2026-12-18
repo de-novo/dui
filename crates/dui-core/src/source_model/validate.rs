@@ -2851,6 +2851,7 @@ impl FeatureScan {
                 | P::AlignContent
                 | P::Float
                 | P::Clear
+                | P::ContainerType
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
@@ -2870,6 +2871,17 @@ impl FeatureScan {
                 | super::LengthUnit::Rlh
         ) {
             self.mark(ReaderFeature::FontRelativeLength, pointer);
+        }
+        if matches!(
+            length.unit,
+            super::LengthUnit::Cqw
+                | super::LengthUnit::Cqh
+                | super::LengthUnit::Cqi
+                | super::LengthUnit::Cqb
+                | super::LengthUnit::Cqmin
+                | super::LengthUnit::Cqmax
+        ) {
+            self.mark(ReaderFeature::ContainerQueryLength, pointer);
         }
     }
 
@@ -3542,6 +3554,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             false,
             Some(&["static", "relative", "absolute", "fixed", "sticky"]),
+        ),
+        P::ContainerType => (
+            false,
+            false,
+            false,
+            Some(&["normal", "size", "inline-size"]),
         ),
         P::Top | P::Right | P::Bottom | P::Left => (true, false, false, Some(&["auto"])),
         P::ZIndex => (false, true, false, Some(&["auto"])),

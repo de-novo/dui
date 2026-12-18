@@ -5749,6 +5749,12 @@ fn length_unit_name(unit: sm::LengthUnit) -> &'static str {
         sm::LengthUnit::Dvh => "dvh",
         sm::LengthUnit::Vmin => "vmin",
         sm::LengthUnit::Vmax => "vmax",
+        sm::LengthUnit::Cqw => "cqw",
+        sm::LengthUnit::Cqh => "cqh",
+        sm::LengthUnit::Cqi => "cqi",
+        sm::LengthUnit::Cqb => "cqb",
+        sm::LengthUnit::Cqmin => "cqmin",
+        sm::LengthUnit::Cqmax => "cqmax",
         sm::LengthUnit::Px => "px",
         sm::LengthUnit::Rem => "rem",
         sm::LengthUnit::Em => "em",
@@ -6544,6 +6550,12 @@ fn parse_length_text(text: &str) -> Option<sm::StyleValue> {
         ("dvh", sm::LengthUnit::Dvh),
         ("vmin", sm::LengthUnit::Vmin),
         ("vmax", sm::LengthUnit::Vmax),
+        ("cqmin", sm::LengthUnit::Cqmin),
+        ("cqmax", sm::LengthUnit::Cqmax),
+        ("cqw", sm::LengthUnit::Cqw),
+        ("cqh", sm::LengthUnit::Cqh),
+        ("cqi", sm::LengthUnit::Cqi),
+        ("cqb", sm::LengthUnit::Cqb),
         ("rem", sm::LengthUnit::Rem),
         ("rlh", sm::LengthUnit::Rlh),
         ("em", sm::LengthUnit::Em),
@@ -6829,6 +6841,12 @@ impl CssCalcParser<'_> {
                 sm::LengthUnit::Px,
                 self.viewport?.width.max(self.viewport?.height?) / 100.0,
             ),
+            "cqw" => (sm::LengthUnit::Cqw, 1.0),
+            "cqh" => (sm::LengthUnit::Cqh, 1.0),
+            "cqi" => (sm::LengthUnit::Cqi, 1.0),
+            "cqb" => (sm::LengthUnit::Cqb, 1.0),
+            "cqmin" => (sm::LengthUnit::Cqmin, 1.0),
+            "cqmax" => (sm::LengthUnit::Cqmax, 1.0),
             "em" => self
                 .font_em_px
                 .map_or((sm::LengthUnit::Em, 1.0), |reference| {
@@ -7748,6 +7766,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::Appearance => "appearance",
+        P::ContainerType => "container-type",
         P::Visibility => "visibility",
         P::TabSize => "tab-size",
         P::WritingDirection => "direction",
@@ -7862,6 +7881,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "box-shadow" => P::BoxShadow,
         "box-sizing" => P::BoxSizing,
         "appearance" => P::Appearance,
+        "container-type" => P::ContainerType,
         "visibility" => P::Visibility,
         "tab-size" => P::TabSize,
         "direction" => P::WritingDirection,
@@ -11658,7 +11678,13 @@ fn resolve_inherited_length_px(
         sm::LengthUnit::Vmax => Ok(viewport
             .and_then(|vp| vp.height.map(|height| vp.width.max(height)))
             .map(|edge| normalize(length.value * edge / 100.0))),
-        sm::LengthUnit::Sp => Ok(None),
+        sm::LengthUnit::Sp
+        | sm::LengthUnit::Cqw
+        | sm::LengthUnit::Cqh
+        | sm::LengthUnit::Cqi
+        | sm::LengthUnit::Cqb
+        | sm::LengthUnit::Cqmin
+        | sm::LengthUnit::Cqmax => Ok(None),
     }
 }
 
@@ -11758,6 +11784,12 @@ fn font_size_length_absolutely_sized(
         | sm::LengthUnit::Dvh
         | sm::LengthUnit::Vmin
         | sm::LengthUnit::Vmax
+        | sm::LengthUnit::Cqw
+        | sm::LengthUnit::Cqh
+        | sm::LengthUnit::Cqi
+        | sm::LengthUnit::Cqb
+        | sm::LengthUnit::Cqmin
+        | sm::LengthUnit::Cqmax
         | sm::LengthUnit::Sp => true,
     }
 }
@@ -12253,6 +12285,12 @@ fn initial_root_font_size(
             | sm::LengthUnit::Dvh
             | sm::LengthUnit::Vmin
             | sm::LengthUnit::Vmax
+            | sm::LengthUnit::Cqw
+            | sm::LengthUnit::Cqh
+            | sm::LengthUnit::Cqi
+            | sm::LengthUnit::Cqb
+            | sm::LengthUnit::Cqmin
+            | sm::LengthUnit::Cqmax
             | sm::LengthUnit::Rem
             | sm::LengthUnit::Em
             | sm::LengthUnit::Ch

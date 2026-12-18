@@ -69,6 +69,12 @@ type LengthUnit =
   | "dvh"
   | "vmin"
   | "vmax"
+  | "cqw"
+  | "cqh"
+  | "cqi"
+  | "cqb"
+  | "cqmin"
+  | "cqmax"
   | "sp";
 type ModelLength = { value: number; unit: LengthUnit };
 type GridTrack =
@@ -470,9 +476,24 @@ function cssLength(length: ModelLength, env: LengthEnvironment): string | undefi
       dvh: "dvh",
       vmin: "vmin",
       vmax: "vmax",
+      cqw: "cqw",
+      cqh: "cqh",
+      cqi: "cqi",
+      cqb: "cqb",
+      cqmin: "cqmin",
+      cqmax: "cqmax",
     };
     return String(length.value) + units[length.unit];
   }
+  if (
+    length.unit === "cqw" ||
+    length.unit === "cqh" ||
+    length.unit === "cqi" ||
+    length.unit === "cqb" ||
+    length.unit === "cqmin" ||
+    length.unit === "cqmax"
+  )
+    return String(length.value) + length.unit;
   if (length.unit === "percent") return String(length.value) + "%";
   if (length.unit === "em") return String(length.value) + "em";
   if (length.unit === "rem") return String(length.value * env.rootFontSize) + "px";

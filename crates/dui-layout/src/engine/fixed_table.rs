@@ -27,11 +27,16 @@ fn spacing(text: &str, env: LayoutEnvironment, font: f64) -> Option<(f64, f64)> 
     }
     let mut parser = CalcParser::new(text, env, font);
     let next = |parser: &mut CalcParser<'_>| {
-        let value = eval_calc(&parser.parse_primary()?, 0.0)?;
+        let value = eval_calc(&parser.parse_primary()?, 0.0, None)?;
         match value {
             CalcNumeric::Number(0.0) => Some(0.0),
-            CalcNumeric::Length { px, percent: 0.0 } if px >= 0.0 && (px as f32).is_finite() => {
-                Some(px)
+            CalcNumeric::Length(parts)
+                if parts.containerless()
+                    && parts.percent == 0.0
+                    && parts.px >= 0.0
+                    && (parts.px as f32).is_finite() =>
+            {
+                Some(parts.px)
             }
             _ => None,
         }

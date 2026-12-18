@@ -354,6 +354,30 @@ enum FlowChild<'n> {
     },
 }
 
+#[derive(Clone, Copy, Debug, Default)]
+struct StyleOverrideFacts {
+    row_gap: bool,
+    column_gap: bool,
+    border_top_width: bool,
+    border_right_width: bool,
+    border_bottom_width: bool,
+    border_left_width: bool,
+}
+
+fn style_override_facts(style: &ComputedStyle) -> StyleOverrideFacts {
+    let present = |property| {
+        style.values.contains_key(&property) || style.unresolved_values.contains_key(&property)
+    };
+    StyleOverrideFacts {
+        row_gap: present(sm::StyleProperty::RowGap),
+        column_gap: present(sm::StyleProperty::ColumnGap),
+        border_top_width: present(sm::StyleProperty::BorderTopWidth),
+        border_right_width: present(sm::StyleProperty::BorderRightWidth),
+        border_bottom_width: present(sm::StyleProperty::BorderBottomWidth),
+        border_left_width: present(sm::StyleProperty::BorderLeftWidth),
+    }
+}
+
 #[derive(Clone, Debug)]
 struct Record {
     model_id: String,
@@ -390,6 +414,9 @@ struct Record {
     border_box: bool,
     overflow_x: Option<String>,
     overflow_y: Option<String>,
+    container_type: Option<String>,
+    container_type_unknown: bool,
+    overrides: StyleOverrideFacts,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -550,16 +577,153 @@ enum CalcExpr {
     Clamp(Box<CalcExpr>, Box<CalcExpr>, Box<CalcExpr>),
 }
 
+fn container_query_unit(unit: sm::LengthUnit) -> bool {
+    matches!(
+        unit,
+        sm::LengthUnit::Cqw
+            | sm::LengthUnit::Cqh
+            | sm::LengthUnit::Cqi
+            | sm::LengthUnit::Cqb
+            | sm::LengthUnit::Cqmin
+            | sm::LengthUnit::Cqmax
+    )
+}
+
+/// Pixel length of one unit on the element's inline and block axes. `None` means the
+/// nearest-container evidence is uncertain; the small-viewport fallback is already resolved.
+#[derive(Clone, Copy, Debug)]
+struct ContainerUnitBases {
+    inline: Option<f64>,
+    block: Option<f64>,
+}
+
+impl ContainerUnitBases {
+    fn unit(self, unit: sm::LengthUnit) -> Option<f64> {
+        match unit {
+            // The source model's writing-mode vocabulary is horizontal in both directions.
+            // Width is therefore the inline axis and height the block axis for every mode it
+            // can represent; vertical writing modes stay outside the proven subset.
+            sm::LengthUnit::Cqw | sm::LengthUnit::Cqi => self.inline,
+            sm::LengthUnit::Cqh | sm::LengthUnit::Cqb => self.block,
+            sm::LengthUnit::Cqmin => Some(self.inline?.min(self.block?)),
+            sm::LengthUnit::Cqmax => Some(self.inline?.max(self.block?)),
+            _ => None,
+        }
+    }
+}
+
+/// Linear length terms in a CSS calculation. Viewport, font and absolute lengths are folded
+/// into `px`; percentages and each container-query unit stay symbolic until their bases are known.
+#[derive(Clone, Copy, Debug, Default)]
+struct CalcLengthParts {
+    px: f64,
+    percent: f64,
+    cqw: f64,
+    cqh: f64,
+    cqi: f64,
+    cqb: f64,
+    cqmin: f64,
+    cqmax: f64,
+}
+
+impl CalcLengthParts {
+    fn add(self, right: Self, sign: f64) -> Self {
+        Self {
+            px: self.px + sign * right.px,
+            percent: self.percent + sign * right.percent,
+            cqw: self.cqw + sign * right.cqw,
+            cqh: self.cqh + sign * right.cqh,
+            cqi: self.cqi + sign * right.cqi,
+            cqb: self.cqb + sign * right.cqb,
+            cqmin: self.cqmin + sign * right.cqmin,
+            cqmax: self.cqmax + sign * right.cqmax,
+        }
+    }
+
+    fn scale(self, factor: f64) -> Self {
+        Self {
+            px: self.px * factor,
+            percent: self.percent * factor,
+            cqw: self.cqw * factor,
+            cqh: self.cqh * factor,
+            cqi: self.cqi * factor,
+            cqb: self.cqb * factor,
+            cqmin: self.cqmin * factor,
+            cqmax: self.cqmax * factor,
+        }
+    }
+
+    fn containerless(self) -> bool {
+        self.cqw == 0.0
+            && self.cqh == 0.0
+            && self.cqi == 0.0
+            && self.cqb == 0.0
+            && self.cqmin == 0.0
+            && self.cqmax == 0.0
+    }
+
+    fn finite(self) -> bool {
+        self.px.is_finite()
+            && self.percent.is_finite()
+            && self.cqw.is_finite()
+            && self.cqh.is_finite()
+            && self.cqi.is_finite()
+            && self.cqb.is_finite()
+            && self.cqmin.is_finite()
+            && self.cqmax.is_finite()
+    }
+
+    fn container_coefficient(self, unit: sm::LengthUnit) -> f64 {
+        match unit {
+            sm::LengthUnit::Cqw => self.cqw,
+            sm::LengthUnit::Cqh => self.cqh,
+            sm::LengthUnit::Cqi => self.cqi,
+            sm::LengthUnit::Cqb => self.cqb,
+            sm::LengthUnit::Cqmin => self.cqmin,
+            sm::LengthUnit::Cqmax => self.cqmax,
+            _ => 0.0,
+        }
+    }
+
+    fn container_px(self, bases: ContainerUnitBases) -> Option<f64> {
+        let mut out = 0.0;
+        for unit in [
+            sm::LengthUnit::Cqw,
+            sm::LengthUnit::Cqh,
+            sm::LengthUnit::Cqi,
+            sm::LengthUnit::Cqb,
+            sm::LengthUnit::Cqmin,
+            sm::LengthUnit::Cqmax,
+        ] {
+            let coefficient = self.container_coefficient(unit);
+            if coefficient != 0.0 {
+                out += coefficient * bases.unit(unit)?;
+            }
+        }
+        out.is_finite().then_some(out)
+    }
+
+    fn total_px(self, percent_basis: f64, bases: Option<ContainerUnitBases>) -> Option<f64> {
+        let container = if self.containerless() {
+            0.0
+        } else {
+            self.container_px(bases?)?
+        };
+        let total = self.px + self.percent * percent_basis / 100.0 + container;
+        total.is_finite().then_some(total)
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 enum CalcNumeric {
-    Length { px: f64, percent: f64 },
+    Length(CalcLengthParts),
     Number(f64),
 }
 
 impl CalcNumeric {
-    fn length(self) -> Option<(f64, f64)> {
+    fn length(self) -> Option<CalcLengthParts> {
         match self {
-            Self::Length { px, percent } => Some((px, percent)),
+            Self::Length(parts) => Some(parts),
             Self::Number(_) => None,
         }
     }
@@ -781,10 +945,10 @@ impl<'a> CalcParser<'a> {
         let numeric = if unit.is_empty() {
             CalcNumeric::Number(number)
         } else if unit == "%" {
-            CalcNumeric::Length {
-                px: 0.0,
+            CalcNumeric::Length(CalcLengthParts {
                 percent: number,
-            }
+                ..Default::default()
+            })
         } else {
             let length_unit = match unit.as_str() {
                 "px" => Some(sm::LengthUnit::Px),
@@ -809,23 +973,43 @@ impl<'a> CalcParser<'a> {
                 "dvh" => Some(sm::LengthUnit::Dvh),
                 "vmin" => Some(sm::LengthUnit::Vmin),
                 "vmax" => Some(sm::LengthUnit::Vmax),
+                "cqw" => Some(sm::LengthUnit::Cqw),
+                "cqh" => Some(sm::LengthUnit::Cqh),
+                "cqi" => Some(sm::LengthUnit::Cqi),
+                "cqb" => Some(sm::LengthUnit::Cqb),
+                "cqmin" => Some(sm::LengthUnit::Cqmin),
+                "cqmax" => Some(sm::LengthUnit::Cqmax),
                 _ => None,
             }?;
             let length = sm::Length {
                 value: number,
                 unit: length_unit,
             };
-            CalcNumeric::Length {
-                px: value_length_px(
-                    &sm::StyleValue::Length {
-                        value: length.value,
-                        unit: length.unit,
-                    },
-                    self.env,
-                    self.font_size,
-                    0.0,
-                )?,
-                percent: 0.0,
+            if container_query_unit(length.unit) {
+                let mut parts = CalcLengthParts::default();
+                match length.unit {
+                    sm::LengthUnit::Cqw => parts.cqw = number,
+                    sm::LengthUnit::Cqh => parts.cqh = number,
+                    sm::LengthUnit::Cqi => parts.cqi = number,
+                    sm::LengthUnit::Cqb => parts.cqb = number,
+                    sm::LengthUnit::Cqmin => parts.cqmin = number,
+                    sm::LengthUnit::Cqmax => parts.cqmax = number,
+                    _ => {}
+                }
+                CalcNumeric::Length(parts)
+            } else {
+                CalcNumeric::Length(CalcLengthParts {
+                    px: value_length_px(
+                        &sm::StyleValue::Length {
+                            value: length.value,
+                            unit: length.unit,
+                        },
+                        self.env,
+                        self.font_size,
+                        0.0,
+                    )?,
+                    ..Default::default()
+                })
             }
         };
         Some(CalcExpr::Value(numeric))
@@ -838,31 +1022,25 @@ impl<'a> CalcParser<'a> {
     }
 }
 
-fn eval_calc(expr: &CalcExpr, percent_basis: f64) -> Option<CalcNumeric> {
+fn eval_calc(
+    expr: &CalcExpr,
+    percent_basis: f64,
+    container_bases: Option<ContainerUnitBases>,
+) -> Option<CalcNumeric> {
     match expr {
         CalcExpr::Value(value) => Some(*value),
         CalcExpr::Add(left, right) | CalcExpr::Sub(left, right) => {
-            let left = eval_calc(left, percent_basis)?;
-            let right = eval_calc(right, percent_basis)?;
+            let left = eval_calc(left, percent_basis, container_bases)?;
+            let right = eval_calc(right, percent_basis, container_bases)?;
             let sign = if matches!(expr, CalcExpr::Add(..)) {
                 1.0
             } else {
                 -1.0
             };
             match (left, right) {
-                (
-                    CalcNumeric::Length {
-                        px: left_px,
-                        percent: left_percent,
-                    },
-                    CalcNumeric::Length {
-                        px: right_px,
-                        percent: right_percent,
-                    },
-                ) => Some(CalcNumeric::Length {
-                    px: left_px + sign * right_px,
-                    percent: left_percent + sign * right_percent,
-                }),
+                (CalcNumeric::Length(left), CalcNumeric::Length(right)) => {
+                    Some(CalcNumeric::Length(left.add(right, sign)))
+                }
                 (CalcNumeric::Number(left), CalcNumeric::Number(right)) => {
                     Some(CalcNumeric::Number(left + sign * right))
                 }
@@ -870,15 +1048,12 @@ fn eval_calc(expr: &CalcExpr, percent_basis: f64) -> Option<CalcNumeric> {
             }
         }
         CalcExpr::Mul(left, right) => {
-            let left = eval_calc(left, percent_basis)?;
-            let right = eval_calc(right, percent_basis)?;
+            let left = eval_calc(left, percent_basis, container_bases)?;
+            let right = eval_calc(right, percent_basis, container_bases)?;
             match (left, right) {
-                (CalcNumeric::Length { px, percent }, CalcNumeric::Number(factor))
-                | (CalcNumeric::Number(factor), CalcNumeric::Length { px, percent }) => {
-                    Some(CalcNumeric::Length {
-                        px: px * factor,
-                        percent: percent * factor,
-                    })
+                (CalcNumeric::Length(parts), CalcNumeric::Number(factor))
+                | (CalcNumeric::Number(factor), CalcNumeric::Length(parts)) => {
+                    Some(CalcNumeric::Length(parts.scale(factor)))
                 }
                 (CalcNumeric::Number(left), CalcNumeric::Number(right)) => {
                     Some(CalcNumeric::Number(left * right))
@@ -887,27 +1062,27 @@ fn eval_calc(expr: &CalcExpr, percent_basis: f64) -> Option<CalcNumeric> {
             }
         }
         CalcExpr::Div(left, right) => {
-            let left = eval_calc(left, percent_basis)?;
-            let CalcNumeric::Number(divisor) = eval_calc(right, percent_basis)? else {
+            let left = eval_calc(left, percent_basis, container_bases)?;
+            let CalcNumeric::Number(divisor) = eval_calc(right, percent_basis, container_bases)?
+            else {
                 return None;
             };
             if divisor == 0.0 {
                 return None;
             }
             match left {
-                CalcNumeric::Length { px, percent } => Some(CalcNumeric::Length {
-                    px: px / divisor,
-                    percent: percent / divisor,
-                }),
+                CalcNumeric::Length(parts) => {
+                    Some(CalcNumeric::Length(parts.scale(1.0 / divisor)))
+                }
                 CalcNumeric::Number(value) => Some(CalcNumeric::Number(value / divisor)),
             }
         }
         CalcExpr::Min(args) | CalcExpr::Max(args) => {
             let mut best: Option<(CalcNumeric, f64)> = None;
             for arg in args {
-                let value = eval_calc(arg, percent_basis)?;
-                let (px, percent) = value.length()?;
-                let total = px + percent * percent_basis / 100.0;
+                let value = eval_calc(arg, percent_basis, container_bases)?;
+                let parts = value.length()?;
+                let total = parts.total_px(percent_basis, container_bases)?;
                 best = Some(match best {
                     None => (value, total),
                     Some((best_value, best_total)) => {
@@ -927,15 +1102,14 @@ fn eval_calc(expr: &CalcExpr, percent_basis: f64) -> Option<CalcNumeric> {
             best.map(|(value, _)| value)
         }
         CalcExpr::Clamp(min, preferred, max) => {
-            let min = eval_calc(min, percent_basis)?;
-            let preferred = eval_calc(preferred, percent_basis)?;
-            let max = eval_calc(max, percent_basis)?;
-            let (min_px, min_percent) = min.length()?;
-            let (preferred_px, preferred_percent) = preferred.length()?;
-            let (max_px, max_percent) = max.length()?;
-            let min_total = min_px + min_percent * percent_basis / 100.0;
-            let preferred_total = preferred_px + preferred_percent * percent_basis / 100.0;
-            let max_total = max_px + max_percent * percent_basis / 100.0;
+            let min = eval_calc(min, percent_basis, container_bases)?;
+            let preferred = eval_calc(preferred, percent_basis, container_bases)?;
+            let max = eval_calc(max, percent_basis, container_bases)?;
+            let min_total = min.length()?.total_px(percent_basis, container_bases)?;
+            let preferred_total = preferred
+                .length()?
+                .total_px(percent_basis, container_bases)?;
+            let max_total = max.length()?.total_px(percent_basis, container_bases)?;
             if preferred_total <= min_total {
                 Some(min)
             } else if preferred_total >= max_total {
@@ -987,12 +1161,13 @@ fn calc_operators_have_required_whitespace(text: &str) -> bool {
     true
 }
 
-fn parse_calc_length_parts(
+fn parse_calc_length_calc(
     text: &str,
     env: LayoutEnvironment,
     font_size: f64,
     percent_basis: f64,
-) -> Option<(f64, f64)> {
+    container_bases: Option<ContainerUnitBases>,
+) -> Option<CalcLengthParts> {
     let trimmed = text.trim();
     if !calc_operators_have_required_whitespace(trimmed) {
         return None;
@@ -1009,9 +1184,22 @@ fn parse_calc_length_parts(
     }
     let inner = &trimmed[5..trimmed.len() - 1];
     let expr = CalcParser::new(inner, env, font_size).finish()?;
-    let value = eval_calc(&expr, percent_basis)?;
-    let (px, percent) = value.length()?;
-    (px.is_finite() && percent.is_finite()).then_some((px, percent))
+    let value = eval_calc(&expr, percent_basis, container_bases)?;
+    let parts = value.length()?;
+    parts.finite().then_some(parts)
+}
+
+fn parse_calc_length_parts(
+    text: &str,
+    env: LayoutEnvironment,
+    font_size: f64,
+    percent_basis: f64,
+) -> Option<(f64, f64)> {
+    let parts = parse_calc_length_calc(text, env, font_size, percent_basis, None)?;
+    if !parts.containerless() {
+        return None;
+    }
+    Some((parts.px, parts.percent))
 }
 
 fn parse_calc_length(
@@ -1025,15 +1213,32 @@ fn parse_calc_length(
     resolved.is_finite().then_some(resolved)
 }
 
+fn calc_declaration_value_text(text: &str) -> &str {
+    let mut value = text.trim().trim_end_matches(';').trim();
+    if let Some((property, rest)) = value.split_once(':')
+        && !property.trim().is_empty()
+        && property
+            .trim()
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+    {
+        value = rest.trim();
+    }
+    value
+        .strip_suffix("!important")
+        .map(str::trim)
+        .unwrap_or(value)
+}
+
 fn unresolved_calc_text(value: &sm::StyleValue) -> Option<&str> {
     match value {
-        sm::StyleValue::Unresolved { text, .. } if text.trim_start().len() >= 6 => {
-            (text.trim().len() >= 5
+        sm::StyleValue::Unresolved { text, .. } => {
+            let text = calc_declaration_value_text(text);
+            (text.len() >= 6
                 && text
-                    .trim()
                     .get(..5)
                     .is_some_and(|prefix| prefix.eq_ignore_ascii_case("calc(")))
-            .then_some(text.as_str())
+            .then_some(text)
         }
         sm::StyleValue::Token { resolved, .. } => {
             resolved.as_deref().and_then(unresolved_calc_text)
@@ -1451,6 +1656,12 @@ fn length_metric_unknown(length: &sm::Length, font: FontUnitMetrics) -> bool {
         | sm::LengthUnit::Dvh
         | sm::LengthUnit::Vmin
         | sm::LengthUnit::Vmax
+        | sm::LengthUnit::Cqw
+        | sm::LengthUnit::Cqh
+        | sm::LengthUnit::Cqi
+        | sm::LengthUnit::Cqb
+        | sm::LengthUnit::Cqmin
+        | sm::LengthUnit::Cqmax
         | sm::LengthUnit::Px
         | sm::LengthUnit::Rem
         | sm::LengthUnit::Em
@@ -1537,6 +1748,12 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
             | sm::LengthUnit::Dvh
             | sm::LengthUnit::Vmin
             | sm::LengthUnit::Vmax
+            | sm::LengthUnit::Cqw
+            | sm::LengthUnit::Cqh
+            | sm::LengthUnit::Cqi
+            | sm::LengthUnit::Cqb
+            | sm::LengthUnit::Cqmin
+            | sm::LengthUnit::Cqmax
             | sm::LengthUnit::Px
             | sm::LengthUnit::Rem
             | sm::LengthUnit::Em
@@ -1597,6 +1814,111 @@ fn mark_unknown_font_metrics(style: &mut ComputedStyle, font: FontUnitMetrics) {
         let unit = unknown_unit_name(&value, font).unwrap_or("font-relative");
         style.unresolved_values.insert(property, value);
         let message = format!("{name}: font metric {unit} is unknown");
+        if !style.unresolved.contains(&message) {
+            style.unresolved.push(message);
+        }
+    }
+}
+
+const CONTAINER_QUERY_LENGTH_REASON: &str =
+    "container query length requires query-container layout";
+
+fn container_layout_property(property: sm::StyleProperty) -> bool {
+    use sm::StyleProperty as P;
+    matches!(
+        property,
+        P::Width
+            | P::Height
+            | P::MinWidth
+            | P::MaxWidth
+            | P::MinHeight
+            | P::MaxHeight
+            | P::Top
+            | P::Right
+            | P::Bottom
+            | P::Left
+            | P::PaddingTop
+            | P::PaddingBottom
+            | P::PaddingStart
+            | P::PaddingEnd
+            | P::MarginTop
+            | P::MarginBottom
+            | P::MarginStart
+            | P::MarginEnd
+            | P::Gap
+            | P::RowGap
+            | P::ColumnGap
+            | P::FlexBasis
+            | P::ColumnWidth
+            | P::BorderWidth
+            | P::BorderTopWidth
+            | P::BorderRightWidth
+            | P::BorderBottomWidth
+            | P::BorderLeftWidth
+    )
+}
+
+fn length_has_container_query(length: &sm::Length) -> bool {
+    container_query_unit(length.unit)
+}
+
+fn value_has_container_query(value: &sm::StyleValue) -> bool {
+    match value {
+        sm::StyleValue::Length { value, unit } => length_has_container_query(&sm::Length {
+            value: *value,
+            unit: *unit,
+        }),
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            length_has_container_query(min)
+                || length_has_container_query(preferred)
+                || length_has_container_query(max)
+        }
+        sm::StyleValue::Token { resolved, .. } => resolved
+            .as_deref()
+            .is_some_and(value_has_container_query),
+        sm::StyleValue::Unresolved {
+            text, refinement, ..
+        } => {
+            text_contains_container_unit(text)
+                || refinement
+                    .as_deref()
+                    .is_some_and(value_has_container_query)
+        }
+        sm::StyleValue::Color { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. } => false,
+    }
+}
+
+/// Container-query lengths are layout-dependent even when their cascade winner is exact.
+/// Remove them from the first solver pass just like unknown font metrics, keeping the typed
+/// value as evidence for the container resolution pass below.
+fn mark_container_query_lengths(style: &mut ComputedStyle) {
+    let pending = style
+        .values
+        .iter()
+        .filter(|(property, value)| {
+            container_layout_property(**property) && value_has_container_query(value)
+        })
+        .map(|(property, _)| *property)
+        .collect::<Vec<_>>();
+    for property in pending {
+        let Some(value) = style.values.remove(&property) else {
+            continue;
+        };
+        let name = serde_json::to_string(&property)
+            .unwrap_or_else(|_| "style".to_owned())
+            .trim_matches('"')
+            .to_owned();
+        style.unresolved_values.insert(property, value);
+        let message = format!("{name}: {CONTAINER_QUERY_LENGTH_REASON}");
         if !style.unresolved.contains(&message) {
             style.unresolved.push(message);
         }
@@ -2394,7 +2716,20 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     out
 }
 
+fn css_size_auto_with_pending(
+    style: &ComputedStyle,
+    property: sm::StyleProperty,
+) -> Option<bool> {
+    if let Some(value) = style.unresolved_values.get(&property)
+        && value_has_container_query(value)
+    {
+        return Some(false);
+    }
+    css_size_auto(&style.values, property)
+}
+
 fn inline_display(display: &str) -> bool {
+
     matches!(
         display,
         "inline" | "inline-block" | "inline-flex" | "inline-grid"
@@ -5762,12 +6097,18 @@ impl<'a> Builder<'a> {
                 computed_lengths_px(&style.values, sm::StyleProperty::Gap, self.env, font_size)
             })
             .or(Some(font_size)),
-            width_auto: css_size_auto(&style.values, sm::StyleProperty::Width),
-            height_auto: css_size_auto(&style.values, sm::StyleProperty::Height),
+            width_auto: css_size_auto_with_pending(style, sm::StyleProperty::Width),
+            height_auto: css_size_auto_with_pending(style, sm::StyleProperty::Height),
             percentage_height_basis: height_basis_uses_percentage(&style.values),
             border_box: keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box"),
             overflow_x: keyword(&style.values, sm::StyleProperty::OverflowX).map(str::to_owned),
             overflow_y: keyword(&style.values, sm::StyleProperty::OverflowY).map(str::to_owned),
+            container_type: keyword(&style.values, sm::StyleProperty::ContainerType)
+                .map(str::to_owned),
+            container_type_unknown: style
+                .unresolved_values
+                .contains_key(&sm::StyleProperty::ContainerType),
+            overrides: style_override_facts(style),
         });
         node
     }
@@ -5976,6 +6317,9 @@ impl<'a> Builder<'a> {
             border_box: false,
             overflow_x: None,
             overflow_y: None,
+            container_type: None,
+            container_type_unknown: false,
+            overrides: StyleOverrideFacts::default(),
         });
         if use_outer_table && let Some(table_context) = self.table_columns.as_mut() {
             table_context.rows.push(node);
@@ -6042,6 +6386,9 @@ impl<'a> Builder<'a> {
             border_box: false,
             overflow_x: None,
             overflow_y: None,
+            container_type: None,
+            container_type_unknown: false,
+            overrides: StyleOverrideFacts::default(),
         });
         self.tables.push(TableLayoutPlan {
             fixed: None,
@@ -6242,6 +6589,7 @@ impl<'a> Builder<'a> {
         }
         self.env = element_env;
         mark_unknown_font_metrics(&mut style, self.env.font);
+        mark_container_query_lengths(&mut style);
         let font_size = specified_font_size_of(&style, self.env, self.env.root_font_size);
         let replaced_size_unknown = replaced_element_tag(&element.tag)
             .then(|| unproven_replaced_size_reason(element, &style, self.env, font_size))
@@ -6557,12 +6905,18 @@ impl<'a> Builder<'a> {
                 computed_lengths_px(&style.values, sm::StyleProperty::Gap, self.env, font_size)
             })
             .or(Some(font_size)),
-            width_auto: css_size_auto(&style.values, sm::StyleProperty::Width),
-            height_auto: css_size_auto(&style.values, sm::StyleProperty::Height),
+            width_auto: css_size_auto_with_pending(&style, sm::StyleProperty::Width),
+            height_auto: css_size_auto_with_pending(&style, sm::StyleProperty::Height),
             percentage_height_basis: height_basis_uses_percentage(&style.values),
             border_box: keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box"),
             overflow_x: keyword(&style.values, sm::StyleProperty::OverflowX).map(str::to_owned),
             overflow_y: keyword(&style.values, sm::StyleProperty::OverflowY).map(str::to_owned),
+            container_type: keyword(&style.values, sm::StyleProperty::ContainerType)
+                .map(str::to_owned),
+            container_type_unknown: style
+                .unresolved_values
+                .contains_key(&sm::StyleProperty::ContainerType),
+            overrides: style_override_facts(&style),
         });
         if role == Some(TableRole::Row)
             && let Some(table_context) = self.table_columns.as_mut()
@@ -8127,6 +8481,523 @@ fn apply_svg_geometry(box_node: &mut BoxNode, node: &sm::Node) {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ContainerAxis {
+    Inline,
+    Block,
+}
+
+fn container_axis_fallback(env: LayoutEnvironment, axis: ContainerAxis) -> f64 {
+    // CSS Containment 3 §6: without an eligible query container the unit uses the
+    // small-viewport size. dui's layout environment is one settled viewport, so the large,
+    // small and dynamic viewport values coincide here.
+    match axis {
+        ContainerAxis::Inline => env.width / 100.0,
+        ContainerAxis::Block => env.height / 100.0,
+    }
+}
+
+fn container_dimension_proven(record: &Record, axis: ContainerAxis) -> bool {
+    let prefixes: &[&str] = match axis {
+        ContainerAxis::Inline => &[
+            "width:",
+            "minWidth:",
+            "maxWidth:",
+            "paddingStart:",
+            "paddingEnd:",
+            "borderLeftWidth:",
+            "borderRightWidth:",
+            "borderWidth:",
+            "boxSizing:",
+        ],
+        ContainerAxis::Block => &[
+            "height:",
+            "minHeight:",
+            "maxHeight:",
+            "paddingTop:",
+            "paddingBottom:",
+            "borderTopWidth:",
+            "borderBottomWidth:",
+            "borderWidth:",
+            "boxSizing:",
+        ],
+    };
+    !record
+        .unresolved
+        .iter()
+        .any(|entry| prefixes.iter().any(|prefix| entry.starts_with(prefix)))
+}
+
+fn container_type_establishes(container_type: Option<&str>, axis: ContainerAxis) -> bool {
+    match container_type {
+        Some("size") => true,
+        Some("inline-size") => axis == ContainerAxis::Inline,
+        _ => false,
+    }
+}
+
+fn container_axis_basis(
+    builder: &Builder<'_>,
+    indices: &BTreeMap<u64, usize>,
+    index: usize,
+    axis: ContainerAxis,
+) -> Result<Option<f64>, LayoutError> {
+    let mut uncertain_container_type = false;
+    let mut parent = builder.records[index].parent;
+    while let Some(taffy) = parent {
+        let Some(&parent_index) = indices.get(&u64::from(taffy)) else {
+            break;
+        };
+        let candidate = &builder.records[parent_index];
+        if container_type_establishes(candidate.container_type.as_deref(), axis) {
+            if !container_dimension_proven(candidate, axis) {
+                return Ok(None);
+            }
+            let layout = builder
+                .tree
+                .layout(candidate.taffy)
+                .map_err(|error| LayoutError(error.to_string()))?;
+            let content = match axis {
+                ContainerAxis::Inline => layout_content_width(layout),
+                ContainerAxis::Block => layout_content_height(layout),
+            };
+            return (content.is_finite()).then_some(Some(content / 100.0)).ok_or_else(|| {
+                LayoutError("non-finite query-container content box".to_owned())
+            });
+        }
+        if candidate.container_type_unknown {
+            uncertain_container_type = true;
+        }
+        parent = candidate.parent;
+    }
+    if uncertain_container_type {
+        Ok(None)
+    } else {
+        Ok(Some(container_axis_fallback(builder.env, axis)))
+    }
+}
+
+fn container_unit_bases(
+    builder: &Builder<'_>,
+    indices: &BTreeMap<u64, usize>,
+    index: usize,
+) -> Result<ContainerUnitBases, LayoutError> {
+    Ok(ContainerUnitBases {
+        inline: container_axis_basis(builder, indices, index, ContainerAxis::Inline)?,
+        block: container_axis_basis(builder, indices, index, ContainerAxis::Block)?,
+    })
+}
+
+fn container_axis_type_unknown(
+    records: &[Record],
+    indices: &BTreeMap<u64, usize>,
+    index: usize,
+    axis: ContainerAxis,
+) -> bool {
+    let mut parent = records[index].parent;
+    while let Some(taffy) = parent {
+        let Some(&parent_index) = indices.get(&u64::from(taffy)) else {
+            break;
+        };
+        let candidate = &records[parent_index];
+        if container_type_establishes(candidate.container_type.as_deref(), axis) {
+            return false;
+        }
+        if candidate.container_type_unknown {
+            return true;
+        }
+        parent = candidate.parent;
+    }
+    false
+}
+
+fn text_contains_container_unit(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    let mut at = 0usize;
+    while at < bytes.len() {
+        if !bytes[at].is_ascii_alphabetic() {
+            at += 1;
+            continue;
+        }
+        let start = at;
+        while at < bytes.len() && bytes[at].is_ascii_alphabetic() {
+            at += 1;
+        }
+        if ["cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax"]
+            .iter()
+            .any(|unit| text[start..at].eq_ignore_ascii_case(unit))
+        {
+            return true;
+        }
+    }
+    false
+}
+
+fn numeric_container_length_text(text: &str) -> Option<sm::Length> {
+    let text = calc_declaration_value_text(text);
+    for (suffix, unit) in [
+        ("cqmin", sm::LengthUnit::Cqmin),
+        ("cqmax", sm::LengthUnit::Cqmax),
+        ("cqw", sm::LengthUnit::Cqw),
+        ("cqh", sm::LengthUnit::Cqh),
+        ("cqi", sm::LengthUnit::Cqi),
+        ("cqb", sm::LengthUnit::Cqb),
+    ] {
+        if let Some(number) = text.strip_suffix(suffix)
+            && let Ok(value) = number.trim().parse::<f64>()
+            && value.is_finite()
+        {
+            return Some(sm::Length { value, unit });
+        }
+    }
+    None
+}
+
+fn resolve_container_length(
+    length: &sm::Length,
+    env: LayoutEnvironment,
+    font_size: f64,
+    bases: ContainerUnitBases,
+) -> Option<f64> {
+    if container_query_unit(length.unit) {
+        return Some(length.value * bases.unit(length.unit)?);
+    }
+    if length.unit == sm::LengthUnit::Percent {
+        // Percentage bases differ by property and layout state. The existing percentage
+        // calculation passes own those cases; do not turn an unknown basis into zero here.
+        return None;
+    }
+    value_length_px(
+        &sm::StyleValue::Length {
+            value: length.value,
+            unit: length.unit,
+        },
+        env,
+        font_size,
+        0.0,
+    )
+}
+
+fn resolve_container_value(
+    value: &sm::StyleValue,
+    env: LayoutEnvironment,
+    font_size: f64,
+    bases: ContainerUnitBases,
+) -> Option<f64> {
+    match value {
+        sm::StyleValue::Length { value, unit } => resolve_container_length(
+            &sm::Length {
+                value: *value,
+                unit: *unit,
+            },
+            env,
+            font_size,
+            bases,
+        ),
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => Some(
+            resolve_container_length(preferred, env, font_size, bases)?.clamp(
+                resolve_container_length(min, env, font_size, bases)?,
+                resolve_container_length(max, env, font_size, bases)?,
+            ),
+        ),
+        sm::StyleValue::Token { resolved, .. } => resolved
+            .as_deref()
+            .and_then(|value| resolve_container_value(value, env, font_size, bases)),
+        sm::StyleValue::Unresolved {
+            text, refinement, ..
+        } => refinement
+            .as_deref()
+            .and_then(|value| resolve_container_value(value, env, font_size, bases))
+            .or_else(|| {
+                numeric_container_length_text(text).and_then(|length| {
+                    resolve_container_length(&length, env, font_size, bases)
+                })
+            }),
+        sm::StyleValue::Color { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. } => None,
+    }
+}
+
+fn resolve_container_calc(
+    value: &sm::StyleValue,
+    env: LayoutEnvironment,
+    font_size: f64,
+    bases: ContainerUnitBases,
+) -> Option<f64> {
+    let text = unresolved_calc_text(value)?;
+    let parts = parse_calc_length_calc(text, env, font_size, 0.0, Some(bases))?;
+    if parts.percent != 0.0 {
+        return None;
+    }
+    parts.total_px(0.0, Some(bases))
+}
+
+fn container_property_name(property: sm::StyleProperty) -> String {
+    serde_json::to_string(&property)
+        .unwrap_or_else(|_| "style".to_owned())
+        .trim_matches('"')
+        .to_owned()
+}
+
+fn nonpositive_container_length_allowed(property: sm::StyleProperty) -> bool {
+    use sm::StyleProperty as P;
+    matches!(
+        property,
+        P::MarginTop
+            | P::MarginBottom
+            | P::MarginStart
+            | P::MarginEnd
+            | P::Top
+            | P::Right
+            | P::Bottom
+            | P::Left
+    )
+}
+
+fn set_resolved_container_length(
+    taffy_style: &mut taffy::Style,
+    property: sm::StyleProperty,
+    px: f64,
+    overrides: StyleOverrideFacts,
+) {
+    use sm::StyleProperty as P;
+    let signed = px as f32;
+    let positive = if nonpositive_container_length_allowed(property) {
+        signed
+    } else {
+        px.max(0.0) as f32
+    };
+    match property {
+        P::Width => taffy_style.size.width = Dimension::length(positive),
+        P::Height => taffy_style.size.height = Dimension::length(positive),
+        P::MinWidth => taffy_style.min_size.width = LengthPercentageAuto::length(positive),
+        P::MinHeight => taffy_style.min_size.height = LengthPercentageAuto::length(positive),
+        P::MaxWidth => taffy_style.max_size.width = LengthPercentageAuto::length(positive),
+        P::MaxHeight => taffy_style.max_size.height = LengthPercentageAuto::length(positive),
+        P::FlexBasis => taffy_style.flex_basis = Dimension::length(positive),
+        P::Top => taffy_style.inset.top = LengthPercentageAuto::length(signed),
+        P::Right => taffy_style.inset.right = LengthPercentageAuto::length(signed),
+        P::Bottom => taffy_style.inset.bottom = LengthPercentageAuto::length(signed),
+        P::Left => taffy_style.inset.left = LengthPercentageAuto::length(signed),
+        P::PaddingTop => taffy_style.padding.top = LengthPercentage::length(positive),
+        P::PaddingBottom => taffy_style.padding.bottom = LengthPercentage::length(positive),
+        P::PaddingStart => {
+            if taffy_style.direction == Direction::Rtl {
+                taffy_style.padding.right = LengthPercentage::length(positive);
+            } else {
+                taffy_style.padding.left = LengthPercentage::length(positive);
+            }
+        }
+        P::PaddingEnd => {
+            if taffy_style.direction == Direction::Rtl {
+                taffy_style.padding.left = LengthPercentage::length(positive);
+            } else {
+                taffy_style.padding.right = LengthPercentage::length(positive);
+            }
+        }
+        P::MarginTop => taffy_style.margin.top = LengthPercentageAuto::length(signed),
+        P::MarginBottom => taffy_style.margin.bottom = LengthPercentageAuto::length(signed),
+        P::MarginStart => {
+            if taffy_style.direction == Direction::Rtl {
+                taffy_style.margin.right = LengthPercentageAuto::length(signed);
+            } else {
+                taffy_style.margin.left = LengthPercentageAuto::length(signed);
+            }
+        }
+        P::MarginEnd => {
+            if taffy_style.direction == Direction::Rtl {
+                taffy_style.margin.left = LengthPercentageAuto::length(signed);
+            } else {
+                taffy_style.margin.right = LengthPercentageAuto::length(signed);
+            }
+        }
+        P::RowGap => taffy_style.gap.height = LengthPercentage::length(positive),
+        P::ColumnGap => taffy_style.gap.width = LengthPercentage::length(positive),
+        P::Gap => {
+            if !overrides.row_gap {
+                taffy_style.gap.height = LengthPercentage::length(positive);
+            }
+            if !overrides.column_gap {
+                taffy_style.gap.width = LengthPercentage::length(positive);
+            }
+        }
+        P::BorderWidth => {
+            if !overrides.border_top_width {
+                taffy_style.border.top = LengthPercentage::length(positive);
+            }
+            if !overrides.border_right_width {
+                taffy_style.border.right = LengthPercentage::length(positive);
+            }
+            if !overrides.border_bottom_width {
+                taffy_style.border.bottom = LengthPercentage::length(positive);
+            }
+            if !overrides.border_left_width {
+                taffy_style.border.left = LengthPercentage::length(positive);
+            }
+        }
+        P::BorderTopWidth => taffy_style.border.top = LengthPercentage::length(positive),
+        P::BorderRightWidth => taffy_style.border.right = LengthPercentage::length(positive),
+        P::BorderBottomWidth => taffy_style.border.bottom = LengthPercentage::length(positive),
+        P::BorderLeftWidth => taffy_style.border.left = LengthPercentage::length(positive),
+        P::ColumnWidth => {}
+        _ => {}
+    }
+}
+
+struct ContainerScan {
+    updates: Vec<(NodeId, sm::StyleProperty, f64, StyleOverrideFacts)>,
+}
+
+fn scan_container_query_lengths(builder: &Builder<'_>) -> Result<ContainerScan, LayoutError> {
+    let indices: BTreeMap<_, _> = builder
+        .records
+        .iter()
+        .enumerate()
+        .map(|(index, record)| (u64::from(record.taffy), index))
+        .collect();
+    let mut updates = Vec::new();
+    for (index, record) in builder.records.iter().enumerate() {
+        if record.unresolved_values.is_empty() {
+            continue;
+        }
+        let bases = container_unit_bases(builder, &indices, index)?;
+        let mut env = builder.env;
+        env.font = record.font;
+        for (property, value) in &record.unresolved_values {
+            if !container_layout_property(*property) || !value_has_container_query(value) {
+                continue;
+            }
+            let resolved = resolve_container_value(value, env, record.font_size, bases)
+                .or_else(|| resolve_container_calc(value, env, record.font_size, bases));
+            if let Some(px) = resolved.filter(|px| px.is_finite()) {
+                updates.push((record.taffy, *property, px, record.overrides));
+            }
+        }
+    }
+    Ok(ContainerScan { updates })
+}
+
+fn apply_container_scan(
+    builder: &mut Builder<'_>,
+    scan: ContainerScan,
+) -> Result<usize, LayoutError> {
+    let mut changed = Vec::new();
+    for (taffy, property, px, overrides) in scan.updates {
+        let mut taffy_style = builder
+            .tree
+            .style(taffy)
+            .cloned()
+            .map_err(|error| LayoutError(error.to_string()))?;
+        set_resolved_container_length(&mut taffy_style, property, px, overrides);
+        builder
+            .tree
+            .set_style(taffy, taffy_style)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        changed.push((taffy, property, px));
+    }
+    let count = changed.len();
+    for (taffy, property, px) in changed {
+        let Some(record) = builder
+            .records
+            .iter_mut()
+            .find(|record| record.taffy == taffy)
+        else {
+            continue;
+        };
+        record.unresolved_values.remove(&property);
+        let prefix = format!("{}:", container_property_name(property));
+        record
+            .unresolved
+            .retain(|entry| !entry.starts_with(&prefix));
+        if property == sm::StyleProperty::ColumnWidth {
+            record.column_width = Some(px.max(0.0));
+        }
+        if property == sm::StyleProperty::ColumnGap
+            || (property == sm::StyleProperty::Gap && !record.overrides.column_gap)
+        {
+            record.column_gap = Some(px.max(0.0));
+        }
+    }
+    Ok(count)
+}
+
+fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
+    let indices: BTreeMap<_, _> = builder
+        .records
+        .iter()
+        .enumerate()
+        .map(|(index, record)| (u64::from(record.taffy), index))
+        .collect();
+    let type_unknown: Vec<_> = (0..builder.records.len())
+        .map(|index| {
+            container_axis_type_unknown(&builder.records, &indices, index, ContainerAxis::Inline)
+                || container_axis_type_unknown(
+                    &builder.records,
+                    &indices,
+                    index,
+                    ContainerAxis::Block,
+                )
+        })
+        .collect();
+    for index in 0..builder.records.len() {
+        let pending: Vec<_> = builder.records[index]
+            .unresolved_values
+            .iter()
+            .filter(|(property, value)| {
+                container_layout_property(**property) && value_has_container_query(value)
+            })
+            .map(|(property, _)| *property)
+            .collect();
+        if pending.is_empty() {
+            continue;
+        }
+        let suffix = if type_unknown[index] {
+            "an ancestor container-type is unresolved"
+        } else {
+            "the query-container geometry is not proven"
+        };
+        for property in pending {
+            let message = format!(
+                "{}: container query length is unresolved because {suffix}",
+                container_property_name(property)
+            );
+            if !builder.records[index].unresolved.contains(&message) {
+                builder.records[index].unresolved.push(message);
+            }
+        }
+    }
+}
+
+/// Resolve container-query lengths after a first solver pass has produced query-container
+/// content boxes. Resolution is iterative because a container's own padding or border can use
+/// units relative to an outer container; each successful outer resolution can prove the next
+/// nested container's content box. The bounded loop leaves unresolved evidence in place when
+/// that proof chain does not converge.
+fn resolve_container_query_lengths(
+    builder: &mut Builder<'_>,
+    root: NodeId,
+    available: Size<AvailableSpace>,
+) -> Result<(), LayoutError> {
+    for _ in 0..8 {
+        let scan = scan_container_query_lengths(builder)?;
+        if scan.updates.is_empty() {
+            break;
+        }
+        apply_container_scan(builder, scan)?;
+        builder.compute_layout(root, available)?;
+    }
+    mark_unproven_container_query_lengths(builder);
+    Ok(())
+}
+
 fn calc_length_property_name(property: sm::StyleProperty) -> Option<&'static str> {
     Some(match property {
         sm::StyleProperty::Width => "width",
@@ -9478,6 +10349,7 @@ fn layout_impl(
         apply_table_widths(&mut builder.tree, &plans)?;
         builder.compute_layout(root, available)?;
     }
+    resolve_container_query_lengths(&mut builder, root, available)?;
     if resolve_absolute_percentage_calcs(
         &mut builder,
         Size2 {
