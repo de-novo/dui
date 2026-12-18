@@ -5430,6 +5430,49 @@ root.dataset.values = values.join(',');
 }
 
 #[test]
+fn atomic_inline_child_rectangles_are_proven_to_layout_reads() {
+    let html = r#"<!doctype html><html><head><style>body{margin:0}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const root = document.querySelector('main');
+const line = document.createElement('div');
+const parent = document.createElement('div');
+parent.style.cssText = 'display:inline-flex;height:36px;padding:3px;box-sizing:border-box';
+const probe = document.createElement('button');
+probe.style.cssText = 'display:inline-flex;flex-grow:1;flex-basis:0%;height:29px;box-sizing:border-box';
+probe.textContent = 'A';
+parent.append(probe);
+line.append(parent, document.createTextNode('next'));
+root.append(line);
+const rect = probe.getBoundingClientRect();
+const parentRect = parent.getBoundingClientRect();
+root.dataset.atomicRead = [rect.height, rect.y - parentRect.y].join(',');
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    assert!(document.contains("data-atomic-read=\"29,3\""), "{document}");
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
 fn sibling_reads_share_one_synchronous_layout_and_invalidate_after_changes() {
     let html = r#"<!doctype html><html><head><style>body{margin:0}div{height:20px}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
     let script = r#"
