@@ -2133,7 +2133,10 @@ fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
 fn html_non_negative_integer(text: &str) -> Option<f64> {
     let text = text.trim_start_matches(|ch: char| ch.is_ascii_whitespace());
     let text = text.strip_prefix('+').unwrap_or(text);
-    let digits = text.len() - text.trim_start_matches(|ch: char| ch.is_ascii_digit()).len();
+    let digits = text.len()
+        - text
+            .trim_start_matches(|ch: char| ch.is_ascii_digit())
+            .len();
     if digits == 0 {
         return None;
     }
@@ -3780,14 +3783,24 @@ fn replaced_inline_size(
             .zip(ratio)
             .map(|(height, ratio)| height * ratio)
             .or(natural.map(|(width, _)| width))
-            .or_else(|| control.as_ref().and_then(|size| size.as_ref().ok()).map(|(width, _)| *width));
+            .or_else(|| {
+                control
+                    .as_ref()
+                    .and_then(|size| size.as_ref().ok())
+                    .map(|(width, _)| *width)
+            });
     }
     if height.is_none() {
         height = width
             .zip(ratio)
             .map(|(width, ratio)| width / ratio)
             .or(natural.map(|(_, height)| height))
-            .or_else(|| control.as_ref().and_then(|size| size.as_ref().ok()).map(|(_, height)| *height));
+            .or_else(|| {
+                control
+                    .as_ref()
+                    .and_then(|size| size.as_ref().ok())
+                    .map(|(_, height)| *height)
+            });
     }
     if tag == "svg" {
         // CSS Images 3 §4.3.1: with no intrinsic dimension for a missing axis, the axis
@@ -3862,9 +3875,7 @@ fn replaced_inline_size(
     let min_height = definite(sm::StyleProperty::MinHeight, vertical_extras)?;
     // A text entry control has no intrinsic aspect ratio: width and height
     // constraints never transfer across its axes.
-    let ratio = ratio.or_else(|| {
-        (control.is_none() && height > 0.0).then(|| width / height)
-    });
+    let ratio = ratio.or_else(|| (control.is_none() && height > 0.0).then(|| width / height));
     if let Some(limit) = max_width.filter(|limit| width > *limit) {
         width = limit;
         if height_auto && let Some(ratio) = ratio {
@@ -13194,7 +13205,11 @@ mod tests {
         assert!((box_by_id(&tree, "password").width - 108.8).abs() < 0.01);
         // The checkbox state is not: it keeps the unproven zero size.
         let checkbox = box_by_id(&tree, "checkbox");
-        assert_eq!((checkbox.width, checkbox.height), (0.0, 0.0), "{checkbox:?}");
+        assert_eq!(
+            (checkbox.width, checkbox.height),
+            (0.0, 0.0),
+            "{checkbox:?}"
+        );
     }
 
     #[test]
@@ -13231,11 +13246,7 @@ mod tests {
                 declaration(sm::StyleProperty::BorderTopWidth, px(1.0)),
                 declaration(sm::StyleProperty::BorderBottomWidth, px(1.0)),
             ]);
-            let tree = layout_test_tree(element(
-                "root",
-                "div",
-                vec![sm::Node::Element(control)],
-            ));
+            let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(control)]));
             let node = box_by_id(&tree, "control");
             // The font-derived size is the intrinsic content-box size, so the
             // padding and border add outside it whichever box-sizing wins.
@@ -13446,11 +13457,7 @@ mod tests {
     #[test]
     fn text_entry_unproven_font_metrics_stay_unknown_with_a_reason() {
         let control = native_text_control("control", "input");
-        let model = test_model(element(
-            "root",
-            "div",
-            vec![sm::Node::Element(control)],
-        ));
+        let model = test_model(element("root", "div", vec![sm::Node::Element(control)]));
         let input = LayoutInput {
             component: "component".to_owned(),
             width: 500.0,

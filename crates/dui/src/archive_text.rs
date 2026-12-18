@@ -1157,7 +1157,10 @@ mod tests {
             (b"head", head),
             (b"hhea", hhea),
             (b"hmtx", hmtx),
-            (b"maxp", vec![0, 0, 80, 0, count.to_be_bytes()[0], count.to_be_bytes()[1]]),
+            (
+                b"maxp",
+                vec![0, 0, 80, 0, count.to_be_bytes()[0], count.to_be_bytes()[1]],
+            ),
         ];
         let mut data = vec![0; 12 + 16 * tables.len()];
         data[1] = 1;
@@ -1233,10 +1236,7 @@ mod tests {
         let (model, mut style) = control_fixture(dir.path(), &data);
         for family in ["Missing, Example", "sans-serif", "Example"] {
             style.font.family = family.to_owned();
-            for evidence in [
-                json!({"status":"unknown"}),
-                json!({"status":"applies"}),
-            ] {
+            for evidence in [json!({"status":"unknown"}), json!({"status":"applies"})] {
                 let mut raw = model.clone();
                 raw["documentStyle"]["fontFaces"][0]["screenEvidence"] = evidence.clone();
                 let model = serde_json::from_value(raw).expect("model");
@@ -1325,8 +1325,16 @@ mod tests {
         // covers U+0020 wins. The second face's missing space glyph is fine,
         // so its xAvgCharWidth of 400 proves the average width.
         let metrics = ArchiveText::new(&model, &mut session).font_metrics(&style);
-        assert!(metrics.average_character_width.is_some_and(|v| (v - 4.0).abs() < 0.001));
-        assert!(metrics.maximum_character_width.is_some_and(|v| (v - 2.0).abs() < 0.001));
+        assert!(
+            metrics
+                .average_character_width
+                .is_some_and(|v| (v - 4.0).abs() < 0.001)
+        );
+        assert!(
+            metrics
+                .maximum_character_width
+                .is_some_and(|v| (v - 2.0).abs() < 0.001)
+        );
         // With only the excluding face in the archive the width is unproven.
         style.font.family = "Example".into();
         let mut raw = serde_json::to_value(&model).expect("model");
