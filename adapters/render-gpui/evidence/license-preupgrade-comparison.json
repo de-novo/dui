@@ -1,7 +1,7 @@
 {
   "purpose": "Context for the GPUI 0.3 license audit: whether currently disallowed runtime license entries already existed in the pre-upgrade desktop graph",
   "preupgradeCommit": "8b3eb221ea13763b95e59c7138bcc8cdc3c0b99f",
-  "preupgradeCaveat": "GPUI 0.2.2 desktop-only adapter; there was no supported wasm web target in that tree. The exact source needed one semantically neutral overflow_wrap compile repair for current dui-layout API drift before cargo metadata/tree commands were run, but dependency resolution was unchanged.",
+  "preupgradeCaveat": "GPUI 0.2.2 desktop-only adapter; there was no supported wasm web target in that tree. The exact source needed one semantically neutral overflow_wrap compile repair to build and run the cell-proof control because of current dui-layout API drift. cargo metadata/tree dependency resolution does not compile that source and was unchanged.",
   "method": "cargo metadata --locked for licenses; cargo tree --locked --target aarch64-apple-darwin -e no-dev,no-build,no-proc-macro for normal macOS runtime reachability",
   "currentDisallowedRuntimeWithPreupgradeReachability": [
     {
