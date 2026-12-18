@@ -6922,14 +6922,30 @@ impl<'a> Builder<'a> {
         } else if text_entry_control(element) {
             // A block-level or item-context control is a leaf instead of an inline
             // atomic box. The same font-derived size applies to its automatic axes;
-            // an unproven one stays a zero box with its reason, never a guessed size.
+            // an unproven one stays unproven with its reason, never a guessed size.
             // An axis a definite CSS size already proves never needs the intrinsic
             // size, so an unproven intrinsic size reports its reason only then.
+            // A field-sizing other than a proven fixed keyword is not handled here:
+            // the unmodeled declaration already evidences that unknown, and the
+            // layout-read proofs decide which bounded cases it still proves.
+            let field_sizing_proven_fixed = match element
+                .unmodeled_style
+                .iter()
+                .filter(|entry| entry.css_property == "field-sizing")
+                .collect::<Vec<_>>()
+                .as_slice()
+            {
+                [] => true,
+                [entry] => unmodeled_keyword(&entry.text).as_deref() == Some("fixed"),
+                _ => false,
+            };
             let width_auto =
                 css_size_auto_with_pending(&style, sm::StyleProperty::Width) == Some(true);
             let height_auto =
                 css_size_auto_with_pending(&style, sm::StyleProperty::Height) == Some(true);
-            if width_auto || height_auto {
+            if !field_sizing_proven_fixed {
+                None
+            } else if width_auto || height_auto {
                 match form_control_intrinsic_size(element, &style, self.env, self.measurer) {
                     Ok(size) => Some(size),
                     Err(reason) => {
@@ -6937,7 +6953,7 @@ impl<'a> Builder<'a> {
                         if !style.unresolved.contains(&reason) {
                             style.unresolved.push(reason);
                         }
-                        Some((0.0, 0.0))
+                        None
                     }
                 }
             } else {
