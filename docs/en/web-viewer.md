@@ -4,6 +4,8 @@ English | [简体中文](../zh-CN/web-viewer.md) | [한국어](../ko/web-viewer.
 
 ## 1. Scope and entry points
 
+**Target runtime (decided 2026-12-18).** The whole viewer moves to one GPUI application, native on desktop and WebAssembly in the browser. This contract describes the shipped React viewer in `apps/canvas`. It stays in force until the GPUI viewer passes the switch gates in the [roadmap](roadmap.md#swappable-renderers) ([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494)).
+
 This is the implementation contract for v0.0.2. Today, `crates/dui` writes standalone HTML galleries and `dui open` opens the history file. The target viewer is `apps/canvas`, written in TypeScript 7 with React 19, TanStack Start in SPA mode, shadcn/ui, Tailwind CSS and `@de-novo/canvas`. These dependencies belong to the viewer. Captured projects use their own stack.
 
 Build the client during the dui build and embed the shell and hashed assets in the Rust binary. Keep the existing source installer and release build on the same asset build path. Opening an archive requires only dui and a browser. Keep old standalone galleries accessible. Live sessions also need the target toolchain and renderer. [Core architecture](architecture.md) · [Milestone](roadmap.md#v002)
