@@ -209,7 +209,7 @@ flowchart LR
 | 문서 | 바꾼 문서, 또는 "문서 변경 없음"과 이유 |
 | 승인 | 되돌릴 수 없는 단계가 있으면 메인테이너 승인 원문과 날짜 |
 
-**해당하는 검사** — [아키텍처 §6.2](architecture.md#62-자동-검사-위반하면-ci-실패)의 CI 검사: 워크스페이스 lint, 코어 순수성, `npm run check:deps`, `npm run check:licenses`, `cargo xtask gen` 최신 여부, 픽스처. crate를 건드린 PR은 그 crate의 테스트와 `insta` 스냅샷도 돌린다. 문서만 바꾼 PR은 CI가 필요 없고, 작성자가 링크가 이어지는지와 세 언어 구조가 같은지 확인한다(아래). 검사가 실패하면 검사를 느슨하게 하지 않고 코드를 고친다.
+**해당하는 검사** — [아키텍처 §6.2](architecture.md#62-자동-검사-위반하면-ci-실패)의 CI 검사: 워크스페이스 lint, 코어 순수성, `npm run check:deps`, `npm run check:licenses`, `cargo xtask gen` 최신 여부, 픽스처. crate 소스나 Cargo 매니페스트가 바뀌면 `Rust workspace tests` 워크플로가 `cargo test --locked --workspace`를 실행한다. 이 실행은 건드린 crate의 테스트와 `insta` 스냅샷, 그리고 모든 `dui` 통합 테스트 target을 포함한다. 문서만 바꾼 PR은 CI가 필요 없고, 작성자가 링크가 이어지는지와 세 언어 구조가 같은지 확인한다(아래). 검사가 실패하면 검사를 느슨하게 하지 않고 코드를 고친다.
 
 **세 언어 문서 규칙** — 모든 문서 변경은 [번역 규칙](../i18n.md#rules)을 따른다:
 

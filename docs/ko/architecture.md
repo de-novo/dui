@@ -332,6 +332,7 @@ flowchart BT
 5. **생성 파일이 최신**: `cargo xtask gen` 출력(세 언어 프레임워크 표, CI 행렬)이 커밋된 파일과 같아야 한다.
 6. **픽스처**: `stacks.toml`의 모든 항목에 픽스처와 검토된 스냅샷이 있다.
 7. **웹과 개발 도구 소스**: Oxlint로 TypeScript, React 훅, JSX 접근성을 검사하고 Oxfmt로 TypeScript와 CSS 서식을 검사한다. 로컬과 PR 모두 `npm run check:style`을 실행한다. 서식은 `npm run format`으로 적용한다.
+8. **Rust workspace 테스트**(`Rust workspace tests` 워크플로): `Cargo.toml`, `Cargo.lock`, `crates/**` 또는 워크플로 자체가 바뀌면 `ubuntu-latest` 잡이 Node.js와 루트·캔버스 npm 의존성(`npm ci`, `npm ci --prefix apps/canvas`)을 설치한 뒤 `cargo test --locked --workspace`를 실행한다. `dui`가 다른 workspace crate에 의존하므로, 이 전체 workspace 실행은 어느 workspace crate가 바뀌어도 `dui` crate의 모든 테스트 target을 포함한다. Rust 빌드 artifact는 `Swatinem/rust-cache`로 캐시하고 잡 제한 시간은 30분이다.
 
 ### 6.3 프로젝트 디자인 검사
 
