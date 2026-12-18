@@ -18,12 +18,39 @@ const reasonRows = [...reasonCounts.entries()]
   .map(([reason, count]) => `| \`${reason}\` | ${count} |`)
   .join("\n");
 
+const commands = `# Regenerate the per-cell fixtures and assertions.
+node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
+
+# Validate all fixtures with dui-core.
+node adapters/render-gpui/scripts/check-fixtures.mjs
+
+# Build the standalone fixture crate and validator.
+cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
+
+# Run every generated proof. Adjust concurrency down on a busy machine.
+GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
+
+# Re-run one cell proof exactly.
+node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
+
+# Regenerate and validate the GPUI column.
+node adapters/render-gpui/scripts/generate-column.mjs
+node adapters/render-gpui/scripts/check-column.mjs
+
+# Capture the smoke fixture manually.
+node adapters/render-gpui/scripts/capture.mjs \\
+  --input adapters/render-gpui/fixtures/basic.json \\
+  --width 390 --height 844 \\
+  --out adapters/render-gpui/target/basic-390x844.png`;
+
 function en() {
   return `# GPUI renderer
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 > Status: dui 0.4 G3 experimental implementation. ${supported} of ${total} cells have official-renderer proof; ${unsupported} remain unsupported.
+>
+> Target role (decided 2026-12-18): this adapter is the starting point for the single GPUI renderer used by the GPUI viewer on desktop and web. The upgrade to GPUI 0.3 and the web build are tracked in [#1494](https://github.com/de-novo/dui/issues/1494).
 
 The GPUI renderer adapter is a standalone Rust crate in [\`adapters/render-gpui/\`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. The proof path opens a real on-screen GPUI window on macOS, identifies that process-owned window directly, captures the window with macOS \`screencapture\`, converts the PNG to sRGB, and checks exact capture-scale pixel assertions. It is not a reimplementation of GPUI painting and it is not part of the default \`dui\` render path.
 
@@ -79,30 +106,7 @@ The current proof coverage is intentionally narrow. It covers exact length and c
 ## Commands
 
 \`\`\`sh
-# Regenerate the per-cell fixtures and assertions.
-node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
-
-# Validate all fixtures with dui-core.
-node adapters/render-gpui/scripts/check-fixtures.mjs
-
-# Build the standalone fixture crate and validator.
-cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-
-# Run every generated proof. Adjust concurrency down on a busy machine.
-GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
-
-# Re-run one cell proof exactly.
-node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
-
-# Regenerate and validate the GPUI column.
-node adapters/render-gpui/scripts/generate-column.mjs
-node adapters/render-gpui/scripts/check-column.mjs
-
-# Capture the smoke fixture manually.
-node adapters/render-gpui/scripts/capture.mjs \\
-  --input adapters/render-gpui/fixtures/basic.json \\
-  --width 390 --height 844 \\
-  --out adapters/render-gpui/target/basic-390x844.png
+${commands}
 \`\`\`
 
 Proof output files are build artifacts under \`adapters/render-gpui/target/\` and are intentionally not committed. The committed fixtures, assertions, check commands, and column entries are the repeatable proof inputs.
@@ -130,6 +134,8 @@ function ko() {
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 > 상태: dui 0.4 G3 실험 구현. ${total}개 셀 중 ${supported}개에 공식 렌더러 증명이 있고 ${unsupported}개는 아직 unsupported입니다.
+>
+> 목표 역할(2026-12-18 결정): 이 어댑터는 데스크톱과 웹의 GPUI viewer가 사용하는 단일 GPUI renderer의 출발점입니다. GPUI 0.3 업그레이드와 웹 빌드는 [#1494](https://github.com/de-novo/dui/issues/1494)에서 추적합니다.
 
 GPUI 렌더러 어댑터는 [\`adapters/render-gpui/\`](../../adapters/render-gpui/)의 독립 Rust 크레이트입니다. 스키마 v1 소스 모델을 읽고 Zed의 공식 UI 프레임워크인 GPUI로 그립니다. 증명 경로는 macOS에서 실제 화면에 표시되는 GPUI 창을 열고, 해당 프로세스의 창을 직접 식별하고, macOS \`screencapture\`로 그 창을 캡처한 뒤 PNG를 sRGB로 변환하고 캡처 배율 기준 픽셀 assertion을 검사합니다. GPUI 페인팅을 재구현한 것이 아니며 기본 \`dui\` 렌더 경로에도 포함되지 않습니다.
 
@@ -185,13 +191,7 @@ ${reasonRows}
 ## 명령
 
 \`\`\`sh
-node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
-node adapters/render-gpui/scripts/check-fixtures.mjs
-cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
-node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
-node adapters/render-gpui/scripts/generate-column.mjs
-node adapters/render-gpui/scripts/check-column.mjs
+${commands}
 \`\`\`
 
 증명 출력은 \`adapters/render-gpui/target/\` 아래의 빌드 산출물이며 커밋하지 않습니다. 커밋된 fixture, assertion, check 명령, column 항목이 반복 가능한 증명 입력입니다.
@@ -219,6 +219,8 @@ function zh() {
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 > 状态：dui 0.4 G3 实验实现。${total} 个单元中 ${supported} 个已有官方渲染器证明，${unsupported} 个仍为 unsupported。
+>
+> 目标角色（2026-12-18 决定）：此适配器是桌面和 Web 的 GPUI viewer 所使用的单一 GPUI renderer 的起点。GPUI 0.3 升级和 Web 构建在 [#1494](https://github.com/de-novo/dui/issues/1494) 中跟踪。
 
 GPUI 渲染器适配器是 [\`adapters/render-gpui/\`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。证明路径在 macOS 上打开真实可见的 GPUI 窗口，直接识别该进程拥有的窗口，用 macOS \`screencapture\` 捕获该窗口，将 PNG 转换为 sRGB，并检查捕获比例下的精确像素断言。它不是 GPUI 绘制的重新实现，也不属于默认 \`dui\` 渲染路径。
 
@@ -274,13 +276,7 @@ ${reasonRows}
 ## 命令
 
 \`\`\`sh
-node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
-node adapters/render-gpui/scripts/check-fixtures.mjs
-cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
-node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
-node adapters/render-gpui/scripts/generate-column.mjs
-node adapters/render-gpui/scripts/check-column.mjs
+${commands}
 \`\`\`
 
 证明输出文件是 \`adapters/render-gpui/target/\` 下的构建产物，不会提交。已提交的 fixture、断言、check 命令和 column 条目是可重复的证明输入。

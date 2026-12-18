@@ -3,6 +3,8 @@
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 > 상태: dui 0.4 G3 실험 구현. 1943개 셀 중 368개에 공식 렌더러 증명이 있고 1575개는 아직 unsupported입니다.
+>
+> 목표 역할(2026-12-18 결정): 이 어댑터는 데스크톱과 웹의 GPUI viewer가 사용하는 단일 GPUI renderer의 출발점입니다. GPUI 0.3 업그레이드와 웹 빌드는 [#1494](https://github.com/de-novo/dui/issues/1494)에서 추적합니다.
 
 GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui/)의 독립 Rust 크레이트입니다. 스키마 v1 소스 모델을 읽고 Zed의 공식 UI 프레임워크인 GPUI로 그립니다. 증명 경로는 macOS에서 실제 화면에 표시되는 GPUI 창을 열고, 해당 프로세스의 창을 직접 식별하고, macOS `screencapture`로 그 창을 캡처한 뒤 PNG를 sRGB로 변환하고 캡처 배율 기준 픽셀 assertion을 검사합니다. GPUI 페인팅을 재구현한 것이 아니며 기본 `dui` 렌더 경로에도 포함되지 않습니다.
 
@@ -59,13 +61,30 @@ GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui
 ## 명령
 
 ```sh
+# Regenerate the per-cell fixtures and assertions.
 node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
+
+# Validate all fixtures with dui-core.
 node adapters/render-gpui/scripts/check-fixtures.mjs
+
+# Build the standalone fixture crate and validator.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
+
+# Run every generated proof. Adjust concurrency down on a busy machine.
 GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
+
+# Re-run one cell proof exactly.
 node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
+
+# Regenerate and validate the GPUI column.
 node adapters/render-gpui/scripts/generate-column.mjs
 node adapters/render-gpui/scripts/check-column.mjs
+
+# Capture the smoke fixture manually.
+node adapters/render-gpui/scripts/capture.mjs \
+  --input adapters/render-gpui/fixtures/basic.json \
+  --width 390 --height 844 \
+  --out adapters/render-gpui/target/basic-390x844.png
 ```
 
 증명 출력은 `adapters/render-gpui/target/` 아래의 빌드 산출물이며 커밋하지 않습니다. 커밋된 fixture, assertion, check 명령, column 항목이 반복 가능한 증명 입력입니다.

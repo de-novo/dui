@@ -23,6 +23,15 @@ const report = {
   failed: merge ? prior.failed.filter((entry) => !selectedCells.some((item) => item.cell === entry.cell)) : [],
 };
 let next = 0;
+let completed = 0;
+
+function writeReport(value) {
+  const reportPath = path.join(adapterRoot, "target/cell-proof/report.json");
+  const temporaryPath = `${reportPath}.tmp`;
+  fs.mkdirSync(path.dirname(reportPath), { recursive: true });
+  fs.writeFileSync(temporaryPath, `${JSON.stringify(value, null, 2)}\n`);
+  fs.renameSync(temporaryPath, reportPath);
+}
 
 function runOne(entry) {
   return new Promise((resolve) => {
@@ -43,17 +52,19 @@ async function worker() {
     const item = await runOne(entry);
     if (item.status === 0) report.passed.push(item);
     else report.failed.push(item);
+    completed += 1;
     console.log(`${item.status === 0 ? "pass" : "fail"} ${item.cell}`);
-    fs.mkdirSync(path.join(adapterRoot, "target/cell-proof"), { recursive: true });
-    fs.writeFileSync(
-      path.join(adapterRoot, "target/cell-proof/report.json"),
-      `${JSON.stringify({ ...report, passedCount: report.passed.length, failedCount: report.failed.length, complete: next === selectedCells.length }, null, 2)}\n`,
-    );
+    writeReport({
+      ...report,
+      passedCount: report.passed.length,
+      failedCount: report.failed.length,
+      complete: completed === selectedCells.length,
+    });
   }
 }
 
 await Promise.all(Array.from({ length: Math.min(concurrency, selectedCells.length) }, () => worker()));
 const finalReport = { ...report, passedCount: report.passed.length, failedCount: report.failed.length, complete: true, concurrency, filter: filter ?? null, merged: merge };
-fs.writeFileSync(path.join(adapterRoot, "target/cell-proof/report.json"), `${JSON.stringify(finalReport, null, 2)}\n`);
+writeReport(finalReport);
 console.log(`cell proof: ${report.passed.length} passed, ${report.failed.length} failed, concurrency ${concurrency}`);
 if (report.failed.length) process.exit(1);

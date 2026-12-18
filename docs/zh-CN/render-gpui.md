@@ -3,6 +3,8 @@
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 > 状态：dui 0.4 G3 实验实现。1943 个单元中 368 个已有官方渲染器证明，1575 个仍为 unsupported。
+>
+> 目标角色（2026-12-18 决定）：此适配器是桌面和 Web 的 GPUI viewer 所使用的单一 GPUI renderer 的起点。GPUI 0.3 升级和 Web 构建在 [#1494](https://github.com/de-novo/dui/issues/1494) 中跟踪。
 
 GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。证明路径在 macOS 上打开真实可见的 GPUI 窗口，直接识别该进程拥有的窗口，用 macOS `screencapture` 捕获该窗口，将 PNG 转换为 sRGB，并检查捕获比例下的精确像素断言。它不是 GPUI 绘制的重新实现，也不属于默认 `dui` 渲染路径。
 
@@ -59,13 +61,30 @@ GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/
 ## 命令
 
 ```sh
+# Regenerate the per-cell fixtures and assertions.
 node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
+
+# Validate all fixtures with dui-core.
 node adapters/render-gpui/scripts/check-fixtures.mjs
+
+# Build the standalone fixture crate and validator.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
+
+# Run every generated proof. Adjust concurrency down on a busy machine.
 GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
+
+# Re-run one cell proof exactly.
 node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
+
+# Regenerate and validate the GPUI column.
 node adapters/render-gpui/scripts/generate-column.mjs
 node adapters/render-gpui/scripts/check-column.mjs
+
+# Capture the smoke fixture manually.
+node adapters/render-gpui/scripts/capture.mjs \
+  --input adapters/render-gpui/fixtures/basic.json \
+  --width 390 --height 844 \
+  --out adapters/render-gpui/target/basic-390x844.png
 ```
 
 证明输出文件是 `adapters/render-gpui/target/` 下的构建产物，不会提交。已提交的 fixture、断言、check 命令和 column 条目是可重复的证明输入。
