@@ -2070,6 +2070,13 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             "CSS custom property depends on the element cascade environment",
         );
     }
+    if matches!(
+        css_property,
+        "text-indent" | "text-wrap-style" | "field-sizing"
+    ) && let Some((_, value)) = declaration(css_property, raw)
+    {
+        return value;
+    }
     if css_property == "word-break" {
         let value = raw.to_ascii_lowercase();
         return if matches!(value.as_str(), "normal" | "break-all" | "break-word")
@@ -2356,6 +2363,7 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
         "inset-block" => Some(vec!["inset-block-start", "inset-block-end"]),
         "gap" | "grid-gap" => Some(vec!["row-gap", "column-gap"]),
         "columns" => Some(vec!["column-width", "column-count"]),
+        "text-wrap" => Some(vec!["text-wrap-mode", "text-wrap-style"]),
         "page-break-inside" | "-webkit-column-break-inside" => Some(vec!["break-inside"]),
         "list-style" => Some(vec![
             "list-style-type",
@@ -3912,6 +3920,72 @@ pub fn expand_declaration(
                 );
             }
         }
+        "text-wrap" => {
+            let mut mode: Option<String> = None;
+            let mut wrap_style: Option<String> = None;
+            let mut valid = true;
+            for word in css_words(value) {
+                let keyword = word.to_ascii_lowercase();
+                match keyword.as_str() {
+                    "wrap" | "nowrap" => {
+                        if mode.replace(keyword).is_some() {
+                            valid = false;
+                            break;
+                        }
+                    }
+                    "auto" | "balance" | "stable" | "pretty" | "avoid-short-last-line" => {
+                        if wrap_style.replace(keyword).is_some() {
+                            valid = false;
+                            break;
+                        }
+                    }
+                    _ => {
+                        valid = false;
+                        break;
+                    }
+                }
+            }
+            if !valid || (mode.is_none() && wrap_style.is_none()) {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &["text-wrap-mode".into(), "text-wrap-style".into()],
+                );
+            } else {
+                if let Some(mode) = mode {
+                    longhands.push(longhand("text-wrap-mode", &mode));
+                } else {
+                    resets.push(m::BuiltCssLonghand {
+                        css_property: "text-wrap-mode".into(),
+                        value: m::StyleValue::Keyword {
+                            value: "wrap".into(),
+                        },
+                    });
+                }
+                if let Some(wrap_style) = wrap_style {
+                    let value = if matches!(wrap_style.as_str(), "stable" | "avoid-short-last-line")
+                    {
+                        m::StyleValue::Unresolved {
+                            text: wrap_style.clone(),
+                            reason: "text-wrap-style line selection is not representable".into(),
+                            refinement: None,
+                        }
+                    } else {
+                        typed_value("text-wrap-style", &wrap_style)
+                    };
+                    longhands.push(m::BuiltCssLonghand {
+                        css_property: "text-wrap-style".into(),
+                        value,
+                    });
+                } else {
+                    resets.push(m::BuiltCssLonghand {
+                        css_property: "text-wrap-style".into(),
+                        value: m::StyleValue::Keyword {
+                            value: "greedy".into(),
+                        },
+                    });
+                }
+            }
+        }
         "transform-origin" => {
             // Two model longhands share this one CSS declaration. Keep the declaration
             // atomically as cascade evidence; expansion projects it into each axis only
@@ -4056,6 +4130,9 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::ContainerType => "container-type",
         P::Visibility => "visibility",
         P::TabSize => "tab-size",
+        P::TextIndent => "text-indent",
+        P::LineBreakStrategy => "text-wrap-style",
+        P::FieldSizing => "field-sizing",
         P::ListStyleType => "list-style-type",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
@@ -6009,5 +6086,86 @@ mod tests {
             &standard.longhands[0].value,
             m::StyleValue::Keyword { value } if value == "avoid-column"
         ));
+    }
+
+    #[test]
+    fn text_wrap_shorthand_expands_mode_style_and_omitted_resets() {
+        let balance =
+            expand_declaration("text-wrap", "balance", false, source("text-wrap: balance;"));
+        assert_eq!(balance.longhands.len(), 1, "{balance:#?}");
+        assert_eq!(balance.longhands[0].css_property, "text-wrap-style");
+        assert!(matches!(
+            &balance.longhands[0].value,
+            m::StyleValue::Keyword { value } if value == "balance"
+        ));
+        assert_eq!(balance.omitted_longhand_resets.len(), 1, "{balance:#?}");
+        assert_eq!(
+            balance.omitted_longhand_resets[0].css_property,
+            "text-wrap-mode"
+        );
+        assert!(matches!(
+            &balance.omitted_longhand_resets[0].value,
+            m::StyleValue::Keyword { value } if value == "wrap"
+        ));
+
+        let nowrap = expand_declaration("text-wrap", "NOWRAP", false, source("text-wrap: NOWRAP;"));
+        assert_eq!(nowrap.longhands.len(), 1, "{nowrap:#?}");
+        assert_eq!(nowrap.longhands[0].css_property, "text-wrap-mode");
+        assert!(matches!(
+            &nowrap.longhands[0].value,
+            m::StyleValue::Keyword { value } if value == "nowrap"
+        ));
+        assert_eq!(nowrap.omitted_longhand_resets.len(), 1, "{nowrap:#?}");
+        assert_eq!(
+            nowrap.omitted_longhand_resets[0].css_property,
+            "text-wrap-style"
+        );
+        assert!(matches!(
+            &nowrap.omitted_longhand_resets[0].value,
+            m::StyleValue::Keyword { value } if value == "greedy"
+        ));
+
+        let both = expand_declaration(
+            "text-wrap",
+            "pretty nowrap",
+            false,
+            source("text-wrap: pretty nowrap;"),
+        );
+        assert_eq!(both.longhands.len(), 2, "{both:#?}");
+        assert!(both.omitted_longhand_resets.is_empty(), "{both:#?}");
+        assert!(both.longhands.iter().any(|longhand| {
+            longhand.css_property == "text-wrap-mode"
+                && matches!(&longhand.value, m::StyleValue::Keyword { value } if value == "nowrap")
+        }));
+        assert!(both.longhands.iter().any(|longhand| {
+            longhand.css_property == "text-wrap-style"
+                && matches!(&longhand.value, m::StyleValue::Keyword { value } if value == "pretty")
+        }));
+    }
+
+    #[test]
+    fn text_wrap_valid_but_unrepresentable_styles_stay_unresolved() {
+        for raw in ["stable", "nowrap avoid-short-last-line"] {
+            let declaration = expand_declaration("text-wrap", raw, false, source("x: y;"));
+            let style = declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == "text-wrap-style")
+                .expect("text-wrap-style longhand");
+            assert!(
+                matches!(&style.value, m::StyleValue::Unresolved { .. }),
+                "{raw}: {declaration:#?}"
+            );
+        }
+        for raw in ["balance pretty", "wrap nowrap", "sideways", ""] {
+            let declaration = expand_declaration("text-wrap", raw, false, source("x: y;"));
+            assert!(
+                declaration
+                    .longhands
+                    .iter()
+                    .all(|longhand| matches!(&longhand.value, m::StyleValue::Unresolved { .. })),
+                "{raw}: {declaration:#?}"
+            );
+        }
     }
 }

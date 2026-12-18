@@ -2315,6 +2315,13 @@ pub enum StyleProperty {
     /// CSS Containment 3 container-type: whether this element is a query container
     /// for inline-axis size queries or for both axes.
     ContainerType,
+    /// CSS Text 3 text-indent: the inline-start offset of the affected formatted lines.
+    TextIndent,
+    /// CSS Text 4 text-wrap-style as a line-break strategy: greedy, balance or pretty.
+    LineBreakStrategy,
+    /// CSS Forms 1 field-sizing: whether a form control keeps its default preferred
+    /// size or derives its intrinsic size from its content.
+    FieldSizing,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -2748,6 +2755,9 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::Float),
             ReaderFeature::StyleProperty(StyleProperty::Clear),
             ReaderFeature::StyleProperty(StyleProperty::ContainerType),
+            ReaderFeature::StyleProperty(StyleProperty::TextIndent),
+            ReaderFeature::StyleProperty(StyleProperty::LineBreakStrategy),
+            ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,
