@@ -10075,9 +10075,9 @@ async function executeDocumentLifecycle(plan) {
     target.dispatchEvent(event);
   };
   const unchanged = (entry) => {
-    if (!documentScriptsMode) return true;
+    if (!documentScriptsMode || !entry.script) return true;
     const script = entry.script;
-    if (!script || !script.isConnected || script.ownerDocument !== doc ||
+    if (!script.isConnected || script.ownerDocument !== doc ||
         lifecycleScriptSignature(script) !== entry.signature) {
       documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-changed' });
       return false;
