@@ -2346,10 +2346,15 @@ fn parse_compound(text: &str) -> (m::CssSelectorCompound, BTreeSet<String>, bool
                 };
                 let arg = text[pos + 1..close].trim();
                 argument = Some(arg.into());
-                if matches!(name.as_str(), "is" | "where" | "not" | "has") {
+                if matches!(name.as_str(), "is" | "where" | "not") {
                     selectors = split_selector_list(arg)
                         .into_iter()
                         .map(|part| parse_selector(part).0)
+                        .collect();
+                } else if name == "has" {
+                    selectors = split_selector_list(arg)
+                        .into_iter()
+                        .map(|part| parse_relative_selector(part).0)
                         .collect();
                 }
                 pos = close + 1;
@@ -2372,6 +2377,19 @@ fn parse_compound(text: &str) -> (m::CssSelectorCompound, BTreeSet<String>, bool
         }
     }
     (out, limits, ok)
+}
+
+fn parse_relative_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<String>) {
+    let trimmed = selector.trim_start();
+    let (leading, rest) = match trimmed.chars().next() {
+        Some('>') => (Some(m::CssCombinator::Child), &trimmed[1..]),
+        Some('+') => (Some(m::CssCombinator::AdjacentSibling), &trimmed[1..]),
+        Some('~') => (Some(m::CssCombinator::GeneralSibling), &trimmed[1..]),
+        _ => (None, trimmed),
+    };
+    let (mut ast, weight, limits) = parse_selector(rest);
+    ast.relative_combinator = leading;
+    (ast, weight, limits)
 }
 
 pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<String>) {
@@ -2478,6 +2496,7 @@ pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<
     let ast = m::CssSelectorAst {
         compounds,
         combinators,
+        relative_combinator: None,
         parse_error: !valid,
     };
     if !valid {
@@ -5074,6 +5093,50 @@ mod tests {
         assert_eq!(ast.compounds[2].attributes[0].value.as_deref(), Some("on"));
         assert!(ast.compounds[2].attributes[0].case_insensitive);
         assert_eq!(specificity, [0, 4, 1]);
+    }
+
+    #[test]
+    fn has_arguments_parse_leading_relative_combinators() {
+        for (source, expected) in [
+            ("> .x", Some(m::CssCombinator::Child)),
+            ("+ .x", Some(m::CssCombinator::AdjacentSibling)),
+            ("~ .x", Some(m::CssCombinator::GeneralSibling)),
+            (" .x", None),
+        ] {
+            let (ast, _, _) = parse_relative_selector(source);
+            assert!(!ast.parse_error, "{source}: {ast:?}");
+            assert_eq!(ast.relative_combinator, expected, "{source}");
+            assert_eq!(ast.compounds.len(), 1, "{source}");
+            assert!(ast.combinators.is_empty(), "{source}");
+        }
+
+        let (chain, _, _) = parse_relative_selector("+ .a > .b");
+        assert!(!chain.parse_error, "{chain:?}");
+        assert_eq!(
+            chain.relative_combinator,
+            Some(m::CssCombinator::AdjacentSibling)
+        );
+        assert_eq!(chain.combinators, vec![m::CssCombinator::Child]);
+
+        let (chain, _, _) = parse_relative_selector("~ .a .b");
+        assert!(!chain.parse_error, "{chain:?}");
+        assert_eq!(
+            chain.relative_combinator,
+            Some(m::CssCombinator::GeneralSibling)
+        );
+        assert_eq!(chain.combinators, vec![m::CssCombinator::Descendant]);
+
+        let (ordinary, _, _) = parse_selector("+ .x");
+        assert!(ordinary.parse_error, "{ordinary:?}");
+        assert_eq!(ordinary.relative_combinator, None);
+
+        let (outer, _, _) = parse_selector(".a:has(+ .b)");
+        let nested = &outer.compounds[0].pseudo_classes[0].selectors[0];
+        assert!(!nested.parse_error, "{nested:?}");
+        assert_eq!(
+            nested.relative_combinator,
+            Some(m::CssCombinator::AdjacentSibling)
+        );
     }
 
     #[test]
