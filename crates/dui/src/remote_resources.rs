@@ -814,8 +814,7 @@ pub fn read_runtime_resources(
                 have_entry = true;
                 if entry.get("status").and_then(Value::as_str) == Some("fetched")
                     && known_pairs.insert((url.clone(), sm::RemoteResourceKind::Font))
-                {
-                    if let Some(template) = prior_records
+                    && let Some(template) = prior_records
                         .iter()
                         .find(|resource| {
                             resource.url == url && resource.kind == sm::RemoteResourceKind::Font
@@ -824,9 +823,8 @@ pub fn read_runtime_resources(
                         .or_else(|| {
                             record_from_worker_entry(&url, entry, sm::RemoteResourceKind::Font)
                         })
-                    {
-                        records.push(template);
-                    }
+                {
+                    records.push(template);
                 }
             }
             if !have_entry {
@@ -878,15 +876,14 @@ pub fn read_runtime_resources(
         if let Some(entry) = existing.and_then(|entries| entries.get(&url)) {
             if entry.get("status").and_then(Value::as_str) == Some("fetched") {
                 for kind in other_kinds {
-                    if known_pairs.insert((url.clone(), kind)) {
-                        if let Some(template) = prior_records
+                    if known_pairs.insert((url.clone(), kind))
+                        && let Some(template) = prior_records
                             .iter()
                             .find(|resource| resource.url == url)
                             .map(|template| record_with_kind(template, kind))
                             .or_else(|| record_from_worker_entry(&url, entry, kind))
-                        {
-                            records.push(template);
-                        }
+                    {
+                        records.push(template);
                     }
                 }
             }
