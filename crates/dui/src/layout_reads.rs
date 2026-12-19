@@ -110,6 +110,7 @@ pub(crate) struct MeasurementElements<'a> {
     animation_effects: BTreeMap<String, animation::AnimationLayoutEffect>,
     quote_content_elements: BTreeSet<String>,
     quote_content_unknown: bool,
+    container_query_effects_accounted: bool,
     pub(crate) inline_containment: BTreeSet<String>,
 }
 
@@ -140,6 +141,7 @@ struct Context<'a> {
     quote_content_unknown: bool,
     quote_content_subtree: BTreeMap<String, bool>,
     container_query_names: Option<BTreeSet<String>>,
+    container_query_effects_accounted: bool,
     size_containment_excluded: bool,
     // Proven inline-size winners with no potentially matching container rules.
     query_containers: BTreeSet<String>,
@@ -1450,6 +1452,19 @@ fn paints_visibility_only(d: &sm::BuiltCssDeclaration) -> bool {
     dui_css::property_effects::visibility_declaration_is_paint_only(d)
 }
 
+/// Whether one rule inside a container query can change box geometry. Visibility is
+/// the only table-backed property with a value-dependent exception: `visible` and
+/// `hidden` paint or clip, while `collapse` can remove or size boxes.
+fn container_rule_may_affect_layout(rule: &sm::BuiltCssRule) -> bool {
+    rule.declarations.iter().any(|declaration| {
+        if declaration.css_property.eq_ignore_ascii_case("visibility") {
+            !paints_visibility_only(declaration)
+        } else {
+            dui_css::property_effects::classify(&declaration.css_property).affects_layout
+        }
+    })
+}
+
 // A query can leave the winning visibility unresolved. Check the competing
 // element-attached declarations as well as the compiled rules in that case.
 fn possible_visibility_collapse(el: &sm::Element) -> bool {
@@ -1784,6 +1799,20 @@ pub(crate) fn measurement_elements_with_report<'a>(
         || independent_query_containers(&index.elements, cascade),
         |report| decided_query_containers(&index.elements, &index.children, cascade, report),
     );
+    // The expansion report enumerates every undecided layout-affecting `@container`
+    // rule and the elements it can reach. In that complete-cascade case a name does
+    // not need a second layout guard: CSS Containment 3 §4.1 makes the name only a
+    // query selector, while any geometry selected through that query is already the
+    // rule evidence above. Without the report, or when sheet/query matching is
+    // incomplete, the name must keep its conservative guard.
+    index.container_query_effects_accounted = cascade_report.is_some()
+        && cascade.is_some_and(|table| {
+            table.unknown_sheets.is_empty()
+                && !table
+                    .match_limits
+                    .iter()
+                    .any(|limit| limit.starts_with("@container"))
+        });
     for (id, entry) in &index.elements {
         let el = entry.element;
         if entry.inside_svg
@@ -2930,14 +2959,22 @@ impl<'a> Context<'a> {
         if entries.next().is_some() {
             return false;
         }
-        let value = declaration_value_text(&entry.text);
+        let raw = entry.substituted_value.as_deref().map_or_else(
+            || declaration_value_text(&entry.text),
+            declaration_value_text,
+        );
         if matches!(
-            value.trim().to_ascii_lowercase().as_str(),
+            raw.trim().to_ascii_lowercase().as_str(),
             "none" | "initial" | "unset"
         ) {
             return true;
         }
-        let Some(names) = dui_css::container_name_idents(value) else {
+        let names = if declaration_is_for_property(&entry.text, "container") {
+            dui_css::container_shorthand_parts(raw).map(|(names, _)| names)
+        } else {
+            dui_css::container_name_idents(raw)
+        };
+        let Some(names) = names else {
             return false;
         };
         !names.iter().any(|name| query_names.contains(name))
@@ -3040,12 +3077,14 @@ impl<'a> Context<'a> {
         {
             out.extend(LEGACY_BOX_ITEM_LONGHANDS.map(str::to_owned));
         }
-        // A name only selects queries. Inline containment still affects layout.
-        // On a decided query container the fixed-point machinery already accounts
-        // for every rule the name can select, so the name itself stays inert there too.
+        // A name only selects queries; it never sizes or positions the container
+        // itself (CSS Containment 3 §4.1). When the expansion fixed point accounts
+        // for every query rule, any geometry the name can select is already carried
+        // by undecided-rule evidence, so the name must not block again.
         if non_query_container_type(entry.element)
             || self.container_name_cannot_select_query(entry.element)
             || self.query_containers.contains(id)
+            || self.container_query_effects_accounted
         {
             out.insert("container-name".to_owned());
         }
@@ -6502,11 +6541,13 @@ fn measurement_context<'a>(
         quote_content_elements: index.quote_content_elements,
         quote_content_unknown: index.quote_content_unknown,
         quote_content_subtree: BTreeMap::new(),
+        container_query_effects_accounted: index.container_query_effects_accounted,
         container_query_names: cascade.and_then(|table| {
             table.unknown_sheets.is_empty().then(|| {
                 table
                     .rules
                     .iter()
+                    .filter(|rule| container_rule_may_affect_layout(rule))
                     .flat_map(|rule| rule.containers.iter())
                     .filter_map(|condition| condition.name.clone())
                     .collect()
@@ -6799,6 +6840,7 @@ mod tests {
             quote_content_unknown: false,
             quote_content_subtree: BTreeMap::new(),
             container_query_names: None,
+            container_query_effects_accounted: false,
             size_containment_excluded: false,
             query_containers: BTreeSet::new(),
             local_proofs: BTreeMap::new(),
@@ -6938,6 +6980,44 @@ mod tests {
             assert!(
                 own_geometry_unknowns(&target, None, false, &ignored, false).is_empty(),
                 "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn container_shorthand_names_are_compared_with_layout_query_names() {
+        for (text, substituted, query, expected) in [
+            ("container:panel/inline-size;", None, "other", true),
+            ("container:panel/inline-size;", None, "panel", false),
+            ("container:none/inline-size;", None, "panel", true),
+            ("container-name:panel;", None, "other", true),
+            ("container-name:panel;", None, "panel", false),
+            (
+                "container:var(--names);",
+                Some("panel/inline-size"),
+                "other",
+                true,
+            ),
+        ] {
+            let mut target = element("target", "div", vec![]);
+            add_unmodeled(
+                &mut target,
+                "container-name",
+                text,
+                sm::StyleSyntax::Stylesheet,
+                substituted.map(str::to_owned),
+            );
+            let root = sm::Node::Element(target);
+            let facts = LayoutFacts::new();
+            let mut ctx = dependency_context(&root, &facts);
+            ctx.container_query_names = Some(BTreeSet::from([query.to_owned()]));
+            let sm::Node::Element(target) = &root else {
+                panic!("test root must be an element")
+            };
+            assert_eq!(
+                ctx.container_name_cannot_select_query(target),
+                expected,
+                "{text} {substituted:?} {query}"
             );
         }
     }

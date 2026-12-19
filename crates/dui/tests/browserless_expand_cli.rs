@@ -8900,9 +8900,10 @@ fn quote_keyword_content_keeps_quotes_layout_unknown() {
 }
 
 #[test]
-fn named_container_query_use_keeps_container_name_layout_unknown() {
-    // The name selects a layout-affecting query whose shrink-to-fit container inline
-    // size the fixed point cannot decide, so the name is not evidence of an inert cascade.
+fn named_container_query_use_stays_unknown_through_the_query_rule_not_the_name() {
+    // CSS Containment 3 §4.1 gives container-name no layout effect of its own. The
+    // shrink-to-fit container inline size remains unproven, and that uncertainty is
+    // represented by the layout-affecting query rule it can select.
     let (_directory, _response, report) = execute_probe_fixture(
         ".probe{display:inline-block;container-type:inline-size;container-name:panel;height:10px}@container panel (width > 0px){.inner{width:1px}}",
         "const inner = document.createElement('span'); inner.className = 'inner'; inner.textContent = 'x'; probe.appendChild(inner);",
@@ -8912,11 +8913,32 @@ fn named_container_query_use_keeps_container_name_layout_unknown() {
         "{}",
         report["measurementReads"]
     );
+    let evidence = final_layout_evidence(&report);
     assert!(
-        final_layout_evidence(&report)
-            .contains("unmodeled property container-name may affect layout"),
-        "{}",
-        final_layout_evidence(&report)
+        evidence
+            .contains("width: query container content-box inline size is not compile-time proven"),
+        "{evidence}"
+    );
+    assert!(
+        !evidence.contains("unmodeled property container-name may affect layout"),
+        "{evidence}"
+    );
+}
+
+/// A winning `container` shorthand carries the same names as its `container-name`
+/// longhand (CSS Containment 3 §4.3). When none of those names select a query, the
+/// shorthand form must not become a name blocker merely because its longhand winner
+/// keeps the shorthand source text. `size` containment itself remains honestly unknown.
+#[test]
+fn unmatched_container_query_name_in_container_shorthand_does_not_block_layout_reads() {
+    let (_directory, _response, report) = execute_probe_fixture(
+        ".probe{container:panel/size;width:20px;height:10px}@container other (width > 0px){.inner{width:1px}}",
+        "const inner = document.createElement('span'); inner.className = 'inner'; inner.textContent = 'x'; probe.appendChild(inner);",
+    );
+    let evidence = final_layout_evidence(&report);
+    assert!(
+        !evidence.contains("unmodeled property container-name may affect layout"),
+        "{evidence}"
     );
 }
 
@@ -20077,6 +20099,11 @@ fn animation_geometry_requires_known_paint_only_keyframes() {
                 false,
             ),
             ("pulse 2s", "@keyframes pulse{to{filter:blur(2px)}}", true),
+            (
+                "pulse 2s",
+                "@keyframes pulse{to{mix-blend-mode:screen;isolation:isolate;background:linear-gradient(red,blue) center/50% 50% no-repeat fixed;stroke-dasharray:1px 2px;stroke-dashoffset:1px;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:2}}",
+                true,
+            ),
             (
                 "pulse 2s",
                 "@keyframes pulse{to{opacity:.5}} @media (min-width:1px){@keyframes pulse{to{height:40px}}}",
