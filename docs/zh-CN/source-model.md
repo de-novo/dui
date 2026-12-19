@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-19：英文版更新 “Session reads” 规则并新增顶层 `sessionWrites`：编译器证明的 `Storage.setItem` 写入形状（值经平台 `JSON.stringify` 直接序列化且类型可表示）与读取侧 `consumerShapeProof`（`typeGuard`、`annotatedBinding` 等）证明，现在使相应键的种子为该形状的规范化 JSON 确定性 mock，`mock:` 来源命名证明位置；写入形状优先于读取形状，无证明的键保持确定性不透明字符串，未通过应用自身运行时检查的种子保持失败并附原因，绝不猜测（#1562）。本译文尚未同步。
 > 2026-12-19：英文版新增规则：browserless 运行时按 HTML Standard §3.2.7 实现 `innerText`/`outerText` setter——每个 LF/CR/CRLF 产生一个 `br`、`innerText` 替换全部子节点、`outerText` 替换元素本身并双向合并相邻文本节点、无父元素时抛出 `NoModificationAllowedError`；getter 仅在事实可证明时作答（无子节点的元素、不在文档中的元素、或经布局反馈证明无盒的元素返回后代文本内容，即规范答案而非 `textContent` 替身），其余读取记为带 `rendered-text-unproven` 原因的 unknown 测量读取并计入 `nonFiniteAnswers`；对标准 WebIDL 接口定义而运行时缺失的可读写访问器的赋值（只读访问器不探测：其写入在参考浏览器中从不生效，且运行时内其值由平台实现自身建立，拦截会破坏实现并报告并非应用写入产生的证据），按 `rules/webidl-accessors.v1.json`（由 `scripts/generate-webidl-accessors.mts` 从固定版本与完整性、MIT 许可的 `@webref/idl` 数据包生成）记录为 `missingBrowserApis` 的 `Interface.member` 条目（#1557）。本译文尚未同步。
 > 2026-12-19：英文版新增 HTML popover 运行时与观察事实规则：browserless worker 实现标准 popover 方法、反射、按钮/输入激活、auto/hint/manual 栈、toggle 事件、移除步骤、焦点恢复与 `:popover-open` 匹配；执行结果以 `data-dui-popover-open` 决定级联，静态已证明的 popover 为关闭，未知证据保持 unresolved，并加入标准 popover UA 规则（#1556）。本译文尚未同步。
 > 2026-12-19：英文版更新 “Session reads” 规则：同源重定向恢复在没有匹配的显式 fixture 时，可使用静态派生或运行时观测到的 absent Web Storage 键作为有界种子，并在成功证据中记录种子来源、逐键来源和运行轮次（#1550）。本译文尚未同步。
@@ -44,6 +45,7 @@
 > 也未同步元素附属 declaration 的可选 `important` 布尔值、inline `!important` 的层叠顺序，以及 unreadable stylesheet 规则（#934）。
 > 也未同步执行器在每个应用程序任务之后观察完整 microtask checkpoint、再选择下一个 virtual timer 的 event-loop 顺序规则。
 > 也未同步执行时间状态规则（`executedDocument.time`、`time:` 来源、最多 8 个状态、settle 后 10000 ms 范围、zero-delay continuation 归属，以及 `--execute-time-ms` 和 viewer `time` 选择）。
+> 也未同步 `clipShape` 剪辑形状 union 样式概念（`clip-path` 基本形状与遗留 `clip`）、其值结构说明与各平台映射表（#1566）。
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。
 > 也未同步 browserless worker 的 V8 battery-saver 模式及大 jsdom 应用在机器负载下 CPU 预算消耗的测量策略说明（#975）。
 > 2026-12-09：英文版新增静态远程样式表证据说明（#969）。本译文尚未同步。
@@ -310,7 +312,7 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 编译后的颜色声明支持 148 个不区分大小写的 CSS 命名颜色，表示为绝对 sRGB 值。使用该值的属性决定标识符是否表示颜色。同名的字体族仍然是字体族。两种画布文档均使用显式的 `boxSizing` 值，缺少时不设置。
 
-画布默认保留不可渲染的占位符。选择 `dui expand --execute --execute-canvas-frame` 后，执行检查点可通过 `recorded` 状态和 `data-dui-canvas-frame` 字面量记录完整的 HTML Canvas 2D 近似帧。版本 1 包含 `version`、固有 `width`、`height` 和有序 `commands` 数组，支持路径、裁剪、矩形、文本、纯色样式、绝对变换、虚线、保存及恢复和 source-over 合成。只有无裁剪且使用单位变换的全幅清除才可丢弃此前绘制。保留状态栈并拒绝复用已丢弃的路径。位图重置后重新开始。外部图像、像素依赖、不支持的状态、不完整的路径或超限均保留占位符。每个画布各轴上限 4,096、总计 4,194,304 像素、4,096 条命令和 128 KiB，最多记录 8 个画布。渲染器再次验证数据。动画完成、字体和布局准确性仍需单独验证。在 390×844 和 1440×920 下与独立浏览器像素比较并单独检查周围内容。
+当帧记录不可用或被拒绝时，画布保留不可渲染的占位符。每个启用的无浏览器执行都默认记录有上限的 Canvas 2D 帧。这适用于显式的 `dui expand --execute` 运行，也适用于查看器为 `dui map` 生成的归档进行的后台或热重载执行；`--execute-canvas-frame` 仍作为兼容性空操作被接受。执行检查点可通过 `recorded` 状态和 `data-dui-canvas-frame` 字面量携带完整的 HTML Canvas 2D 近似帧。版本 1 包含 `version`、固有 `width`、`height` 和有序 `commands` 数组，支持路径、裁剪、矩形、文本、纯色样式、绝对变换、虚线、保存及恢复和 source-over 合成。只有无裁剪且使用单位变换的全幅清除才可丢弃此前绘制。保留状态栈并拒绝复用已丢弃的路径。位图重置后重新开始。外部图像、像素依赖、不支持的状态、不完整的路径或超限均保留占位符。每个画布各轴上限 4,096、总计 4,194,304 像素、4,096 条命令和 128 KiB，最多记录 8 个画布。选择精确时间状态时，画布证据和帧来自该检查点，而不是最终的组合文档。渲染器再次验证数据。动画完成、字体和布局准确性仍需单独验证。在 390×844 和 1440×920 下与独立浏览器像素比较并单独检查周围内容。
 
 版本 2 增加 `["gradient", style, kind, coordinates, stops]` 和 `["drawImage", frame, ...rectangle]`。每次填充或描边时为线性、径向和锥形渐变生成快照，最多包含 32 对偏移量和颜色。复制时使用绘制当时另一个已记录的 HTML 或离屏画布的完整快照。矩形参数为 2、4 或 8 个，最多复制 8 次，源像素合计不超过 4,194,304。命令和字节计入目标画布的限额。拒绝嵌套复制、自身复制、像素读取、位图转移以及无法解析的源。不使用这些操作的帧仍为版本 1。
 

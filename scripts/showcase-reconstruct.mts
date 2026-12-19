@@ -153,7 +153,7 @@ function reconstruct(
     "--media-env",
     "prefers-reduced-motion=reduce",
     "--execute",
-    ...(spec.chartCount ? ["--execute-canvas-frame", "--execute-virtual-clock"] : []),
+    ...(spec.chartCount ? ["--execute-virtual-clock"] : []),
     "--execute-route",
     route,
     "--execute-base-url",

@@ -1,7 +1,7 @@
 //! Source ranges, declarations and local module imports. No project code is executed.
 use dui_core::source_model::{
     BuiltCssCandidateSet, Component, Diagnostic, DocumentStyle, Edge, FetchRead, ItemSchema,
-    Location, SessionRead, Slot, Token,
+    Location, SessionRead, SessionWrite, Slot, Token,
 };
 use dui_ports::{
     CompilerDefaultExport, CompilerExternalSymbol, CompilerFileFacts, CompilerFileRequest,
@@ -53,6 +53,7 @@ pub struct File {
     /// Storage reads the compiler checked for this file; `None` when the compiler did not
     /// inspect it, so the syntax fallback applies. An empty list is an authoritative answer.
     pub compiler_session_reads: Option<Vec<SessionRead>>,
+    pub compiler_session_writes: Vec<SessionWrite>,
     pub compiler_fetch_reads: Vec<FetchRead>,
 }
 
@@ -2068,6 +2069,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         mutation_cache: RefCell::new(BTreeMap::new()),
         sha256: String::new(),
         compiler_session_reads: None,
+        compiler_session_writes: Vec::new(),
         compiler_fetch_reads: Vec::new(),
     })
 }
@@ -2172,9 +2174,23 @@ fn apply_syntax_facts(
             for read in &mut reads {
                 read.location.file = file.path.clone();
                 read.id = format!("{}#session-read.{}", file.path, read.location.start);
+                if let Some(proof) = &mut read.consumer_shape_proof {
+                    proof.location.file = file.path.clone();
+                }
             }
             reads
         });
+    file.compiler_session_writes = compiler_facts
+        .filter(|facts| facts.in_program)
+        .map(|facts| {
+            let mut writes = facts.session_writes.clone();
+            for write in &mut writes {
+                write.location.file = file.path.clone();
+                write.id = format!("{}#session-write.{}", file.path, write.location.start);
+            }
+            writes
+        })
+        .unwrap_or_default();
     file.compiler_fetch_reads = compiler_facts
         .map(|facts| facts.fetch_reads.clone())
         .unwrap_or_default();
@@ -2330,6 +2346,7 @@ pub(crate) struct FileFacts {
     pub item_schemas: Vec<ItemSchema>,
     pub signatures: Vec<ComponentSignature>,
     pub session_reads: Vec<SessionRead>,
+    pub session_writes: Vec<SessionWrite>,
     pub fetch_reads: Vec<FetchRead>,
 }
 
