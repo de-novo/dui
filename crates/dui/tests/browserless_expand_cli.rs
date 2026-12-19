@@ -14333,6 +14333,67 @@ fn graphql_xhr_post_cross_origin_gets_schema_proven_mock() {
     assert!(expanded.contains("mock value"), "{expanded}");
 }
 
+fn graphql_get_xhr_script(query: &str) -> String {
+    let query_js = serde_json::to_string(query).expect("query json");
+    format!(
+        r#"
+const root = document.getElementById('root');
+const loading = document.createElement('p');
+loading.textContent = 'Loading session';
+root.replaceChildren(loading);
+const query = {query_js};
+const params = 'query=' + encodeURIComponent(query)
+  + '&operationName=GetSession&variables='
+  + encodeURIComponent(JSON.stringify({{ id: '1' }}));
+const xhr = new XMLHttpRequest();
+xhr.open('GET', 'https://backend.example.test/graphql?' + params);
+xhr.responseType = 'json';
+xhr.onload = () => {{
+  const session = xhr.response?.data?.session;
+  if (!session?.user?.id) return;
+  const main = document.createElement('main');
+  main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+  main.textContent = session.user.id;
+  root.replaceChildren(main);
+}};
+xhr.send();
+"#
+    )
+}
+
+#[test]
+fn graphql_xhr_get_cross_origin_gets_schema_proven_mock() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &graphql_get_xhr_script(GRAPHQL_QUERY));
+    write_graphql_schema_artifacts(&directory.path().join("project"), GRAPHQL_SCHEMA_SDL);
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([]),
+        serde_json::json!([]),
+    );
+    let out = directory.path().join("graphql-get.json");
+    let report_path = directory.path().join("graphql-get-report.json");
+    let (response, stderr) = run_session_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    let answered = report["network"]["answered"].as_array().expect("answered");
+    assert!(
+        answered.iter().any(|entry| {
+            entry["url"]
+                .as_str()
+                .is_some_and(|url| url.starts_with("https://backend.example.test/graphql?"))
+                && entry["provenance"]
+                    .as_str()
+                    .is_some_and(|text| text.starts_with("mock: GraphQL operation response shape"))
+        }),
+        "{report}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(expanded.contains("mock value"), "{expanded}");
+}
+
 #[test]
 fn graphql_shape_negatives_stay_pending_with_specific_unproven_reason() {
     let cases = [

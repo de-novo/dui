@@ -7042,7 +7042,43 @@ function graphqlRequestEvidence(bodyEvidence) {
   }
   return { graphql: { query: parsed.query, operationName } };
 }
-async function fetchRequestFacts(input, init) {
+// GraphQL over HTTP carries the document in the URL query string of a GET
+// request, never in a body. `variables` and `extensions` are JSON-encoded there.
+function graphqlUrlEvidence(urlText) {
+  let url;
+  try {
+    url = new URL(urlText);
+  } catch {
+    return {};
+  }
+  if (!url.searchParams.has('query')) return {};
+  for (const name of ['query', 'operationName', 'variables', 'extensions']) {
+    if (url.searchParams.getAll(name).length > 1) return { graphqlBody: `duplicate-${name}-parameter` };
+  }
+  for (const optional of ['variables', 'extensions']) {
+    const encoded = url.searchParams.get(optional);
+    if (encoded === null || encoded === '') continue;
+    let value;
+    try {
+      value = JSON.parse(encoded);
+    } catch {
+      return { graphqlBody: `${optional}-not-json` };
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return { graphqlBody: `${optional}-not-an-object` };
+  }
+  const operationName = url.searchParams.get('operationName');
+  return {
+    graphql: {
+      query: url.searchParams.get('query') ?? '',
+      operationName: operationName || null,
+    },
+  };
+}
+function graphqlEvidenceFor(method, urlText, bodyEvidence) {
+  if (method === 'GET') return graphqlUrlEvidence(urlText);
+  return graphqlRequestEvidence(bodyEvidence);
+}
+async function fetchRequestFacts(input, init, urlText) {
   const hasOwnBody = init && Object.prototype.hasOwnProperty.call(init, 'body');
   let body = hasOwnBody ? init.body : input?.body;
   let bodyEvidence = requestBodyText(body);
@@ -7064,7 +7100,7 @@ async function fetchRequestFacts(input, init) {
     hasAuthorHeaders: hasAuthorHeaders(input, init),
     hasBody: body !== undefined && body !== null,
     explicitCredentials: credentials === 'include',
-    ...graphqlRequestEvidence(bodyEvidence),
+    ...graphqlEvidenceFor(method, urlText, bodyEvidence),
   };
 }
 function elementRequestFacts(element, initiator) {
@@ -7338,7 +7374,7 @@ async function controlledFetch(input, init = {}) {
   const absolute = absoluteRequestUrl(urlText);
   if (!absolute) throw new TypeError('fetch URL cannot be parsed');
   if (credentialedRequest('fetch', absolute)) throw new TypeError('fetch URL contains credentials');
-  const fact = await fetchRequestFacts(input, init);
+  const fact = await fetchRequestFacts(input, init, absolute);
   if (absolute.startsWith('data:')) return inlineFetch(absolute, input, init, fact);
   const declared = answerDeclaredResource(absolute, fact);
   if (declared.response) {
@@ -7479,7 +7515,7 @@ if (typeof window.EventTarget !== 'undefined') {
         hasAuthorHeaders: this.#hasAuthorHeaders,
         hasBody: body !== null && body !== undefined,
         explicitCredentials: this.withCredentials === true,
-        ...graphqlRequestEvidence(requestBodyText(body)),
+        ...graphqlEvidenceFor(String(this.__duiMethod ?? 'GET').toUpperCase(), absolute, requestBodyText(body)),
       };
       const declared = answerDeclaredResource(absolute, fact);
       if (declared.response) {
