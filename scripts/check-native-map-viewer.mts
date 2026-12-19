@@ -26,13 +26,13 @@ export async function verifyNativeMapViewer(archiveDir: string) {
         assert(!exceptionDetails, JSON.stringify(exceptionDetails));
         return (result as { value: unknown }).value;
       }
-      async function waitFor(selector: string) {
+      async function waitFor(selector: string, context = "") {
         for (let attempt = 0; attempt < 150; attempt++) {
           if (await evaluate(`Boolean(document.querySelector(${JSON.stringify(selector)}))`))
             return;
           await new Promise((resolve) => setTimeout(resolve, 100));
         }
-        throw new Error(`Timed out waiting for ${selector}`);
+        throw new Error(`Timed out waiting for ${selector}${context}`);
       }
       for (const { width, height, mobile } of viewerViewports) {
         await call("Emulation.setDeviceMetricsOverride", {
@@ -99,18 +99,95 @@ export async function verifyNativeMapViewer(archiveDir: string) {
           screens.find((s) => s.nativeSource?.condition || s.nativeSource?.dynamic) ??
           screens[0];
         const selector = surface + (mobile ? " button" : "");
-        const clickPoint = (await evaluate(`(() => {
+        const clickPoint = (await evaluate(`(async () => {
           const el = Array.from(document.querySelectorAll(${JSON.stringify(selector)})).find(el => {
             const card = el.closest(${JSON.stringify(surface)});
             return (card.dataset.screenId || card.dataset.id) === ${JSON.stringify(selected.id)};
           });
+          if (!el) return { error: "selected card is missing" };
           el.scrollIntoView({ block: "center", inline: "nearest" });
-          const rect = el.getBoundingClientRect();
-          const x = Math.min(Math.max(rect.left + rect.width / 2, 1), innerWidth - 1);
-          const y = Math.min(Math.max(rect.top + rect.height / 2, 1), innerHeight - 1);
-          return { x, y, visible: rect.width > 0 && rect.height > 0 && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom };
-        })()`)) as { x: number; y: number; visible: boolean };
-        assert(clickPoint.visible, `${selected.id} has no visible click point`);
+          await document.fonts.ready;
+          await Promise.all(Array.from(el.querySelectorAll("img"), img => img.decode().catch(() => undefined)));
+          const plane = document.querySelector(".map-card-plane-content");
+          const read = () => {
+            const rect = el.getBoundingClientRect();
+            return {
+              left: rect.left,
+              top: rect.top,
+              width: rect.width,
+              height: rect.height,
+              scrollX,
+              scrollY,
+              transform: plane ? getComputedStyle(plane).transform : "",
+            };
+          };
+          const same = (a, b) =>
+            a.left === b.left &&
+            a.top === b.top &&
+            a.width === b.width &&
+            a.height === b.height &&
+            a.scrollX === b.scrollX &&
+            a.scrollY === b.scrollY &&
+            a.transform === b.transform;
+          const finish = (sample) => {
+            const x = Math.min(Math.max(sample.left + sample.width / 2, 1), innerWidth - 1);
+            const y = Math.min(Math.max(sample.top + sample.height / 2, 1), innerHeight - 1);
+            const hit = document.elementFromPoint(x, y);
+            return {
+              x,
+              y,
+              visible:
+                sample.width > 0 &&
+                sample.height > 0 &&
+                x >= sample.left &&
+                x <= sample.left + sample.width &&
+                y >= sample.top &&
+                y <= sample.top + sample.height,
+              hit: hit
+                ? {
+                    tag: hit.tagName.toLowerCase(),
+                    id: hit.id || null,
+                    className: String(hit.className),
+                    dataId: hit.getAttribute("data-id"),
+                    dataScreenId: hit.getAttribute("data-screen-id"),
+                    ariaLabel: hit.getAttribute("aria-label"),
+                    text: hit.textContent?.trim().slice(0, 80) ?? "",
+                  }
+                : null,
+              rect: {
+                left: sample.left,
+                top: sample.top,
+                width: sample.width,
+                height: sample.height,
+              },
+              transform: sample.transform,
+            };
+          };
+          let previous = read();
+          let stable = 0;
+          for (let attempt = 0; attempt < 150; attempt++) {
+            await new Promise(requestAnimationFrame);
+            const current = read();
+            stable = same(previous, current) ? stable + 1 : 0;
+            const cameraReady = !plane || current.transform !== "none";
+            if (cameraReady && stable >= 2) return finish(current);
+            previous = current;
+          }
+          return { ...finish(previous), error: "selected card layout did not settle" };
+        })()`)) as {
+          x: number;
+          y: number;
+          visible: boolean;
+          hit: unknown;
+          error?: string;
+        };
+        const clickFailure = () =>
+          `; viewport=${width}x${height}${mobile ? " mobile" : " desktop"}; click point=(${clickPoint.x}, ${clickPoint.y}); hit element=${JSON.stringify(clickPoint.hit)}`;
+        assert(
+          !clickPoint.error,
+          `viewport=${width}x${height}${mobile ? " mobile" : " desktop"}; ${clickPoint.error}: ${JSON.stringify(clickPoint)}`,
+        );
+        assert(clickPoint.visible, `${selected.id} has no visible click point${clickFailure()}`);
         await call("Input.dispatchMouseEvent", {
           type: "mousePressed",
           x: clickPoint.x,
@@ -125,20 +202,23 @@ export async function verifyNativeMapViewer(archiveDir: string) {
           button: "left",
           clickCount: 1,
         });
-        await waitFor(".inspector .native-source-evidence");
+        await waitFor(".inspector .native-source-evidence", clickFailure());
         assert.equal(
           await evaluate("document.querySelector('.panel-heading h2').textContent"),
           selected.nativeSource?.name,
+          clickFailure(),
         );
         assert.equal(
           await evaluate(
             "document.querySelector('.inspector .native-source-evidence code').textContent",
           ),
           selected.nativeSource!.source + ":" + selected.nativeSource!.line,
+          clickFailure(),
         );
         assert.equal(
           await evaluate("new URLSearchParams(location.search).get('screen')"),
           selected.id,
+          clickFailure(),
         );
         if (selected.cells.some((c) => c.image)) {
           const selector =
