@@ -33,7 +33,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 3/1357 |
 | `macos-appkit` | 549/1357 |
 | `macos-swiftui` | 549/1357 |
-| `web` | 2143/2301 |
+| `web` | 2155/2313 |
 
 ## Table 1: model style properties
 
@@ -70,12 +70,12 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `marginBottom` | `all`, `margin`, `margin-block`, `margin-block-end`, `margin-block-start`, `margin-bottom` | conservative | yes | no | 0/22 | 18/28 | 18/22 | 0/22 | 18/22 | 18/22 | 33/34 | yes |
 | `marginStart` | `all`, `margin`, `margin-inline`, `margin-inline-start`, `margin-left`, `margin-right` | conservative | yes | no | 9/22 | 18/28 | 18/22 | 0/22 | 18/22 | 18/22 | 33/34 | yes |
 | `marginEnd` | `all`, `margin`, `margin-inline`, `margin-inline-end`, `margin-left`, `margin-right` | conservative | yes | no | 0/22 | 18/28 | 18/22 | 0/22 | 18/22 | 18/22 | 33/34 | yes |
-| `width` | `all`, `block-size`, `inline-size`, `width` | conservative | yes | no | 23/24 | 18/30 | 18/24 | 1/24 | 18/24 | 18/24 | 35/36 | yes |
-| `height` | `all`, `block-size`, `height`, `inline-size` | conservative | yes | no | 23/24 | 18/30 | 18/24 | 1/24 | 18/24 | 18/24 | 35/36 | yes |
-| `minWidth` | `all`, `min-block-size`, `min-inline-size`, `min-width` | conservative | yes | no | 0/24 | 18/30 | 18/24 | 0/24 | 18/24 | 18/24 | 35/36 | yes |
-| `maxWidth` | `all`, `max-block-size`, `max-inline-size`, `max-width` | conservative | yes | no | 0/24 | 18/31 | 18/24 | 0/24 | 18/24 | 18/24 | 36/37 | yes |
-| `minHeight` | `all`, `min-block-size`, `min-height`, `min-inline-size` | conservative | yes | no | 0/24 | 18/30 | 18/24 | 0/24 | 18/24 | 18/24 | 35/36 | yes |
-| `maxHeight` | `all`, `max-block-size`, `max-height`, `max-inline-size` | conservative | yes | no | 0/24 | 18/31 | 18/24 | 0/24 | 18/24 | 18/24 | 36/37 | yes |
+| `width` | `all`, `block-size`, `inline-size`, `width` | conservative | yes | no | 23/24 | 18/30 | 18/24 | 1/24 | 18/24 | 18/24 | 37/38 | yes |
+| `height` | `all`, `block-size`, `height`, `inline-size` | conservative | yes | no | 23/24 | 18/30 | 18/24 | 1/24 | 18/24 | 18/24 | 37/38 | yes |
+| `minWidth` | `all`, `min-block-size`, `min-inline-size`, `min-width` | conservative | yes | no | 0/24 | 18/30 | 18/24 | 0/24 | 18/24 | 18/24 | 37/38 | yes |
+| `maxWidth` | `all`, `max-block-size`, `max-inline-size`, `max-width` | conservative | yes | no | 0/24 | 18/31 | 18/24 | 0/24 | 18/24 | 18/24 | 38/39 | yes |
+| `minHeight` | `all`, `min-block-size`, `min-height`, `min-inline-size` | conservative | yes | no | 0/24 | 18/30 | 18/24 | 0/24 | 18/24 | 18/24 | 37/38 | yes |
+| `maxHeight` | `all`, `max-block-size`, `max-height`, `max-inline-size` | conservative | yes | no | 0/24 | 18/31 | 18/24 | 0/24 | 18/24 | 18/24 | 38/39 | yes |
 | `aspectRatio` | `all`, `aspect-ratio` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 | `color` | `all`, `color` | conservative, paint | no | yes | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
 | `background` | `all`, `background`, `background-color` | conservative, paint | no | no | 3/4 | 1/4 | 1/4 | 1/4 | 1/4 | 1/4 | 3/4 | yes |

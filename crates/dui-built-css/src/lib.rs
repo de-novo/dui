@@ -970,9 +970,12 @@ pub fn cascade_model(project: &Path) -> Result<Option<BuiltCssCascadeEvidence>, 
     let file = dui_css::StylesheetFile::parse("<dui-built-css>.css", combined.src)?;
     let mut cascade = dui_css::parse_file(&file);
     dui_css::finish_concatenated_cascade(&mut cascade, &combined.segments, &combined.line_maps);
+    // Parse-time drops are correct per CSS Syntax but never silent.
+    let mut diagnostics = input.diagnostics;
+    diagnostics.extend(cascade.drops.iter().cloned());
     Ok(Some(BuiltCssCascadeEvidence {
         cascade: cascade.model,
-        diagnostics: input.diagnostics,
+        diagnostics,
         files,
     }))
 }
