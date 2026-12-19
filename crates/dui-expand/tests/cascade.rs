@@ -6918,6 +6918,45 @@ fn align_items_normal_is_the_spec_initial_and_states_no_constraint() {
 }
 
 #[test]
+fn subgrid_stays_unresolved_with_the_parent_derived_tracks_reason() {
+    let rows_rule = rule(
+        "r1",
+        "card",
+        json!({"compounds":[{"classes":["card"]}]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "grid-template-rows",
+        vec![json!({"cssProperty":"grid-template-rows","value":{"kind":"keyword","value":"subgrid"}})],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("gridTemplateRows", "grid-template-rows")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![rows_rule], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let rows = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::GridTemplateRows)
+        .unwrap_or_else(|| panic!("grid rows decision missing: {target:#?}"));
+    let sm::StyleValue::Unresolved { reason, .. } = &rows.value else {
+        panic!("subgrid must stay unresolved: {target:#?}")
+    };
+    assert!(
+        reason.contains("parent grid span") && reason.contains("CSS Grid 2"),
+        "the reason must name the missing parent-derived track concept: {reason}"
+    );
+}
+
+#[test]
 fn uncertain_important_custom_property_keeps_the_inline_override_unknown() {
     let mut important_custom = custom_rule(
         "r1",

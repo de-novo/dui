@@ -11867,6 +11867,22 @@ fn union_model_rejection_reason(
 ) -> String {
     let model_property = model_property_name(property);
     match value {
+        sm::StyleValue::Keyword { value }
+            if value.eq_ignore_ascii_case("subgrid")
+                && matches!(
+                    css_property,
+                    "grid-template-columns" | "grid-template-rows" | "grid-template" | "grid"
+                ) =>
+        {
+            // CSS Grid 2 §subgrid: a subgridded axis takes its track list and
+            // line names from the parent grid's span rather than declaring its
+            // own. The union model track list is self-contained per element, so
+            // there is no representation for parent-derived tracks; name that
+            // missing concept instead of a generic keyword gap.
+            format!(
+                "the winning built-CSS `{value}` for `{css_property}` derives the track list from the parent grid span (CSS Grid 2 §subgrid); the union model has no parent-derived track list for `{model_property}`"
+            )
+        }
         sm::StyleValue::Keyword { value } => {
             let class = union_model_keyword_class(css_property, value);
             format!(
