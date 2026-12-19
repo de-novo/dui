@@ -1013,6 +1013,17 @@ impl<'a> Check<'a> {
                     );
                 }
             }
+            StyleValue::ClipShape { clips } => {
+                if clips.is_empty() {
+                    self.error(
+                        format!("{pointer}/clips"),
+                        "must list at least one clip shape",
+                    );
+                }
+                for (index, clip) in clips.iter().enumerate() {
+                    self.clip_shape_clip(&format!("{pointer}/clips/{index}"), clip);
+                }
+            }
             StyleValue::Token { resolved, .. } => {
                 if let Some(resolved) = resolved {
                     if let StyleValue::Token { .. } = resolved.as_ref() {
@@ -1312,6 +1323,137 @@ impl<'a> Check<'a> {
                         format!("{pointer}/rotate/degrees"),
                         "must be a finite number",
                     );
+                }
+            }
+        }
+    }
+
+    fn clip_length(&mut self, pointer: &str, length: &super::Length, nonnegative: bool) {
+        if !length.value.is_finite() {
+            self.error(format!("{pointer}/value"), "must be a finite number");
+        }
+        if nonnegative && length.value < 0.0 {
+            self.error(format!("{pointer}/value"), "must not be negative");
+        }
+    }
+
+    fn clip_shape_corners(&mut self, pointer: &str, corners: &super::ClipShapeCorners) {
+        for (name, corner) in [
+            ("topLeft", &corners.top_left),
+            ("topRight", &corners.top_right),
+            ("bottomRight", &corners.bottom_right),
+            ("bottomLeft", &corners.bottom_left),
+        ] {
+            for (axis, length) in [("x", &corner.x), ("y", &corner.y)] {
+                self.clip_length(&format!("{pointer}/{name}/{axis}"), length, false);
+            }
+        }
+    }
+
+    fn clip_shape_center(&mut self, pointer: &str, center: &super::ClipShapeCenter) {
+        for (axis, value) in [("x", &center.x), ("y", &center.y)] {
+            if !value.alignment.is_finite() {
+                self.error(
+                    format!("{pointer}/{axis}/alignment"),
+                    "must be a finite number",
+                );
+            }
+            if let Some(offset) = &value.offset {
+                self.clip_length(&format!("{pointer}/{axis}/offset"), offset, false);
+            }
+        }
+    }
+
+    fn clip_shape_radius(&mut self, pointer: &str, radius: &super::ClipShapeRadius) {
+        if let super::ClipShapeRadius::Length(length) = radius {
+            self.clip_length(pointer, length, true);
+        }
+    }
+
+    fn clip_shape_clip(&mut self, pointer: &str, clip: &super::ClipShapeClip) {
+        let shape_pointer = format!("{pointer}/shape");
+        match &clip.shape {
+            super::ClipShape::Inset(inset) => {
+                for (name, length) in [
+                    ("top", &inset.inset.top),
+                    ("right", &inset.inset.right),
+                    ("bottom", &inset.inset.bottom),
+                    ("left", &inset.inset.left),
+                ] {
+                    self.clip_length(&format!("{shape_pointer}/inset/{name}"), length, false);
+                }
+                if let Some(round) = &inset.inset.round {
+                    self.clip_shape_corners(&format!("{shape_pointer}/inset/round"), round);
+                }
+            }
+            super::ClipShape::Xywh(xywh) => {
+                for (name, length, nonnegative) in [
+                    ("x", &xywh.xywh.x, false),
+                    ("y", &xywh.xywh.y, false),
+                    ("width", &xywh.xywh.width, true),
+                    ("height", &xywh.xywh.height, true),
+                ] {
+                    self.clip_length(&format!("{shape_pointer}/xywh/{name}"), length, nonnegative);
+                }
+                if let Some(round) = &xywh.xywh.round {
+                    self.clip_shape_corners(&format!("{shape_pointer}/xywh/round"), round);
+                }
+            }
+            super::ClipShape::Rect(rect) => {
+                for (name, edge) in [
+                    ("top", &rect.rect.top),
+                    ("right", &rect.rect.right),
+                    ("bottom", &rect.rect.bottom),
+                    ("left", &rect.rect.left),
+                ] {
+                    if let super::ClipShapeRectEdge::Length(length) = edge {
+                        self.clip_length(&format!("{shape_pointer}/rect/{name}"), length, false);
+                    }
+                }
+                if let Some(round) = &rect.rect.round {
+                    self.clip_shape_corners(&format!("{shape_pointer}/rect/round"), round);
+                }
+            }
+            super::ClipShape::Circle(circle) => {
+                if let Some(radius) = &circle.circle.radius {
+                    self.clip_shape_radius(&format!("{shape_pointer}/circle/radius"), radius);
+                }
+                if let Some(center) = &circle.circle.center {
+                    self.clip_shape_center(&format!("{shape_pointer}/circle/center"), center);
+                }
+            }
+            super::ClipShape::Ellipse(ellipse) => {
+                for (name, radius) in [
+                    ("radiusX", &ellipse.ellipse.radius_x),
+                    ("radiusY", &ellipse.ellipse.radius_y),
+                ] {
+                    if let Some(radius) = radius {
+                        self.clip_shape_radius(&format!("{shape_pointer}/ellipse/{name}"), radius);
+                    }
+                }
+                if let Some(center) = &ellipse.ellipse.center {
+                    self.clip_shape_center(&format!("{shape_pointer}/ellipse/center"), center);
+                }
+            }
+            super::ClipShape::Box(_) => {}
+            super::ClipShape::Polygon(polygon) => {
+                if polygon.polygon.points.is_empty() {
+                    self.error(
+                        format!("{shape_pointer}/polygon/points"),
+                        "must list at least one vertex",
+                    );
+                }
+                for (index, point) in polygon.polygon.points.iter().enumerate() {
+                    for (axis, length) in [("x", &point.x), ("y", &point.y)] {
+                        self.clip_length(
+                            &format!("{shape_pointer}/polygon/points/{index}/{axis}"),
+                            length,
+                            false,
+                        );
+                    }
+                }
+                if let Some(round) = &polygon.polygon.round {
+                    self.clip_length(&format!("{shape_pointer}/polygon/round"), round, false);
                 }
             }
         }
@@ -2513,6 +2655,7 @@ impl<'a> Check<'a> {
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
+            | StyleValue::ClipShape { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -2650,6 +2793,7 @@ impl<'a> Check<'a> {
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
+            | StyleValue::ClipShape { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -2759,6 +2903,7 @@ impl<'a> Check<'a> {
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
+            | StyleValue::ClipShape { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -3028,6 +3173,7 @@ impl FeatureScan {
                 | P::TextIndent
                 | P::LineBreakStrategy
                 | P::FieldSizing
+                | P::ClipShape
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
@@ -3223,6 +3369,11 @@ impl FeatureScan {
             }
             StyleValue::FillLayers { .. } => {}
             StyleValue::Image { .. } => {}
+            StyleValue::ClipShape { clips } => {
+                for (index, clip) in clips.iter().enumerate() {
+                    self.clip_shape_clip(&format!("{pointer}/clips/{index}"), clip);
+                }
+            }
             StyleValue::Token { resolved, .. } => {
                 if let Some(resolved) = resolved {
                     self.style_value(&format!("{pointer}/resolved"), resolved);
@@ -3231,6 +3382,104 @@ impl FeatureScan {
             StyleValue::Unresolved { refinement, .. } => {
                 if let Some(refinement) = refinement {
                     self.style_value(&format!("{pointer}/refinement"), refinement);
+                }
+            }
+        }
+    }
+
+    fn clip_shape_clip(&mut self, pointer: &str, clip: &super::ClipShapeClip) {
+        let scan_corners = |scan: &mut Self, pointer: &str, corners: &super::ClipShapeCorners| {
+            for corner in [
+                &corners.top_left,
+                &corners.top_right,
+                &corners.bottom_right,
+                &corners.bottom_left,
+            ] {
+                scan.length(pointer, &corner.x);
+                scan.length(pointer, &corner.y);
+            }
+        };
+        let scan_center = |scan: &mut Self, center: &super::ClipShapeCenter| {
+            for axis in [&center.x, &center.y] {
+                if let Some(offset) = &axis.offset {
+                    scan.length(pointer, offset);
+                }
+            }
+        };
+        let scan_radius = |scan: &mut Self, radius: &super::ClipShapeRadius| {
+            if let super::ClipShapeRadius::Length(length) = radius {
+                scan.length(pointer, length);
+            }
+        };
+        match &clip.shape {
+            super::ClipShape::Inset(inset) => {
+                for length in [
+                    &inset.inset.top,
+                    &inset.inset.right,
+                    &inset.inset.bottom,
+                    &inset.inset.left,
+                ] {
+                    self.length(pointer, length);
+                }
+                if let Some(round) = &inset.inset.round {
+                    scan_corners(self, pointer, round);
+                }
+            }
+            super::ClipShape::Xywh(xywh) => {
+                for length in [
+                    &xywh.xywh.x,
+                    &xywh.xywh.y,
+                    &xywh.xywh.width,
+                    &xywh.xywh.height,
+                ] {
+                    self.length(pointer, length);
+                }
+                if let Some(round) = &xywh.xywh.round {
+                    scan_corners(self, pointer, round);
+                }
+            }
+            super::ClipShape::Rect(rect) => {
+                for edge in [
+                    &rect.rect.top,
+                    &rect.rect.right,
+                    &rect.rect.bottom,
+                    &rect.rect.left,
+                ] {
+                    if let super::ClipShapeRectEdge::Length(length) = edge {
+                        self.length(pointer, length);
+                    }
+                }
+                if let Some(round) = &rect.rect.round {
+                    scan_corners(self, pointer, round);
+                }
+            }
+            super::ClipShape::Circle(circle) => {
+                if let Some(radius) = &circle.circle.radius {
+                    scan_radius(self, radius);
+                }
+                if let Some(center) = &circle.circle.center {
+                    scan_center(self, center);
+                }
+            }
+            super::ClipShape::Ellipse(ellipse) => {
+                for radius in [&ellipse.ellipse.radius_x, &ellipse.ellipse.radius_y]
+                    .into_iter()
+                    .flatten()
+                {
+                    scan_radius(self, radius);
+                }
+                if let Some(center) = &ellipse.ellipse.center {
+                    scan_center(self, center);
+                }
+            }
+            super::ClipShape::Box(_) => {}
+            super::ClipShape::Polygon(polygon) => {
+                for point in &polygon.polygon.points {
+                    self.length(pointer, &point.x);
+                    self.length(pointer, &point.y);
+                }
+                if let Some(round) = &polygon.polygon.round {
+                    self.length(pointer, round);
                 }
             }
         }
@@ -3645,6 +3894,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 _ => false,
             };
         }
+        P::ClipShape => {
+            return matches!(
+                value,
+                StyleValue::ClipShape { .. } | StyleValue::Unresolved { .. }
+            );
+        }
         P::BackgroundClip => {
             return match value {
                 StyleValue::Keyword { value } => matches!(
@@ -3671,6 +3926,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
+                | StyleValue::ClipShape { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -3690,6 +3946,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
+                | StyleValue::ClipShape { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -3707,6 +3964,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
+                | StyleValue::ClipShape { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -4055,6 +4313,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::GridRowSpan
         | P::Transform
         | P::FillLayers
+        | P::ClipShape
         | P::BackgroundClip => {
             unreachable!(
                 "grid, transform, fill and background-clip values return before the scalar table"
@@ -4103,6 +4362,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::Transforms { .. }
         | StyleValue::FillLayers { .. }
         | StyleValue::Image { .. }
+        | StyleValue::ClipShape { .. }
         | StyleValue::Token { .. } => false,
     }
 }

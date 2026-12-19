@@ -1468,6 +1468,141 @@ function transformCss(value: Json | undefined, input: Required<RenderInput>): st
   return operations.filter(Boolean).join(" ") || undefined;
 }
 
+function clipBoxCss(box: string): string {
+  return box.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+}
+
+function clipLengthCss(length: Json, input: Required<RenderInput>): string {
+  return lengthCss(length, input);
+}
+
+function clipCornersCss(corners: Json, input: Required<RenderInput>): string {
+  const names = ["topLeft", "topRight", "bottomRight", "bottomLeft"] as const;
+  const horizontal = names.map((name) => clipLengthCss(corners[name]?.x ?? {}, input));
+  const vertical = names.map((name) => clipLengthCss(corners[name]?.y ?? {}, input));
+  return horizontal.join(" ") === vertical.join(" ")
+    ? horizontal.join(" ")
+    : `${horizontal.join(" ")} / ${vertical.join(" ")}`;
+}
+
+function clipRoundCss(round: Json | undefined, input: Required<RenderInput>): string {
+  return round ? ` round ${clipCornersCss(round, input)}` : "";
+}
+
+function clipRadiusCss(radius: unknown, input: Required<RenderInput>): string | undefined {
+  if (typeof radius === "string") return radius.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  if (radius && typeof radius === "object" && (radius as Json).unit)
+    return clipLengthCss(radius as Json, input);
+  return undefined;
+}
+
+function clipCenterCss(center: Json, input: Required<RenderInput>): string {
+  return `at ${fillAxisCss(center.x, input)} ${fillAxisCss(center.y, input)}`;
+}
+
+// Serialize one neutral clip shape back to the CSS basic-shape grammar it means
+// (CSS Masking 1 §5.1). Percentages stay symbolic: the browser resolves them against
+// the same reference box the model names, so no layout read is needed here.
+function clipShapeCss(shape: Json, input: Required<RenderInput>): string | undefined {
+  if (shape.inset) {
+    const inset = shape.inset;
+    const edges = [inset.top, inset.right, inset.bottom, inset.left]
+      .map((edge: Json) => clipLengthCss(edge, input))
+      .join(" ");
+    return `inset(${edges}${clipRoundCss(inset.round, input)})`;
+  }
+  if (shape.xywh) {
+    const rect = shape.xywh;
+    const parts = [rect.x, rect.y, rect.width, rect.height]
+      .map((edge: Json) => clipLengthCss(edge, input))
+      .join(" ");
+    return `xywh(${parts}${clipRoundCss(rect.round, input)})`;
+  }
+  if (shape.rect) {
+    const rect = shape.rect;
+    const edge = (value: Json | string) =>
+      typeof value === "string" ? value : clipLengthCss(value as Json, input);
+    const parts = [rect.top, rect.right, rect.bottom, rect.left].map(edge).join(" ");
+    return `rect(${parts}${clipRoundCss(rect.round, input)})`;
+  }
+  if (shape.circle) {
+    const circle = shape.circle;
+    const radius = circle.radius !== undefined ? clipRadiusCss(circle.radius, input) : undefined;
+    if (circle.radius !== undefined && radius === undefined) return undefined;
+    const center = circle.center ? ` ${clipCenterCss(circle.center, input)}` : "";
+    return `circle(${`${radius ?? ""}${center}`.trim()})`;
+  }
+  if (shape.ellipse) {
+    const ellipse = shape.ellipse;
+    const radiusX =
+      ellipse.radiusX !== undefined ? clipRadiusCss(ellipse.radiusX, input) : undefined;
+    const radiusY =
+      ellipse.radiusY !== undefined ? clipRadiusCss(ellipse.radiusY, input) : undefined;
+    if (ellipse.radiusX !== undefined && radiusX === undefined) return undefined;
+    if (ellipse.radiusY !== undefined && radiusY === undefined) return undefined;
+    let radii: string | undefined;
+    if (radiusX !== undefined && radiusY !== undefined) radii = `${radiusX} ${radiusY}`;
+    // One radial-size keyword sizes both axes in the source grammar; the CSS ellipse()
+    // function accepts keywords only as a pair, so the single keyword serializes twice.
+    else if (radiusX !== undefined && radiusX.includes("-side")) radii = `${radiusX} ${radiusX}`;
+    else if (radiusY !== undefined && radiusY.includes("-side")) radii = `${radiusY} ${radiusY}`;
+    else if (radiusX !== undefined || radiusY !== undefined) return undefined;
+    const center = ellipse.center ? ` ${clipCenterCss(ellipse.center, input)}` : "";
+    return `ellipse(${`${radii ?? ""}${center}`.trim()})`;
+  }
+  if (shape.polygon) {
+    const polygon = shape.polygon;
+    const points = (polygon.points ?? [])
+      .map((point: Json) => `${clipLengthCss(point.x, input)} ${clipLengthCss(point.y, input)}`)
+      .join(", ");
+    if (!points) return undefined;
+    const prefix = [
+      polygon.fillRule ? String(polygon.fillRule) : undefined,
+      polygon.round ? `round ${clipLengthCss(polygon.round, input)}` : undefined,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return `polygon(${prefix ? `${prefix}, ` : ""}${points})`;
+  }
+  if (typeof shape.box === "string") return clipBoxCss(shape.box);
+  return undefined;
+}
+
+// The model's clip list is an intersection; one CSS clip-path value is a single shape.
+// A single entry serializes directly, with its reference box when the model names a
+// non-default one. Several entries have no CSS equivalent: report the intersection as
+// unsupported instead of dropping every clip but one or drawing the element unclipped.
+function applyClipShape(
+  style: CSSStyleDeclaration,
+  value: Json,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  if (value?.kind !== "clipShape") return;
+  const clips = value.clips ?? [];
+  if (clips.length === 0) return;
+  if (clips.length > 1) {
+    unresolved.push({
+      property: "clipShape",
+      text: `${clips.length} clip shapes`,
+      reason: "the intersection of several clip shapes is not expressible as one CSS clip-path",
+    });
+    return;
+  }
+  const clip = clips[0];
+  const css = clipShapeCss(clip.shape ?? {}, input);
+  const box = clip.referenceBox ? clipBoxCss(String(clip.referenceBox)) : undefined;
+  if (css === undefined || (typeof clip.shape?.box === "string" && box)) {
+    unresolved.push({
+      property: "clipShape",
+      text: "clip shape",
+      reason: "clip shape cannot be serialized as a CSS clip-path value",
+    });
+    return;
+  }
+  style.clipPath = typeof clip.shape?.box === "string" ? css : [css, box].filter(Boolean).join(" ");
+}
+
 function fontOpticalSizeNumber(
   value: Json,
   input: Required<RenderInput>,
@@ -2282,6 +2417,7 @@ function applyResolvedStyle(
   if (columnSpan) element.dataset.duiColumnSpan = columnSpan;
   else delete element.dataset.duiColumnSpan;
   setKeyword("isolation", "isolation");
+  if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
   applyLineClamp(style, values, unresolved);
 }
 

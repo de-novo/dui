@@ -7896,7 +7896,8 @@ fn count_style_value_refinements(value: &sm::StyleValue) -> u64 {
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
-        | sm::StyleValue::Image { .. } => 0,
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. } => 0,
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_ref()
             .map_or(0, |resolved| count_style_value_refinements(resolved)),
@@ -7919,7 +7920,8 @@ fn strip_style_value_refinements(value: &mut sm::StyleValue) -> u64 {
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
-        | sm::StyleValue::Image { .. } => 0,
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. } => 0,
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_mut()
             .map_or(0, |resolved| strip_style_value_refinements(resolved)),
@@ -8153,6 +8155,7 @@ fn root_font_value_px(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::Unresolved { .. } => None,
     }
 }

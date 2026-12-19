@@ -2004,6 +2004,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::Transforms { .. }
             | m::StyleValue::FillLayers { .. }
             | m::StyleValue::Image { .. }
+            | m::StyleValue::ClipShape { .. }
             | m::StyleValue::Token { .. }
             | m::StyleValue::Unresolved { .. } => None,
         }
@@ -2510,7 +2511,7 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     }
     if matches!(
         css_property,
-        "text-indent" | "text-wrap-style" | "field-sizing"
+        "text-indent" | "text-wrap-style" | "field-sizing" | "clip-path" | "clip"
     ) && let Some((_, value)) = declaration(css_property, raw)
     {
         return value;
@@ -4611,6 +4612,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::TextIndent => "text-indent",
         P::LineBreakStrategy => "text-wrap-style",
         P::FieldSizing => "field-sizing",
+        P::ClipShape => "clip-path",
         P::ListStyleType => "list-style-type",
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",
