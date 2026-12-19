@@ -4481,7 +4481,7 @@ fn unknown_sheet_media_bound(media: &str, load_pending: bool) -> Vec<sm::BuiltCs
 fn runtime_stylesheet_cascade(
     execution: &Value,
     remote: &Map<String, Value>,
-) -> Option<sm::BuiltCssCascade> {
+) -> Option<(sm::BuiltCssCascade, Vec<sm::Diagnostic>)> {
     let sheets = execution.get("stylesheets")?.as_array()?;
     let mut owned = Vec::<(String, String)>::new();
     // Per entry of `owned`: the sheet position, its URL and its settled media.
@@ -4590,8 +4590,8 @@ fn runtime_stylesheet_cascade(
         });
         table
     };
-    let mut table = if owned.is_empty() {
-        empty_runtime_cascade()
+    let table_pair = if owned.is_empty() {
+        (empty_runtime_cascade(), Vec::new())
     } else {
         let sources: Vec<_> = owned
             .iter()
@@ -4604,13 +4604,17 @@ fn runtime_stylesheet_cascade(
             })
             .collect();
         let Ok(combined) = dui_css::combine_sources(&sources) else {
-            return Some(whole_document_unreadable(
-                "the document's runtime stylesheets could not be combined",
+            return Some((
+                whole_document_unreadable(
+                    "the document's runtime stylesheets could not be combined",
+                ),
+                Vec::new(),
             ));
         };
         let Ok(file) = dui_css::StylesheetFile::parse("<dui-runtime-css>.css", combined.src) else {
-            return Some(whole_document_unreadable(
-                "the document's runtime stylesheets could not be parsed",
+            return Some((
+                whole_document_unreadable("the document's runtime stylesheets could not be parsed"),
+                Vec::new(),
             ));
         };
         // Recoverable syntax errors are handled per rule by the same parser the map path
@@ -4640,12 +4644,13 @@ fn runtime_stylesheet_cascade(
         dui_css::finish_concatenated_cascade(&mut parsed, &combined.segments, &combined.line_maps);
         let mut table = parsed.model;
         table.candidate_sets.clear();
-        table
+        (table, parsed.drops)
     };
     unknown_sheets.sort_by_key(|sheet| sheet.position);
     unknown_sheets.dedup_by_key(|sheet| sheet.position);
+    let (mut table, drops) = table_pair;
     table.unknown_sheets = unknown_sheets;
-    Some(table)
+    Some((table, drops))
 }
 
 /// Indexes of the concatenated segments whose parse is not their own. A browser parses each
@@ -5595,11 +5600,13 @@ fn apply_runtime_stylesheet_cascade(
     viewport_width: f64,
     viewport_height: Option<f64>,
 ) {
-    let Some(table) = runtime_stylesheet_cascade(execution, remote) else {
+    let Some((table, parse_drops)) = runtime_stylesheet_cascade(execution, remote) else {
         record_initial_stylesheet_evidence(model, execution, project_root, html);
         record_failed_stylesheet_loads(model, execution);
         return;
     };
+    // Parse-time drops are correct per CSS Syntax but never silent.
+    model.diagnostics.extend(parse_drops);
     // The executed document's sheets replace the map-time cascade, so the map-time readable
     // sheet evidence checked against that table goes with it. The executed document's own
     // initial sheets are recorded next, each tied to the serialized file it was built from.
@@ -12361,7 +12368,7 @@ mod tests {
                 {"kind":"style","status":"readable","cssText":".a{text-align:center}"}
             ]
         });
-        let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
+        let Some((table, _)) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
             panic!("sheets create the execution cascade")
         };
         assert!(
@@ -12426,7 +12433,7 @@ mod tests {
                     {"kind":"style","status":"readable","cssText":".c{color:blue}"}
                 ]
             });
-            let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
+            let Some((table, _)) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
                 panic!("sheets create the execution cascade")
             };
             let positions: Vec<_> = table.unknown_sheets.iter().map(|s| s.position).collect();
@@ -12445,7 +12452,7 @@ mod tests {
                 {"kind":"style","status":"readable","cssText":".b{text-align:center}"}
             ]
         });
-        let Some(table) = runtime_stylesheet_cascade(&balanced, &Map::new()) else {
+        let Some((table, _)) = runtime_stylesheet_cascade(&balanced, &Map::new()) else {
             panic!("sheets create the execution cascade")
         };
         assert!(table.unknown_sheets.is_empty());
@@ -12463,7 +12470,7 @@ mod tests {
                 "initialText":".x { font-size:   12px; }"
             }]
         });
-        let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
+        let Some((table, _)) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
             panic!("initial sheet creates the execution cascade")
         };
         assert_eq!(table.rules.len(), 1);
@@ -12629,7 +12636,7 @@ mod tests {
                  "cssText":".y { color: blue; }"}
             ]
         });
-        let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
+        let Some((table, _)) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
             panic!("sheets create the execution cascade")
         };
         // Readable rules still enter the table, including the readable part of a sheet
@@ -12826,7 +12833,7 @@ mod tests {
                 {"kind":"style","status":"readable","cssText":".y{color:blue}"}
             ]
         });
-        let Some(table) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
+        let Some((table, _)) = runtime_stylesheet_cascade(&execution, &Map::new()) else {
             panic!("sheets create the execution cascade")
         };
         // The first link's handler ran in the worker and removed `media`; the second stayed

@@ -4889,7 +4889,12 @@ fn extract_in_context_impl<'a>(
             .filter_map(|path| {
                 let file = files.get(&path)?;
                 match style::built::Sheet::source(file) {
-                    Ok(sheet) => Some(sheet),
+                    Ok(sheet) => {
+                        // A successfully parsed sheet can still carry evidence such as
+                        // declarations dropped at parse time; none of it may be silent.
+                        sheet_diagnostics.extend(sheet.diagnostics().iter().cloned());
+                        Some(sheet)
+                    }
                     Err(reason) => {
                         sheet_diagnostics.push(m::Diagnostic {
                             code: "unsupported-stylesheet".into(),

@@ -1,0 +1,77 @@
+/* synthetic generated fixture for union-concepts (dui #1561); not hand-authored */
+.zi-invalid {
+  z-index: 4;
+  z-index: 10px;
+}
+.color-invalid {
+  color: rgb(200, 0, 0);
+  color: 12px;
+}
+.width-invalid {
+  width: 120px;
+  width: solid red;
+}
+.zi-calc-valid {
+  z-index: calc(2 + 3);
+}
+.gradient-valid {
+  background-image: linear-gradient(to right, rgb(1, 2, 3), rgb(4, 5, 6));
+}
+.grid-repeat-valid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+.cc-background {
+  color: rgb(9, 90, 9);
+  background-color: currentcolor;
+}
+.cc-border {
+  color: rgb(0, 0, 200);
+  border-width: 2px;
+  border-style: solid;
+  border-color: currentcolor;
+}
+.cc-inherit {
+  color: currentColor;
+}
+.sys-canvastext {
+  color: canvastext;
+}
+.sys-canvas {
+  background-color: canvas;
+}
+.bgs-contain {
+  background-image: url(./pixel.png);
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+.bgs-cover {
+  background-image: url(./pixel.png);
+  background-size: cover;
+}
+.width-max-content {
+  width: max-content;
+}
+.width-min-content {
+  width: min-content;
+}
+.width-fit-content {
+  width: fit-content;
+}
+.align-normal {
+  align-items: normal;
+}
+.webkit-box {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.webkit-box-horizontal {
+  display: -webkit-box;
+  -webkit-box-orient: horizontal;
+}
+.subgrid-rows {
+  display: grid;
+  grid-template-rows: subgrid;
+}
