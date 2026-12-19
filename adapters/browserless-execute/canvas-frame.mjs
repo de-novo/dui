@@ -5,7 +5,8 @@ const paths = new Map(Object.entries({
 }));
 const transforms = new Set(['scale', 'rotate', 'translate', 'transform', 'setTransform', 'resetTransform']);
 const nonPainting = new Set(['measureText', 'getLineDash', 'getTransform', 'getContextAttributes', 'isContextLost',
-  'createLinearGradient', 'createRadialGradient', 'createConicGradient']);
+  'createLinearGradient', 'createRadialGradient', 'createConicGradient', 'createPattern', 'createImageData',
+  'getImageData', 'isPointInPath', 'isPointInStroke', 'scrollPathIntoView']);
 const number = x => Number.isFinite(x) && Math.abs(x) <= 65536;
 const pathLists = new WeakMap();
 const identity = [1, 0, 0, 1, 0, 0];
@@ -119,6 +120,7 @@ export class CanvasFrame {
     if (this.failure || nonPainting.has(op)) return;
     const { state, canvas } = internal ?? {};
     if (op === 'drawImage') return this.copyImage(args);
+    if (op === 'putImageData') return this.reject('pixel-dependency');
     if (op === 'fill' || op === 'fillRect' || op === 'fillText') this.paintStyle(state, 'fillStyle');
     if (op === 'stroke' || op === 'strokeRect' || op === 'strokeText') this.paintStyle(state, 'strokeStyle');
     if (this.failure) return;
@@ -178,7 +180,7 @@ export class CanvasFrame {
 
   evidence(width, height) {
     if (this.failure) return { frameUnavailable: this.failure };
-    if (!this.painted || this.clips.length) return { frameUnavailable: 'incomplete' };
+    if (this.painted && this.clips.length) return { frameUnavailable: 'incomplete' };
     if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > 4096 || height > 4096 ||
         width * height > 4194304) return { frameUnavailable: 'dimensions' };
     const frame = { version: this.version, width, height, commands: this.commands.slice() };
