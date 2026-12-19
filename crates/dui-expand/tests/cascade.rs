@@ -12087,3 +12087,168 @@ fn pass_through_css_wide_keyword_entries_resolve_before_mapping() {
         other => panic!("unexpected font-family outcome: {other:?}"),
     }
 }
+
+fn marker_source(root: Value, css: &str) -> sm::SourceModel {
+    let sheet = dui_css::StylesheetFile::parse("styles/app.css", css.into()).expect("parse css");
+    let mut source = model_components(
+        vec![json!({"id":"root","name":"root","location":location(),"root":root})],
+        vec![],
+        vec![],
+    );
+    source.files.push(sm::SourceFile {
+        path: "styles/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "0".repeat(64),
+        imports: vec![],
+    });
+    source.files.sort_by(|a, b| a.path.cmp(&b.path));
+    source.built_css_cascade = Some(dui_css::parse_file(&sheet).model);
+    close_static_document(&mut source);
+    source
+}
+
+fn marker_collect_li(node: &sm::Node, out: &mut Vec<sm::ListMarker>) {
+    if let sm::Node::Element(element) = node {
+        if element.tag == "li"
+            && let Some(marker) = &element.marker
+        {
+            out.push(marker.as_ref().clone());
+        }
+        for child in &element.children {
+            marker_collect_li(child, out);
+        }
+    }
+}
+
+fn expanded_li_markers(source: &sm::SourceModel) -> Vec<sm::ListMarker> {
+    let expanded = expand(source, Some(800.0));
+    let mut out = Vec::new();
+    marker_collect_li(&expanded.model.components[0].root, &mut out);
+    out
+}
+
+#[test]
+fn list_markers_resolve_html_counters_and_predefined_styles() {
+    let first = element_with_props("first@0", "li", json!({}), vec![]);
+    let second = element_with_props("second@0", "li", json!({}), vec![]);
+    let ordered = element_with_props(
+        "ordered@0",
+        "ol",
+        json!({"start":{"kind":"literal","value":"4"}}),
+        vec![first, second],
+    );
+    let bullet = element_with_props("bullet@0", "li", json!({}), vec![]);
+    let unordered = element_with_props("unordered@0", "ul", json!({}), vec![bullet]);
+    let root = element("root@0", "main", "root", vec![ordered, unordered], vec![]);
+    let source = marker_source(root, ".root { font-family: Arial; }");
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 3, "{markers:#?}");
+    let first = markers[0].clone();
+    assert_eq!(first.position, sm::ListMarkerPosition::Outside);
+    assert_eq!(
+        first.content,
+        sm::ListMarkerContent::Text { text: "4. ".into() }
+    );
+    assert!(
+        matches!(first.font, sm::ListMarkerFont::Resolved { .. }),
+        "plain HTML list markers need a resolved font: {first:#?}"
+    );
+
+    let second = markers[1].clone();
+    assert_eq!(
+        second.content,
+        sm::ListMarkerContent::Text { text: "5. ".into() }
+    );
+    let bullet = markers[2].clone();
+    assert_eq!(
+        bullet.content,
+        sm::ListMarkerContent::Text {
+            text: "\u{2022} ".into()
+        }
+    );
+}
+
+#[test]
+fn list_markers_follow_type_none_alpha_and_marker_content_font_rules() {
+    let none = element("none@0", "li", "plain", vec![], vec![]);
+    let alpha_a = element("alpha-a@0", "li", "alpha", vec![], vec![]);
+    let alpha_b = element("alpha-b@0", "li", "alpha", vec![], vec![]);
+    let custom = element("custom@0", "li", "custom", vec![], vec![]);
+    let sized = element("sized@0", "li", "sized", vec![], vec![]);
+    let list = element_with_props(
+        "list@0",
+        "ol",
+        json!({}),
+        vec![none, alpha_a, alpha_b, custom, sized],
+    );
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .plain { list-style-type: none; }\n\
+         .alpha { list-style-type: lower-alpha; }\n\
+         .custom::marker { content: \"*\"; }\n\
+         .sized::marker { font-size: 24px; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 5, "{markers:#?}");
+    assert_eq!(markers[0].content, sm::ListMarkerContent::None);
+    assert_eq!(
+        markers[1].content,
+        sm::ListMarkerContent::Text { text: "b. ".into() }
+    );
+    assert_eq!(
+        markers[2].content,
+        sm::ListMarkerContent::Text { text: "c. ".into() }
+    );
+    assert_eq!(
+        markers[3].content,
+        sm::ListMarkerContent::Text { text: "*".into() }
+    );
+    let sized = markers[4].clone();
+    let sm::ListMarkerFont::Resolved { size, .. } = sized.font else {
+        panic!("::marker font-size must resolve: {sized:#?}");
+    };
+    assert_eq!(
+        size,
+        sm::StyleValue::Length {
+            value: 24.0,
+            unit: sm::LengthUnit::Px
+        }
+    );
+}
+
+#[test]
+fn reversed_lists_and_li_values_drive_list_item_counters() {
+    let first = element_with_props("first@0", "li", json!({}), vec![]);
+    let second = element_with_props("second@0", "li", json!({}), vec![]);
+    let valued = element_with_props(
+        "valued@0",
+        "li",
+        json!({"value":{"kind":"literal","value":"2"}}),
+        vec![],
+    );
+    let after = element_with_props("after@0", "li", json!({}), vec![]);
+    let ordered = element_with_props(
+        "ordered@0",
+        "ol",
+        json!({
+            "reversed":{"kind":"literal","value":true},
+            "start":{"kind":"literal","value":"5"},
+        }),
+        vec![first, second, valued, after],
+    );
+    let root = element_with_props("root@0", "main", json!({}), vec![ordered]);
+    let source = marker_source(root, ".unused { color: red; }");
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 4, "{markers:#?}");
+    for (index, text) in ["5. ", "4. ", "2. ", "1. "].into_iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text { text: text.into() },
+            "item {index}"
+        );
+    }
+}
