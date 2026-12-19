@@ -4850,9 +4850,9 @@ fn proven_container_content_width(
             );
             match shrink {
                 Decision::Winner {
-                    value: sm::StyleValue::Number { value },
+                    value: sm::StyleValue::Number { value: 0.0 },
                     ..
-                } if value == 0.0 => {}
+                } => {}
                 Decision::Winner {
                     value: sm::StyleValue::Keyword { value },
                     ..
@@ -5868,15 +5868,18 @@ fn element_context_id(
     context
 }
 
+fn rule_is_user_agent(rule: &sm::BuiltCssRule) -> bool {
+    rule.declarations
+        .first()
+        .is_some_and(|declaration| declaration.from.syntax == sm::StyleSyntax::UserAgent)
+}
+
 fn rank(
     table: &sm::BuiltCssCascade,
     rule: &sm::BuiltCssRule,
     contribution: &Contribution<'_>,
 ) -> Rank {
-    let user_agent = rule
-        .declarations
-        .first()
-        .is_some_and(|declaration| declaration.from.syntax == sm::StyleSyntax::UserAgent);
+    let user_agent = rule_is_user_agent(rule);
     // CSS origin order, without a user origin: UA normal < author normal <
     // author important < UA important. Layer, specificity and order compete only
     // inside one origin/importance band.
@@ -5908,6 +5911,49 @@ enum Decision {
         reasons: Vec<String>,
         winner_from: Option<sm::StyleSource>,
     },
+}
+
+/// A cascade region removed while resolving a rollback keyword. Positions use the
+/// layer list's first-to-last order, with the implicit unlayered layer last; the
+/// important-layer inversion changes ranks, not this ordering (CSS Cascade 5 §6.4.3).
+#[derive(Clone, Copy, Debug)]
+enum CascadeRollback {
+    AuthorOrigin,
+    Layer { user_agent: bool, position: i64 },
+}
+
+fn cascade_layer_order_position(table: &sm::BuiltCssCascade, layer: Option<&str>) -> Option<i64> {
+    match layer {
+        Some(name) => table
+            .layers
+            .iter()
+            .position(|layer| layer.name == name)
+            .map(|position| position as i64 + 1),
+        None => Some(table.layers.len() as i64 + 1),
+    }
+}
+
+fn rollback_excludes_rule(
+    rollback: CascadeRollback,
+    table: &sm::BuiltCssCascade,
+    rule: &sm::BuiltCssRule,
+    presentational: bool,
+) -> bool {
+    match rollback {
+        // The model has no user-origin input. Rolling back from author origin therefore
+        // removes every author declaration; user-agent declarations remain. Presentational
+        // hints are author origin for `revert` (CSS Cascade 5 §7.3.1).
+        CascadeRollback::AuthorOrigin => !rule_is_user_agent(rule),
+        CascadeRollback::Layer {
+            user_agent,
+            position,
+        } => {
+            !presentational
+                && rule_is_user_agent(rule) == user_agent
+                && cascade_layer_order_position(table, rule.layer.as_deref())
+                    .is_some_and(|candidate| candidate >= position)
+        }
+    }
 }
 
 fn uniform_shorthand_parts_uncached(css_property: &str) -> Option<Vec<String>> {
@@ -6086,6 +6132,7 @@ fn decide_simple_uncached(
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
+    rollback: Option<CascadeRollback>,
 ) -> Decision {
     struct Candidate<'a> {
         state: Tri,
@@ -6147,6 +6194,9 @@ fn decide_simple_uncached(
             }
             None
         };
+        if rollback.is_some_and(|rollback| rollback_excludes_rule(rollback, table, rule, false)) {
+            continue;
+        }
         let Some(contribution) = contribution(rule, css_properties, shorthand_alias) else {
             continue;
         };
@@ -6174,6 +6224,7 @@ fn decide_simple_uncached(
         });
     }
     if let Some(rule) = presentation_rule.as_ref()
+        && !rollback.is_some_and(|rollback| rollback_excludes_rule(rollback, table, rule, true))
         && let Some(contribution) = contribution(rule, css_properties, shorthand_alias)
     {
         candidates.push(Candidate {
@@ -6364,6 +6415,36 @@ fn decide_simple(
         element,
         viewport,
         color_scheme,
+        None,
+    );
+    degrade_unknown_sheet_decision(table, tree.table_identity, decision, viewport, color_scheme)
+}
+
+fn decide_simple_with_rollback(
+    table: &sm::BuiltCssCascade,
+    candidate_rule_ids: &[String],
+    css_properties: &BTreeSet<String>,
+    shorthand_alias: Option<&str>,
+    extra_rule_ids: Option<&BTreeSet<String>>,
+    candidate_cache_key: Option<usize>,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    rollback: CascadeRollback,
+) -> Decision {
+    let decision = decide_simple_uncached(
+        table,
+        candidate_rule_ids,
+        css_properties,
+        shorthand_alias,
+        extra_rule_ids,
+        candidate_cache_key,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        Some(rollback),
     );
     degrade_unknown_sheet_decision(table, tree.table_identity, decision, viewport, color_scheme)
 }
@@ -9270,10 +9351,9 @@ fn current_color_value(
                     continue;
                 }
                 sm::StyleValue::Keyword { ref value } if value.eq_ignore_ascii_case("initial") => {
-                    return Some(sm::StyleValue::Color {
-                        value: "#000000".into(),
-                        css: None,
-                    });
+                    return css_initial_value("color", "initial")
+                        .ok()
+                        .filter(|value| accepts_style_value(sm::StyleProperty::Color, value));
                 }
                 value if accepts_style_value(sm::StyleProperty::Color, &value) => {
                     return Some(value);
@@ -9578,6 +9658,16 @@ fn inherited_font_weight(
     }
 }
 
+fn absolute_font_weight_number(keyword: &str) -> Option<f64> {
+    if keyword.eq_ignore_ascii_case("normal") {
+        Some(400.0)
+    } else if keyword.eq_ignore_ascii_case("bold") {
+        Some(700.0)
+    } else {
+        None
+    }
+}
+
 fn resolve_font_weight_keywords(
     decision: Decision,
     table: &sm::BuiltCssCascade,
@@ -9603,10 +9693,8 @@ fn resolve_font_weight_keywords(
             declaration_css_property,
         };
     };
-    let resolved = if keyword.eq_ignore_ascii_case("normal") {
-        Some(400.0)
-    } else if keyword.eq_ignore_ascii_case("bold") {
-        Some(700.0)
+    let resolved = if let Some(value) = absolute_font_weight_number(keyword) {
+        Some(value)
     } else if keyword.eq_ignore_ascii_case("bolder") || keyword.eq_ignore_ascii_case("lighter") {
         tree.element(element)
             .parent
@@ -9795,7 +9883,7 @@ fn raw_fill_size_decision(
             viewport,
             color_scheme,
         );
-        resolve_custom_properties(
+        let decision = resolve_custom_properties(
             decision,
             sm::StyleProperty::FillLayers,
             &properties,
@@ -9804,6 +9892,22 @@ fn raw_fill_size_decision(
             element,
             viewport,
             color_scheme,
+        );
+        resolve_css_wide_keyword_before_mapping(
+            decision,
+            sm::StyleProperty::FillLayers,
+            css_property,
+            &properties,
+            None,
+            &rule_ids,
+            None,
+            Some(rule_ids.identity),
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+            0,
         )
     };
     FILL_LONGHAND_DECISION_CACHE.with(|cache| {
@@ -10038,8 +10142,16 @@ fn derive_fill_scalar_decision(decision: Decision, property: sm::StyleProperty) 
     }
 }
 
-fn css_wide_keyword_value(text: &str) -> Option<sm::StyleValue> {
-    match text.trim().to_ascii_lowercase().as_str() {
+fn css_wide_keyword_name(value: &sm::StyleValue) -> Option<&'static str> {
+    let text = match value {
+        sm::StyleValue::Keyword { value } => value.as_str(),
+        // Shorthand fallback evidence can carry a CSS-wide keyword as unresolved text
+        // when decomposition is deferred. Exactly matching text is still the same
+        // cascaded keyword; arbitrary unresolved expressions never match here.
+        sm::StyleValue::Unresolved { text, .. } => text.trim(),
+        _ => return None,
+    };
+    match text.to_ascii_lowercase().as_str() {
         "initial" => Some("initial"),
         "inherit" => Some("inherit"),
         "unset" => Some("unset"),
@@ -10047,93 +10159,270 @@ fn css_wide_keyword_value(text: &str) -> Option<sm::StyleValue> {
         "revert-layer" => Some("revert-layer"),
         _ => None,
     }
-    .map(|value| sm::StyleValue::Keyword {
-        value: value.into(),
-    })
-}
-
-fn css_wide_keyword_name(value: &sm::StyleValue) -> Option<&str> {
-    let sm::StyleValue::Keyword { value } = value else {
-        return None;
-    };
-    matches!(
-        value.as_str(),
-        "initial" | "inherit" | "unset" | "revert" | "revert-layer"
-    )
-    .then_some(value.as_str())
-}
-
-fn property_inherits(property: sm::StyleProperty) -> bool {
-    INHERITED_PROPERTIES.contains(&property)
 }
 
 fn initial_model_value(
     property: sm::StyleProperty,
     viewport: Option<Viewport>,
 ) -> Option<sm::StyleValue> {
-    use sm::StyleProperty as P;
-    if property_inherits(property) {
-        if property == P::FontSize {
-            return Some(sm::StyleValue::Length {
-                value: viewport
-                    .map(|viewport| viewport.initial_font_size)
-                    .unwrap_or(16.0),
-                unit: sm::LengthUnit::Px,
-            });
-        }
-        return inherited_property_css(property).and_then(initial_inherited_value);
-    }
-    let keyword = |value: &str| {
-        Some(sm::StyleValue::Keyword {
-            value: value.into(),
-        })
-    };
-    let number = |value: f64| Some(sm::StyleValue::Number { value });
-    match property {
-        // Only explicit resets arrive here. Missing declarations can still
-        // have user-agent styles, and inherit requires a computed parent.
-        P::BoxSizing => keyword("content-box"),
-        P::MaxWidth | P::MaxHeight => keyword("none"),
-        P::MarginStart
-        | P::MarginEnd
-        | P::MarginTop
-        | P::MarginBottom
-        | P::PaddingStart
-        | P::PaddingEnd
-        | P::PaddingTop
-        | P::PaddingBottom => Some(sm::StyleValue::Length {
-            value: 0.0,
+    if property == sm::StyleProperty::FontSize {
+        return Some(sm::StyleValue::Length {
+            value: viewport
+                .map(|viewport| viewport.initial_font_size)
+                .unwrap_or(16.0),
             unit: sm::LengthUnit::Px,
-        }),
-        P::Width | P::Height | P::FlexBasis => keyword("auto"),
-        P::Display => keyword("inline"),
-        P::Position => keyword("static"),
-        P::Top | P::Right | P::Bottom | P::Left | P::ZIndex => keyword("auto"),
-        P::OverflowX | P::OverflowY => keyword("visible"),
-        P::Float | P::Clear => keyword("none"),
-        P::FieldSizing => keyword("fixed"),
-        P::Direction | P::GridAutoFlow => keyword("row"),
-        P::GridAutoColumns | P::GridAutoRows => Some(sm::StyleValue::Tracks {
-            tracks: vec![sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto)],
-        }),
-        P::ColumnCount | P::ColumnWidth => keyword("auto"),
-        P::ColumnFill => keyword("balance"),
-        P::ColumnSpan => keyword("none"),
-        P::BreakInside => keyword("auto"),
-        P::Wrap => keyword("nowrap"),
-        P::AspectRatio => keyword("auto"),
-        P::BorderCollapse => keyword("separate"),
-        P::Order => number(0.0),
-        P::Grow => number(0.0),
-        P::Shrink | P::Opacity => number(1.0),
-        _ => None,
+        });
+    }
+    let css_property = style_css_property(property)?;
+    spec_initial_css_value(css_property, "initial").ok()
+}
+
+fn unresolved_css_wide_decision(reason: String, from: sm::StyleSource) -> Decision {
+    Decision::Unresolved {
+        reason: reason.clone(),
+        reasons: vec![reason],
+        winner_from: Some(from),
     }
 }
 
-fn resolve_css_wide_keyword(
+fn css_initial_value(css_property: &str, keyword: &str) -> Result<sm::StyleValue, String> {
+    let Some(initial) = dui_css::property_values::initial_value_text(css_property) else {
+        return Err(format!(
+            "CSS-wide keyword {keyword} requires the spec initial value for `{css_property}`, but the property-values table does not record one"
+        ));
+    };
+    if initial.eq_ignore_ascii_case("see individual properties")
+        || initial.eq_ignore_ascii_case("not defined for shorthand properties")
+    {
+        return Err(format!(
+            "CSS-wide keyword {keyword} requires the exact longhand of `{css_property}` because the shorthand initial value is `{initial}`"
+        ));
+    }
+    let lower = initial.to_ascii_lowercase();
+    if lower.contains("depends on user agent") || lower.contains("implementation-dependent") {
+        return Err(format!(
+            "CSS-wide keyword {keyword} resolves to `{initial}` for `{css_property}`, which is user-agent-dependent and not locally proven"
+        ));
+    }
+    let value = dui_css::cascade::typed_value(css_property, initial);
+    if css_wide_keyword_name(&value).is_some() {
+        return Err(format!(
+            "CSS-wide keyword {keyword} has a recursive CSS-wide initial value `{initial}` for `{css_property}`"
+        ));
+    }
+    Ok(match value {
+        sm::StyleValue::Unresolved { text, .. } => {
+            // A bare identifier in a property grammar is always that property's keyword.
+            // When the extraction-time parser only accepts a narrower keyword subset, the
+            // spec initial is still the keyword itself; the union-model vocabulary gate
+            // downstream decides whether the model can express it and names the value
+            // class precisely when it cannot. Composite initial values are never bare
+            // identifiers, so they keep the decomposition reason.
+            if css_ident(initial) {
+                sm::StyleValue::Keyword { value: lower }
+            } else {
+                sm::StyleValue::Unresolved {
+                    text,
+                    reason: format!(
+                        "CSS-wide keyword {keyword} resolves to the spec initial value `{initial}` for `{css_property}`; that initial value requires property-specific decomposition"
+                    ),
+                    refinement: None,
+                }
+            }
+        }
+        value => value,
+    })
+}
+
+/// CSS Values 4 §4.1 identifier shape, restricted to the ASCII subset used by
+/// property-grammar keywords in the spec property-values table.
+fn css_ident(text: &str) -> bool {
+    let mut chars = text.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    (first.is_ascii_alphabetic() || first == '_' || first == '-')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
+
+fn spec_initial_css_value(css_property: &str, keyword: &str) -> Result<sm::StyleValue, String> {
+    if let Some(parts) = uniform_shorthand_parts(css_property) {
+        let mut values = Vec::new();
+        for part in parts.iter() {
+            values.push(css_initial_value(part, keyword)?);
+        }
+        let Some(first) = values.first().cloned() else {
+            return Err(format!(
+                "CSS-wide keyword {keyword} requires at least one longhand for `{css_property}`"
+            ));
+        };
+        if values.iter().any(|value| *value != first) {
+            return Err(format!(
+                "CSS-wide keyword {keyword} requires one uniform initial value for `{css_property}`, but its longhand initial values differ"
+            ));
+        }
+        return Ok(first);
+    }
+    css_initial_value(css_property, keyword)
+}
+
+fn css_initial_decision(
+    css_property: &str,
+    keyword: &str,
+    from: &sm::StyleSource,
+    rule_id: &str,
+    declaration_css_property: &str,
+) -> Decision {
+    match css_initial_value(css_property, keyword) {
+        Ok(value) => Decision::Winner {
+            value,
+            from: from.clone(),
+            rule_id: rule_id.to_owned(),
+            declaration_css_property: declaration_css_property.to_owned(),
+        },
+        Err(reason) => unresolved_css_wide_decision(reason, from.clone()),
+    }
+}
+
+fn css_property_inherited(css_property: &str) -> Result<bool, String> {
+    dui_css::property_values::inherited(css_property).ok_or_else(|| {
+        format!(
+            "CSS-wide keyword resolution requires the spec inheritance fact for `{css_property}`, but the property-values table does not prove one"
+        )
+    })
+}
+
+fn explicit_inherit_decision(
+    from: &sm::StyleSource,
+    rule_id: &str,
+    declaration_css_property: &str,
+) -> Decision {
+    Decision::Winner {
+        value: sm::StyleValue::Keyword {
+            value: "inherit".into(),
+        },
+        from: from.clone(),
+        rule_id: rule_id.to_owned(),
+        declaration_css_property: declaration_css_property.to_owned(),
+    }
+}
+
+fn defaulted_css_wide_decision(
+    css_property: &str,
+    keyword: &str,
+    parent_exists: bool,
+    from: &sm::StyleSource,
+    rule_id: &str,
+    declaration_css_property: &str,
+) -> Decision {
+    match css_property_inherited(css_property) {
+        Ok(true) if parent_exists => {
+            explicit_inherit_decision(from, rule_id, declaration_css_property)
+        }
+        Ok(_) => css_initial_decision(
+            css_property,
+            keyword,
+            from,
+            rule_id,
+            declaration_css_property,
+        ),
+        Err(reason) => unresolved_css_wide_decision(reason, from.clone()),
+    }
+}
+
+struct WinningCascadeOrigin {
+    user_agent: bool,
+    presentational: bool,
+    layer_position: i64,
+}
+
+fn winning_cascade_origin(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    rule_id: &str,
+    css_properties: &BTreeSet<String>,
+    shorthand_alias: Option<&str>,
+) -> Result<WinningCascadeOrigin, String> {
+    let table_rule = rule_by_id(table, tree.table_identity, rule_id);
+    let presentation_rule = tree.element(element).presentation_rule.as_deref();
+    let (rule, presentational) = match (table_rule, presentation_rule) {
+        (Some(rule), _) => (rule, false),
+        (None, Some(rule)) if rule.id == rule_id => (rule, true),
+        _ => {
+            return Err(format!(
+                "rollback winner rule {rule_id} is missing from the cascade table"
+            ));
+        }
+    };
+    if contribution(rule, css_properties, shorthand_alias).is_none() {
+        return Err(format!(
+            "rollback winner rule {rule_id} no longer contributes the cascaded longhand"
+        ));
+    }
+    let layer_position = if presentational {
+        0
+    } else {
+        cascade_layer_order_position(table, rule.layer.as_deref()).ok_or_else(|| {
+            format!(
+                "rollback winner rule {rule_id} uses a cascade layer that is not defined in the built-CSS table"
+            )
+        })?
+    };
+    Ok(WinningCascadeOrigin {
+        user_agent: rule_is_user_agent(rule),
+        presentational,
+        layer_position,
+    })
+}
+
+fn rollback_candidate_layers_provable(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    candidate_rule_ids: &[String],
+    extra_rule_ids: Option<&BTreeSet<String>>,
+    css_properties: &BTreeSet<String>,
+    shorthand_alias: Option<&str>,
+) -> Result<(), String> {
+    let candidates = candidate_rule_ids
+        .iter()
+        .map(String::as_str)
+        .chain(extra_rule_ids.into_iter().flatten().map(String::as_str))
+        .collect::<BTreeSet<_>>();
+    for rule_id in candidates {
+        let Some(rule) = rule_by_id(table, tree.table_identity, rule_id) else {
+            continue;
+        };
+        if contribution(rule, css_properties, shorthand_alias).is_none() {
+            continue;
+        }
+        if let Some(layer) = rule.layer.as_deref()
+            && cascade_layer_order_position(table, Some(layer)).is_none()
+        {
+            return Err(format!(
+                "rollback cannot compare candidate rule {rule_id} because its cascade layer `{layer}` is not defined in the built-CSS table"
+            ));
+        }
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn resolve_css_wide_keyword_before_mapping(
     decision: Decision,
     property: sm::StyleProperty,
+    css_property: &str,
+    css_properties: &BTreeSet<String>,
+    shorthand_alias: Option<&str>,
+    candidate_rule_ids: &[String],
+    extra_rule_ids: Option<&BTreeSet<String>>,
+    candidate_cache_key: Option<usize>,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
     viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    depth: u8,
 ) -> Decision {
     let Decision::Winner {
         value,
@@ -10152,55 +10441,166 @@ fn resolve_css_wide_keyword(
             declaration_css_property,
         };
     };
-    let initial = match keyword {
-        "initial" => true,
-        "unset" => !property_inherits(property),
-        _ => false,
-    };
-    if initial {
-        if let Some(value) = initial_model_value(property, viewport) {
-            return Decision::Winner {
-                value,
-                from,
-                rule_id,
-                declaration_css_property,
+    let parent_exists = tree.element(element).parent.is_some();
+    match keyword {
+        "initial" => {
+            return css_initial_decision(
+                css_property,
+                keyword,
+                &from,
+                &rule_id,
+                &declaration_css_property,
+            );
+        }
+        "inherit" => {
+            return if parent_exists {
+                explicit_inherit_decision(&from, &rule_id, &declaration_css_property)
+            } else {
+                css_initial_decision(
+                    css_property,
+                    keyword,
+                    &from,
+                    &rule_id,
+                    &declaration_css_property,
+                )
             };
         }
+        "unset" => {
+            return match css_property_inherited(css_property) {
+                Ok(true) if parent_exists => {
+                    explicit_inherit_decision(&from, &rule_id, &declaration_css_property)
+                }
+                Ok(_) => css_initial_decision(
+                    css_property,
+                    keyword,
+                    &from,
+                    &rule_id,
+                    &declaration_css_property,
+                ),
+                Err(reason) => unresolved_css_wide_decision(reason, from),
+            };
+        }
+        _ => {}
+    }
+    if depth >= 32 {
         let reason = format!(
-            "CSS-wide keyword {keyword} requires an initial value that is not representable for the model property"
+            "CSS-wide keyword {keyword} requires rollback beyond the proven cascade-depth limit for `{css_property}`"
         );
-        return Decision::Unresolved {
-            reason: reason.clone(),
-            reasons: vec![reason],
-            winner_from: Some(from),
-        };
+        return unresolved_css_wide_decision(reason, from);
     }
-    if keyword == "unset" {
-        // CSS Cascade 5 §4.3: `unset` on an inherited property is exactly `inherit`.
-        // The later parent-computed-value pass already proves explicit inheritance.
-        return Decision::Winner {
-            value: sm::StyleValue::Keyword {
-                value: "inherit".into(),
-            },
-            from,
-            rule_id,
-            declaration_css_property,
-        };
+    let origin = match winning_cascade_origin(
+        table,
+        tree,
+        element,
+        &rule_id,
+        css_properties,
+        shorthand_alias,
+    ) {
+        Ok(origin) => origin,
+        Err(reason) => return unresolved_css_wide_decision(reason, from),
+    };
+    if keyword == "revert" && origin.user_agent {
+        // There is no earlier origin below the user-agent level in this model, so
+        // reverting a user-agent declaration is exactly `unset` (CSS Cascade 5 §7.3.1).
+        return defaulted_css_wide_decision(
+            css_property,
+            keyword,
+            parent_exists,
+            &from,
+            &rule_id,
+            &declaration_css_property,
+        );
     }
-    if matches!(keyword, "revert" | "revert-layer") {
-        let reason =
-            format!("CSS-wide keyword {keyword} requires a proven rolled-back cascade value");
-        return Decision::Unresolved {
-            reason: reason.clone(),
-            reasons: vec![reason],
-            winner_from: Some(from),
-        };
+    if keyword == "revert-layer" && origin.presentational {
+        let reason = format!(
+            "CSS-wide keyword revert-layer in a presentational hint for `{css_property}` has no cascade-layer position to roll back"
+        );
+        return unresolved_css_wide_decision(reason, from);
     }
-    Decision::Winner {
-        value,
-        from,
-        rule_id,
-        declaration_css_property,
+    if let Err(reason) = rollback_candidate_layers_provable(
+        table,
+        tree,
+        candidate_rule_ids,
+        extra_rule_ids,
+        css_properties,
+        shorthand_alias,
+    ) {
+        return unresolved_css_wide_decision(reason, from);
+    }
+    let rollback = if keyword == "revert" {
+        CascadeRollback::AuthorOrigin
+    } else {
+        CascadeRollback::Layer {
+            user_agent: origin.user_agent,
+            position: origin.layer_position,
+        }
+    };
+    let rolled_back = decide_simple_with_rollback(
+        table,
+        candidate_rule_ids,
+        css_properties,
+        shorthand_alias,
+        extra_rule_ids,
+        candidate_cache_key,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        rollback,
+    );
+    match rolled_back {
+        Decision::Winner { .. } => {
+            let rolled_back = resolve_custom_properties(
+                rolled_back,
+                property,
+                css_properties,
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            );
+            resolve_css_wide_keyword_before_mapping(
+                rolled_back,
+                property,
+                css_property,
+                css_properties,
+                shorthand_alias,
+                candidate_rule_ids,
+                extra_rule_ids,
+                candidate_cache_key,
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+                depth + 1,
+            )
+        }
+        Decision::Absent => defaulted_css_wide_decision(
+            css_property,
+            keyword,
+            parent_exists,
+            &from,
+            &rule_id,
+            &declaration_css_property,
+        ),
+        Decision::Unresolved {
+            reason,
+            reasons,
+            winner_from: _,
+        } => {
+            let primary = format!(
+                "CSS-wide keyword {keyword} cannot be resolved because the rolled-back cascade value for `{css_property}` is undecidable: {reason}"
+            );
+            let mut all = vec![primary.clone()];
+            all.extend(reasons);
+            Decision::Unresolved {
+                reason: primary,
+                reasons: all,
+                winner_from: Some(from),
+            }
+        }
     }
 }
 
@@ -10242,26 +10642,6 @@ fn project_shared_css_declaration(
         };
     };
     let raw = declaration_value_without_importance(&raw).trim().to_owned();
-    if let Some(keyword) = css_wide_keyword_value(&raw) {
-        let initial_origin = matches!(
-            &keyword,
-            sm::StyleValue::Keyword { value } if value == "initial" || value == "unset"
-        );
-        let value = if initial_origin {
-            sm::StyleValue::Length {
-                value: 50.0,
-                unit: sm::LengthUnit::Percent,
-            }
-        } else {
-            keyword
-        };
-        return Decision::Winner {
-            value,
-            from,
-            rule_id,
-            declaration_css_property,
-        };
-    }
     let evaluated = evaluate_shorthand_components(&raw, viewport);
     let projected =
         dui_css::value::shorthand(&declaration_css_property, &evaluated).and_then(|parts| {
@@ -10336,19 +10716,19 @@ fn initial_transform_none_decision(decision: Decision) -> Decision {
     ) {
         return decision;
     }
-    // `none` (and CSS-wide `initial`, whose initial value is `none`) is no transform at all
+    // `none` is no transform at all
     // (CSS Transforms 2 §5): it neither composes nor creates a stacking context, exactly like
-    // an absent declaration. Extraction types the keyword directly while older or substituted
+    // an absent declaration. CSS-wide `initial` is resolved to this value before model
+    // mapping. Extraction types the keyword directly while older or substituted
     // evidence can keep it as unresolved text.
     let none = matches!(
         value,
         sm::StyleValue::Unresolved { text, .. }
             if text.trim().eq_ignore_ascii_case("none")
-                || text.trim().eq_ignore_ascii_case("initial")
     ) || matches!(
         value,
         sm::StyleValue::Keyword { value }
-            if value.eq_ignore_ascii_case("none") || value.eq_ignore_ascii_case("initial")
+            if value.eq_ignore_ascii_case("none")
     );
     if none { Decision::Absent } else { decision }
 }
@@ -10390,6 +10770,22 @@ fn independent_transform_property_decision(
         element,
         viewport,
         color_scheme,
+    );
+    let decision = resolve_css_wide_keyword_before_mapping(
+        decision,
+        sm::StyleProperty::Transform,
+        css_property,
+        &properties,
+        None,
+        &rule_ids,
+        None,
+        Some(rule_ids.identity),
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        0,
     );
     initial_transform_none_decision(decision)
 }
@@ -11287,6 +11683,101 @@ fn physical_overflow_independent(
     true
 }
 
+fn model_property_name(property: sm::StyleProperty) -> String {
+    serde_json::to_value(property)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_owned))
+        .unwrap_or_else(|| format!("{property:?}"))
+}
+
+fn union_model_keyword_class(css_property: &str, keyword: &str) -> String {
+    let lower = keyword.to_ascii_lowercase();
+    if matches!(
+        lower.as_str(),
+        "canvas"
+            | "canvastext"
+            | "linktext"
+            | "visitedtext"
+            | "activetext"
+            | "buttonface"
+            | "buttontext"
+            | "buttonborder"
+            | "field"
+            | "fieldtext"
+            | "highlight"
+            | "highlighttext"
+            | "selecteditem"
+            | "selecteditemtext"
+            | "mark"
+            | "marktext"
+            | "graytext"
+            | "accentcolor"
+            | "accentcolortext"
+    ) {
+        return "system color keyword".into();
+    }
+    if matches!(
+        lower.as_str(),
+        "min-content" | "max-content" | "fit-content" | "stretch" | "-webkit-fill-available"
+    ) {
+        return "intrinsic sizing keyword".into();
+    }
+    if css_property == "display" {
+        return "display layout keyword".into();
+    }
+    if matches!(
+        css_property,
+        "grid-column-start" | "grid-column-end" | "grid-row-start" | "grid-row-end"
+    ) {
+        return "grid placement keyword".into();
+    }
+    format!("{css_property} keyword")
+}
+
+/// Explain the value class the union model cannot encode. This deliberately names the
+/// rejected representation instead of using one generic reason: keyword vocabulary gaps
+/// are model-union gaps (#1491), while typed composite/scalar mismatches usually mean a
+/// projection or substitution proof is missing.
+fn union_model_rejection_reason(
+    property: sm::StyleProperty,
+    css_property: &str,
+    value: &sm::StyleValue,
+) -> String {
+    let model_property = model_property_name(property);
+    match value {
+        sm::StyleValue::Keyword { value } => {
+            let class = union_model_keyword_class(css_property, value);
+            format!(
+                "the winning built-CSS {class} `{value}` for `{css_property}` is outside the union model vocabulary of `{model_property}`"
+            )
+        }
+        sm::StyleValue::Token { .. } => format!(
+            "an unresolved custom-property substitution token for `{css_property}` reached model mapping for `{model_property}`"
+        ),
+        value => {
+            let class = match value {
+                sm::StyleValue::Length { .. } => "length value",
+                sm::StyleValue::Clamp { .. } => "length calculation",
+                sm::StyleValue::Number { .. } => "numeric value",
+                sm::StyleValue::Color { .. } => "color value",
+                sm::StyleValue::Tracks { .. } => "grid track list",
+                sm::StyleValue::Transforms { .. } => "transform list",
+                sm::StyleValue::FillLayers { .. } => "fill layer list",
+                sm::StyleValue::Unresolved { .. } => "unresolved value",
+                sm::StyleValue::Keyword { .. } | sm::StyleValue::Token { .. } => {
+                    unreachable!("keyword and token rejection are classified above")
+                }
+            };
+            let text = style_value_css_text(value)
+                .map(|text| format!(" `{text}`"))
+                .unwrap_or_default();
+            format!(
+                "the winning built-CSS {class}{text} for `{css_property}` does not fit the union model type of `{model_property}`"
+            )
+        }
+    }
+}
+
 fn decide_declaration_uncached(
     table: &sm::BuiltCssCascade,
     direction_rule_ids: BTreeSet<String>,
@@ -11420,7 +11911,7 @@ fn decide_declaration_uncached(
                 viewport,
                 color_scheme,
             );
-            outcomes.push(resolve_custom_properties(
+            let outcome = resolve_custom_properties(
                 outcome,
                 property,
                 part_properties.as_ref(),
@@ -11429,6 +11920,22 @@ fn decide_declaration_uncached(
                 element,
                 viewport,
                 color_scheme,
+            );
+            outcomes.push(resolve_css_wide_keyword_before_mapping(
+                outcome,
+                property,
+                part,
+                part_properties.as_ref(),
+                Some(&reference.css_property),
+                candidate_rule_ids,
+                extra_rule_ids.as_ref(),
+                candidate_cache_key,
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+                0,
             ));
         }
         let mut winners = Vec::new();
@@ -11485,7 +11992,6 @@ fn decide_declaration_uncached(
             color_scheme,
         )
     };
-    let decision = initial_transform_none_decision(decision);
     let decision = resolve_custom_properties(
         decision,
         property,
@@ -11496,6 +12002,23 @@ fn decide_declaration_uncached(
         viewport,
         color_scheme,
     );
+    let decision = resolve_css_wide_keyword_before_mapping(
+        decision,
+        property,
+        &reference.css_property,
+        properties.as_ref(),
+        None,
+        candidate_rule_ids,
+        extra_rule_ids.as_ref(),
+        candidate_cache_key,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        0,
+    );
+    let decision = initial_transform_none_decision(decision);
     let decision = project_shared_css_declaration(decision, property, viewport);
     let decision = derive_grid_span_decision(decision, property);
     let decision = resolve_current_color(
@@ -11580,7 +12103,6 @@ fn decide_declaration_uncached(
         }
         other => other,
     };
-    let decision = resolve_css_wide_keyword(decision, property, viewport);
     let intermediate_match_parent = property == sm::StyleProperty::TextAlign
         && matches!(
             &decision,
@@ -11589,12 +12111,20 @@ fn decide_declaration_uncached(
                 ..
             } if value.eq_ignore_ascii_case("match-parent")
         );
+    let pending_explicit_inherit = matches!(
+        &decision,
+        Decision::Winner {
+            value: sm::StyleValue::Keyword { value },
+            ..
+        } if value.eq_ignore_ascii_case("inherit")
+    );
     if let Decision::Winner { value, from, .. } = &decision
         && !accepts_style_value(property, value)
         && !border_width_keyword_value(property, value)
         && !intermediate_match_parent
+        && !pending_explicit_inherit
     {
-        let reason = crate::UNREPRESENTABLE_CSS_WINNER.to_owned();
+        let reason = union_model_rejection_reason(property, &reference.css_property, value);
         return Decision::Unresolved {
             reason: reason.clone(),
             reasons: vec![reason],
@@ -11636,12 +12166,17 @@ fn collect_decisions(
                     &declaration.value,
                     sm::StyleValue::Unresolved { reason, .. }
                         if reason == "Cannot determine style value from built CSS"
+                            || reason == "Unsupported CSS value"
                             || reason == "CSS custom property depends on the element cascade environment"
                             || reason == "Viewport width is unknown; media-dependent built CSS cannot be proven"
                 ) && declaration.from.syntax == sm::StyleSyntax::Stylesheet;
-                let inherited_color = declaration.property == sm::StyleProperty::Color
-                    && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "inherit")
-                    && declaration.from.syntax == sm::StyleSyntax::Stylesheet;
+                // A CSS-wide keyword is never a computed value, so extraction cannot
+                // prove it final locally: it needs the cascade environment (inheritance,
+                // origins, layers) before model mapping. Extraction either types it as
+                // a pass-through keyword or as unresolved text inside a property-specific
+                // parser; both forms re-enter the cascade decision here, generically.
+                let css_wide_keyword_entry = declaration.from.syntax == sm::StyleSyntax::Stylesheet
+                    && css_wide_keyword_name(&declaration.value).is_some();
                 let resolved_dynamic_stylesheet = dynamic_stylesheet
                     && declaration.when.is_none()
                     && declaration.from.syntax == sm::StyleSyntax::Stylesheet
@@ -11668,7 +12203,7 @@ fn collect_decisions(
                         (!rule_ids.is_empty()).then_some(rule_ids),
                     )
                 } else if value_incomplete
-                    || inherited_color
+                    || css_wide_keyword_entry
                     || resolved_dynamic_stylesheet
                     || viewport_conditional_stylesheet
                 {
@@ -11681,6 +12216,7 @@ fn collect_decisions(
                     if rule_ids.is_empty()
                         && declaration.property != sm::StyleProperty::Transform
                         && !element_presentation_properties.contains(&declaration.property)
+                        && !css_wide_keyword_entry
                     {
                         continue;
                     }
@@ -11694,13 +12230,80 @@ fn collect_decisions(
                     writing_mode_rule_ids.clone(),
                     declaration.property,
                     &reference,
-                    inferred_rule_ids,
+                    inferred_rule_ids.clone(),
                     tree,
                     element_index,
                     viewport,
                     color_scheme,
                     settled_execution,
                 );
+                // An element-attached explicit-inherit entry is itself declaration evidence.
+                // When no cascade rule corroborates a winner for this element, the keyword
+                // still stands as written and the inheritance passes resolve it against the
+                // parent context; dropping it would erase the evidence. A corroborating rule
+                // winner always takes priority, which is what corrects an extraction-time
+                // guess between competing rules. The fallback is limited to `inherit`: every
+                // other keyword can resolve to an absence-mapping value (for example the
+                // transform initial `none`), where the absent decision is the correct end.
+                let decision = if css_wide_keyword_entry
+                    && css_wide_keyword_name(&declaration.value) == Some("inherit")
+                    && matches!(decision, Decision::Absent)
+                {
+                    let keyword_winner = Decision::Winner {
+                        value: declaration.value.clone(),
+                        from: declaration.from.clone(),
+                        rule_id: String::new(),
+                        declaration_css_property: reference.css_property.clone(),
+                    };
+                    let properties = singleton(&reference.css_property);
+                    let candidate_ids =
+                        inferred_rule_ids.as_deref().map_or(&[][..], |ids| &ids[..]);
+                    let cache_key = inferred_rule_ids.as_ref().map(|ids| ids.identity);
+                    let resolved = resolve_css_wide_keyword_before_mapping(
+                        keyword_winner,
+                        declaration.property,
+                        &reference.css_property,
+                        &properties,
+                        None,
+                        candidate_ids,
+                        None,
+                        cache_key,
+                        table,
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                        0,
+                    );
+                    // The fallback bypasses the shared decision pipeline, so apply its two
+                    // terminal obligations here: a `none` initial value for a transform is
+                    // absence, and a winner outside the union model vocabulary stays
+                    // unresolved with the precise value class rather than entering the model.
+                    let resolved = initial_transform_none_decision(resolved);
+                    if let Decision::Winner { value, from, .. } = &resolved {
+                        let explicit_inherit = matches!(
+                            value,
+                            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inherit")
+                        );
+                        if !explicit_inherit
+                            && !accepts_style_value(declaration.property, value)
+                            && !border_width_keyword_value(declaration.property, value)
+                        {
+                            let reason = union_model_rejection_reason(
+                                declaration.property,
+                                &reference.css_property,
+                                value,
+                            );
+                            unresolved_css_wide_decision(reason, from.clone())
+                        } else {
+                            resolved
+                        }
+                    } else {
+                        resolved
+                    }
+                } else {
+                    decision
+                };
 
                 let (outcome, rule_id, reasons) = match &decision {
                     Decision::Winner { rule_id, .. } => {
@@ -14131,46 +14734,14 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
     })
 }
 
-fn initial_inherited_value(css_property: &str) -> Option<sm::StyleValue> {
-    match css_property {
-        "font-style" | "text-transform" | "white-space" | "letter-spacing" => {
-            Some(sm::StyleValue::Keyword {
-                value: match css_property {
-                    "font-style" => "normal",
-                    "text-transform" => "none",
-                    _ => "normal",
-                }
-                .into(),
-            })
-        }
-        "font-weight" => Some(sm::StyleValue::Number { value: 400.0 }),
-        "line-height" => Some(sm::StyleValue::Keyword {
-            value: "normal".into(),
-        }),
-        "text-align" => Some(sm::StyleValue::Keyword {
-            value: "start".into(),
-        }),
-        "visibility" => Some(sm::StyleValue::Keyword {
-            value: "visible".into(),
-        }),
-        "tab-size" => Some(sm::StyleValue::Number { value: 8.0 }),
-        "text-indent" => Some(sm::StyleValue::Length {
-            value: 0.0,
-            unit: sm::LengthUnit::Px,
-        }),
-        "text-wrap-style" => Some(sm::StyleValue::Keyword {
-            value: "greedy".into(),
-        }),
-        "word-break" | "overflow-wrap" => Some(sm::StyleValue::Keyword {
-            value: "normal".into(),
-        }),
-        "caption-side" => Some(sm::StyleValue::Keyword {
-            value: "top".into(),
-        }),
-        "list-style-type" => Some(sm::StyleValue::Keyword {
-            value: "disc".into(),
-        }),
-        _ => None,
+fn initial_inherited_value(
+    css_property: &str,
+    viewport: Option<Viewport>,
+) -> Option<sm::StyleValue> {
+    let property = model_property_for_css_property(css_property)?;
+    match spec_initial_model_projection(property, viewport) {
+        ComputedValueProjection::Value(value) => Some(value),
+        ComputedValueProjection::Absent | ComputedValueProjection::Unknown => None,
     }
 }
 
@@ -14268,7 +14839,7 @@ fn inherited_context(
                     unit: sm::LengthUnit::Px,
                 })
             } else {
-                initial_inherited_value(css_property)
+                initial_inherited_value(css_property, viewport)
             };
             if let Some(value) = initial {
                 let value = if unknown_sheets_apply {
@@ -14417,7 +14988,7 @@ fn inherited_context(
                     sm::StyleValue::Keyword { ref value }
                         if value.eq_ignore_ascii_case("initial") =>
                     {
-                        if let Some(initial) = initial_inherited_value(css_property) {
+                        if let Some(initial) = initial_inherited_value(css_property, viewport) {
                             context.insert(property, (initial, from));
                             cascade_proven = true;
                         } else {
@@ -14889,9 +15460,12 @@ fn computed_border_width_value(
         };
     }
     match width_value {
-        sm::StyleValue::Keyword { .. } => {
-            unresolved_border_width(width_text.to_owned(), crate::UNREPRESENTABLE_CSS_WINNER)
-        }
+        sm::StyleValue::Keyword { value } => unresolved_border_width(
+            width_text.to_owned(),
+            &format!(
+                "the winning border-width keyword `{value}` is outside the union model border-width keyword vocabulary"
+            ),
+        ),
         _ => width_value.clone(),
     }
 }
@@ -15649,8 +16223,9 @@ fn resolve_inherited_keywords_node(
                         }
                     }
                     InheritedSpecified::Initial(index) => {
-                        let initial =
-                            inherited_property_css(property).and_then(initial_inherited_value);
+                        let initial = inherited_property_css(property).and_then(|css_property| {
+                            initial_inherited_value(css_property, viewport)
+                        });
                         if let Some(value) = initial {
                             if let Some(declaration) = element.style.get_mut(index) {
                                 declaration.value = value.clone();
@@ -15852,10 +16427,88 @@ fn proven_parent_style_value(
     Some(winner_value)
 }
 
+enum ComputedValueProjection {
+    Value(sm::StyleValue),
+    Absent,
+    Unknown,
+}
+
+fn spec_initial_model_projection(
+    property: sm::StyleProperty,
+    viewport: Option<Viewport>,
+) -> ComputedValueProjection {
+    let (value, css_property) = if let Some(value) = initial_model_value(property, viewport) {
+        let Some(css_property) = style_css_property(property) else {
+            return ComputedValueProjection::Unknown;
+        };
+        (value, css_property)
+    } else {
+        let Some(css_property) = style_css_property(property) else {
+            return ComputedValueProjection::Unknown;
+        };
+        let Ok(value) = css_initial_value(css_property, "initial") else {
+            return ComputedValueProjection::Unknown;
+        };
+        (value, css_property)
+    };
+    let source = sm::StyleSource {
+        syntax: sm::StyleSyntax::UserAgent,
+        text: format!("{css_property}: initial"),
+        location: sm::Location {
+            file: dui_css::property_values::CSS_PROPERTY_VALUES_PATH.into(),
+            line: 0,
+            column: 0,
+            start: 0,
+            end: 0,
+        },
+    };
+    let decision = Decision::Winner {
+        value,
+        from: source,
+        rule_id: "css:initial".into(),
+        declaration_css_property: css_property.into(),
+    };
+    let decision = project_shared_css_declaration(decision, property, viewport);
+    let decision = derive_grid_span_decision(decision, property);
+    let decision = derive_fill_scalar_decision(decision, property);
+    let decision = derive_shadow_scalar_decision(decision, property);
+    let decision = initial_transform_none_decision(decision);
+    let decision = if property == sm::StyleProperty::FontWeight {
+        match decision {
+            Decision::Winner {
+                value: sm::StyleValue::Keyword { value },
+                from,
+                rule_id,
+                declaration_css_property,
+            } if absolute_font_weight_number(&value).is_some() => Decision::Winner {
+                value: sm::StyleValue::Number {
+                    value: absolute_font_weight_number(&value).unwrap_or(400.0),
+                },
+                from,
+                rule_id,
+                declaration_css_property,
+            },
+            decision => decision,
+        }
+    } else {
+        decision
+    };
+    match decision {
+        Decision::Winner { value, .. }
+            if accepts_style_value(property, &value)
+                || border_width_keyword_value(property, &value) =>
+        {
+            ComputedValueProjection::Value(value)
+        }
+        Decision::Absent => ComputedValueProjection::Absent,
+        _ => ComputedValueProjection::Unknown,
+    }
+}
+
 fn resolve_explicit_inherit_node(
     node: &mut sm::Node,
     parent: Option<(&str, &[sm::StyleDeclaration])>,
-    box_default: &dyn Fn(&str, sm::StyleProperty) -> Option<sm::StyleValue>,
+    box_default: &dyn Fn(&str, sm::StyleProperty) -> ComputedValueProjection,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) {
@@ -15871,7 +16524,8 @@ fn resolve_explicit_inherit_node(
             }
         }
         if let Some((id, parent_style)) = parent {
-            for declaration in &mut element.style {
+            let mut remove = vec![false; element.style.len()];
+            for (index, declaration) in element.style.iter_mut().enumerate() {
                 let is_explicit_inherit = matches!(
                     &declaration.value,
                     sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inherit")
@@ -15882,12 +16536,13 @@ fn resolve_explicit_inherit_node(
                 // The parent's declared value is its computed value only when it does
                 // not depend on the parent's own font metrics; a declared `2em` would
                 // scale again on this element.
-                declaration.value = proven_parent_style_value(
+                let inherited = proven_parent_style_value(
                     parent_style,
                     declaration.property,
                     viewport,
                     color_scheme,
                 )
+                .map(ComputedValueProjection::Value)
                 .or_else(|| {
                     // A missing computed value is not proof of absence. A
                     // competing or unresolved parent declaration still wins
@@ -15898,14 +16553,55 @@ fn resolve_explicit_inherit_node(
                     {
                         return None;
                     }
-                    box_default(id, declaration.property)
-                })
-                .filter(|value| !value_compounds_on_inheritance(declaration.property, value, 0))
-                .unwrap_or_else(|| sm::StyleValue::Unresolved {
-                    text: "inherit".into(),
-                    reason: "Cannot prove the parent computed value for explicit inherit".into(),
-                    refinement: None,
+                    Some(box_default(id, declaration.property))
                 });
+                match inherited {
+                    Some(ComputedValueProjection::Value(value))
+                        if !value_compounds_on_inheritance(declaration.property, &value, 0) =>
+                    {
+                        declaration.value = value;
+                    }
+                    Some(ComputedValueProjection::Absent) => {
+                        remove[index] = true;
+                    }
+                    _ => {
+                        let css_property =
+                            style_css_property(declaration.property).unwrap_or("unknown");
+                        declaration.value = sm::StyleValue::Unresolved {
+                            text: "inherit".into(),
+                            reason: format!(
+                                "Cannot prove the parent computed value of `{css_property}` for explicit inherit"
+                            ),
+                            refinement: None,
+                        };
+                    }
+                }
+            }
+            if remove.iter().any(|remove| *remove) {
+                let mut index = 0;
+                element.style.retain(|_| {
+                    let keep = !remove[index];
+                    index += 1;
+                    keep
+                });
+            }
+        } else {
+            for declaration in &mut element.style {
+                let is_explicit_inherit = matches!(
+                    &declaration.value,
+                    sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inherit")
+                );
+                if !is_explicit_inherit {
+                    continue;
+                }
+                let css_property = style_css_property(declaration.property).unwrap_or("unknown");
+                declaration.value = sm::StyleValue::Unresolved {
+                    text: "inherit".into(),
+                    reason: format!(
+                        "Cannot prove the parent computed value of `{css_property}` for explicit inherit"
+                    ),
+                    refinement: None,
+                };
             }
         }
         for child in &mut element.children {
@@ -16566,20 +17262,24 @@ fn decide_with_merged_table(
     line_clamp::apply(root, false);
     // Completion can omit both absent and undecidable properties. Ask the
     // merged author + user-agent cascade which it was, only on demand.
-    let box_default = |id: &str, property: sm::StyleProperty| {
-        if !complete_web_input || !is_box_length(property) || !table.unknown_sheets.is_empty() {
-            return None;
+    let proven_default = |id: &str, property: sm::StyleProperty| {
+        if !complete_web_input || !table.unknown_sheets.is_empty() {
+            return ComputedValueProjection::Unknown;
         }
-        let index = *tree.by_id.get(id)?;
+        let Some(index) = tree.by_id.get(id).copied() else {
+            return ComputedValueProjection::Unknown;
+        };
         let record = tree.element(index);
         if record.attrs_open
             || record.opaque_component
             || record.inline_style_possible
             || record.svg_namespace
         {
-            return None;
+            return ComputedValueProjection::Unknown;
         }
-        let (reference, css) = inferred_reference(property)?;
+        let Some((reference, css)) = inferred_reference(property) else {
+            return ComputedValueProjection::Unknown;
+        };
         let candidates = inferred_candidate_rule_ids(table, tree.table_identity, &css);
         let decision = decide_declaration(
             table,
@@ -16594,11 +17294,18 @@ fn decide_with_merged_table(
             color_scheme,
             settled_execution,
         );
-        matches!(decision, Decision::Absent)
-            .then(|| initial_model_value(property, viewport))
-            .flatten()
+        match decision {
+            Decision::Winner { value, .. }
+                if accepts_style_value(property, &value)
+                    || border_width_keyword_value(property, &value) =>
+            {
+                ComputedValueProjection::Value(value)
+            }
+            Decision::Absent => spec_initial_model_projection(property, viewport),
+            _ => ComputedValueProjection::Unknown,
+        }
     };
-    resolve_explicit_inherit_node(root, None, &box_default, viewport, color_scheme);
+    resolve_explicit_inherit_node(root, None, &proven_default, viewport, color_scheme);
     compose_grid_placement_node(root);
     compute_border_widths_node(root, viewport, color_scheme);
     let unknown_sheets = applicable_unknown_sheets(table, viewport, color_scheme);
