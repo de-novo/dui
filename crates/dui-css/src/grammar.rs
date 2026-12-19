@@ -582,28 +582,26 @@ impl GrammarScanner {
             };
             self.pos += 1;
             // `#` may be refined by a following `{a,b}` count or `?`.
-            if comma {
-                if self.chars.get(self.pos) == Some(&'{') {
-                    let end = self.chars[self.pos..]
-                        .iter()
-                        .position(|c| *c == '}')
-                        .map(|i| self.pos + i)?;
-                    let spec: String = self.chars[self.pos + 1..end].iter().collect();
-                    let mut parts = spec.split(',');
-                    min = parts.next()?.trim().parse().ok()?;
-                    max = match parts.next() {
-                        None => Some(min),
-                        Some(text) => {
-                            let text = text.trim();
-                            if text.is_empty() || text == "\u{221e}" {
-                                None
-                            } else {
-                                text.parse::<u32>().ok()
-                            }
+            if comma && self.chars.get(self.pos) == Some(&'{') {
+                let end = self.chars[self.pos..]
+                    .iter()
+                    .position(|c| *c == '}')
+                    .map(|i| self.pos + i)?;
+                let spec: String = self.chars[self.pos + 1..end].iter().collect();
+                let mut parts = spec.split(',');
+                min = parts.next()?.trim().parse().ok()?;
+                max = match parts.next() {
+                    None => Some(min),
+                    Some(text) => {
+                        let text = text.trim();
+                        if text.is_empty() || text == "\u{221e}" {
+                            None
+                        } else {
+                            text.parse::<u32>().ok()
                         }
-                    };
-                    self.pos = end + 1;
-                }
+                    }
+                };
+                self.pos = end + 1;
             }
             node = Node::Repeat {
                 node: Box::new(node),
@@ -695,6 +693,15 @@ fn prose_completed_type_grammar(name: &str) -> Option<&'static str> {
         // basic shapes, against the reference box per CSS Shapes 1 §3.
         // <https://drafts.csswg.org/css-images-4/#radial-size>
         "radial-size" => Some("<radial-extent>{1,2} | <length-percentage [0,∞]>{1,2}"),
+        // CSS Shapes 1 §3.2: the basic-shape rect() is a different function from the
+        // deprecated comma-separated clip rect() the extraction's one-entry-per-name
+        // functions table carries, so the <rect()> reference inside <basic-shape-rect>
+        // resolves to the wrong production. Inline the shapes production here: four
+        // space-separated length-percentage or auto edges plus the optional round
+        // clause. <https://drafts.csswg.org/css-shapes-1/#funcdef-basic-shape-rect>
+        "basic-shape-rect" => Some(
+            "<inset()> | rect( [ <length-percentage> | auto ]{4} [ round <'border-radius'> ]? ) | <xywh()>",
+        ),
         _ => None,
     }
 }
@@ -1782,6 +1789,32 @@ mod tests {
         assert_eq!(
             verdict("clip-path", "ellipse(50% 25%)"),
             GrammarVerdict::Valid
+        );
+    }
+
+    #[test]
+    fn shapes_rect_is_space_separated() {
+        // CSS Shapes 1 §3.2 basic-shape rect(): four space-separated edges,
+        // percentages and auto allowed, optional round clause.
+        for value in [
+            "rect(0 0 10px 10px)",
+            "rect(auto 0 10px 50%)",
+            "rect(0 0 10px 10px round 4px)",
+        ] {
+            assert_eq!(
+                verdict("clip-path", value),
+                GrammarVerdict::Valid,
+                "{value}"
+            );
+        }
+        assert_eq!(
+            verdict("clip-path", "xywh(0 0 10px 10px)"),
+            GrammarVerdict::Valid
+        );
+        // The comma-separated legacy form belongs to clip, not to the shapes rect().
+        assert_eq!(
+            verdict("clip-path", "rect(0, 0, 10px, 10px)"),
+            GrammarVerdict::Invalid
         );
     }
 

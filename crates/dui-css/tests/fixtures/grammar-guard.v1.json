@@ -6980,6 +6980,72 @@
    "property": "background-position",
    "value": "x",
    "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "rect(0 0 10px 10px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "rect(auto 0 10px 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "rect(0 0 10px 10px round 4px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "rect(0 0 10px 10px round 4px 8px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "inset(10px round 2px 4px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "xywh(0 0 10px 10px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-outside",
+   "value": "rect(0 0 10px 10px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-outside",
+   "value": "xywh(0 0 50% 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-path",
+   "value": "rect(0 0 10px 10px)",
+   "chrome": true
+  },
+  {
+   "cls": "invalid-control",
+   "property": "clip-path",
+   "value": "rect(0, 0, 10px, 10px)",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "clip-path",
+   "value": "rect(0 0 10px)",
+   "chrome": false
   }
  ]
 }
