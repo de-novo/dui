@@ -2435,6 +2435,9 @@ pub enum StyleProperty {
     /// CSS Forms 1 field-sizing: whether a form control keeps its default preferred
     /// size or derives its intrinsic size from its content.
     FieldSizing,
+    /// CSS Viewport 1 zoom: the element's local zoom factor. Nested factors multiply
+    /// into the effective zoom applied to non-percentage used lengths.
+    Zoom,
     /// CSS Masking 1 clip-path basic shapes and the CSS 2 §11.1.2 legacy clip: paint-time
     /// clipping of the element's painted output to one or more shapes. The same on-screen
     /// concept covers native clipping inputs (rounded-rect bounds clipping, layer masks,
@@ -3170,6 +3173,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::TextIndent),
             ReaderFeature::StyleProperty(StyleProperty::LineBreakStrategy),
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
+            ReaderFeature::StyleProperty(StyleProperty::Zoom),
             ReaderFeature::StyleProperty(StyleProperty::ClipShape),
             ReaderFeature::StyleProperty(StyleProperty::TextDecorationColor),
             ReaderFeature::StyleProperty(StyleProperty::TextDecorationStyle),

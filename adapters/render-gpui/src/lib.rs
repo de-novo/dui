@@ -2342,6 +2342,7 @@ fn apply_values(
         "isolation",
         "fontOpticalSize",
         "lineSpacing",
+        "zoom",
         "textDecorationColor",
         "textDecorationStyle",
         "textDecorationThickness",
@@ -2371,6 +2372,9 @@ fn apply_values(
                 "isolation" => "GPUI has no explicit stacking-context isolation style",
                 "fontOpticalSize" => "GPUI font features do not expose optical sizing",
                 "lineSpacing" => "GPUI exposes line height, not independent line spacing",
+                "zoom" => {
+                    "shared-layout geometry is scaled, but zoom-aware paint lengths are not implemented"
+                }
                 "textDecorationColor" | "textDecorationStyle" | "textDecorationThickness" => {
                     "the modeled decoration detail mapping is not implemented in the GPUI text path"
                 }

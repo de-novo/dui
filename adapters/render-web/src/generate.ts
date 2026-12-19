@@ -326,6 +326,7 @@ function representativeValue(property: string): Json {
     backgroundClip: keyword("padding-box"),
     borderColor: color("#008000"),
     opacity: number(0.5),
+    zoom: number(2),
     fontFamily: keyword("serif"),
     fontSize: length(24),
     fontWeight: number(700),
