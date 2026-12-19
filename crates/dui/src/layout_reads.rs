@@ -4900,16 +4900,46 @@ fn proven_box_json(
         // An atomic inline box's padding and border are not in the box tree.
         Some(true) => {}
         None => {
-            put(
-                &mut out,
-                "clientWidth",
-                snap(client_width, node.x + node.border.left),
-            );
-            put(
-                &mut out,
-                "clientHeight",
-                snap(client_height, node.y + node.border.top),
-            );
+            // Unproven classic scroll-indicator space consumes content-box size on one
+            // axis only. It never moves or sizes the outer border box, so the box stays
+            // proven while exactly the affected content-box measurements stay unknown.
+            let (inline_unknowns, block_unknowns) = ctx
+                .fact(id)
+                .map(|fact| {
+                    (
+                        fact.scrollbar_inline_unknowns.clone(),
+                        fact.scrollbar_block_unknowns.clone(),
+                    )
+                })
+                .unwrap_or_default();
+            let inline_unknown = !inline_unknowns.is_empty();
+            let block_unknown = !block_unknowns.is_empty();
+            let mut unproven_metrics = Map::new();
+            let mut unproven = |out: &mut Map<String, Value>, key: &str, reasons: &[String]| {
+                out.remove(key);
+                unproven_metrics.insert(
+                    key.to_owned(),
+                    Value::Array(reasons.iter().map(|r| json!(r)).collect()),
+                );
+            };
+            if inline_unknown {
+                unproven(&mut out, "clientWidth", &inline_unknowns);
+            } else {
+                put(
+                    &mut out,
+                    "clientWidth",
+                    snap(client_width, node.x + node.border.left),
+                );
+            }
+            if block_unknown {
+                unproven(&mut out, "clientHeight", &block_unknowns);
+            } else {
+                put(
+                    &mut out,
+                    "clientHeight",
+                    snap(client_height, node.y + node.border.top),
+                );
+            }
             put(
                 &mut out,
                 "clientLeft",
@@ -4920,14 +4950,35 @@ fn proven_box_json(
                 "clientTop",
                 round_half_up(node.border.top + node.scrollbar.top),
             );
-            out.insert("resize".to_owned(), resize_dimensions(node));
+            let mut resize = resize_dimensions(node);
+            if inline_unknown {
+                resize["contentWidth"] = Value::Null;
+            }
+            if block_unknown {
+                resize["contentHeight"] = Value::Null;
+            }
+            out.insert("resize".to_owned(), resize);
             if let Some((width, height)) = ctx.scroll_size(id, node) {
                 if let Some(width) = width {
-                    put(&mut out, "scrollWidth", width);
+                    if inline_unknown {
+                        unproven(&mut out, "scrollWidth", &inline_unknowns);
+                    } else {
+                        put(&mut out, "scrollWidth", width);
+                    }
                 }
                 if let Some(height) = height {
-                    put(&mut out, "scrollHeight", height);
+                    if block_unknown {
+                        unproven(&mut out, "scrollHeight", &block_unknowns);
+                    } else {
+                        put(&mut out, "scrollHeight", height);
+                    }
                 }
+            }
+            if !unproven_metrics.is_empty() {
+                out.insert(
+                    "unprovenMetrics".to_owned(),
+                    Value::Object(unproven_metrics),
+                );
             }
         }
     }
@@ -6994,11 +7045,13 @@ mod tests {
             bottom: 14.0,
         };
         target_box.scrollbar = scrollbar;
-        if unresolved {
-            target_box
-                .unresolved
-                .push("scrollbarWidth: scrollbar type is not proven by the environment".to_owned());
-        }
+        // Unproven classic scroll-indicator space is axis-scoped fact evidence, never a
+        // whole-box unresolved entry: the outer border box does not depend on it.
+        let axis_unknowns = if unresolved {
+            vec!["scrollbarWidth: scrollbar type is not proven by the environment".to_owned()]
+        } else {
+            Vec::new()
+        };
         let body_box = test_box("body", "body", 0.0, 0.0, 200.0, 200.0, vec![target_box]);
         let html_box = test_box("html", "html", 0.0, 0.0, 200.0, 200.0, vec![body_box]);
         let tree = BoxTree {
@@ -7020,6 +7073,8 @@ mod tests {
                     display: Some("block".to_owned()),
                     overflow_x: Some("auto".to_owned()),
                     overflow_y: Some("auto".to_owned()),
+                    scrollbar_inline_unknowns: axis_unknowns.clone(),
+                    scrollbar_block_unknowns: axis_unknowns.clone(),
                     ..Default::default()
                 },
             ),
@@ -7053,22 +7108,31 @@ mod tests {
     }
 
     #[test]
-    fn unproven_scrollbar_gutter_blocks_layout_measurements() {
+    fn unproven_scrollbar_gutter_scopes_to_content_box_measurements() {
         let (boxes, unresolved) = scrollbar_measurement_fixture(true);
-        assert!(!boxes.contains_key("/html[1]/body[1]/div[1]"), "{boxes:#?}");
-        assert!(
-            unresolved.iter().any(|row| {
-                row["xpath"] == "/html[1]/body[1]/div[1]"
-                    && row["reasons"].as_array().is_some_and(|reasons| {
-                        reasons.iter().any(|reason| {
-                            reason.as_str().is_some_and(|reason| {
-                                reason.contains("scrollbar type is not proven")
-                            })
-                        })
+        // The outer border box and every metric that does not depend on the content-box
+        // size stay proven; only the axis-affected content-box measurements are unknown.
+        assert!(unresolved.is_empty(), "{unresolved:#?}");
+        let target = &boxes["/html[1]/body[1]/div[1]"];
+        assert_eq!(target["offsetWidth"], json!(142.0), "{target:#?}");
+        assert_eq!(target["offsetHeight"], json!(134.0), "{target:#?}");
+        assert_eq!(target["width"], json!(142.0), "{target:#?}");
+        assert_eq!(target["height"], json!(134.0), "{target:#?}");
+        assert!(target.get("clientWidth").is_none(), "{target:#?}");
+        assert!(target.get("clientHeight").is_none(), "{target:#?}");
+        for metric in ["clientWidth", "clientHeight"] {
+            let reasons = &target["unprovenMetrics"][metric];
+            assert!(
+                reasons.as_array().is_some_and(|reasons| {
+                    reasons.iter().any(|reason| {
+                        reason
+                            .as_str()
+                            .is_some_and(|reason| reason.contains("scrollbar type is not proven"))
                     })
-            }),
-            "{unresolved:#?}"
-        );
+                }),
+                "{metric}: {target:#?}"
+            );
+        }
     }
 
     #[test]

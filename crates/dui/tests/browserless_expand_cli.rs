@@ -50,6 +50,17 @@ fn set_fixture_scrollbar_environment(root: &Path, scrollbar: Value) {
     fs::write(&path, serde_json::to_vec(&inputs).expect("inputs json")).expect("inputs");
 }
 
+fn clear_fixture_scrollbar_environment(root: &Path) {
+    let path = root.join("inputs.json");
+    let mut inputs: Value =
+        serde_json::from_slice(&fs::read(&path).expect("inputs")).expect("json");
+    inputs["states"]["default"]["environment"]
+        .as_object_mut()
+        .expect("environment")
+        .remove("scrollbar");
+    fs::write(&path, serde_json::to_vec(&inputs).expect("inputs json")).expect("inputs");
+}
+
 fn write_static_fixture(root: &Path, script: &str, script_tag: &str) {
     write_static_heading_fixture(root, script, script_tag, "<h1>Example page</h1>");
 }
@@ -20303,6 +20314,166 @@ pane.scrollTo(0,100);
                 .any(|s| s["cssProperty"] == "contain" && s["affectsLayout"] == true)
         );
     }
+}
+
+/// Regression test: an undecided `scrollbar-width` winner (here inside an unsupported
+/// `@supports` at-rule) on elements that are not scroll containers must never enter
+/// layout unknowns. Even without a proven scroll-indicator environment, an
+/// `overflow: visible` element cannot reserve scrollbar or gutter space, so its layout
+/// and `getBoundingClientRect` stay fully proven.
+#[test]
+fn undecided_scrollbar_width_on_non_scroll_containers_never_blocks_layout() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '@supports (scrollbar-width: thin){*{scrollbar-width:thin}} .probe{display:block;overflow:visible;width:40px;height:10px}';
+document.head.appendChild(sheet);
+const probe = document.createElement('main');
+probe.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+probe.className = 'probe';
+document.body.appendChild(probe);
+const rect = probe.getBoundingClientRect();
+probe.setAttribute('data-rect', [rect.x, rect.y, rect.width, rect.height].join(','));
+"#,
+    );
+    clear_fixture_scrollbar_environment(directory.path());
+    let out = directory.path().join("undecided-visible.json");
+    let report = directory.path().join("undecided-visible-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    assert_eq!(
+        evidence["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        evidence["measurementReads"]
+    );
+    let reads = evidence["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads");
+    assert!(!reads.is_empty(), "{evidence}");
+    for read in reads {
+        assert_eq!(read["status"], "known", "{read}");
+    }
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert_eq!(probe["props"]["data-rect"]["value"], "8,8,40,10", "{probe}");
+    // The undecided winner stays visible as modeled evidence; it just never blocks layout.
+    assert!(
+        probe["style"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|entry| entry["property"] == "scrollbarWidth"
+                && entry["value"]["kind"] == "unresolved"),
+        "{probe}"
+    );
+}
+
+/// Regression test: without a proven scroll-indicator environment, a scroll container's
+/// unproven classic-scrollbar space is scoped to the content-box measurements of the
+/// uncertain axis. The container's own outer border box and its siblings never depend
+/// on that space, so they stay proven; `clientWidth`/`clientHeight` stay honestly
+/// unknown exactly on the uncertain axes.
+#[test]
+fn unproven_scrollbar_environment_scopes_to_content_box_reads() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '.pane{box-sizing:border-box;display:block;width:160px;height:80px;border:2px solid black;margin:4px} .hiddenx{overflow-x:hidden} .auto{overflow:auto} .sibling{display:block;width:50px;height:20px}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+for (const name of ['hiddenx', 'auto']) {
+  const pane = document.createElement('div');
+  pane.className = 'pane ' + name;
+  root.appendChild(pane);
+  const sibling = document.createElement('div');
+  sibling.className = 'sibling';
+  root.appendChild(sibling);
+}
+const reads = [];
+for (const pane of root.querySelectorAll('.pane')) {
+  const rect = pane.getBoundingClientRect();
+  reads.push([pane.offsetWidth, pane.offsetHeight, rect.width, rect.height, pane.clientWidth, pane.clientHeight].join(','));
+}
+reads.push([...root.querySelectorAll('.sibling')].map((sibling) => {
+  const rect = sibling.getBoundingClientRect();
+  return [sibling.offsetWidth, rect.width].join(',');
+}).join('|'));
+root.dataset.reads = reads.join(';');
+"#,
+    );
+    clear_fixture_scrollbar_environment(directory.path());
+    let out = directory.path().join("scoped-scrollbar.json");
+    let report = directory.path().join("scoped-scrollbar-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    let reads = evidence["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads")
+        .clone();
+    let by_api = |api: &str, index: usize| {
+        reads
+            .iter()
+            .filter(|read| read["api"] == api)
+            .nth(index)
+            .cloned()
+            .unwrap_or_else(|| panic!("missing {api} read {index}: {reads:?}"))
+    };
+    // Outer border-box measurements of both panes and both siblings are proven.
+    for index in 0..2 {
+        for api in ["offsetWidth", "offsetHeight", "getBoundingClientRect"] {
+            assert_eq!(
+                by_api(api, index)["status"],
+                "known",
+                "{api} read {index}: {}",
+                by_api(api, index)
+            );
+        }
+    }
+    // overflow-x:hidden converts overflow-y to auto; only the vertical scroll
+    // indicator can consume inline content-box space, so clientWidth is unknown while
+    // clientHeight is still proven.
+    let hidden_client_width = by_api("clientWidth", 0);
+    assert_eq!(
+        hidden_client_width["status"], "unknown",
+        "{hidden_client_width}"
+    );
+    let hidden_client_height = by_api("clientHeight", 0);
+    assert_eq!(
+        hidden_client_height["status"], "known",
+        "{hidden_client_height}"
+    );
+    // overflow:auto leaves both axes uncertain.
+    let auto_client_width = by_api("clientWidth", 1);
+    assert_eq!(
+        auto_client_width["status"], "unknown",
+        "{auto_client_width}"
+    );
+    let auto_client_height = by_api("clientHeight", 1);
+    assert_eq!(
+        auto_client_height["status"], "unknown",
+        "{auto_client_height}"
+    );
+
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-reads"]["value"],
+        "160,80,160,80,NaN,76;160,80,160,80,NaN,NaN;50,50|50,50",
+        "{}",
+        evidence["measurementReads"]
+    );
 }
 
 #[test]
