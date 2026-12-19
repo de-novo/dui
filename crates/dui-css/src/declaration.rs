@@ -493,9 +493,7 @@ fn keyword_value(raw: &str, values: &[(&str, &str)]) -> Option<V> {
 
 fn object_position_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword {
-            value: keyword.into(),
-        };
+        return V::Keyword { value: keyword };
     }
     crate::fill::parse_position(raw).map_or_else(
         || V::Unresolved {
