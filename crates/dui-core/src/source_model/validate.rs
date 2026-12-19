@@ -971,6 +971,48 @@ impl<'a> Check<'a> {
                     self.fill_layer(&format!("{pointer}/layers/{index}"), layer);
                 }
             }
+            StyleValue::Image {
+                paint,
+                intrinsic_width,
+                intrinsic_height,
+                intrinsic_ratio,
+            } => {
+                if matches!(paint, super::FillPaint::Solid { .. }) {
+                    self.error(format!("{pointer}/paint"), "must be an image paint");
+                }
+                self.fill_layer(
+                    &format!("{pointer}/paint"),
+                    &super::FillLayer {
+                        paint: paint.clone(),
+                        size: None,
+                        position: None,
+                        repeat: None,
+                        clip: None,
+                        origin: None,
+                    },
+                );
+                for (name, value) in [
+                    ("intrinsicWidth", intrinsic_width),
+                    ("intrinsicHeight", intrinsic_height),
+                ] {
+                    if let Some(value) = value
+                        && (!value.is_finite() || *value < 0.0)
+                    {
+                        self.error(
+                            format!("{pointer}/{name}"),
+                            "must be a finite non-negative number",
+                        );
+                    }
+                }
+                if let Some(ratio) = intrinsic_ratio
+                    && (!ratio.is_finite() || *ratio <= 0.0)
+                {
+                    self.error(
+                        format!("{pointer}/intrinsicRatio"),
+                        "must be a finite positive number",
+                    );
+                }
+            }
             StyleValue::Token { resolved, .. } => {
                 if let Some(resolved) = resolved {
                     if let StyleValue::Token { .. } = resolved.as_ref() {
@@ -1001,6 +1043,69 @@ impl<'a> Check<'a> {
                 }
             }
         }
+    }
+
+    fn list_marker(&mut self, pointer: &str, marker: &super::ListMarker) {
+        match &marker.position {
+            super::ListMarkerPosition::Inside | super::ListMarkerPosition::Outside => {}
+            super::ListMarkerPosition::Unresolved { reason } => {
+                self.non_empty(format!("{pointer}/position/reason"), reason);
+            }
+        }
+        match &marker.content {
+            super::ListMarkerContent::None => {}
+            super::ListMarkerContent::Text { text } => {
+                if text.len() > 512 || text.contains('\0') {
+                    self.error(format!("{pointer}/content/text"), "invalid marker text");
+                }
+            }
+            super::ListMarkerContent::Image { image } => {
+                if !matches!(image.as_ref(), StyleValue::Image { .. }) {
+                    self.error(
+                        format!("{pointer}/content/image"),
+                        "must be an image style value",
+                    );
+                }
+                self.style_value(&format!("{pointer}/content/image"), image);
+            }
+            super::ListMarkerContent::Unresolved { reason } => {
+                self.non_empty(format!("{pointer}/content/reason"), reason);
+            }
+        }
+        match &marker.font {
+            super::ListMarkerFont::Resolved {
+                family,
+                size,
+                weight,
+                style,
+                letter_spacing,
+                line_height,
+                white_space,
+                text_transform,
+                variant_numeric,
+            } => {
+                for (name, value) in [
+                    ("family", family),
+                    ("size", size),
+                    ("weight", weight),
+                    ("style", style),
+                    ("letterSpacing", letter_spacing),
+                    ("lineHeight", line_height),
+                    ("whiteSpace", white_space),
+                    ("textTransform", text_transform),
+                    ("variantNumeric", variant_numeric),
+                ] {
+                    self.style_value(&format!("{pointer}/font/{name}"), value);
+                }
+            }
+            super::ListMarkerFont::Unresolved { reason } => {
+                self.non_empty(format!("{pointer}/font/reason"), reason);
+            }
+        }
+        if let Some(color) = &marker.color {
+            self.style_value(&format!("{pointer}/color"), color);
+        }
+        self.location(&format!("{pointer}/location"), &marker.location);
     }
 
     fn fill_layer(&mut self, pointer: &str, layer: &super::FillLayer) {
@@ -1573,6 +1678,9 @@ impl<'a> Check<'a> {
                             self.location(&format!("{path}/location"), &text.location);
                         }
                     }
+                }
+                if let Some(marker) = &element.marker {
+                    self.list_marker(&format!("{pointer}/marker"), marker);
                 }
                 for (index, style) in element.unmodeled_style.iter().enumerate() {
                     let style_pointer = format!("{pointer}/unmodeledStyle/{index}");
@@ -2392,6 +2500,7 @@ impl<'a> Check<'a> {
             | StyleValue::Tracks { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
+            | StyleValue::Image { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -2528,6 +2637,7 @@ impl<'a> Check<'a> {
             | StyleValue::Tracks { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
+            | StyleValue::Image { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -2636,6 +2746,7 @@ impl<'a> Check<'a> {
             | StyleValue::Tracks { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
+            | StyleValue::Image { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -3099,6 +3210,7 @@ impl FeatureScan {
                 }
             }
             StyleValue::FillLayers { .. } => {}
+            StyleValue::Image { .. } => {}
             StyleValue::Token { resolved, .. } => {
                 if let Some(resolved) = resolved {
                     self.style_value(&format!("{pointer}/resolved"), resolved);
@@ -3196,6 +3308,41 @@ impl FeatureScan {
                 }
                 for (index, declaration) in element.style.iter().enumerate() {
                     self.declaration(&format!("{pointer}/style/{index}"), declaration);
+                }
+                if let Some(marker) = &element.marker {
+                    self.mark(ReaderFeature::ListMarker, &format!("{pointer}/marker"));
+                    if let super::ListMarkerContent::Image { image } = &marker.content {
+                        self.style_value(&format!("{pointer}/marker/content/image"), image);
+                    }
+                    if let super::ListMarkerFont::Resolved {
+                        family,
+                        size,
+                        weight,
+                        style,
+                        letter_spacing,
+                        line_height,
+                        white_space,
+                        text_transform,
+                        variant_numeric,
+                    } = &marker.font
+                    {
+                        for (name, value) in [
+                            ("family", family),
+                            ("size", size),
+                            ("weight", weight),
+                            ("style", style),
+                            ("letterSpacing", letter_spacing),
+                            ("lineHeight", line_height),
+                            ("whiteSpace", white_space),
+                            ("textTransform", text_transform),
+                            ("variantNumeric", variant_numeric),
+                        ] {
+                            self.style_value(&format!("{pointer}/marker/font/{name}"), value);
+                        }
+                    }
+                    if let Some(color) = &marker.color {
+                        self.style_value(&format!("{pointer}/marker/color"), color);
+                    }
                 }
                 self.nodes(&format!("{pointer}/children"), &element.children);
             }
@@ -3479,6 +3626,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::FillLayers { .. } | StyleValue::Unresolved { .. }
             );
         }
+        P::ListStyleImage => {
+            return match value {
+                StyleValue::Image { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                _ => false,
+            };
+        }
         P::BackgroundClip => {
             return match value {
                 StyleValue::Keyword { value } => matches!(
@@ -3504,6 +3658,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
+                | StyleValue::Image { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -3522,6 +3677,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
+                | StyleValue::Image { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -3538,6 +3694,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
+                | StyleValue::Image { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -3556,6 +3713,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 "inline",
                 "inline-block",
                 "inline-grid",
+                "flow-root",
                 "contents",
                 "table",
                 "table-cell",
@@ -3593,6 +3751,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         // CSS Lists 3: counter-style names are open-ended custom idents, so the keyword
         // set cannot be closed; `none` is the layout-relevant absence of a marker.
         P::ListStyleType => (false, false, false, None),
+        P::ListStylePosition => (false, false, false, Some(&["inside", "outside"])),
+        P::ListStyleImage => unreachable!("image values return before the scalar table"),
         P::GridColumnMinimum => (true, false, false, Some(&["single"])),
         P::ColumnCount => (false, true, false, Some(&["auto"])),
         P::ColumnWidth => (true, false, false, Some(&["auto"])),
@@ -3930,6 +4090,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         StyleValue::Tracks { .. }
         | StyleValue::Transforms { .. }
         | StyleValue::FillLayers { .. }
+        | StyleValue::Image { .. }
         | StyleValue::Token { .. } => false,
     }
 }

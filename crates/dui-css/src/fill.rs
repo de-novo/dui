@@ -14,6 +14,7 @@ fn fill_length(raw: &str) -> Option<m::Length> {
         | V::Tracks { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
+        | V::Image { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => None,
     }
@@ -113,6 +114,12 @@ fn image_reference(argument: &str) -> Option<m::FillImageReference> {
         return None;
     }
     Some(m::FillImageReference::Project { path: path.into() })
+}
+
+/// Parse the bounded `<image>` subset shared by image-content properties.
+/// Unsupported image functions stay unparseable here rather than being coerced.
+pub fn parse_image_paint(raw: &str) -> Option<m::FillPaint> {
+    parse_paint(raw)
 }
 
 fn parse_paint(raw: &str) -> Option<m::FillPaint> {

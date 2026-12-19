@@ -243,6 +243,7 @@ dependencies = [
  "dui-storage",
  "png",
  "regex",
+ "roxmltree",
  "rustybuzz",
  "serde",
  "serde_json",

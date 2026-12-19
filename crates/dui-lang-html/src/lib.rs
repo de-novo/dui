@@ -856,6 +856,7 @@ impl Build<'_> {
             unresolved_style,
             unmodeled_style,
             generated_text: None,
+            marker: None,
             children,
             location: node.location.clone(),
         }))
