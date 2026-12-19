@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>lifecycle fixture</title><script>
+(() => {
+  const events = [];
+  const record = (type, source, extra = {}) => {
+    events.push({ type, source, readyState: document.readyState, ...extra });
+  };
+  window.__lifecycleEvents = events;
+  window.__recordLifecycle = record;
+  record('script', 'harness');
+  for (const type of ['readystatechange', 'DOMContentLoaded']) {
+    document.addEventListener(type, () => record(type, 'document'));
+  }
+  for (const type of ['load', 'pageshow']) {
+    window.addEventListener(type, (event) => {
+      record(type, 'window', type === 'pageshow' ? { persisted: event.persisted } : {});
+      if (type === 'pageshow') {
+        document.getElementById('out').textContent = JSON.stringify(events);
+      }
+    });
+  }
+})();
+</script><script async type="module" src="./async.js"></script></head><body><main id="target">lifecycle fixture</main><pre id="out"></pre></body></html>

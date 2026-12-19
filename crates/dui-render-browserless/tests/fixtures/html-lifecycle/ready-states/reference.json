@@ -1,0 +1,68 @@
+{
+  "fixture": "ready-states",
+  "observations": 8,
+  "events": [
+    {
+      "type": "script",
+      "source": "harness",
+      "readyState": "loading"
+    },
+    {
+      "type": "script",
+      "source": "sync-external",
+      "readyState": "loading"
+    },
+    {
+      "type": "script",
+      "source": "sync-inline",
+      "readyState": "loading"
+    },
+    {
+      "type": "readystatechange",
+      "source": "document",
+      "readyState": "interactive"
+    },
+    {
+      "type": "script",
+      "source": "defer-first",
+      "readyState": "interactive"
+    },
+    {
+      "type": "script",
+      "source": "inline-module",
+      "readyState": "interactive"
+    },
+    {
+      "type": "script",
+      "source": "module-external",
+      "readyState": "interactive"
+    },
+    {
+      "type": "script",
+      "source": "defer-last",
+      "readyState": "interactive"
+    },
+    {
+      "type": "DOMContentLoaded",
+      "source": "document",
+      "readyState": "interactive"
+    },
+    {
+      "type": "readystatechange",
+      "source": "document",
+      "readyState": "complete"
+    },
+    {
+      "type": "load",
+      "source": "window",
+      "readyState": "complete"
+    },
+    {
+      "type": "pageshow",
+      "source": "window",
+      "readyState": "complete",
+      "persisted": false
+    }
+  ],
+  "targetAttributesSuffix": ""
+}
