@@ -4,6 +4,7 @@ export type SceneDecl = {
   property: string;
   value: Json;
   when?: Json;
+  source?: string;
 };
 
 export type SceneNode = {
@@ -594,6 +595,9 @@ export function referenceCssFor(
     case "textAlign":
       pushKeyword(css, "text-align", value);
       break;
+    case "textDecoration":
+      pushKeyword(css, "text-decoration", value);
+      break;
     case "textDecorationLine":
       pushKeyword(css, "text-decoration-line", value);
       break;
@@ -931,7 +935,7 @@ function modelNode(node: SceneNode): Json {
       property: entry.property,
       value: entry.value,
       ...(entry.when ? { when: entry.when } : {}),
-      from: styleSource(`${entry.property}: fixture`),
+      from: styleSource(entry.source ?? `${entry.property}: fixture`),
     }));
   }
   if (children.length) out.children = children;
