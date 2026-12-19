@@ -9335,6 +9335,15 @@ fn current_color_value(
                         .ok()
                         .filter(|value| accepts_style_value(sm::StyleProperty::Color, value));
                 }
+                // A system color keyword resolves through the measured UA profile
+                // before the generic acceptance check sees it.
+                sm::StyleValue::Keyword { ref value }
+                    if effective_system_color_scheme(color_scheme, viewport).is_some()
+                        && system_color_value(value, effective_system_color_scheme(color_scheme, viewport)).is_some() =>
+                {
+                    return system_color_value(value, effective_system_color_scheme(color_scheme, viewport))
+                        .filter(|color| accepts_style_value(sm::StyleProperty::Color, color));
+                }
                 value if accepts_style_value(sm::StyleProperty::Color, &value) => {
                     return Some(value);
                 }
@@ -9402,6 +9411,83 @@ fn derive_grid_span_decision(decision: Decision, property: sm::StyleProperty) ->
                 }
             } else {
                 Decision::Absent
+            }
+        }
+        decision => decision,
+    }
+}
+
+/// The scheme a system color resolves against: the document-proven scheme when the
+/// pipeline proves one, otherwise the user-agent preference the viewport carries
+/// (the production paths default that preference to light). Both inputs missing means
+/// the value is unproven and stays unresolved.
+fn effective_system_color_scheme(
+    document_scheme: Option<sm::ColorScheme>,
+    viewport: Option<Viewport>,
+) -> Option<sm::ColorScheme> {
+    document_scheme.or_else(|| {
+        viewport.and_then(|viewport| viewport.media.prefers_color_scheme)
+    })
+}
+
+/// CSS Color 4 §6.2 system colors compute against the element's used color scheme.
+/// The values are user-agent-defined, so they come from the measured Chromium profile
+/// in dui-css, never from guessed constants.
+fn system_color_value(keyword: &str, color_scheme: Option<sm::ColorScheme>) -> Option<sm::StyleValue> {
+    let dark = color_scheme == Some(sm::ColorScheme::Dark);
+    dui_css::system_colors::chromium_system_color(keyword, dark).map(|hex| sm::StyleValue::Color {
+        value: hex.into(),
+        css: None,
+    })
+}
+
+fn resolve_system_color(
+    decision: Decision,
+    property: sm::StyleProperty,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let Some(color_scheme) = effective_system_color_scheme(color_scheme, viewport) else {
+        return decision;
+    };
+    use sm::StyleProperty as P;
+    if !matches!(
+        property,
+        P::Color
+            | P::Background
+            | P::BorderColor
+            | P::BorderTopColor
+            | P::BorderRightColor
+            | P::BorderBottomColor
+            | P::BorderLeftColor
+            | P::DotColor
+            | P::ShadowColor
+    ) {
+        return decision;
+    }
+    match decision {
+        Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        } => {
+            if let sm::StyleValue::Keyword { value: keyword } = &value
+                && let Some(color) = system_color_value(keyword, Some(color_scheme))
+            {
+                Decision::Winner {
+                    value: color,
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                }
+            } else {
+                Decision::Winner {
+                    value,
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                }
             }
         }
         decision => decision,
@@ -12019,6 +12105,7 @@ fn decide_declaration_uncached(
     let decision = initial_transform_none_decision(decision);
     let decision = project_shared_css_declaration(decision, property, viewport);
     let decision = derive_grid_span_decision(decision, property);
+    let decision = resolve_system_color(decision, property, viewport, color_scheme);
     let decision = resolve_current_color(
         decision,
         property,
@@ -12038,8 +12125,9 @@ fn decide_declaration_uncached(
     let decision = derive_fill_scalar_decision(decision, property);
     let decision = derive_shadow_scalar_decision(decision, property);
     // Scalar colors derived out of composite winners (shadow layers) surface only
-    // after the derive steps, so currentcolor resolution runs once more for them.
-    // The pass is idempotent: already-resolved colors no longer match the keyword.
+    // after the derive steps, so the color-keyword resolutions run once more for
+    // them. Both passes are idempotent: resolved colors no longer match the keywords.
+    let decision = resolve_system_color(decision, property, viewport, color_scheme);
     let decision = resolve_current_color(
         decision,
         property,

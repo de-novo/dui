@@ -25,7 +25,6 @@ enum Cv {
     Hash,
     Url,
     Delim(char),
-    Block { open: char, inner: Vec<Cv> },
 }
 
 fn is_ident_start(c: char) -> bool {
@@ -1280,7 +1279,6 @@ fn contains_var_like(tokens: &[Cv]) -> bool {
             matches!(name.to_ascii_lowercase().as_str(), "var" | "env" | "attr")
                 || contains_var_like(args)
         }
-        Cv::Block { inner, .. } => contains_var_like(inner),
         _ => false,
     })
 }

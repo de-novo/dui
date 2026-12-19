@@ -2132,6 +2132,100 @@ fn color_currentcolor_inherits_the_parent_computed_color() {
 }
 
 #[test]
+fn system_colors_resolve_from_the_measured_chromium_profile() {
+    for (keyword, expected_light, expected_dark) in [
+        ("canvastext", "#000000", "#ffffff"),
+        ("canvas", "#ffffff", "#121212"),
+    ] {
+        let mut color = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+        color["declarations"][0]["cssProperty"] = json!("color");
+        color["declarations"][0]["longhands"] = json!([
+            {"cssProperty":"color","value":{"kind":"keyword","value":keyword}}
+        ]);
+        for (scheme, expected) in [
+            (sm::ColorScheme::Light, expected_light),
+            (sm::ColorScheme::Dark, expected_dark),
+        ] {
+            let target_decl = declaration("color", "color");
+            let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+            let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+            let mut source = model(root, vec![color.clone()], vec![]);
+            close_static_document(&mut source);
+            let expanded = expand_with_media(
+                &source,
+                Some(800.0),
+                false,
+                MediaEnvironment {
+                    prefers_color_scheme: Some(scheme),
+                    ..MediaEnvironment::default()
+                },
+            );
+            let target = target(&expanded.model);
+            let color_value = target
+                .style
+                .iter()
+                .find(|declaration| declaration.property == sm::StyleProperty::Color)
+                .map(|declaration| &declaration.value);
+            assert!(
+                matches!(color_value, Some(sm::StyleValue::Color { value, .. }) if value == expected),
+                "{keyword} resolves to measured {expected} in {scheme:?}: {target:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn currentcolor_walk_sees_resolved_system_colors() {
+    let mut color = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    color["declarations"][0]["cssProperty"] = json!("color");
+    color["declarations"][0]["longhands"] = json!([
+        {"cssProperty":"color","value":{"kind":"keyword","value":"canvastext"}}
+    ]);
+    let mut border = rule(
+        "r2",
+        "test",
+        json!({"compounds":[{"universal":true}]}),
+        [0, 0, 0],
+        None,
+        2,
+        false,
+        "border",
+        vec![
+            json!({"cssProperty":"border-top-width","value":{"kind":"length","value":1.0,"unit":"px"}}),
+            json!({"cssProperty":"border-top-style","value":{"kind":"keyword","value":"solid"}}),
+        ],
+        json!(null),
+    );
+    border["declarations"][0]["omittedLonghandResets"] = json!([
+        {"cssProperty":"border-top-color","value":{"kind":"keyword","value":"currentcolor"}}
+    ]);
+    let target_decl = declaration("borderTopColor", "border-top-color");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, vec![color, border], vec![]);
+    close_static_document(&mut source);
+    let expanded = expand_with_media(
+        &source,
+        Some(800.0),
+        false,
+        MediaEnvironment {
+            prefers_color_scheme: Some(sm::ColorScheme::Light),
+            ..MediaEnvironment::default()
+        },
+    );
+    let target = target(&expanded.model);
+    let border_color = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BorderTopColor)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(border_color, Some(sm::StyleValue::Color { value, .. }) if value == "#000000"),
+        "currentcolor resolves through the system color: {target:#?}"
+    );
+}
+
+#[test]
 fn closed_static_html_attributes_eliminate_dark_theme_custom_property() {
     let light = rule(
         "r1",
