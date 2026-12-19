@@ -1,6 +1,6 @@
 import type { Syntax, Type, Shape, Manifest, Rule, Fact } from "./contracts.mjs";
-import type { NodeHandle, UnionType, LiteralType } from "typescript/sync";
-import type { SourceFile } from "typescript/ast";
+import type { NodeHandle, UnionType, LiteralType } from "typescript/unstable/sync";
+import type { SourceFile } from "typescript/unstable/ast";
 type Declaration = Syntax | NodeHandle;
 type Diagnostic = { code: number };
 type SnapshotParams = { openProjects: string[] };
