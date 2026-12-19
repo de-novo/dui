@@ -4463,6 +4463,218 @@ fn text_decoration_inherit_uses_the_parent_computed_value() {
 }
 
 #[test]
+fn text_decoration_longhands_expand_to_model_values() {
+    let shorthand_rule = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "text-decoration",
+        vec![
+            json!({"cssProperty":"text-decoration-line","value":{"kind":"keyword","value":"underline overline"}}),
+            json!({"cssProperty":"text-decoration-style","value":{"kind":"keyword","value":"wavy"}}),
+            json!({"cssProperty":"text-decoration-color","value":{"kind":"color","value":"#ff0000"}}),
+            json!({"cssProperty":"text-decoration-thickness","value":{"kind":"length","value":2.0,"unit":"px"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "span",
+        "card",
+        vec![],
+        vec![
+            declaration("textDecorationLine", "text-decoration-line"),
+            declaration("textDecorationStyle", "text-decoration-style"),
+            declaration("textDecorationColor", "text-decoration-color"),
+            declaration("textDecorationThickness", "text-decoration-thickness"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, vec![shorthand_rule], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert_keyword(
+        &target,
+        sm::StyleProperty::TextDecorationLine,
+        "underline overline",
+    );
+    assert_keyword(&target, sm::StyleProperty::TextDecorationStyle, "wavy");
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationColor), Some(sm::StyleValue::Color { value, .. }) if value == "#ff0000"),
+        "decoration color expands: {target:#?}"
+    );
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Length { value, unit }) if *value == 2.0 && *unit == sm::LengthUnit::Px),
+        "decoration thickness expands: {target:#?}"
+    );
+}
+
+#[test]
+fn text_decoration_currentcolor_uses_the_element_computed_color() {
+    let color_rule = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#112233"}})],
+        json!(null),
+    );
+    let decoration_rule = rule(
+        "r2",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "text-decoration",
+        vec![
+            json!({"cssProperty":"text-decoration-line","value":{"kind":"keyword","value":"underline"}}),
+            json!({"cssProperty":"text-decoration-color","value":{"kind":"keyword","value":"currentcolor"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "span",
+        "card",
+        vec![],
+        vec![
+            declaration("color", "color"),
+            declaration("textDecorationColor", "text-decoration-color"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![color_rule, decoration_rule], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationColor), Some(sm::StyleValue::Color { value, .. }) if value == "#112233"),
+        "currentcolor resolves against the element color: {target:#?}"
+    );
+}
+
+#[test]
+fn inherited_underline_values_materialize_on_children_and_percentages_stay_relative() {
+    let parent_rules = [
+        rule(
+            "r1",
+            ".shell",
+            json!({"compounds":[class(&["shell"])]}),
+            [0, 1, 0],
+            None,
+            1,
+            false,
+            "font-size",
+            vec![
+                json!({"cssProperty":"font-size","value":{"kind":"length","value":20.0,"unit":"px"}}),
+            ],
+            json!(null),
+        ),
+        rule(
+            "r2",
+            ".shell",
+            json!({"compounds":[class(&["shell"])]}),
+            [0, 1, 0],
+            None,
+            2,
+            false,
+            "text-underline-offset",
+            vec![
+                json!({"cssProperty":"text-underline-offset","value":{"kind":"length","value":50.0,"unit":"percent"}}),
+            ],
+            json!(null),
+        ),
+        rule(
+            "r3",
+            ".shell",
+            json!({"compounds":[class(&["shell"])]}),
+            [0, 1, 0],
+            None,
+            3,
+            false,
+            "text-underline-position",
+            vec![
+                json!({"cssProperty":"text-underline-position","value":{"kind":"keyword","value":"under right"}}),
+            ],
+            json!(null),
+        ),
+        rule(
+            "r4",
+            ".shell",
+            json!({"compounds":[class(&["shell"])]}),
+            [0, 1, 0],
+            None,
+            4,
+            false,
+            "text-decoration-skip-ink",
+            vec![
+                json!({"cssProperty":"text-decoration-skip-ink","value":{"kind":"keyword","value":"all"}}),
+            ],
+            json!(null),
+        ),
+    ];
+    let target_node = element("target@0", "span", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, parent_rules.to_vec(), vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextUnderlineOffset), Some(sm::StyleValue::Length { value, unit }) if *value == 50.0 && *unit == sm::LengthUnit::Percent),
+        "an inherited underline-offset percentage stays relative: {target:#?}"
+    );
+    assert_keyword(
+        &target,
+        sm::StyleProperty::TextUnderlinePosition,
+        "under right",
+    );
+    assert_keyword(&target, sm::StyleProperty::TextDecorationSkipInk, "all");
+}
+
+#[test]
+fn font_dependent_initial_thickness_stays_unresolved() {
+    let thickness_rule = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "text-decoration-thickness",
+        vec![
+            json!({"cssProperty":"text-decoration-thickness","value":{"kind":"keyword","value":"initial"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "span",
+        "card",
+        vec![],
+        vec![declaration(
+            "textDecorationThickness",
+            "text-decoration-thickness",
+        )],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, vec![thickness_rule], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Unresolved { reason, refinement, .. }) if reason.contains("font metrics") && matches!(refinement.as_deref(), Some(sm::StyleValue::Keyword { value }) if value == "auto")),
+        "initial auto thickness must not become a concrete keyword: {target:#?}"
+    );
+}
+
+#[test]
 fn unproven_shorthand_custom_property_keeps_every_longhand_unresolved() {
     let uncertain = uncertain_universal_custom_rule(
         "r1",

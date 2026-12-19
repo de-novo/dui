@@ -491,6 +491,195 @@ fn keyword_value(raw: &str, values: &[(&str, &str)]) -> Option<V> {
         })
 }
 
+fn decoration_unresolved(raw: &str, reason: &str) -> V {
+    V::Unresolved {
+        text: raw.into(),
+        reason: reason.into(),
+        refinement: None,
+    }
+}
+
+fn font_metric_decoration_unresolved(raw: &str, keyword: &str, reason: &str) -> V {
+    V::Unresolved {
+        text: raw.into(),
+        reason: reason.into(),
+        refinement: Some(Box::new(V::Keyword {
+            value: keyword.into(),
+        })),
+    }
+}
+
+fn text_decoration_line_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let Some(parts) = crate::value::css_components(raw.trim()) else {
+        return decoration_unresolved(raw, "Unsupported text-decoration-line value");
+    };
+    if parts.len() == 1 {
+        let lower = parts[0].to_ascii_lowercase();
+        if lower == "none" {
+            return V::Keyword { value: lower };
+        }
+        if matches!(lower.as_str(), "spelling-error" | "grammar-error") {
+            return decoration_unresolved(
+                raw,
+                "text-decoration-line spelling-error and grammar-error have user-agent-defined appearance and are not representable",
+            );
+        }
+    }
+    const ORDER: [&str; 3] = ["underline", "overline", "line-through"];
+    let mut seen = [false; 3];
+    let mut blink = false;
+    let mut invalid = parts.is_empty();
+    for part in parts {
+        let lower = part.to_ascii_lowercase();
+        if lower == "blink" {
+            if blink {
+                invalid = true;
+            }
+            blink = true;
+        } else if let Some(index) = ORDER.iter().position(|keyword| *keyword == lower) {
+            if seen[index] {
+                invalid = true;
+            }
+            seen[index] = true;
+        } else {
+            invalid = true;
+        }
+    }
+    if invalid {
+        return decoration_unresolved(raw, "Unsupported text-decoration-line value");
+    }
+    if blink {
+        return decoration_unresolved(
+            raw,
+            "text-decoration-line blink is deprecated and has no representable decoration semantic",
+        );
+    }
+    if !seen.iter().any(|seen| *seen) {
+        return decoration_unresolved(raw, "Unsupported text-decoration-line value");
+    }
+    V::Keyword {
+        value: ORDER
+            .iter()
+            .zip(seen)
+            .filter(|(_, seen)| *seen)
+            .map(|(keyword, _)| *keyword)
+            .collect::<Vec<_>>()
+            .join(" "),
+    }
+}
+
+fn text_decoration_color_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    if raw.trim().eq_ignore_ascii_case("currentcolor") {
+        return V::Keyword {
+            value: "currentcolor".into(),
+        };
+    }
+    color(raw)
+        .unwrap_or_else(|| decoration_unresolved(raw, "Unsupported text-decoration-color value"))
+}
+
+fn text_decoration_thickness_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let lower = raw.trim().to_ascii_lowercase();
+    if lower == "auto" {
+        return font_metric_decoration_unresolved(
+            raw,
+            "auto",
+            "text-decoration-thickness auto requires user-agent or font metrics to choose a thickness",
+        );
+    }
+    if lower == "from-font" {
+        return font_metric_decoration_unresolved(
+            raw,
+            "from-font",
+            "text-decoration-thickness from-font requires first-available-font underline metrics",
+        );
+    }
+    if let Some(px) = crate::value::border_width_keyword_px(&lower) {
+        return V::Length {
+            value: px,
+            unit: m::LengthUnit::Px,
+        };
+    }
+    length_or_calc(raw).unwrap_or_else(|| {
+        decoration_unresolved(raw, "Unsupported text-decoration-thickness value")
+    })
+}
+
+fn text_underline_offset_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    if raw.trim().eq_ignore_ascii_case("auto") {
+        return V::Keyword {
+            value: "auto".into(),
+        };
+    }
+    length_or_calc(raw)
+        .unwrap_or_else(|| decoration_unresolved(raw, "Unsupported text-underline-offset value"))
+}
+
+fn text_underline_position_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let Some(parts) = crate::value::css_components(raw.trim()) else {
+        return decoration_unresolved(raw, "Unsupported text-underline-position value");
+    };
+    let mut base: Option<&str> = None;
+    let mut side: Option<&str> = None;
+    let mut invalid = parts.is_empty() || parts.len() > 2;
+    for part in &parts {
+        let lower = part.to_ascii_lowercase();
+        if lower == "auto" {
+            invalid = true;
+        } else if matches!(lower.as_str(), "from-font" | "under") {
+            if base
+                .replace(if lower == "from-font" {
+                    "from-font"
+                } else {
+                    "under"
+                })
+                .is_some()
+            {
+                invalid = true;
+            }
+        } else if matches!(lower.as_str(), "left" | "right") {
+            if side
+                .replace(if lower == "left" { "left" } else { "right" })
+                .is_some()
+            {
+                invalid = true;
+            }
+        } else {
+            invalid = true;
+        }
+    }
+    if parts.len() == 1 && parts[0].eq_ignore_ascii_case("auto") {
+        return V::Keyword {
+            value: "auto".into(),
+        };
+    }
+    if invalid || (base.is_none() && side.is_none()) {
+        return decoration_unresolved(raw, "Unsupported text-underline-position value");
+    }
+    V::Keyword {
+        value: [base, side]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join(" "),
+    }
+}
+
 pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
     if let Some(mapped) = crate::value::flex_keyword(name, Some(raw), raw) {
         return Some(mapped);
@@ -619,6 +808,53 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 vec![P::GridRowEnd],
                 crate::value::grid_line_value(raw, true),
             ),
+            "text-decoration-line" => (
+                vec![P::TextDecorationLine],
+                Some(text_decoration_line_value(raw)),
+            ),
+            "text-decoration-color" => (
+                vec![P::TextDecorationColor],
+                Some(text_decoration_color_value(raw)),
+            ),
+            "text-decoration-style" => (
+                vec![P::TextDecorationStyle],
+                Some(
+                    keyword_value(
+                        raw,
+                        &[
+                            ("solid", "solid"),
+                            ("double", "double"),
+                            ("dotted", "dotted"),
+                            ("dashed", "dashed"),
+                            ("wavy", "wavy"),
+                        ],
+                    )
+                    .unwrap_or_else(|| {
+                        decoration_unresolved(raw, "Unsupported text-decoration-style value")
+                    }),
+                ),
+            ),
+            "text-decoration-thickness" => (
+                vec![P::TextDecorationThickness],
+                Some(text_decoration_thickness_value(raw)),
+            ),
+            "text-underline-offset" => (
+                vec![P::TextUnderlineOffset],
+                Some(text_underline_offset_value(raw)),
+            ),
+            "text-underline-position" => (
+                vec![P::TextUnderlinePosition],
+                Some(text_underline_position_value(raw)),
+            ),
+            "text-decoration-skip-ink" => (
+                vec![P::TextDecorationSkipInk],
+                Some(
+                    keyword_value(raw, &[("auto", "auto"), ("none", "none"), ("all", "all")])
+                        .unwrap_or_else(|| {
+                            decoration_unresolved(raw, "Unsupported text-decoration-skip-ink value")
+                        }),
+                ),
+            ),
             "color" => (vec![P::Color], color(raw)),
             "background-image" => (
                 vec![P::FillLayers],
@@ -746,6 +982,147 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_decoration_longhands_parse_spec_values() {
+        for keyword in ["solid", "double", "dotted", "dashed", "wavy"] {
+            let Some((props, V::Keyword { value })) = declaration("text-decoration-style", keyword)
+            else {
+                panic!("style must parse: {keyword}")
+            };
+            assert_eq!(props, vec![P::TextDecorationStyle]);
+            assert_eq!(value, keyword);
+        }
+        let Some((props, V::Color { value, .. })) = declaration("text-decoration-color", "#0080ff")
+        else {
+            panic!("decoration color must parse")
+        };
+        assert_eq!(props, vec![P::TextDecorationColor]);
+        assert_eq!(value, "#0080ff");
+        let Some((_, V::Keyword { value })) = declaration("text-decoration-color", "currentcolor")
+        else {
+            panic!("currentcolor must stay a keyword before cascade resolution")
+        };
+        assert_eq!(value, "currentcolor");
+
+        for (raw, expected, unit) in [
+            ("2px", 2.0, m::LengthUnit::Px),
+            ("0.125em", 0.125, m::LengthUnit::Em),
+            ("12.5%", 12.5, m::LengthUnit::Percent),
+            ("thin", 1.0, m::LengthUnit::Px),
+            ("medium", 3.0, m::LengthUnit::Px),
+            ("thick", 5.0, m::LengthUnit::Px),
+        ] {
+            let Some((
+                props,
+                V::Length {
+                    value,
+                    unit: actual,
+                },
+            )) = declaration("text-decoration-thickness", raw)
+            else {
+                panic!("thickness must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::TextDecorationThickness]);
+            assert_eq!((value, actual), (expected, unit), "{raw}");
+        }
+        for (raw, keyword, reason_part) in [
+            ("auto", "auto", "user-agent or font metrics"),
+            (
+                "from-font",
+                "from-font",
+                "first-available-font underline metrics",
+            ),
+        ] {
+            let Some((
+                _,
+                V::Unresolved {
+                    reason, refinement, ..
+                },
+            )) = declaration("text-decoration-thickness", raw)
+            else {
+                panic!("font-dependent thickness must stay unresolved: {raw}")
+            };
+            assert!(reason.contains(reason_part), "{reason}");
+            assert!(
+                matches!(refinement.as_deref(), Some(V::Keyword { value }) if value == keyword),
+                "{refinement:?}"
+            );
+        }
+
+        let Some((props, V::Length { value, unit })) = declaration("text-underline-offset", "-2px")
+        else {
+            panic!("underline offset must parse")
+        };
+        assert_eq!(props, vec![P::TextUnderlineOffset]);
+        assert_eq!((value, unit), (-2.0, m::LengthUnit::Px));
+        for (raw, expected) in [
+            ("auto", "auto"),
+            ("under", "under"),
+            ("from-font", "from-font"),
+            ("left", "left"),
+            ("right under", "under right"),
+            ("from-font left", "from-font left"),
+        ] {
+            let Some((props, V::Keyword { value })) = declaration("text-underline-position", raw)
+            else {
+                panic!("underline position must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::TextUnderlinePosition]);
+            assert_eq!(value, expected, "{raw}");
+        }
+        for keyword in ["auto", "none", "all"] {
+            let Some((props, V::Keyword { value })) =
+                declaration("text-decoration-skip-ink", keyword)
+            else {
+                panic!("skip ink must parse: {keyword}")
+            };
+            assert_eq!(props, vec![P::TextDecorationSkipInk]);
+            assert_eq!(value, keyword);
+        }
+    }
+
+    #[test]
+    fn text_decoration_line_combinations_canonicalize_and_ua_lines_stay_unresolved() {
+        for (raw, expected) in [
+            ("underline", "underline"),
+            ("overline underline", "underline overline"),
+            (
+                "line-through overline underline",
+                "underline overline line-through",
+            ),
+        ] {
+            let Some((props, V::Keyword { value })) = declaration("text-decoration-line", raw)
+            else {
+                panic!("line must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::TextDecorationLine]);
+            assert_eq!(value, expected, "{raw}");
+        }
+        for (raw, reason_part) in [
+            ("blink", "blink is deprecated"),
+            ("underline blink", "blink is deprecated"),
+            ("spelling-error", "user-agent-defined appearance"),
+            ("grammar-error", "user-agent-defined appearance"),
+        ] {
+            let Some((_, V::Unresolved { reason, .. })) = declaration("text-decoration-line", raw)
+            else {
+                panic!("line must stay unresolved: {raw}")
+            };
+            assert!(reason.contains(reason_part), "{raw}: {reason}");
+        }
+        for raw in [
+            "underline underline",
+            "none underline",
+            "spelling-error underline",
+            "center",
+        ] {
+            let Some((_, value)) = declaration("text-decoration-line", raw) else {
+                panic!("invalid line must keep a declaration: {raw}")
+            };
+            assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
+        }
+    }
 
     #[test]
     fn explicit_grid_tracks_fold_only_proven_same_unit_sums() {
