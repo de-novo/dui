@@ -1042,10 +1042,9 @@ impl<'a> Matcher<'a> {
                 | "dimension-token"
                 | "percentage-token"
         ) && matches!(token, Some(Cv::Function { .. }))
+            && let Some(math) = self.math_function_match(pos)
         {
-            if let Some(math) = self.math_function_match(pos) {
-                return Some(math);
-            }
+            return Some(math);
         }
         match name {
             "length" => {
@@ -1738,7 +1737,7 @@ mod debug_tests {
             property_values::type_grammar("linear-gradient-syntax"),
             property_values::type_grammar("linear-color-stop"),
         ] {
-            println!("grammar {g:?} => {:?}", g.and_then(|g| parsed_grammar(g)));
+            println!("grammar {g:?} => {:?}", g.and_then(parsed_grammar));
         }
     }
 }

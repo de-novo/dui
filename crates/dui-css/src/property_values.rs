@@ -175,11 +175,7 @@ fn parse_table() -> CssPropertyValues {
                                 }
                             }
                         }
-                        "longhands" => {
-                            if value.trim() == "[" {
-                                in_longhands = true;
-                            }
-                        }
+                        "longhands" if value.trim() == "[" => in_longhands = true,
                         _ => {}
                     }
                 }
