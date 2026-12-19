@@ -4,7 +4,6 @@
 //! The facts come from W3C webref's machine-readable property definitions; this module
 //! contains no per-property value table and performs no I/O.
 
-use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
@@ -19,49 +18,141 @@ pub struct CssPropertyValueFacts {
     pub longhands: Vec<String>,
 }
 
-#[derive(Debug, Deserialize)]
-struct RawCssPropertyValueFacts {
-    initial: String,
-    inherited: String,
-    href: String,
-    #[serde(default)]
-    longhands: Vec<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct RawCssPropertyValues {
-    version: u32,
-    properties: BTreeMap<String, RawCssPropertyValueFacts>,
-    #[serde(rename = "legacyAliases", default)]
-    legacy_aliases: BTreeMap<String, String>,
-}
-
 struct CssPropertyValues {
     properties: BTreeMap<String, CssPropertyValueFacts>,
     legacy_aliases: BTreeMap<String, String>,
 }
 
+/// Parse the embedded table with the same line-oriented reader as the property-effects
+/// table: the checked-in file is generated in one stable pretty-printed shape, the unit
+/// tests re-verify every entry against a real JSON parser, and this crate's production
+/// code stays free of serialization dependencies. Table string values never contain
+/// quotes, backslashes or newlines.
 fn parse_table() -> CssPropertyValues {
-    let raw: RawCssPropertyValues = serde_json::from_str(CSS_PROPERTY_VALUES_JSON)
-        .expect("embedded css-property-values.v1.json must be valid");
-    assert_eq!(raw.version, 1, "css property values table version");
+    let text = CSS_PROPERTY_VALUES_JSON;
+    let mut properties = BTreeMap::new();
+    let mut legacy_aliases = BTreeMap::new();
+    let mut section = "";
+    let mut current_property: Option<String> = None;
+    let mut initial: Option<String> = None;
+    let mut inherited: Option<String> = None;
+    let mut href: Option<String> = None;
+    let mut longhands: Vec<String> = Vec::new();
+    let mut in_longhands = false;
+
+    for raw_line in text.lines() {
+        let line = raw_line.trim();
+        if line.starts_with("\"properties\":") {
+            section = "properties";
+            continue;
+        }
+        if line.starts_with("\"legacyAliases\":") {
+            section = "legacyAliases";
+            continue;
+        }
+        match section {
+            "properties" => {
+                if in_longhands {
+                    if line.starts_with(']') {
+                        in_longhands = false;
+                    } else if let Some(longhand) = line
+                        .trim_end_matches(',')
+                        .strip_prefix('"')
+                        .and_then(|rest| rest.strip_suffix('"'))
+                    {
+                        longhands.push(longhand.to_owned());
+                    }
+                    continue;
+                }
+                if current_property.is_none() {
+                    if line.starts_with('}') {
+                        section = "";
+                        continue;
+                    }
+                    if let Some(rest) = line.strip_prefix('"')
+                        && let Some((name, after)) = rest.split_once("\": {")
+                        && after.trim().is_empty()
+                    {
+                        current_property = Some(name.to_owned());
+                        initial = None;
+                        inherited = None;
+                        href = None;
+                        longhands = Vec::new();
+                    }
+                    continue;
+                }
+                if line.starts_with('}') {
+                    if let (Some(name), Some(initial), Some(inherited), Some(href)) = (
+                        current_property.take(),
+                        initial.take(),
+                        inherited.take(),
+                        href.take(),
+                    ) {
+                        properties.insert(
+                            name,
+                            CssPropertyValueFacts {
+                                initial,
+                                inherited,
+                                href,
+                                longhands: std::mem::take(&mut longhands),
+                            },
+                        );
+                    }
+                    continue;
+                }
+                let cleaned = line.trim_end_matches(',');
+                if let Some((key, value)) = cleaned.split_once(": ") {
+                    match key.trim_matches('"') {
+                        "initial" | "inherited" | "href" => {
+                            if let Some(text) = value
+                                .strip_prefix('"')
+                                .and_then(|rest| rest.strip_suffix('"'))
+                            {
+                                let text = text.to_owned();
+                                match key.trim_matches('"') {
+                                    "initial" => initial = Some(text),
+                                    "inherited" => inherited = Some(text),
+                                    _ => href = Some(text),
+                                }
+                            }
+                        }
+                        "longhands" => {
+                            if value.trim() == "[" {
+                                in_longhands = true;
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            "legacyAliases" => {
+                if line.starts_with('}') {
+                    section = "";
+                    continue;
+                }
+                let cleaned = line.trim_end_matches(',');
+                if let Some((key, value)) = cleaned.split_once(": ")
+                    && let Some(alias) = key
+                        .trim()
+                        .strip_prefix('"')
+                        .and_then(|rest| rest.strip_suffix('"'))
+                    && let Some(target) = value
+                        .strip_prefix('"')
+                        .and_then(|rest| rest.strip_suffix('"'))
+                {
+                    legacy_aliases.insert(alias.to_owned(), target.to_owned());
+                }
+            }
+            _ => {}
+        }
+    }
+    assert!(
+        !properties.is_empty(),
+        "embedded css-property-values.v1.json must parse"
+    );
     CssPropertyValues {
-        properties: raw
-            .properties
-            .into_iter()
-            .map(|(name, facts)| {
-                (
-                    name,
-                    CssPropertyValueFacts {
-                        initial: facts.initial,
-                        inherited: facts.inherited,
-                        href: facts.href,
-                        longhands: facts.longhands,
-                    },
-                )
-            })
-            .collect(),
-        legacy_aliases: raw.legacy_aliases,
+        properties,
+        legacy_aliases,
     }
 }
 
