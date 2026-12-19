@@ -1964,7 +1964,11 @@ fn container_name_token_end(query: &str) -> usize {
     end
 }
 
-fn container_name_idents(raw: &str) -> Option<Vec<String>> {
+/// Decoded custom identifiers in a `container-name` value (CSS Containment 3 §4.1).
+/// Returns `None` when the value is not exactly a whitespace-separated ident list;
+/// `none` and CSS-wide keywords are keywords rather than name lists and are handled
+/// by the typed value parser.
+pub fn container_name_idents(raw: &str) -> Option<Vec<String>> {
     let mut out = Vec::new();
     let mut position = 0usize;
     while position < raw.len() {
@@ -2055,6 +2059,8 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::Tracks { .. }
             | m::StyleValue::Transforms { .. }
             | m::StyleValue::FillLayers { .. }
+            | m::StyleValue::Image { .. }
+            | m::StyleValue::ClipShape { .. }
             | m::StyleValue::Token { .. }
             | m::StyleValue::Unresolved { .. } => None,
         }
@@ -2561,7 +2567,7 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     }
     if matches!(
         css_property,
-        "text-indent" | "text-wrap-style" | "field-sizing"
+        "text-indent" | "text-wrap-style" | "field-sizing" | "clip-path" | "clip"
     ) && let Some((_, value)) = declaration(css_property, raw)
     {
         return value;
@@ -4662,7 +4668,10 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::TextIndent => "text-indent",
         P::LineBreakStrategy => "text-wrap-style",
         P::FieldSizing => "field-sizing",
+        P::ClipShape => "clip-path",
         P::ListStyleType => "list-style-type",
+        P::ListStyleImage => "list-style-image",
+        P::ListStylePosition => "list-style-position",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::Transform => "transform",

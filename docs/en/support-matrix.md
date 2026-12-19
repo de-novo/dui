@@ -19,21 +19,21 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 128
+- Model properties: 131
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 509
-- Model properties with zero supported renderer cells anywhere: 1
+- Measured Chrome CSS properties with no model mapping: 505
+- Model properties with zero supported renderer cells anywhere: 3
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1428 |
-| `gpui` | 368/1927 |
+| `gpui` | 368/1938 |
 | `gtk` | 448/1411 |
 | `ios` | 3/1357 |
 | `macos-appkit` | 549/1357 |
 | `macos-swiftui` | 549/1357 |
-| `web` | 2133/2280 |
+| `web` | 2155/2313 |
 
 ## Table 1: model style properties
 
@@ -41,7 +41,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 | Model property | CSS input names | Effect class | Affects geometry | Inherited | android | gpui | gtk | ios | macos-appkit | macos-swiftui | web | Viewer CSS |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `display` | `all`, `display` | conservative | yes | no | 1/20 | 3/20 | 4/16 | 0/16 | 0/16 | 0/16 | 19/20 | yes |
+| `display` | `all`, `display` | conservative | yes | no | 1/20 | 3/20 | 4/16 | 0/16 | 0/16 | 0/16 | 20/21 | yes |
 | `float` | `all`, `float` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | yes |
 | `clear` | `all`, `clear` | conservative | yes | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | yes |
 | `gridColumnMinimum` | `all`, `grid`, `grid-template`, `grid-template-columns` | conservative | yes | no | 0/22 | 0/28 | 0/22 | 0/22 | 0/22 | 0/22 | 33/34 | no |
@@ -70,12 +70,12 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `marginBottom` | `all`, `margin`, `margin-block`, `margin-block-end`, `margin-block-start`, `margin-bottom` | conservative | yes | no | 0/22 | 18/28 | 18/22 | 0/22 | 18/22 | 18/22 | 33/34 | yes |
 | `marginStart` | `all`, `margin`, `margin-inline`, `margin-inline-start`, `margin-left`, `margin-right` | conservative | yes | no | 9/22 | 18/28 | 18/22 | 0/22 | 18/22 | 18/22 | 33/34 | yes |
 | `marginEnd` | `all`, `margin`, `margin-inline`, `margin-inline-end`, `margin-left`, `margin-right` | conservative | yes | no | 0/22 | 18/28 | 18/22 | 0/22 | 18/22 | 18/22 | 33/34 | yes |
-| `width` | `all`, `block-size`, `inline-size`, `width` | conservative | yes | no | 23/24 | 18/30 | 18/24 | 1/24 | 18/24 | 18/24 | 35/36 | yes |
-| `height` | `all`, `block-size`, `height`, `inline-size` | conservative | yes | no | 23/24 | 18/30 | 18/24 | 1/24 | 18/24 | 18/24 | 35/36 | yes |
-| `minWidth` | `all`, `min-block-size`, `min-inline-size`, `min-width` | conservative | yes | no | 0/24 | 18/30 | 18/24 | 0/24 | 18/24 | 18/24 | 35/36 | yes |
-| `maxWidth` | `all`, `max-block-size`, `max-inline-size`, `max-width` | conservative | yes | no | 0/24 | 18/31 | 18/24 | 0/24 | 18/24 | 18/24 | 36/37 | yes |
-| `minHeight` | `all`, `min-block-size`, `min-height`, `min-inline-size` | conservative | yes | no | 0/24 | 18/30 | 18/24 | 0/24 | 18/24 | 18/24 | 35/36 | yes |
-| `maxHeight` | `all`, `max-block-size`, `max-height`, `max-inline-size` | conservative | yes | no | 0/24 | 18/31 | 18/24 | 0/24 | 18/24 | 18/24 | 36/37 | yes |
+| `width` | `all`, `block-size`, `inline-size`, `width` | conservative | yes | no | 23/24 | 18/30 | 18/24 | 1/24 | 18/24 | 18/24 | 37/38 | yes |
+| `height` | `all`, `block-size`, `height`, `inline-size` | conservative | yes | no | 23/24 | 18/30 | 18/24 | 1/24 | 18/24 | 18/24 | 37/38 | yes |
+| `minWidth` | `all`, `min-block-size`, `min-inline-size`, `min-width` | conservative | yes | no | 0/24 | 18/30 | 18/24 | 0/24 | 18/24 | 18/24 | 37/38 | yes |
+| `maxWidth` | `all`, `max-block-size`, `max-inline-size`, `max-width` | conservative | yes | no | 0/24 | 18/31 | 18/24 | 0/24 | 18/24 | 18/24 | 38/39 | yes |
+| `minHeight` | `all`, `min-block-size`, `min-height`, `min-inline-size` | conservative | yes | no | 0/24 | 18/30 | 18/24 | 0/24 | 18/24 | 18/24 | 37/38 | yes |
+| `maxHeight` | `all`, `max-block-size`, `max-height`, `max-inline-size` | conservative | yes | no | 0/24 | 18/31 | 18/24 | 0/24 | 18/24 | 18/24 | 38/39 | yes |
 | `aspectRatio` | `all`, `aspect-ratio` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 | `color` | `all`, `color` | conservative, paint | no | yes | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
 | `background` | `all`, `background`, `background-color` | conservative, paint | no | no | 3/4 | 1/4 | 1/4 | 1/4 | 1/4 | 1/4 | 3/4 | yes |
@@ -163,12 +163,15 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `visibility` | `all`, `visibility` | conservative | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `tabSize` | `all`, `tab-size` | conservative | yes | yes | 0/0 | 0/27 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
 | `listStyleType` | `all`, `list-style`, `list-style-type` | conservative, list | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
+| `listStyleImage` | `all`, `list-style`, `list-style-image` | conservative, list | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | no |
+| `listStylePosition` | `all`, `list-style`, `list-style-position` | conservative, list | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | no |
 | `containerType` | `all`, `container`, `container-type` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `maxLines` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
 | `blockEllipsis` | — | — | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/5 | no |
 | `textIndent` | `all`, `text-indent` | conservative, text-layout | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
 | `lineBreakStrategy` | `all`, `text-wrap`, `text-wrap-style` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
+| `clipShape` | `all`, `clip`, `clip-path` | conservative, paint | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 9/11 | no |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
@@ -366,8 +369,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `caret-animation` | conservative |
 | `caret-color` | interaction |
 | `caret-shape` | conservative |
-| `clip` | paint |
-| `clip-path` | paint |
 | `clip-rule` | paint |
 | `color-interpolation` | paint |
 | `color-interpolation-filters` | conservative |
@@ -468,8 +469,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `interpolate-size` | conservative |
 | `lighting-color` | conservative |
 | `line-break` | text-layout |
-| `list-style-image` | list |
-| `list-style-position` | list |
 | `margin-trim` | conservative |
 | `marker` | conservative |
 | `marker-end` | conservative |

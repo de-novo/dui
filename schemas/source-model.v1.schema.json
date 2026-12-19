@@ -2010,12 +2010,15 @@
         "visibility",
         "tabSize",
         "listStyleType",
+        "listStyleImage",
+        "listStylePosition",
         "containerType",
         "maxLines",
         "blockEllipsis",
         "textIndent",
         "lineBreakStrategy",
-        "fieldSizing"
+        "fieldSizing",
+        "clipShape"
       ]
     },
     "length": {
@@ -2246,6 +2249,35 @@
         },
         {
           "$ref": "#/$defs/fillLayersValue"
+        },
+        {
+          "$ref": "#/$defs/clipShapeValue"
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "paint"
+          ],
+          "properties": {
+            "kind": {
+              "const": "image"
+            },
+            "paint": {
+              "$ref": "#/$defs/fillPaint"
+            },
+            "intrinsicWidth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "intrinsicHeight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "intrinsicRatio": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
         }
       ]
     },
@@ -2436,6 +2468,35 @@
         },
         {
           "$ref": "#/$defs/fillLayersValue"
+        },
+        {
+          "$ref": "#/$defs/clipShapeValue"
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "paint"
+          ],
+          "properties": {
+            "kind": {
+              "const": "image"
+            },
+            "paint": {
+              "$ref": "#/$defs/fillPaint"
+            },
+            "intrinsicWidth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "intrinsicHeight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "intrinsicRatio": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
         }
       ]
     },
@@ -4486,6 +4547,329 @@
         "environment"
       ]
     },
+    "fillPaint": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "color"
+          ],
+          "properties": {
+            "kind": {
+              "const": "solid"
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "angle",
+            "stops"
+          ],
+          "properties": {
+            "kind": {
+              "const": "linearGradient"
+            },
+            "angle": {
+              "type": "number"
+            },
+            "stops": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "color"
+                ],
+                "properties": {
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                  },
+                  "start": {
+                    "$ref": "#/$defs/length"
+                  },
+                  "end": {
+                    "$ref": "#/$defs/length"
+                  }
+                }
+              }
+            },
+            "repeating": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "shape",
+            "extent",
+            "center",
+            "stops"
+          ],
+          "properties": {
+            "kind": {
+              "const": "radialGradient"
+            },
+            "shape": {
+              "enum": [
+                "circle",
+                "ellipse"
+              ]
+            },
+            "extent": {
+              "enum": [
+                "closestSide",
+                "farthestSide",
+                "closestCorner",
+                "farthestCorner"
+              ]
+            },
+            "center": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "alignment"
+                  ],
+                  "properties": {
+                    "alignment": {
+                      "type": "number"
+                    },
+                    "offset": {
+                      "$ref": "#/$defs/length"
+                    }
+                  }
+                },
+                "y": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "alignment"
+                  ],
+                  "properties": {
+                    "alignment": {
+                      "type": "number"
+                    },
+                    "offset": {
+                      "$ref": "#/$defs/length"
+                    }
+                  }
+                }
+              }
+            },
+            "stops": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "color"
+                ],
+                "properties": {
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                  },
+                  "start": {
+                    "$ref": "#/$defs/length"
+                  },
+                  "end": {
+                    "$ref": "#/$defs/length"
+                  }
+                }
+              }
+            },
+            "repeating": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "fromAngle",
+            "center",
+            "stops"
+          ],
+          "properties": {
+            "kind": {
+              "const": "conicGradient"
+            },
+            "fromAngle": {
+              "type": "number"
+            },
+            "center": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "alignment"
+                  ],
+                  "properties": {
+                    "alignment": {
+                      "type": "number"
+                    },
+                    "offset": {
+                      "$ref": "#/$defs/length"
+                    }
+                  }
+                },
+                "y": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "alignment"
+                  ],
+                  "properties": {
+                    "alignment": {
+                      "type": "number"
+                    },
+                    "offset": {
+                      "$ref": "#/$defs/length"
+                    }
+                  }
+                }
+              }
+            },
+            "stops": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "color"
+                ],
+                "properties": {
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                  },
+                  "start": {
+                    "$ref": "#/$defs/length"
+                  },
+                  "end": {
+                    "$ref": "#/$defs/length"
+                  }
+                }
+              }
+            },
+            "repeating": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "reference"
+          ],
+          "properties": {
+            "kind": {
+              "const": "image"
+            },
+            "reference": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "path"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "project"
+                    },
+                    "path": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "asset",
+                    "sha256",
+                    "bytes"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "asset"
+                    },
+                    "asset": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "bytes": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 8388608
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "url"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "external"
+                    },
+                    "url": {
+                      "type": "string",
+                      "pattern": "^https?://"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
     "fillLayersValue": {
       "type": "object",
       "additionalProperties": false,
@@ -4957,6 +5341,628 @@
                   "borderBox",
                   "paddingBox",
                   "contentBox"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "clipShapeValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "clips"
+      ],
+      "properties": {
+        "kind": {
+          "const": "clipShape"
+        },
+        "clips": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "shape"
+            ],
+            "properties": {
+              "shape": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "inset"
+                    ],
+                    "properties": {
+                      "inset": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "top",
+                          "right",
+                          "bottom",
+                          "left"
+                        ],
+                        "properties": {
+                          "top": {
+                            "$ref": "#/$defs/length"
+                          },
+                          "right": {
+                            "$ref": "#/$defs/length"
+                          },
+                          "bottom": {
+                            "$ref": "#/$defs/length"
+                          },
+                          "left": {
+                            "$ref": "#/$defs/length"
+                          },
+                          "round": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "topLeft",
+                              "topRight",
+                              "bottomRight",
+                              "bottomLeft"
+                            ],
+                            "properties": {
+                              "topLeft": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "properties": {
+                                  "x": {
+                                    "$ref": "#/$defs/length"
+                                  },
+                                  "y": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              },
+                              "topRight": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "properties": {
+                                  "x": {
+                                    "$ref": "#/$defs/length"
+                                  },
+                                  "y": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              },
+                              "bottomRight": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "properties": {
+                                  "x": {
+                                    "$ref": "#/$defs/length"
+                                  },
+                                  "y": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              },
+                              "bottomLeft": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "properties": {
+                                  "x": {
+                                    "$ref": "#/$defs/length"
+                                  },
+                                  "y": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "xywh"
+                    ],
+                    "properties": {
+                      "xywh": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "x",
+                          "y",
+                          "width",
+                          "height"
+                        ],
+                        "properties": {
+                          "x": {
+                            "$ref": "#/$defs/length"
+                          },
+                          "y": {
+                            "$ref": "#/$defs/length"
+                          },
+                          "width": {
+                            "$ref": "#/$defs/length"
+                          },
+                          "height": {
+                            "$ref": "#/$defs/length"
+                          },
+                          "round": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "topLeft",
+                              "topRight",
+                              "bottomRight",
+                              "bottomLeft"
+                            ],
+                            "properties": {
+                              "topLeft": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "properties": {
+                                  "x": {
+                                    "$ref": "#/$defs/length"
+                                  },
+                                  "y": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              },
+                              "topRight": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "properties": {
+                                  "x": {
+                                    "$ref": "#/$defs/length"
+                                  },
+                                  "y": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              },
+                              "bottomRight": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "properties": {
+                                  "x": {
+                                    "$ref": "#/$defs/length"
+                                  },
+                                  "y": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              },
+                              "bottomLeft": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "properties": {
+                                  "x": {
+                                    "$ref": "#/$defs/length"
+                                  },
+                                  "y": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "rect"
+                    ],
+                    "properties": {
+                      "rect": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "top",
+                          "right",
+                          "bottom",
+                          "left"
+                        ],
+                        "properties": {
+                          "top": {
+                            "oneOf": [
+                              {
+                                "enum": [
+                                  "auto"
+                                ]
+                              },
+                              {
+                                "$ref": "#/$defs/length"
+                              }
+                            ]
+                          },
+                          "right": {
+                            "oneOf": [
+                              {
+                                "enum": [
+                                  "auto"
+                                ]
+                              },
+                              {
+                                "$ref": "#/$defs/length"
+                              }
+                            ]
+                          },
+                          "bottom": {
+                            "oneOf": [
+                              {
+                                "enum": [
+                                  "auto"
+                                ]
+                              },
+                              {
+                                "$ref": "#/$defs/length"
+                              }
+                            ]
+                          },
+                          "left": {
+                            "oneOf": [
+                              {
+                                "enum": [
+                                  "auto"
+                                ]
+                              },
+                              {
+                                "$ref": "#/$defs/length"
+                              }
+                            ]
+                          },
+                          "round": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "topLeft",
+                              "topRight",
+                              "bottomRight",
+                              "bottomLeft"
+                            ],
+                            "properties": {
+                              "topLeft": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "properties": {
+                                  "x": {
+                                    "$ref": "#/$defs/length"
+                                  },
+                                  "y": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              },
+                              "topRight": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "properties": {
+                                  "x": {
+                                    "$ref": "#/$defs/length"
+                                  },
+                                  "y": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              },
+                              "bottomRight": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "properties": {
+                                  "x": {
+                                    "$ref": "#/$defs/length"
+                                  },
+                                  "y": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              },
+                              "bottomLeft": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "properties": {
+                                  "x": {
+                                    "$ref": "#/$defs/length"
+                                  },
+                                  "y": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "circle"
+                    ],
+                    "properties": {
+                      "circle": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [],
+                        "properties": {
+                          "radius": {
+                            "oneOf": [
+                              {
+                                "enum": [
+                                  "closestSide",
+                                  "farthestSide"
+                                ]
+                              },
+                              {
+                                "$ref": "#/$defs/length"
+                              }
+                            ]
+                          },
+                          "center": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "x",
+                              "y"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "alignment"
+                                ],
+                                "properties": {
+                                  "alignment": {
+                                    "type": "number"
+                                  },
+                                  "offset": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              },
+                              "y": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "alignment"
+                                ],
+                                "properties": {
+                                  "alignment": {
+                                    "type": "number"
+                                  },
+                                  "offset": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "ellipse"
+                    ],
+                    "properties": {
+                      "ellipse": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [],
+                        "properties": {
+                          "radiusX": {
+                            "oneOf": [
+                              {
+                                "enum": [
+                                  "closestSide",
+                                  "farthestSide"
+                                ]
+                              },
+                              {
+                                "$ref": "#/$defs/length"
+                              }
+                            ]
+                          },
+                          "radiusY": {
+                            "oneOf": [
+                              {
+                                "enum": [
+                                  "closestSide",
+                                  "farthestSide"
+                                ]
+                              },
+                              {
+                                "$ref": "#/$defs/length"
+                              }
+                            ]
+                          },
+                          "center": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "x",
+                              "y"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "alignment"
+                                ],
+                                "properties": {
+                                  "alignment": {
+                                    "type": "number"
+                                  },
+                                  "offset": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              },
+                              "y": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "alignment"
+                                ],
+                                "properties": {
+                                  "alignment": {
+                                    "type": "number"
+                                  },
+                                  "offset": {
+                                    "$ref": "#/$defs/length"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "polygon"
+                    ],
+                    "properties": {
+                      "polygon": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "points"
+                        ],
+                        "properties": {
+                          "points": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "x",
+                                "y"
+                              ],
+                              "properties": {
+                                "x": {
+                                  "$ref": "#/$defs/length"
+                                },
+                                "y": {
+                                  "$ref": "#/$defs/length"
+                                }
+                              }
+                            }
+                          },
+                          "fillRule": {
+                            "enum": [
+                              "nonzero",
+                              "evenodd"
+                            ]
+                          },
+                          "round": {
+                            "$ref": "#/$defs/length"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "box"
+                    ],
+                    "properties": {
+                      "box": {
+                        "enum": [
+                          "marginBox",
+                          "borderBox",
+                          "paddingBox",
+                          "contentBox",
+                          "fillBox",
+                          "strokeBox",
+                          "viewBox"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "referenceBox": {
+                "enum": [
+                  "marginBox",
+                  "borderBox",
+                  "paddingBox",
+                  "contentBox",
+                  "fillBox",
+                  "strokeBox",
+                  "viewBox"
                 ]
               }
             }
