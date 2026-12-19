@@ -73,7 +73,18 @@ fn write_fake_project(root: &Path, version: &str, stable_exports: bool, unstable
     const owner = this;
     function createSnapshot() {
       if (!owner.client) throw new Error("prototype getter poisoned");
-      return new Snapshot(owner);
+      const snapshot = new Snapshot(owner);
+      snapshot.update = (params) => {
+        if (
+          params.fileChanges ||
+          !Array.isArray(params.fileNotifications?.changed) ||
+          params.ensurePrograms !== true
+        ) {
+          throw new Error("stable snapshot update requires fileNotifications and ensurePrograms");
+        }
+        return new Snapshot(owner, numberType);
+      };
+      return snapshot;
     }
     Object.defineProperty(owner, "createSnapshot", { configurable: true, value: createSnapshot });
     return createSnapshot;
@@ -127,16 +138,6 @@ class Snapshot {
   constructor(owner, type = stringType) {
     this.owner = owner;
     this.type = type;
-  }
-  update(params) {
-    if (
-      params.fileChanges ||
-      !Array.isArray(params.fileNotifications?.changed) ||
-      params.ensurePrograms !== true
-    ) {
-      throw new Error("stable snapshot update requires fileNotifications and ensurePrograms");
-    }
-    return new Snapshot(this.owner, numberType);
   }
   getConfiguredProject() {
     return { checker: new Checker(this.type) };
