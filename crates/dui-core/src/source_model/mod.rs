@@ -2031,13 +2031,17 @@ pub struct BuiltCssMediaCondition {
 }
 
 /// A small data representation of one complex selector. Compounds are in source order;
-/// `combinators[i]` connects `compounds[i]` to `compounds[i + 1]`.
+/// `combinators[i]` connects `compounds[i]` to `compounds[i + 1]`. When the selector
+/// was parsed as a relative selector, `relative_combinator` is the optional leading
+/// combinator; its absence carries the descendant default in that context.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CssSelectorAst {
     pub compounds: Vec<CssSelectorCompound>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub combinators: Vec<CssCombinator>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relative_combinator: Option<CssCombinator>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub parse_error: bool,
 }

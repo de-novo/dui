@@ -1,5 +1,6 @@
 # dui 소스 모델
 > 2026-12-20: 영어판에 `inlineTruncation`(CSS `text-overflow`의 줄 안 overflow 잘림) 모델 속성, CSS 매핑 규칙, 공유 ellipsis 레이아웃 출력 설명이 추가되었다(#1582). 이 번역은 아직 반영하지 않았다.
+> 2026-12-19: 영어판에 `:has()` 상대 선택자를 확장된 구체 렌더 트리에서 평가하는 규칙이 추가되었다. descendant 기본형과 leading child 외에 leading next-sibling/subsequent-sibling과 그 뒤의 상대 복합 선택자 체인을 지원하며, 열린 sibling 위치·opaque attribute·미증명 class evidence는 불확실로 남는다(#1586). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 container query와 container-query unit이 unscaled CSS pixel로 평가된다는 규칙이 추가되었다: unit 기준과 layout이 증명한 query width는 query container의 effective zoom으로 나눈 zoomed-space content box이고, 소비하는 요소의 effective zoom은 used length가 만들어질 때 정확히 한 번 적용된다(#1575). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 실행 보고서의 캔버스 laid-out size는 scaled coordinate이고 expanded canvas fallback 속성은 native zoom과 함께 사용할 unscaled CSS length라는 규칙이 추가되었다(#1575). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 `zoom` 모델 속성, used-length effective-zoom 규칙, 비율·`normal`·0 계산 규칙, 대체 요소 크기와 CSSOM 측정 읽기 규칙이 추가되었다(#1575). 이 번역은 아직 반영하지 않았다.

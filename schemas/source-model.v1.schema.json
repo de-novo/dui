@@ -3995,6 +3995,9 @@
             "$ref": "#/$defs/cssCombinator"
           }
         },
+        "relativeCombinator": {
+          "$ref": "#/$defs/cssCombinator"
+        },
         "parseError": {
           "type": "boolean"
         }
