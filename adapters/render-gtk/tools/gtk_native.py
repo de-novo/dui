@@ -12,7 +12,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gsk", "4.0")
 from gi.repository import Gtk, Gsk, Gdk, GLib
 
-INHERITED={"color","fontFamily","fontSize","fontWeight","fontStyle","lineHeight","letterSpacing","textAlign","textTransform","whiteSpace","writingDirection","fontOpticalSize","lineSpacing","borderCollapse"}
+INHERITED={"color","fontFamily","fontSize","fontWeight","fontStyle","lineHeight","letterSpacing","textAlign","textTransform","whiteSpace","writingDirection","fontOpticalSize","lineSpacing","borderCollapse","textUnderlineOffset","textUnderlinePosition","textDecorationSkipInk"}
 
 @dataclass
 class Env:

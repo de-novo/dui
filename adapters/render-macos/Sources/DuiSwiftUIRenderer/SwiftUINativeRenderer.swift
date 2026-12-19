@@ -802,6 +802,7 @@ public struct SwiftUINativeModelView: View {
             guard !style.issues.contains(where: { $0.property == property && $0.text == text && $0.unrenderable }) else { return }
             style.issues.append(RenderIssue(property: property, text: text, reason: reason, unrenderable: true))
         }
+        style = swiftUIAnnotateDecorationDetailsUnsupported(style: style)
         let display = style.keyword("display", default: "block")
         if ["inline", "inline-block", "contents", "table", "table-cell", "table-row", "list-item", "inline-grid"].contains(display) {
             add("display", display, "SwiftUI has no exact CSS \(display) layout; drawn with the nearest stack")

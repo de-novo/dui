@@ -125,6 +125,29 @@ final class AppKitRendererTests: XCTestCase {
         XCTAssertEqual(explicitLink.color("color")?.red ?? 0, 1, accuracy: 0.001)
     }
 
+    func testNativeDecorationDetailsReportOnlyWhenRelevantToActiveLines() throws {
+        func annotated(line: String) -> Set<String> {
+            let style = NativeResolvedStyle(values: [
+                "textDecorationLine": .keyword(line),
+                "textDecorationColor": .color("#ff0000"),
+                "textDecorationStyle": .keyword("wavy"),
+                "textDecorationThickness": .length(Length(value: 2, unit: "px")),
+                "textUnderlineOffset": .length(Length(value: 1, unit: "px")),
+                "textUnderlinePosition": .keyword("under right"),
+                "textDecorationSkipInk": .keyword("all"),
+            ])
+            return Set(nativeAnnotateDecorationDetailsUnsupported(style: style).issues.map(\.property))
+        }
+        XCTAssertEqual(annotated(line: "underline overline"), [
+            "textDecorationColor", "textDecorationStyle", "textDecorationThickness",
+            "textUnderlineOffset", "textUnderlinePosition", "textDecorationSkipInk",
+        ])
+        XCTAssertEqual(annotated(line: "line-through"), [
+            "textDecorationColor", "textDecorationStyle", "textDecorationThickness",
+        ])
+        XCTAssertEqual(annotated(line: "none"), [])
+    }
+
     func testUnresolvedBadgeOverlayDoesNotChangeGeometry() throws {
         let root = """
         {"kind":"element","id":"root","tag":"div","style":[{"property":"width","value":{"kind":"keyword","value":"fill"}}],"children":[
