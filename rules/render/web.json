@@ -16138,6 +16138,82 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.fieldSizing=unresolved"
     },
     {
+      "cell": "style.clipShape=clipShape",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+      "fixture": "adapters/render-web/fixtures/cells/style.clipShape--clipShape.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=clipShape"
+    },
+    {
+      "cell": "style.clipShape=clipShape:inset",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+      "fixture": "adapters/render-web/fixtures/cells/style.clipShape--clipShape@inset.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=clipShape:inset"
+    },
+    {
+      "cell": "style.clipShape=clipShape:xywh",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+      "fixture": "adapters/render-web/fixtures/cells/style.clipShape--clipShape@xywh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=clipShape:xywh"
+    },
+    {
+      "cell": "style.clipShape=clipShape:rect",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+      "fixture": "adapters/render-web/fixtures/cells/style.clipShape--clipShape@rect.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=clipShape:rect"
+    },
+    {
+      "cell": "style.clipShape=clipShape:circle",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+      "fixture": "adapters/render-web/fixtures/cells/style.clipShape--clipShape@circle.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=clipShape:circle"
+    },
+    {
+      "cell": "style.clipShape=clipShape:ellipse",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+      "fixture": "adapters/render-web/fixtures/cells/style.clipShape--clipShape@ellipse.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=clipShape:ellipse"
+    },
+    {
+      "cell": "style.clipShape=clipShape:polygon",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+      "fixture": "adapters/render-web/fixtures/cells/style.clipShape--clipShape@polygon.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=clipShape:polygon"
+    },
+    {
+      "cell": "style.clipShape=clipShape:box",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+      "fixture": "adapters/render-web/fixtures/cells/style.clipShape--clipShape@box.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=clipShape:box"
+    },
+    {
+      "cell": "style.clipShape=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.clipShape=token",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+      "fixture": "adapters/render-web/fixtures/cells/style.clipShape--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=token"
+    },
+    {
+      "cell": "style.clipShape=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.clipShape--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=unresolved"
+    },
+    {
       "cell": "when.minWidth",
       "status": "supported",
       "mapping": "adapter evaluates the source-model condition and applies the declaration only when it holds",
