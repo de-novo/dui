@@ -2476,13 +2476,12 @@ fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
         "input" | "select" | "textarea" => Some((0.0, 0.0)),
         "video" => Some((0.0, 0.0)),
         "canvas" => {
-            let width = number_prop(element, "width")
-                .filter(|value| value.is_finite() && *value >= 0.0)
-                .unwrap_or(300.0);
-            let height = number_prop(element, "height")
-                .filter(|value| value.is_finite() && *value >= 0.0)
-                .unwrap_or(150.0);
-            Some((width, height))
+            let dimension = |name: &str, fallback: f64| match element.props.get(name) {
+                None => Some(fallback),
+                Some(expr) => literal_expr(expr)
+                    .map(|raw| html_non_negative_integer(&raw).unwrap_or(fallback)),
+            };
+            Some((dimension("width", 300.0)?, dimension("height", 150.0)?))
         }
         "img" => {
             let width =
@@ -22357,6 +22356,25 @@ mod tests {
         let styled_box = box_by_id(&tree, "styled-canvas");
         assert!((styled_box.width - 420.0).abs() < 0.01, "{styled_box:?}");
         assert!((styled_box.height - 180.0).abs() < 0.01, "{styled_box:?}");
+    }
+
+    #[test]
+    fn canvas_dimensions_use_html_non_negative_integer_parsing() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        fn canvas(width: &str) -> sm::Element {
+            let mut canvas = element("canvas", "canvas", Vec::new());
+            canvas.props.insert("width".to_owned(), literal(width));
+            canvas.props.insert("height".to_owned(), literal("20"));
+            canvas
+        }
+
+        assert_eq!(replaced_intrinsic(&canvas("42junk")), Some((42.0, 20.0)));
+        assert_eq!(replaced_intrinsic(&canvas("0.5")), Some((0.0, 20.0)));
+        assert_eq!(replaced_intrinsic(&canvas("invalid")), Some((300.0, 20.0)));
     }
 
     #[test]
