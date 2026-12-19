@@ -929,13 +929,12 @@ impl Parser {
         {
             self.close_top(tag_start);
         }
-        if is_p_closing_tag(incoming) {
-            if let Some(entry) = self.stack.last()
-                && entry.tag == "p"
-            {
-                self.implicit_paragraph_ends.push(tag_start);
-                self.close_top(tag_start);
-            }
+        if is_p_closing_tag(incoming)
+            && let Some(entry) = self.stack.last()
+            && entry.tag == "p"
+        {
+            self.implicit_paragraph_ends.push(tag_start);
+            self.close_top(tag_start);
         }
         match incoming {
             "li" => self.close_same_scope(&["li"], &["ul", "ol", "menu", "template"], tag_start),
