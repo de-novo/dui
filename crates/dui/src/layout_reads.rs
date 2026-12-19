@@ -184,6 +184,16 @@ impl<'a> BlockerGroup<'a> {
     }
 }
 
+/// Which geometric consequence of an unknown box a dependency test must capture.
+/// `Full` tracks every layout effect, including the strictly vertical propagation
+/// normal block flow applies downwards. `InlineSize` tracks only effects that can
+/// change the read's inline size; vertical-only edges never count there.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DependencyAxis {
+    Full,
+    InlineSize,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Taint {
     None,
@@ -2739,6 +2749,45 @@ impl<'a> Context<'a> {
         .is_empty()
     }
 
+    /// Whether containment isolates the unknown box from the read's inline size.
+    /// A box strictly inside a proven inline-size query container cannot change the
+    /// inline size of anything outside that container: inline-size containment sizes
+    /// the container as if it had no contents (CSS Containment 3 §3.2), and the layout
+    /// containment every query container establishes keeps floats and other inside
+    /// effects from reaching outside layout (CSS Containment 2 §3.1). The one escape
+    /// left is the container's own block size, which still depends on contents; it is
+    /// perpendicular to every inline-size read here because `horizontal_axis` requires
+    /// the whole chain free of writing-mode evidence. The shield never applies when
+    /// the read lies inside the same container, since contents do participate in the
+    /// layout within it. Inline style evidence can override `container-type` itself,
+    /// so a container carrying it never shields.
+    fn inline_size_containment_shield(&self, unknown: &str, read: &str) -> bool {
+        for ancestor in self.chain(unknown).into_iter().skip(1) {
+            if self.ancestor_or_self(&ancestor, read) {
+                return false;
+            }
+            let Some(entry) = self.elements.get(&ancestor) else {
+                continue;
+            };
+            let shields = proven_inline_size_container_type(entry.element).is_some()
+                && self.boxes.contains_key(&ancestor)
+                && horizontal_axis(&self.elements, &ancestor)
+                && !entry.element.props.contains_key("style")
+                && !entry
+                    .element
+                    .props
+                    .contains_key("data-dui-execution-inline-style")
+                && !matches!(
+                    self.proven_display_type(&ancestor).as_deref(),
+                    None | Some("none" | "contents")
+                );
+            if shields {
+                return true;
+            }
+        }
+        false
+    }
+
     /// Boxes inside an inline-size container cannot change its inline size when the
     /// layout input proof holds (CSS Containment 2 §3.2). Other unknown boxes use the
     /// same dependency predicate as `knownBoxes`; a container whose own only unknown is
@@ -2754,10 +2803,14 @@ impl<'a> Context<'a> {
                 let node = self.boxes.get(&unknown).copied();
                 node.is_some_and(|node| self.container_width_own_proven(&unknown, node))
             };
-            if unknown == id || self.ancestor_or_self(id, &unknown) || accounted_container {
+            if unknown == id
+                || self.ancestor_or_self(id, &unknown)
+                || accounted_container
+                || self.inline_size_containment_shield(&unknown, id)
+            {
                 continue;
             }
-            if self.unknown_affects_read(&unknown, id, taint) {
+            if self.unknown_affects_read_axis(&unknown, id, taint, DependencyAxis::InlineSize) {
                 return true;
             }
         }
@@ -2946,6 +2999,43 @@ impl<'a> Context<'a> {
         true
     }
 
+    /// Inline-size-only sibling dependency. Flex, grid, and table formatting mix
+    /// sibling contributions along the inline axis, so they stay dependent. In
+    /// normal block flow, in-flow non-floating block-level siblings size their
+    /// inline axis from the containing block alone: the dependency an earlier
+    /// sibling imposes on a later one is strictly vertical and never reaches an
+    /// inline size. Anything else — floats, inline-level or out-of-flow items —
+    /// stays conservative.
+    fn sibling_inline_size_dependency(
+        &self,
+        parent: &str,
+        unknown_item: &str,
+        read_item: &str,
+    ) -> bool {
+        let Some(parent_display) = self.display_value(parent) else {
+            return true;
+        };
+        if Self::flex_grid(&parent_display) || Self::table_context(&parent_display) {
+            return true;
+        }
+        let Some(unknown_display) = self.display_value(unknown_item) else {
+            return true;
+        };
+        let Some(read_display) = self.display_value(read_item) else {
+            return true;
+        };
+        if Self::block_level(&unknown_display)
+            && Self::block_level(&read_display)
+            && self.in_flow(unknown_item)
+            && self.in_flow(read_item)
+            && !self.may_float(unknown_item)
+            && !self.may_float(read_item)
+        {
+            return false;
+        }
+        true
+    }
+
     fn out_of_flow_root(&self, id: &str) -> Option<String> {
         self.chain(id)
             .into_iter()
@@ -3035,6 +3125,16 @@ impl<'a> Context<'a> {
     /// subtree (their static-position dependencies still apply when they are the read,
     /// because dependency direction is evaluated towards that read).
     fn unknown_affects_read(&self, unknown: &str, read: &str, taint: Taint) -> bool {
+        self.unknown_affects_read_axis(unknown, read, taint, DependencyAxis::Full)
+    }
+
+    fn unknown_affects_read_axis(
+        &self,
+        unknown: &str,
+        read: &str,
+        taint: Taint,
+        axis: DependencyAxis,
+    ) -> bool {
         if unknown == read {
             return true;
         }
@@ -3059,7 +3159,7 @@ impl<'a> Context<'a> {
                 match self.out_of_flow_containing_block(read_item) {
                     Some(ContainingBlock::Viewport) => return false,
                     Some(ContainingBlock::Element(block)) => {
-                        return self.unknown_affects_read(unknown, &block, taint);
+                        return self.unknown_affects_read_axis(unknown, &block, taint, axis);
                     }
                     None => {}
                 }
@@ -3100,7 +3200,13 @@ impl<'a> Context<'a> {
             if unknown_item != unknown && self.later_flow_row(&parent, &unknown_item, read_item) {
                 continue;
             }
-            if self.sibling_dependency(&parent, &unknown_item, read_item) {
+            let sibling_dependent = match axis {
+                DependencyAxis::Full => self.sibling_dependency(&parent, &unknown_item, read_item),
+                DependencyAxis::InlineSize => {
+                    self.sibling_inline_size_dependency(&parent, &unknown_item, read_item)
+                }
+            };
+            if sibling_dependent {
                 return true;
             }
         }

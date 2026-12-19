@@ -8203,6 +8203,17 @@ fn expand_container_query_fixed_point_with(
                 layout_error,
             });
         }
+        // A proven container width must be a stable consequence of the structural
+        // input proof: inline-size containment keeps the layout of contents from
+        // feeding back into it, so a width that changes once proven — or a container
+        // that drops out of the proven set — means the proof did not capture a real
+        // dependency. Never iterate towards a moving target; fall back instead.
+        let unstable = proven
+            .iter()
+            .any(|(id, width)| next.get(id).is_none_or(|next_width| next_width != width));
+        if unstable {
+            break;
+        }
         proven = next;
     }
     let mut fallback_options = options.clone();

@@ -16098,6 +16098,217 @@ host.dataset.width = String(document.querySelector('.card').getBoundingClientRec
 }
 
 #[test]
+fn container_query_eight_sibling_containers_resolve_in_one_document() {
+    let rows: String = (0..8)
+        .map(|index| {
+            format!(
+                r#"<div class="shell"><div class="side"></div><div class="content"><div class="card" id="card-{index}"></div></div></div>"#
+            )
+        })
+        .collect();
+    let css = r#"body{margin:0}.shell{display:flex;width:100%}.side{width:100px;flex:none}
+.content{flex:1;min-width:0;container-type:inline-size}.card{height:20px}
+@container (width >= 80rem){.card{width:100px}}
+@container (width < 80rem){.card{width:40px}}"#;
+    let source_html = format!(
+        "<!doctype html><html><head><style>\n{css}\n</style></head><body><main>{rows}</main></body></html>"
+    );
+    let built_html = format!(
+        "<!doctype html><html><head><style>\n{css}\n</style></head><body><main></main><script type=\"module\" src=\"/assets/index.js\"></script></body></html>"
+    );
+    let script = format!(
+        r#"
+const host = document.querySelector('main');
+host.innerHTML = '{rows}';
+for (const card of document.querySelectorAll('.card')) {{
+  card.dataset.width = String(card.getBoundingClientRect().width);
+}}
+"#
+    );
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, &source_html, &built_html, &script, &[]);
+    let static_out = root.join("static-expanded.json");
+    let (static_response, static_stderr) = run_document_app_static_expand_viewport(
+        root,
+        "index.html#document",
+        1440.0,
+        &static_out,
+        &[],
+    );
+    assert_eq!(
+        static_response["status"], "ok",
+        "{static_stderr} {static_response}"
+    );
+    let static_model = expanded_model(&static_out);
+    for index in 0..8 {
+        assert_eq!(
+            expanded_width_by_id(&static_model, &format!("card-{index}")),
+            Some(100.0),
+            "sibling container {index} must resolve in one document: {static_model}"
+        );
+    }
+
+    let report_path = root.join("report.json");
+    let out = root.join("expanded.json");
+    let (response, stderr) = run_document_app_expand_viewport(
+        root,
+        "index.html#document",
+        1440.0,
+        &out,
+        &["--execution-report", report_path.to_str().expect("path")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report_path);
+    let rounds = report["layoutBridge"]["rounds"].as_array().expect("rounds");
+    let last = rounds.last().expect("at least one round");
+    assert_eq!(
+        last["containerQueryFixedPoint"].as_bool(),
+        Some(true),
+        "{report}"
+    );
+    assert_eq!(
+        last["containerQueryRounds"].as_u64(),
+        Some(2),
+        "independent sibling containers must converge in two rounds, not one round per container: {report}"
+    );
+    let sizes = last["containerInlineSizes"].as_object().expect("sizes");
+    assert_eq!(sizes.len(), 8, "every sibling container proven: {report}");
+    assert!(
+        sizes.values().all(|width| width
+            .as_f64()
+            .is_some_and(|width| (width - 1340.0).abs() < 0.25)),
+        "every container measures the shared flex content width: {report}"
+    );
+}
+
+#[test]
+fn container_query_nested_depth_three_resolves_within_depth_plus_one_rounds() {
+    let css = r#"body{margin:0}
+.c1{width:800px;container-type:inline-size}
+.c2{width:50%;container-type:inline-size}
+.c3{width:50%;container-type:inline-size}
+@container (width >= 700px){.w1{width:600px}}
+@container (width < 700px){.w1{width:200px}}
+@container (width >= 250px){.w2{width:280px}}
+@container (width < 250px){.w2{width:90px}}
+@container (width >= 100px){.w3{width:50px}}
+@container (width < 100px){.w3{width:20px}}"#;
+    let markup = r#"<div class="c1"><div class="w1"><div class="c2"><div class="w2"><div class="c3"><div class="w3" id="target"></div></div></div></div></div></div>"#;
+    let source_html = format!(
+        "<!doctype html><html><head><style>\n{css}\n</style></head><body><main>{markup}</main></body></html>"
+    );
+    let built_html = format!(
+        "<!doctype html><html><head><style>\n{css}\n</style></head><body><main></main><script type=\"module\" src=\"/assets/index.js\"></script></body></html>"
+    );
+    let script = format!(
+        r#"
+const host = document.querySelector('main');
+host.innerHTML = '{markup}';
+host.dataset.width = String(document.querySelector('.w3').getBoundingClientRect().width);
+"#
+    );
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, &source_html, &built_html, &script, &[]);
+    let static_out = root.join("static-expanded.json");
+    let (static_response, static_stderr) = run_document_app_static_expand_viewport(
+        root,
+        "index.html#document",
+        1440.0,
+        &static_out,
+        &[],
+    );
+    assert_eq!(
+        static_response["status"], "ok",
+        "{static_stderr} {static_response}"
+    );
+    let static_model = expanded_model(&static_out);
+    assert_eq!(
+        expanded_width_by_id(&static_model, "target"),
+        Some(50.0),
+        "c1=800 decides w1=600, c2=300 decides w2=280, c3=140 decides w3=50: {static_model}"
+    );
+
+    let report_path = root.join("report.json");
+    let out = root.join("expanded.json");
+    let (response, stderr) = run_document_app_expand_viewport(
+        root,
+        "index.html#document",
+        1440.0,
+        &out,
+        &["--execution-report", report_path.to_str().expect("path")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report_path);
+    let rounds = report["layoutBridge"]["rounds"].as_array().expect("rounds");
+    let last = rounds.last().expect("at least one round");
+    assert_eq!(
+        last["containerQueryFixedPoint"].as_bool(),
+        Some(true),
+        "{report}"
+    );
+    let container_rounds = last["containerQueryRounds"].as_u64().expect("round count");
+    assert!(
+        container_rounds <= 4,
+        "a depth-3 chain must converge within depth+1 rounds, got {container_rounds}: {report}"
+    );
+    let sizes = last["containerInlineSizes"].as_object().expect("sizes");
+    assert_eq!(sizes.len(), 3, "all three nesting levels proven: {report}");
+    let mut sorted: Vec<f64> = sizes.values().filter_map(|width| width.as_f64()).collect();
+    sorted.sort_by(|a, b| a.partial_cmp(b).expect("finite"));
+    assert!(
+        sorted
+            .iter()
+            .zip([140.0, 300.0, 800.0])
+            .all(|(actual, expected)| (*actual - expected).abs() < 0.25),
+        "nested sizes 140/300/800, got {sorted:?}: {report}"
+    );
+}
+
+#[test]
+fn unprovable_container_does_not_taint_unrelated_sibling_containers() {
+    let css = r#"body{margin:0}
+.shell{display:flex;width:100%}.side{width:100px;flex:none}
+.content{flex:1;min-width:0;container-type:inline-size}
+@keyframes narrow{from{width:500px}to{width:600px}}
+.unstable{flex:1;min-width:0;container-type:inline-size;animation:narrow 1s}
+.card{height:20px}
+@container (width >= 80rem){.card{width:100px}}
+@container (width < 80rem){.card{width:40px}}"#;
+    let unstable_row = r#"<div class="shell"><div class="side"></div><div class="unstable"><div class="card" id="card-unstable"></div></div></div>"#;
+    let stable_row = r#"<div class="shell"><div class="side"></div><div class="content"><div class="card" id="card-stable"></div></div></div>"#;
+    let source_html = format!(
+        "<!doctype html><html><head><style>\n{css}\n</style></head><body><main>{unstable_row}{stable_row}</main></body></html>"
+    );
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, &source_html, &source_html, "", &[]);
+    let out = root.join("expanded.json");
+    let (response, stderr) =
+        run_document_app_static_expand_viewport(root, "index.html#document", 1440.0, &out, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let model = expanded_model(&out);
+    assert_eq!(
+        expanded_width_by_id(&model, "card-stable"),
+        Some(100.0),
+        "the animation-driven container must not taint the unrelated sibling row: {model}"
+    );
+    let unstable =
+        expanded_width_state_by_id(&model, "card-unstable").expect("unstable card width");
+    assert_eq!(
+        unstable["kind"], "unresolved",
+        "the unprovable container's own descendants stay unresolved: {model}"
+    );
+}
+
+#[test]
 fn container_query_compile_width_stays_unproven_when_inline_style_can_override_it() {
     let source_html = r##"<!doctype html><html><head><style>
 body{margin:0}.content{container-type:inline-size;width:500px;display:block}.card{height:20px}
