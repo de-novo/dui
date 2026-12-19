@@ -649,3 +649,125 @@ export function read(localStorage: { getItem(key: string): string | null }, stor
         );
     }
 }
+
+#[test]
+fn compiler_records_writer_and_reader_shapes_for_structured_session_values() {
+    let Some(workspace) = node_and_ts7_available() else {
+        return;
+    };
+    let project = temp_project_in_workspace(&workspace);
+    write_file(
+        project.path(),
+        "tsconfig.json",
+        r#"{"compilerOptions":{"target":"ES2022","lib":["ES2022","DOM"],"module":"ESNext","moduleResolution":"Bundler","jsx":"preserve","strict":true},"include":["src/**/*.ts","src/**/*.tsx"]}"#,
+    );
+    write_file(
+        project.path(),
+        "src/writer.ts",
+        r#"export interface User { id: string; name: string; nick?: string }
+const key = "session";
+export function writeUser(user: User) {
+  localStorage.setItem(key, JSON.stringify(user));
+}
+export function writeUnproven(value: unknown) {
+  localStorage.setItem("unproven-write", JSON.stringify(value));
+}
+"#,
+    );
+    write_file(
+        project.path(),
+        "src/App.tsx",
+        r#"import { writeUser, type User } from "./writer";
+void writeUser;
+function isUser(value: unknown): value is User {
+  return typeof value === "object" && value !== null
+    && typeof (value as User).id === "string"
+    && typeof (value as User).name === "string";
+}
+export function readSession() {
+  const parsed = JSON.parse(localStorage.getItem("session"));
+  if (!isUser(parsed)) {
+    localStorage.removeItem("session");
+    return null;
+  }
+  const annotated: User = JSON.parse(localStorage.getItem("annotated-session"));
+  const opaque = localStorage.getItem("opaque-session");
+  void annotated;
+  void opaque;
+  return parsed;
+}
+export default function App() {
+  readSession();
+  return <main />;
+}
+"#,
+    );
+
+    let mut oracle = start_oracle(project.path());
+    let model = extract_with_oracle(
+        project.path(),
+        Path::new("src/App.tsx"),
+        Some(oracle.as_mut()),
+    )
+    .expect("extract with compiler");
+    m::validate(&model).expect("valid source model");
+    let json = serde_json::to_value(&model).expect("model json");
+
+    let writes = json["sessionWrites"]
+        .as_array()
+        .unwrap_or_else(|| panic!("compiler writer facts: {json}"));
+    let write = writes
+        .iter()
+        .find(|write| write["key"] == "session")
+        .unwrap_or_else(|| panic!("writer shape for the literal key: {writes:?}"));
+    assert_eq!(write["mechanism"], "localStorage");
+    assert_eq!(write["origin"], "compiler");
+    assert_eq!(write["location"]["file"], "src/writer.ts");
+    assert_eq!(write["valueShape"]["kind"], "object", "{write}");
+    let fields = write["valueShape"]["fields"].as_array().expect("fields");
+    for name in ["id", "name", "nick"] {
+        assert!(
+            fields.iter().any(|field| field["name"] == name),
+            "{name} in writer shape: {write}"
+        );
+    }
+    assert!(
+        writes.iter().all(|write| write["key"] != "unproven-write"),
+        "unknown writer types are not representable proofs: {writes:?}"
+    );
+
+    let reads = json["sessionReads"].as_array().expect("session reads");
+    let read = reads
+        .iter()
+        .find(|read| read["key"] == "session")
+        .expect("reader fact");
+    assert_eq!(read["consumerShape"]["kind"], "object", "{read}");
+    assert_eq!(
+        read["consumerShapeProof"]["kind"], "typeGuard",
+        "type-guard proof site is explicit: {read}"
+    );
+    assert_eq!(
+        read["consumerShapeProof"]["location"]["file"],
+        "src/App.tsx"
+    );
+
+    let annotated = reads
+        .iter()
+        .find(|read| read["key"] == "annotated-session")
+        .expect("annotated reader fact");
+    assert_eq!(annotated["consumerShape"]["kind"], "object", "{annotated}");
+    assert_eq!(
+        annotated["consumerShapeProof"]["kind"], "annotatedBinding",
+        "annotated binding proof site is explicit: {annotated}"
+    );
+
+    let opaque = reads
+        .iter()
+        .find(|read| read["key"] == "opaque-session")
+        .expect("unproven reader fact");
+    assert_eq!(opaque["consumerShape"]["kind"], "string", "{opaque}");
+    assert!(
+        opaque.get("consumerShapeProof").is_none(),
+        "an unproven key carries no structured proof: {opaque}"
+    );
+}

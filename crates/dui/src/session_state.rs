@@ -493,6 +493,92 @@ mod tests {
         );
     }
 
+    fn model_with_writes(session_reads: Value, session_writes: Value) -> SourceModel {
+        serde_json::from_value(json!({
+            "schemaVersion": 1,
+            "extractor": {"name":"test","version":"0"},
+            "files": [],
+            "sessionReads": session_reads,
+            "sessionWrites": session_writes,
+        }))
+        .unwrap_or_else(|error| panic!("valid test model: {error}"))
+    }
+
+    fn write(key: &str, shape: Value, line: u32) -> Value {
+        json!({
+            "id":"src/writer.ts#session-write.30",
+            "mechanism":"localStorage",
+            "key":key,
+            "valueShape":shape,
+            "origin":"compiler",
+            "location":{"file":"src/writer.ts","line":line,"column":3,"start":30,"end":70},
+        })
+    }
+
+    #[test]
+    fn writer_shape_generates_canonical_json_with_writer_provenance() {
+        let shape = json!({"kind":"object","fields":[
+            {"name":"id","shape":{"kind":"string"}},
+            {"name":"name","shape":{"kind":"string"}},
+            {"name":"nick","optional":true,"shape":{"kind":"union","members":[
+                {"kind":"string"},
+                {"kind":"unknown","text":"undefined"}
+            ]}}
+        ]});
+        let model = model_with_writes(
+            json!([read(json!("session"), json!({"kind":"string"}), "compiler")]),
+            json!([write("session", shape, 4)]),
+        );
+        let derived = derive_storage_session(&model).expect("session derives");
+        let value: Value = serde_json::from_str(&derived.storage["session"]).expect("json value");
+        assert_eq!(
+            value,
+            json!({"id":"mock id","name":"mock name","nick":"mock nick"})
+        );
+        let provenance = &derived.provenance["storage.session"];
+        assert!(provenance.starts_with("mock: "), "{provenance}");
+        assert!(provenance.contains("writer"), "{provenance}");
+        assert!(provenance.contains("src/writer.ts:4"), "{provenance}");
+    }
+
+    #[test]
+    fn type_guard_reader_shape_uses_the_guard_proof_site() {
+        let shape = json!({"kind":"object","fields":[
+            {"name":"id","shape":{"kind":"string"}},
+            {"name":"name","shape":{"kind":"string"}}
+        ]});
+        let mut guarded = read(json!("guarded"), shape, "compiler");
+        guarded["consumerShapeProof"] = json!({
+            "kind":"typeGuard",
+            "location":{"file":"src/reader.ts","line":8,"column":9,"start":80,"end":96},
+        });
+        let model = model(json!([guarded]));
+        let derived = derive_storage_session(&model).expect("session derives");
+        let value: Value = serde_json::from_str(&derived.storage["guarded"]).expect("json value");
+        assert_eq!(value, json!({"id":"mock id","name":"mock name"}));
+        let provenance = &derived.provenance["storage.guarded"];
+        assert!(provenance.starts_with("mock: "), "{provenance}");
+        assert!(provenance.contains("type guard"), "{provenance}");
+        assert!(provenance.contains("src/reader.ts:8"), "{provenance}");
+    }
+
+    #[test]
+    fn unproven_storage_key_keeps_the_opaque_deterministic_string() {
+        let model = model(json!([read(
+            json!("opaque-session"),
+            json!({"kind":"string"}),
+            "compiler"
+        )]));
+        let derived = derive_storage_session(&model).expect("session derives");
+        assert_eq!(
+            derived.storage["opaque-session"],
+            "mock value for opaque-session"
+        );
+        assert!(
+            derived.provenance["storage.opaque-session"].contains("standard storage string type")
+        );
+    }
+
     #[test]
     fn dynamic_keys_stay_unseeded_and_compiler_facts_win() {
         let dynamic = json!({
