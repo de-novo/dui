@@ -3069,7 +3069,7 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
 
 fn color_like(word: &str) -> bool {
     let lower = word.trim().to_ascii_lowercase();
-    if lower == "currentcolor" {
+    if lower == "currentcolor" || crate::value::system_color_keyword(word).is_some() {
         return true;
     }
     if crate::value::color(word).is_some() {
@@ -5922,6 +5922,19 @@ mod tests {
             m::StyleValue::Unresolved { reason, refinement: Some(_), .. }
                 if reason.contains("font metrics")
         ));
+
+        let system = expand_declaration(
+            "text-decoration",
+            "underline CanvasText",
+            false,
+            source("text-decoration:underline CanvasText;"),
+        );
+        assert_eq!(
+            value(&system, "text-decoration-color"),
+            m::StyleValue::Keyword {
+                value: "canvastext".into()
+            }
+        );
     }
 
     #[test]

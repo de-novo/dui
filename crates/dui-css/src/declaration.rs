@@ -580,6 +580,9 @@ fn text_decoration_color_value(raw: &str) -> V {
             value: "currentcolor".into(),
         };
     }
+    if let Some(keyword) = crate::value::system_color_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
     color(raw)
         .unwrap_or_else(|| decoration_unresolved(raw, "Unsupported text-decoration-color value"))
 }
@@ -1004,6 +1007,11 @@ mod tests {
             panic!("currentcolor must stay a keyword before cascade resolution")
         };
         assert_eq!(value, "currentcolor");
+        let Some((_, V::Keyword { value })) = declaration("text-decoration-color", "CanvasText")
+        else {
+            panic!("a system color must stay a keyword before scheme resolution")
+        };
+        assert_eq!(value, "canvastext");
 
         for (raw, expected, unit) in [
             ("2px", 2.0, m::LengthUnit::Px),

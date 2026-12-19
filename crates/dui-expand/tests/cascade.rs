@@ -4762,6 +4762,27 @@ fn text_decoration_system_color_uses_the_measured_scheme_color() {
 }
 
 #[test]
+fn text_decoration_shorthand_system_color_survives_compiled_css() {
+    let elements = expand_stylesheet_with_media(
+        ".system{text-decoration:underline CanvasText}",
+        &["system"],
+        MediaEnvironment {
+            prefers_color_scheme: Some(sm::ColorScheme::Light),
+            ..MediaEnvironment::default()
+        },
+    );
+    let target = &elements[0];
+    assert!(
+        matches!(style_of(target, sm::StyleProperty::TextDecorationColor), Some(sm::StyleValue::Color { value, .. }) if value == "#000000"),
+        "the shorthand keyword must survive compiled CSS and resolve in the light scheme: {target:#?}"
+    );
+    assert!(
+        matches!(style_of(target, sm::StyleProperty::TextDecorationLine), Some(sm::StyleValue::Keyword { value }) if value == "underline"),
+        "the shorthand line longhand must survive with the color: {target:#?}"
+    );
+}
+
+#[test]
 fn inherited_underline_values_materialize_on_children_and_percentages_stay_relative() {
     let parent_rules = [
         rule(
@@ -11952,6 +11973,14 @@ fn generated_text_does_not_turn_the_host_into_a_nonempty_element() {
 }
 
 fn expand_stylesheet(css: &str, classes: &[&str]) -> Vec<sm::Element> {
+    expand_stylesheet_with_media(css, classes, MediaEnvironment::default())
+}
+
+fn expand_stylesheet_with_media(
+    css: &str,
+    classes: &[&str],
+    media: MediaEnvironment,
+) -> Vec<sm::Element> {
     let sheet =
         dui_css::StylesheetFile::parse("styles/app.css", css.into()).expect("parse stylesheet");
     let cascade = dui_css::parse_file(&sheet).model;
@@ -11974,7 +12003,7 @@ fn expand_stylesheet(css: &str, classes: &[&str]) -> Vec<sm::Element> {
     });
     source.files.sort_by(|a, b| a.path.cmp(&b.path));
     source.built_css_cascade = Some(cascade);
-    let expanded = expand(&source, Some(1440.0));
+    let expanded = expand_with_media(&source, Some(1440.0), false, media);
     let sm::Node::Element(root) = &expanded.model.components[0].root else {
         panic!("root");
     };
