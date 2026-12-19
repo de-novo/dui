@@ -5,8 +5,10 @@ English | [한국어](docs/ko/changelog.md) | [简体中文](docs/zh-CN/changelo
 All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [Unreleased] — v0.2.1
 
+- TypeScript 7.1 stable API subpaths are now supported by the compiler oracle, fixing `dui` on projects using TypeScript 7.1+ ([#1590](https://github.com/de-novo/dui/pull/1590)).
+- Added compiler-proven framework session storage facts ([#1587](https://github.com/de-novo/dui/pull/1587)) and union style concepts for previously unmodeled CSS properties ([#1567](https://github.com/de-novo/dui/pull/1567)).
 - Browserless execution can now answer fixed flex item sizes under inline-size containment while keeping positions and scroll extents unverified.
 - Browserless execution withholds unproven resize notifications, still marks the screen unverified, and reports when non-finite dimensions reach custom-property writes.
 - Layout feedback now separates pending observer callbacks from current geometry, traces moved read targets and groups the boxes blocking each measurement.
