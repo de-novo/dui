@@ -19106,6 +19106,64 @@ mod cascade_determinism_tests {
         }
     }
 
+    #[test]
+    fn object_fit_and_position_reach_the_expanded_style() {
+        let style = expanded_declaration_style(&[
+            ("object-fit", "cover", false),
+            ("object-position", "right 10px bottom 20px", false),
+        ]);
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == sm::StyleProperty::ReplacedContentFit
+                    && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "cover")
+            }),
+            "missing replacedContentFit: {style:?}"
+        );
+        let position = style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::ReplacedContentPosition)
+            .unwrap_or_else(|| panic!("missing replacedContentPosition: {style:?}"));
+        let sm::StyleValue::Position { x, y } = &position.value else {
+            panic!("replacedContentPosition must be typed: {position:?}")
+        };
+        assert_eq!(x.alignment, 1.0);
+        assert_eq!(
+            x.offset.as_ref().map(|length| (length.value, length.unit)),
+            Some((-10.0, sm::LengthUnit::Px))
+        );
+        assert_eq!(y.alignment, 1.0);
+        assert_eq!(
+            y.offset.as_ref().map(|length| (length.value, length.unit)),
+            Some((-20.0, sm::LengthUnit::Px))
+        );
+    }
+
+    #[test]
+    fn object_position_css_wide_initial_uses_the_spec_initial_value() {
+        for keyword in ["initial", "unset"] {
+            let style = expanded_declaration_style(&[("object-position", keyword, false)]);
+            let position = style
+                .iter()
+                .find(|declaration| {
+                    declaration.property == sm::StyleProperty::ReplacedContentPosition
+                })
+                .unwrap_or_else(|| {
+                    panic!("missing replacedContentPosition for {keyword}: {style:?}")
+                });
+            assert!(
+                matches!(
+                    &position.value,
+                    sm::StyleValue::Position { x, y }
+                        if x.alignment == 0.5
+                            && x.offset.is_none()
+                            && y.alignment == 0.5
+                            && y.offset.is_none()
+                ),
+                "{keyword}: {position:?}"
+            );
+        }
+    }
+
     fn expanded_declaration_style(
         declarations: &[(&str, &str, bool)],
     ) -> Vec<sm::StyleDeclaration> {
