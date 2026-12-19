@@ -1461,6 +1461,72 @@ fn unavailable_observed_state(state: &str, requested_route: &str, reason: &str) 
     })
 }
 
+/// Storage keys of one execution material whose seeded value shape no compiler proof
+/// backs. Response resources never appear here: derived resource mocks exist only when
+/// a response shape is proven, and unproven requests stay unresolved instead. Keys whose
+/// shape is unproven seed opaque deterministic strings, so a gate rejecting them says
+/// nothing about the values the application actually writes.
+fn unproven_material_keys(model: &SourceModel, material: &Map<String, Value>) -> Vec<String> {
+    let mut out = Vec::new();
+    for (field, mechanism) in [
+        (
+            "storage",
+            dui_core::source_model::SessionReadMechanism::LocalStorage,
+        ),
+        (
+            "sessionStorage",
+            dui_core::source_model::SessionReadMechanism::SessionStorage,
+        ),
+        (
+            "cookies",
+            dui_core::source_model::SessionReadMechanism::CookieStore,
+        ),
+    ] {
+        if let Some(values) = material.get(field).and_then(Value::as_object) {
+            for key in values.keys() {
+                if !session_state::storage_key_shape_proven(model, mechanism, key) {
+                    out.push(format!("{field}.{key}"));
+                }
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
+/// The seeded inputs of one deterministic-set state whose value shape is unproven. A
+/// declared fixture is the project's own evidence and always counts as proven; a
+/// generated state or candidate counts only when every seeded key is backed by a
+/// compiler shape proof. States without execution material seed nothing.
+fn observed_state_unproven_inputs(
+    model: &SourceModel,
+    inputs: Option<&Value>,
+    state: &str,
+    candidate: Option<&SessionExecutionCandidate>,
+) -> Vec<String> {
+    if let Some(candidate) = candidate.filter(|candidate| candidate.name == state) {
+        if candidate.source == "declared" {
+            return Vec::new();
+        }
+        return unproven_material_keys(model, &candidate.material);
+    }
+    let Some(state_value) = inputs
+        .and_then(|inputs| inputs.get("states"))
+        .and_then(Value::as_object)
+        .and_then(|states| states.get(state))
+    else {
+        return Vec::new();
+    };
+    let generated = state_value.get("generated").and_then(Value::as_bool) == Some(true);
+    if !generated {
+        return Vec::new();
+    }
+    let Some(material) = crate::source_inputs::executable_state_material(state_value) else {
+        return Vec::new();
+    };
+    unproven_material_keys(model, material)
+}
+
 fn revise_model_for_observed_redirect(
     model: &SourceModel,
     component: &str,
@@ -1634,6 +1700,24 @@ fn prove_observed_redirect(
             ));
         }
     }
+    // A state counts toward "every state settles at the same target" only when every
+    // seeded input in it has a proven value shape: a declared fixture, or a generated
+    // value backed by a compiler shape proof. An unproven opaque seed failing the app's
+    // own gate says nothing about the values the application actually writes, so the
+    // proof must fail closed. The per-state entries still carry their outcomes.
+    let mut unproven: Vec<(String, Vec<String>)> = Vec::new();
+    for (index, state) in state_names.iter().enumerate() {
+        let keys = observed_state_unproven_inputs(model, inputs, state, candidate.as_ref());
+        if keys.is_empty() {
+            continue;
+        }
+        if let Some(entry) = states.get_mut(index)
+            && let Some(object) = entry.as_object_mut()
+        {
+            object.insert("unprovenInputs".into(), json!(keys));
+        }
+        unproven.push((state.clone(), keys));
+    }
     let reject = |reason: &str, target: Option<&str>| {
         ObservedRedirectDecision::Rejected(observed_redirect_report(
             "rejected",
@@ -1649,6 +1733,14 @@ fn prove_observed_redirect(
     }
     if insufficient {
         return reject("single-runnable-state", None);
+    }
+    if let Some((state, keys)) = unproven.first()
+        && let Some(key) = keys.first()
+    {
+        return reject(
+            &format!("state-input-unproven: {state}: {key} has no proven value shape"),
+            None,
+        );
     }
     if states
         .iter()

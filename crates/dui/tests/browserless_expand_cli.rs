@@ -18756,6 +18756,20 @@ document.body.appendChild(main);
         &[("/", "Start"), ("/home", "Home")],
         observed_states_fixture(),
     );
+    // The generated session seed carries a compiler writer proof so the failure
+    // rejection is about the crashing state, not about unproven seed inputs.
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([compiler_session_read(
+            serde_json::json!("session"),
+            serde_json::json!({"kind":"string"})
+        )]),
+        serde_json::json!([]),
+    );
+    patch_session_writes(
+        directory.path(),
+        serde_json::json!([compiler_session_write("session", writer_shape_value())]),
+    );
     let (response, expanded, report, stderr) =
         run_observed_redirect_expand(&model_path, "route:/", directory.path(), "failing");
     assert_eq!(response["status"], "ok", "{stderr} {response}");
@@ -18788,6 +18802,168 @@ document.body.appendChild(main);
     assert!(
         screens.iter().any(|screen| screen["id"] == "route:/"),
         "the source stays a screen: {screens:?}"
+    );
+    assert!(
+        expanded["redirectEdges"].is_null()
+            || expanded["redirectEdges"]
+                .as_array()
+                .is_some_and(|edges| edges.is_empty()),
+        "no redirect edge is recorded: {}",
+        expanded["redirectEdges"]
+    );
+}
+
+/// #1015: an auth gate that accepts only a specific JSON object shape, paired with a
+/// recovery seed whose shape is unproven (`runtime-observed`). Every state settling at
+/// `/login` proves only that the opaque seed failed the gate — never that the redirect
+/// is unconditional — so no redirect edge is recorded and the report fails closed with
+/// the unproven-input reason while keeping every per-state outcome.
+#[test]
+fn observed_redirect_unproven_recovery_seed_blocks_edge() {
+    let module_js = r#"
+let session = null;
+try { session = JSON.parse(localStorage.getItem('session') ?? 'null'); } catch (error) { session = null; }
+const authed = !!(session && typeof session === 'object' && session.user && typeof session.user.id === 'string');
+if (window.location.pathname === '/admin' && !authed) {
+  history.replaceState(null, '', '/login');
+}
+document.body.replaceChildren();
+const main = document.createElement('main');
+main.id = 'view';
+main.textContent = 'rendered:' + window.location.pathname;
+document.body.appendChild(main);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    let model_path = write_observed_redirect_fixture(
+        directory.path(),
+        module_js,
+        &[("/admin", "Admin"), ("/login", "Login")],
+        serde_json::json!({"default": {"environment": {}}}),
+    );
+    let (response, expanded, report, stderr) =
+        run_observed_redirect_expand(&model_path, "route:/admin", directory.path(), "unproven");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+    let reason = response["execution"]["reason"].as_str().unwrap_or_default();
+    assert!(
+        reason.contains("execution-route-mismatch")
+            && reason.contains("authenticated-session-unresolved"),
+        "the execution behavior stays as on main: {response}"
+    );
+
+    let observed = &report["observedRedirect"];
+    assert_eq!(observed["status"], "rejected", "{observed}");
+    assert_eq!(
+        observed["reason"],
+        "state-input-unproven: mock:authenticated-session: storage.session has no proven value shape",
+        "{observed}"
+    );
+    assert!(
+        observed.get("evidence").is_none(),
+        "a rejected proof records no evidence: {observed}"
+    );
+    let states = observed_redirect_states(&report)
+        .as_array()
+        .expect("per-state runs");
+    assert_eq!(states.len(), 2, "{states:?}");
+    assert_eq!(states[0]["state"], "default", "{states:?}");
+    assert_eq!(states[0]["outcome"], "navigated", "{states:?}");
+    assert_eq!(states[0]["settledRoute"], "/login", "{states:?}");
+    assert_eq!(
+        states[1]["state"], "mock:authenticated-session",
+        "{states:?}"
+    );
+    // Both states settle at the same target, yet the agreement proves nothing because
+    // the seeded session value is an opaque string no shape proof backs.
+    assert_eq!(states[1]["outcome"], "navigated", "{states:?}");
+    assert_eq!(states[1]["settledRoute"], "/login", "{states:?}");
+    assert_eq!(
+        states[1]["unprovenInputs"],
+        serde_json::json!(["storage.session"]),
+        "{states:?}"
+    );
+
+    let screens = expanded["screens"].as_array().expect("screens");
+    assert!(
+        screens.iter().any(|screen| screen["id"] == "route:/admin"),
+        "the source stays a screen: {screens:?}"
+    );
+    assert!(
+        expanded["redirectEdges"].is_null()
+            || expanded["redirectEdges"]
+                .as_array()
+                .is_some_and(|edges| edges.is_empty()),
+        "no redirect edge is recorded: {}",
+        expanded["redirectEdges"]
+    );
+}
+
+/// #1015: the same fail-closed rule when the unproven seed arrives through a generated
+/// archive state rather than the in-memory recovery candidate: a generated state counts
+/// only when every seeded key carries a compiler shape proof.
+#[test]
+fn observed_redirect_unproven_generated_state_blocks_edge() {
+    let module_js = r#"
+let session = null;
+try { session = JSON.parse(localStorage.getItem('session') ?? 'null'); } catch (error) { session = null; }
+const authed = !!(session && typeof session === 'object' && session.user && typeof session.user.id === 'string');
+if (window.location.pathname === '/admin' && !authed) {
+  history.replaceState(null, '', '/login');
+}
+document.body.replaceChildren();
+const main = document.createElement('main');
+main.id = 'view';
+main.textContent = 'rendered:' + window.location.pathname;
+document.body.appendChild(main);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    let model_path = write_observed_redirect_fixture(
+        directory.path(),
+        module_js,
+        &[("/admin", "Admin"), ("/login", "Login")],
+        serde_json::json!({
+            "default": {"environment": {}},
+            "mock:authenticated-session": {
+                "generated": true,
+                "execution": {"storage": {"session": "mock value for session"}},
+                "provenance": {"execution": {"storage": {"session": "mock: standard storage string type for key read at src/routes.ts:1"}}}
+            }
+        }),
+    );
+    let (response, expanded, report, stderr) = run_observed_redirect_expand(
+        &model_path,
+        "route:/admin",
+        directory.path(),
+        "unproven-generated",
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+
+    let observed = &report["observedRedirect"];
+    assert_eq!(observed["status"], "rejected", "{observed}");
+    assert_eq!(
+        observed["reason"],
+        "state-input-unproven: mock:authenticated-session: storage.session has no proven value shape",
+        "{observed}"
+    );
+    let states = observed_redirect_states(&report)
+        .as_array()
+        .expect("per-state runs");
+    assert_eq!(states.len(), 2, "{states:?}");
+    for state in states {
+        assert_eq!(state["outcome"], "navigated", "{state}");
+        assert_eq!(state["settledRoute"], "/login", "{state}");
+    }
+    assert_eq!(
+        states[1]["unprovenInputs"],
+        serde_json::json!(["storage.session"]),
+        "{states:?}"
     );
     assert!(
         expanded["redirectEdges"].is_null()
