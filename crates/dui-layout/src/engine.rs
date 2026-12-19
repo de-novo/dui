@@ -14103,6 +14103,32 @@ mod tests {
     }
 
     #[test]
+    fn mixed_unit_length_expression_produces_proven_height() {
+        let expression = math_sum(vec![
+            math_dimension(1.5, sm::LengthUnit::Em),
+            math_dimension(0.75, sm::LengthUnit::Rem),
+            sm::LengthExpressionNode::Product {
+                factors: vec![
+                    math_dimension(1.0, sm::LengthUnit::Px),
+                    sm::LengthExpressionNode::Number { value: 2.0 },
+                ],
+            },
+        ]);
+        let mut child = element("mixed-expression-height", "div", Vec::new());
+        child.style.extend([
+            font_declaration(px(16.0), 16.0, 16.0),
+            declaration(sm::StyleProperty::Width, px(20.0)),
+            declaration(sm::StyleProperty::Height, math_expression(expression)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(child)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "mixed-expression-height");
+        // 1.5em at 16px plus 0.75rem at 16px plus 1px*2 is 38px.
+        assert!((child.height - 38.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
     fn absolute_width_expression_uses_padding_box_and_viewport_units() {
         let width_calc = math_sum(vec![sm::LengthExpressionNode::Product {
             factors: vec![

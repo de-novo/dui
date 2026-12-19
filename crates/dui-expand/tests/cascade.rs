@@ -1865,7 +1865,7 @@ fn custom_rule(
     out
 }
 
-fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
+fn var_value_rule(id: &str, order: u32, css_property: &str, text: &str) -> Value {
     rule(
         id,
         "test",
@@ -1874,12 +1874,16 @@ fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
         None,
         order,
         false,
-        "width",
+        css_property,
         vec![
-            json!({"cssProperty":"width","value":{"kind":"unresolved","text":text,"reason":"CSS custom property depends on the element cascade environment"}}),
+            json!({"cssProperty":css_property,"value":{"kind":"unresolved","text":text,"reason":"CSS custom property depends on the element cascade environment"}}),
         ],
         json!(null),
     )
+}
+
+fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
+    var_value_rule(id, order, "width", text)
 }
 
 fn custom_width_case_with_registrations(
@@ -4333,6 +4337,136 @@ fn font_var_shorthand_preserves_size_line_height_pair() {
         matches!(border_value(&target, sm::StyleProperty::FontSize), Some(sm::StyleValue::Length { value, unit }) if (*value - 0.875).abs() < 0.000001 && *unit == sm::LengthUnit::Rem),
         "{target:#?}"
     );
+}
+
+fn custom_length_substitution_case(
+    model_property: &str,
+    css_property: &str,
+    value_text: &str,
+    custom_values: Vec<(&str, &str)>,
+) -> sm::Element {
+    let target_decl = declaration(model_property, css_property);
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut rules = Vec::new();
+    for (index, (name, raw)) in custom_values.iter().enumerate() {
+        rules.push(custom_rule(
+            &format!("r-custom-{index}"),
+            "shell",
+            index as u32 + 1,
+            false,
+            None,
+            name,
+            json!({"kind":"unresolved","text":raw,"reason":"Cannot determine style value locally from built CSS"}),
+        ));
+    }
+    rules.push(var_value_rule(
+        "r-value",
+        rules.len() as u32 + 1,
+        css_property,
+        value_text,
+    ));
+    let source = model(root, rules, vec![]);
+    target(&expand(&source, Some(800.0)).model)
+}
+
+fn assert_length_expression(target: &sm::Element, property: sm::StyleProperty) {
+    let value = style_value(target, property);
+    assert!(
+        matches!(value, Some(sm::StyleValue::LengthExpression { .. })),
+        "{property:?} must be a typed length expression: {target:#?}"
+    );
+}
+
+#[test]
+fn substituted_custom_property_math_becomes_typed_across_length_properties() {
+    let raw = "calc(1.5em + .75rem + calc(1px * 2))";
+    for (model_property, css_property, property) in [
+        ("width", "width", sm::StyleProperty::Width),
+        ("height", "height", sm::StyleProperty::Height),
+        ("top", "top", sm::StyleProperty::Top),
+        ("marginTop", "margin-top", sm::StyleProperty::MarginTop),
+        (
+            "paddingStart",
+            "padding-inline-start",
+            sm::StyleProperty::PaddingStart,
+        ),
+        ("rowGap", "row-gap", sm::StyleProperty::RowGap),
+        (
+            "borderTopLeftRadius",
+            "border-top-left-radius",
+            sm::StyleProperty::BorderTopLeftRadius,
+        ),
+        ("fontSize", "font-size", sm::StyleProperty::FontSize),
+        ("lineHeight", "line-height", sm::StyleProperty::LineHeight),
+    ] {
+        let target = custom_length_substitution_case(
+            model_property,
+            css_property,
+            "var(--h)",
+            vec![("--h", raw)],
+        );
+        assert_length_expression(&target, property);
+    }
+}
+
+#[test]
+fn substituted_custom_property_math_survives_box_shorthand_decomposition() {
+    let raw = "calc(1.5em + .75rem + calc(1px * 2))";
+    for (model_property, css_property, property) in [
+        ("marginTop", "margin", sm::StyleProperty::MarginTop),
+        ("paddingStart", "padding", sm::StyleProperty::PaddingStart),
+        (
+            "borderTopLeftRadius",
+            "border-radius",
+            sm::StyleProperty::BorderTopLeftRadius,
+        ),
+    ] {
+        let target = custom_length_substitution_case(
+            model_property,
+            css_property,
+            "var(--h)",
+            vec![("--h", raw)],
+        );
+        assert_length_expression(&target, property);
+    }
+}
+
+#[test]
+fn nested_var_inside_substituted_calc_becomes_typed() {
+    let target = custom_length_substitution_case(
+        "height",
+        "height",
+        "calc(var(--x) + 1px)",
+        vec![("--x", ".75em")],
+    );
+    assert_length_expression(&target, sm::StyleProperty::Height);
+}
+
+#[test]
+fn var_fallback_math_substitution_becomes_typed() {
+    let target = custom_length_substitution_case(
+        "height",
+        "height",
+        "var(--missing, calc(1em + 2px))",
+        vec![],
+    );
+    assert_length_expression(&target, sm::StyleProperty::Height);
+}
+
+#[test]
+fn invalid_math_substitution_stays_unresolved_with_the_type_error() {
+    let target = custom_length_substitution_case(
+        "height",
+        "height",
+        "var(--bad)",
+        vec![("--bad", "calc(1px + 2)")],
+    );
+    let value = style_value(&target, sm::StyleProperty::Height);
+    let Some(sm::StyleValue::Unresolved { reason, .. }) = value else {
+        panic!("invalid substitution must stay unresolved: {target:#?}");
+    };
+    assert!(reason.contains("type mismatch"), "{reason}");
 }
 
 #[test]

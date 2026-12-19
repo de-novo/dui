@@ -8657,6 +8657,21 @@ fn parse_backdrop_blur_text(text: &str, viewport: Option<Viewport>) -> Option<sm
     parse_length_text(inner).or_else(|| parse_calc_length_viewport(inner, viewport))
 }
 
+fn typed_math_substitution(
+    css_property: &str,
+    text: &str,
+) -> Option<Result<sm::StyleValue, String>> {
+    if !dui_css::math::math_function_value(text) {
+        return None;
+    }
+    Some(
+        match dui_css::cascade::typed_value(css_property, text.trim()) {
+            sm::StyleValue::Unresolved { reason, .. } => Err(reason),
+            value => Ok(value),
+        },
+    )
+}
+
 fn parse_substituted_value(text: &str, viewport: Option<Viewport>) -> Option<sm::StyleValue> {
     let text = text.trim();
     if let Some(value) = parse_length_text(text) {
@@ -8944,6 +8959,11 @@ fn resolve_custom_properties(
                             .flatten()
                             .map(|value| sm::StyleValue::Keyword { value })
                     })
+                    .or_else(|| parse_calc_length_viewport(&text, viewport))
+                    .or_else(|| {
+                        typed_math_substitution(&declaration_css_property, &text)
+                            .and_then(Result::ok)
+                    })
                     .or_else(|| {
                         dui_css::declaration(&declaration_css_property, &text)
                             .map(|(_, value)| value)
@@ -8983,10 +9003,16 @@ fn resolve_custom_properties(
                     Decision::Absent
                 }
             } else {
+                let reason = typed_math_substitution(&declaration_css_property, &text)
+                    .and_then(Result::err)
+                    .unwrap_or_else(|| {
+                        "CSS value after custom-property substitution requires unsupported evaluation"
+                            .into()
+                    });
                 Decision::Winner {
                     value: sm::StyleValue::Unresolved {
                         text,
-                        reason: "CSS value after custom-property substitution requires unsupported evaluation".into(),
+                        reason,
                         refinement: None,
                     },
                     from,
