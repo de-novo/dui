@@ -1949,13 +1949,21 @@ fn clip_length_metric_unknown(length: &sm::Length, font: FontUnitMetrics) -> boo
     length_metric_unknown(length, font)
 }
 
-fn clip_center_has_unknown_font_metric(center: &sm::ClipShapeCenter, font: FontUnitMetrics) -> bool {
-    [&center.x, &center.y]
-        .into_iter()
-        .any(|axis| axis.offset.as_ref().is_some_and(|offset| clip_length_metric_unknown(offset, font)))
+fn clip_center_has_unknown_font_metric(
+    center: &sm::ClipShapeCenter,
+    font: FontUnitMetrics,
+) -> bool {
+    [&center.x, &center.y].into_iter().any(|axis| {
+        axis.offset
+            .as_ref()
+            .is_some_and(|offset| clip_length_metric_unknown(offset, font))
+    })
 }
 
-fn clip_corners_has_unknown_font_metric(corners: &sm::ClipShapeCorners, font: FontUnitMetrics) -> bool {
+fn clip_corners_has_unknown_font_metric(
+    corners: &sm::ClipShapeCorners,
+    font: FontUnitMetrics,
+) -> bool {
     [
         &corners.top_left,
         &corners.top_right,
@@ -1968,7 +1976,10 @@ fn clip_corners_has_unknown_font_metric(corners: &sm::ClipShapeCorners, font: Fo
     })
 }
 
-fn clip_radius_has_unknown_font_metric(radius: &sm::ClipShapeRadius, font: FontUnitMetrics) -> bool {
+fn clip_radius_has_unknown_font_metric(
+    radius: &sm::ClipShapeRadius,
+    font: FontUnitMetrics,
+) -> bool {
     match radius {
         sm::ClipShapeRadius::Length(length) => clip_length_metric_unknown(length, font),
         sm::ClipShapeRadius::Extent(_) => false,

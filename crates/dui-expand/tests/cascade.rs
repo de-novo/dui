@@ -11941,7 +11941,10 @@ fn clip_shape_of(element: &sm::Element) -> Option<&sm::StyleValue> {
 fn clip_path_inset_winner_becomes_one_clip() {
     let elements = expand_stylesheet(".hidden{clip-path:inset(50%)}", &["hidden"]);
     let Some(sm::StyleValue::ClipShape { clips }) = clip_shape_of(&elements[0]) else {
-        panic!("clip-path must compose into one clip shape: {:#?}", elements[0])
+        panic!(
+            "clip-path must compose into one clip shape: {:#?}",
+            elements[0]
+        )
     };
     assert_eq!(clips.len(), 1);
     let sm::ClipShape::Inset(inset) = &clips[0].shape else {
@@ -11968,7 +11971,10 @@ fn legacy_clip_applies_on_absolute_position() {
         &["clipped"],
     );
     let Some(sm::StyleValue::ClipShape { clips }) = clip_shape_of(&elements[0]) else {
-        panic!("absolute position applies the legacy clip: {:#?}", elements[0])
+        panic!(
+            "absolute position applies the legacy clip: {:#?}",
+            elements[0]
+        )
     };
     assert_eq!(clips.len(), 1);
     assert!(
