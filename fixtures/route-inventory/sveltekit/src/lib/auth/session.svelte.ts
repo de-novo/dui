@@ -14,9 +14,12 @@ export function writeSession() {
 }
 
 function isSessionUser(value: unknown): value is SessionUser {
-  return typeof value === "object" && value !== null
-    && typeof (value as SessionUser).id === "string"
-    && typeof (value as SessionUser).name === "string";
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as SessionUser).id === "string" &&
+    typeof (value as SessionUser).name === "string"
+  );
 }
 
 export function readSession() {
