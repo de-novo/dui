@@ -19,10 +19,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 128
+- Model properties: 130
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 509
-- Model properties with zero supported renderer cells anywhere: 1
+- Measured Chrome CSS properties with no model mapping: 507
+- Model properties with zero supported renderer cells anywhere: 3
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -163,6 +163,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `visibility` | `all`, `visibility` | conservative | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `tabSize` | `all`, `tab-size` | conservative | yes | yes | 0/0 | 0/27 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
 | `listStyleType` | `all`, `list-style`, `list-style-type` | conservative, list | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
+| `listStyleImage` | `all`, `list-style`, `list-style-image` | conservative, list | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | no |
+| `listStylePosition` | `all`, `list-style`, `list-style-position` | conservative, list | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | no |
 | `containerType` | `all`, `container`, `container-type` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `maxLines` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
 | `blockEllipsis` | — | — | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/5 | no |
@@ -468,8 +470,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `interpolate-size` | conservative |
 | `lighting-color` | conservative |
 | `line-break` | text-layout |
-| `list-style-image` | list |
-| `list-style-position` | list |
 | `margin-trim` | conservative |
 | `marker` | conservative |
 | `marker-end` | conservative |

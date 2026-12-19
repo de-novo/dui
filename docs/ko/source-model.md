@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-19: 영어판에 CSS Animations 1 §4.1에 따라 일치하는 `@keyframes` 규칙이 없는 애니메이션은 cascade가 완전할 때 존재하지 않으며 어떤 값도 덮어쓰지 않는다는 규칙, shorthand/longhand 경쟁은 모든 timing lane 배정을 열거하여 합집합을 취하는 규칙, 동일한 값의 벤더 접두사 중복은 어느 승자로도 동등하게 해석한다는 규칙, CSS Lists 3에 따라 outside 이미지 마커는 이미지가 증명된 로컬 리소스이고 고유 크기가 첫 줄 높이를 넘지 않을 때 읽는 기하를 바꿀 수 없어 guard가 해제된다는 규칙이 추가되었다(#1549). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 worker가 `FontFace`/`document.fonts`를 CSS Font Loading Module Level 3에 따라 구현한다는 규칙이 추가되었다——생성자 구문 분석, 바이너리 소스 파싱, `url()` 소스는 실행시 원격 리소스 채널(CORS 폰트 모드)로 읽고, 실패는 `NetworkError`로 거부된다. 실행 증거는 `fontFaces`로 기록되고 expansion이 이를 `documentStyle.fontFaces` 항목으로 변환하며, 바이트는 해시 재검증 후 스타일시트 폰트와 같은 경로로 측정되고 읽을 수 없는 바이트는 이유 있는 unknown으로 남는다(#1543). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 컨테이너 쿼리 width 조건의 expand→layout bounded fixed point, layout이 증명한 content-box inline size 입력, 그리고 measurement-read guard를 미결정 규칙으로 좁히는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 미결정 unmodeled 선언의 additive `unresolvedStyle` `cssProperty` 증거와 layout-read guard가 속성 효과 표의 paint-only, `scrollContainerOnly`, `layoutDependsOn` 판정을 미결정 승자에도 적용한다는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.
