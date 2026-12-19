@@ -1,0 +1,7051 @@
+{
+ "version": 1,
+ "engine": "chrome-for-testing-159.0.8154.6",
+ "probe": "CSS.supports(property, value)",
+ "rows": [
+  {
+   "cls": "shorthand",
+   "property": "margin",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "margin",
+   "value": "1px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "margin",
+   "value": "1px 2px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "margin",
+   "value": "1px 2px 3px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "margin",
+   "value": "1px 2px 3px 4px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "margin",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "margin",
+   "value": "10% auto",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "margin",
+   "value": "calc(1px + 2%) 4px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "padding",
+   "value": "1px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "padding",
+   "value": "1px 2px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "padding",
+   "value": "1em 2em 3em",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "padding",
+   "value": "5% 10% 15% 20%",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border",
+   "value": "1px solid red",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border",
+   "value": "solid",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border",
+   "value": "red",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border",
+   "value": "thin dashed",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border",
+   "value": "2em dotted rgb(1,2,3)",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border",
+   "value": "medium none currentcolor",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border-radius",
+   "value": "1px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border-radius",
+   "value": "1px 2px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border-radius",
+   "value": "1px 2px 3px 4px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border-radius",
+   "value": "10% 30% 50% 70%",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border-radius",
+   "value": "2em 1em 4em / 0.5em 3em",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border-radius",
+   "value": "50%",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "inset",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "inset",
+   "value": "1px 2px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "inset",
+   "value": "auto 10% 3px 4em",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "inset",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "background",
+   "value": "red",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "background",
+   "value": "url(pixel.png) no-repeat",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "background",
+   "value": "linear-gradient(red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "background",
+   "value": "center / cover no-repeat url(a.png)",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "background",
+   "value": "repeat-x fixed border-box red",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "background",
+   "value": "0 0 / 50% 50%",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "background",
+   "value": "url(a.png), linear-gradient(#fff, #000)",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "background",
+   "value": "left 10% top 20% content-box padding-box url(i.png)",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "font",
+   "value": "12px serif",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "font",
+   "value": "bold 12px/1.5 serif",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "font",
+   "value": "italic small-caps 14px monospace",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "font",
+   "value": "12px/1 sans-serif",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "font",
+   "value": "caption",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "font",
+   "value": "small-caps condensed 16px ui-serif",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "flex",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "flex",
+   "value": "1 1",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "flex",
+   "value": "1 0 auto",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "flex",
+   "value": "2 2 10%",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "flex",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "flex",
+   "value": "0 0 10em",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "flex",
+   "value": "1 1 0px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "flex-flow",
+   "value": "row",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "flex-flow",
+   "value": "column wrap",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "flex-flow",
+   "value": "wrap-reverse",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "flex-flow",
+   "value": "row-reverse nowrap",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "grid",
+   "value": "1fr / 1fr 1fr",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "grid",
+   "value": "auto-flow dense 40% / 3em 1fr",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "grid-template",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "grid-template",
+   "value": "1fr 1fr / 100px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "grid-template",
+   "value": "repeat(2, 1fr) / minmax(0, 1fr)",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "grid-area",
+   "value": "1 / 1 / 2 / 2",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "grid-area",
+   "value": "main",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "grid-area",
+   "value": "span 2",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "overflow",
+   "value": "hidden",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "overflow",
+   "value": "visible scroll",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "overflow",
+   "value": "clip auto",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "overflow",
+   "value": "hidden visible",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "outline",
+   "value": "1px solid red",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "outline",
+   "value": "dashed",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "outline",
+   "value": "2px auto",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "outline",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "outline",
+   "value": "thin dotted invert",
+   "chrome": false
+  },
+  {
+   "cls": "shorthand",
+   "property": "text-decoration",
+   "value": "underline",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "text-decoration",
+   "value": "underline overline red",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "text-decoration",
+   "value": "wavy underline",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "text-decoration",
+   "value": "underline dotted rgb(10,20,30) 2px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "text-decoration",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "transition",
+   "value": "opacity 1s",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "transition",
+   "value": "all 200ms ease-in-out 1s",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "transition",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "transition",
+   "value": "width 1s, height 2s",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "transition",
+   "value": "transform 1s ease allow-discrete",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "animation",
+   "value": "spin 1s",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "animation",
+   "value": "1s ease-in 2s infinite reverse both running slidein",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "animation",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "animation",
+   "value": "a 1s, b 2s",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "columns",
+   "value": "2",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "columns",
+   "value": "10em",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "columns",
+   "value": "auto 12em",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "columns",
+   "value": "2 auto",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "gap",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "gap",
+   "value": "10px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "gap",
+   "value": "1em 2em",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "gap",
+   "value": "calc(1px + 1em) normal",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "list-style",
+   "value": "disc",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "list-style",
+   "value": "none inside",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "list-style",
+   "value": "square outside url(marker.png)",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "list-style",
+   "value": "georgian",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "place-items",
+   "value": "center",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "place-items",
+   "value": "start end",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "place-items",
+   "value": "baseline normal",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "place-content",
+   "value": "space-between center",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "place-content",
+   "value": "start",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border-image",
+   "value": "url(border.png) 30",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border-image",
+   "value": "30 / 10px round",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border-image",
+   "value": "url(b.png) 25% 30 fill / 1em repeat",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border-image",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "scroll-margin",
+   "value": "1px 2px 3px 4px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "scroll-margin",
+   "value": "0.5em",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "scroll-padding",
+   "value": "10% auto",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "scroll-padding",
+   "value": "1px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "offset",
+   "value": "url(path.svg) 10% 2em",
+   "chrome": false
+  },
+  {
+   "cls": "shorthand",
+   "property": "offset",
+   "value": "ray(45deg closest-side) 10% auto",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "offset",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "offset",
+   "value": "path('M 0 0 L 100 100') 50%",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "text-emphasis",
+   "value": "filled",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "text-emphasis",
+   "value": "open dot red",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "text-emphasis",
+   "value": "circle rgb(1,2,3)",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "text-emphasis",
+   "value": "'x' blue",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "text-emphasis",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border-block",
+   "value": "1px solid",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border-block",
+   "value": "thick double red",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "border-inline",
+   "value": "2px dashed rgb(1,2,3)",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "inset-block",
+   "value": "1px 2px",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "inset-block",
+   "value": "5%",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "margin-inline",
+   "value": "auto 1em",
+   "chrome": true
+  },
+  {
+   "cls": "shorthand",
+   "property": "mask-border",
+   "value": "url(m.png) 25 fill stretch",
+   "chrome": false
+  },
+  {
+   "cls": "shorthand",
+   "property": "mask-border",
+   "value": "none",
+   "chrome": false
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(45deg, red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(to left top, red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(rgb(0, 16, 100) 0%, rgb(95, 95, 196) 50%, rgb(55, 42, 140) 100%)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(#fff, #0000 10%, #000 10% 90%, #fff0)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(currentColor -1%, currentColor 10%, #0000 10%, #0000 90%)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(red 10px, blue 20px)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(red, 30%, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(to right, red 20%, orange 20% 40%, yellow 40% 60%, green 60% 80%, blue 80%)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(in oklab, red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(in hsl longer hue, red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(0.25turn, #000, #fff)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "radial-gradient(red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "radial-gradient(circle, red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "radial-gradient(circle at center, red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "radial-gradient(closest-side at 10px 20px, red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "radial-gradient(ellipse farthest-corner at right bottom, red 0%, blue 100%)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "radial-gradient(10px 20px at 30% 40%, red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "conic-gradient(red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "conic-gradient(from 90deg at center, red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "conic-gradient(red 0deg 90deg, blue 90deg 360deg)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "conic-gradient(red 40grad, yellow 100grad 200grad, blue 200grad)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "repeating-linear-gradient(45deg, red 0px, blue 10px)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "repeating-radial-gradient(circle at center, red 0px, blue 10px)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "repeating-conic-gradient(red 0deg 15deg, blue 15deg 30deg)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "repeating-linear-gradient(90deg, currentColor -1%, currentColor 10%, #0000 10%, #0000 90%)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(rgb(0,0,0) 50%, rgba(0,0,0,0) 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(hsl(120, 50%, 50%), hsla(240, 100%, 50%, .5))",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "linear-gradient(transparent, transparent)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "url(image.png)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "image-set(url(a.png) 1x, url(b.png) 2x)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "background-image",
+   "value": "cross-fade(url(a.png), url(b.png), 50%)",
+   "chrome": false
+  },
+  {
+   "cls": "gradient",
+   "property": "mask-image",
+   "value": "linear-gradient(130deg, #080a0c 55%, #000c, #080a0c 95%)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "mask-image",
+   "value": "linear-gradient(90deg, #0000, #000 10% 90%, #0000)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "mask-image",
+   "value": "linear-gradient(to bottom, transparent, black)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "mask-image",
+   "value": "radial-gradient(circle, white 60%, transparent 61%)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "mask-image",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "mask-image",
+   "value": "url(mask.svg)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "list-style-image",
+   "value": "linear-gradient(red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "list-style-image",
+   "value": "url(marker.png)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "list-style-image",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "border-image-source",
+   "value": "linear-gradient(red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "border-image-source",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "content",
+   "value": "linear-gradient(red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "content",
+   "value": "url(icon.png)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "content",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "content",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "content",
+   "value": "'text'",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "content",
+   "value": "open-quote",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "content",
+   "value": "counter(item)",
+   "chrome": true
+  },
+  {
+   "cls": "gradient",
+   "property": "content",
+   "value": "attr(data-label)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "red",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "rebeccapurple",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "transparent",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "currentColor",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "currentcolor",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "#abc",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "#abcd",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "#a1b2c3",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "#a1b2c3d4",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "#000000",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "#ffffff",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "#0000",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "rgb(255, 0, 0)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "rgba(255, 0, 0, 0.5)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "rgb(255,0,0)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "rgba(1,2,3,.15)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "rgb(255 0 0)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "rgb(255 0 0 / 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "rgb(255 0 0 / .5)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "rgb(none 0 0)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "rgb(calc(255) 0 0)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "rgba(255 0 0 / none)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "hsl(120, 50%, 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "hsla(120, 50%, 50%, 0.5)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "hsl(120deg 50% 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "hsl(120 50% 50% / 25%)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "hsla(240, 100%, 50%, .5)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "hsl(none 50% 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "hwb(120 20% 30%)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "hwb(120 20% 30% / 0.5)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "lab(50% 40 59.5)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "lab(50% 40 59.5 / 0.5)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "lch(52.2% 72.2 50)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "lch(50% 150 20deg / 75%)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "oklab(59% 0.1 0.2)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "oklch(60% 0.15 30)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "oklch(60% 0.15 30 / 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "color(srgb 1 0 0)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "color(display-p3 1 0.5 0)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "color(a98-rgb 1 0 0 / 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "color(xyz-d65 0.5 0.5 0.5)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "color-mix(in srgb, red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "color-mix(in oklab, red 30%, blue 70%)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "color-mix(in hsl longer hue, red, blue)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "rgb(from red r g b)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "rgb(from #0000ff r g b / 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "hsl(from rebeccapurple h s l)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "light-dark(white, black)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "light-dark(rgb(255,255,255), rgb(0,0,0))",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "canvas",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "canvastext",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "linktext",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "visitedtext",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "activetext",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "buttonface",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "buttonborder",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "field",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "fieldtext",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "highlight",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "highlighttext",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "selecteditem",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "selecteditemtext",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "mark",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "marktext",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "graytext",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "accentcolor",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "accentcolortext",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "activeborder",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "color",
+   "value": "windowtext",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "background-color",
+   "value": "#2c353c",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "background-color",
+   "value": "currentColor",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "background-color",
+   "value": "color-mix(in srgb, canvas 90%, canvastext)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "background-color",
+   "value": "transparent",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "border-top-color",
+   "value": "#aaa",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "border-top-color",
+   "value": "hsl(0 100% 50% / 25%)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "outline-color",
+   "value": "invert",
+   "chrome": false
+  },
+  {
+   "cls": "color",
+   "property": "outline-color",
+   "value": "currentColor",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "outline-color",
+   "value": "#ebd6d8",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "caret-color",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "caret-color",
+   "value": "#d7a4f5",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "text-decoration-color",
+   "value": "#8884d8",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "text-decoration-color",
+   "value": "rgb(1 2 3)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "column-rule-color",
+   "value": "#54555a",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "flood-color",
+   "value": "#000",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "flood-color",
+   "value": "rgb(1,2,3)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "lighting-color",
+   "value": "#fff",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "stop-color",
+   "value": "#000",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "stop-color",
+   "value": "rgb(255 0 0 / 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "-webkit-tap-highlight-color",
+   "value": "rgba(0,0,0,0)",
+   "chrome": true
+  },
+  {
+   "cls": "color",
+   "property": "-webkit-tap-highlight-color",
+   "value": "transparent",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "#0000",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "#2c353c",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "#34c759",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "#54555a",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "#55555e",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "#8884d8",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "#aaa",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "#d7a4f5",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "#ebd6d8",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "#ffffff",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "currentColor",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "currentcolor",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "red",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "url(#gradient)",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "url(#gradient) red",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "url(#gradient) none",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "url(#grad) #ff0000",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "rgb(1 2 3)",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "hsl(120 50% 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "context-fill",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "context-stroke",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke",
+   "value": "transparent",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "fill",
+   "value": "#000",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "fill",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "fill",
+   "value": "url(#pattern)",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "fill",
+   "value": "url(#pattern) red",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "fill",
+   "value": "currentColor",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "fill",
+   "value": "rgb(10,20,30)",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "fill",
+   "value": "context-fill",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "fill",
+   "value": "context-stroke",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "fill",
+   "value": "url(#a) currentColor",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-width",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-width",
+   "value": "2.5",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-width",
+   "value": "1px",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-width",
+   "value": "10%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-width",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-width",
+   "value": "0.5em",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-dasharray",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-dasharray",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-dasharray",
+   "value": "2 4",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-dasharray",
+   "value": "1px 2%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-dasharray",
+   "value": "5 3 2",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-dasharray",
+   "value": "10% 20%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-dashoffset",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-dashoffset",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-dashoffset",
+   "value": "2px",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-dashoffset",
+   "value": "5%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-dashoffset",
+   "value": "-1em",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-linecap",
+   "value": "butt",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-linecap",
+   "value": "round",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-linecap",
+   "value": "square",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-linejoin",
+   "value": "miter",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-linejoin",
+   "value": "round",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-linejoin",
+   "value": "bevel",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-linejoin",
+   "value": "arcs",
+   "chrome": false
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-linejoin",
+   "value": "miter-clip",
+   "chrome": false
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-miterlimit",
+   "value": "4",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-miterlimit",
+   "value": "1.5",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-miterlimit",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-opacity",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-opacity",
+   "value": "0.5",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-opacity",
+   "value": "50%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "fill-opacity",
+   "value": "0.3",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "fill-opacity",
+   "value": "75%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "fill-rule",
+   "value": "nonzero",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "fill-rule",
+   "value": "evenodd",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-alignment",
+   "value": "center",
+   "chrome": false
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-alignment",
+   "value": "inner",
+   "chrome": false
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stroke-alignment",
+   "value": "outer",
+   "chrome": false
+  },
+  {
+   "cls": "svg-paint",
+   "property": "paint-order",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "paint-order",
+   "value": "fill",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "paint-order",
+   "value": "stroke",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "paint-order",
+   "value": "markers",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "paint-order",
+   "value": "stroke fill markers",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "paint-order",
+   "value": "markers stroke fill",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "vector-effect",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "vector-effect",
+   "value": "non-scaling-stroke",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stop-opacity",
+   "value": "0.5",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "stop-opacity",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "color-interpolation",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "color-interpolation",
+   "value": "srgb",
+   "chrome": true
+  },
+  {
+   "cls": "svg-paint",
+   "property": "color-interpolation",
+   "value": "linearrgb",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "cx",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "cx",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "cx",
+   "value": "10px",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "cx",
+   "value": "50%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "cx",
+   "value": "-5",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "cx",
+   "value": "1e2",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "cx",
+   "value": "+3",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "cy",
+   "value": "2",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "cy",
+   "value": "25%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "cy",
+   "value": "4em",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "r",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "r",
+   "value": "2",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "r",
+   "value": "10px",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "r",
+   "value": "5%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "rx",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "rx",
+   "value": "2",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "rx",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "rx",
+   "value": "10%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "rx",
+   "value": "15px",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "ry",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "ry",
+   "value": "3",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "ry",
+   "value": "20%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "x",
+   "value": "3",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "x",
+   "value": "4",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "x",
+   "value": "10px",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "x",
+   "value": "5%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "x",
+   "value": "-2em",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "x",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "y",
+   "value": "4",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "y",
+   "value": "8",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "y",
+   "value": "12px",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "y",
+   "value": "50%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "y",
+   "value": "0.5",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "width",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "width",
+   "value": "10px",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "width",
+   "value": "50%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "width",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "width",
+   "value": "calc(10px + 5%)",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "height",
+   "value": "10px",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "height",
+   "value": "100%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "height",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "opacity",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "opacity",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "opacity",
+   "value": "0.5",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "opacity",
+   "value": "50%",
+   "chrome": true
+  },
+  {
+   "cls": "svg-geometry",
+   "property": "opacity",
+   "value": "calc(1 - 0.5)",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "clip",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "clip",
+   "value": "rect(0 0 0 0)",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "clip",
+   "value": "rect(0px 0px 0px 0px)",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "clip",
+   "value": "rect(0, 0, 0, 0)",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "clip",
+   "value": "rect(1px, 2px, 3px, 4px)",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "clip",
+   "value": "rect(1px 2px 3px 4px)",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "clip",
+   "value": "rect(1px,2px,3px,4px)",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "display",
+   "value": "-webkit-box",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "display",
+   "value": "-webkit-inline-box",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "display",
+   "value": "-webkit-flex",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "display",
+   "value": "-webkit-inline-flex",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "display",
+   "value": "-webkit-grid",
+   "chrome": false
+  },
+  {
+   "cls": "legacy",
+   "property": "display",
+   "value": "-webkit-inline-grid",
+   "chrome": false
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-line-clamp",
+   "value": "2",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-line-clamp",
+   "value": "10",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-line-clamp",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-orient",
+   "value": "vertical",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-orient",
+   "value": "horizontal",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-orient",
+   "value": "inline-axis",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-orient",
+   "value": "block-axis",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-direction",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-direction",
+   "value": "reverse",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-flex",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-flex",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-flex",
+   "value": "2.5",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-pack",
+   "value": "start",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-pack",
+   "value": "center",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-pack",
+   "value": "end",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-pack",
+   "value": "justify",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-align",
+   "value": "start",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-align",
+   "value": "center",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-align",
+   "value": "end",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-align",
+   "value": "baseline",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-align",
+   "value": "stretch",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-lines",
+   "value": "single",
+   "chrome": false
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-lines",
+   "value": "multiple",
+   "chrome": false
+  },
+  {
+   "cls": "legacy",
+   "property": "outline",
+   "value": "1px auto -webkit-focus-ring-color",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "outline",
+   "value": "5px auto -webkit-focus-ring-color",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "outline",
+   "value": "-webkit-focus-ring-color auto 2px",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "outline-color",
+   "value": "-webkit-focus-ring-color",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "text-align",
+   "value": "-webkit-match-parent",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "text-align",
+   "value": "-webkit-auto",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "text-align",
+   "value": "match-parent",
+   "chrome": false
+  },
+  {
+   "cls": "legacy",
+   "property": "text-align",
+   "value": "start",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "text-align",
+   "value": "end",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "text-align",
+   "value": "center",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "text-align",
+   "value": "justify",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "text-align",
+   "value": "left",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "text-align",
+   "value": "right",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "overflow-x",
+   "value": "overlay",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "overflow-x",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "overflow-x",
+   "value": "clip",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "overflow",
+   "value": "overlay",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "overflow",
+   "value": "hidden scroll",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "word-break",
+   "value": "break-all",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "word-break",
+   "value": "break-word",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "word-break",
+   "value": "keep-all",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "word-break",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-text-size-adjust",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-text-size-adjust",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-text-size-adjust",
+   "value": "100%",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-appearance",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-appearance",
+   "value": "button",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-appearance",
+   "value": "textfield",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-appearance",
+   "value": "menulist",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "appearance",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "appearance",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "appearance",
+   "value": "base-select",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "appearance",
+   "value": "button",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-user-select",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-user-select",
+   "value": "text",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-user-select",
+   "value": "all",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-user-select",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "user-select",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "user-select",
+   "value": "text",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "user-select",
+   "value": "all",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "user-select",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "user-select",
+   "value": "contain",
+   "chrome": false
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-writing-mode",
+   "value": "horizontal-tb",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-writing-mode",
+   "value": "vertical-rl",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-writing-mode",
+   "value": "lr-tb",
+   "chrome": false
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-writing-mode",
+   "value": "rl",
+   "chrome": false
+  },
+  {
+   "cls": "legacy",
+   "property": "zoom",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "zoom",
+   "value": "1.5",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "zoom",
+   "value": "100%",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "zoom",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "zoom",
+   "value": "reset",
+   "chrome": false
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-font-smoothing",
+   "value": "antialiased",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-font-smoothing",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-font-smoothing",
+   "value": "subpixel-antialiased",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-font-smoothing",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-text-stroke",
+   "value": "1px red",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-text-stroke",
+   "value": "thin",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-text-stroke",
+   "value": "2px",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-text-fill-color",
+   "value": "red",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-text-fill-color",
+   "value": "currentColor",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-text-fill-color",
+   "value": "#0000",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-reflect",
+   "value": "none",
+   "chrome": false
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-reflect",
+   "value": "below",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-reflect",
+   "value": "above 5px",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "-webkit-box-reflect",
+   "value": "right 1em url(m.png)",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "touch-action",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "touch-action",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "touch-action",
+   "value": "pan-x",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "touch-action",
+   "value": "pan-y pinch-zoom",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "touch-action",
+   "value": "manipulation",
+   "chrome": true
+  },
+  {
+   "cls": "legacy",
+   "property": "touch-action",
+   "value": "pan-x pan-y",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "max-content",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "min-content",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "fit-content",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "fit-content(10em)",
+   "chrome": false
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "stretch",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "contain",
+   "chrome": false
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "calc(100% - 10px)",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "min(50%, 300px)",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "max(10em, 20%)",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "clamp(100px, 50%, 300px)",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "calc(1px * var(--n))",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "inherit",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "revert-layer",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "revert",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "unset",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "width",
+   "value": "initial",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "height",
+   "value": "100vh",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "height",
+   "value": "100dvh",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "height",
+   "value": "100svh",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "height",
+   "value": "100lvh",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "min-width",
+   "value": "min-content",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "min-width",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "min-width",
+   "value": "10rem",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "max-height",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "max-height",
+   "value": "max-content",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "max-height",
+   "value": "50vh",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "aspect-ratio",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "aspect-ratio",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "aspect-ratio",
+   "value": "16 / 9",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "aspect-ratio",
+   "value": "auto 16/9",
+   "chrome": true
+  },
+  {
+   "cls": "sizing",
+   "property": "aspect-ratio",
+   "value": "1/1",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "line-height",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "line-height",
+   "value": "1.5",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "line-height",
+   "value": "150%",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "line-height",
+   "value": "20px",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "line-height",
+   "value": "calc(1.2)",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "letter-spacing",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "letter-spacing",
+   "value": "0.1em",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "letter-spacing",
+   "value": "-1px",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "letter-spacing",
+   "value": "2%",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "text-transform",
+   "value": "uppercase",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "text-transform",
+   "value": "full-width",
+   "chrome": false
+  },
+  {
+   "cls": "text",
+   "property": "text-transform",
+   "value": "math-auto",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "text-transform",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "text-transform",
+   "value": "capitalize",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "text-indent",
+   "value": "1em",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "text-indent",
+   "value": "5% hanging",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "text-indent",
+   "value": "hanging each-line 2em",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "text-indent",
+   "value": "10%",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "white-space",
+   "value": "pre-wrap",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "white-space",
+   "value": "pre-line",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "white-space",
+   "value": "break-spaces",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "white-space",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "white-space",
+   "value": "nowrap",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "white-space",
+   "value": "pre",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-size",
+   "value": "medium",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-size",
+   "value": "larger",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-size",
+   "value": "smaller",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-size",
+   "value": "12px",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-size",
+   "value": "150%",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-size",
+   "value": "1.2em",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-size",
+   "value": "x-large",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-size",
+   "value": "math",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-weight",
+   "value": "400",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-weight",
+   "value": "bold",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-weight",
+   "value": "bolder",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-weight",
+   "value": "lighter",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-weight",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-weight",
+   "value": "1000",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-family",
+   "value": "serif",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-family",
+   "value": "system-ui",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-family",
+   "value": "'Custom Family', sans-serif",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-family",
+   "value": "ui-serif, serif",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-family",
+   "value": "-apple-system, system-ui",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-stretch",
+   "value": "condensed",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-stretch",
+   "value": "50%",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-stretch",
+   "value": "ultra-expanded",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-stretch",
+   "value": "200%",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-variant",
+   "value": "small-caps",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-variant",
+   "value": "tabular-nums",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-variant",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-variant",
+   "value": "common-ligatures",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-feature-settings",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-feature-settings",
+   "value": "'liga' 1",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-feature-settings",
+   "value": "'tnum'",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-feature-settings",
+   "value": "'ss01' on",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-kerning",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-kerning",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "text",
+   "property": "font-kerning",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position",
+   "value": "static",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position",
+   "value": "relative",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position",
+   "value": "absolute",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position",
+   "value": "fixed",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position",
+   "value": "sticky",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "top",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "top",
+   "value": "10px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "top",
+   "value": "5%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "top",
+   "value": "anchor(top)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "z-index",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "z-index",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "z-index",
+   "value": "10",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "z-index",
+   "value": "-1",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "z-index",
+   "value": "calc(2)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "float",
+   "value": "left",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "float",
+   "value": "right",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "float",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "float",
+   "value": "inline-start",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "float",
+   "value": "inline-end",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clear",
+   "value": "both",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clear",
+   "value": "left",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clear",
+   "value": "right",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clear",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clear",
+   "value": "inline-start",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clear",
+   "value": "inline-end",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "block",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "inline",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "inline-block",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "flex",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "inline flex",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "grid",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "inline grid",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "flow-root",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "contents",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "list-item",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "table",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "inline-table",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "table-row",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "table-cell",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "block flow",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "inline flow-root",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "block flow list-item",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "inline flow-root list-item",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "table-row-group",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "table-header-group",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "table-footer-group",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "table-column",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "table-column-group",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "table-caption",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "ruby",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "ruby-base",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "display",
+   "value": "ruby-text",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "visibility",
+   "value": "visible",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "visibility",
+   "value": "hidden",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "visibility",
+   "value": "collapse",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "content-visibility",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "content-visibility",
+   "value": "hidden",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "content-visibility",
+   "value": "visible",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "contain",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "contain",
+   "value": "strict",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "contain",
+   "value": "content",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "contain",
+   "value": "size layout paint",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "contain",
+   "value": "inline-size",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "contain",
+   "value": "layout style paint",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "container-type",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "container-type",
+   "value": "size",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "container-type",
+   "value": "inline-size",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "container-type",
+   "value": "scroll-state",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "container-name",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "container-name",
+   "value": "sidebar",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "container-name",
+   "value": "sidebar main",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "box-sizing",
+   "value": "content-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "box-sizing",
+   "value": "border-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "object-fit",
+   "value": "contain",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "object-fit",
+   "value": "cover",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "object-fit",
+   "value": "fill",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "object-fit",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "object-fit",
+   "value": "scale-down",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "object-position",
+   "value": "center",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "object-position",
+   "value": "10px 20px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "object-position",
+   "value": "left top",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "object-position",
+   "value": "50% 50%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "object-position",
+   "value": "bottom 10px right 20px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "vertical-align",
+   "value": "baseline",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "vertical-align",
+   "value": "top",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "vertical-align",
+   "value": "middle",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "vertical-align",
+   "value": "bottom",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "vertical-align",
+   "value": "sub",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "vertical-align",
+   "value": "super",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "vertical-align",
+   "value": "text-top",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "vertical-align",
+   "value": "text-bottom",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "vertical-align",
+   "value": "10px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "vertical-align",
+   "value": "5%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "cursor",
+   "value": "pointer",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "cursor",
+   "value": "url(cursor.png) 4 5, auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "cursor",
+   "value": "grab",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "cursor",
+   "value": "not-allowed",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "cursor",
+   "value": "zoom-in",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "cursor",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "pointer-events",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "pointer-events",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "pointer-events",
+   "value": "visiblepainted",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "pointer-events",
+   "value": "visiblefill",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "pointer-events",
+   "value": "stroke",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "pointer-events",
+   "value": "all",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "pointer-events",
+   "value": "painted",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "pointer-events",
+   "value": "fill",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "pointer-events",
+   "value": "visiblestroke",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "pointer-events",
+   "value": "visible",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform",
+   "value": "translate(10px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform",
+   "value": "rotate(45deg)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform",
+   "value": "scale(2, 3)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform",
+   "value": "matrix(1, 0, 0, 1, 0, 0)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform",
+   "value": "translateX(10%) rotate(1turn)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform",
+   "value": "perspective(500px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform",
+   "value": "translate3d(1px, 2px, 3px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform",
+   "value": "scaleZ(2)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform",
+   "value": "skew(10deg, 20deg)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform",
+   "value": "matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform-origin",
+   "value": "center",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform-origin",
+   "value": "10px 20px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform-origin",
+   "value": "left top",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform-origin",
+   "value": "50% 50% 10px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform-origin",
+   "value": "bottom right",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform-origin",
+   "value": "0 0",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform-box",
+   "value": "content-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform-box",
+   "value": "border-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform-box",
+   "value": "fill-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform-box",
+   "value": "stroke-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transform-box",
+   "value": "view-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "backface-visibility",
+   "value": "visible",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "backface-visibility",
+   "value": "hidden",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "perspective",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "perspective",
+   "value": "500px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "rotate",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "rotate",
+   "value": "45deg",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "rotate",
+   "value": "x 45deg",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "rotate",
+   "value": "1 1 0 30deg",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scale",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scale",
+   "value": "2",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scale",
+   "value": "2 3",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scale",
+   "value": "2 3 4",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scale",
+   "value": "50%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "translate",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "translate",
+   "value": "10px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "translate",
+   "value": "10px 20px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "translate",
+   "value": "10px 20px 30px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "translate",
+   "value": "50%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "opacity",
+   "value": "0.5",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "opacity",
+   "value": "30%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "filter",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "filter",
+   "value": "blur(5px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "filter",
+   "value": "grayscale(50%) opacity(0.5)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "filter",
+   "value": "url(#filter)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "filter",
+   "value": "drop-shadow(2px 2px 4px red)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "filter",
+   "value": "brightness(1.2)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "backdrop-filter",
+   "value": "blur(10px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "backdrop-filter",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mix-blend-mode",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mix-blend-mode",
+   "value": "multiply",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mix-blend-mode",
+   "value": "screen",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mix-blend-mode",
+   "value": "overlay",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mix-blend-mode",
+   "value": "plus-lighter",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mix-blend-mode",
+   "value": "luminosity",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "isolation",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "isolation",
+   "value": "isolate",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "will-change",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "will-change",
+   "value": "transform",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "will-change",
+   "value": "opacity, transform",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "will-change",
+   "value": "scroll-position",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "will-change",
+   "value": "contents",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "direction",
+   "value": "ltr",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "direction",
+   "value": "rtl",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "unicode-bidi",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "unicode-bidi",
+   "value": "embed",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "unicode-bidi",
+   "value": "isolate",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "unicode-bidi",
+   "value": "bidi-override",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "unicode-bidi",
+   "value": "isolate-override",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "unicode-bidi",
+   "value": "plaintext",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "writing-mode",
+   "value": "horizontal-tb",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "writing-mode",
+   "value": "vertical-rl",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "writing-mode",
+   "value": "vertical-lr",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "writing-mode",
+   "value": "sideways-rl",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "writing-mode",
+   "value": "sideways-lr",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-orientation",
+   "value": "mixed",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-orientation",
+   "value": "upright",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-orientation",
+   "value": "sideways",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "resize",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "resize",
+   "value": "both",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "resize",
+   "value": "horizontal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "resize",
+   "value": "vertical",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "resize",
+   "value": "block",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "resize",
+   "value": "inline",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "box-shadow",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "box-shadow",
+   "value": "1px 2px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "box-shadow",
+   "value": "1px 2px 3px red",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "box-shadow",
+   "value": "inset 0 0 5px rgba(0,0,0,0.5)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "box-shadow",
+   "value": "0 0 0 2px, 1px 1px 2px blue",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "box-shadow",
+   "value": "1px 2px 3px 4px rgb(1 2 3 / 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-shadow",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-shadow",
+   "value": "1px 1px red",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-shadow",
+   "value": "0 0 3px, 1px 1px 2px blue",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "table-layout",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "table-layout",
+   "value": "fixed",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "border-collapse",
+   "value": "collapse",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "border-collapse",
+   "value": "separate",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "border-spacing",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "border-spacing",
+   "value": "1px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "border-spacing",
+   "value": "1px 2px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "caption-side",
+   "value": "top",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "caption-side",
+   "value": "bottom",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "caption-side",
+   "value": "block-start",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "caption-side",
+   "value": "inline-end",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "empty-cells",
+   "value": "show",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "empty-cells",
+   "value": "hide",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "quotes",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "quotes",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "quotes",
+   "value": "'«' '»'",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "quotes",
+   "value": "'\\201C' '\\201D' '\\2018' '\\2019'",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "counter-reset",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "counter-reset",
+   "value": "section",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "counter-reset",
+   "value": "section 2 item",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "counter-increment",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "counter-increment",
+   "value": "section",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "counter-increment",
+   "value": "section -1",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "counter-set",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "counter-set",
+   "value": "item 0",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "overscroll-behavior",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "overscroll-behavior",
+   "value": "contain",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "overscroll-behavior",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "overscroll-behavior",
+   "value": "auto contain",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scroll-behavior",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scroll-behavior",
+   "value": "smooth",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scroll-snap-type",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scroll-snap-type",
+   "value": "x mandatory",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scroll-snap-type",
+   "value": "both proximity",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scroll-snap-type",
+   "value": "y",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scroll-snap-align",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scroll-snap-align",
+   "value": "start",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scroll-snap-align",
+   "value": "center end",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scroll-timeline",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "scroll-timeline",
+   "value": "scroller block",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "view-timeline",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "view-timeline",
+   "value": "v block 10% 90%",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "animation-timeline",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "animation-timeline",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "animation-timeline",
+   "value": "scroll()",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "animation-timeline",
+   "value": "view()",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "animation-timeline",
+   "value": "--custom",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "animation-composition",
+   "value": "replace",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "animation-composition",
+   "value": "add, accumulate",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-behavior",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-behavior",
+   "value": "allow-discrete",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "animation-range",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "animation-range",
+   "value": "entry 25% cover 50%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-property",
+   "value": "all",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-property",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-property",
+   "value": "opacity, width",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-property",
+   "value": "transform",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-duration",
+   "value": "0s",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-duration",
+   "value": "100ms",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-duration",
+   "value": "1s, 2s",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-timing-function",
+   "value": "ease",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-timing-function",
+   "value": "steps(4, jump-end)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-timing-function",
+   "value": "cubic-bezier(0.1, 0.7, 1, 0.1)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-timing-function",
+   "value": "linear",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-timing-function",
+   "value": "step-start",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "transition-timing-function",
+   "value": "step-end",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "animation-timing-function",
+   "value": "linear(0, 1)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "animation-timing-function",
+   "value": "ease-in-out",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-template-columns",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-template-columns",
+   "value": "1fr",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-template-columns",
+   "value": "1fr 2fr",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-template-columns",
+   "value": "repeat(3, 1fr)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-template-columns",
+   "value": "repeat(auto-fill, minmax(100px, 1fr))",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-template-columns",
+   "value": "[first] 100px [last]",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-template-columns",
+   "value": "minmax(0, 1fr) fit-content(200px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-template-columns",
+   "value": "masonry",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "grid-template-columns",
+   "value": "subgrid",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-auto-flow",
+   "value": "row",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-auto-flow",
+   "value": "column",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-auto-flow",
+   "value": "dense",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-auto-flow",
+   "value": "row dense",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-auto-flow",
+   "value": "column dense",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-auto-columns",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-auto-columns",
+   "value": "1fr",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-auto-columns",
+   "value": "minmax(0, auto)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-auto-columns",
+   "value": "1fr 2fr",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-column",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-column",
+   "value": "1 / 3",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-column",
+   "value": "span 2",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-column",
+   "value": "1 / -1",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-column",
+   "value": "auto / auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-row",
+   "value": "1 / span 2",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-row",
+   "value": "2",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "grid-row",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-items",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-items",
+   "value": "stretch",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-items",
+   "value": "center",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-items",
+   "value": "baseline",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-items",
+   "value": "first baseline",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-items",
+   "value": "last baseline",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-items",
+   "value": "start",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-items",
+   "value": "self-end",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-items",
+   "value": "anchor-center",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "align-content",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-content",
+   "value": "space-between",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-content",
+   "value": "safe center",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-content",
+   "value": "unsafe end",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-content",
+   "value": "stretch",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-content",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-content",
+   "value": "flex-start",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-content",
+   "value": "space-around",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-content",
+   "value": "left",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-content",
+   "value": "right",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-content",
+   "value": "space-evenly",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-content",
+   "value": "stretch",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-content",
+   "value": "safe center",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-items",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-items",
+   "value": "stretch",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-items",
+   "value": "legacy",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-items",
+   "value": "legacy center",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-items",
+   "value": "anchor-center",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "justify-items",
+   "value": "baseline",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-self",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-self",
+   "value": "center",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-self",
+   "value": "stretch",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "align-self",
+   "value": "self-start",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-self",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-self",
+   "value": "legacy",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "justify-self",
+   "value": "center",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "justify-self",
+   "value": "stretch",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "order",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "order",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "order",
+   "value": "-1",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "order",
+   "value": "calc(3)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "flex-grow",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "flex-grow",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "flex-grow",
+   "value": "2.5",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "flex-shrink",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "flex-shrink",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "flex-shrink",
+   "value": "3",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "flex-basis",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "flex-basis",
+   "value": "content",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "flex-basis",
+   "value": "10em",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "flex-basis",
+   "value": "50%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "flex-basis",
+   "value": "max-content",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "flex-basis",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "row-gap",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "row-gap",
+   "value": "10px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "row-gap",
+   "value": "5%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "break-inside",
+   "value": "avoid",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "break-inside",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "break-inside",
+   "value": "avoid-page",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "break-inside",
+   "value": "avoid-column",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "break-inside",
+   "value": "avoid-region",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "break-before",
+   "value": "page",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "break-before",
+   "value": "avoid",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "break-before",
+   "value": "left",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "break-before",
+   "value": "recto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "break-before",
+   "value": "column",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "break-before",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "break-before",
+   "value": "verso",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "hyphens",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "hyphens",
+   "value": "manual",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "hyphens",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-wrap",
+   "value": "wrap",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-wrap",
+   "value": "nowrap",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-wrap",
+   "value": "balance",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-wrap",
+   "value": "pretty",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-wrap",
+   "value": "stable",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-overflow",
+   "value": "clip",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-overflow",
+   "value": "ellipsis",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-overflow",
+   "value": "'..'",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "word-spacing",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "word-spacing",
+   "value": "1em",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "word-spacing",
+   "value": "-5%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "tab-size",
+   "value": "4",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "tab-size",
+   "value": "8",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "tab-size",
+   "value": "1em",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "image-rendering",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "image-rendering",
+   "value": "smooth",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "image-rendering",
+   "value": "high-quality",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "image-rendering",
+   "value": "crisp-edges",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "image-rendering",
+   "value": "pixelated",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "image-orientation",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "image-orientation",
+   "value": "from-image",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "image-resolution",
+   "value": "normal",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "image-resolution",
+   "value": "from-image 300dpi",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "image-resolution",
+   "value": "snap 1dppx",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "color-scheme",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "color-scheme",
+   "value": "light",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "color-scheme",
+   "value": "dark",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "color-scheme",
+   "value": "light dark",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "color-scheme",
+   "value": "dark light",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "color-scheme",
+   "value": "only light",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "forced-color-adjust",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "forced-color-adjust",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "forced-color-adjust",
+   "value": "preserve-parent-color",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "print-color-adjust",
+   "value": "economy",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "print-color-adjust",
+   "value": "exact",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "accent-color",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "accent-color",
+   "value": "red",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "accent-color",
+   "value": "#34c759",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "field-sizing",
+   "value": "fixed",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "field-sizing",
+   "value": "content",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "interactivity",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "interactivity",
+   "value": "inert",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "reading-flow",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "reading-flow",
+   "value": "flex-visual",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "reading-flow",
+   "value": "grid-rows",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "reading-flow",
+   "value": "source-order",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "anchor-name",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "anchor-name",
+   "value": "--anchor",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "anchor-name",
+   "value": "--a, --b",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position-anchor",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position-anchor",
+   "value": "--anchor",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position-anchor",
+   "value": "implicit",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "position-area",
+   "value": "top",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position-area",
+   "value": "center",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position-area",
+   "value": "block-start inline-end",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position-area",
+   "value": "span-all start",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position-try",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position-try",
+   "value": "flip-block",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position-try",
+   "value": "--custom flip-inline",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position-try",
+   "value": "most-width flip-block",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position-visibility",
+   "value": "always",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position-visibility",
+   "value": "anchors-visible",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "position-visibility",
+   "value": "no-overflow",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask",
+   "value": "url(m.png)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask",
+   "value": "linear-gradient(black, transparent) luminance",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask",
+   "value": "url(m.png) 50% 50% / contain no-repeat",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask",
+   "value": "none / alpha",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "mask",
+   "value": "url(m.png) add",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-type",
+   "value": "luminance",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-type",
+   "value": "alpha",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-mode",
+   "value": "alpha",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-mode",
+   "value": "luminance",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-mode",
+   "value": "match-source",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-repeat",
+   "value": "repeat",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-repeat",
+   "value": "no-repeat",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-repeat",
+   "value": "repeat-x",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-repeat",
+   "value": "round space",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-composite",
+   "value": "add",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-composite",
+   "value": "subtract",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-composite",
+   "value": "intersect",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-composite",
+   "value": "exclude",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-clip",
+   "value": "border-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-clip",
+   "value": "content-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-clip",
+   "value": "fill-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-clip",
+   "value": "no-clip",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-position",
+   "value": "center",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-position",
+   "value": "10% 20%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-size",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-size",
+   "value": "cover",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-size",
+   "value": "contain",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-size",
+   "value": "50%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "mask-size",
+   "value": "10px 20px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-size",
+   "value": "cover",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-size",
+   "value": "contain",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-size",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-size",
+   "value": "50%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-size",
+   "value": "10px auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-size",
+   "value": "auto auto, 50% 50%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-repeat",
+   "value": "repeat",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-repeat",
+   "value": "space",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-repeat",
+   "value": "round",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-repeat",
+   "value": "no-repeat repeat",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-repeat",
+   "value": "repeat-x",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-repeat",
+   "value": "repeat-y",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-attachment",
+   "value": "scroll",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-attachment",
+   "value": "fixed",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-attachment",
+   "value": "local",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-clip",
+   "value": "border-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-clip",
+   "value": "padding-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-clip",
+   "value": "content-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-clip",
+   "value": "text",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-clip",
+   "value": "border-area",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-origin",
+   "value": "padding-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-origin",
+   "value": "border-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-origin",
+   "value": "content-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-position",
+   "value": "center",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-position",
+   "value": "10px 20px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-position",
+   "value": "left 10px top 20px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-position",
+   "value": "right 5% bottom",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-blend-mode",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-blend-mode",
+   "value": "multiply, screen",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "background-blend-mode",
+   "value": "color-dodge",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "inset(10px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "circle(50%)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "ellipse(25% 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "polygon(0 0, 100% 0, 50% 100%)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "path('M 0 0 L 10 10')",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "url(#clip)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "border-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "inset(0 round 10px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-path",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-path",
+   "value": "url(#path)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-path",
+   "value": "ray(45deg closest-side)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-path",
+   "value": "path('M 0 0 H 100')",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-path",
+   "value": "circle(50%)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-path",
+   "value": "inset(10px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-distance",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-distance",
+   "value": "50%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-distance",
+   "value": "10px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-rotate",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-rotate",
+   "value": "0deg",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-rotate",
+   "value": "auto 90deg",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-rotate",
+   "value": "reverse",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-position",
+   "value": "normal",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-position",
+   "value": "center",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-position",
+   "value": "10% 20%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-outside",
+   "value": "none",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-outside",
+   "value": "margin-box",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-outside",
+   "value": "circle(50%)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-outside",
+   "value": "url(shape.png)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-outside",
+   "value": "inset(10px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-image-threshold",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-image-threshold",
+   "value": "0.5",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-image-threshold",
+   "value": "1",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-margin",
+   "value": "0",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-margin",
+   "value": "10px",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-margin",
+   "value": "5%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "dominant-baseline",
+   "value": "auto",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "dominant-baseline",
+   "value": "central",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "dominant-baseline",
+   "value": "middle",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "dominant-baseline",
+   "value": "text-before-edge",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "dominant-baseline",
+   "value": "alphabetic",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "dominant-baseline",
+   "value": "hanging",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "dominant-baseline",
+   "value": "mathematical",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "alignment-baseline",
+   "value": "baseline",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "alignment-baseline",
+   "value": "middle",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "alignment-baseline",
+   "value": "central",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "alignment-baseline",
+   "value": "text-bottom",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "baseline-shift",
+   "value": "baseline",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "baseline-shift",
+   "value": "sub",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "baseline-shift",
+   "value": "super",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "baseline-shift",
+   "value": "0.2em",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "baseline-shift",
+   "value": "10%",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-anchor",
+   "value": "start",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-anchor",
+   "value": "middle",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "text-anchor",
+   "value": "end",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "ruby-position",
+   "value": "over",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "ruby-position",
+   "value": "under",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "ruby-position",
+   "value": "alternate",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "speak",
+   "value": "auto",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "speak",
+   "value": "never",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "speak",
+   "value": "always",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "color",
+   "value": "10px",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "color",
+   "value": "#óEB83E2",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "color",
+   "value": "rgb(1 2)",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "color",
+   "value": "#gg0000",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "z-index",
+   "value": "10px",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "z-index",
+   "value": "1.5",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "z-index",
+   "value": "auto auto",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "width",
+   "value": "solid red",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "width",
+   "value": "10 20",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "flex-flow",
+   "value": "row column",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "overflow",
+   "value": "none",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "overflow",
+   "value": "visible visible visible",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "grid",
+   "value": "1fr/1fr/1fr/1fr",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "grid-template",
+   "value": "[full-start] 1fr [full-end]",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "clip",
+   "value": "rect(10%, auto, 50%, 2em)",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "font-size",
+   "value": "larger 12px",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "background-position",
+   "value": "x",
+   "chrome": false
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "rect(0 0 10px 10px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "rect(auto 0 10px 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "rect(0 0 10px 10px round 4px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "rect(0 0 10px 10px round 4px 8px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "inset(10px round 2px 4px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "clip-path",
+   "value": "xywh(0 0 10px 10px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-outside",
+   "value": "rect(0 0 10px 10px)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "shape-outside",
+   "value": "xywh(0 0 50% 50%)",
+   "chrome": true
+  },
+  {
+   "cls": "misc",
+   "property": "offset-path",
+   "value": "rect(0 0 10px 10px)",
+   "chrome": true
+  },
+  {
+   "cls": "invalid-control",
+   "property": "clip-path",
+   "value": "rect(0, 0, 10px, 10px)",
+   "chrome": false
+  },
+  {
+   "cls": "invalid-control",
+   "property": "clip-path",
+   "value": "rect(0 0 10px)",
+   "chrome": false
+  }
+ ]
+}

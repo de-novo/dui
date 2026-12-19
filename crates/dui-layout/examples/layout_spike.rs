@@ -644,6 +644,7 @@ fn main() -> Result<(), String> {
         height,
         root_font_size: None,
         font_scale: None,
+        zoom: None,
         color_scheme: None,
     };
     let (tree, measurer_name) = if kind == "font" {

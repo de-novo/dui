@@ -2018,6 +2018,7 @@
         "textIndent",
         "lineBreakStrategy",
         "fieldSizing",
+        "zoom",
         "clipShape",
         "inlineTruncation"
       ]
