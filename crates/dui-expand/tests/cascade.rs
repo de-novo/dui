@@ -12277,6 +12277,93 @@ fn reversed_lists_and_li_values_drive_list_item_counters() {
     }
 }
 
+#[test]
+fn predefined_counter_styles_follow_counter_styles_3_ranges_suffixes_and_fallbacks() {
+    let cases: [(&str, i64, &str); 48] = [
+        ("decimal-leading-zero", -5, "-5. "),
+        ("decimal-leading-zero", 5, "05. "),
+        ("decimal-leading-zero", 105, "105. "),
+        ("lower-alpha", 27, "aa. "),
+        ("lower-alpha", 0, "0. "),
+        ("lower-alpha", -1, "-1. "),
+        ("hiragana", 1, "あ、"),
+        ("hiragana", 48, "ん、"),
+        ("hiragana", 49, "ああ、"),
+        ("hiragana", 0, "0、"),
+        ("hiragana", -1, "-1、"),
+        ("hiragana-iroha", 1, "い、"),
+        ("katakana", 1, "ア、"),
+        ("katakana-iroha", 1, "イ、"),
+        ("cjk-decimal", 0, "〇、"),
+        ("cjk-decimal", 10, "一〇、"),
+        ("cjk-decimal", -1, "-1、"),
+        ("arabic-indic", -1, "-١. "),
+        ("arabic-indic", 1234567890, "١٢٣٤٥٦٧٨٩٠. "),
+        ("bengali", 1234567890, "১২৩৪৫৬৭৮৯০. "),
+        ("cambodian", 1234567890, "១២៣៤៥៦៧៨៩០. "),
+        ("devanagari", 1234567890, "१२३४५६७८९०. "),
+        ("gujarati", 1234567890, "૧૨૩૪૫૬૭૮૯૦. "),
+        ("gurmukhi", 1234567890, "੧੨੩੪੫੬੭੮੯੦. "),
+        ("kannada", 1234567890, "೧೨೩೪೫೬೭೮೯೦. "),
+        ("lao", 1234567890, "໑໒໓໔໕໖໗໘໙໐. "),
+        ("malayalam", 1234567890, "൧൨൩൪൫൬൭൮൯൦. "),
+        ("mongolian", 1234567890, "᠑᠒᠓᠔᠕᠖᠗᠘᠙᠐. "),
+        ("myanmar", 1234567890, "၁၂၃၄၅၆၇၈၉၀. "),
+        ("oriya", 1234567890, "୧୨୩୪୫୬୭୮୯୦. "),
+        ("persian", 1234567890, "۱۲۳۴۵۶۷۸۹۰. "),
+        ("tamil", 1234567890, "௧௨௩௪௫௬௭௮௯௦. "),
+        ("telugu", 1234567890, "౧౨౩౪౫౬౭౮౯౦. "),
+        ("thai", 1234567890, "๑๒๓๔๕๖๗๘๙๐. "),
+        ("tibetan", 1234567890, "༡༢༣༤༥༦༧༨༩༠. "),
+        ("cjk-decimal", 1234567890, "一二三四五六七八九〇、"),
+        ("lower-roman", 3999, "mmmcmxcix. "),
+        ("lower-roman", 4000, "4000. "),
+        ("upper-roman", 2024, "MMXXIV. "),
+        ("upper-armenian", 100, "Ճ. "),
+        ("upper-armenian", 9999, "ՔՋՂԹ. "),
+        ("upper-armenian", 10000, "10000. "),
+        ("lower-armenian", 100, "ճ. "),
+        ("georgian", 19999, "ჵჰშჟთ. "),
+        ("georgian", 20000, "20000. "),
+        ("hebrew", 15, "טו. "),
+        ("hebrew", 10999, "י׳תתקצט. "),
+        ("hebrew", 11000, "11000. "),
+    ];
+    let mut lists = Vec::new();
+    let mut css = String::from(".root { font-family: Arial; }\n");
+    for (index, (style_name, value, _)) in cases.iter().enumerate() {
+        let class = format!("c{index}");
+        let mut item = element_with_props(
+            &format!("item{index}@0"),
+            "li",
+            json!({"value":{"kind":"literal","value":value.to_string()}}),
+            vec![],
+        );
+        item["props"]["className"] = json!({"kind":"literal","value":class});
+        lists.push(element_with_props(
+            &format!("list{index}@0"),
+            "ol",
+            json!({}),
+            vec![item],
+        ));
+        css.push_str(&format!(".c{index} {{ list-style-type: {style_name}; }}\n"));
+    }
+    let root = element("root@0", "main", "root", lists, vec![]);
+    let source = marker_source(root, &css);
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), cases.len(), "{markers:#?}");
+    for (index, (style_name, _, expected)) in cases.iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: (*expected).into(),
+                counter_style: Some((*style_name).into()),
+            },
+            "{style_name} case {index}"
+        );
+    }
+}
+
 fn clip_shape_of(element: &sm::Element) -> Option<&sm::StyleValue> {
     element
         .style

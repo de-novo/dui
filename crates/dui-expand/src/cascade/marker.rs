@@ -1159,10 +1159,254 @@ struct ListMarkerFontParts {
     variant_numeric: sm::StyleValue,
 }
 
-fn alphabetic(mut value: i64, letters: &[char]) -> Option<String> {
+const ROMAN_LOWER: &[(i64, &str)] = &[
+    (1000, "m"),
+    (900, "cm"),
+    (500, "d"),
+    (400, "cd"),
+    (100, "c"),
+    (90, "xc"),
+    (50, "l"),
+    (40, "xl"),
+    (10, "x"),
+    (9, "ix"),
+    (5, "v"),
+    (4, "iv"),
+    (1, "i"),
+];
+
+const ROMAN_UPPER: &[(i64, &str)] = &[
+    (1000, "M"),
+    (900, "CM"),
+    (500, "D"),
+    (400, "CD"),
+    (100, "C"),
+    (90, "XC"),
+    (50, "L"),
+    (40, "XL"),
+    (10, "X"),
+    (9, "IX"),
+    (5, "V"),
+    (4, "IV"),
+    (1, "I"),
+];
+
+const ARMENIAN_UPPER: &[(i64, &str)] = &[
+    (9000, "Ք"),
+    (8000, "Փ"),
+    (7000, "Ւ"),
+    (6000, "Ց"),
+    (5000, "Ր"),
+    (4000, "Տ"),
+    (3000, "Վ"),
+    (2000, "Ս"),
+    (1000, "Ռ"),
+    (900, "Ջ"),
+    (800, "Պ"),
+    (700, "Չ"),
+    (600, "Ո"),
+    (500, "Շ"),
+    (400, "Ն"),
+    (300, "Յ"),
+    (200, "Մ"),
+    (100, "Ճ"),
+    (90, "Ղ"),
+    (80, "Ձ"),
+    (70, "Հ"),
+    (60, "Կ"),
+    (50, "Ծ"),
+    (40, "Խ"),
+    (30, "Լ"),
+    (20, "Ի"),
+    (10, "Ժ"),
+    (9, "Թ"),
+    (8, "Ը"),
+    (7, "Է"),
+    (6, "Զ"),
+    (5, "Ե"),
+    (4, "Դ"),
+    (3, "Գ"),
+    (2, "Բ"),
+    (1, "Ա"),
+];
+
+const ARMENIAN_LOWER: &[(i64, &str)] = &[
+    (9000, "ք"),
+    (8000, "փ"),
+    (7000, "ւ"),
+    (6000, "ց"),
+    (5000, "ր"),
+    (4000, "տ"),
+    (3000, "վ"),
+    (2000, "ս"),
+    (1000, "ռ"),
+    (900, "ջ"),
+    (800, "պ"),
+    (700, "չ"),
+    (600, "ո"),
+    (500, "շ"),
+    (400, "ն"),
+    (300, "յ"),
+    (200, "մ"),
+    (100, "ճ"),
+    (90, "ղ"),
+    (80, "ձ"),
+    (70, "հ"),
+    (60, "կ"),
+    (50, "ծ"),
+    (40, "խ"),
+    (30, "լ"),
+    (20, "ի"),
+    (10, "ժ"),
+    (9, "թ"),
+    (8, "ը"),
+    (7, "է"),
+    (6, "զ"),
+    (5, "ե"),
+    (4, "դ"),
+    (3, "գ"),
+    (2, "բ"),
+    (1, "ա"),
+];
+
+const GEORGIAN: &[(i64, &str)] = &[
+    (10000, "ჵ"),
+    (9000, "ჰ"),
+    (8000, "ჯ"),
+    (7000, "ჴ"),
+    (6000, "ხ"),
+    (5000, "ჭ"),
+    (4000, "წ"),
+    (3000, "ძ"),
+    (2000, "ც"),
+    (1000, "ჩ"),
+    (900, "შ"),
+    (800, "ყ"),
+    (700, "ღ"),
+    (600, "ქ"),
+    (500, "ფ"),
+    (400, "ჳ"),
+    (300, "ტ"),
+    (200, "ს"),
+    (100, "რ"),
+    (90, "ჟ"),
+    (80, "პ"),
+    (70, "ო"),
+    (60, "ჲ"),
+    (50, "ნ"),
+    (40, "მ"),
+    (30, "ლ"),
+    (20, "კ"),
+    (10, "ი"),
+    (9, "თ"),
+    (8, "ჱ"),
+    (7, "ზ"),
+    (6, "ვ"),
+    (5, "ე"),
+    (4, "დ"),
+    (3, "გ"),
+    (2, "ბ"),
+    (1, "ა"),
+];
+
+const HEBREW: &[(i64, &str)] = &[
+    (10000, "י׳"),
+    (9000, "ט׳"),
+    (8000, "ח׳"),
+    (7000, "ז׳"),
+    (6000, "ו׳"),
+    (5000, "ה׳"),
+    (4000, "ד׳"),
+    (3000, "ג׳"),
+    (2000, "ב׳"),
+    (1000, "א׳"),
+    (400, "ת"),
+    (300, "ש"),
+    (200, "ר"),
+    (100, "ק"),
+    (90, "צ"),
+    (80, "פ"),
+    (70, "ע"),
+    (60, "ס"),
+    (50, "נ"),
+    (40, "מ"),
+    (30, "ל"),
+    (20, "כ"),
+    (19, "יט"),
+    (18, "יח"),
+    (17, "יז"),
+    (16, "טז"),
+    (15, "טו"),
+    (10, "י"),
+    (9, "ט"),
+    (8, "ח"),
+    (7, "ז"),
+    (6, "ו"),
+    (5, "ה"),
+    (4, "ד"),
+    (3, "ג"),
+    (2, "ב"),
+    (1, "א"),
+];
+
+const DECIMAL_DIGITS: &str = "0123456789";
+const ARABIC_INDIC_DIGITS: &str = "٠١٢٣٤٥٦٧٨٩";
+const BENGALI_DIGITS: &str = "০১২৩৪৫৬৭৮৯";
+const CAMBODIAN_DIGITS: &str = "០១២៣៤៥៦៧៨៩";
+const CJK_DECIMAL_DIGITS: &str = "〇一二三四五六七八九";
+const DEVANAGARI_DIGITS: &str = "०१२३४५६७८९";
+const GUJARATI_DIGITS: &str = "૦૧૨૩૪૫૬૭૮૯";
+const GURMUKHI_DIGITS: &str = "੦੧੨੩੪੫੬੭੮੯";
+const KANNADA_DIGITS: &str = "೦೧೨೩೪೫೬೭೮೯";
+const LAO_DIGITS: &str = "໐໑໒໓໔໕໖໗໘໙";
+const MALAYALAM_DIGITS: &str = "൦൧൨൩൪൫൬൭൮൯";
+const MONGOLIAN_DIGITS: &str = "᠐᠑᠒᠓᠔᠕᠖᠗᠘᠙";
+const MYANMAR_DIGITS: &str = "၀၁၂၃၄၅၆၇၈၉";
+const ORIYA_DIGITS: &str = "୦୧୨୩୪୫୬୭୮୯";
+const PERSIAN_DIGITS: &str = "۰۱۲۳۴۵۶۷۸۹";
+const TAMIL_DIGITS: &str = "௦௧௨௩௪௫௬௭௮௯";
+const TELUGU_DIGITS: &str = "౦౧౨౩౪౫౬౭౮౯";
+const THAI_DIGITS: &str = "๐๑๒๓๔๕๖๗๘๙";
+const TIBETAN_DIGITS: &str = "༠༡༢༣༤༥༦༧༨༩";
+
+const LOWER_ALPHA: &str = "abcdefghijklmnopqrstuvwxyz";
+const UPPER_ALPHA: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const LOWER_GREEK: &str = "αβγδεζηθικλμνξοπρστυφχψω";
+const HIRAGANA: &str = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわゐゑをん";
+const HIRAGANA_IROHA: &str = "いろはにほへとちりぬるをわかよたれそつねならむうゐのおくやまけふこえてあさきゆめみしゑひもせす";
+const KATAKANA: &str = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヰヱヲン";
+const KATAKANA_IROHA: &str = "イロハニホヘトチリヌルヲワカヨタレソツネナラムウヰノオクヤマケフコエテアサキユメミシヱヒモセス";
+
+#[derive(Clone, Copy)]
+enum CounterSystem {
+    Cyclic {
+        symbol: &'static str,
+    },
+    Numeric {
+        digits: &'static str,
+    },
+    Alphabetic {
+        symbols: &'static str,
+    },
+    Additive {
+        symbols: &'static [(i64, &'static str)],
+    },
+}
+
+#[derive(Clone, Copy)]
+struct PredefinedCounterStyle {
+    system: CounterSystem,
+    minimum: Option<i64>,
+    maximum: Option<i64>,
+    suffix: &'static str,
+    pad: Option<(usize, &'static str)>,
+}
+
+fn alphabetic(mut value: i64, letters: &str) -> Option<String> {
     if value <= 0 {
         return None;
     }
+    let letters: Vec<char> = letters.chars().collect();
     let base = letters.len() as i64;
     let mut chars = Vec::new();
     while value > 0 {
@@ -1174,105 +1418,185 @@ fn alphabetic(mut value: i64, letters: &[char]) -> Option<String> {
     Some(chars.into_iter().collect())
 }
 
-fn roman(mut value: i64, upper: bool) -> Option<String> {
-    if !(1..=3999).contains(&value) {
+fn additive(value: i64, symbols: &[(i64, &str)]) -> Option<String> {
+    if value == 0 {
+        return symbols
+            .iter()
+            .find(|(weight, _)| *weight == 0)
+            .map(|(_, symbol)| (*symbol).to_owned());
+    }
+    if value < 0 {
         return None;
     }
-    let table: [(i64, &str, &str); 13] = [
-        (1000, "m", "M"),
-        (900, "cm", "CM"),
-        (500, "d", "D"),
-        (400, "cd", "CD"),
-        (100, "c", "C"),
-        (90, "xc", "XC"),
-        (50, "l", "L"),
-        (40, "xl", "XL"),
-        (10, "x", "X"),
-        (9, "ix", "IX"),
-        (5, "v", "V"),
-        (4, "iv", "IV"),
-        (1, "i", "I"),
-    ];
+    let mut remaining = value;
     let mut out = String::new();
-    for (weight, lower, upper_text) in table {
-        while value >= weight {
-            out.push_str(if upper { upper_text } else { lower });
-            value -= weight;
+    for (weight, symbol) in symbols {
+        if *weight == 0 || *weight > remaining {
+            continue;
+        }
+        let repetitions = remaining / *weight;
+        for _ in 0..repetitions {
+            out.push_str(symbol);
+        }
+        remaining -= weight * repetitions;
+        if remaining == 0 {
+            return Some(out);
         }
     }
-    Some(out)
+    None
 }
 
-fn numeric_with_zero(value: i64, zero: char) -> String {
-    let negative = value < 0;
-    let magnitude = value.unsigned_abs().to_string();
+fn numeric_magnitude(value: i64, digits: &str) -> String {
+    let digits: Vec<char> = digits.chars().collect();
     let mut out = String::new();
-    if negative {
-        out.push('-');
-    }
-    for digit in magnitude.bytes() {
-        let offset = u32::from(digit - b'0');
-        out.push(char::from_u32(zero as u32 + offset).unwrap_or(zero));
+    for digit in value.unsigned_abs().to_string().bytes() {
+        out.push(digits[usize::from(digit - b'0')]);
     }
     out
 }
 
-fn decimal_text(value: i64) -> String {
-    format!("{value}. ")
+fn numeric(value: i64, digits: &str, pad: Option<(usize, &'static str)>) -> String {
+    let negative = value < 0;
+    let mut out = numeric_magnitude(value, digits);
+    if let Some((width, symbol)) = pad {
+        let sign_width = usize::from(negative);
+        while out.chars().count() + sign_width < width {
+            if symbol.is_empty() {
+                break;
+            }
+            out.insert_str(0, symbol);
+        }
+    }
+    if negative {
+        out.insert(0, '-');
+    }
+    out
+}
+
+fn decimal_representation(value: i64) -> String {
+    value.to_string()
+}
+
+fn predefined_counter_style(name: &str) -> Option<PredefinedCounterStyle> {
+    let numeric_style = |digits| PredefinedCounterStyle {
+        system: CounterSystem::Numeric { digits },
+        minimum: None,
+        maximum: None,
+        suffix: ". ",
+        pad: None,
+    };
+    let alphabetic_style = |symbols| PredefinedCounterStyle {
+        system: CounterSystem::Alphabetic { symbols },
+        minimum: Some(1),
+        maximum: None,
+        suffix: ". ",
+        pad: None,
+    };
+    let additive_style = |symbols, maximum| PredefinedCounterStyle {
+        system: CounterSystem::Additive { symbols },
+        minimum: Some(1),
+        maximum: Some(maximum),
+        suffix: ". ",
+        pad: None,
+    };
+    let style = match name {
+        "decimal" => numeric_style(DECIMAL_DIGITS),
+        "decimal-leading-zero" => PredefinedCounterStyle {
+            pad: Some((2, "0")),
+            ..numeric_style(DECIMAL_DIGITS)
+        },
+        "disc" => PredefinedCounterStyle {
+            system: CounterSystem::Cyclic { symbol: "\u{2022}" },
+            minimum: None,
+            maximum: None,
+            suffix: " ",
+            pad: None,
+        },
+        "circle" => PredefinedCounterStyle {
+            system: CounterSystem::Cyclic { symbol: "\u{25e6}" },
+            minimum: None,
+            maximum: None,
+            suffix: " ",
+            pad: None,
+        },
+        "square" => PredefinedCounterStyle {
+            system: CounterSystem::Cyclic { symbol: "\u{25aa}" },
+            minimum: None,
+            maximum: None,
+            suffix: " ",
+            pad: None,
+        },
+        "lower-alpha" | "lower-latin" => alphabetic_style(LOWER_ALPHA),
+        "upper-alpha" | "upper-latin" => alphabetic_style(UPPER_ALPHA),
+        "lower-greek" => alphabetic_style(LOWER_GREEK),
+        "hiragana" => PredefinedCounterStyle {
+            suffix: "、",
+            ..alphabetic_style(HIRAGANA)
+        },
+        "hiragana-iroha" => PredefinedCounterStyle {
+            suffix: "、",
+            ..alphabetic_style(HIRAGANA_IROHA)
+        },
+        "katakana" => PredefinedCounterStyle {
+            suffix: "、",
+            ..alphabetic_style(KATAKANA)
+        },
+        "katakana-iroha" => PredefinedCounterStyle {
+            suffix: "、",
+            ..alphabetic_style(KATAKANA_IROHA)
+        },
+        "lower-roman" => additive_style(ROMAN_LOWER, 3999),
+        "upper-roman" => additive_style(ROMAN_UPPER, 3999),
+        "armenian" | "upper-armenian" => additive_style(ARMENIAN_UPPER, 9999),
+        "lower-armenian" => additive_style(ARMENIAN_LOWER, 9999),
+        "georgian" => additive_style(GEORGIAN, 19999),
+        "hebrew" => additive_style(HEBREW, 10999),
+        "arabic-indic" => numeric_style(ARABIC_INDIC_DIGITS),
+        "bengali" => numeric_style(BENGALI_DIGITS),
+        "cambodian" | "khmer" => numeric_style(CAMBODIAN_DIGITS),
+        "cjk-decimal" => PredefinedCounterStyle {
+            minimum: Some(0),
+            suffix: "、",
+            ..numeric_style(CJK_DECIMAL_DIGITS)
+        },
+        "devanagari" => numeric_style(DEVANAGARI_DIGITS),
+        "gujarati" => numeric_style(GUJARATI_DIGITS),
+        "gurmukhi" => numeric_style(GURMUKHI_DIGITS),
+        "kannada" => numeric_style(KANNADA_DIGITS),
+        "lao" => numeric_style(LAO_DIGITS),
+        "malayalam" => numeric_style(MALAYALAM_DIGITS),
+        "mongolian" => numeric_style(MONGOLIAN_DIGITS),
+        "myanmar" => numeric_style(MYANMAR_DIGITS),
+        "oriya" => numeric_style(ORIYA_DIGITS),
+        "persian" => numeric_style(PERSIAN_DIGITS),
+        "tamil" => numeric_style(TAMIL_DIGITS),
+        "telugu" => numeric_style(TELUGU_DIGITS),
+        "thai" => numeric_style(THAI_DIGITS),
+        "tibetan" => numeric_style(TIBETAN_DIGITS),
+        _ => return None,
+    };
+    Some(style)
 }
 
 fn predefined_counter_text(name: &str, value: i64) -> Option<String> {
-    let text = match name {
-        "decimal" => decimal_text(value),
-        "decimal-leading-zero" => {
-            let negative = value < 0;
-            let magnitude = value.unsigned_abs();
-            format!("{}{:02}. ", if negative { "-" } else { "" }, magnitude)
+    let style = predefined_counter_style(name)?;
+    let in_range = style.minimum.is_none_or(|minimum| value >= minimum)
+        && style.maximum.is_none_or(|maximum| value <= maximum);
+    let representation = if !in_range {
+        decimal_representation(value)
+    } else {
+        match style.system {
+            CounterSystem::Cyclic { symbol } => symbol.to_owned(),
+            CounterSystem::Numeric { digits } => numeric(value, digits, style.pad),
+            CounterSystem::Alphabetic { symbols } => {
+                alphabetic(value, symbols).unwrap_or_else(|| decimal_representation(value))
+            }
+            CounterSystem::Additive { symbols } => {
+                additive(value, symbols).unwrap_or_else(|| decimal_representation(value))
+            }
         }
-        "disc" => "\u{2022} ".to_owned(),
-        "circle" => "\u{25e6} ".to_owned(),
-        "square" => "\u{25aa} ".to_owned(),
-        "lower-alpha" | "lower-latin" => alphabetic(value, &('a'..='z').collect::<Vec<_>>())
-            .map(|text| format!("{text}. "))
-            .unwrap_or_else(|| decimal_text(value)),
-        "upper-alpha" | "upper-latin" => alphabetic(value, &('A'..='Z').collect::<Vec<_>>())
-            .map(|text| format!("{text}. "))
-            .unwrap_or_else(|| decimal_text(value)),
-        "lower-roman" => roman(value, false)
-            .map(|text| format!("{text}. "))
-            .unwrap_or_else(|| decimal_text(value)),
-        "upper-roman" => roman(value, true)
-            .map(|text| format!("{text}. "))
-            .unwrap_or_else(|| decimal_text(value)),
-        "arabic-indic" => format!("{}. ", numeric_with_zero(value, '\u{0660}')),
-        "bengali" => format!("{}. ", numeric_with_zero(value, '\u{09e6}')),
-        "cambodian" | "khmer" => format!("{}. ", numeric_with_zero(value, '\u{17e0}')),
-        "cjk-decimal" => format!("{}. ", numeric_with_zero(value, '\u{3007}')),
-        "devanagari" => format!("{}. ", numeric_with_zero(value, '\u{0966}')),
-        "gujarati" => format!("{}. ", numeric_with_zero(value, '\u{0ae6}')),
-        "gurmukhi" => format!("{}. ", numeric_with_zero(value, '\u{0a66}')),
-        "kannada" => format!("{}. ", numeric_with_zero(value, '\u{0ce6}')),
-        "lao" => format!("{}. ", numeric_with_zero(value, '\u{0ed0}')),
-        "malayalam" => format!("{}. ", numeric_with_zero(value, '\u{0d66}')),
-        "mongolian" => format!("{}. ", numeric_with_zero(value, '\u{1810}')),
-        "myanmar" => format!("{}. ", numeric_with_zero(value, '\u{1040}')),
-        "oriya" => format!("{}. ", numeric_with_zero(value, '\u{0b66}')),
-        "persian" => format!("{}. ", numeric_with_zero(value, '\u{06f0}')),
-        "tamil" => format!("{}. ", numeric_with_zero(value, '\u{0be6}')),
-        "telugu" => format!("{}. ", numeric_with_zero(value, '\u{0c66}')),
-        "thai" => format!("{}. ", numeric_with_zero(value, '\u{0e50}')),
-        "tibetan" => format!("{}. ", numeric_with_zero(value, '\u{0f20}')),
-        "lower-greek" => {
-            let letters: Vec<char> = ('\u{03b1}'..='\u{03c9}')
-                .filter(|c| *c != '\u{03c2}')
-                .collect();
-            alphabetic(value, &letters)
-                .map(|text| format!("{text}. "))
-                .unwrap_or_else(|| decimal_text(value))
-        }
-        _ => return None,
     };
-    Some(text)
+    Some(format!("{representation}{}", style.suffix))
 }
 
 fn literal_string(raw: &str) -> Option<String> {
