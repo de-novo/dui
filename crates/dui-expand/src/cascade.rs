@@ -9874,7 +9874,11 @@ fn fill_scalar_value(
     if let sm::StyleValue::Keyword { value: keyword } = value
         && matches!(
             keyword.to_ascii_lowercase().as_str(),
-            "auto" | "initial" | "unset"
+            // `contain` and `cover` scale both axes jointly and proportionally
+            // (CSS Backgrounds 3 §3.9), so no per-axis scalar exists; the fill
+            // layer's own size carries the keyword. Like `auto`, the tile
+            // scalars are absent rather than keyword-valued.
+            "auto" | "contain" | "cover" | "initial" | "unset"
         )
     {
         return Some(None);

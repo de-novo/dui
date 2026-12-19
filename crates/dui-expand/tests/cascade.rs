@@ -6751,6 +6751,81 @@ fn independent_background_size_composes_with_the_winning_image_layers() {
 }
 
 #[test]
+fn background_size_keywords_compose_into_layer_sizes_without_axis_scalars() {
+    for (raw, expected) in [("contain", "contain"), ("cover", "cover")] {
+        let color = custom_rule(
+            "r0",
+            "shell",
+            1,
+            false,
+            None,
+            "--c",
+            json!({"kind":"color","value":"#ff0000ff"}),
+        );
+        let image = raw_background_rule(
+            "r1",
+            "background-image",
+            2,
+            "linear-gradient(var(--c) 1px, transparent 1px)",
+        );
+        // Production built CSS types `background-size: contain` into a bare keyword
+        // declaration, so the rule carries the typed form rather than unresolved text.
+        let mut size_rule = raw_background_rule("r2", "background-size", 3, raw);
+        size_rule["declarations"][0]["longhands"] = json!([
+            {"cssProperty":"background-size","value":{"kind":"keyword","value":raw}}
+        ]);
+        let target_node = element(
+            "target@0",
+            "div",
+            "card",
+            vec![],
+            vec![
+                declaration("fillLayers", "background-image"),
+                declaration("tileWidth", "background-size"),
+                declaration("tileHeight", "background-size"),
+            ],
+        );
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        let source = model(root, vec![color, image, size_rule], vec![]);
+        let expanded = expand(&source, Some(800.0));
+        let target = target(&expanded.model);
+        let Some(sm::StyleValue::FillLayers { layers }) = fill_layers(&target) else {
+            panic!("fill layers did not resolve: {target:#?}")
+        };
+        assert_eq!(layers.len(), 1);
+        let kind = match &layers[0].size {
+            Some(sm::FillSize::Contain) => "contain",
+            Some(sm::FillSize::Cover) => "cover",
+            other => panic!("expected {expected} layer size, got {other:#?}"),
+        };
+        assert_eq!(kind, expected);
+        // CSS Backgrounds 3 §3.9 scales both axes jointly for the keywords, so no
+        // per-axis tile scalar may survive as an unmodeled keyword.
+        for scalar in [sm::StyleProperty::TileWidth, sm::StyleProperty::TileHeight] {
+            assert!(
+                !target.style.iter().any(|declaration| {
+                    declaration.property == scalar
+                        && matches!(&declaration.value, sm::StyleValue::Keyword { .. })
+                }),
+                "{raw} must not leave a keyword tile scalar: {target:#?}"
+            );
+        }
+        for unresolved in &target.unresolved_style {
+            assert!(
+                !unresolved.text.contains("background-size"),
+                "{raw} must not stay unresolved: {unresolved:#?}"
+            );
+        }
+        for unmodeled in &target.unmodeled_style {
+            assert!(
+                !unmodeled.text.contains("background-size"),
+                "{raw} must not stay unmodeled: {unmodeled:#?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn uncertain_important_custom_property_keeps_the_inline_override_unknown() {
     let mut important_custom = custom_rule(
         "r1",
