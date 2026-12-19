@@ -2,12 +2,7 @@ import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from "r
 import { SourceCardBody } from "../../components/NativeSourceEvidence";
 import { Button } from "../../components/ui/button";
 import { MapCardGuides } from "./MapCardGuides";
-import {
-  isNotCaptured,
-  splitRedirectedFrom,
-  type Cell,
-  type Screen,
-} from "../../data/overview";
+import { isNotCaptured, splitRedirectedFrom, type Cell, type Screen } from "../../data/overview";
 import { useI18n } from "../../i18n/LocaleContext";
 import {
   ApproximateModelFrame,
