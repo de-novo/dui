@@ -176,6 +176,11 @@ type Value =
   | { kind: "fillLayers"; layers: FillLayer[] }
   | { kind: "transforms"; operations: TransformOperation[] }
   | { kind: "clipShape"; clips: ClipShapeClip[] }
+  | { kind: "fontFeatures"; settings: { tag: string; value: number }[] }
+  | {
+      kind: "fontVariationAxes";
+      axes: { tag: string; value: number; origin?: string }[];
+    }
   | { kind: "token"; token: string; resolved?: Value }
   | { kind: "unresolved"; text: string; reason: string; refinement?: Value };
 type Condition = {
@@ -570,6 +575,12 @@ function cssValue(v: Value, env: LengthEnvironment): string | undefined {
     return parts.every((part) => part !== undefined) ? `clamp(${parts.join(", ")})` : undefined;
   }
   if (v.kind === "number") return String(v.value);
+  if (v.kind === "fontFeatures")
+    return v.settings.length
+      ? v.settings.map((setting) => `"${setting.tag}" ${setting.value}`).join(", ")
+      : "normal";
+  if (v.kind === "fontVariationAxes")
+    return v.axes.length ? v.axes.map((axis) => `"${axis.tag}" ${axis.value}`).join(", ") : "normal";
   if (v.kind === "color") return String(v.css ?? v.value);
   if (v.kind === "keyword") {
     const keywords: Record<string, string> = {

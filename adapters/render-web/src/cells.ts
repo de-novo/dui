@@ -16,6 +16,8 @@ export type CellValue =
   | { kind: "transform"; operation: string }
   | { kind: "fillLayers" }
   | { kind: "clipShape"; shape: string }
+  | { kind: "fontFeatures" }
+  | { kind: "fontVariationAxes" }
   | { kind: "text" }
   | { kind: "inherit" }
   | { kind: "token" }
@@ -40,6 +42,8 @@ export type PropertyAcceptance = {
   transforms: boolean;
   fillLayers: boolean;
   clipShape: boolean;
+  fontFeatures: boolean;
+  fontVariationAxes: boolean;
   unresolved: boolean;
   inherit: boolean;
 };
@@ -138,6 +142,14 @@ export function deriveAcceptance(): {
         },
       ],
     });
+    push(property, "fontFeatures", {
+      kind: "fontFeatures",
+      settings: [{ tag: "tnum", value: 1 }],
+    });
+    push(property, "fontVariationAxes", {
+      kind: "fontVariationAxes",
+      axes: [{ tag: "wght", value: 500, origin: "font-matching" }],
+    });
     push(property, "unresolved", { kind: "unresolved", text: "probe", reason: "probe" });
     push(property, "inherit", { kind: "keyword", value: "inherit" });
     push(property, "freeText", { kind: "keyword", value: "zz-free-text-probe" });
@@ -159,6 +171,8 @@ export function deriveAcceptance(): {
       transforms: false,
       fillLayers: false,
       clipShape: false,
+      fontFeatures: false,
+      fontVariationAxes: false,
       unresolved: false,
       inherit: false,
     });
@@ -175,6 +189,8 @@ export function deriveAcceptance(): {
     else if (key.probe === "transforms") entry.transforms = true;
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
+    else if (key.probe === "fontFeatures") entry.fontFeatures = true;
+    else if (key.probe === "fontVariationAxes") entry.fontVariationAxes = true;
     else if (key.probe === "unresolved") entry.unresolved = true;
     else if (key.probe === "inherit") entry.inherit = true;
     else if (key.probe === "freeText") entry.freeText = true;
@@ -223,6 +239,9 @@ export function deriveCells(): {
         style(property, { kind: "clipShape", shape }, `clipShape:${shape}`);
       }
     }
+    if (accepted.fontFeatures) style(property, { kind: "fontFeatures" }, "fontFeatures");
+    if (accepted.fontVariationAxes)
+      style(property, { kind: "fontVariationAxes" }, "fontVariationAxes");
     if (accepted.freeText) style(property, { kind: "text" }, "text");
     if (!accepted.freeText) {
       const keywords =

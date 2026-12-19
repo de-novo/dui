@@ -106,6 +106,8 @@ HARD_UNRENDERABLE_REASONS = {
     "verticalAlign": "GTK box/flow layout has no CSS inline vertical-align",
     "borderCollapse": "GTK has no HTML table border-collapse layout",
     "fontOpticalSize": "GTK font CSS exposes variation settings but not the CSS optical-size shorthand semantics",
+    "fontFeatures": "GTK font feature application is not mapped in this renderer yet",
+    "fontVariationAxes": "GTK font variation axis application is not mapped in this renderer yet",
     "lineSpacing": "GTK exposes line-height, not independent line spacing",
 }
 

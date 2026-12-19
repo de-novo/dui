@@ -282,7 +282,7 @@ public indirect enum StyleValue: Decodable {
 
     enum KindKey: String, CodingKey { case kind }
     enum CodingKeys: String, CodingKey {
-        case kind, value, unit, min, preferred, max, tracks, operations, layers, token, resolved, text, reason, refinement
+        case kind, value, unit, min, preferred, max, tracks, operations, layers, token, resolved, text, reason, refinement, settings, axes
     }
 
     public init(from decoder: Decoder) throws {
@@ -313,6 +313,20 @@ public indirect enum StyleValue: Decodable {
                 text: try keyed.decode(String.self, forKey: .text),
                 reason: try keyed.decode(String.self, forKey: .reason),
                 refinement: try keyed.decodeIfPresent(StyleValue.self, forKey: .refinement)
+            )
+        case "fontFeatures":
+            let count = (try keyed.decodeIfPresent([JSONValue].self, forKey: .settings) ?? []).count
+            self = .unresolved(
+                text: "\(count) font feature settings",
+                reason: "this renderer does not apply font shaping features",
+                refinement: nil
+            )
+        case "fontVariationAxes":
+            let count = (try keyed.decodeIfPresent([JSONValue].self, forKey: .axes) ?? []).count
+            self = .unresolved(
+                text: "\(count) font variation axes",
+                reason: "this renderer does not apply font variation axes",
+                refinement: nil
             )
         default:
             throw DecodingError.dataCorruptedError(forKey: .kind, in: keyed, debugDescription: "unknown style value kind \(kind)")

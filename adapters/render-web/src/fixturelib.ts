@@ -615,6 +615,39 @@ export function referenceCssFor(
     case "wordBreak":
       pushKeyword(css, "word-break", value);
       break;
+    case "fontFeatures": {
+      if (value.kind !== "fontFeatures" || !Array.isArray(value.settings)) break;
+      const list = value.settings
+        .filter(
+          (setting: Json) =>
+            typeof setting?.tag === "string" &&
+            setting.tag.length === 4 &&
+            typeof setting?.value === "number",
+        )
+        .map((setting: Json) => `"${setting.tag}" ${setting.value}`);
+      if (list.length) css.push(`font-feature-settings: ${list.join(", ")}`);
+      break;
+    }
+    case "fontVariationAxes": {
+      if (value.kind !== "fontVariationAxes" || !Array.isArray(value.axes)) break;
+      const axes = value.axes.filter(
+        (axis: Json) =>
+          typeof axis?.tag === "string" &&
+          axis.tag.length === 4 &&
+          typeof axis?.value === "number",
+      );
+      if (axes.length) {
+        css.push(
+          `font-variation-settings: ${axes.map((axis: Json) => `"${axis.tag}" ${axis.value}`).join(", ")}`,
+        );
+      }
+      if (!axes.some((axis: Json) => axis.tag === "opsz")) {
+        // Without an opsz entry the model proves optical sizing off; the browser
+        // default would otherwise instantiate opsz at the font size on its own.
+        css.push("font-optical-sizing: none");
+      }
+      break;
+    }
     case "fontOpticalSize":
       if (keywordValue === "auto") push(css, "font-optical-sizing", "auto");
       else if (value.kind === "length" && value.unit === "px") {
@@ -835,6 +868,8 @@ export function referenceCssFor(
 const INHERITED_PROPERTIES = new Set([
   "borderCollapse",
   "color",
+  "fontFeatures",
+  "fontVariationAxes",
   "fontFamily",
   "fontSize",
   "fontStyle",

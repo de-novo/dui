@@ -223,6 +223,9 @@ function ensureRendererCss(): void {
 const INHERITED_PROPERTIES = new Set([
   "borderCollapse",
   "color",
+  // CSS Fonts 4: every input composing these union maps is inherited.
+  "fontFeatures",
+  "fontVariationAxes",
   "fontFamily",
   "fontSize",
   "fontStyle",

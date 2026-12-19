@@ -73,6 +73,9 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
         sm::StyleProperty::BorderCollapse
             | sm::StyleProperty::CaptionSide
             | sm::StyleProperty::Color
+            // CSS Fonts 4: every input composing these union maps is inherited.
+            | sm::StyleProperty::FontFeatures
+            | sm::StyleProperty::FontVariationAxes
             | sm::StyleProperty::FontFamily
             | sm::StyleProperty::FontSize
             | sm::StyleProperty::FontStyle

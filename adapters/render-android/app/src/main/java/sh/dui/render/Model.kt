@@ -427,6 +427,8 @@ data class DuiModel(
                 }
             })
             "token" -> StyleValue.TokenVal(json.getString("token"), json.optJSONObject("resolved")?.let { parseStyleValue(it) })
+            "fontFeatures" -> StyleValue.UnresolvedVal(json.toString(), "this renderer does not apply font shaping features", null)
+            "fontVariationAxes" -> StyleValue.UnresolvedVal(json.toString(), "this renderer does not apply font variation axes", null)
             else -> StyleValue.UnresolvedVal(json.toString(), "unknown style value kind", null)
         }
     }

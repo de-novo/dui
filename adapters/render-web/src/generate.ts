@@ -210,6 +210,24 @@ function valueForCell(cell: Cell): Json {
     };
   }
   if (value.kind === "clipShape") return clipShapeCellValue(value.shape);
+  if (value.kind === "fontFeatures") {
+    return {
+      kind: "fontFeatures",
+      settings: [
+        { tag: "kern", value: 0 },
+        { tag: "tnum", value: 1 },
+      ],
+    };
+  }
+  if (value.kind === "fontVariationAxes") {
+    return {
+      kind: "fontVariationAxes",
+      axes: [
+        { tag: "opsz", value: 14, origin: "optical-sizing" },
+        { tag: "wght", value: 650, origin: "font-matching" },
+      ],
+    };
+  }
   if (value.kind === "text") {
     if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
     if (cell.property === "listStyleType") return keyword("square");
@@ -353,6 +371,20 @@ function representativeValue(property: string): Json {
     transformOriginY: length(30, "percent"),
     isolation: keyword("isolate"),
     fontOpticalSize: length(22),
+    fontFeatures: {
+      kind: "fontFeatures",
+      settings: [
+        { tag: "kern", value: 0 },
+        { tag: "tnum", value: 1 },
+      ],
+    },
+    fontVariationAxes: {
+      kind: "fontVariationAxes",
+      axes: [
+        { tag: "opsz", value: 14, origin: "optical-sizing" },
+        { tag: "wght", value: 650, origin: "font-matching" },
+      ],
+    },
     lineSpacing: length(4),
     aspectRatio: number(1.5),
     appearance: keyword("none"),
@@ -413,6 +445,24 @@ function differentValue(
     return number(Number(test.value) + (integer ? 2 : 1.25));
   }
   if (test.kind === "color") return color("#ff00aa");
+  if (test.kind === "fontFeatures") {
+    return {
+      kind: "fontFeatures",
+      settings: [
+        { tag: "kern", value: 1 },
+        { tag: "liga", value: 0 },
+      ],
+    };
+  }
+  if (test.kind === "fontVariationAxes") {
+    return {
+      kind: "fontVariationAxes",
+      axes: [
+        { tag: "opsz", value: 30, origin: "optical-sizing" },
+        { tag: "wght", value: 300, origin: "font-matching" },
+      ],
+    };
+  }
   if (test.kind === "tracks") return { kind: "tracks", tracks: [bareLength(18), bareLength(22)] };
   if (test.kind === "transforms") {
     return { kind: "transforms", operations: [{ rotate: { degrees: -10 } }] };
@@ -508,6 +558,8 @@ const TEXT = new Set([
   "textTransform",
   "whiteSpace",
   "fontOpticalSize",
+  "fontFeatures",
+  "fontVariationAxes",
   "lineSpacing",
 ]);
 const TABLE = new Set(["borderCollapse"]);
