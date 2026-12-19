@@ -1511,6 +1511,15 @@ fn combined_representative(shape: &Value, name: &str) -> Option<Value> {
     representative_state_value(shape, name, 0, &mut budget)
 }
 
+/// Canonical deterministic mock for a compiler-proven structured value. The rules are the
+/// closed representative rules used by combined review states: unions choose the best
+/// non-null candidate with canonical-JSON ties, Booleans are `true`, numbers are `1`,
+/// strings are field-name-based, arrays hold one representative item, objects fill every
+/// representable field, and unknown, function or node shapes produce nothing.
+pub(crate) fn canonical_representative_value(shape: &Value, name: &str) -> Option<Value> {
+    combined_representative(shape, name)
+}
+
 fn reachable_components(model: &SourceModel, root: &str) -> BTreeSet<String> {
     let by_id: BTreeMap<_, _> = model
         .components

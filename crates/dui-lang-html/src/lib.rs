@@ -2355,6 +2355,7 @@ fn finish_documents(
         motion: vec![],
         item_schemas: vec![],
         session_reads: vec![],
+        session_writes: vec![],
         fetch_reads: vec![],
         tokens: vec![],
         edges,
