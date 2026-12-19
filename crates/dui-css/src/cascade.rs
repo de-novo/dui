@@ -14,6 +14,12 @@ pub struct CascadeTable {
     pub model: m::BuiltCssCascade,
     /// Declaration file and byte range -> every logical rule participant containing that declaration.
     pub ids: BTreeMap<(String, u32, u32), Vec<String>>,
+    /// Declarations dropped at parse time because their value is proven invalid
+    /// (CSS Syntax 3 §5.3). The drop is correct, but it is never silent: each entry is a
+    /// diagnostic the extracting adapter copies into the model so the expansion output
+    /// records it. Not part of the versioned schema data because these declarations never
+    /// participate in the cascade.
+    pub drops: Vec<m::Diagnostic>,
 }
 
 #[derive(Clone, Default)]
@@ -115,6 +121,7 @@ fn empty_cascade_table() -> CascadeTable {
             unknown_sheets: vec![],
         },
         ids: BTreeMap::new(),
+        drops: Vec::new(),
     }
 }
 
@@ -569,10 +576,40 @@ fn invalid_literal_overflow(property: &str, raw: &str) -> bool {
     invalid
 }
 
+/// Diagnostic code for a declaration dropped at parse time because its value is proven
+/// invalid (CSS Syntax 3 §5.3).
+pub const INVALID_CSS_DECLARATION_CODE: &str = "invalid-css-declaration";
+
+/// The parse-time drop is correct per CSS Syntax 3 §5.3, but it is never silent: the
+/// diagnostic records exactly which declaration was dropped and why, so extraction can
+/// carry the evidence into the expansion output.
+pub fn invalid_css_declaration_diagnostic(
+    css_property: &str,
+    value: &str,
+    location: m::Location,
+) -> m::Diagnostic {
+    m::Diagnostic {
+        code: INVALID_CSS_DECLARATION_CODE.into(),
+        message: format!(
+            "{css_property}: {value} is invalid at parse time; the declaration is dropped"
+        ),
+        location: Some(location),
+    }
+}
+
+fn parse_drop_diagnostic<S: Stylesheet + ?Sized>(
+    file: &S,
+    declaration: Ast<'_>,
+    css_property: &str,
+    value: &str,
+) -> m::Diagnostic {
+    invalid_css_declaration_diagnostic(css_property, value, file.loc(declaration))
+}
+
 fn collect_declarations<S: Stylesheet + ?Sized>(
     file: &S,
     block: Ast<'_>,
-    state: &WalkState<'_>,
+    state: &mut WalkState<'_>,
 ) -> (Vec<CollectedDeclaration>, bool) {
     let mut declarations = Vec::new();
     let mut had_parse_error = false;
@@ -615,6 +652,10 @@ fn collect_declarations<S: Stylesheet + ?Sized>(
             crate::properties::canonical_property_name(&parsed_name).to_owned()
         };
         if !decl_error && invalid_literal_overflow(&name, raw.trim_end_matches(';')) {
+            state
+                .out
+                .drops
+                .push(parse_drop_diagnostic(file, child, &name, value));
             continue;
         }
         // CSS Syntax 3 §5.3 / Cascade: a declaration whose value does not match the
@@ -626,6 +667,10 @@ fn collect_declarations<S: Stylesheet + ?Sized>(
             && !value.is_empty()
             && crate::grammar::invalid_at_parse_time(&name, value)
         {
+            state
+                .out
+                .drops
+                .push(parse_drop_diagnostic(file, child, &name, value));
             continue;
         }
         let from = m::StyleSource {
@@ -6568,6 +6613,60 @@ mod tests {
             r"n\6f ne ! IMPORTANT"
         ));
         assert!(!invalid_literal_overflow("--overflow", "none"));
+    }
+
+    #[test]
+    fn parse_time_invalid_drops_are_recorded_as_diagnostics() {
+        let css = ".x{z-index:10px;width:120px}\n.y{flex-flow:row column;color:12px}";
+        let file = crate::StylesheetFile::parse("bundle.css", css.to_owned()).expect("css");
+        let table = parse_file(&file);
+        // Every proven-invalid declaration is dropped from the cascade and recorded as a
+        // diagnostic: the drop is correct per CSS Syntax 3 §5.3 but never silent.
+        let drops = &table.drops;
+        assert_eq!(drops.len(), 3, "{drops:#?}");
+        for drop in drops {
+            assert_eq!(drop.code, crate::INVALID_CSS_DECLARATION_CODE);
+            assert!(
+                drop.message.contains("invalid at parse time"),
+                "{}",
+                drop.message
+            );
+            let location = drop.location.as_ref().expect("drop location");
+            assert_eq!(location.file, "bundle.css");
+        }
+        assert!(drops[0].message.starts_with("z-index: 10px"), "{drops:#?}");
+        assert!(
+            drops[1].message.starts_with("flex-flow: row column"),
+            "{drops:#?}"
+        );
+        assert!(drops[2].message.starts_with("color: 12px"), "{drops:#?}");
+        // The valid declarations survive; the invalid ones never enter the cascade.
+        let width = table
+            .model
+            .rules
+            .iter()
+            .flat_map(|rule| rule.declarations.iter())
+            .any(|declaration| declaration.css_property == "width");
+        assert!(width, "{:#?}", table.model.rules);
+        for dropped in ["z-index", "flex-flow", "color"] {
+            assert!(
+                !table
+                    .model
+                    .rules
+                    .iter()
+                    .flat_map(|rule| rule.declarations.iter())
+                    .any(|declaration| declaration.css_property == dropped),
+                "{dropped} must not participate: {:#?}",
+                table.model.rules
+            );
+        }
+        // Unproven or valid values record no drop at all.
+        let valid = crate::StylesheetFile::parse(
+            "bundle.css",
+            ".x{z-index:4;width:120px;overflow:var(--axis, none)}".to_owned(),
+        )
+        .expect("css");
+        assert!(parse_file(&valid).drops.is_empty());
     }
 
     #[test]
