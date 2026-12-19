@@ -2592,7 +2592,7 @@ impl<'a> Check<'a> {
             refinement: Some(refinement),
             ..
         } = &declaration.value
-            && !accepts(declaration.property, refinement)
+            && !accepts_refinement(declaration.property, refinement)
         {
             self.error(
                 format!("{value_pointer}/refinement"),
@@ -2730,7 +2730,7 @@ impl<'a> Check<'a> {
             refinement: Some(refinement),
             ..
         } = &declaration.value
-            && !accepts(declaration.property, refinement)
+            && !accepts_refinement(declaration.property, refinement)
         {
             self.error(
                 format!("{value_pointer}/refinement"),
@@ -2837,7 +2837,7 @@ impl<'a> Check<'a> {
             refinement: Some(refinement),
             ..
         } = value
-            && !accepts(property, refinement)
+            && !accepts_refinement(property, refinement)
         {
             self.error(
                 format!("{pointer}/refinement"),
@@ -4285,6 +4285,17 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::ClipShape { .. }
         | StyleValue::Token { .. } => false,
     }
+}
+
+fn accepts_refinement(property: StyleProperty, value: &StyleValue) -> bool {
+    if accepts(property, value) {
+        return true;
+    }
+    property == StyleProperty::TextDecorationThickness
+        && matches!(
+            value,
+            StyleValue::Keyword { value } if value == "auto" || value == "from-font"
+        )
 }
 
 fn underline_position_keywords(value: &str) -> bool {
