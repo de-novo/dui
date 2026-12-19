@@ -58,6 +58,10 @@ pub struct SourceModel {
     /// A missing key means the key is dynamic or otherwise unresolved.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub session_reads: Vec<SessionRead>,
+    /// Standard storage writes whose serialized value shape is proven by the official compiler.
+    /// Only literal-key `Storage.setItem` writes through the platform JSON serializer appear here.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub session_writes: Vec<SessionWrite>,
     /// Standard `fetch` request sites whose response type is proven by the official compiler.
     /// A missing URL means the request target is dynamic or otherwise unresolved.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -362,10 +366,47 @@ pub struct SessionRead {
     /// Official-checker structural shape of the consumed value, before translation into item schemas.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub consumer_shape: Option<Value>,
+    /// Source-proven site and mechanism that established `consumer_shape` when it is not
+    /// merely the storage API's string type.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub consumer_shape_proof: Option<SessionShapeProof>,
     pub origin: Origin,
     pub location: Location,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unresolved: Option<String>,
+}
+
+/// How a structured storage consumer shape was proven.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SessionShapeProofKind {
+    TypeGuard,
+    AnnotatedBinding,
+    Assertion,
+    ReturnType,
+    LiteralComparison,
+}
+
+/// The source site that proves a structured storage consumer shape.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SessionShapeProof {
+    pub kind: SessionShapeProofKind,
+    pub location: Location,
+}
+
+/// One compiler-proven structured write to browser storage. The key and value shape are
+/// required because dynamic or unrepresentable writes cannot seed a deterministic value.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SessionWrite {
+    pub id: String,
+    pub mechanism: SessionReadMechanism,
+    pub key: String,
+    /// Official-checker structural shape of the value passed to the platform JSON serializer.
+    pub value_shape: Value,
+    pub origin: Origin,
+    pub location: Location,
 }
 
 /// One standard `fetch` call proven at source. `response_shape` is the official-checker
@@ -3240,6 +3281,7 @@ impl SourceModel {
             motion: self.motion.clone(),
             item_schemas: self.item_schemas.clone(),
             session_reads: self.session_reads.clone(),
+            session_writes: self.session_writes.clone(),
             fetch_reads: self.fetch_reads.clone(),
             tokens: self.tokens.clone(),
             edges: self.edges.clone(),
