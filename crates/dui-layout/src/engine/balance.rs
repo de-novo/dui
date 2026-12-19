@@ -87,7 +87,12 @@ fn greedy_partition(widths: &[f64], spaces: &[f64], limit: f64) -> Vec<(usize, u
     out
 }
 
-pub(super) fn finish(lines: &mut [InlineLine], tokens: &[InlineToken], floor: f64) {
+pub(super) fn finish(
+    lines: &mut [InlineLine],
+    tokens: &[InlineToken],
+    floor: f64,
+    strut: Option<InlineStrut>,
+) {
     let line_count = lines.len();
     // CSS Text 4 §5.4 lets the UA treat `balance` as `auto` when more than ten
     // lines would be balanced; the greedy result is the correct geometry there.
@@ -159,7 +164,11 @@ pub(super) fn finish(lines: &mut [InlineLine], tokens: &[InlineToken], floor: f6
         let line = &mut lines[row];
         line.entries = entries;
         line.width = width;
-        line.line_height = inline_entries_line_height(&line.entries, tokens, floor);
+        let metrics = inline_entries_line_metrics(&line.entries, tokens, floor, strut);
+        line.line_height = metrics.height;
+        line.baseline =
+            (metrics.height - metrics.ascent - metrics.descent).max(0.0) / 2.0 + metrics.ascent;
+        line.strut_line = metrics.strut_line;
         line.y = y;
         y += line.line_height;
     }

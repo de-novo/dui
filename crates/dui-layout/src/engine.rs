@@ -3,7 +3,7 @@ mod containment;
 mod fixed_table;
 mod pretty;
 
-use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle};
+use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle, inline_leading_metrics};
 use crate::style::{
     ComputedStyle, FontUnitMetrics, LayoutEnvironment, compute_style, font_relative_unit,
     value_length_px,
@@ -30,6 +30,19 @@ pub struct LayoutInput {
     pub color_scheme: Option<String>,
 }
 
+/// Vector geometry of a predefined symbolic counter inside its marker box. The
+/// counter characters remain in `text` as evidence and alternative text, but a renderer
+/// must paint this shape instead of exposing those characters as element-font glyphs.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListMarkerSymbol {
+    pub kind: String,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextLineFragment {
@@ -41,6 +54,8 @@ pub struct TextLineFragment {
     /// never source text or a DOM child.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub list_marker: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marker_symbol: Option<ListMarkerSymbol>,
     pub x: f64,
     pub y: f64,
     pub width: f64,
@@ -329,6 +344,7 @@ struct LeafContext {
     text: String,
     style: TextStyle,
     container_normal_line_height: Option<f64>,
+    container_strut: InlineStrut,
     intrinsic: Option<IntrinsicSize>,
     float_rects: Vec<FloatRect>,
     replaced_shrink_to_available: bool,
@@ -611,6 +627,7 @@ struct Record {
     unresolved_values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
     font_size: f64,
     font: FontUnitMetrics,
+    container_strut: InlineStrut,
     positioned: bool,
     position: Option<String>,
     float: Option<String>,
@@ -2310,8 +2327,14 @@ struct PreparedListMarker {
     text: String,
     style: TextStyle,
     width: f64,
+    margin_start: f64,
+    margin_end: f64,
+    line_height: f64,
+    line_ascent: f64,
+    line_descent: f64,
     content_ascent: f64,
     content_descent: f64,
+    symbol: Option<ListMarkerSymbol>,
 }
 
 fn marker_style_keyword(value: &sm::StyleValue, property: &str) -> Result<String, String> {
@@ -2400,6 +2423,21 @@ fn transformed_marker_text(text: &str, transform: &str) -> Result<String, String
     })
 }
 
+/// Vertical metrics of the first available font as line layout consumes them. Platform
+/// font metrics are independently rounded like the reference engine's integer metrics;
+/// shaped-run fallback values are already layout contributions and are not rounded a
+/// second time.
+fn first_font_layout_metrics(
+    measurer: &mut dyn TextMeasurer,
+    style: &TextStyle,
+    fallback: (f64, f64),
+) -> (f64, f64) {
+    measurer
+        .first_available_font_metrics(style)
+        .map(|(ascent, descent)| (ascent.round(), descent.round()))
+        .unwrap_or(fallback)
+}
+
 /// Resolve a modeled marker into a measured atomic text run. Layout uses this run as
 /// first-line input, then moves its fragments into a generated `list-marker` box.
 fn prepare_list_marker(
@@ -2474,26 +2512,73 @@ fn prepare_list_marker(
     };
     let measured = measurer.measure(&text, &natural_style, None);
     let mut width = measured.width;
-    let (content_ascent, content_descent) = measurer
+    let (shaped_ascent, shaped_descent) = measurer
         .shaped_font_metrics(&text, &natural_style)
         .unwrap_or((
             measured.ascent,
             (measured.height - measured.ascent).max(0.0),
         ));
+    let (content_ascent, content_descent) =
+        first_font_layout_metrics(measurer, &natural_style, (shaped_ascent, shaped_descent));
+    let normal_line_height = measurer
+        .font_metrics(&natural_style)
+        .normal_line_height
+        .unwrap_or(measured.height);
+    let line_height = text_style
+        .line_height
+        .unwrap_or(normal_line_height)
+        .max(text_style.font.size);
+    let (line_ascent, line_descent) =
+        inline_leading_metrics(content_ascent, content_descent, line_height);
+
     // Counter Styles 3 lets the UA render the three symbolic predefined styles with a
     // UA-chosen image or font. The modeled symbolic shape advances in thirds of the
     // first-font ascent with a small padding, rather than exposing the counter character
-    // and suffix as ordinary element-font text advances.
-    if matches!(counter_style.as_deref(), Some("disc" | "circle" | "square")) {
-        width = (content_ascent / 3.0 + 2.5).floor().max(0.0);
+    // and suffix as ordinary element-font text advances. The integer progression is the
+    // same fixed-point progression used by the reference engine: the shape itself is
+    // half of two-thirds of the ascent (rounded up), with one pixel of padding on each
+    // inline side.
+    let mut symbol = None;
+    let mut symbolic_offset = 0.0;
+    if let Some(kind) = counter_style
+        .as_deref()
+        .filter(|kind| matches!(*kind, "disc" | "circle" | "square"))
+    {
+        let ascent = content_ascent.max(0.0) as i64;
+        let offset = ascent * 2 / 3;
+        let shape_size = (offset + 1) / 2;
+        symbolic_offset = offset as f64;
+        width = (shape_size + 2) as f64;
+        symbol = Some(ListMarkerSymbol {
+            kind: kind.to_owned(),
+            x: 1.0,
+            y: (3 * (ascent - offset) / 2) as f64,
+            width: shape_size as f64,
+            height: shape_size as f64,
+        });
     }
+    let (margin_start, margin_end) = if symbol.is_some() {
+        if outside {
+            (-symbolic_offset - 8.0, symbolic_offset + 8.0 - width)
+        } else {
+            (-1.0, text_style.font.size)
+        }
+    } else if outside {
+        (-width, 0.0)
+    } else {
+        (0.0, 0.0)
+    };
     if !width.is_finite() || width < 0.0 {
         return Err("list marker width is not finite".to_owned());
     }
     if !content_ascent.is_finite()
         || !content_descent.is_finite()
+        || !line_ascent.is_finite()
+        || !line_descent.is_finite()
         || content_ascent < 0.0
         || content_descent < 0.0
+        || line_ascent < 0.0
+        || line_descent < 0.0
     {
         return Err("list marker font metrics are not finite".to_owned());
     }
@@ -2503,8 +2588,14 @@ fn prepare_list_marker(
         text,
         style: text_style,
         width,
+        margin_start,
+        margin_end,
+        line_height,
+        line_ascent,
+        line_descent,
         content_ascent,
         content_descent,
+        symbol,
     }))
 }
 
@@ -2529,9 +2620,18 @@ fn list_marker_token(marker: &PreparedListMarker, measurer: &mut dyn TextMeasure
     let mut token = measured_token(&[], &chars, measurer, false);
     for segment in &mut token.segments {
         segment.width = if marker.outside { 0.0 } else { marker.width };
+        segment.height = marker.line_height;
+        segment.ascent = marker.content_ascent;
+        segment.layout_ascent = marker.line_ascent;
+        segment.layout_descent = marker.line_descent;
         segment.break_widths.clear();
     }
-    token.width = token.segments.iter().map(|segment| segment.width).sum();
+    token.width = if marker.outside {
+        0.0
+    } else {
+        (marker.margin_start + marker.width + marker.margin_end).max(0.0)
+    };
+    token.line_height = marker.line_height;
     token
 }
 
@@ -7371,6 +7471,14 @@ impl<'a> Builder<'a> {
         } else {
             None
         };
+        let container_strut = if inline_tokens.iter().any(inline_token_has_outside_marker) {
+            inline_strut_metrics(&text_style, container_normal_line_height, self.measurer)
+        } else {
+            fallback_inline_strut(container_fallback_line_height(
+                &text_style,
+                container_normal_line_height,
+            ))
+        };
         let mut text_indent = style
             .values
             .get(&sm::StyleProperty::TextIndent)
@@ -7392,6 +7500,7 @@ impl<'a> Builder<'a> {
             text,
             style: text_style,
             container_normal_line_height,
+            container_strut,
             intrinsic,
             float_rects: Vec::new(),
             replaced_shrink_to_available: intrinsic.is_some()
@@ -7472,6 +7581,7 @@ impl<'a> Builder<'a> {
             unresolved_values: style.unresolved_values.clone(),
             font_size,
             font: self.env.font,
+            container_strut,
             positioned: !matches!(
                 keyword(&style.values, sm::StyleProperty::Position),
                 None | Some("static")
@@ -7712,6 +7822,7 @@ impl<'a> Builder<'a> {
             unresolved_values: BTreeMap::new(),
             font_size: 16.0,
             font: self.env.font,
+            container_strut: fallback_inline_strut(self.env.font.lh.unwrap_or(19.2)),
             positioned: false,
             position: None,
             float: None,
@@ -7784,6 +7895,7 @@ impl<'a> Builder<'a> {
             unresolved_values: BTreeMap::new(),
             font_size: 16.0,
             font: self.env.font,
+            container_strut: fallback_inline_strut(self.env.font.lh.unwrap_or(19.2)),
             positioned: false,
             position: None,
             float: None,
@@ -8565,6 +8677,7 @@ impl<'a> Builder<'a> {
             unresolved_values: style.unresolved_values.clone(),
             font_size,
             font: self.env.font,
+            container_strut: fallback_inline_strut(self.env.font.lh.unwrap_or(19.2)),
             positioned: !matches!(
                 keyword(&style.values, sm::StyleProperty::Position),
                 None | Some("static")
@@ -8638,6 +8751,48 @@ impl<'a> Builder<'a> {
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+struct InlineStrut {
+    ascent: f64,
+    descent: f64,
+}
+
+fn fallback_inline_strut(line_height: f64) -> InlineStrut {
+    InlineStrut {
+        ascent: line_height * 0.8,
+        descent: line_height * 0.2,
+    }
+}
+
+/// Metrics of the zero-width strut every block container line box starts with. CSS
+/// distributes leading over the first available font's independently rounded ascent
+/// and descent; shaped fallback glyphs of later content never change that strut.
+fn inline_strut_metrics(
+    style: &TextStyle,
+    normal_line_height: Option<f64>,
+    measurer: &mut dyn TextMeasurer,
+) -> InlineStrut {
+    let line_height = container_fallback_line_height(style, normal_line_height);
+    let natural_style = TextStyle {
+        line_height: None,
+        ..style.clone()
+    };
+    let metrics =
+        if let Some((ascent, descent)) = measurer.first_available_font_metrics(&natural_style) {
+            (ascent.round(), descent.round())
+        } else {
+            let probe = measurer.measure(" ", &natural_style, None);
+            measurer
+                .shaped_font_metrics(" ", &natural_style)
+                .unwrap_or((probe.ascent, (probe.height - probe.ascent).max(0.0)))
+        };
+    if !metrics.0.is_finite() || !metrics.1.is_finite() {
+        return fallback_inline_strut(line_height);
+    }
+    let (ascent, descent) = inline_leading_metrics(metrics.0, metrics.1, line_height);
+    InlineStrut { ascent, descent }
+}
+
 #[derive(Clone, Debug)]
 struct InlineLineEntry {
     token: Option<usize>,
@@ -8653,6 +8808,8 @@ struct InlineLine {
     available_width: f64,
     width: f64,
     line_height: f64,
+    baseline: f64,
+    strut_line: bool,
 }
 
 fn line_slot(floats: &[FloatRect], content_width: f64, top: f64, height: f64) -> (f64, f64) {
@@ -8715,28 +8872,77 @@ fn shifted_line_slot(
     (top, left, width)
 }
 
-fn inline_entries_line_height(
+fn inline_token_has_outside_marker(token: &InlineToken) -> bool {
+    token
+        .segments
+        .iter()
+        .any(|segment| segment.list_marker && segment.width.abs() <= 0.001)
+}
+
+#[derive(Clone, Copy, Debug)]
+struct InlineEntryMetrics {
+    height: f64,
+    ascent: f64,
+    descent: f64,
+    strut_line: bool,
+}
+
+fn inline_entries_line_metrics(
     entries: &[InlineLineEntry],
     tokens: &[InlineToken],
     fallback_line_height: f64,
-) -> f64 {
+    strut: Option<InlineStrut>,
+) -> InlineEntryMetrics {
+    let has_outside_marker = entries.iter().any(|entry| {
+        entry
+            .token
+            .is_some_and(|token_index| inline_token_has_outside_marker(&tokens[token_index]))
+    });
     let mut ascent = 0.0f64;
     let mut descent = 0.0f64;
     let mut has_content = false;
+    if has_outside_marker {
+        let strut = strut.unwrap_or_else(|| fallback_inline_strut(fallback_line_height));
+        ascent = strut.ascent;
+        descent = strut.descent;
+        has_content = true;
+    }
     for entry in entries {
         let Some(token_index) = entry.token else {
             continue;
         };
         for segment in &tokens[token_index].segments {
-            ascent = ascent.max(segment.layout_ascent);
-            descent = descent.max(segment.layout_descent);
+            let outside_marker = segment.list_marker && segment.width.abs() <= 0.001;
+            if has_outside_marker {
+                ascent = ascent.max(segment.layout_ascent);
+                if !outside_marker {
+                    descent = descent.max(segment.layout_descent);
+                }
+            } else {
+                ascent = ascent.max(segment.layout_ascent);
+                descent = descent.max(segment.layout_descent);
+            }
             has_content = true;
         }
     }
-    if has_content {
-        (ascent + descent).max(fallback_line_height)
+    if has_outside_marker {
+        InlineEntryMetrics {
+            height: ascent + descent,
+            ascent,
+            descent,
+            strut_line: true,
+        }
     } else {
-        fallback_line_height
+        InlineEntryMetrics {
+            height: if has_content {
+                (ascent + descent).max(fallback_line_height)
+            } else {
+                fallback_line_height
+            },
+            ascent,
+            descent,
+            strut_line: false,
+        }
     }
 }
 
@@ -8760,6 +8966,7 @@ fn layout_inline_tokens(
         fallback_line_height,
         floats,
         0.0,
+        None,
     )
 }
 
@@ -8771,6 +8978,7 @@ fn layout_inline_tokens_with_indent(
     fallback_line_height: f64,
     floats: &[FloatRect],
     first_line_indent: f64,
+    strut: Option<InlineStrut>,
 ) -> Vec<InlineLine> {
     if tokens.is_empty() {
         return Vec::new();
@@ -8803,11 +9011,20 @@ fn layout_inline_tokens_with_indent(
         limit: f64,
         line_y: &mut f64,
         first_line_indent: f64,
+        strut: Option<InlineStrut>,
     ) {
         if !entries.is_empty() {
-            let metrics_line_height =
-                inline_entries_line_height(entries, tokens, fallback_line_height);
-            let height = (*line_height).max(metrics_line_height);
+            let metrics = inline_entries_line_metrics(entries, tokens, fallback_line_height, strut);
+            let height = if metrics.strut_line {
+                metrics.height
+            } else {
+                (*line_height).max(metrics.height)
+            };
+            let baseline = if metrics.strut_line {
+                metrics.ascent
+            } else {
+                (height - metrics.ascent - metrics.descent).max(0.0) / 2.0 + metrics.ascent
+            };
             lines.push(InlineLine {
                 entries: std::mem::take(entries),
                 indent: if lines.is_empty() {
@@ -8820,6 +9037,8 @@ fn layout_inline_tokens_with_indent(
                 available_width: limit,
                 width: *width,
                 line_height: height,
+                baseline,
+                strut_line: metrics.strut_line,
             });
             *line_y += height;
         }
@@ -8852,6 +9071,7 @@ fn layout_inline_tokens_with_indent(
                 limit,
                 &mut line_y,
                 first_line_indent,
+                strut,
             );
             if !unlimited {
                 let (x, slot_limit) =
@@ -8881,9 +9101,19 @@ fn layout_inline_tokens_with_indent(
             close_line!(false);
             if pretty || balance {
                 if pretty {
-                    pretty::finish(&mut lines[segment_start..], tokens, fallback_line_height);
+                    pretty::finish(
+                        &mut lines[segment_start..],
+                        tokens,
+                        fallback_line_height,
+                        strut,
+                    );
                 } else {
-                    balance::finish(&mut lines[segment_start..], tokens, fallback_line_height);
+                    balance::finish(
+                        &mut lines[segment_start..],
+                        tokens,
+                        fallback_line_height,
+                        strut,
+                    );
                 }
                 segment_start = lines.len();
                 if let Some(last) = lines.last() {
@@ -8967,9 +9197,19 @@ fn layout_inline_tokens_with_indent(
     }
     close_line!(false);
     if pretty {
-        pretty::finish(&mut lines[segment_start..], tokens, fallback_line_height);
+        pretty::finish(
+            &mut lines[segment_start..],
+            tokens,
+            fallback_line_height,
+            strut,
+        );
     } else if balance {
-        balance::finish(&mut lines[segment_start..], tokens, fallback_line_height);
+        balance::finish(
+            &mut lines[segment_start..],
+            tokens,
+            fallback_line_height,
+            strut,
+        );
     }
     lines
 }
@@ -8990,6 +9230,7 @@ fn measure_inline_tokens(
         fallback_line_height,
         floats,
         InlineMeasureOptions::default(),
+        None,
     )
 }
 
@@ -9012,6 +9253,7 @@ fn measure_inline_tokens_with_indent(
     fallback_line_height: f64,
     floats: &[FloatRect],
     options: InlineMeasureOptions,
+    strut: Option<InlineStrut>,
 ) -> (f64, f64) {
     let InlineMeasureOptions {
         first_line_indent,
@@ -9037,6 +9279,7 @@ fn measure_inline_tokens_with_indent(
             fallback_line_height,
             &[],
             options,
+            strut,
         );
     }
     let tokens = prepare_inline_tokens(tokens, width_limit, no_wrap, floats);
@@ -9047,6 +9290,7 @@ fn measure_inline_tokens_with_indent(
         fallback_line_height,
         floats,
         first_line_indent,
+        strut,
     );
     let width = lines
         .iter()
@@ -9075,6 +9319,7 @@ fn inline_item_bounds(
         no_wrap,
         floats,
         0.0,
+        None,
     )
 }
 
@@ -9087,6 +9332,7 @@ fn inline_item_bounds_with_items_and_indent(
     no_wrap: bool,
     floats: &[FloatRect],
     first_line_indent: f64,
+    strut: Option<InlineStrut>,
 ) -> Vec<Option<(f64, f64, f64, f64)>> {
     inline_item_bounds_impl(
         tokens,
@@ -9098,6 +9344,7 @@ fn inline_item_bounds_with_items_and_indent(
         no_wrap,
         floats,
         first_line_indent,
+        strut,
     )
 }
 
@@ -9111,6 +9358,7 @@ fn inline_item_bounds_impl(
     no_wrap: bool,
     floats: &[FloatRect],
     first_line_indent: f64,
+    strut: Option<InlineStrut>,
 ) -> Vec<Option<(f64, f64, f64, f64)>> {
     let tokens = prepare_inline_tokens(tokens, Some(width), no_wrap, floats);
     let tokens = tokens.as_ref();
@@ -9121,23 +9369,12 @@ fn inline_item_bounds_impl(
         container_line_height,
         floats,
         first_line_indent,
+        strut,
     );
     let mut bounds = vec![None::<(f64, f64, f64, f64)>; item_count];
     for line in &lines {
         let line_y = line.y;
-        let (line_ascent, line_descent) = line
-            .entries
-            .iter()
-            .filter_map(|entry| entry.token)
-            .flat_map(|token| &tokens[token].segments)
-            .fold((0.0f64, 0.0f64), |(ascent, descent), segment| {
-                (
-                    ascent.max(segment.layout_ascent),
-                    descent.max(segment.layout_descent),
-                )
-            });
-        let line_baseline =
-            line_y + (line.line_height - line_ascent - line_descent).max(0.0) / 2.0 + line_ascent;
+        let line_baseline = line_y + line.baseline;
         let available_width = if line.available_width.is_finite() {
             line.available_width
         } else {
@@ -9278,6 +9515,7 @@ fn inline_text_fragments(
         no_wrap,
         floats,
         0.0,
+        None,
     )
 }
 
@@ -9289,6 +9527,7 @@ fn inline_text_fragments_with_indent(
     no_wrap: bool,
     floats: &[FloatRect],
     first_line_indent: f64,
+    strut: Option<InlineStrut>,
 ) -> Vec<TextLineFragment> {
     let tokens = prepare_inline_tokens(tokens, Some(width), no_wrap, floats);
     let tokens = tokens.as_ref();
@@ -9299,6 +9538,7 @@ fn inline_text_fragments_with_indent(
         container_line_height,
         floats,
         first_line_indent,
+        strut,
     );
     let mut fragments = Vec::new();
     for (line_index, line) in lines.iter().enumerate() {
@@ -9324,18 +9564,23 @@ fn inline_text_fragments_with_indent(
                 let mut segment_x = cursor;
                 for segment in &token.segments {
                     if !segment.text.is_empty() {
-                        let segment_top =
-                            line_y + (line.line_height - segment.height).max(0.0) / 2.0;
                         fragments.push(TextLineFragment {
                             line: line_index,
                             text: segment.text.clone(),
                             node_id: segment.node_id.clone(),
                             list_marker: segment.list_marker,
+                            marker_symbol: None,
                             x: segment_x,
                             y: line_y,
                             width: token.segment_width(segment, entry),
                             height: line.line_height,
-                            baseline: segment_top + segment.ascent,
+                            baseline: if line.strut_line {
+                                line_y + line.baseline
+                            } else {
+                                line_y
+                                    + (line.line_height - segment.height).max(0.0) / 2.0
+                                    + segment.ascent
+                            },
                             style: segment.style.clone(),
                         });
                     }
@@ -9509,16 +9754,15 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
         .iter()
         .map(|part| part.host_x + part.fragment.x)
         .fold(f64::INFINITY, f64::min);
-    let max_x = fragments
-        .iter()
-        .map(|part| part.host_x + part.fragment.x + part.fragment.width)
-        .fold(f64::NEG_INFINITY, f64::max);
-    let height = marker.content_ascent + marker.content_descent;
-    let width = if marker.outside {
-        marker.width
+    let (height, box_ascent) = if marker.outside {
+        (marker.line_height, marker.line_ascent)
     } else {
-        (max_x - min_x).max(0.0)
+        (
+            marker.content_ascent + marker.content_descent,
+            marker.content_ascent,
+        )
     };
+    let width = marker.width;
     if !width.is_finite() || !height.is_finite() {
         push_unresolved_once(
             &mut out.unresolved,
@@ -9526,17 +9770,26 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
         );
         return;
     }
-    let box_x = if marker.outside { out.x - width } else { min_x };
-    let box_y = first_baseline - marker.content_ascent;
+    let box_x = min_x + marker.margin_start;
+    let box_y = first_baseline - box_ascent;
     let mut text_lines = Vec::new();
+    let mut symbol = marker.symbol.clone();
     for mut part in fragments {
         let absolute_x = part.host_x + part.fragment.x;
-        let absolute_y = part.host_y + part.fragment.y;
-        let absolute_baseline = part.host_y + part.fragment.baseline;
         part.fragment.line = 0;
-        part.fragment.x = absolute_x - box_x;
-        part.fragment.y = absolute_y - box_y;
-        part.fragment.baseline = absolute_baseline - box_y;
+        part.fragment.x = if marker.outside {
+            // An outside marker's inline advance is zero. Its text content starts at the
+            // marker box's content edge, not at the line cursor where the zero-width
+            // token influenced the host line.
+            0.0
+        } else {
+            absolute_x - box_x
+        };
+        part.fragment.y = 0.0;
+        part.fragment.width = width;
+        part.fragment.height = height;
+        part.fragment.baseline = box_ascent;
+        part.fragment.marker_symbol = symbol.take();
         text_lines.push(part.fragment);
     }
     out.children.insert(
@@ -9657,6 +9910,7 @@ fn absolute_box(
                 .map(|context| context.float_rects.as_slice())
                 .unwrap_or(&[]),
             first_line_indent,
+            Some(record.container_strut),
         );
         let mut laid_out_text_ids = BTreeSet::new();
         for item in &record.inline_items {
@@ -9716,6 +9970,7 @@ fn absolute_box(
                     .map(|context| context.float_rects.as_slice())
                     .unwrap_or(&[]),
                 first_line_indent,
+                Some(record.container_strut),
             );
             for (index, item) in record.inline_items.iter().enumerate() {
                 if inline_item_inside_laid_out_subtree(&record.inline_items, index) {
@@ -10840,6 +11095,7 @@ fn compute_tree_layout(
                                 first_line_indent,
                                 max_lines: context.max_lines,
                             },
+                            Some(context.container_strut),
                         );
                         TextMeasure {
                             width,
@@ -10873,6 +11129,7 @@ fn compute_tree_layout(
                                 first_line_indent: natural_indent,
                                 max_lines: context.max_lines,
                             },
+                            Some(context.container_strut),
                         );
                         measured.width = measured.width.max(natural.min(limit));
                     }
@@ -13378,6 +13635,7 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
                 .map(|context| context.float_rects.as_slice())
                 .unwrap_or(&[]),
             first_line_indent,
+            Some(record.container_strut),
         );
         for (item_index, item) in record.inline_items.iter().enumerate() {
             let Some(subtree) = item.subtree.as_ref() else {
@@ -14677,6 +14935,14 @@ mod tests {
     }
 
     fn layout_test_tree(root: sm::Element) -> BoxTree {
+        let mut measurer = DeterministicTextMeasurer::default();
+        layout_test_tree_with_measurer(root, &mut measurer)
+    }
+
+    fn layout_test_tree_with_measurer(
+        root: sm::Element,
+        measurer: &mut dyn TextMeasurer,
+    ) -> BoxTree {
         let model = test_model(root);
         let input = LayoutInput {
             component: "component".to_owned(),
@@ -14686,8 +14952,7 @@ mod tests {
             font_scale: None,
             color_scheme: None,
         };
-        let mut measurer = DeterministicTextMeasurer::default();
-        layout_model(&model, &input, &mut measurer).expect("layout test model")
+        layout_model(&model, &input, measurer).expect("layout test model")
     }
 
     fn flatten_boxes<'n>(node: &'n BoxNode, out: &mut Vec<&'n BoxNode>) {
@@ -14731,6 +14996,101 @@ mod tests {
             color: None,
             location: location(),
         }
+    }
+
+    /// Metrics measured from the platform Arial face used by the reference browser.
+    /// The widths only need to be deterministic in these tests; vertical metrics and
+    /// browser rounding are the evidence under test.
+    struct ArialEvidenceMeasurer;
+
+    impl ArialEvidenceMeasurer {
+        fn raw_vertical(size: f64) -> (f64, f64, f64) {
+            (
+                size * (14.484375 / 16.0),
+                size * (3.390625 / 16.0),
+                size * (0.5234375 / 16.0),
+            )
+        }
+
+        fn vertical(size: f64) -> (f64, f64, f64) {
+            let (ascent, descent, gap) = Self::raw_vertical(size);
+            let ascent = ascent.round();
+            let descent = descent.round();
+            let normal = ascent + descent + gap.round();
+            (ascent, descent, normal)
+        }
+
+        fn shaped(size: f64) -> (f64, f64) {
+            let (ascent, descent, normal) = Self::vertical(size);
+            inline_leading_metrics(ascent, descent, normal)
+        }
+    }
+
+    impl TextMeasurer for ArialEvidenceMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            _available_width: Option<f64>,
+        ) -> TextMeasure {
+            let size = style.font.size.max(0.0);
+            let width = text
+                .chars()
+                .map(|ch| {
+                    size * match ch {
+                        '•' => 0.3501,
+                        ' ' | '.' => 0.2778,
+                        '0'..='9' => 0.5556,
+                        _ => 0.5,
+                    }
+                })
+                .sum();
+            let (_, _, normal) = Self::vertical(size);
+            let height = style.line_height.unwrap_or(normal).max(size);
+            let (ascent, _) = Self::shaped(size);
+            TextMeasure {
+                width,
+                height,
+                ascent,
+            }
+        }
+
+        fn shaped_font_metrics(&mut self, _text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+            Some(Self::shaped(style.font.size.max(0.0)))
+        }
+
+        fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+            let (ascent, descent, _) = Self::raw_vertical(style.font.size.max(0.0));
+            Some((ascent, descent))
+        }
+
+        fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
+            FontMetrics {
+                normal_line_height: Some(Self::vertical(style.font.size.max(0.0)).2),
+                ..FontMetrics::default()
+            }
+        }
+    }
+
+    fn symbolic_list_marker(position_inside: bool, kind: &str, size_px: f64) -> sm::ListMarker {
+        let mut marker = list_marker(position_inside, "• ", size_px);
+        marker.content = sm::ListMarkerContent::Text {
+            text: "• ".to_owned(),
+            counter_style: Some(kind.to_owned()),
+        };
+        marker
+    }
+
+    fn symbolic_marked_li(
+        id: &str,
+        children: Vec<sm::Node>,
+        inside: bool,
+        kind: &str,
+        size_px: f64,
+    ) -> sm::Element {
+        let mut li = element(id, "li", children);
+        li.marker = Some(Box::new(symbolic_list_marker(inside, kind, size_px)));
+        li
     }
 
     fn marked_li(
@@ -14809,11 +15169,154 @@ mod tests {
         li.marker = Some(Box::new(list_marker(false, "1. ", 32.0)));
         let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
         let item = box_by_id(&tree, "item");
-        assert!((item.height - 32.0 * 1.2).abs() < 0.001);
+        // An outside marker is aligned on the line baseline. Its ascent can raise that
+        // baseline, but its descent does not deepen the host line box; the marker box may
+        // overflow below the list item instead.
+        let host_descent = 16.0 * 1.2 * 0.2;
+        let marker_ascent = 32.0 * 1.2 * 0.8;
+        assert!((item.height - (marker_ascent + host_descent)).abs() < 0.001);
         let marker = box_by_id(&tree, "item::marker");
+        assert!((marker.height - 32.0 * 1.2).abs() < 0.001);
         let content_baseline = first_line_baseline(item);
         let marker_baseline = marker.y + marker.text_lines[0].baseline;
         assert!((marker_baseline - content_baseline).abs() < 0.001);
+    }
+
+    #[test]
+    fn symbolic_outside_marker_uses_counter_style_shape_geometry() {
+        let li = symbolic_marked_li(
+            "item",
+            vec![text("item-text", "alpha")],
+            false,
+            "disc",
+            25.0,
+        );
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let item = box_by_id(&tree, "item");
+        let marker = box_by_id(&tree, "item::marker");
+        assert!((marker.width - 10.0).abs() < 0.001);
+        assert!((item.x - marker.x - 24.0).abs() < 0.001);
+        let symbol = marker.text_lines[0]
+            .marker_symbol
+            .as_ref()
+            .expect("symbolic marker shape");
+        assert_eq!(symbol.kind, "disc");
+        assert!((symbol.x - 1.0).abs() < 0.001);
+        assert!((symbol.y - 12.0).abs() < 0.001);
+        assert!((symbol.width - 8.0).abs() < 0.001);
+        assert!((symbol.height - 8.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn symbolic_inside_marker_advances_by_shape_padding_and_font_size() {
+        let li = symbolic_marked_li(
+            "item",
+            vec![text("item-text", "alpha")],
+            true,
+            "square",
+            25.0,
+        );
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let item = box_by_id(&tree, "item");
+        let marker = box_by_id(&tree, "item::marker");
+        assert!((marker.width - 10.0).abs() < 0.001);
+        assert!((item.x - marker.x - 1.0).abs() < 0.001);
+        assert_eq!(item.text_lines.len(), 1);
+        // The inside symbol margins are -1px before the box and 1em after it.
+        assert!((item.text_lines[0].x - 34.0).abs() < 0.001);
+        let symbol = marker.text_lines[0]
+            .marker_symbol
+            .as_ref()
+            .expect("symbolic marker shape");
+        assert_eq!(symbol.kind, "square");
+    }
+
+    #[test]
+    fn circle_marker_is_symbolic_but_literal_marker_text_is_not() {
+        let li = symbolic_marked_li(
+            "item",
+            vec![text("item-text", "alpha")],
+            false,
+            "circle",
+            20.0,
+        );
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        assert_eq!(
+            box_by_id(&tree, "item::marker").text_lines[0]
+                .marker_symbol
+                .as_ref()
+                .map(|symbol| symbol.kind.as_str()),
+            Some("circle")
+        );
+
+        let li = marked_li("literal", vec![text("literal-text", "alpha")], false, "• ");
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let marker = box_by_id(&tree, "literal::marker");
+        assert!(marker.text_lines[0].marker_symbol.is_none());
+        assert!(marker.width > 7.0);
+    }
+
+    #[test]
+    fn symbolic_marker_geometry_matches_browser_reference_values() {
+        let root = element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(symbolic_marked_li(
+                    "outside",
+                    vec![text("outside-text", "alpha")],
+                    false,
+                    "disc",
+                    16.0,
+                )),
+                sm::Node::Element(symbolic_marked_li(
+                    "inside-big",
+                    vec![text("inside-big-text", "alpha")],
+                    true,
+                    "square",
+                    32.0,
+                )),
+                sm::Node::Element(symbolic_marked_li(
+                    "outside-big",
+                    vec![text("outside-big-text", "alpha")],
+                    false,
+                    "circle",
+                    32.0,
+                )),
+            ],
+        );
+        let mut measurer = ArialEvidenceMeasurer;
+        let tree = layout_test_tree_with_measurer(root, &mut measurer);
+
+        let item = box_by_id(&tree, "outside");
+        let marker = box_by_id(&tree, "outside::marker");
+        assert!((item.height - 18.0).abs() < 0.001);
+        assert!((marker.width - 7.0).abs() < 0.001);
+        assert!((marker.height - 18.0).abs() < 0.001);
+        assert!((item.x - marker.x - 17.0).abs() < 0.001);
+        assert!((marker.y - item.y).abs() < 0.001);
+        assert!((first_line_baseline(item) - (item.y + 14.0)).abs() < 0.001);
+        let symbol = marker.text_lines[0].marker_symbol.as_ref().unwrap();
+        assert!((symbol.y - 7.0).abs() < 0.001);
+        assert!((symbol.width - 5.0).abs() < 0.001);
+
+        let item = box_by_id(&tree, "inside-big");
+        let marker = box_by_id(&tree, "inside-big::marker");
+        assert!((item.height - 37.0).abs() < 0.001);
+        assert!((marker.width - 12.0).abs() < 0.001);
+        assert!((marker.height - 36.0).abs() < 0.001);
+        assert!((item.x - marker.x - 1.0).abs() < 0.001);
+        assert!((marker.y - item.y).abs() < 0.001);
+        assert!((first_line_baseline(item) - (item.y + 29.0)).abs() < 0.001);
+
+        let item = box_by_id(&tree, "outside-big");
+        let marker = box_by_id(&tree, "outside-big::marker");
+        assert!((item.height - 33.0).abs() < 0.001);
+        assert!((marker.width - 12.0).abs() < 0.001);
+        assert!((marker.height - 37.0).abs() < 0.001);
+        assert!((item.x - marker.x - 27.0).abs() < 0.001);
+        assert!((marker.y - item.y).abs() < 0.001);
+        assert!((first_line_baseline(item) - (item.y + 29.0)).abs() < 0.001);
     }
 
     #[test]
@@ -19730,6 +20233,7 @@ mod tests {
                 first_line_indent: 20.0,
                 max_lines: None,
             },
+            None,
         );
         assert_eq!((width, height), (62.0, 12.0));
     }

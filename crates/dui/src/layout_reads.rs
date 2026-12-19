@@ -8276,6 +8276,7 @@ mod tests {
                 text: "fits".to_owned(),
                 node_id: None,
                 list_marker: false,
+                marker_symbol: None,
                 style: dui_layout::TextStyle {
                     font: dui_layout::TextFont {
                         family: "test".to_owned(),
