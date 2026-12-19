@@ -3839,7 +3839,7 @@ function parseSrcsetAttribute(input) {
     let futureHeight = null;
     for (const item of descriptors) {
       const widthMatch = /^([0-9]+)w$/.exec(item);
-      const densityMatch = /^((?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)x$/.exec(item);
+      const densityMatch = /^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)x$/.exec(item);
       const heightMatch = /^([0-9]+)h$/.exec(item);
       if (widthMatch) {
         if (width !== null || density !== null) error = true;

@@ -315,7 +315,7 @@ test('an invalid srcset candidate leaves the src default available', () => {
   const script = `
     const image = new Image();
     image.src = '/fallback.png';
-    image.srcset = '/bad.png bogus';
+    image.srcset = '/bad.png 1.x';
   `;
   const { output } = runWorker({ files: { 'fallback.png': fallback }, script });
   assert.equal(output.settled, true);
