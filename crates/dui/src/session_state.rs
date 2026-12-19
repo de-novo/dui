@@ -5,7 +5,7 @@
 //! not infer meaning from file, function, prop, or key names; the runtime itself decides
 //! whether seeded values alter execution.
 
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{SessionReadMechanism, SourceModel};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
@@ -181,6 +181,66 @@ pub struct ObservedStorageRead {
     pub mechanism: dui_core::source_model::SessionReadMechanism,
     pub key: String,
     pub value_type: Option<String>,
+}
+
+fn retain_observed_values(
+    values: &BTreeMap<String, String>,
+    mechanism: SessionReadMechanism,
+    observed: &std::collections::BTreeSet<(u8, String)>,
+) -> BTreeMap<String, String> {
+    values
+        .iter()
+        .filter(|(key, _)| observed.contains(&(mechanism as u8, (*key).to_string())))
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect()
+}
+
+/// Keep statically derived seed values only for keys the confined execution observed.
+/// The caller supplies the already-conservative observation set (for redirect recovery,
+/// keys read absent and never read present); provenance survives only with its key.
+pub fn filter_derived_session_to_observed_keys(
+    derived: &DerivedSession,
+    observed_reads: &[ObservedStorageRead],
+) -> DerivedSession {
+    let observed = observed_reads
+        .iter()
+        .map(|read| (read.mechanism as u8, read.key.clone()))
+        .collect::<std::collections::BTreeSet<_>>();
+    let mut filtered = DerivedSession {
+        storage: retain_observed_values(
+            &derived.storage,
+            SessionReadMechanism::LocalStorage,
+            &observed,
+        ),
+        session_storage: retain_observed_values(
+            &derived.session_storage,
+            SessionReadMechanism::SessionStorage,
+            &observed,
+        ),
+        cookies: retain_observed_values(
+            &derived.cookies,
+            SessionReadMechanism::CookieStore,
+            &observed,
+        ),
+        provenance: BTreeMap::new(),
+    };
+    for (compound_key, provenance) in &derived.provenance {
+        let Some((field, key)) = compound_key.split_once('.') else {
+            continue;
+        };
+        let retained = match field {
+            "storage" => filtered.storage.contains_key(key),
+            "sessionStorage" => filtered.session_storage.contains_key(key),
+            "cookies" => filtered.cookies.contains_key(key),
+            _ => false,
+        };
+        if retained {
+            filtered
+                .provenance
+                .insert(compound_key.clone(), provenance.clone());
+        }
+    }
+    filtered
 }
 
 fn preferred_facts_by_key(
@@ -551,5 +611,31 @@ mod tests {
             derived.provenance["storage.dynamic-key"]
                 .starts_with("mock: deterministic opaque storage string for runtime-observed")
         );
+    }
+
+    #[test]
+    fn static_derivation_filter_keeps_only_observed_keys_and_provenance() {
+        let known_read = read(json!("known"), json!({"kind":"string"}), "compiler");
+        let mut other_read = read(json!("other"), json!({"kind":"string"}), "compiler");
+        other_read["id"] = json!("src/a.ts#session-read.11");
+        other_read["location"]["start"] = json!(50);
+        other_read["location"]["end"] = json!(80);
+        let model = model(json!([known_read, other_read]));
+        let derived = derive_storage_session(&model).expect("static session derives");
+        assert!(derived.storage.contains_key("known"));
+        assert!(derived.storage.contains_key("other"));
+
+        let filtered = filter_derived_session_to_observed_keys(
+            &derived,
+            &[ObservedStorageRead {
+                mechanism: dui_core::source_model::SessionReadMechanism::LocalStorage,
+                key: "known".into(),
+                value_type: Some("null".into()),
+            }],
+        );
+        assert!(filtered.storage.contains_key("known"));
+        assert!(!filtered.storage.contains_key("other"));
+        assert!(filtered.provenance.contains_key("storage.known"));
+        assert!(!filtered.provenance.contains_key("storage.other"));
     }
 }

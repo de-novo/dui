@@ -6181,41 +6181,67 @@ fn observed_pending_requests(
     out
 }
 
-fn observed_storage_reads(output: &Value) -> Vec<session_state::ObservedStorageRead> {
-    let mut out = Vec::new();
+fn parse_observed_storage_read(entry: &Value) -> Option<session_state::ObservedStorageRead> {
+    let key = entry
+        .get("key")
+        .and_then(Value::as_str)
+        .filter(|key| !key.is_empty())?;
+    let mechanism = match entry.get("area").and_then(Value::as_str) {
+        Some("localStorage") => dui_core::source_model::SessionReadMechanism::LocalStorage,
+        Some("sessionStorage") => dui_core::source_model::SessionReadMechanism::SessionStorage,
+        Some("cookie") => dui_core::source_model::SessionReadMechanism::CookieStore,
+        _ => return None,
+    };
+    Some(session_state::ObservedStorageRead {
+        mechanism,
+        key: key.to_owned(),
+        value_type: entry
+            .get("valueType")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+    })
+}
+
+fn observed_absent_storage_reads(output: &Value) -> Vec<session_state::ObservedStorageRead> {
+    let mut absent = BTreeMap::<(u8, String), session_state::ObservedStorageRead>::new();
+    let mut present = BTreeSet::<(u8, String)>::new();
     for entry in output
         .get("storageReads")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
     {
-        let Some(key) = entry
-            .get("key")
-            .and_then(Value::as_str)
-            .filter(|key| !key.is_empty())
-        else {
+        let Some(read) = parse_observed_storage_read(entry) else {
             continue;
         };
-        let mechanism = match entry.get("area").and_then(Value::as_str) {
-            Some("localStorage") => dui_core::source_model::SessionReadMechanism::LocalStorage,
-            Some("sessionStorage") => dui_core::source_model::SessionReadMechanism::SessionStorage,
-            Some("cookie") => dui_core::source_model::SessionReadMechanism::CookieStore,
-            _ => continue,
-        };
-        out.push(session_state::ObservedStorageRead {
-            mechanism,
-            key: key.to_owned(),
-            value_type: entry
-                .get("valueType")
-                .and_then(Value::as_str)
-                .map(str::to_owned),
-        });
+        let id = (read.mechanism as u8, read.key.clone());
+        match entry.get("present").and_then(Value::as_bool) {
+            Some(true) => {
+                present.insert(id);
+            }
+            Some(false) => {
+                absent.entry(id).or_insert(read);
+            }
+            None => {}
+        }
     }
-    out.sort_by(|left, right| {
-        (left.mechanism as u8, &left.key).cmp(&(right.mechanism as u8, &right.key))
-    });
-    out.dedup_by(|left, right| left.mechanism == right.mechanism && left.key == right.key);
-    out
+    absent
+        .into_values()
+        .filter(|read| !present.contains(&(read.mechanism as u8, read.key.clone())))
+        .collect()
+}
+
+fn observed_absent_web_storage_reads(output: &Value) -> Vec<session_state::ObservedStorageRead> {
+    observed_absent_storage_reads(output)
+        .into_iter()
+        .filter(|read| {
+            matches!(
+                read.mechanism,
+                dui_core::source_model::SessionReadMechanism::LocalStorage
+                    | dui_core::source_model::SessionReadMechanism::SessionStorage
+            )
+        })
+        .collect()
 }
 
 fn merge_observed_session_material(
@@ -6291,12 +6317,28 @@ fn material_from_derived_session(
 }
 
 struct SessionExecutionCandidate {
-    derived: bool,
+    source: &'static str,
     name: String,
     material: Map<String, Value>,
     provenance: Value,
     unresolved_requests: Vec<String>,
     runtime_observed_keys: Vec<String>,
+    key_sources: BTreeMap<String, &'static str>,
+}
+
+fn execution_key_sources(
+    material: &Map<String, Value>,
+    source: &'static str,
+) -> BTreeMap<String, &'static str> {
+    let mut out = BTreeMap::new();
+    for field in ["storage", "sessionStorage", "cookies", "resources"] {
+        if let Some(values) = material.get(field).and_then(Value::as_object) {
+            for key in values.keys() {
+                out.insert(format!("{field}.{key}"), source);
+            }
+        }
+    }
+    out
 }
 
 fn derived_session_key_names(derived: &session_state::DerivedSession) -> Vec<String> {
@@ -6312,7 +6354,10 @@ fn derived_session_key_names(derived: &session_state::DerivedSession) -> Vec<Str
     out
 }
 
-fn declared_session_candidates(inputs: Option<&Value>) -> Vec<SessionExecutionCandidate> {
+fn declared_session_candidates(
+    inputs: Option<&Value>,
+    include_generated_session_state: bool,
+) -> Vec<SessionExecutionCandidate> {
     let mut out = Vec::new();
     if let Some(states) = inputs
         .and_then(|inputs| inputs.get("states"))
@@ -6321,13 +6366,13 @@ fn declared_session_candidates(inputs: Option<&Value>) -> Vec<SessionExecutionCa
         let mut names = states.keys().cloned().collect::<Vec<_>>();
         names.sort_by_key(|name| (name.starts_with("mock:"), name.clone()));
         for name in names {
-            let is_generated_session_state = name == "mock:authenticated-session"
-                && states
-                    .get(&name)
-                    .and_then(|state| state.get("generated"))
-                    .and_then(Value::as_bool)
-                    == Some(true);
-            if is_generated_session_state {
+            let generated = states
+                .get(&name)
+                .and_then(|state| state.get("generated"))
+                .and_then(Value::as_bool)
+                == Some(true);
+            if generated && name == "mock:authenticated-session" && !include_generated_session_state
+            {
                 continue;
             }
             let Some(execution) = states
@@ -6352,13 +6397,15 @@ fn declared_session_candidates(inputs: Option<&Value>) -> Vec<SessionExecutionCa
                     .and_then(|value| value.get("execution"))
                     .cloned()
                     .unwrap_or_else(|| json!({}));
+                let source = if generated { "derived" } else { "declared" };
                 out.push(SessionExecutionCandidate {
-                    derived: false,
+                    source,
                     name,
                     material: execution.clone(),
                     provenance,
                     unresolved_requests: Vec::new(),
                     runtime_observed_keys: Vec::new(),
+                    key_sources: execution_key_sources(execution, source),
                 });
             }
         }
@@ -6372,15 +6419,17 @@ fn session_execution_materials_for(
     context: &ProbeContext,
     default_output: &Value,
 ) -> Vec<SessionExecutionCandidate> {
-    let mut out = declared_session_candidates(inputs);
-    if let Some(manifest) = manifest_execution_material(&context.app_root) {
+    let mut out = declared_session_candidates(inputs, false);
+    if let Some((name, material, provenance)) = manifest_execution_material(&context.app_root) {
+        let key_sources = execution_key_sources(&material, "declared");
         out.push(SessionExecutionCandidate {
-            derived: false,
-            name: manifest.0,
-            material: manifest.1,
-            provenance: manifest.2,
+            source: "declared",
+            name,
+            material,
+            provenance,
             unresolved_requests: Vec::new(),
             runtime_observed_keys: Vec::new(),
+            key_sources,
         });
     }
 
@@ -6392,15 +6441,24 @@ fn session_execution_materials_for(
         for candidate in &mut out {
             let execution = &mut candidate.material;
             let provenance = &mut candidate.provenance;
-            let resources = execution
-                .entry("resources")
-                .or_insert_with(|| json!({}))
-                .as_object_mut()
-                .expect("session resources object");
-            for (path, resource) in &derived_resources {
-                resources
-                    .entry(path.clone())
-                    .or_insert_with(|| resource.clone());
+            let mut inserted_resources = Vec::new();
+            {
+                let resources = execution
+                    .entry("resources")
+                    .or_insert_with(|| json!({}))
+                    .as_object_mut()
+                    .expect("session resources object");
+                for (path, resource) in &derived_resources {
+                    if !resources.contains_key(path) {
+                        resources.insert(path.clone(), resource.clone());
+                        inserted_resources.push(path.clone());
+                    }
+                }
+            }
+            for path in inserted_resources {
+                candidate
+                    .key_sources
+                    .insert(format!("resources.{path}"), "derived");
             }
             let resource_provenance = provenance
                 .as_object_mut()
@@ -6443,41 +6501,48 @@ fn session_execution_materials_for(
             );
         }
         if !execution.is_empty() {
+            let key_sources = execution_key_sources(&execution, "derived");
             out.push(SessionExecutionCandidate {
-                derived: true,
+                source: "derived",
                 name: "mock:authenticated-session".into(),
                 material: execution,
                 provenance,
                 unresolved_requests: unresolved_requests.clone(),
                 runtime_observed_keys: Vec::new(),
+                key_sources,
             });
         }
     }
     if let Some(observed) = session_state::derive_observed_storage_session(
         model,
-        &observed_storage_reads(default_output),
+        &observed_absent_storage_reads(default_output),
     ) {
         let observed_keys = derived_session_key_names(&observed);
         if out.is_empty() {
             let (material, provenance) = material_from_derived_session(&observed);
+            let key_sources = execution_key_sources(&material, "runtime-observed");
             out.push(SessionExecutionCandidate {
-                derived: true,
+                source: "runtime-observed",
                 name: "mock:authenticated-session".into(),
                 material,
                 provenance,
                 unresolved_requests: unresolved_requests.clone(),
                 runtime_observed_keys: observed_keys,
+                key_sources,
             });
         } else {
             for candidate in &mut out {
-                merge_observed_session_material(
+                let added = merge_observed_session_material(
                     &mut candidate.material,
                     &mut candidate.provenance,
                     &observed,
                 );
                 candidate
                     .runtime_observed_keys
-                    .extend(observed_keys.iter().cloned());
+                    .extend(added.iter().cloned());
+                for key in added {
+                    candidate.key_sources.insert(key, "runtime-observed");
+                }
             }
         }
     }
@@ -6547,47 +6612,67 @@ fn attach_session_evidence(output: &mut Value, evidence: &Value) {
     }
 }
 
-// A redirect by itself is not an authentication signal. Only try one
-// explicitly supplied mock fixture, limited to absent storage reads at
-// this origin. Never derive a value, replace a present key or try several
-// profiles to find one that happens to produce a different destination.
+fn redirect_recovery_context_valid(
+    model: &SourceModel,
+    component: &str,
+    context: &ProbeContext,
+    output: &Value,
+) -> bool {
+    let (Ok(base), Some(settled)) = (
+        url::Url::parse(&context.base_url),
+        output["settledUrl"]
+            .as_str()
+            .and_then(|url| url::Url::parse(url).ok()),
+    ) else {
+        return false;
+    };
+    context.default_state
+        && !context.static_document
+        && context.redirect.is_none()
+        && context.session_evidence.is_none()
+        && settled.username().is_empty()
+        && settled.password().is_none()
+        && output["settled"] == true
+        && output["completedWithoutFatalError"] == true
+        && matches!(base.scheme(), "http" | "https")
+        && settled.origin() == base.origin()
+        && !settled_url_matches_route(output, &context.base_url)
+        && bound_screens_for_url(model, component, &context.base_url)
+            .1
+            .len()
+            == 1
+}
+
+// A redirect by itself is not an authentication signal. Explicitly supplied mock
+// fixtures remain the strongest evidence, but deterministic derived or runtime-observed
+// absent storage reads may seed one bounded retry under the same destination proof.
+enum RedirectedFixtureSelection {
+    None,
+    One(SessionExecutionCandidate),
+    Ambiguous,
+}
+
 fn redirected_fixture(
     inputs: Option<&Value>,
     model: &SourceModel,
     component: &str,
     context: &ProbeContext,
     output: &Value,
-) -> Option<SessionExecutionCandidate> {
-    let base = url::Url::parse(&context.base_url).ok()?;
-    let settled = url::Url::parse(output["settledUrl"].as_str()?).ok()?;
-    if !context.default_state
-        || context.static_document
-        || context.redirect.is_some()
-        || context.session_evidence.is_some()
-        || !settled.username().is_empty()
-        || settled.password().is_some()
-        || output["settled"] != true
-        || output["completedWithoutFatalError"] != true
-        || !matches!(base.scheme(), "http" | "https")
-        || settled.origin() != base.origin()
-        || settled_url_matches_route(output, &context.base_url)
-        || bound_screens_for_url(model, component, &context.base_url)
-            .1
-            .len()
-            != 1
-    {
-        return None;
+) -> RedirectedFixtureSelection {
+    if !redirect_recovery_context_valid(model, component, context, output) {
+        return RedirectedFixtureSelection::None;
     }
-    let reads = output["storageReads"].as_array()?;
-    let mut matches = declared_session_candidates(inputs)
+    let absent_reads = observed_absent_storage_reads(output);
+    let mut matches = declared_session_candidates(inputs, true)
         .into_iter()
         .filter(|candidate| {
             candidate.name.starts_with("mock:")
-                && inputs.is_some_and(|i| i["states"][&candidate.name]["generated"] != true)
                 && candidate.material.iter().all(|(field, group)| {
-                    let area = match field.as_str() {
-                        "storage" => "localStorage",
-                        "sessionStorage" => "sessionStorage",
+                    let mechanism = match field.as_str() {
+                        "storage" => dui_core::source_model::SessionReadMechanism::LocalStorage,
+                        "sessionStorage" => {
+                            dui_core::source_model::SessionReadMechanism::SessionStorage
+                        }
                         _ => return false,
                     };
                     group.as_object().is_some_and(|values| {
@@ -6599,22 +6684,99 @@ fn redirected_fixture(
                                     && candidate.provenance[field][key]
                                         .as_str()
                                         .is_some_and(|p| p.starts_with("mock:"))
-                                    && reads.iter().any(|r| {
-                                        r["area"] == area
-                                            && r["key"] == key.as_str()
-                                            && r["present"] == false
-                                    })
-                                    && !reads.iter().any(|r| {
-                                        r["area"] == area
-                                            && r["key"] == key.as_str()
-                                            && r["present"] != false
+                                    && absent_reads.iter().any(|read| {
+                                        read.mechanism == mechanism
+                                            && read.key.as_str() == key.as_str()
                                     })
                             })
                     })
                 })
         });
-    let only = matches.next()?;
-    matches.next().is_none().then_some(only)
+    let Some(only) = matches.next() else {
+        return RedirectedFixtureSelection::None;
+    };
+    if matches.next().is_some() {
+        RedirectedFixtureSelection::Ambiguous
+    } else {
+        RedirectedFixtureSelection::One(only)
+    }
+}
+
+fn observed_seed_material_key(read: &session_state::ObservedStorageRead) -> Option<String> {
+    let field = match read.mechanism {
+        dui_core::source_model::SessionReadMechanism::LocalStorage => "storage",
+        dui_core::source_model::SessionReadMechanism::SessionStorage => "sessionStorage",
+        dui_core::source_model::SessionReadMechanism::CookieStore
+        | dui_core::source_model::SessionReadMechanism::DocumentCookie => return None,
+    };
+    Some(format!("{field}.{}", read.key))
+}
+
+fn redirected_observed_seed(
+    model: &SourceModel,
+    component: &str,
+    context: &ProbeContext,
+    output: &Value,
+) -> Option<SessionExecutionCandidate> {
+    if !redirect_recovery_context_valid(model, component, context, output) {
+        return None;
+    }
+    let absent_reads = observed_absent_web_storage_reads(output);
+    if absent_reads.is_empty() {
+        return None;
+    }
+
+    let mut material = Map::new();
+    let mut provenance = json!({});
+    let mut key_sources = BTreeMap::new();
+    let mut runtime_observed_keys = Vec::new();
+    if let Some(derived) = session_state::derive_storage_session(model) {
+        let filtered =
+            session_state::filter_derived_session_to_observed_keys(&derived, &absent_reads);
+        let derived_keys = derived_session_key_names(&filtered);
+        if !derived_keys.is_empty() {
+            let (derived_material, derived_provenance) = material_from_derived_session(&filtered);
+            material = derived_material;
+            provenance = derived_provenance;
+            for key in derived_keys {
+                key_sources.insert(key, "derived");
+            }
+        }
+    }
+
+    let covered = key_sources.keys().cloned().collect::<BTreeSet<_>>();
+    let remaining_reads = absent_reads
+        .iter()
+        .filter(|read| observed_seed_material_key(read).is_some_and(|key| !covered.contains(&key)))
+        .cloned()
+        .collect::<Vec<_>>();
+    if let Some(observed) = session_state::derive_observed_storage_session(model, &remaining_reads)
+    {
+        let added = merge_observed_session_material(&mut material, &mut provenance, &observed);
+        for key in added {
+            key_sources.insert(key.clone(), "runtime-observed");
+            runtime_observed_keys.push(key);
+        }
+    }
+    if key_sources.is_empty() {
+        return None;
+    }
+    runtime_observed_keys.sort();
+    runtime_observed_keys.dedup();
+    let source = if runtime_observed_keys.is_empty() {
+        "derived"
+    } else {
+        "runtime-observed"
+    };
+    Some(SessionExecutionCandidate {
+        source,
+        name: "mock:authenticated-session".into(),
+        material,
+        provenance,
+        unresolved_requests: Vec::new(),
+        runtime_observed_keys,
+        key_sources,
+    })
 }
 
 fn session_retry(
@@ -6635,7 +6797,14 @@ fn session_retry(
         return Err(reason.to_owned());
     }
     let candidates = if redirected {
-        let Some(candidate) = redirected_fixture(inputs, model, component, context, output) else {
+        let candidate = match redirected_fixture(inputs, model, component, context, output) {
+            RedirectedFixtureSelection::One(candidate) => Some(candidate),
+            RedirectedFixtureSelection::None => {
+                redirected_observed_seed(model, component, context, output)
+            }
+            RedirectedFixtureSelection::Ambiguous => None,
+        };
+        let Some(candidate) = candidate else {
             return Err(reason.to_owned());
         };
         vec![candidate]
@@ -6650,12 +6819,13 @@ fn session_retry(
     let mut unresolved = Vec::new();
     for candidate in candidates.into_iter().take(4) {
         let SessionExecutionCandidate {
-            derived,
+            source,
             name,
             mut material,
             mut provenance,
             unresolved_requests,
             runtime_observed_keys,
+            mut key_sources,
         } = candidate;
         let mut last_failure = "session candidate was not executed".to_owned();
         let mut runtime_seeded_keys = runtime_observed_keys;
@@ -6676,12 +6846,17 @@ fn session_retry(
                     runtime_seeded_keys.sort();
                     runtime_seeded_keys.dedup();
                     let mocked_values = mocked_execution_values(&material, &provenance);
+                    let key_source_evidence = key_sources
+                        .iter()
+                        .map(|(key, key_source)| (key.clone(), json!(key_source)))
+                        .collect::<Map<String, Value>>();
                     let evidence = json!({
                         "state": name,
-                        "source": if derived { "derived" } else { "declared" },
+                        "source": source,
                         "gate": "behavioral: default execution failed requested-route proof",
                         "redirectRecovery": redirected,
                         "keys": key_names,
+                        "keySources": key_source_evidence,
                         "provenance": provenance,
                         "mockValues": mocked_values,
                         "unresolvedRequests": unresolved_requests,
@@ -6695,14 +6870,18 @@ fn session_retry(
                     candidate_context.session_evidence = Some(evidence);
                     return Ok((candidate_context, accepted, converted));
                 }
-                Err(_) if redirected => return Err(reason.to_owned()),
                 Err(error) => {
                     let can_seed_more = error.reason.starts_with("execution-proof-missing")
                         && round + 1 < 3
                         && error.output.as_ref().is_some_and(|failure_output| {
+                            let observed_reads = if redirected {
+                                observed_absent_web_storage_reads(failure_output)
+                            } else {
+                                observed_absent_storage_reads(failure_output)
+                            };
                             let observed = session_state::derive_observed_storage_session(
                                 model,
-                                &observed_storage_reads(failure_output),
+                                &observed_reads,
                             );
                             if let Some(observed) = observed {
                                 let added = merge_observed_session_material(
@@ -6711,7 +6890,10 @@ fn session_retry(
                                     &observed,
                                 );
                                 if !added.is_empty() {
-                                    runtime_seeded_keys.extend(added);
+                                    runtime_seeded_keys.extend(added.iter().cloned());
+                                    for key in added {
+                                        key_sources.insert(key, "runtime-observed");
+                                    }
                                     seeding_rounds += 1;
                                     return true;
                                 }

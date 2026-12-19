@@ -12424,6 +12424,18 @@ view.getBoundingClientRect();
     let mut other = accepted.clone();
     other["other"] = serde_json::json!({});
     assert_eq!(run(other, "other")["status"], "execution-failed");
+    let generated = serde_json::json!({"mock:authenticated-session":{
+        "generated":true,
+        "execution":fixture["execution"],
+        "provenance":fixture["provenance"]
+    }});
+    assert_eq!(run(generated, "default")["status"], "executed");
+    let generated_details: Value =
+        serde_json::from_slice(&fs::read(&report).expect("report")).expect("json");
+    assert_eq!(
+        generated_details["authenticatedSession"]["source"],
+        "derived"
+    );
     for states in [
         serde_json::json!({}),
         serde_json::json!({"mock:a":fixture,"mock:b":fixture}),
@@ -12431,7 +12443,6 @@ view.getBoundingClientRect();
         serde_json::json!({"mock:demo":{"execution":{"sessionStorage":{"ui-mode":"sample"}},"provenance":{"execution":{"sessionStorage":{"ui-mode":"mock: other area"}}}}}),
         serde_json::json!({"mock:demo":{"execution":{"storage":{"ui-mode":"sample"},"cookies":{"other":"x"}},"provenance":fixture["provenance"]}}),
         serde_json::json!({"mock:demo":{"execution":fixture["execution"]}}),
-        serde_json::json!({"mock:demo":{"generated":true,"execution":fixture["execution"],"provenance":fixture["provenance"]}}),
         serde_json::json!({"mock:demo":{"execution":{"storage":{"ui-mode":"sample","other":"unused"}},"provenance":{"execution":{"storage":{"ui-mode":"mock: demo","other":"mock: test"}}}}}),
     ] {
         let failure = run(states, "default");
@@ -12542,19 +12553,22 @@ host.replaceChildren(view);
         "{session}"
     );
     assert_eq!(
-        session["keySources"]["storage.runtime-session-key"],
-        "runtime-observed",
+        session["keySources"]["storage.runtime-session-key"], "runtime-observed",
         "{session}"
     );
     assert!(
         session["provenance"]["storage"]["runtime-session-key"]
             .as_str()
-            .is_some_and(|text| text.starts_with("mock:")
-                && text.contains("runtime-observed key read")),
+            .is_some_and(
+                |text| text.starts_with("mock:") && text.contains("runtime-observed key read")
+            ),
         "{session}"
     );
     let expanded = fs::read_to_string(&out).expect("expanded");
-    assert!(expanded.contains("Protected density-default"), "{expanded}");
+    assert!(
+        expanded.contains("Protected mock value for display-density"),
+        "{expanded}"
+    );
     assert!(!expanded.contains("Sign in"), "{expanded}");
 }
 
@@ -12606,8 +12620,7 @@ host.replaceChildren(view);
         "{session}"
     );
     assert_eq!(
-        session["keySources"]["storage.session"],
-        "derived",
+        session["keySources"]["storage.session"], "derived",
         "{session}"
     );
     assert!(
@@ -12688,6 +12701,128 @@ host.replaceChildren(view);
         reason.contains("execution-route-mismatch")
             && reason.contains("authenticated-session-unresolved")
             && reason.contains("/other"),
+        "{response}"
+    );
+}
+
+#[test]
+fn redirected_route_seeds_additional_absent_key_in_bounded_round() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let script = r#"
+window.addEventListener('popstate', () => {});
+const session = localStorage.getItem('runtime-session-key');
+const host = document.querySelector('app-root');
+if (!session) {
+  history.replaceState({}, '', '/login');
+  const login = document.createElement('main');
+  login.textContent = 'Sign in';
+  host.replaceChildren(login);
+} else {
+  const secondary = localStorage.getItem('runtime-secondary-key');
+  const view = document.createElement('main');
+  if (secondary) {
+    view.id = 'protected-view';
+    view.textContent = 'Protected screen';
+    host.replaceChildren(view);
+  } else {
+    host.replaceChildren();
+    const noise = document.createElement('aside');
+    noise.textContent = 'Loading session';
+    document.body.appendChild(noise);
+  }
+}
+"#;
+    write_redirect_route_fixture(directory.path(), script);
+    let out = directory.path().join("rounded-redirect.json");
+    let report_path = directory.path().join("rounded-redirect-report.json");
+    let (response, stderr) = run_redirect_route_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    let session = &report["authenticatedSession"];
+    assert_eq!(session["redirectRecovery"], true, "{session}");
+    assert_eq!(session["source"], "runtime-observed", "{session}");
+    assert_eq!(session["runtimeSeedingRounds"], 1, "{session}");
+    assert_eq!(
+        session["keys"]["storage"],
+        serde_json::json!(["runtime-secondary-key", "runtime-session-key"]),
+        "{session}"
+    );
+    assert_eq!(
+        session["runtimeObservedKeys"],
+        serde_json::json!([
+            "storage.runtime-secondary-key",
+            "storage.runtime-session-key"
+        ]),
+        "{session}"
+    );
+    assert!(
+        fs::read_to_string(&out)
+            .expect("expanded")
+            .contains("Protected screen")
+    );
+}
+
+#[test]
+fn redirected_ambiguous_fixtures_block_seed_recovery() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let script = r#"
+window.addEventListener('popstate', () => {});
+const session = localStorage.getItem('runtime-session-key');
+if (!session) {
+  history.replaceState({}, '', '/login');
+}
+const host = document.querySelector('app-root');
+const view = document.createElement('main');
+if (window.location.pathname === '/login') {
+  view.textContent = 'Sign in';
+} else {
+  view.id = 'protected-view';
+  view.textContent = 'Protected screen';
+}
+host.replaceChildren(view);
+"#;
+    write_redirect_route_fixture(directory.path(), script);
+    let inputs_path = directory.path().join("inputs.json");
+    let fixture = |value: &str, label: &str| {
+        serde_json::json!({
+            "execution":{"storage":{"runtime-session-key":value}},
+            "provenance":{"execution":{"storage":{"runtime-session-key":label}}}
+        })
+    };
+    let mut inputs_json = serde_json::json!({
+        "defaultState":"default",
+        "states":{
+            "mock:first":fixture("first", "mock: first"),
+            "mock:second":fixture("second", "mock: second")
+        }
+    });
+    inputs_json["states"]["default"] = serde_json::json!({});
+    fs::write(&inputs_path, inputs_json.to_string()).expect("inputs");
+    let out = directory.path().join("ambiguous-redirect.json");
+    let report_path = directory.path().join("ambiguous-redirect-report.json");
+    let (response, stderr) = run_expand_component(
+        &directory.path().join("model/source-model.json"),
+        "src/app/protected.component.ts#ProtectedComponent",
+        &out,
+        &[
+            "--execute",
+            "--inputs",
+            inputs_path.to_str().expect("inputs path"),
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.starts_with("execution-route-mismatch")),
         "{response}"
     );
 }
