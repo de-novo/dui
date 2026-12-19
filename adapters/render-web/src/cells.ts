@@ -16,6 +16,7 @@ export type CellValue =
   | { kind: "transform"; operation: string }
   | { kind: "fillLayers" }
   | { kind: "clipShape"; shape: string }
+  | { kind: "dashPattern" }
   | { kind: "text" }
   | { kind: "inherit" }
   | { kind: "token" }
@@ -40,6 +41,7 @@ export type PropertyAcceptance = {
   transforms: boolean;
   fillLayers: boolean;
   clipShape: boolean;
+  dashPattern: boolean;
   unresolved: boolean;
   inherit: boolean;
 };
@@ -116,12 +118,20 @@ export function deriveAcceptance(): {
       max: { value: 3, unit: "px" },
     });
     push(property, "number", { kind: "number", value: 2 });
+    push(property, "number", { kind: "number", value: 0.5 });
     push(property, "color", { kind: "color", value: "#112233" });
     push(property, "tracks", { kind: "tracks", tracks: [{ fr: 1 }] });
     push(property, "transforms", { kind: "transforms", operations: [{ rotate: { degrees: 10 } }] });
     push(property, "fillLayers", {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#112233" } }],
+    });
+    push(property, "dashPattern", {
+      kind: "dashPattern",
+      dashes: [
+        { value: 4, unit: "px" },
+        { value: 2, unit: "px" },
+      ],
     });
     push(property, "clipShape", {
       kind: "clipShape",
@@ -159,6 +169,7 @@ export function deriveAcceptance(): {
       transforms: false,
       fillLayers: false,
       clipShape: false,
+      dashPattern: false,
       unresolved: false,
       inherit: false,
     });
@@ -175,6 +186,7 @@ export function deriveAcceptance(): {
     else if (key.probe === "transforms") entry.transforms = true;
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
+    else if (key.probe === "dashPattern") entry.dashPattern = true;
     else if (key.probe === "unresolved") entry.unresolved = true;
     else if (key.probe === "inherit") entry.inherit = true;
     else if (key.probe === "freeText") entry.freeText = true;
@@ -223,6 +235,7 @@ export function deriveCells(): {
         style(property, { kind: "clipShape", shape }, `clipShape:${shape}`);
       }
     }
+    if (accepted.dashPattern) style(property, { kind: "dashPattern" }, "dashPattern");
     if (accepted.freeText) style(property, { kind: "text" }, "text");
     if (!accepted.freeText) {
       const keywords =

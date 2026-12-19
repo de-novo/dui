@@ -31,6 +31,7 @@ import {
   number,
   overflowScene,
   positionScene,
+  svgPaintScene,
   prepareScene,
   sceneArtifacts,
   tableScene,
@@ -150,6 +151,9 @@ function valueForCell(cell: Cell): Json {
       grow: 1,
       shrink: 1,
       opacity: 0.5,
+      fillOpacity: 0.5,
+      strokeOpacity: 0.5,
+      strokeMiterlimit: 6,
       fontWeight: 700,
       lineHeight: 1.4,
       zIndex: 2,
@@ -210,6 +214,15 @@ function valueForCell(cell: Cell): Json {
     };
   }
   if (value.kind === "clipShape") return clipShapeCellValue(value.shape);
+  if (value.kind === "dashPattern") {
+    return {
+      kind: "dashPattern",
+      dashes: [
+        { value: 12, unit: "px" },
+        { value: 6, unit: "px" },
+      ],
+    };
+  }
   if (value.kind === "text") {
     if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
     if (cell.property === "listStyleType") return keyword("square");
@@ -349,6 +362,22 @@ function representativeValue(property: string): Json {
       operations: [{ translate: { x: bareLength(8), y: bareLength(5) } }],
     },
     clipShape: clipShapeCellValue("insetRound"),
+    fillPaint: color("#112233"),
+    fillOpacity: number(0.5),
+    strokePaint: color("#112233"),
+    strokeWidth: length(4),
+    strokeLineCap: keyword("round"),
+    strokeLineJoin: keyword("round"),
+    strokeMiterlimit: number(8),
+    strokeDashArray: {
+      kind: "dashPattern",
+      dashes: [
+        { value: 10, unit: "px" },
+        { value: 5, unit: "px" },
+      ],
+    },
+    strokeDashOffset: length(3),
+    strokeOpacity: number(0.5),
     transformOriginX: length(20, "percent"),
     transformOriginY: length(30, "percent"),
     isolation: keyword("isolate"),
@@ -396,6 +425,11 @@ function differentValue(
   if (test.kind === "length") return length(Number(test.value) + 13, test.unit);
   if (test.kind === "clamp") {
     return { kind: "clamp", min: bareLength(4), preferred: bareLength(9), max: bareLength(15) };
+  }
+  if (test.kind === "number" && (property === "fillOpacity" || property === "strokeOpacity")) {
+    // Opacities clamp to [0, 1], so the contrast cannot simply add: it must stay inside
+    // the range and still change the painted alpha.
+    return number(Number(test.value) > 0.5 ? 0.25 : 1);
   }
   if (test.kind === "number") {
     const integer = new Set([
@@ -544,6 +578,14 @@ function sceneFor(property: string): SceneNode {
         decl("paddingStart", length(8)),
       ],
     });
+  if (property === "fillPaint" || property === "fillOpacity") return svgPaintScene("fill");
+  if (property === "strokePaint" || property === "strokeWidth" || property === "strokeOpacity")
+    return svgPaintScene("stroke");
+  if (property === "strokeLineCap") return svgPaintScene("cap");
+  if (property === "strokeLineJoin" || property === "strokeMiterlimit")
+    return svgPaintScene("join");
+  if (property === "strokeDashArray" || property === "strokeDashOffset")
+    return svgPaintScene("dash");
   if (property === "display") return boxScene({ child: true });
   if (property.startsWith("margin")) {
     return boxScene({ parentStyle: [decl("overflowY", keyword("hidden"))], child: true });
@@ -649,6 +691,12 @@ function mappingFor(property: string): string {
       "adapter emits transform operations in reverse CSS order so the model order is the visible operation order",
     clipShape:
       "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+    fillPaint:
+      "adapter writes the model fill paint as the CSS fill property; markup presentation attributes never reach the reconstructed element",
+    strokePaint:
+      "adapter writes the model stroke paint as the CSS stroke property; markup presentation attributes never reach the reconstructed element",
+    strokeDashArray:
+      "adapter serializes the neutral dash pattern as the space-separated CSS stroke-dasharray list it means",
   };
   return (
     custom[property] ??

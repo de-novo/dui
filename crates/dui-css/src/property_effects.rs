@@ -502,11 +502,6 @@ mod tests {
             "stroke",
             "stroke-opacity",
             "stroke-width",
-            "stroke-linecap",
-            "stroke-linejoin",
-            "stroke-miterlimit",
-            "stroke-dasharray",
-            "stroke-dashoffset",
             "paint-order",
             "color-interpolation",
             "stop-color",
@@ -520,7 +515,20 @@ mod tests {
                 "{property}"
             );
         }
-        for property in ["contain", "transform-box", "unknown-geometry"] {
+        // Caps, joins, miter limits and dash geometry shape the stroke ink, and a transform
+        // can reference the stroke box (SVG 2 section 8.3 transform-box). Until that
+        // interaction is modeled, the spec table keeps them conservatively layout-affecting
+        // for the measurement proofs, exactly like any property absent from the table.
+        for property in [
+            "contain",
+            "transform-box",
+            "stroke-linecap",
+            "stroke-linejoin",
+            "stroke-miterlimit",
+            "stroke-dasharray",
+            "stroke-dashoffset",
+            "unknown-geometry",
+        ] {
             assert!(classify(property).affects_layout, "{property}");
         }
     }
