@@ -1,0 +1,110 @@
+{
+ "environment": "classic",
+ "binary": "Google Chrome for Testing 159.0.8154.6 (playwright chromium-1255, macOS 26.5 arm64)",
+ "flags": [
+  "--headless",
+  "--disable-gpu",
+  "--disable-features=OverlayScrollbar",
+  "--dump-dom"
+ ],
+ "containers": {
+  "wauto": {
+   "clientWidth": 85,
+   "clientHeight": 85,
+   "clientLeft": 0,
+   "clientTop": 0,
+   "offsetWidth": 100,
+   "offsetHeight": 100,
+   "scrollWidth": 140,
+   "scrollHeight": 120,
+   "childWidth": 140,
+   "childHeight": 120,
+   "childX": 0,
+   "childY": 0
+  },
+  "wthin": {
+   "clientWidth": 89,
+   "clientHeight": 89,
+   "clientLeft": 0,
+   "clientTop": 0,
+   "offsetWidth": 100,
+   "offsetHeight": 100,
+   "scrollWidth": 140,
+   "scrollHeight": 120,
+   "childWidth": 140,
+   "childHeight": 120,
+   "childX": 0,
+   "childY": 0
+  },
+  "wnone": {
+   "clientWidth": 100,
+   "clientHeight": 100,
+   "clientLeft": 0,
+   "clientTop": 0,
+   "offsetWidth": 100,
+   "offsetHeight": 100,
+   "scrollWidth": 140,
+   "scrollHeight": 120,
+   "childWidth": 140,
+   "childHeight": 120,
+   "childX": 0,
+   "childY": 0
+  },
+  "gauto": {
+   "clientWidth": 100,
+   "clientHeight": 100,
+   "clientLeft": 0,
+   "clientTop": 0,
+   "offsetWidth": 100,
+   "offsetHeight": 100,
+   "scrollWidth": 100,
+   "scrollHeight": 100,
+   "childWidth": 100,
+   "childHeight": 20,
+   "childX": 0,
+   "childY": 0
+  },
+  "gstable": {
+   "clientWidth": 85,
+   "clientHeight": 100,
+   "clientLeft": 0,
+   "clientTop": 0,
+   "offsetWidth": 100,
+   "offsetHeight": 100,
+   "scrollWidth": 85,
+   "scrollHeight": 100,
+   "childWidth": 85,
+   "childHeight": 20,
+   "childX": 0,
+   "childY": 0
+  },
+  "gboth": {
+   "clientWidth": 70,
+   "clientHeight": 100,
+   "clientLeft": 15,
+   "clientTop": 0,
+   "offsetWidth": 100,
+   "offsetHeight": 100,
+   "scrollWidth": 70,
+   "scrollHeight": 100,
+   "childWidth": 70,
+   "childHeight": 20,
+   "childX": 15,
+   "childY": 0
+  },
+  "colorpair": {
+   "clientWidth": 85,
+   "clientHeight": 85,
+   "clientLeft": 0,
+   "clientTop": 0,
+   "offsetWidth": 100,
+   "offsetHeight": 100,
+   "scrollWidth": 140,
+   "scrollHeight": 120,
+   "childWidth": 140,
+   "childHeight": 120,
+   "childX": 0,
+   "childY": 0
+  }
+ }
+}

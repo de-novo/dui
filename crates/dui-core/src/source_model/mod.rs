@@ -221,8 +221,32 @@ pub struct FontSizeMinimums {
     pub logical_px: u32,
 }
 
+/// The kind of scroll indicator the expansion environment uses. Classic scroll
+/// indicators consume layout space in a gutter; overlay scroll indicators paint over
+/// the content and reserve no layout space (CSS Overflow 3 §5.2).
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ScrollbarType {
+    Classic,
+    Overlay,
+}
+
+/// Scroll-indicator facts of one expansion environment. `type` alone does not prove a
+/// thickness: each classic thickness is recorded separately because `auto` and `thin`
+/// are UA-defined values. Overlay scrollbars reserve no space regardless of thickness.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ScrollbarEnvironment {
+    #[serde(rename = "type")]
+    pub kind: ScrollbarType,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_thickness: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thin_thickness: Option<f64>,
+}
+
 /// Environment facts recorded in an expanded artifact.
-#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ExpansionEnvironment {
     /// The resolved BCP 47 language tag, or JSON null when no usable language exists.
@@ -231,6 +255,11 @@ pub struct ExpansionEnvironment {
     /// Effective reference-engine font-size minimums used by expansion, when known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font_minimums: Option<FontSizeMinimums>,
+    /// Scroll-indicator type and classic thicknesses, when the environment proves them.
+    /// Absent means the type itself is unknown; a missing classic thickness means that
+    /// width value's thickness is unknown even when the type is classic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scrollbar: Option<ScrollbarEnvironment>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

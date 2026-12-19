@@ -194,6 +194,10 @@ struct ElementTree {
     container_inline_sizes: BTreeMap<usize, f64>,
     #[serde(skip)]
     font_minimums: Option<sm::FontSizeMinimums>,
+    /// Proven scroll-indicator facts of the expansion environment. Overlay scrollbars
+    /// prove that no gutter can consume layout space; absent facts keep that unproven.
+    #[serde(skip)]
+    scrollbar: Option<sm::ScrollbarEnvironment>,
     /// Style-input quiet window in milliseconds for a settled executed expansion. Static
     /// expansions and unproven clocks carry `None`, so no animation is treated as finished.
     #[serde(skip)]
@@ -1494,6 +1498,7 @@ fn build_tree(
     dom_attrs_closed: &BTreeMap<String, bool>,
     mount_ancestors: &[sm::DocumentElementFacts],
     font_minimums: Option<sm::FontSizeMinimums>,
+    scrollbar: Option<sm::ScrollbarEnvironment>,
 ) -> ElementTree {
     let mut elements = Vec::new();
     let mut root_classes = BTreeSet::new();
@@ -1960,6 +1965,7 @@ fn build_tree(
         evaluation_scope: 0,
         container_inline_sizes: std::collections::BTreeMap::new(),
         font_minimums,
+        scrollbar,
         execution_quiet_ms: None,
     }
 }
@@ -4499,6 +4505,13 @@ fn container_scrollbar_may_consume_inline_space(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> bool {
+    if tree
+        .scrollbar
+        .as_ref()
+        .is_some_and(|environment| environment.kind == sm::ScrollbarType::Overlay)
+    {
+        return false;
+    }
     if let Decision::Winner {
         value: sm::StyleValue::Keyword { value },
         ..
@@ -5766,6 +5779,7 @@ fn next_evaluation_scope() -> usize {
 fn cascade_environment_key(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
+    scrollbar: Option<&sm::ScrollbarEnvironment>,
     proven_container_inline_sizes: &BTreeMap<String, f64>,
 ) -> String {
     let sizes = proven_container_inline_sizes
@@ -5773,7 +5787,7 @@ fn cascade_environment_key(
         .map(|(id, width)| format!("{id}={}", width.to_bits()))
         .collect::<Vec<_>>()
         .join(",");
-    format!("{viewport:?}:{color_scheme:?}:{sizes}")
+    format!("{viewport:?}:{color_scheme:?}:{scrollbar:?}:{sizes}")
 }
 
 fn tree_cascade_environment_key(
@@ -5787,7 +5801,7 @@ fn tree_cascade_environment_key(
         .map(|(index, width)| format!("{index}={}", width.to_bits()))
         .collect::<Vec<_>>()
         .join(",");
-    format!("{viewport:?}:{color_scheme:?}:{sizes}")
+    format!("{viewport:?}:{color_scheme:?}:{:?}:{sizes}", tree.scrollbar)
 }
 
 fn element_context_id(
@@ -11613,6 +11627,7 @@ fn animation_override_evidence_uncached(
             evaluation_scope: next_evaluation_scope(),
             container_inline_sizes: tree.container_inline_sizes.clone(),
             font_minimums: tree.font_minimums,
+            scrollbar: tree.scrollbar,
             execution_quiet_ms: tree.execution_quiet_ms,
         };
         (table, &uncertain_tree)
@@ -13878,6 +13893,7 @@ mod tests {
             autofocus: Default::default(),
             container_inline_sizes: std::collections::BTreeMap::new(),
             font_minimums: None,
+            scrollbar: None,
             execution_quiet_ms: None,
         };
         let check = |tree: &ElementTree, index, selector: &str, expected| {
@@ -14001,6 +14017,7 @@ mod tests {
                 evaluation_scope: super::next_evaluation_scope(),
                 container_inline_sizes: std::collections::BTreeMap::new(),
                 font_minimums: None,
+                scrollbar: None,
                 execution_quiet_ms: None,
             };
             for depth in [2, 32, 33, 67] {
@@ -14043,6 +14060,7 @@ mod tests {
             evaluation_scope: 0,
             container_inline_sizes: std::collections::BTreeMap::new(),
             font_minimums: None,
+            scrollbar: None,
             execution_quiet_ms: None,
         };
         assert_eq!(
@@ -17387,14 +17405,19 @@ fn decide_with_merged_table(
     dom_attrs_closed: &BTreeMap<String, bool>,
     settled_execution: bool,
     font_minimums: Option<sm::FontSizeMinimums>,
+    scrollbar: Option<sm::ScrollbarEnvironment>,
     proven_container_inline_sizes: &BTreeMap<String, f64>,
 ) -> BuiltCssCascadeReport {
     let mut report = BuiltCssCascadeReport::default();
     let table = &merged_table;
     let source_index = index_source_nodes(source_model);
     let (table_id, table_digest) = cascade_table_identity(&merged_table);
-    let environment_key =
-        cascade_environment_key(viewport, color_scheme, proven_container_inline_sizes);
+    let environment_key = cascade_environment_key(
+        viewport,
+        color_scheme,
+        scrollbar.as_ref(),
+        proven_container_inline_sizes,
+    );
     let preserve_cross_round_decisions = LAST_DECISION_ENVIRONMENT.with(|environment| {
         environment.borrow().as_ref() == Some(&(table_id, environment_key.clone()))
     });
@@ -17410,6 +17433,7 @@ fn decide_with_merged_table(
         dom_attrs_closed,
         mount_ancestors,
         font_minimums,
+        scrollbar,
     );
     drop(source_index);
     tree.subject_index = Some(SubjectIndex::new(table));
@@ -18167,6 +18191,7 @@ pub(crate) fn decide_built_css_cascade(
     settled_execution: bool,
     before_observer_delivery: bool,
     font_minimums: Option<sm::FontSizeMinimums>,
+    scrollbar: Option<sm::ScrollbarEnvironment>,
     proven_container_inline_sizes: &BTreeMap<String, f64>,
 ) -> BuiltCssCascadeReport {
     let web_input = web_document_input(source_model);
@@ -18214,6 +18239,7 @@ pub(crate) fn decide_built_css_cascade(
         dom_attrs_closed,
         settled_execution && !before_observer_delivery,
         font_minimums,
+        scrollbar,
         proven_container_inline_sizes,
     );
     report.unknown_sheet_count = unknown_sheet_count;
@@ -18531,6 +18557,7 @@ mod cascade_determinism_tests {
             evaluation_scope: next_evaluation_scope(),
             container_inline_sizes: std::collections::BTreeMap::new(),
             font_minimums: None,
+            scrollbar: None,
             execution_quiet_ms: None,
         }
     }

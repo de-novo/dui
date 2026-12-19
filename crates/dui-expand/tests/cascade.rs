@@ -9594,6 +9594,18 @@ fn container_query_width_stays_unproven_in_a_vertical_writing_mode() {
 }
 
 fn container_query_width_clamp_case(extra_rules: Vec<Value>, query_min_width: f64) -> sm::Element {
+    container_query_width_clamp_case_with_values(
+        extra_rules,
+        query_min_width,
+        InputValues::default(),
+    )
+}
+
+fn container_query_width_clamp_case_with_values(
+    extra_rules: Vec<Value>,
+    query_min_width: f64,
+    values: InputValues,
+) -> sm::Element {
     let mut rules = vec![
         width_rule(
             "r-width",
@@ -9648,7 +9660,24 @@ fn container_query_width_clamp_case(extra_rules: Vec<Value>, query_min_width: f6
     let root = element("root@0", "section", "shell", vec![container], vec![]);
     let mut source = model(root, rules, vec![]);
     close_static_document(&mut source);
-    let expanded = expand(&source, Some(800.0));
+    let expanded = expand_model(
+        &source,
+        &ExpandOptions {
+            component: "root".into(),
+            values,
+            viewport: Some(Viewport {
+                width: 800.0,
+                height: Some(844.0),
+                initial_font_size: 16.0,
+                color_scheme: None,
+                media: MediaEnvironment::default(),
+            }),
+            root_font_size: None,
+            settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
+        },
+    )
+    .expect("expansion");
     nested_target(&expanded.model, &[0, 0])
 }
 
@@ -9907,6 +9936,42 @@ fn container_query_scrollbar_affecting_overflow_stays_compile_time_unproven() {
             "{label}: {card:#?}"
         );
     }
+}
+
+#[test]
+fn overlay_scrollbar_environment_proves_container_query_width_input() {
+    let overflow_rule = |order: u32, property: &str, keyword: &str| {
+        container_clamp_rule(order, property, json!({"kind":"keyword","value":keyword}))
+    };
+    let rules = || {
+        vec![
+            overflow_rule(4, "overflow-y", "scroll"),
+            overflow_rule(5, "scrollbar-gutter", "stable"),
+        ]
+    };
+    let mut overlay_values = InputValues::default();
+    overlay_values.environment.scrollbar = Some(sm::ScrollbarEnvironment {
+        kind: sm::ScrollbarType::Overlay,
+        auto_thickness: None,
+        thin_thickness: None,
+    });
+    let overlay = container_query_width_clamp_case_with_values(rules(), 150.0, overlay_values);
+    assert!(
+        matches!(width(&overlay), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "overlay scrollbars reserve no gutter even with overflow:scroll and stable: {overlay:#?}"
+    );
+
+    let mut classic_values = InputValues::default();
+    classic_values.environment.scrollbar = Some(sm::ScrollbarEnvironment {
+        kind: sm::ScrollbarType::Classic,
+        auto_thickness: Some(15.0),
+        thin_thickness: Some(11.0),
+    });
+    let classic = container_query_width_clamp_case_with_values(rules(), 150.0, classic_values);
+    assert!(
+        !matches!(width(&classic), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "a classic stable gutter consumes inline space even when its thickness is proven: {classic:#?}"
+    );
 }
 
 #[test]

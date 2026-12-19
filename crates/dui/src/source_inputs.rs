@@ -40,7 +40,7 @@ fn normalized_environment(value: &Value, context: &str) -> Result<Value, (u8, Va
     let environment = object(value, context)?;
     reject_unknown(
         environment,
-        &["language", "resources", "fontMinimums"],
+        &["language", "resources", "fontMinimums", "scrollbar"],
         context,
     )?;
     if let Some(language) = environment.get("language") {
@@ -69,6 +69,31 @@ fn normalized_environment(value: &Value, context: &str) -> Result<Value, (u8, Va
             {
                 return Err(invalid(format!(
                     "{context}.fontMinimums.{key} must be a non-negative integer"
+                )));
+            }
+        }
+    }
+    if let Some(raw_scrollbar) = environment.get("scrollbar") {
+        let scrollbar = object(raw_scrollbar, &format!("{context}.scrollbar"))?;
+        reject_unknown(
+            scrollbar,
+            &["type", "autoThickness", "thinThickness"],
+            &format!("{context}.scrollbar"),
+        )?;
+        if !matches!(
+            scrollbar.get("type").and_then(Value::as_str),
+            Some("classic" | "overlay")
+        ) {
+            return Err(invalid(format!(
+                "{context}.scrollbar.type must be classic or overlay"
+            )));
+        }
+        for key in ["autoThickness", "thinThickness"] {
+            if let Some(value) = scrollbar.get(key)
+                && !value.as_f64().is_some_and(|number| number > 0.0)
+            {
+                return Err(invalid(format!(
+                    "{context}.scrollbar.{key} must be a positive finite number"
                 )));
             }
         }
@@ -3147,6 +3172,20 @@ export default function Panel(){
             normalized(&json!({"defaultState":"missing","states":{"populated":{"slots":{"a":1}}}}))
                 .is_err()
         );
+    }
+
+    #[test]
+    fn normalization_validates_scrollbar_environment_facts() {
+        let valid = |scrollbar: Value| {
+            normalized(&json!({"states":{"populated":{"environment":{"scrollbar":scrollbar}}}}))
+        };
+        assert!(valid(json!({"type":"overlay"})).is_ok());
+        assert!(valid(json!({"type":"classic","autoThickness":15,"thinThickness":11})).is_ok());
+        assert!(valid(json!({"type":"hidden"})).is_err());
+        assert!(valid(json!({"autoThickness":15})).is_err());
+        assert!(valid(json!({"type":"classic","autoThickness":0})).is_err());
+        assert!(valid(json!({"type":"classic","thinThickness":"11"})).is_err());
+        assert!(valid(json!({"type":"classic","platformThickness":15})).is_err());
     }
     #[test]
     fn file_backed_declared_state_uses_a_content_addressed_json_asset() {

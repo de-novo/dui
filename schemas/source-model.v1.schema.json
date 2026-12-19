@@ -229,6 +229,32 @@
         }
       }
     },
+    "scrollbarEnvironment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "classic",
+            "overlay"
+          ],
+          "description": "Whether the environment uses classic scrollbars that consume gutter space or overlay scrollbars that reserve none."
+        },
+        "autoThickness": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Proven classic-scrollbar thickness for scrollbar-width:auto, in CSS pixels."
+        },
+        "thinThickness": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Proven classic-scrollbar thickness for scrollbar-width:thin, in CSS pixels."
+        }
+      }
+    },
     "expansionEnvironment": {
       "type": "object",
       "additionalProperties": false,
@@ -253,6 +279,9 @@
         },
         "fontMinimums": {
           "$ref": "#/$defs/fontSizeMinimums"
+        },
+        "scrollbar": {
+          "$ref": "#/$defs/scrollbarEnvironment"
         }
       }
     },

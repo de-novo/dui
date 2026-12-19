@@ -299,7 +299,7 @@ impl ResourceAvailability {
     }
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct InputEnvironment {
     pub language: Option<String>,
     pub language_source: sm::LanguageSource,
@@ -308,6 +308,9 @@ pub struct InputEnvironment {
     /// expander never reads the host profile; the shell supplies either the measured
     /// browser default for the host or an explicit state override.
     pub font_minimums: Option<sm::FontSizeMinimums>,
+    /// Proven scroll-indicator facts of the expansion environment. Absent means the
+    /// scroll-indicator type itself is unknown.
+    pub scrollbar: Option<sm::ScrollbarEnvironment>,
 }
 
 impl Default for InputEnvironment {
@@ -317,6 +320,7 @@ impl Default for InputEnvironment {
             language_source: sm::LanguageSource::Unknown,
             resources: BTreeMap::new(),
             font_minimums: None,
+            scrollbar: None,
         }
     }
 }
@@ -371,7 +375,7 @@ pub fn valid_bcp47_language_tag(tag: &str) -> bool {
     })
 }
 
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct InputValues {
     pub slots: BTreeMap<String, Value>,
     pub expressions: BTreeMap<String, Value>,
@@ -768,7 +772,7 @@ fn layer_environment(
         ))
     })?;
     for key in object.keys() {
-        if key != "language" && key != "resources" && key != "fontMinimums" {
+        if key != "language" && key != "resources" && key != "fontMinimums" && key != "scrollbar" {
             return Err(error(format!(
                 "sourceInputs state {selected:?}.environment has unknown field {key:?}"
             )));
@@ -818,6 +822,51 @@ fn layer_environment(
         environment.font_minimums = Some(sm::FontSizeMinimums {
             hard_px: integer("hardPx")?,
             logical_px: integer("logicalPx")?,
+        });
+    }
+    if let Some(raw_scrollbar) = object.get("scrollbar") {
+        let scrollbar = raw_scrollbar.as_object().ok_or_else(|| {
+            error(format!(
+                "sourceInputs state {selected:?}.environment.scrollbar must be an object"
+            ))
+        })?;
+        for key in scrollbar.keys() {
+            if key != "type" && key != "autoThickness" && key != "thinThickness" {
+                return Err(error(format!(
+                    "sourceInputs state {selected:?}.environment.scrollbar has unknown field {key:?}"
+                )));
+            }
+        }
+        let Some(kind) = scrollbar.get("type").and_then(Value::as_str) else {
+            return Err(error(format!(
+                "sourceInputs state {selected:?}.environment.scrollbar.type must be \"classic\" or \"overlay\""
+            )));
+        };
+        let kind = match kind {
+            "classic" => sm::ScrollbarType::Classic,
+            "overlay" => sm::ScrollbarType::Overlay,
+            _ => {
+                return Err(error(format!(
+                    "sourceInputs state {selected:?}.environment.scrollbar.type must be \"classic\" or \"overlay\""
+                )));
+            }
+        };
+        let thickness = |key: &str| -> Result<Option<f64>, ExpandError> {
+            scrollbar
+                .get(key)
+                .map(|value| {
+                    value.as_f64().filter(|number| number.is_finite() && *number > 0.0).ok_or_else(|| {
+                        error(format!(
+                            "sourceInputs state {selected:?}.environment.scrollbar.{key} must be a positive finite number"
+                        ))
+                    })
+                })
+                .transpose()
+        };
+        environment.scrollbar = Some(sm::ScrollbarEnvironment {
+            kind,
+            auto_thickness: thickness("autoThickness")?,
+            thin_thickness: thickness("thinThickness")?,
         });
     }
     if let Some(resources) = object.get("resources") {
@@ -8696,6 +8745,7 @@ fn expand_model_inner(
         options.settled_execution,
         before_observer_delivery,
         options.values.environment.font_minimums,
+        options.values.environment.scrollbar,
         &options.proven_container_inline_sizes,
     );
     simplify_proven_equality_conditions(&mut root);
@@ -8853,6 +8903,7 @@ fn expand_model_inner(
         language: options.values.environment.language.clone(),
         language_source: options.values.environment.language_source,
         font_minimums: options.values.environment.font_minimums,
+        scrollbar: options.values.environment.scrollbar,
     });
     expander.report.environment = output
         .environment

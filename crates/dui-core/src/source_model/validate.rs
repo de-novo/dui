@@ -157,6 +157,23 @@ impl<'a> Check<'a> {
         }
         self.non_empty("/extractor/name", &model.extractor.name);
         self.non_empty("/extractor/version", &model.extractor.version);
+        if let Some(environment) = &model.environment
+            && let Some(scrollbar) = &environment.scrollbar
+        {
+            for (field, value) in [
+                ("autoThickness", scrollbar.auto_thickness),
+                ("thinThickness", scrollbar.thin_thickness),
+            ] {
+                if let Some(value) = value
+                    && !(value.is_finite() && value > 0.0)
+                {
+                    self.error(
+                        format!("/environment/scrollbar/{field}"),
+                        "must be a positive finite number",
+                    );
+                }
+            }
+        }
 
         self.sorted("/files", &model.files, |file| &file.path);
         self.sorted("/screens", &model.screens, |screen| &screen.id);

@@ -1353,7 +1353,8 @@ fn font_size_evidence_and_expansion_environment_validate_and_negotiate() {
     document["environment"] = json!({
         "language":"en-US",
         "languageSource":"cli",
-        "fontMinimums":{"hardPx":0,"logicalPx":6}
+        "fontMinimums":{"hardPx":0,"logicalPx":6},
+        "scrollbar":{"type":"classic","autoThickness":15.0,"thinThickness":11.0}
     });
     let text = document.to_string();
     let model = SourceModel::from_json(&text).expect("font evidence model is valid");
@@ -1380,6 +1381,17 @@ fn font_size_evidence_and_expansion_environment_validate_and_negotiate() {
             .any(|error| error.contains("only valid on a fontSize declaration")),
         "wrong-property evidence must be rejected"
     );
+
+    for thickness in [0.0, -1.0] {
+        let mut invalid = document.clone();
+        invalid["environment"]["scrollbar"]["autoThickness"] = json!(thickness);
+        assert!(
+            rust_errors(&invalid)
+                .iter()
+                .any(|error| error.contains("autoThickness")),
+            "non-positive thickness must be rejected"
+        );
+    }
 
     for evidence in [
         json!({"specifiedPx":0.0,"computedPx":6.0,"absolutelySized":false}),
