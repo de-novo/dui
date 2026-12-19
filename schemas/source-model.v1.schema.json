@@ -2343,9 +2343,6 @@
           }
         },
         {
-          "$ref": "#/$defs/lengthExpressionValue"
-        },
-        {
           "additionalProperties": false,
           "required": [
             "value"
@@ -2451,6 +2448,9 @@
         },
         {
           "$ref": "#/$defs/fillLayersValue"
+        },
+        {
+          "$ref": "#/$defs/lengthExpressionValue"
         }
       ]
     },
@@ -2557,9 +2557,6 @@
           }
         },
         {
-          "$ref": "#/$defs/lengthExpressionValue"
-        },
-        {
           "additionalProperties": false,
           "required": [
             "value"
@@ -2644,6 +2641,9 @@
         },
         {
           "$ref": "#/$defs/fillLayersValue"
+        },
+        {
+          "$ref": "#/$defs/lengthExpressionValue"
         }
       ]
     },
