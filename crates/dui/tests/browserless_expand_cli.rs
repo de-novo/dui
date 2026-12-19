@@ -15207,6 +15207,14 @@ if (second2d) second2d.clearRect(0, 0, 160, 90);
         );
         assert!(props(id).get("data-dui-canvas-frame").is_none(), "{id}");
     }
+    assert_eq!(
+        props("transferred-control")["data-dui-canvas-frame-unavailable"]["value"],
+        "control-transferred"
+    );
+    assert_eq!(
+        props("second-context-type")["data-dui-canvas-frame-unavailable"]["value"],
+        "unsupported-context-request"
+    );
 
     let report: Value =
         serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
