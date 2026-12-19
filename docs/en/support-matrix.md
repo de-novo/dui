@@ -19,21 +19,21 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 131
+- Model properties: 133
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 505
+- Measured Chrome CSS properties with no model mapping: 503
 - Model properties with zero supported renderer cells anywhere: 3
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1428 |
-| `gpui` | 368/1938 |
+| `gpui` | 368/1953 |
 | `gtk` | 448/1411 |
 | `ios` | 3/1357 |
 | `macos-appkit` | 549/1357 |
 | `macos-swiftui` | 549/1357 |
-| `web` | 2143/2301 |
+| `web` | 2156/2316 |
 
 ## Table 1: model style properties
 
@@ -172,6 +172,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `lineBreakStrategy` | `all`, `text-wrap`, `text-wrap-style` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 | `clipShape` | `all`, `clip`, `clip-path` | conservative, paint | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 9/11 | no |
+| `replacedContentFit` | `all`, `object-fit` | conservative, paint | no | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | no |
+| `replacedContentPosition` | `all`, `object-position` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | no |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
@@ -488,8 +490,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `math-shift` | conservative |
 | `math-style` | conservative |
 | `mix-blend-mode` | conservative |
-| `object-fit` | paint |
-| `object-position` | paint |
 | `object-view-box` | conservative |
 | `offset` | conservative |
 | `offset-anchor` | conservative |
