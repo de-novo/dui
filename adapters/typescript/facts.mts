@@ -10,16 +10,6 @@ type CompilerApiBoundary = {
   close: () => void;
 };
 
-function typeScriptApiSpecifier(exportsMap: unknown, part: string): string | null {
-  if (!exportsMap || typeof exportsMap !== "object") return null;
-  const entries = exportsMap as Record<string, unknown>;
-  if (Object.prototype.hasOwnProperty.call(entries, `./${part}`)) return `typescript/${part}`;
-  if (Object.prototype.hasOwnProperty.call(entries, `./unstable/${part}`)) {
-    return `typescript/unstable/${part}`;
-  }
-  return null;
-}
-
 function createCompilerSnapshot(api: CompilerApiBoundary, params: SnapshotParams): any {
   const create = api.createSnapshot;
   if (typeof create === "function") return create.call(api, params);
@@ -42,7 +32,13 @@ function configuredProject(snapshot: any, config: string): any {
 import { createRequire } from "node:module";
 import { existsSync, readFileSync, writeSync } from "node:fs";
 import { resolve, relative, join, sep, dirname } from "node:path";
-import { pathToFileURL } from "node:url";
+import {
+  compilerProvenance,
+  createTypeScriptCompilerRequire,
+  discoverTypeScriptCompiler,
+  importTypeScriptApi,
+  typeScriptApiDisplayName,
+} from "../typescript-compiler-discovery.mjs";
 
 const [root, specPath, ...rulePaths] = process.argv.slice(2);
 const spec: Manifest = JSON.parse(readFileSync(specPath, "utf8"));
@@ -86,13 +82,30 @@ for (const rule of rules) {
     throw Error("invalid rule: " + id);
   entries.add(id);
 }
-const require = createRequire(join(root, "package.json"));
 const appRequire = createRequire(join(resolve(root, spec.appRoot ?? "."), "package.json"));
 const versions: Record<string, string> = {};
 function unsupported(reason: string): never {
   process.stderr.write(JSON.stringify({ status: "unsupported", reason }));
   process.exit(4);
 }
+const compilerDiscovery = discoverTypeScriptCompiler(root, {
+  allowTypeScript6: true,
+  dependencyRoots: [resolve(root, spec.appRoot ?? "."), root],
+});
+if (compilerDiscovery.status !== "selected" || !compilerDiscovery.compiler) {
+  unsupported(
+    compilerDiscovery.reason ??
+      "project requires official stable TypeScript 6.x or 7.x; compiler discovery failed",
+  );
+}
+const compilerSelection = compilerDiscovery.compiler;
+const compilerRequire = createTypeScriptCompilerRequire(compilerSelection);
+const compilerEvidence = compilerProvenance(compilerSelection);
+const compilerDiscoveryEvidence = {
+  status: compilerDiscovery.status,
+  reason: compilerDiscovery.reason,
+  diagnostics: compilerDiscovery.diagnostics,
+};
 function readInstalledPackageVersion(name: string): string | null {
   try {
     return appRequire(name + "/package.json").version ?? null;
@@ -196,19 +209,18 @@ for (const name of [...rulePackages].sort()) {
   }
 }
 async function loadOfficial(part: string) {
-  const compilerPackage = require("typescript/package.json") as { exports?: unknown };
-  const specifier = typeScriptApiSpecifier(compilerPackage.exports, part);
-  if (!specifier) {
+  const loaded = await importTypeScriptApi(compilerSelection, part);
+  if (!loaded.module) {
     throw Error(
-      `installed TypeScript does not expose typescript/${part} or typescript/unstable/${part}`,
+      `installed TypeScript does not expose ${typeScriptApiDisplayName(part, loaded.specifier)}`,
     );
   }
-  return import(pathToFileURL(require.resolve(specifier)).href);
+  return loaded.module as any;
 }
 // Only the compiler API boundary differs. Both versions use the same fact extractor.
 async function openCompiler() {
-  if (require("typescript/package.json").version.startsWith("6.")) {
-    const ts = require("typescript");
+  if (compilerSelection.version?.startsWith("6.")) {
+    const ts = compilerRequire("typescript");
     return {
       version: ts.version,
       enums: ts,
@@ -251,7 +263,7 @@ async function openCompiler() {
   const ast = await loadOfficial("ast");
   const api = new enums.API({ cwd: root }) as CompilerApiBoundary;
   return {
-    version: require("typescript/package.json").version,
+    version: compilerSelection.version,
     enums,
     ast,
     project(config: string) {
@@ -448,6 +460,8 @@ if (Array.isArray((spec as { typeQueries?: unknown }).typeQueries)) {
     JSON.stringify({
       status: "ok",
       compiler: compiler.version,
+      compilerProvenance: compilerEvidence,
+      compilerDiscovery: compilerDiscoveryEvidence,
       inputTypes,
       diagnostics: inputDiagnostics,
     }) + "\n",
@@ -1621,6 +1635,8 @@ try {
       versions,
       ...(versionNotes.length ? { versionNotes } : {}),
       compiler: compiler.version,
+      compilerProvenance: compilerEvidence,
+      compilerDiscovery: compilerDiscoveryEvidence,
       diagnostics: allDiagnostics,
       facts: [...unique.values()].sort(
         (a, b) =>
