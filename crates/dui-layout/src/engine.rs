@@ -8884,10 +8884,10 @@ fn replay_inline_atomic_contexts(
     Ok(())
 }
 
-fn pending_percentage_length_expression<'a>(
-    style: &'a ComputedStyle,
+fn pending_percentage_length_expression(
+    style: &ComputedStyle,
     property: sm::StyleProperty,
-) -> Option<&'a sm::LengthExpressionNode> {
+) -> Option<&sm::LengthExpressionNode> {
     style_value_length_expression(style.unresolved_values.get(&property)?)
         .filter(|expression| expression.contains_percentage())
 }
