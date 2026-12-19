@@ -177,7 +177,9 @@ pub fn value_length_px(
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::FillLayers { .. } => None,
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. } => None,
     }
 }
 
@@ -241,7 +243,9 @@ fn resolve_value(
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::FillLayers { .. } => Ok(Some(value.clone())),
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. } => Ok(Some(value.clone())),
     }
 }
 
@@ -378,6 +382,8 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::WordBreak => "wordBreak",
             sm::StyleProperty::OverflowWrap => "overflowWrap",
             sm::StyleProperty::ListStyleType => "listStyleType",
+            sm::StyleProperty::ListStyleImage => "listStyleImage",
+            sm::StyleProperty::ListStylePosition => "listStylePosition",
             sm::StyleProperty::BackdropBlur => "backdropBlur",
             sm::StyleProperty::Position => "position",
             sm::StyleProperty::Top => "top",
@@ -450,6 +456,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::TextIndent => "textIndent",
             sm::StyleProperty::LineBreakStrategy => "lineBreakStrategy",
             sm::StyleProperty::FieldSizing => "fieldSizing",
+            sm::StyleProperty::ClipShape => "clipShape",
         }
     }
 }
@@ -497,6 +504,7 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::BorderRadius
         | sm::StyleProperty::Isolation
         | sm::StyleProperty::ColorScheme
+        | sm::StyleProperty::ClipShape
         | sm::StyleProperty::FillLayers
         | sm::StyleProperty::BackgroundClip
         | sm::StyleProperty::Visibility
@@ -506,6 +514,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         sm::StyleProperty::Display
         | sm::StyleProperty::MaxLines
         | sm::StyleProperty::ListStyleType
+        | sm::StyleProperty::ListStyleImage
+        | sm::StyleProperty::ListStylePosition
         | sm::StyleProperty::Float
         | sm::StyleProperty::Clear
         | sm::StyleProperty::GridColumnMinimum

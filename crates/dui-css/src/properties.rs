@@ -14,10 +14,14 @@ pub const DIRECT: &[(&str, P)] = &[
     ("text-indent", P::TextIndent),
     ("text-wrap-style", P::LineBreakStrategy),
     ("field-sizing", P::FieldSizing),
+    ("clip-path", P::ClipShape),
+    ("clip", P::ClipShape),
     ("translate", P::Transform),
     ("rotate", P::Transform),
     ("scale", P::Transform),
     ("list-style-type", P::ListStyleType),
+    ("list-style-image", P::ListStyleImage),
+    ("list-style-position", P::ListStylePosition),
     ("transform", P::Transform),
     ("transform-origin", P::TransformOriginX),
     ("transform-origin", P::TransformOriginY),
@@ -330,6 +334,9 @@ pub fn affected(name: &str) -> Vec<P> {
             ];
         }
         "transform-origin" => return vec![P::TransformOriginX, P::TransformOriginY],
+        "list-style" => {
+            return vec![P::ListStyleType, P::ListStyleImage, P::ListStylePosition];
+        }
         "background-image" => return vec![P::FillLayers, P::DotColor, P::DotRadius],
         "background-size" => return vec![P::FillLayers, P::TileWidth, P::TileHeight],
         "background-position" | "background-repeat" | "background-origin" => {
