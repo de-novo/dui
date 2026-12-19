@@ -3822,6 +3822,27 @@ async function main(): Promise<void> {
             children: [
               fitEvidenceImage("fit-evidence-known", true),
               fitEvidenceImage("fit-evidence-unknown", false),
+              {
+                kind: "element",
+                id: "fit-evidence-zero-canvas",
+                tag: "canvas",
+                props: {
+                  width: { kind: "literal", value: 0 },
+                  height: { kind: "literal", value: 20 },
+                },
+                style: [
+                  declaration("width", { kind: "length", unit: "px", value: 40 }),
+                  declaration("height", { kind: "length", unit: "px", value: 20 }),
+                  declaration("replacedContentFit", { kind: "keyword", value: "cover" }),
+                  declaration("replacedContentPosition", {
+                    kind: "position",
+                    x: { alignment: 0.25 },
+                    y: { alignment: 0.75 },
+                  }),
+                ],
+                children: [],
+                location,
+              },
             ],
             location,
           },
@@ -3848,6 +3869,7 @@ async function main(): Promise<void> {
         return {
           known: read('fit-evidence-known'),
           unknown: read('fit-evidence-unknown'),
+          zeroCanvas: read('fit-evidence-zero-canvas'),
         };
       })()`,
     )) as Json;
@@ -3860,6 +3882,13 @@ async function main(): Promise<void> {
     assert.equal(fitEvidence.unknown.position, "", JSON.stringify(fitEvidence));
     assert.match(
       String(fitEvidence.unknown.unresolved),
+      /replacedContentFit/,
+      JSON.stringify(fitEvidence),
+    );
+    assert.equal(fitEvidence.zeroCanvas.fit, "", JSON.stringify(fitEvidence));
+    assert.equal(fitEvidence.zeroCanvas.position, "", JSON.stringify(fitEvidence));
+    assert.match(
+      String(fitEvidence.zeroCanvas.unresolved),
       /replacedContentFit/,
       JSON.stringify(fitEvidence),
     );

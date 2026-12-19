@@ -1687,7 +1687,7 @@ function provenReplacedNaturalDimensions(
   return width && height ? { width, height } : undefined;
 }
 
-// CSS Images 3 §5.1 sizes the concrete object before §5.5/§5.6 fit and position it.
+// CSS Images 3 §4.3 sizes the concrete object before §4.5/§4.6 fit and position it.
 // `fill` always uses the element's own content box, but the other fits need natural-size
 // evidence. Never let the browser invent that evidence for the model: without it the fit
 // stays unresolved and neither half of the fitted placement is applied.
