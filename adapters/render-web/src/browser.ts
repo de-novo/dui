@@ -1667,18 +1667,41 @@ function unprovenReplacedSizeReason(
   return undefined;
 }
 
+function htmlNonNegativeInteger(value: unknown): number | undefined {
+  const text = String(value);
+  let index = 0;
+  while (index < text.length && /[\t\n\f\r ]/.test(text[index])) index += 1;
+  if (text[index] === "+") index += 1;
+  else if (text[index] === "-") return undefined;
+  const firstDigit = index;
+  while (index < text.length && text[index] >= "0" && text[index] <= "9") index += 1;
+  if (index === firstDigit) return undefined;
+  const parsed = Number(text.slice(firstDigit, index));
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function canvasBitmapDimension(
+  node: Json,
+  scope: RenderScope,
+  property: "width" | "height",
+  fallback: number,
+): number | undefined {
+  const attribute = node.props?.[property] as Json | undefined;
+  if (attribute === undefined) return fallback;
+  const value = evaluateExpr(attribute, scope);
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "boolean") return fallback;
+  return htmlNonNegativeInteger(value) ?? fallback;
+}
+
 function provenReplacedNaturalDimensions(
   node: Json,
   scope: RenderScope,
 ): { width: number; height: number } | undefined {
   const tag = String(node.tag ?? "").toLowerCase();
   if (tag === "canvas") {
-    const widthValue = node.props?.width as Json | undefined;
-    const heightValue = node.props?.height as Json | undefined;
-    const width =
-      widthValue === undefined ? 300 : positiveLengthValue(evaluateExpr(widthValue, scope));
-    const height =
-      heightValue === undefined ? 150 : positiveLengthValue(evaluateExpr(heightValue, scope));
+    const width = canvasBitmapDimension(node, scope, "width", 300);
+    const height = canvasBitmapDimension(node, scope, "height", 150);
     return width && height ? { width, height } : undefined;
   }
   if (tag !== "img" && tag !== "video") return undefined;

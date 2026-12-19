@@ -3806,6 +3806,24 @@ async function main(): Promise<void> {
       children: [],
       location,
     });
+    const fitEvidenceCanvas = (id: string, props: Json = {}): Json => ({
+      kind: "element",
+      id,
+      tag: "canvas",
+      props,
+      style: [
+        declaration("width", { kind: "length", unit: "px", value: 40 }),
+        declaration("height", { kind: "length", unit: "px", value: 20 }),
+        declaration("replacedContentFit", { kind: "keyword", value: "cover" }),
+        declaration("replacedContentPosition", {
+          kind: "position",
+          x: { alignment: 0.25 },
+          y: { alignment: 0.75 },
+        }),
+      ],
+      children: [],
+      location,
+    });
     const fitEvidenceModel: Json = {
       schemaVersion: 1,
       extractor: { name: "render-web-test", version: "0" },
@@ -3822,48 +3840,23 @@ async function main(): Promise<void> {
             children: [
               fitEvidenceImage("fit-evidence-known", true),
               fitEvidenceImage("fit-evidence-unknown", false),
-              {
-                kind: "element",
-                id: "fit-evidence-canvas",
-                tag: "canvas",
-                props: {
-                  width: { kind: "literal", value: 40 },
-                  height: { kind: "literal", value: 20 },
-                },
-                style: [
-                  declaration("width", { kind: "length", unit: "px", value: 40 }),
-                  declaration("height", { kind: "length", unit: "px", value: 20 }),
-                  declaration("replacedContentFit", { kind: "keyword", value: "cover" }),
-                  declaration("replacedContentPosition", {
-                    kind: "position",
-                    x: { alignment: 0.25 },
-                    y: { alignment: 0.75 },
-                  }),
-                ],
-                children: [],
-                location,
-              },
-              {
-                kind: "element",
-                id: "fit-evidence-zero-canvas",
-                tag: "canvas",
-                props: {
-                  width: { kind: "literal", value: 0 },
-                  height: { kind: "literal", value: 20 },
-                },
-                style: [
-                  declaration("width", { kind: "length", unit: "px", value: 40 }),
-                  declaration("height", { kind: "length", unit: "px", value: 20 }),
-                  declaration("replacedContentFit", { kind: "keyword", value: "cover" }),
-                  declaration("replacedContentPosition", {
-                    kind: "position",
-                    x: { alignment: 0.25 },
-                    y: { alignment: 0.75 },
-                  }),
-                ],
-                children: [],
-                location,
-              },
+              fitEvidenceCanvas("fit-evidence-canvas", {
+                width: { kind: "literal", value: 40 },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-default-canvas"),
+              fitEvidenceCanvas("fit-evidence-invalid-canvas", {
+                width: { kind: "literal", value: "invalid" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-decimal-zero-canvas", {
+                width: { kind: "literal", value: "0.5" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-zero-canvas", {
+                width: { kind: "literal", value: 0 },
+                height: { kind: "literal", value: 20 },
+              }),
               {
                 kind: "element",
                 id: "fit-evidence-unresolved-fit",
@@ -3919,6 +3912,9 @@ async function main(): Promise<void> {
           unknown: read('fit-evidence-unknown'),
           zeroCanvas: read('fit-evidence-zero-canvas'),
           canvas: read('fit-evidence-canvas'),
+          defaultCanvas: read('fit-evidence-default-canvas'),
+          invalidCanvas: read('fit-evidence-invalid-canvas'),
+          decimalZeroCanvas: read('fit-evidence-decimal-zero-canvas'),
           unresolvedFit: read('fit-evidence-unresolved-fit'),
         };
       })()`,
@@ -3935,18 +3931,23 @@ async function main(): Promise<void> {
       /replacedContentFit/,
       JSON.stringify(fitEvidence),
     );
-    assert.deepEqual(
+    const appliedFit = { fit: "cover", position: "25% 75%", unresolved: "" };
+    for (const provenCanvas of [
       fitEvidence.canvas,
-      { fit: "cover", position: "25% 75%", unresolved: "" },
-      JSON.stringify(fitEvidence),
-    );
-    assert.equal(fitEvidence.zeroCanvas.fit, "", JSON.stringify(fitEvidence));
-    assert.equal(fitEvidence.zeroCanvas.position, "", JSON.stringify(fitEvidence));
-    assert.match(
-      String(fitEvidence.zeroCanvas.unresolved),
-      /replacedContentFit/,
-      JSON.stringify(fitEvidence),
-    );
+      fitEvidence.defaultCanvas,
+      fitEvidence.invalidCanvas,
+    ]) {
+      assert.deepEqual(provenCanvas, appliedFit, JSON.stringify(fitEvidence));
+    }
+    for (const zeroCanvas of [fitEvidence.decimalZeroCanvas, fitEvidence.zeroCanvas]) {
+      assert.equal(zeroCanvas.fit, "", JSON.stringify(fitEvidence));
+      assert.equal(zeroCanvas.position, "", JSON.stringify(fitEvidence));
+      assert.match(
+        String(zeroCanvas.unresolved),
+        /replacedContentFit/,
+        JSON.stringify(fitEvidence),
+      );
+    }
     assert.equal(fitEvidence.unresolvedFit.fit, "", JSON.stringify(fitEvidence));
     assert.equal(fitEvidence.unresolvedFit.position, "", JSON.stringify(fitEvidence));
     assert.match(
