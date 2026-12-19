@@ -491,6 +491,44 @@ fn keyword_value(raw: &str, values: &[(&str, &str)]) -> Option<V> {
         })
 }
 
+pub const FONT_SHAPING_PENDING_REASON: &str =
+    "font shaping input requires cascade-time union resolution";
+
+/// Model placeholders used to carry web font-shaping inputs from element-attached
+/// script style objects into expansion. They are extraction evidence only: expansion
+/// removes them before composing the union values.
+pub fn font_shaping_inline_properties(css_property: &str) -> Option<Vec<P>> {
+    let feature = matches!(
+        css_property,
+        "font"
+            | "font-feature-settings"
+            | "font-kerning"
+            | "font-variant"
+            | "font-variant-alternates"
+            | "font-variant-caps"
+            | "font-variant-east-asian"
+            | "font-variant-emoji"
+            | "font-variant-ligatures"
+            | "font-variant-numeric"
+            | "font-variant-position"
+    );
+    let axes = matches!(
+        css_property,
+        "font" | "font-optical-sizing" | "font-stretch" | "font-variation-settings" | "font-width"
+    );
+    if !feature && !axes {
+        return None;
+    }
+    let mut out = Vec::new();
+    if feature {
+        out.push(P::FontFeatures);
+    }
+    if axes {
+        out.push(P::FontVariationAxes);
+    }
+    Some(out)
+}
+
 fn split_whitespace_respecting_functions_and_strings(text: &str) -> Option<Vec<&str>> {
     let mut out = Vec::new();
     let mut start = None;

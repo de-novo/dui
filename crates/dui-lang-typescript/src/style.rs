@@ -258,6 +258,16 @@ fn inline(f: &File, pair: Ast<'_>, value_text: Option<&str>) -> Option<(Vec<P>, 
             });
         return Some((vec![P::LineHeight], value));
     }
+    if let Some(properties) = dui_css::font_shaping_inline_properties(&css_name) {
+        return Some((
+            properties,
+            V::Unresolved {
+                text: value_text.unwrap_or_else(|| f.text(raw)).into(),
+                reason: dui_css::FONT_SHAPING_PENDING_REASON.into(),
+                refinement: None,
+            },
+        ));
+    }
     let val = literal?;
     let props = match name {
         "gap" => {
