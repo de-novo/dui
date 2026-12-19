@@ -672,6 +672,12 @@ export function writeUser(user: User) {
 export function writeUnproven(value: unknown) {
   localStorage.setItem("unproven-write", JSON.stringify(value));
 }
+export function writeReplacer(user: User) {
+  localStorage.setItem("replacer-write", JSON.stringify(user, (_key, value) => value));
+}
+export function writeInert(user: User) {
+  localStorage.setItem("inert-write", JSON.stringify(user, null, 2));
+}
 "#,
     );
     write_file(
@@ -692,8 +698,12 @@ export function readSession() {
   }
   const annotated: User = JSON.parse(localStorage.getItem("annotated-session"));
   const opaque = localStorage.getItem("opaque-session");
+  const revived = JSON.parse(localStorage.getItem("revived-session"), (_key, value) => value);
   void annotated;
   void opaque;
+  if (!isUser(revived)) {
+    return null;
+  }
   return parsed;
 }
 export default function App() {
@@ -735,6 +745,15 @@ export default function App() {
         writes.iter().all(|write| write["key"] != "unproven-write"),
         "unknown writer types are not representable proofs: {writes:?}"
     );
+    assert!(
+        writes.iter().all(|write| write["key"] != "replacer-write"),
+        "an active replacer voids the serialized shape proof: {writes:?}"
+    );
+    let inert = writes
+        .iter()
+        .find(|write| write["key"] == "inert-write")
+        .unwrap_or_else(|| panic!("an inert null replacer keeps the shape proof: {writes:?}"));
+    assert_eq!(inert["valueShape"]["kind"], "object", "{inert}");
 
     let reads = json["sessionReads"].as_array().expect("session reads");
     let read = reads
@@ -769,5 +788,15 @@ export default function App() {
     assert!(
         opaque.get("consumerShapeProof").is_none(),
         "an unproven key carries no structured proof: {opaque}"
+    );
+
+    let revived = reads
+        .iter()
+        .find(|read| read["key"] == "revived-session")
+        .expect("reviver reader fact");
+    assert!(
+        revived.get("consumerShapeProof").is_none()
+            || revived["consumerShapeProof"]["kind"] != "typeGuard",
+        "an active reviver voids the type-guard proof: {revived}"
     );
 }

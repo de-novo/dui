@@ -1006,6 +1006,17 @@ function climbTransparentExpression(node) {
   return current;
 }
 
+
+// ECMAScript applies a `JSON.parse` reviver only when it is callable and a
+// `JSON.stringify` replacer only when it is callable or an array. A checker-proven
+// `null`/`undefined` second argument is inert, so the first argument's type is the
+// exact parsed or serialized shape; anything else is not a shape proof.
+function isInertJsonSecondArgument(checker, argument) {
+  if (!argument) return true;
+  const type = checker.getTypeAtLocation(argument);
+  return Boolean(type && type.flags & (TypeFlags.Null | TypeFlags.Undefined));
+}
+
 function isDefaultJsonCall(program, checker, node, member) {
   return Boolean(
     node?.kind === SyntaxKind.CallExpression &&
@@ -1019,7 +1030,8 @@ function jsonParseConsumer(program, checker, readCall) {
   const parent = climbed?.parent;
   if (
     parent?.kind === SyntaxKind.CallExpression &&
-    (parent.arguments ?? []).includes(climbed) &&
+    parent.arguments?.[0] === climbed &&
+    isInertJsonSecondArgument(checker, parent.arguments?.[1]) &&
     isDefaultJsonCall(program, checker, parent, JSON_PARSE)
   ) {
     return parent;
@@ -1361,7 +1373,8 @@ function browserFactsForFile(sf, relativeFile, program, checker) {
           if (
             key !== undefined &&
             isDefaultJsonCall(program, checker, serialized, JSON_STRINGIFY) &&
-            (serialized.arguments ?? []).length >= 1
+            (serialized.arguments ?? []).length >= 1 &&
+            isInertJsonSecondArgument(checker, serialized.arguments?.[1])
           ) {
             const valueArgument = unwrapTransparentExpression(serialized.arguments[0]);
             const valueShape = shapeFromType(checker, checker.getTypeAtLocation(valueArgument), valueArgument);
