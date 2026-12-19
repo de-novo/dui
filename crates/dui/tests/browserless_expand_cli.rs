@@ -8852,7 +8852,7 @@ fn display_multikeyword_and_compat_aliases_resolve_to_union_keywords() {
 #[test]
 fn unsupported_display_values_keep_layout_reads_unknown() {
     for css in [
-        ".probe{display:flex grid;width:20px;height:10px}",
+        ".probe{display:ruby;width:20px;height:10px}",
         ".probe{display:-webkit-box;width:20px;height:10px}",
     ] {
         let (_directory, _response, report) = execute_probe_fixture(css, "");
