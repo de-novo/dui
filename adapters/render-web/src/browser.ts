@@ -1534,8 +1534,10 @@ function clipShapeCss(shape: Json, input: Required<RenderInput>): string | undef
   }
   if (shape.ellipse) {
     const ellipse = shape.ellipse;
-    const radiusX = ellipse.radiusX !== undefined ? clipRadiusCss(ellipse.radiusX, input) : undefined;
-    const radiusY = ellipse.radiusY !== undefined ? clipRadiusCss(ellipse.radiusY, input) : undefined;
+    const radiusX =
+      ellipse.radiusX !== undefined ? clipRadiusCss(ellipse.radiusX, input) : undefined;
+    const radiusY =
+      ellipse.radiusY !== undefined ? clipRadiusCss(ellipse.radiusY, input) : undefined;
     if (ellipse.radiusX !== undefined && radiusX === undefined) return undefined;
     if (ellipse.radiusY !== undefined && radiusY === undefined) return undefined;
     let radii: string | undefined;

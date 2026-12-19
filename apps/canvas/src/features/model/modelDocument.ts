@@ -782,10 +782,7 @@ function clipShapeShapeCss(shape: ClipShapeShape, env: LengthEnvironment): strin
     const round =
       shape.polygon.round !== undefined ? cssLength(shape.polygon.round, env) : undefined;
     if (shape.polygon.round !== undefined && round === undefined) return undefined;
-    const prefix = [
-      shape.polygon.fillRule,
-      round !== undefined ? `round ${round}` : undefined,
-    ]
+    const prefix = [shape.polygon.fillRule, round !== undefined ? `round ${round}` : undefined]
       .filter(Boolean)
       .join(" ");
     return `polygon(${prefix ? `${prefix}, ` : ""}${points.join(", ")})`;
