@@ -315,6 +315,7 @@ impl IntrinsicSize {
 struct LeafContext {
     text: String,
     style: TextStyle,
+    container_normal_line_height: Option<f64>,
     intrinsic: Option<IntrinsicSize>,
     float_rects: Vec<FloatRect>,
     replaced_shrink_to_available: bool,
@@ -382,6 +383,11 @@ struct InlineItem {
     /// Definite content-box height an in-flow direct child resolves a percentage height
     /// against (CSS2 §10.5), when this atomic box's own height is proven before layout.
     percent_height_basis: Option<f64>,
+    /// Rounded (ascent, descent) of the first available font at this box's used size
+    /// (CSS2 §10.6.1): the vertical metrics a non-replaced inline box's content area is
+    /// built from. `None` when the measurer cannot prove them; the rectangle then stays
+    /// unproven through the item's unresolved evidence.
+    content_area: Option<(f64, f64)>,
     /// Whether this box is a single-line horizontal flex container whose items sit at the
     /// cross-start edge (`align-items` normal, stretch or start; CSS Flexbox 1 §8.3).
     cross_start_items: bool,
@@ -1815,6 +1821,15 @@ fn font_environment(
     }
     let line_probe = text_style(style, line_env);
     let line_height = line_probe.line_height.or(own_metrics.normal_line_height);
+    if line_probe.line_height.is_none()
+        && own_metrics.normal_line_height.is_none()
+        && let Some(reason) = measurer.normal_line_height_unknown_reason(&metrics_style)
+    {
+        let message = format!("lineHeight: {reason}");
+        if !style.unresolved.contains(&message) {
+            style.unresolved.push(message);
+        }
+    }
     let resolved_root_line_height = if is_root {
         line_height.or(root_line_height)
     } else {
@@ -2143,6 +2158,13 @@ fn effective_line_height(style: &TextStyle) -> f64 {
         .line_height
         .unwrap_or(style.font.size * 1.2)
         .max(style.font.size)
+}
+
+fn container_fallback_line_height(style: &TextStyle, normal_line_height: Option<f64>) -> f64 {
+    if let Some(explicit) = style.line_height {
+        return explicit.max(style.font.size);
+    }
+    normal_line_height.unwrap_or_else(|| effective_line_height(style))
 }
 
 fn inherited_only(style: &ComputedStyle) -> ComputedStyle {
@@ -5010,6 +5032,7 @@ fn append_replaced(
         margin_top,
         margin_bottom,
         vertical_align: keyword(&style.values, sm::StyleProperty::VerticalAlign).map(str::to_owned),
+        content_area: None,
         intrinsic: Some(replaced.map_or((0.0, 0.0), |replaced| (replaced.width, replaced.height))),
         replaced,
         border_box_width: None,
@@ -5568,6 +5591,34 @@ fn inline_content_for_parts(
                         }
                         let (margin_left, margin_right, margin_top, margin_bottom) =
                             margins.unwrap_or((0.0, 0.0, 0.0, 0.0));
+                        // CSS2 §10.6.1: a non-replaced inline box's content area comes
+                        // only from its first available font — never from fallback
+                        // glyph faces, never from the line height. Metrics the measurer
+                        // cannot prove keep the rectangle unproven rather than estimated.
+                        let content_area = if atomic {
+                            None
+                        } else {
+                            match measurer.first_available_font_metrics(&item_text_style) {
+                                Some((ascent, descent)) => Some((ascent.round(), descent.round())),
+                                None => {
+                                    // Only an archived face the measurer is responsible
+                                    // for but cannot prove makes the rectangle unknown.
+                                    // A measurer on its documented deterministic fallback
+                                    // reports no reason and keeps the legacy box.
+                                    if let Some(reason) = measurer
+                                        .first_available_font_metrics_unknown_reason(
+                                            &item_text_style,
+                                        )
+                                    {
+                                        push_unresolved_once(
+                                            &mut unresolved,
+                                            &format!("inlineContentArea: {reason}"),
+                                        );
+                                    }
+                                    None
+                                }
+                            }
+                        };
                         items.push(InlineItem {
                             id: element.id.clone(),
                             tag: Some(element.tag.clone()),
@@ -5599,6 +5650,7 @@ fn inline_content_for_parts(
                             percent_height_basis,
                             cross_start_items,
                             resolved_percent_height,
+                            content_area,
                             inline_content_ascent: 0.0,
                             inline_content_descent: 0.0,
                             inline_content_line_height: 0.0,
@@ -6853,6 +6905,11 @@ impl<'a> Builder<'a> {
         );
         let clamp_untokenized =
             leaf_max_lines.is_some() && inline_tokens.is_empty() && !text.is_empty();
+        let container_normal_line_height = if text_style.line_height.is_none() {
+            self.env.font.lh
+        } else {
+            None
+        };
         let mut text_indent = style
             .values
             .get(&sm::StyleProperty::TextIndent)
@@ -6873,6 +6930,7 @@ impl<'a> Builder<'a> {
         let context = LeafContext {
             text,
             style: text_style,
+            container_normal_line_height,
             intrinsic,
             float_rects: Vec::new(),
             replaced_shrink_to_available: intrinsic.is_some()
@@ -8544,12 +8602,39 @@ fn inline_item_bounds_impl(
                                     )
                             })
                         });
-                        let segment_y = if baseline_replaced || baseline_atomic {
-                            line_baseline - segment.layout_ascent
-                        } else {
-                            line_y + (line.line_height - segment.height).max(0.0) / 2.0
-                        };
-                        let bottom = segment_y + segment.height;
+                        // CSS2 §10.6.1: a baseline-aligned non-replaced inline box's
+                        // border box is its first-available-font content area — the
+                        // independently rounded ascent and descent — plus its vertical
+                        // padding and border, with the content top on the line baseline
+                        // minus the rounded ascent. Fallback glyph faces and the line
+                        // height never count toward it.
+                        let inline_content_area = items
+                            .map(|items| &items[item])
+                            .filter(|entry| {
+                                !entry.atomic
+                                    && matches!(
+                                        entry.vertical_align.as_deref(),
+                                        None | Some("baseline")
+                                    )
+                            })
+                            .and_then(|entry| entry.content_area.map(|area| (entry, area)));
+                        let (segment_y, bottom) =
+                            if let Some((inline, (content_ascent, content_descent))) =
+                                inline_content_area
+                            {
+                                let top = line_baseline - content_ascent - inline.vertical_start;
+                                (
+                                    top,
+                                    top + content_ascent + content_descent + inline.vertical_extras,
+                                )
+                            } else {
+                                let segment_y = if baseline_replaced || baseline_atomic {
+                                    line_baseline - segment.layout_ascent
+                                } else {
+                                    line_y + (line.line_height - segment.height).max(0.0) / 2.0
+                                };
+                                (segment_y, segment_y + segment.height)
+                            };
                         if let Some(fixed_width) = items.and_then(|items| {
                             items[item].border_box_width.filter(|_| items[item].atomic)
                         }) {
@@ -10028,7 +10113,10 @@ fn compute_tree_layout(
                     };
                     let width_limit =
                         width_limit.map(|width| (width - context.measure_insets.width).max(0.0));
-                    let fallback_line_height = effective_line_height(&context.style);
+                    let fallback_line_height = container_fallback_line_height(
+                        &context.style,
+                        context.container_normal_line_height,
+                    );
                     // Taffy has already subtracted padding and border from a definite
                     // available width. That is exactly the block container's own
                     // inline-axis inner size required by CSS Text 3 §8.1.
@@ -13430,7 +13518,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::measure::DeterministicTextMeasurer;
+    use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
     fn test_text_style() -> TextStyle {
         TextStyle {
@@ -16608,6 +16696,358 @@ mod tests {
         assert_eq!(tokens.len(), 1);
         assert_eq!(tokens[0].line_height, 17.0);
         assert_eq!(tokens[0].segments[0].height, 17.0);
+    }
+
+    struct SmallNormalMetricsMeasurer;
+
+    impl TextMeasurer for SmallNormalMetricsMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            _available_width: Option<f64>,
+        ) -> TextMeasure {
+            TextMeasure {
+                width: text.chars().count() as f64 * style.font.size * 0.5,
+                height: 8.0,
+                ascent: 6.0,
+            }
+        }
+
+        fn font_metrics(&mut self, _style: &TextStyle) -> FontMetrics {
+            FontMetrics {
+                normal_line_height: Some(8.0),
+                ..FontMetrics::default()
+            }
+        }
+    }
+
+    #[test]
+    fn block_strut_normal_line_height_comes_from_the_measurer_even_below_the_fallback() {
+        let model = test_model(sized_text_root("root", "normal", 100.0));
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            color_scheme: None,
+        };
+        let mut measurer = SmallNormalMetricsMeasurer;
+        let tree = layout_model(&model, &input, &mut measurer).expect("layout test model");
+        assert_eq!(box_by_id(&tree, "root").height, 8.0);
+    }
+
+    struct UnknownNormalLineHeightMeasurer {
+        fallback: DeterministicTextMeasurer,
+    }
+
+    impl TextMeasurer for UnknownNormalLineHeightMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            available_width: Option<f64>,
+        ) -> TextMeasure {
+            self.fallback.measure(text, style, available_width)
+        }
+
+        fn normal_line_height_unknown_reason(&mut self, _style: &TextStyle) -> Option<String> {
+            Some("test normal line height is unproven".to_owned())
+        }
+    }
+
+    #[test]
+    fn unknown_normal_line_height_marks_geometry_unproven() {
+        for explicit in [None, Some(20.0)] {
+            let mut root = sized_text_root("root", "normal", 100.0);
+            if let Some(line_height) = explicit {
+                root.style
+                    .push(declaration(sm::StyleProperty::LineHeight, px(line_height)));
+            }
+            let model = test_model(root);
+            let input = LayoutInput {
+                component: "component".to_owned(),
+                width: 500.0,
+                height: 500.0,
+                root_font_size: Some(16.0),
+                font_scale: None,
+                color_scheme: None,
+            };
+            let mut measurer = UnknownNormalLineHeightMeasurer {
+                fallback: DeterministicTextMeasurer::default(),
+            };
+            let tree = layout_model(&model, &input, &mut measurer).expect("layout test model");
+            let unresolved = &box_by_id(&tree, "root").unresolved;
+            assert_eq!(
+                unresolved
+                    .iter()
+                    .any(|entry| entry.starts_with("lineHeight: test normal line height")),
+                explicit.is_none(),
+                "{unresolved:?}"
+            );
+        }
+    }
+
+    /// Measurer whose first available face scales ascent 700 and descent 100
+    /// per 1000 upm (the archived fixture probe), while runs needing the
+    /// fallback face shape with a much taller face. The line box may grow with
+    /// the fallback face; a non-replaced inline box's content area never may.
+    struct FallbackContentMeasurer;
+
+    impl FallbackContentMeasurer {
+        fn primary(size: f64) -> (f64, f64) {
+            (size * 0.7, size * 0.1)
+        }
+
+        fn run_metrics(text: &str, size: f64) -> (f64, f64) {
+            if text.is_ascii() {
+                Self::primary(size)
+            } else {
+                (size * 1.2, size * 0.4)
+            }
+        }
+    }
+
+    impl TextMeasurer for FallbackContentMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            _available_width: Option<f64>,
+        ) -> TextMeasure {
+            let size = style.font.size.max(0.0);
+            let (ascent, descent) = Self::run_metrics(text, size);
+            TextMeasure {
+                width: text.chars().count() as f64 * size * 0.5,
+                height: ascent + descent,
+                ascent,
+            }
+        }
+
+        fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+            Some(Self::run_metrics(text, style.font.size.max(0.0)))
+        }
+
+        fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+            Some(Self::primary(style.font.size.max(0.0)))
+        }
+
+        fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
+            FontMetrics {
+                normal_line_height: Some(style.font.size.max(0.0) * 1.6),
+                ..FontMetrics::default()
+            }
+        }
+    }
+
+    fn mixed_span_tree(size: f64, span: sm::Element, extra_children: Vec<sm::Node>) -> BoxTree {
+        let mut root_children = vec![sm::Node::Element(span)];
+        root_children.extend(extra_children);
+        let mut root = element("root", "div", root_children);
+        root.style
+            .push(declaration(sm::StyleProperty::Width, px(300.0)));
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(size)));
+        let model = test_model(root);
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            color_scheme: None,
+        };
+        let mut measurer = FallbackContentMeasurer;
+        layout_model(&model, &input, &mut measurer).expect("layout test model")
+    }
+
+    fn mixed_span(id: &str) -> sm::Element {
+        element(
+            id,
+            "span",
+            vec![text("mixed", "A\u{ac00}\u{b098}\u{b2e4}\u{ac01}A")],
+        )
+    }
+
+    #[test]
+    fn inline_box_content_area_uses_only_the_first_available_font() {
+        // The first available face scales ascent 700 and descent 100 per 1000
+        // upm; each component is rounded independently. Chrome measures the
+        // same content-area heights for this face: 9/10/11/13/16/19.
+        for (size, expected) in [
+            (12.0, 9.0),
+            (13.333, 10.0),
+            (14.0, 11.0),
+            (16.0, 13.0),
+            (20.0, 16.0),
+            (24.0, 19.0),
+        ] {
+            let tree = mixed_span_tree(size, mixed_span("span"), Vec::new());
+            let inline = box_by_id(&tree, "span");
+            assert!(
+                (inline.height - expected).abs() < 0.001,
+                "size {size}: content area should be {expected}, got {}",
+                inline.height
+            );
+            // The fallback face inflates the line box the inline box lives in,
+            // but never the inline box itself.
+            let line_height = box_by_id(&tree, "root").height;
+            assert!(
+                line_height > inline.height + size * 0.5,
+                "size {size}: fallback-driven line height {line_height} should tower over                  the content area {}",
+                inline.height
+            );
+        }
+    }
+
+    #[test]
+    fn inline_box_content_top_is_the_baseline_minus_the_rounded_ascent() {
+        // Two baseline-aligned inline boxes in the same line share the line
+        // baseline, so the difference of their content tops is exactly the
+        // difference of their rounded first-available ascents — independent of
+        // how the fallback face inflates the line or where the baseline sits.
+        // A line-centered or line-height-derived placement cannot reproduce it.
+        let mut big = mixed_span("big");
+        big.style
+            .push(declaration(sm::StyleProperty::FontSize, px(24.0)));
+        let tree = mixed_span_tree(16.0, mixed_span("span"), vec![sm::Node::Element(big)]);
+        let small = box_by_id(&tree, "span");
+        let big = box_by_id(&tree, "big");
+        // round(0.7 * 16) = 11 and round(0.7 * 24) = 17, so the smaller box's
+        // content top sits 6px below the larger box's.
+        assert!(
+            (small.y - big.y - 6.0).abs() < 0.001,
+            "small top {} - big top {} should be 6, got {}",
+            small.y,
+            big.y,
+            small.y - big.y
+        );
+        assert!((small.height - 13.0).abs() < 0.001);
+        assert!((big.height - 19.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn inline_box_content_area_includes_vertical_padding_and_border() {
+        let mut padded = mixed_span("padded");
+        padded.style = vec![
+            declaration(sm::StyleProperty::PaddingTop, px(3.0)),
+            declaration(sm::StyleProperty::PaddingBottom, px(5.0)),
+            declaration(sm::StyleProperty::BorderTopWidth, px(2.0)),
+            declaration(sm::StyleProperty::BorderBottomWidth, px(1.0)),
+        ];
+        let mut root_children = vec![
+            sm::Node::Element(mixed_span("clean")),
+            sm::Node::Element(padded),
+        ];
+        let mut root = element("root", "div", Vec::new());
+        root.children.append(&mut root_children);
+        root.style
+            .push(declaration(sm::StyleProperty::Width, px(300.0)));
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(16.0)));
+        let model = test_model(root);
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            color_scheme: None,
+        };
+        let mut measurer = FallbackContentMeasurer;
+        let tree = layout_model(&model, &input, &mut measurer).expect("layout test model");
+        let clean = box_by_id(&tree, "clean");
+        let padded = box_by_id(&tree, "padded");
+        // round(11.2) + round(1.6) + 3 + 5 + 2 + 1 = 24 against the clean 13.
+        assert!(
+            (padded.height - 24.0).abs() < 0.001,
+            "border-box height should add vertical padding and border, got {}",
+            padded.height
+        );
+        assert!((clean.height - 13.0).abs() < 0.001);
+        // Sharing the line baseline, the padded border-box top starts
+        // padding-top + border-top = 5px above the clean content area top.
+        assert!(
+            (clean.y - padded.y - 5.0).abs() < 0.001,
+            "clean top {} - padded top {} should be 5, got {}",
+            clean.y,
+            padded.y,
+            clean.y - padded.y
+        );
+    }
+
+    #[test]
+    fn deterministic_fallback_keeps_the_legacy_inline_box_rect() {
+        // The deterministic measurer is on its documented deterministic
+        // fallback: it exposes no first-available metrics and no unknown
+        // reason, so the inline box keeps the legacy line-height-derived
+        // rectangle — finite, and identical to unarchived text before the
+        // content-area rule. Only an archived face the measurer is responsible
+        // for but cannot prove may make the rectangle unknown.
+        let root = element("root", "div", vec![sm::Node::Element(mixed_span("span"))]);
+        let tree = layout_test_tree(root);
+        let inline = box_by_id(&tree, "span");
+        assert!(
+            !inline
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("inlineContentArea")),
+            "{:?}",
+            inline.unresolved
+        );
+        assert!(
+            (inline.height - 19.2).abs() < 0.001,
+            "legacy deterministic height should be 16 * 1.2, got {}",
+            inline.height
+        );
+    }
+
+    struct UnprovenVerticalMeasurer {
+        fallback: DeterministicTextMeasurer,
+    }
+
+    impl TextMeasurer for UnprovenVerticalMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            available_width: Option<f64>,
+        ) -> TextMeasure {
+            self.fallback.measure(text, style, available_width)
+        }
+
+        fn first_available_font_metrics_unknown_reason(
+            &mut self,
+            _style: &TextStyle,
+        ) -> Option<String> {
+            Some("test vertical metrics are unproven".to_owned())
+        }
+    }
+
+    #[test]
+    fn inline_box_rect_unknown_carries_the_measurer_reason() {
+        let root = element("root", "div", vec![sm::Node::Element(mixed_span("span"))]);
+        let model = test_model(root);
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            color_scheme: None,
+        };
+        let mut measurer = UnprovenVerticalMeasurer {
+            fallback: DeterministicTextMeasurer::default(),
+        };
+        let tree = layout_model(&model, &input, &mut measurer).expect("layout test model");
+        let unresolved = &box_by_id(&tree, "span").unresolved;
+        assert!(
+            unresolved
+                .iter()
+                .any(|entry| entry == "inlineContentArea: test vertical metrics are unproven"),
+            "{unresolved:?}"
+        );
     }
 
     #[test]
