@@ -920,6 +920,56 @@ impl<'a> Check<'a> {
         }
     }
 
+    fn length_expression(&mut self, pointer: &str, expression: &super::LengthExpressionNode) {
+        use super::LengthExpressionNode as Node;
+        match expression {
+            Node::Dimension { value, .. } | Node::Number { value } => {
+                if !value.is_finite() {
+                    self.error(format!("{pointer}/value"), "must be a finite number");
+                }
+            }
+            Node::Sum { terms } => {
+                if terms.is_empty() {
+                    self.error(format!("{pointer}/terms"), "must list at least one term");
+                }
+                for (index, term) in terms.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/terms/{index}"), term);
+                }
+            }
+            Node::Negate { value } | Node::Invert { value } => {
+                self.length_expression(&format!("{pointer}/value"), value);
+            }
+            Node::Product { factors } => {
+                if factors.is_empty() {
+                    self.error(
+                        format!("{pointer}/factors"),
+                        "must list at least one factor",
+                    );
+                }
+                for (index, factor) in factors.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/factors/{index}"), factor);
+                }
+            }
+            Node::Min { values } | Node::Max { values } => {
+                if values.is_empty() {
+                    self.error(format!("{pointer}/values"), "must list at least one value");
+                }
+                for (index, value) in values.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/values/{index}"), value);
+                }
+            }
+            Node::Clamp {
+                min,
+                preferred,
+                max,
+            } => {
+                self.length_expression(&format!("{pointer}/min"), min);
+                self.length_expression(&format!("{pointer}/preferred"), preferred);
+                self.length_expression(&format!("{pointer}/max"), max);
+            }
+        }
+    }
+
     fn style_value(&mut self, pointer: &str, value: &StyleValue) {
         match value {
             StyleValue::Length { value, .. } | StyleValue::Number { value } => {
@@ -937,6 +987,9 @@ impl<'a> Check<'a> {
                         self.error(format!("{pointer}/{name}/value"), "must be a finite number");
                     }
                 }
+            }
+            StyleValue::LengthExpression { expression } => {
+                self.length_expression(&format!("{pointer}/expression"), expression);
             }
             StyleValue::Color { value, css } => {
                 if !is_hex_color(value) {
@@ -2386,6 +2439,7 @@ impl<'a> Check<'a> {
             }
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
+            | StyleValue::LengthExpression { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
@@ -2522,6 +2576,7 @@ impl<'a> Check<'a> {
             }
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
+            | StyleValue::LengthExpression { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
@@ -2630,6 +2685,7 @@ impl<'a> Check<'a> {
             }
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
+            | StyleValue::LengthExpression { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
@@ -3065,6 +3121,49 @@ impl FeatureScan {
         }
     }
 
+    fn length_expression(&mut self, pointer: &str, expression: &super::LengthExpressionNode) {
+        use super::LengthExpressionNode as Node;
+        match expression {
+            Node::Dimension { value, unit } => {
+                self.length(
+                    pointer,
+                    &super::Length {
+                        value: *value,
+                        unit: *unit,
+                    },
+                );
+            }
+            Node::Number { .. } => {}
+            Node::Sum { terms } => {
+                for (index, term) in terms.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/terms/{index}"), term);
+                }
+            }
+            Node::Negate { value } | Node::Invert { value } => {
+                self.length_expression(&format!("{pointer}/value"), value);
+            }
+            Node::Product { factors } => {
+                for (index, factor) in factors.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/factors/{index}"), factor);
+                }
+            }
+            Node::Min { values } | Node::Max { values } => {
+                for (index, value) in values.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/values/{index}"), value);
+                }
+            }
+            Node::Clamp {
+                min,
+                preferred,
+                max,
+            } => {
+                self.length_expression(&format!("{pointer}/min"), min);
+                self.length_expression(&format!("{pointer}/preferred"), preferred);
+                self.length_expression(&format!("{pointer}/max"), max);
+            }
+        }
+    }
+
     fn style_value(&mut self, pointer: &str, value: &StyleValue) {
         match value {
             StyleValue::Length { value, unit } => {
@@ -3084,6 +3183,10 @@ impl FeatureScan {
                 self.length(&format!("{pointer}/min"), min);
                 self.length(&format!("{pointer}/preferred"), preferred);
                 self.length(&format!("{pointer}/max"), max);
+            }
+            StyleValue::LengthExpression { expression } => {
+                self.mark(ReaderFeature::LengthExpressionValue, pointer);
+                self.length_expression(&format!("{pointer}/expression"), expression);
             }
             StyleValue::Color { .. } | StyleValue::Number { .. } | StyleValue::Keyword { .. } => {}
             StyleValue::Tracks { tracks } => {
@@ -3500,6 +3603,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Unresolved { .. } => true,
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
+                | StyleValue::LengthExpression { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
@@ -3518,6 +3622,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Unresolved { .. } => true,
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
+                | StyleValue::LengthExpression { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
@@ -3534,6 +3639,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Unresolved { .. } => true,
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
+                | StyleValue::LengthExpression { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
@@ -3913,6 +4019,11 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                         && min.unit != super::LengthUnit::Percent
                         && preferred.unit != super::LengthUnit::Percent
                         && max.unit != super::LengthUnit::Percent))
+        }
+        StyleValue::LengthExpression { expression } => {
+            length
+                && (!matches!(property, P::ColumnWidth | P::TabSize)
+                    || !expression.contains_percentage())
         }
         StyleValue::Number { value } => {
             number

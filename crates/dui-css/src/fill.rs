@@ -8,6 +8,7 @@ fn fill_length(raw: &str) -> Option<m::Length> {
     match length(raw)? {
         V::Length { value, unit } => Some(m::Length { value, unit }),
         V::Clamp { .. }
+        | V::LengthExpression { .. }
         | V::Color { .. }
         | V::Number { .. }
         | V::Keyword { .. }

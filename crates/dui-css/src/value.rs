@@ -915,7 +915,7 @@ fn viewport_unit(unit: m::LengthUnit) -> bool {
 fn needs_refinement(value: &V) -> bool {
     match value {
         V::Length { unit, .. } => viewport_unit(*unit),
-        V::Clamp { .. } => true,
+        V::Clamp { .. } | V::LengthExpression { .. } => true,
         V::Color { .. }
         | V::Number { .. }
         | V::Keyword { .. }
@@ -2016,7 +2016,8 @@ pub fn nonnegative_length(value: &V) -> bool {
             preferred,
             max,
         } => min.value >= 0. && preferred.value >= 0. && max.value >= 0.,
-        V::Color { .. }
+        V::LengthExpression { .. }
+        | V::Color { .. }
         | V::Number { .. }
         | V::Keyword { .. }
         | V::Tracks { .. }

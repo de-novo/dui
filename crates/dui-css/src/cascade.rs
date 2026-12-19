@@ -1993,6 +1993,7 @@ impl IntoLength for Option<m::StyleValue> {
         match self? {
             m::StyleValue::Length { value, unit } => Some(m::Length { value, unit }),
             m::StyleValue::Clamp { .. }
+            | m::StyleValue::LengthExpression { .. }
             | m::StyleValue::Color { .. }
             | m::StyleValue::Number { .. }
             | m::StyleValue::Keyword { .. }

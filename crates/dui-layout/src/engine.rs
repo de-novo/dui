@@ -5,8 +5,8 @@ mod pretty;
 
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle};
 use crate::style::{
-    ComputedStyle, FontUnitMetrics, LayoutEnvironment, compute_style, font_relative_unit,
-    value_length_px,
+    ComputedStyle, ContainerUnitBases, FontUnitMetrics, LayoutEnvironment, compute_style,
+    container_query_unit, font_relative_unit, length_expression_px, value_length_px,
 };
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
@@ -237,6 +237,13 @@ impl TextIndent {
                     Self::length_px(max, env, font_size, base, intrinsic)?,
                 ),
             ),
+            sm::StyleValue::LengthExpression { expression } => length_expression_px(
+                expression,
+                env,
+                font_size,
+                Some(if intrinsic { 0.0 } else { base }),
+                None,
+            ),
             sm::StyleValue::Token { resolved, .. } => resolved.as_deref().and_then(|value| {
                 Self::value_px(value, env, font_size, base, intrinsic, depth + 1)
             }),
@@ -265,6 +272,7 @@ impl TextIndent {
                 preferred,
                 max,
             } => min.value != 0.0 || preferred.value != 0.0 || max.value != 0.0,
+            sm::StyleValue::LengthExpression { .. } => true,
             sm::StyleValue::Token { resolved, .. } => resolved
                 .as_deref()
                 .is_some_and(|value| Self::nonzero_value(value, depth + 1)),
@@ -782,41 +790,6 @@ enum CalcExpr {
     Min(Vec<CalcExpr>),
     Max(Vec<CalcExpr>),
     Clamp(Box<CalcExpr>, Box<CalcExpr>, Box<CalcExpr>),
-}
-
-fn container_query_unit(unit: sm::LengthUnit) -> bool {
-    matches!(
-        unit,
-        sm::LengthUnit::Cqw
-            | sm::LengthUnit::Cqh
-            | sm::LengthUnit::Cqi
-            | sm::LengthUnit::Cqb
-            | sm::LengthUnit::Cqmin
-            | sm::LengthUnit::Cqmax
-    )
-}
-
-/// Pixel length of one unit on the element's inline and block axes. `None` means the
-/// nearest-container evidence is uncertain; the small-viewport fallback is already resolved.
-#[derive(Clone, Copy, Debug)]
-struct ContainerUnitBases {
-    inline: Option<f64>,
-    block: Option<f64>,
-}
-
-impl ContainerUnitBases {
-    fn unit(self, unit: sm::LengthUnit) -> Option<f64> {
-        match unit {
-            // The source model's writing-mode vocabulary is horizontal in both directions.
-            // Width is therefore the inline axis and height the block axis for every mode it
-            // can represent; vertical writing modes stay outside the proven subset.
-            sm::LengthUnit::Cqw | sm::LengthUnit::Cqi => self.inline,
-            sm::LengthUnit::Cqh | sm::LengthUnit::Cqb => self.block,
-            sm::LengthUnit::Cqmin => Some(self.inline?.min(self.block?)),
-            sm::LengthUnit::Cqmax => Some(self.inline?.max(self.block?)),
-            _ => None,
-        }
-    }
 }
 
 /// Linear length terms in a CSS calculation. Viewport, font and absolute lengths are folded
@@ -1915,6 +1888,13 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
                 || length_metric_unknown(preferred, font)
                 || length_metric_unknown(max, font)
         }
+        sm::StyleValue::LengthExpression { expression } => {
+            let mut unknown = false;
+            expression.dimensions(&mut |value, unit| {
+                unknown |= length_metric_unknown(&sm::Length { value, unit }, font);
+            });
+            unknown
+        }
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_deref()
             .is_some_and(|value| value_has_unknown_font_metric(value, font)),
@@ -1992,6 +1972,15 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
         } => length_unit(min, font)
             .or_else(|| length_unit(preferred, font))
             .or_else(|| length_unit(max, font)),
+        sm::StyleValue::LengthExpression { expression } => {
+            let mut unknown = None;
+            expression.dimensions(&mut |value, unit| {
+                if unknown.is_none() {
+                    unknown = length_unit(&sm::Length { value, unit }, font);
+                }
+            });
+            unknown
+        }
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_deref()
             .and_then(|value| unknown_unit_name(value, font)),
@@ -2113,6 +2102,13 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
             length_has_container_query(min)
                 || length_has_container_query(preferred)
                 || length_has_container_query(max)
+        }
+        sm::StyleValue::LengthExpression { expression } => {
+            let mut found = false;
+            expression.dimensions(&mut |_, unit| {
+                found |= container_query_unit(unit);
+            });
+            found
         }
         sm::StyleValue::Token { resolved, .. } => {
             resolved.as_deref().is_some_and(value_has_container_query)
@@ -11257,6 +11253,9 @@ fn resolve_container_value(
                 resolve_container_length(max, env, font_size, bases)?,
             ),
         ),
+        sm::StyleValue::LengthExpression { expression } => {
+            length_expression_px(expression, env, font_size, Some(0.0), Some(bases))
+        }
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_deref()
             .and_then(|value| resolve_container_value(value, env, font_size, bases)),

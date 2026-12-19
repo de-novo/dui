@@ -7888,6 +7888,7 @@ fn count_style_value_refinements(value: &sm::StyleValue) -> u64 {
     match value {
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
@@ -7910,6 +7911,7 @@ fn strip_style_value_refinements(value: &mut sm::StyleValue) -> u64 {
     match value {
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
@@ -8143,6 +8145,7 @@ fn root_font_value_px(
             .as_deref()
             .and_then(|value| root_font_value_px(value, viewport, initial_font_size, depth + 1)),
         sm::StyleValue::Color { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
