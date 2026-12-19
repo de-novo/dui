@@ -19326,6 +19326,21 @@ mod cascade_determinism_tests {
     }
 
     #[test]
+    fn object_fit_css_wide_initial_uses_the_spec_initial_value() {
+        for keyword in ["initial", "unset"] {
+            let style = expanded_declaration_style(&[("object-fit", keyword, false)]);
+            let fit = style
+                .iter()
+                .find(|declaration| declaration.property == sm::StyleProperty::ReplacedContentFit)
+                .unwrap_or_else(|| panic!("missing replacedContentFit for {keyword}: {style:?}"));
+            assert!(
+                matches!(&fit.value, sm::StyleValue::Keyword { value } if value == "fill"),
+                "{keyword}: {fit:?}"
+            );
+        }
+    }
+
+    #[test]
     fn object_position_css_wide_initial_uses_the_spec_initial_value() {
         for keyword in ["initial", "unset"] {
             let style = expanded_declaration_style(&[("object-position", keyword, false)]);
