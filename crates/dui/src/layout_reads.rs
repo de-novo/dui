@@ -1681,9 +1681,8 @@ impl<'a> Context<'a> {
         self.unscaled(id, value).map(round_half_up)
     }
 
-    fn unscaled_snap(&self, id: &str, size: f64, location: f64) -> Option<f64> {
-        let zoom = self.effective_zoom(id)?;
-        Some(snap(size / zoom, location / zoom))
+    fn unscaled_rounded_size(&self, id: &str, size: f64) -> Option<f64> {
+        self.unscaled(id, size).map(round_half_up)
     }
 
     fn display(&self, id: &str) -> Option<&'a str> {
@@ -4533,10 +4532,10 @@ fn proven_box_json(
         out.insert(key.to_owned(), json!(value));
     }
     let zoom = ctx.effective_zoom(id);
-    if let Some(width) = ctx.unscaled_snap(id, node.width, node.x) {
+    if let Some(width) = ctx.unscaled_rounded_size(id, node.width) {
         put(&mut out, "offsetWidth", width);
     }
-    if let Some(height) = ctx.unscaled_snap(id, node.height, node.y) {
+    if let Some(height) = ctx.unscaled_rounded_size(id, node.height) {
         put(&mut out, "offsetHeight", height);
     }
     let client_width = (node.width - node.border.left - node.border.right).max(0.0);
@@ -4565,10 +4564,10 @@ fn proven_box_json(
         // An atomic inline box's padding and border are not in the box tree.
         Some(true) => {}
         None => {
-            if let Some(width) = ctx.unscaled_snap(id, client_width, node.x + node.border.left) {
+            if let Some(width) = ctx.unscaled_rounded_size(id, client_width) {
                 put(&mut out, "clientWidth", width);
             }
-            if let Some(height) = ctx.unscaled_snap(id, client_height, node.y + node.border.top) {
+            if let Some(height) = ctx.unscaled_rounded_size(id, client_height) {
                 put(&mut out, "clientHeight", height);
             }
             if let Some(left) = ctx.unscaled_rounded(id, node.border.left) {

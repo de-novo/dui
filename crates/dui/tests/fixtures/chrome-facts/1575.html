@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>1575 zoom facts</title>
+<!-- synthetic fixture; reference viewport: 800x600. The sibling 1537-lh-hhea.ttf
+     synthetic font keeps normal line-height evidence platform-independent. -->
+<style>
+@font-face { font-family: "DuiZoomLineHeight"; src: url("1537-lh-hhea.ttf") format("truetype"); }
+body { margin: 8px; }
+.zoom-parent, .probe, #nested-outer, #nested-inner, #text-zoom { margin: 0; padding: 0; border: 0; }
+.zoom-parent { width: 100px; margin-bottom: 10px; }
+.probe { display: block; }
+.px { width: 40px; height: 10px; }
+.em { font-size: 10px; width: 2em; height: 1em; }
+.rem { width: 2rem; height: 1rem; }
+.pct { width: 50%; height: 10px; }
+#zoom2 { zoom: 2; }
+#zoom50 { zoom: 50%; }
+#nested-outer { zoom: 2; width: 70px; margin-bottom: 10px; }
+#nested-inner { zoom: 1.5; width: 20px; height: 5px; }
+#text-zoom { zoom: 2; width: 150px; font-family: "DuiZoomLineHeight", sans-serif; font-size: 20px; line-height: normal; }
+</style>
+</head>
+<body>
+<div id="zoom2" class="zoom-parent"><div id="z2-px" class="probe px"></div><div id="z2-em" class="probe em"></div><div id="z2-rem" class="probe rem"></div><div id="z2-pct" class="probe pct"></div></div>
+<div id="zoom50" class="zoom-parent"><div id="z50-px" class="probe px"></div><div id="z50-em" class="probe em"></div><div id="z50-rem" class="probe rem"></div><div id="z50-pct" class="probe pct"></div></div>
+<div id="nested-outer"><div id="nested-inner"></div></div>
+<div id="text-zoom">A</div>
+<script>
+(function () {
+  function finite(value) {
+    return typeof value === "number" && isFinite(value) ? value : "unknown";
+  }
+  function rectOf(el) {
+    var r = el.getBoundingClientRect();
+    return {
+      x: finite(typeof r.x === "number" ? r.x : r.left),
+      y: finite(typeof r.y === "number" ? r.y : r.top),
+      width: finite(r.width),
+      height: finite(r.height)
+    };
+  }
+  function measure(el) {
+    return {
+      rect: rectOf(el),
+      offsetWidth: finite(el.offsetWidth),
+      offsetHeight: finite(el.offsetHeight)
+    };
+  }
+  function collect() {
+    var ids = [
+      "zoom2", "z2-px", "z2-em", "z2-rem", "z2-pct",
+      "zoom50", "z50-px", "z50-em", "z50-rem", "z50-pct",
+      "nested-outer", "nested-inner", "text-zoom"
+    ];
+    var answer = {
+      viewport: { width: finite(window.innerWidth), height: finite(window.innerHeight) },
+      fontLoaded: !!(document.fonts && document.fonts.check && document.fonts.check("20px DuiZoomLineHeight", "A")),
+      probes: {}
+    };
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el) answer.probes[ids[i]] = measure(el);
+    }
+    document.body.dataset.answer = JSON.stringify(answer);
+  }
+  if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
+    document.fonts.ready.then(collect, collect);
+  } else {
+    collect();
+  }
+})();
+</script>
+</body>
+</html>

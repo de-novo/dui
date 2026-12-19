@@ -2668,7 +2668,7 @@ fn check_large_rectangle_reply(count: usize, mutate: bool) {
 
 #[test]
 fn dependent_size_reads_are_measured_before_mutation_and_confirmed_independently() {
-    for (css, success) in [("", true), ("zoom:2", false)] {
+    for (css, success) in [("", true), ("content-visibility:auto", false)] {
         let dir = tempfile::tempdir().expect("dir");
         write_static_fixture(
             dir.path(),
@@ -2725,7 +2725,7 @@ fn dependent_size_reads_are_measured_before_mutation_and_confirmed_independently
 fn dependent_rectangle_reads_need_fresh_evidence_for_each_path() {
     for (second, repeats, success) in [
         ("width:97px", 1, true),
-        ("width:97px;zoom:2", 1, false),
+        ("width:97px;content-visibility:auto", 1, false),
         ("width:97px", 7, false),
     ] {
         let dir = tempfile::tempdir().expect("dir");
@@ -2814,7 +2814,11 @@ fn dependent_rectangle_reads_need_fresh_evidence_for_each_path() {
 fn static_document_retries_script_failures_only_with_live_finite_rectangles() {
     for (css, extra, recovered) in [
         ("#panel {width:124px;height:52px}", "", true),
-        ("#panel {width:124px;height:52px;zoom:2}", "", false),
+        (
+            "#panel {width:124px;height:52px;content-visibility:auto}",
+            "",
+            false,
+        ),
         (
             "#panel {width:124px;height:52px}",
             "throw Error('unrelated');",
@@ -4608,8 +4612,8 @@ fn query_container_measurement_proof_separates_geometry_from_uncertainty() {
     }
 
     for css in [
-        ".panel{zoom:2}",
-        ".automatic{zoom:2}",
+        ".panel{content-visibility:auto}",
+        ".automatic{content-visibility:auto}",
         ".panel{container-type:size}",
     ] {
         let report = query_container_report(".panel{container:panel/inline-size}", css);
@@ -4796,7 +4800,7 @@ fn pending_resize_never_writes_a_non_finite_track_or_claims_verification() {
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
 const box = document.createElement('section');
-box.style.cssText = 'width: 40px; height: 20px; zoom: 2';
+box.style.cssText = 'width: 40px; height: 20px; content-visibility: auto';
 root.appendChild(box);
 document.body.appendChild(root);
 new ResizeObserver(([entry]) => {
@@ -4849,7 +4853,7 @@ fn dimension_write_trace_distinguishes_order_from_causality_and_tracks_moved_nod
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
 const box = document.createElement('div');
-box.style.cssText = 'width:40px; height:20px; zoom:2';
+box.style.cssText = 'width:40px; height:20px; content-visibility:auto';
 root.appendChild(box);
 document.body.appendChild(root);
 root.style.setProperty('--initial', 'NaNpx');
@@ -4951,7 +4955,7 @@ fn selected_snapshot_excludes_later_invalid_dimension_writes_and_reads() {
         r#"
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
-root.style.zoom = '2';
+root.style.setProperty('content-visibility', 'auto');
 document.body.appendChild(root);
 root.style.setProperty('--before', 'NaNpx');
 setTimeout(() => {
@@ -5082,7 +5086,7 @@ fn root_client_width_is_the_viewport_despite_descendant_layout_unknowns() {
         directory.path(),
         r#"
 const style = document.createElement('style');
-style.textContent = '.unknown { width: 20px; height: 20px; zoom: 2; }';
+style.textContent = '.unknown { width: 20px; height: 20px; content-visibility: auto; }';
 document.head.appendChild(style);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -7293,7 +7297,7 @@ fn unprovable_box_stays_nan_and_the_screen_unverified() {
         directory.path(),
         r#"
 const style = document.createElement('style');
-style.textContent = '.clip { width: 40px; height: 10px; overflow: hidden; zoom: 2; } .wide { width: 120px; height: 10px; }';
+style.textContent = '.clip { width: 40px; height: 10px; overflow: hidden; content-visibility: auto; } .wide { width: 120px; height: 10px; }';
 document.head.appendChild(style);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -7400,7 +7404,7 @@ fn unknown_box_taints_its_layout_scope_but_not_outside_an_out_of_flow_subtree() 
         format!(
             r#"
 const style = document.createElement('style');
-style.textContent = '.frame {{ position: relative; }} .unknown {{ width: 40px; height: 10px; zoom: 2; }} .layer {{ position: absolute; top: 0; left: 0; width: 30px; height: 30px; }} .probe {{ width: 20px; height: 6px; }} .plain {{ font-feature-settings: "tnum"; transform: translateX(var(--missing-shift)); }}';
+style.textContent = '.frame {{ position: relative; }} .unknown {{ width: 40px; height: 10px; content-visibility: auto; }} .layer {{ position: absolute; top: 0; left: 0; width: 30px; height: 30px; }} .probe {{ width: 20px; height: 6px; }} .plain {{ font-feature-settings: "tnum"; transform: translateX(var(--missing-shift)); }}';
 document.head.appendChild(style);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -7465,7 +7469,7 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
 /// CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp is a block
 /// line-clamp container (`maxLines`). Chrome 158 offsetHeight for the nine cases:
 /// 20, 40, 20, 40, 20, 40, 20, 20, 20. The horizontal box, the block child, the
-/// unmodeled zoom and the visible-overflow clamp stay unknown.
+/// unmodeled content visibility and the visible-overflow clamp stay unknown.
 #[test]
 fn legacy_clamp_answers_proven_clamps_from_layout() {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -7477,7 +7481,7 @@ sheet.textContent = [
   '.case{position:fixed;top:0;left:0;width:240px}',
   '.label{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:20px}',
   '.horizontal{-webkit-box-orient:horizontal}',
-  '.other{zoom:2}',
+  '.other{content-visibility:auto}',
   '.narrow{width:32px}',
   '.noclip{overflow:visible}',
   '.one{-webkit-line-clamp:1}'
@@ -7912,7 +7916,7 @@ fn later_block_unknown_and_proven_inapplicable_properties_do_not_taint_earlier_r
         directory.path(),
         r#"
 const style = document.createElement('style');
-style.textContent = 'ul { list-style: none; margin: 0; padding: 0; } a { overflow-wrap: break-word; } .probe { width: 20px; height: 6px; } .unknown { width: 30px; height: 8px; zoom: 2; }';
+style.textContent = 'ul { list-style: none; margin: 0; padding: 0; } a { overflow-wrap: break-word; } .probe { width: 20px; height: 6px; } .unknown { width: 30px; height: 8px; content-visibility: auto; }';
 document.head.appendChild(style);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -8356,7 +8360,7 @@ fn later_flex_item_unknown_still_taints_an_earlier_item_read() {
         directory.path(),
         r#"
 const style = document.createElement('style');
-style.textContent = '.frame { display: flex; } .probe { width: 20px; height: 6px; } .unknown { width: 30px; height: 8px; zoom: 2; }';
+style.textContent = '.frame { display: flex; } .probe { width: 20px; height: 6px; } .unknown { width: 30px; height: 8px; content-visibility: auto; }';
 document.head.appendChild(style);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -18084,7 +18088,7 @@ body{margin:0}@keyframes narrow{from{width:100px}to{width:100px}}
 #[test]
 fn container_query_compile_width_stays_unproven_when_an_animation_has_opaque_layout_effects() {
     let source_html = r#"<!doctype html><html><head><style>
-body{margin:0}@keyframes shift{from{zoom:1}to{zoom:2}}
+body{margin:0}@keyframes shift{from{content-visibility:visible}to{content-visibility:auto}}
 .content{container-type:inline-size;width:500px;display:block;animation:shift 1s}.card{height:20px}
 @container (min-width:300px){.card{width:42px}}
 </style></head><body><main><div class="content"><div id="card-target" class="card"></div></div></main></body></html>"#;
@@ -18099,7 +18103,7 @@ body{margin:0}@keyframes shift{from{zoom:1}to{zoom:2}}
     let width = expanded_width_state_by_id(&model, "card-target").expect("card width state");
     assert_eq!(
         width["kind"], "unresolved",
-        "zoom is outside the model and can affect layout, so its keyframe effect invalidates compile-time width proof: {model}"
+        "content-visibility is outside the model and can affect layout, so its keyframe effect invalidates compile-time width proof: {model}"
     );
 }
 
@@ -18253,7 +18257,7 @@ fn container_query_resolution_stays_unknown_when_inline_style_can_create_a_neare
     let source_html = r#"<!doctype html><html><head><style>
 body{margin:0}.outer{container-type:inline-size;width:500px;display:block}.card{height:20px}
 @container (min-width:300px){.card{width:42px}}
-</style></head><body><main><div class="outer"><div class="inner" style="container-type:inline-size;zoom:2"><div id="card-target" class="card"></div></div></div></main></body></html>"#;
+</style></head><body><main><div class="outer"><div class="inner" style="container-type:inline-size"><div id="card-target" class="card"></div></div></div></main></body></html>"#;
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();
     write_document_app_fixture(root, source_html, source_html, "", &[]);
@@ -18327,7 +18331,7 @@ body{margin:0}.content{container-type:inline-size;width:100%;display:block}.card
 fn container_query_layout_width_stays_unproven_when_opaque_layout_evidence_is_undecided() {
     let source_html = r#"<!doctype html><html><head><style>
 body{margin:0}.content{container-type:inline-size;width:100%;display:block}.card{height:20px}
-@media (unknown){.content{zoom:2}}
+@media (unknown){.content{content-visibility:auto}}
 @container (min-width:500px){.card{width:100px}}
 </style></head><body><main><div class="content"><div id="card-target" class="card"></div></div></main></body></html>"#;
     let directory = tempfile::tempdir().expect("fixture");
@@ -18341,7 +18345,7 @@ body{margin:0}.content{container-type:inline-size;width:100%;display:block}.card
     let width = expanded_width_state_by_id(&model, "card-target").expect("card width state");
     assert_eq!(
         width["kind"], "unresolved",
-        "an unresolved zoom rule is opaque layout evidence and must taint the layout width proof: {model}"
+        "an unresolved content-visibility rule is opaque layout evidence and must taint the layout width proof: {model}"
     );
 }
 
@@ -20688,7 +20692,7 @@ fn intersection_evidence_groups_unproven_targets_and_roots_separately() {
 const host = document.body.appendChild(document.createElement('main'));
 host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
 const uncertain = host.appendChild(document.createElement('div'));
-uncertain.style.cssText='width:20px;height:20px;zoom:2';
+uncertain.style.cssText='width:20px;height:20px;content-visibility:auto';
 const known = host.appendChild(document.createElement('div'));
 known.style.display = 'none';
 const mark = () => host.dataset.wrong='yes';
@@ -21040,7 +21044,7 @@ fn intersection_initial_batch_keeps_order_and_isolates_new_registrations() {
         r#"
 const host=document.body.appendChild(document.createElement('main'));
 host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
-host.innerHTML='<div id="a" hidden></div><div id="b" hidden></div><div id="c" hidden></div><div id="u" style="zoom:2;width:20px;height:20px"></div>';
+host.innerHTML='<div id="a" hidden></div><div id="b" hidden></div><div id="c" hidden></div><div id="u" style="content-visibility:auto;width:20px;height:20px"></div>';
 const [a,b,c,u]=host.children;
 const calls=[];
 const observer=new IntersectionObserver((entries,self)=>{
@@ -22014,4 +22018,124 @@ fn percentage_calc_height_stays_unknown_without_a_definite_container() {
             "{label}: {report}"
         );
     }
+}
+
+fn assert_json_matches_zoom_reference(actual: &Value, expected: &Value, path: &str) {
+    match (actual, expected) {
+        (Value::Number(actual), Value::Number(expected)) => {
+            let actual = actual.as_f64().expect("actual finite number");
+            let expected = expected.as_f64().expect("expected finite number");
+            assert!(
+                (actual - expected).abs() <= 0.001,
+                "{path}: expected {expected}, got {actual}"
+            );
+        }
+        (Value::Array(actual), Value::Array(expected)) => {
+            assert_eq!(actual.len(), expected.len(), "{path}: array length");
+            for (index, (actual, expected)) in actual.iter().zip(expected).enumerate() {
+                assert_json_matches_zoom_reference(actual, expected, &format!("{path}[{index}]"));
+            }
+        }
+        (Value::Object(actual), Value::Object(expected)) => {
+            assert_eq!(
+                actual.keys().collect::<Vec<_>>(),
+                expected.keys().collect::<Vec<_>>(),
+                "{path}: object keys"
+            );
+            for (key, expected) in expected {
+                assert_json_matches_zoom_reference(
+                    actual.get(key).expect("object key"),
+                    expected,
+                    &format!("{path}.{key}"),
+                );
+            }
+        }
+        _ => assert_eq!(actual, expected, "{path}"),
+    }
+}
+
+#[test]
+fn zoom_fact_fixture_matches_committed_chrome_reference() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let html = include_str!("fixtures/chrome-facts/1575.html");
+    let font =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/chrome-facts/1537-lh-hhea.ttf");
+    fs::create_dir_all(root.join("doc-app/dist")).expect("zoom fixture dist");
+    for target in [
+        root.join("doc-app/1537-lh-hhea.ttf"),
+        root.join("doc-app/dist/1537-lh-hhea.ttf"),
+    ] {
+        fs::copy(&font, target).expect("copy zoom fixture font");
+    }
+    write_document_app_fixture(root, html, html, "", &[]);
+    let source_model: Value = serde_json::from_slice(
+        &fs::read(root.join("doc-model/source-model.json")).expect("zoom fixture source model"),
+    )
+    .expect("zoom fixture source model json");
+    let font_asset = source_model["documentStyle"]["fontFaces"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|face| face["family"] == "DuiZoomLineHeight")
+        .and_then(|face| face["sources"].as_array())
+        .into_iter()
+        .flatten()
+        .find_map(|source| source["asset"].as_str())
+        .expect("zoom fixture font asset");
+    fs::copy(&font, root.join("doc-model").join(font_asset))
+        .expect("copy zoom fixture archive font");
+    let out = root.join("expanded.json");
+    let report_path = root.join("report.json");
+    let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .arg("expand")
+        .arg(root.join("doc-model/source-model.json"))
+        .arg("--component")
+        .arg("index.html#document")
+        .arg("--width")
+        .arg("800")
+        .arg("--height")
+        .arg("600")
+        .arg("--out")
+        .arg(&out)
+        .arg("--execute")
+        .arg("--execute-root")
+        .arg(root.join("doc-app/dist"))
+        .arg("--execution-report")
+        .arg(&report_path)
+        .output()
+        .expect("dui expand runs");
+    let response: Value = serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+        serde_json::json!({
+            "status":"not-json",
+            "stderr":String::from_utf8_lossy(&output.stderr)
+        })
+    });
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report_path);
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    assert!(
+        !reads.is_empty() && reads.iter().all(|read| read["status"] == "known"),
+        "{reads:?}"
+    );
+    let document = report["html"].as_str().expect("executed html");
+    let encoded = document
+        .split("data-answer=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("answer attribute");
+    let answer_text = encoded.replace("&quot;", "\"");
+    let actual: Value = serde_json::from_str(&answer_text)
+        .unwrap_or_else(|error| panic!("answer json {error}: {answer_text}"));
+    let expected: Value =
+        serde_json::from_str(include_str!("fixtures/chrome-facts/1575.chrome.json"))
+            .expect("chrome reference json");
+    assert_json_matches_zoom_reference(&actual, &expected, "$");
 }

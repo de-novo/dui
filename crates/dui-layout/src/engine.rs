@@ -13451,16 +13451,43 @@ fn layout_impl(
         dark,
         font: FontUnitMetrics::default(),
     };
+    let component_root_element = match &component.root {
+        sm::Node::Element(element) => Some(element),
+        _ => None,
+    };
+    let root_is = |tag: &str| {
+        component_root_element.is_some_and(|element| element.tag.eq_ignore_ascii_case(tag))
+    };
+
     let mut document_values = ComputedStyle::default();
     if let Some(document) = &model.document_style {
+        // Document-shell declarations provide the missing ancestry of a component.
+        // A full document already contains those elements, so applying their zoom
+        // again here would scale the same element twice. The remaining inherited
+        // document values stay available to components without their own shell.
+        let component_has_root = root_is("html");
+        let component_has_body = root_is("body")
+            || (component_has_root
+                && component_root_element.is_some_and(|html| {
+                    html.children.iter().any(|child| {
+                        matches!(
+                            child,
+                            sm::Node::Element(element) if element.tag.eq_ignore_ascii_case("body")
+                        )
+                    })
+                }));
         if let Some(root) = &document.root {
             let mut root_values = compute_style(&root.style, &document_values, env);
-            env = apply_element_zoom(&mut root_values, env);
+            if !component_has_root {
+                env = apply_element_zoom(&mut root_values, env);
+            }
             document_values = root_values;
         }
         if let Some(body) = &document.body {
             let mut body_values = compute_style(&body.style, &document_values, env);
-            env = apply_element_zoom(&mut body_values, env);
+            if !component_has_body {
+                env = apply_element_zoom(&mut body_values, env);
+            }
             document_values = body_values;
         }
     }
@@ -14266,6 +14293,93 @@ mod tests {
                 .unwrap_or(1.0);
             assert!((actual - expected).abs() < 0.001, "{id}: {actual}");
         }
+    }
+
+    fn zoom_document_style(root_zoom: f64, body_zoom: f64) -> sm::DocumentStyle {
+        let element_style = |zoom| sm::DocumentElementStyle {
+            style: vec![declaration(
+                sm::StyleProperty::Zoom,
+                sm::StyleValue::Number { value: zoom },
+            )],
+        };
+        sm::DocumentStyle {
+            root: Some(element_style(root_zoom)),
+            body: Some(element_style(body_zoom)),
+            ..Default::default()
+        }
+    }
+
+    fn zoom_layout(model: &sm::SourceModel) -> (BoxTree, LayoutFacts) {
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            zoom: None,
+            color_scheme: None,
+        };
+        let mut measurer = DeterministicTextMeasurer::default();
+        layout_model_with_facts(model, &input, &mut measurer).expect("document zoom layout")
+    }
+
+    #[test]
+    fn document_shell_zoom_supplies_missing_component_ancestors_once() {
+        let mut content = element("document-zoom-content", "div", Vec::new());
+        content
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(100.0)));
+        let root = element(
+            "document-zoom-root",
+            "div",
+            vec![sm::Node::Element(content)],
+        );
+        let mut model = test_model(root);
+        model.document_style = Some(zoom_document_style(2.0, 1.5));
+        let (tree, facts) = zoom_layout(&model);
+        let content = box_by_id(&tree, "document-zoom-content");
+        assert!((content.width - 300.0).abs() < 0.001, "{content:?}");
+        let zoom = facts
+            .get("document-zoom-content")
+            .and_then(|fact| fact.effective_zoom)
+            .expect("content zoom fact");
+        assert!((zoom - 3.0).abs() < 0.001, "{zoom}");
+    }
+
+    #[test]
+    fn document_shell_zoom_does_not_apply_twice_inside_a_full_document() {
+        let mut content = element("full-document-zoom-content", "div", Vec::new());
+        content
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(100.0)));
+        let mut body = element(
+            "full-document-zoom-body",
+            "body",
+            vec![sm::Node::Element(content)],
+        );
+        body.style.push(declaration(
+            sm::StyleProperty::Zoom,
+            sm::StyleValue::Number { value: 1.5 },
+        ));
+        let mut html = element(
+            "full-document-zoom-html",
+            "html",
+            vec![sm::Node::Element(body)],
+        );
+        html.style.push(declaration(
+            sm::StyleProperty::Zoom,
+            sm::StyleValue::Number { value: 2.0 },
+        ));
+        let mut model = test_model(html);
+        model.document_style = Some(zoom_document_style(2.0, 1.5));
+        let (tree, facts) = zoom_layout(&model);
+        let content = box_by_id(&tree, "full-document-zoom-content");
+        assert!((content.width - 300.0).abs() < 0.001, "{content:?}");
+        let zoom = facts
+            .get("full-document-zoom-content")
+            .and_then(|fact| fact.effective_zoom)
+            .expect("content zoom fact");
+        assert!((zoom - 3.0).abs() < 0.001, "{zoom}");
     }
 
     #[test]
