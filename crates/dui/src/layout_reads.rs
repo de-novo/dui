@@ -7047,13 +7047,17 @@ mod tests {
         assert!(unknowns(&svg).is_empty());
         assert_eq!(svg.unresolved_style.len(), 3);
         svg.unresolved_style[0].syntax = sm::StyleSyntax::Inline;
+        svg.unresolved_style[0].css_property = None;
         assert_eq!(
             unknowns(&svg),
             vec![(None, "unmodeled property clip-rule".into())]
         );
+        svg.unresolved_style[0].css_property = Some("clip-rule".into());
+        assert!(unknowns(&svg).is_empty());
         svg.unresolved_style[0].syntax = sm::StyleSyntax::Stylesheet;
         for name in ["width", "contain", "transform-box", "unknown-geometry"] {
             svg.unmodeled_style[0].css_property = name.into();
+            svg.unresolved_style[0].css_property = Some(name.into());
             assert!(!unknowns(&svg).is_empty(), "{name}");
         }
     }
