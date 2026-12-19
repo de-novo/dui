@@ -1675,7 +1675,8 @@ function provenReplacedNaturalDimensions(
   if (tag === "canvas") {
     const widthValue = node.props?.width as Json | undefined;
     const heightValue = node.props?.height as Json | undefined;
-    const width = widthValue === undefined ? 300 : positiveLengthValue(evaluateExpr(widthValue, scope));
+    const width =
+      widthValue === undefined ? 300 : positiveLengthValue(evaluateExpr(widthValue, scope));
     const height =
       heightValue === undefined ? 150 : positiveLengthValue(evaluateExpr(heightValue, scope));
     return width && height ? { width, height } : undefined;
@@ -1699,7 +1700,7 @@ function applyReplacedContentFit(
   unresolved: UnresolvedIssue[],
 ): void {
   const tag = String(node.tag ?? "").toLowerCase();
-  if (!["img", "video", "canvas"].includes(tag)) return;
+  if (!REPLACED_ELEMENT_TAGS.has(tag)) return;
   const fitValue = values.replacedContentFit;
   const positionValue = values.replacedContentPosition;
   const fit = keywordCss(fitValue);
