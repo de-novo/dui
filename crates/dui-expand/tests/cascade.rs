@@ -12182,6 +12182,28 @@ fn list_markers_resolve_html_counters_and_predefined_styles() {
 }
 
 #[test]
+fn predefined_counter_style_names_lowercase_on_parse() {
+    let item = element("item@0", "li", "mixed", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![item]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .mixed { list-style-type: LoWeR-AlPhA; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 1, "{markers:#?}");
+    assert_eq!(
+        markers[0].content,
+        sm::ListMarkerContent::Text {
+            text: "a. ".into(),
+            counter_style: Some("lower-alpha".into()),
+        }
+    );
+}
+
+#[test]
 fn list_markers_follow_type_none_alpha_and_marker_content_font_rules() {
     let none = element("none@0", "li", "plain", vec![], vec![]);
     let alpha_a = element("alpha-a@0", "li", "alpha", vec![], vec![]);

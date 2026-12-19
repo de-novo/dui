@@ -1654,15 +1654,18 @@ fn type_content(
     match value {
         sm::StyleValue::Keyword { value } if value == "none" => sm::ListMarkerContent::None,
         sm::StyleValue::Keyword { value } => {
+            // Counter Styles 3 §2: names defined by the specification are ASCII
+            // lowercased on parse wherever they are used as counter styles.
+            let predefined_name = value.to_ascii_lowercase();
             if let Some(text) =
-                predefined_counter_text(&value, counter.as_ref().copied().unwrap_or(1))
+                predefined_counter_text(&predefined_name, counter.as_ref().copied().unwrap_or(1))
                 && counter.is_ok()
             {
                 sm::ListMarkerContent::Text {
                     text,
-                    counter_style: Some(value.clone()),
+                    counter_style: Some(predefined_name),
                 }
-            } else if predefined_counter_text(&value, 1).is_some() {
+            } else if predefined_counter_text(&predefined_name, 1).is_some() {
                 sm::ListMarkerContent::Unresolved {
                     reason: counter
                         .as_ref()
