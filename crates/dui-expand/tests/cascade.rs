@@ -8027,6 +8027,121 @@ fn user_agent_rules_match_only_their_own_namespace_and_closed_dialogs_are_hidden
     );
 }
 
+#[test]
+fn user_agent_popover_rules_follow_static_and_observed_open_state() {
+    let sheet = dui_css::StylesheetFile::parse("styles/app.css", ".unused { color: red; }".into())
+        .expect("parse stylesheet");
+    let cascade = dui_css::parse_file(&sheet).model;
+    let popover_props = || json!({"popover":{"kind":"literal","value":""}});
+    let closed = element_with_props("closed-popover@0", "div", popover_props(), vec![]);
+    let shown = element_with_props(
+        "shown-popover@0",
+        "div",
+        json!({
+            "popover":{"kind":"literal","value":""},
+            "data-dui-popover-open":{"kind":"literal","value":"true"},
+        }),
+        vec![],
+    );
+    let observed_closed = element_with_props(
+        "observed-closed-popover@0",
+        "div",
+        json!({
+            "popover":{"kind":"literal","value":""},
+            "data-dui-popover-open":{"kind":"literal","value":"false"},
+        }),
+        vec![],
+    );
+    let open_dialog = element_with_props(
+        "open-dialog-popover@0",
+        "dialog",
+        json!({
+            "popover":{"kind":"literal","value":""},
+            "open":{"kind":"literal","value":""},
+        }),
+        vec![],
+    );
+    let closed_dialog =
+        element_with_props("closed-dialog-popover@0", "dialog", popover_props(), vec![]);
+    let plain = element_with_props("plain@0", "div", json!({}), vec![]);
+    let root = element_with_props(
+        "root@0",
+        "main",
+        json!({}),
+        vec![
+            closed,
+            shown,
+            observed_closed,
+            open_dialog,
+            closed_dialog,
+            plain,
+        ],
+    );
+    let mut source = model_components(
+        vec![json!({"id": "root", "name": "root", "location": location(), "root": root})],
+        vec![],
+        vec![],
+    );
+    source.files.push(sm::SourceFile {
+        path: "styles/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "0".repeat(64),
+        imports: vec![],
+    });
+    source.files.sort_by(|a, b| a.path.cmp(&b.path));
+    source.built_css_cascade = Some(cascade);
+
+    let expanded = expand(&source, Some(1440.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root");
+    };
+    let child = |index: usize| -> sm::Element {
+        let sm::Node::Element(el) = &root.children[index] else {
+            panic!("child {index}");
+        };
+        el.clone()
+    };
+    let none = Some(sm::StyleValue::Keyword {
+        value: "none".into(),
+    });
+    let block = Some(sm::StyleValue::Keyword {
+        value: "block".into(),
+    });
+    let closed = child(0);
+    let shown = child(1);
+    let observed_closed = child(2);
+    let open_dialog = child(3);
+    let closed_dialog = child(4);
+    let plain = child(5);
+    assert_eq!(display_of(&closed), none, "{closed:#?}");
+    assert_eq!(display_of(&shown), block, "{shown:#?}");
+    assert_eq!(display_of(&observed_closed), none, "{observed_closed:#?}");
+    assert_eq!(display_of(&open_dialog), block, "{open_dialog:#?}");
+    assert_eq!(display_of(&closed_dialog), none, "{closed_dialog:#?}");
+    assert_eq!(display_of(&plain), block, "{plain:#?}");
+    let value = |element: &sm::Element, property: sm::StyleProperty| {
+        element
+            .style
+            .iter()
+            .rfind(|declaration| declaration.property == property)
+            .map(|declaration| declaration.value.clone())
+    };
+    assert!(
+        matches!(
+            value(&shown, sm::StyleProperty::Position),
+            Some(sm::StyleValue::Keyword { value }) if value == "fixed"
+        ),
+        "{shown:#?}"
+    );
+    assert!(
+        matches!(
+            value(&shown, sm::StyleProperty::Width),
+            Some(sm::StyleValue::Keyword { value }) if value == "fit"
+        ),
+        "{shown:#?}"
+    );
+}
+
 const UNREADABLE_STYLESHEET: &str = "unreadable stylesheet: an author stylesheet whose rules could not be read may override this value";
 
 fn with_unknown_sheets(mut source: sm::SourceModel, sheets: Value) -> sm::SourceModel {
