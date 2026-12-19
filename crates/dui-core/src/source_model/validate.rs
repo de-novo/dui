@@ -3773,9 +3773,12 @@ impl FeatureScan {
 /// Which values a property takes. Unresolved values are accepted everywhere.
 pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
     use StyleProperty as P;
-    const SIZE: &[&str] = &["auto", "fill", "fit"];
+    // CSS Sizing 3 §4.1: `max-content` and `min-content` are the intrinsic
+    // size constraints; like `fit` (fit-content) they size the box from its
+    // content rather than the containing block.
+    const SIZE: &[&str] = &["auto", "fill", "fit", "max-content", "min-content"];
     // CSS Box Sizing: `none` is the initial value of the maximum sizes and means no limit.
-    const MAX_SIZE: &[&str] = &["auto", "fill", "fit", "none"];
+    const MAX_SIZE: &[&str] = &["auto", "fill", "fit", "max-content", "min-content", "none"];
     match property {
         P::GridTemplateColumns | P::GridTemplateRows | P::GridAutoColumns | P::GridAutoRows => {
             return matches!(
