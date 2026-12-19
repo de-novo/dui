@@ -16069,6 +16069,50 @@ body{margin:0}.content{container-type:inline-size;width:100%;display:block}.card
 }
 
 #[test]
+fn container_query_layout_width_stays_unproven_when_opaque_layout_evidence_is_undecided() {
+    let source_html = r#"<!doctype html><html><head><style>
+body{margin:0}.content{container-type:inline-size;width:100%;display:block}.card{height:20px}
+@media (unknown){.content{zoom:2}}
+@container (min-width:500px){.card{width:100px}}
+</style></head><body><main><div class="content"><div id="card-target" class="card"></div></div></main></body></html>"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, source_html, source_html, "", &[]);
+    let out = root.join("expanded.json");
+    let (response, stderr) =
+        run_document_app_static_expand_viewport(root, "index.html#document", 1440.0, &out, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let model = expanded_model(&out);
+    let width = expanded_width_state_by_id(&model, "card-target").expect("card width state");
+    assert_eq!(
+        width["kind"], "unresolved",
+        "an unresolved zoom rule is opaque layout evidence and must taint the layout width proof: {model}"
+    );
+}
+
+#[test]
+fn container_query_layout_width_stays_unproven_when_writing_mode_is_undecided() {
+    let source_html = r#"<!doctype html><html><head><style>
+body{margin:0}.content{container-type:inline-size;width:100%;display:block}.card{height:20px}
+@media (unknown){.content{writing-mode:vertical-rl}}
+@container (min-width:500px){.card{width:100px}}
+</style></head><body><main><div class="content"><div id="card-target" class="card"></div></div></main></body></html>"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, source_html, source_html, "", &[]);
+    let out = root.join("expanded.json");
+    let (response, stderr) =
+        run_document_app_static_expand_viewport(root, "index.html#document", 1440.0, &out, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let model = expanded_model(&out);
+    let width = expanded_width_state_by_id(&model, "card-target").expect("card width state");
+    assert_eq!(
+        width["kind"], "unresolved",
+        "an unresolved writing-mode rule cannot leave the layout proof on the horizontal axis: {model}"
+    );
+}
+
+#[test]
 fn container_query_layout_width_stays_unproven_when_a_classic_scrollbar_can_consume_space() {
     for (overflow, should_apply) in [("scroll", false), ("hidden", true)] {
         let html = format!(

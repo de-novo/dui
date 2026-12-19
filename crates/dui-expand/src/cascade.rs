@@ -11913,11 +11913,13 @@ fn collect_unmodeled_decisions(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
     unmodeled_decisions: &mut BTreeMap<String, Vec<sm::UnmodeledStyle>>,
+    unresolved_decisions: &mut BTreeMap<String, Vec<sm::UnresolvedStyle>>,
 ) {
     if let sm::Node::Element(element) = node
         && let Some(element_index) = tree.by_id.get(&element.id).copied()
     {
         let mut winners = Vec::new();
+        let mut unresolved = Vec::new();
         for (css_property, rule_ids, properties) in unmodeled_properties {
             let decision = decide_simple(
                 table,
@@ -11931,36 +11933,68 @@ fn collect_unmodeled_decisions(
                 viewport,
                 color_scheme,
             );
-            if let Decision::Winner { from, .. } = decision
-                && from.syntax != sm::StyleSyntax::UserAgent
-            {
-                if animation_declaration_property(css_property)
-                    && custom_declaration_raw_text(&from.text)
-                        .is_some_and(|raw| raw.trim().eq_ignore_ascii_case("none"))
-                {
-                    continue;
+            match decision {
+                Decision::Winner { from, .. } if from.syntax != sm::StyleSyntax::UserAgent => {
+                    if animation_declaration_property(css_property)
+                        && custom_declaration_raw_text(&from.text)
+                            .is_some_and(|raw| raw.trim().eq_ignore_ascii_case("none"))
+                    {
+                        continue;
+                    }
+                    let effect = dui_css::property_effects::classify(css_property);
+                    let substituted_value = if css_property == "border-spacing" {
+                        custom_declaration_raw_text(&from.text).and_then(|raw| {
+                            substituted_spacing(
+                                raw,
+                                table,
+                                tree,
+                                element_index,
+                                viewport,
+                                color_scheme,
+                            )
+                        })
+                    } else {
+                        None
+                    };
+                    winners.push(sm::UnmodeledStyle {
+                        substituted_value,
+                        css_property: css_property.clone(),
+                        syntax: from.syntax,
+                        text: from.text,
+                        affects_paint: effect.affects_paint,
+                        affects_layout: effect.affects_layout,
+                        location: from.location,
+                    });
                 }
-                let effect = dui_css::property_effects::classify(css_property);
-                let substituted_value = if css_property == "border-spacing" {
-                    custom_declaration_raw_text(&from.text).and_then(|raw| {
-                        substituted_spacing(raw, table, tree, element_index, viewport, color_scheme)
-                    })
-                } else {
-                    None
-                };
-                winners.push(sm::UnmodeledStyle {
-                    substituted_value,
-                    css_property: css_property.clone(),
-                    syntax: from.syntax,
-                    text: from.text,
-                    affects_paint: effect.affects_paint,
-                    affects_layout: effect.affects_layout,
-                    location: from.location,
-                });
+                Decision::Unresolved {
+                    reason,
+                    winner_from,
+                    ..
+                } if dui_css::property_effects::classify(css_property).affects_layout => {
+                    let (syntax, text, location) = winner_from
+                        .map(|from| (from.syntax, from.text, from.location))
+                        .unwrap_or_else(|| {
+                            (
+                                sm::StyleSyntax::Stylesheet,
+                                format!("{css_property}: unproven cascade winner"),
+                                element.location.clone(),
+                            )
+                        });
+                    unresolved.push(sm::UnresolvedStyle {
+                        syntax,
+                        text,
+                        reason,
+                        location,
+                    });
+                }
+                _ => {}
             }
         }
         if !winners.is_empty() {
             unmodeled_decisions.insert(element.id.clone(), winners);
+        }
+        if !unresolved.is_empty() {
+            unresolved_decisions.insert(element.id.clone(), unresolved);
         }
     }
     for child in node.children() {
@@ -11972,6 +12006,7 @@ fn collect_unmodeled_decisions(
             viewport,
             color_scheme,
             unmodeled_decisions,
+            unresolved_decisions,
         );
     }
 }
@@ -11979,6 +12014,7 @@ fn collect_unmodeled_decisions(
 fn apply_unmodeled_decisions(
     node: &mut sm::Node,
     unmodeled_decisions: &BTreeMap<String, Vec<sm::UnmodeledStyle>>,
+    unresolved_decisions: &BTreeMap<String, Vec<sm::UnresolvedStyle>>,
     counts_by_property: &mut BTreeMap<String, u64>,
     degraded_elements: &mut u64,
 ) {
@@ -12016,6 +12052,19 @@ fn apply_unmodeled_decisions(
                 }
             }
         }
+        if let Some(entries) = unresolved_decisions.get(&element.id) {
+            for entry in entries {
+                if element.unresolved_style.iter().any(|existing| {
+                    existing.syntax == entry.syntax
+                        && existing.text == entry.text
+                        && existing.location == entry.location
+                }) {
+                    continue;
+                }
+                element_degraded = true;
+                element.unresolved_style.push(entry.clone());
+            }
+        }
         element
             .unmodeled_style
             .sort_by(|left, right| left.css_property.cmp(&right.css_property));
@@ -12027,6 +12076,7 @@ fn apply_unmodeled_decisions(
         apply_unmodeled_decisions(
             child,
             unmodeled_decisions,
+            unresolved_decisions,
             counts_by_property,
             degraded_elements,
         );
@@ -15922,6 +15972,7 @@ fn decide_with_merged_table(
             })
             .collect();
     let mut unmodeled_decisions = BTreeMap::new();
+    let mut unresolved_unmodeled_decisions = BTreeMap::new();
     if !unmodeled_props.is_empty() {
         collect_unmodeled_decisions(
             root,
@@ -15931,6 +15982,7 @@ fn decide_with_merged_table(
             viewport,
             color_scheme,
             &mut unmodeled_decisions,
+            &mut unresolved_unmodeled_decisions,
         );
     }
     let (direction_contexts, initial_direction) = direction_contexts(
@@ -15986,6 +16038,7 @@ fn decide_with_merged_table(
     apply_unmodeled_decisions(
         root,
         &unmodeled_decisions,
+        &unresolved_unmodeled_decisions,
         &mut report.unmodeled_winners_by_property,
         &mut report.elements_degraded_by_unmodeled,
     );
