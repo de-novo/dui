@@ -1100,14 +1100,21 @@ impl TextMeasurer for ArchiveText<'_, '_> {
     }
 
     fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
-        let weight = self.metrics_weight(style).ok()?;
-        let FirstAvailableVertical::Metrics { metrics, .. } =
-            self.first_available_vertical(&style.font.family, weight)
-        else {
-            return None;
+        // When no proven archived face is the first available font, the run
+        // belongs to the fallback measurer just like its measurement does.
+        let Ok(weight) = self.metrics_weight(style) else {
+            return self.fallback.first_available_font_metrics(style);
         };
-        let size = style.font.size.max(0.0);
-        Some((metrics.scaled_ascent(size), metrics.scaled_descent(size)))
+        match self.first_available_vertical(&style.font.family, weight) {
+            FirstAvailableVertical::Metrics { metrics, .. } => {
+                let size = style.font.size.max(0.0);
+                Some((metrics.scaled_ascent(size), metrics.scaled_descent(size)))
+            }
+            FirstAvailableVertical::Unknown(_) => None,
+            FirstAvailableVertical::Deterministic => {
+                self.fallback.first_available_font_metrics(style)
+            }
+        }
     }
 
     fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
@@ -1131,6 +1138,23 @@ impl TextMeasurer for ArchiveText<'_, '_> {
         Some(format!(
             "archived font normal line height is unknown: {reason}"
         ))
+    }
+
+    fn first_available_font_metrics_unknown_reason(&mut self, style: &TextStyle) -> Option<String> {
+        let Ok(weight) = self.metrics_weight(style) else {
+            return self
+                .fallback
+                .first_available_font_metrics_unknown_reason(style);
+        };
+        match self.first_available_vertical(&style.font.family, weight) {
+            FirstAvailableVertical::Unknown(reason) => Some(format!(
+                "archived font vertical metrics are unknown: {reason}"
+            )),
+            FirstAvailableVertical::Deterministic => self
+                .fallback
+                .first_available_font_metrics_unknown_reason(style),
+            FirstAvailableVertical::Metrics { .. } => None,
+        }
     }
 
     fn measure(&mut self, text: &str, style: &TextStyle, limit: Option<f64>) -> TextMeasure {

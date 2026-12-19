@@ -90,6 +90,20 @@ pub trait TextMeasurer {
     fn normal_line_height_unknown_reason(&mut self, _style: &TextStyle) -> Option<String> {
         None
     }
+
+    /// Reason the platform measurer cannot prove the first available font's
+    /// vertical metrics for this style even though the style names font data it
+    /// is responsible for. The content area of a non-replaced inline box comes
+    /// only from those metrics (CSS2 §10.6.1), so when the measurer exposes no
+    /// proven value the box's rectangle cannot be proven either. Measurers that
+    /// are instead using their documented deterministic fallback keep the
+    /// default `None`.
+    fn first_available_font_metrics_unknown_reason(
+        &mut self,
+        _style: &TextStyle,
+    ) -> Option<String> {
+        None
+    }
 }
 
 #[derive(Clone, Debug)]
