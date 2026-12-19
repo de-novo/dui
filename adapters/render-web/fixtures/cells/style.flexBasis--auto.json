@@ -271,7 +271,7 @@
                 "property": "flexBasis",
                 "value": {
                   "kind": "keyword",
-                  "value": "min-content"
+                  "value": "content"
                 },
                 "from": {
                   "syntax": "inline",

@@ -2006,7 +2006,10 @@
         "listStyleType",
         "containerType",
         "maxLines",
-        "blockEllipsis"
+        "blockEllipsis",
+        "textIndent",
+        "lineBreakStrategy",
+        "fieldSizing"
       ]
     },
     "length": {

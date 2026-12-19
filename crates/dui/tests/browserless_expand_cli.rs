@@ -6303,6 +6303,117 @@ fn finite_layout_reads_leave_the_settled_document_untainted() {
 }
 
 #[test]
+fn native_textarea_height_read_is_finite_while_width_reads_stay_unknown() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '.control { display: block; appearance: auto; font-size: 10px; line-height: normal; padding: 8px; border: 1px solid; margin: 0; box-sizing: content-box; aspect-ratio: auto; } .inline-control { appearance: auto; font-size: 10px; line-height: normal; padding: 8px; border: 1px solid; margin: 0; box-sizing: content-box; aspect-ratio: auto; } .probe { display: block; height: 10px; margin: 0; }';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const field = document.createElement('textarea');
+field.className = 'control';
+field.setAttribute('rows', '4');
+const inline = document.createElement('textarea');
+inline.className = 'inline-control';
+inline.setAttribute('rows', '3');
+const probe = document.createElement('div');
+probe.className = 'probe';
+root.append(field, inline, probe);
+document.body.appendChild(root);
+field.setAttribute('data-metrics', [field.offsetHeight, field.offsetWidth, field.getBoundingClientRect().width].join(','));
+inline.setAttribute('data-metrics', [inline.offsetHeight, inline.offsetWidth].join(','));
+"#,
+    );
+    let out = directory.path().join("control-height.json");
+    let report = directory.path().join("control-height-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    let by_api_and_control = |api: &str, index: usize| {
+        reads
+            .iter()
+            .find(|read| {
+                read["api"] == api
+                    && read["xpath"]
+                        .as_str()
+                        .is_some_and(|xpath| xpath.ends_with(&format!("textarea[{index}]")))
+            })
+            .unwrap_or_else(|| panic!("missing {api} for textarea[{index}]: {reads:?}"))
+    };
+    assert_eq!(
+        by_api_and_control("offsetHeight", 1)["answer"],
+        66,
+        "{reads:?}"
+    );
+    assert_eq!(
+        by_api_and_control("offsetHeight", 1)["status"],
+        "known",
+        "{reads:?}"
+    );
+    assert_eq!(
+        by_api_and_control("offsetWidth", 1)["status"],
+        "unknown",
+        "{reads:?}"
+    );
+    assert_eq!(
+        by_api_and_control("offsetWidth", 1)["metricUnavailable"],
+        true,
+        "{reads:?}"
+    );
+    assert_eq!(
+        by_api_and_control("getBoundingClientRect", 1)["status"],
+        "unknown",
+        "{reads:?}"
+    );
+    let inline_height = by_api_and_control("offsetHeight", 2);
+    assert_eq!(inline_height["answer"], 54, "{reads:?}");
+    assert_eq!(inline_height["status"], "known", "{reads:?}");
+    let inline_width = by_api_and_control("offsetWidth", 2);
+    assert_eq!(inline_width["status"], "unknown", "{reads:?}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let field = find_element_by_class(&root, "control").expect("control");
+    assert_eq!(
+        field["props"]["data-metrics"]["value"], "66,NaN,NaN",
+        "{field}"
+    );
+    let inline = find_element_by_class(&root, "inline-control").expect("inline control");
+    assert_eq!(
+        inline["props"]["data-metrics"]["value"], "54,NaN",
+        "{inline}"
+    );
+    let rounds = report["layoutBridge"]["rounds"]
+        .as_array()
+        .expect("layout rounds");
+    assert!(
+        rounds
+            .iter()
+            .any(|round| round["unresolvedMeasurementEvidence"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|row| row["reasons"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|reason| {
+                        reason.as_str().is_some_and(|text| {
+                            text.contains("control-average-char-width-unproven")
+                        })
+                    }))),
+        "{report}"
+    );
+}
+
+#[test]
 fn backface_visibility_preserves_flat_rects_but_not_3d_proofs() {
     for (parent, child, proven) in [
         ("", "", true),
@@ -6762,7 +6873,7 @@ for (const [extra, content] of [
 
 #[test]
 fn text_indent_reset_only_unblocks_proven_measurements() {
-    for (indent, known) in [("0", true), ("0px", true), ("2em", false)] {
+    for (indent, known) in [("0", true), ("0px", true), ("2em", true)] {
         let directory = tempfile::tempdir().expect("tempdir");
         let script = r#"
 const sheet = document.createElement('style');
@@ -6857,7 +6968,6 @@ for (const probe of root.children) {
     for (class, property, layout_evidence, width) in [
         ("paint", "border-image", false, "40"),
         ("line", "line-break", true, "41"),
-        ("indent", "text-indent", true, "42"),
         ("spacing-zero", "border-spacing", true, "43"),
         ("spacing-leaf", "border-spacing", true, "44"),
     ] {
@@ -6872,6 +6982,33 @@ for (const probe of root.children) {
         assert_eq!(entries.len(), 1, "{class}: {element}");
         assert_eq!(entries[0]["affectsLayout"], layout_evidence, "{entries:?}");
     }
+
+    // `text-indent` is a modeled property now, so the literal zero winner never
+    // reaches the unmodeled discharge path: it cascades into the `textIndent`
+    // model property with no unmodeled residue, and the layout engine itself
+    // applies the zero indent. The read still answers because the box geometry
+    // is explicit.
+    let indent = find_element_by_class(&root, "indent").expect("indent");
+    assert_eq!(indent["props"]["data-width"]["value"], "42", "{indent}");
+    let unmodeled_indent: Vec<&Value> = indent["unmodeledStyle"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["cssProperty"] == "text-indent")
+        .collect();
+    assert!(unmodeled_indent.is_empty(), "{indent}");
+    let modeled_indent: Vec<&Value> = indent["style"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["property"] == "textIndent")
+        .collect();
+    assert_eq!(modeled_indent.len(), 1, "{indent}");
+    assert_eq!(
+        modeled_indent[0]["value"],
+        serde_json::json!({"kind": "length", "unit": "px", "value": 0}),
+        "{indent}"
+    );
 }
 
 /// Values that merely look close to the spec initial value still guard. So do a
@@ -16416,7 +16553,7 @@ fn animation_geometry_requires_known_paint_only_keyframes() {
                 "@keyframes pulse{to{transform:scale(2)}}",
                 false,
             ),
-            ("pulse 2s", "@keyframes pulse{to{filter:blur(2px)}}", false),
+            ("pulse 2s", "@keyframes pulse{to{filter:blur(2px)}}", true),
             (
                 "pulse 2s",
                 "@keyframes pulse{to{opacity:.5}} @media (min-width:1px){@keyframes pulse{to{height:40px}}}",
@@ -16470,11 +16607,416 @@ root.dataset.measured=String(row.getBoundingClientRect().width);
 }
 
 #[test]
+fn substituted_animation_name_allows_paint_only_keyframes() {
+    for (custom, animation, expected) in [
+        ("--rise:fade 200ms ease-out both", "var(--rise)", "73"),
+        ("--rise:fade 200ms ease-out both", "var(--missing)", "NaN"),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style=document.createElement('style');
+style.textContent='.row{{width:73px;height:10px;{custom};animation:{animation};}} @keyframes fade{{to{{opacity:.5;color:red}}}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('div');
+row.className='row';
+root.appendChild(row);
+document.body.appendChild(root);
+root.dataset.measured=String(row.getBoundingClientRect().width);
+"#
+            ),
+        );
+        let out = directory.path().join("out.json");
+        let report = directory.path().join("report.json");
+        let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(result["execution"]["status"], "executed", "{err}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        let row = find_element_by_class(&root, "row").expect("row");
+        assert_eq!(
+            main["props"]["data-measured"]["value"],
+            expected,
+            "{custom} {animation}: {} {}",
+            report_json(&report)["measurementReads"],
+            row["unmodeledStyle"]
+        );
+        if expected == "73" {
+            assert!(
+                row["unmodeledStyle"].as_array().is_some_and(|styles| {
+                    styles.iter().any(|style| {
+                        style["cssProperty"] == "animation"
+                            && style["substitutedValue"] == "fade 200ms ease-out both"
+                    })
+                }),
+                "substituted animation winner: {}",
+                row["unmodeledStyle"]
+            );
+        }
+    }
+}
+
+fn write_transform_animation_fixture(animation: &str) -> (tempfile::TempDir, Value, Value, String) {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        &format!(
+            r#"
+const style=document.createElement('style');
+style.textContent='.pane{{overflow:auto;width:100px;height:80px;}} .row{{width:73px;height:10px;animation:{animation};}} .after{{width:29px;height:10px;}} @keyframes move{{to{{transform:translateX(12px)}}}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const pane=document.createElement('div');
+pane.className='pane';
+const row=document.createElement('div');
+row.className='row';
+const after=document.createElement('div');
+after.className='after';
+pane.appendChild(row);
+pane.appendChild(after);
+root.appendChild(pane);
+document.body.appendChild(root);
+const rect=row.getBoundingClientRect();
+root.dataset.measured=[after.getBoundingClientRect().width,rect.width,row.offsetWidth,row.clientWidth,pane.scrollWidth].join(',');
+"#
+        ),
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    (directory, root, report_json(&report), err)
+}
+
+#[test]
+fn transform_animation_scopes_rects_scroll_sizes_and_untransformed_metrics() {
+    for animation in ["move 2s", "move 200ms forwards", "move 1s infinite"] {
+        let (_directory, root, report, _) = write_transform_animation_fixture(animation);
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            main["props"]["data-measured"]["value"], "29,NaN,73,73,NaN",
+            "{animation}: {}",
+            report["measurementReads"]
+        );
+    }
+}
+
+#[test]
+fn paused_transform_animation_is_not_finished() {
+    let (_directory, root, report, _) = write_transform_animation_fixture("move 200ms paused");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-measured"]["value"], "29,NaN,73,73,NaN",
+        "{}",
+        report["measurementReads"]
+    );
+}
+
+#[test]
+fn finished_fill_none_layout_animation_has_no_effect() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const style=document.createElement('style');
+style.textContent='.row{width:73px;height:10px;animation:grow 200ms;} .after{width:29px;height:10px;} @keyframes grow{from{width:1px}to{width:150px}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('div');
+row.className='row';
+const after=document.createElement('div');
+after.className='after';
+root.appendChild(row);
+root.appendChild(after);
+document.body.appendChild(root);
+root.dataset.measured=[row.getBoundingClientRect().width,after.getBoundingClientRect().width].join(',');
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-measured"]["value"],
+        "73,29",
+        "reads={} timeStates={} row={}",
+        report_json(&report)["measurementReads"],
+        report_json(&report)["timeStates"],
+        find_element_by_class(&root, "row").expect("row")["unmodeledStyle"]
+    );
+}
+
+#[test]
+fn finished_longhand_layout_animation_has_no_effect() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const style=document.createElement('style');
+style.textContent='.row{width:73px;height:10px;animation-name:grow;animation-duration:200ms;} .after{width:29px;height:10px;} @keyframes grow{from{width:1px}to{width:150px}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('div');
+row.className='row';
+const after=document.createElement('div');
+after.className='after';
+root.appendChild(row);
+root.appendChild(after);
+document.body.appendChild(root);
+root.dataset.measured=[row.getBoundingClientRect().width,after.getBoundingClientRect().width].join(',');
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-measured"]["value"],
+        "73,29",
+        "{}",
+        report_json(&report)["measurementReads"]
+    );
+}
+
+#[test]
+fn competing_longhand_timing_keeps_the_layout_guard() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const style=document.createElement('style');
+style.textContent='.row{width:73px;height:10px;animation:grow 200ms;} .slower{animation-duration:1000000s;} @keyframes grow{from{width:1px}to{width:150px}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('div');
+row.className='row slower';
+root.appendChild(row);
+document.body.appendChild(root);
+root.dataset.measured=String(row.getBoundingClientRect().width);
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-measured"]["value"],
+        "NaN",
+        "{}",
+        report_json(&report)["measurementReads"]
+    );
+}
+
+#[test]
+fn animation_finishedness_is_bounded_by_the_mutation_quiet_window() {
+    // The element is inserted by a timer at virtual time 400, so its animation starts at
+    // 400 and the screen settles at 900. The 400ms animation ends at 800 (before settle)
+    // while the 800ms one ends at 1200 (still running at settle) even though both end
+    // before the absolute settle clock in delay+time arithmetic that ignores the start.
+    for (duration, expected) in [("400ms", "73"), ("800ms", "NaN")] {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style=document.createElement('style');
+style.textContent='.row{{width:73px;height:10px;animation:grow {duration};}} @keyframes grow{{from{{width:1px}}to{{width:150px}}}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+setTimeout(()=>{{
+  const row=document.createElement('div');
+  row.className='row';
+  root.appendChild(row);
+  root.dataset.measured=String(row.getBoundingClientRect().width);
+}},400);
+"#
+            ),
+        );
+        let out = directory.path().join("out.json");
+        let report = directory.path().join("report.json");
+        let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(result["execution"]["status"], "executed", "{err}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            main["props"]["data-measured"]["value"],
+            expected,
+            "{duration}: reads={} timeStates={}",
+            report_json(&report)["measurementReads"],
+            report_json(&report)["timeStates"]
+        );
+    }
+}
+
+fn write_animation_clock_fixture(
+    root: &Path,
+    initial_rule: &str,
+    initial_checked: &str,
+    write: &str,
+) {
+    write_fixture(
+        root,
+        &r#"
+const style=document.createElement('style');
+style.textContent='input{display:none}.box{width:73px;height:10px;}INITIAL_RULE@keyframes grow{from{width:1px}to{width:150px}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const input=document.createElement('input');
+input.type='checkbox';
+INITIAL_CHECKED
+const box=document.createElement('div');
+box.className='box';
+root.appendChild(input);
+root.appendChild(box);
+document.body.appendChild(root);
+setTimeout(()=>{
+WRITE
+  void box.getBoundingClientRect().width;
+},200);
+"#
+        .replace("INITIAL_RULE", initial_rule)
+        .replace("INITIAL_CHECKED", initial_checked)
+        .replace("WRITE", write),
+    );
+}
+
+fn run_execute_at_time(root: &Path, out: &Path, report: &Path, time_ms: &str) -> (Value, String) {
+    run_expand(
+        root,
+        out,
+        &[
+            "--execute",
+            "--execute-time-ms",
+            time_ms,
+            "--execution-report",
+            report.to_str().expect("utf-8 report path"),
+        ],
+    )
+}
+
+fn assert_animation_clock_settles_at(out: &Path, report: &Path, time_ms: u64) {
+    let model = expanded_model(out);
+    let time = &model["executedDocument"]["time"];
+    assert_eq!(time["selection"]["id"], "settle", "{model}");
+    assert_eq!(time["selection"]["timeMs"], time_ms, "{model}");
+    assert_eq!(time["selection"]["quietMs"], 500, "{model}");
+    let report = report_json(report);
+    let read = &report["measurementReads"]["reads"][0];
+    assert_eq!(read["status"], "known", "{report}");
+    assert_eq!(read["answer"]["width"], 73, "{report}");
+}
+
+#[test]
+fn control_write_moves_the_animation_settle_clock() {
+    // The property write at t=200 has no mutation record, but it makes `:checked` match
+    // and starts the 400ms width animation. The document is therefore quiet only from
+    // t=200, so settle is t=700; at t=500 the same animation would still be running.
+    let directory = tempfile::tempdir().expect("fixture");
+    write_animation_clock_fixture(
+        directory.path(),
+        "input:checked~.box{animation:grow 400ms;}",
+        "",
+        "  input.checked=true;\n",
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_at_time(directory.path(), &out, &report, "700");
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    assert_animation_clock_settles_at(&out, &report, 700);
+}
+
+#[test]
+fn cssom_write_moves_the_animation_settle_clock() {
+    // The control is already checked in the initial DOM. Inserting the matching rule at
+    // t=200 is the write that starts the same animation, so it owns the quiet clock.
+    let directory = tempfile::tempdir().expect("fixture");
+    write_animation_clock_fixture(
+        directory.path(),
+        "",
+        "input.checked=true;\n",
+        "  style.sheet.insertRule('input:checked~.box{animation:grow 400ms;}', style.sheet.cssRules.length);\n",
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_at_time(directory.path(), &out, &report, "700");
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    assert_animation_clock_settles_at(&out, &report, 700);
+}
+
+#[test]
+fn unchanged_control_state_does_not_move_the_settle_clock() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_animation_clock_fixture(
+        directory.path(),
+        "input:checked~.box{animation:grow 400ms;}",
+        "",
+        "",
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_at_time(directory.path(), &out, &report, "500");
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    assert_animation_clock_settles_at(&out, &report, 500);
+}
+
+#[test]
+fn active_layout_property_animation_keeps_the_broad_layout_guard() {
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const style=document.createElement('style');
+style.textContent='.row{width:73px;height:10px;animation:grow 2s;} .after{width:29px;height:10px;} @keyframes grow{to{width:150px}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('div');
+row.className='row';
+const after=document.createElement('div');
+after.className='after';
+root.appendChild(row);
+root.appendChild(after);
+document.body.appendChild(root);
+root.dataset.measured=[row.getBoundingClientRect().width,after.getBoundingClientRect().width].join(',');
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-measured"]["value"],
+        "NaN,NaN",
+        "{}",
+        report_json(&report)["measurementReads"]
+    );
+}
+
+#[test]
 fn only_an_uncontested_inline_animation_name_reset_allows_geometry() {
     for (inline, rule, expected) in [
         ("transition-duration:0s;animation-name:none;", "", "73"),
         ("animation-name:none;", "animation: none !important;", "73"),
-        ("animation-name: grow;", "", "NaN"),
+        ("animation-name: grow;", "", "73"),
         (
             "animation-name:none;",
             "animation-name:grow!important;",
@@ -16882,12 +17424,12 @@ fn text_wrap_keeps_overflow_pretty_and_inherited_breaks_unverified() {
         (
             "text-wrap:balance;width:42px",
             "Several words on several lines",
-            "NaN",
+            "40",
         ),
         (
             "text-wrap:pretty;width:42px",
             "Several words on several lines",
-            "NaN",
+            "40",
         ),
         (
             "white-space:nowrap!important;text-wrap:balance;width:42px",
@@ -16897,13 +17439,13 @@ fn text_wrap_keeps_overflow_pretty_and_inherited_breaks_unverified() {
         (
             "white-space:nowrap;text-wrap:pretty;width:42px",
             "Several words on several lines",
-            "NaN",
+            "40",
         ),
         ("text-wrap:balance", "A <span>nested</span> run", "NaN"),
         (
             "text-wrap:balance;white-space:nowrap",
             "<span style='white-space:normal'>Several words</span>",
-            "NaN",
+            "40",
         ),
     ] {
         let directory = tempfile::tempdir().expect("tempdir");
@@ -17727,42 +18269,67 @@ read('abcd');
 
 #[test]
 fn flattened_block_order_uses_the_actual_container_for_measurements() {
-    // Keep "several" wider than the column. Ordinary pretty wrapping now
-    // handles the non-overflowing case and would remove the intended blocker.
+    // The article needs a permanently unproven blocker so the header
+    // measurement exercises the flattened-order fallback. An atomic inline
+    // box is outside the measured pretty/balance subset, so its element keeps
+    // an unresolved line-break strategy instead of silently greedy geometry.
+    let blocker = "<span style='display:inline-block;width:4px;height:4px'></span>";
+    let article = |tail: &str| format!("Many words need{blocker}several lines{tail}");
     for (layout, content, known) in [
         (
             "",
-            "<div><div><header></header></div></div><article>Many words need several lines</article>",
+            format!(
+                "<div><div><header></header></div></div><article>{}</article>",
+                article("")
+            ),
             true,
         ),
         (
             "",
-            "<div><header></header><div><article>Many words need several lines</article></div></div>",
+            format!(
+                "<div><header></header><div><article>{}</article></div></div>",
+                article("")
+            ),
             true,
         ),
         (
             "",
-            "<div><article>Many words need several lines</article></div><header></header>",
+            format!(
+                "<div><article>{}</article></div><header></header>",
+                article("")
+            ),
             false,
         ),
         (
             "display:flex",
-            "<div><header></header><article>Many words need several lines</article></div>",
+            format!(
+                "<div><header></header><article>{}</article></div>",
+                article("")
+            ),
             false,
         ),
         (
             "display:grid",
-            "<div><header></header><article>Many words need several lines</article></div>",
+            format!(
+                "<div><header></header><article>{}</article></div>",
+                article("")
+            ),
             false,
         ),
         (
             "",
-            "<div><header style='float:left'></header></div><article>Many words need several lines</article>",
+            format!(
+                "<div><header style='float:left'></header></div><article>{}</article>",
+                article("")
+            ),
             false,
         ),
         (
             "",
-            "<div><header style='position:absolute'></header></div><article>Many words need several lines</article>",
+            format!(
+                "<div><header style='position:absolute'></header></div><article>{}</article>",
+                article("")
+            ),
             false,
         ),
     ] {
@@ -17882,11 +18449,13 @@ fn short_balanced_blocks_keep_uniform_line_extents_without_proving_fragments() {
         ("balance", 3, "60"),
         ("balance", 4, "80"),
         ("balance", 5, "100"),
-        ("balance", 6, "NaN"),
+        ("balance", 6, "120"),
         ("pretty", 2, "40"),
         ("pretty;column-count:2", 3, "NaN"),
         ("balance;column-count:2", 3, "NaN"),
-        ("balance;height:20px;overflow:hidden", 3, "NaN"),
+        // Clipping does not move boxes: the clipped height is the explicit 20px
+        // and the following block stays directly below it.
+        ("balance;height:20px;overflow:hidden", 3, "20"),
     ] {
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
@@ -18038,33 +18607,52 @@ new IntersectionObserver(mark, {root:uncertain}).observe(known);
 
 #[test]
 fn pretty_wrap_moves_the_inline_word_and_preserves_the_next_block() {
-    for (style, text, line) in [
-        ("text-wrap:pretty", "Plan your <span>next</span> trip", "1"),
-        ("text-wrap:wrap", "Plan your <span>next</span> trip", "0"),
+    for (style, text, line, expected_top) in [
+        (
+            "text-wrap:pretty",
+            "Plan your <span>next</span> trip",
+            "1",
+            "40",
+        ),
+        (
+            "text-wrap:wrap",
+            "Plan your <span>next</span> trip",
+            "0",
+            "40",
+        ),
         (
             "text-wrap:pretty",
             "Plan your <span>next</span> trip today",
             "0",
+            "40",
         ),
+        // The nowrap mode wins over the shorthand's omitted mode reset, so no
+        // line ever wraps and the strategy is inert: one proven line.
         (
             "text-wrap:pretty;white-space:nowrap",
             "Plan your <span>next</span> trip",
-            "unknown",
+            "0",
+            "20",
         ),
         (
             "text-wrap:pretty",
             "Plan your <span style='display:inline-block'>next</span> trip",
             "unknown",
+            "NaN",
         ),
         (
             "text-wrap:pretty",
             "Plan your <span>next</span><br>trip",
             "unknown",
+            "NaN",
         ),
+        // Clipping does not move boxes: the span keeps its second-line position
+        // and the following block stays directly below the clipped height.
         (
             "text-wrap:pretty;height:20px;overflow:hidden",
             "Plan your <span>next</span> trip",
-            "unknown",
+            "1",
+            "20",
         ),
     ] {
         let html = format!(
@@ -18102,8 +18690,10 @@ new IntersectionObserver(([e])=>main.dataset.visible=String(e.isIntersecting)).o
             actual.contains(&format!("data-line=\"{line}\"")),
             "{style} {text} {actual}"
         );
-        let top = if line == "unknown" { "NaN" } else { "40" };
-        assert!(actual.contains(&format!("data-top=\"{top}\"")), "{actual}");
+        assert!(
+            actual.contains(&format!("data-top=\"{expected_top}\"")),
+            "{actual}"
+        );
         assert_eq!(
             actual.contains("data-visible=\"true\""),
             line != "unknown",
@@ -18184,8 +18774,8 @@ fn responsive_breaks_preserve_the_measured_following_block() {
         ("block", 360, "64,40,104"),
         ("inline", 360, "64,40,104"),
         ("none", 360, "32,20,52"),
-        ("none", 105, "NaN,NaN,NaN"),
-        ("inline", 45, "NaN,NaN,NaN"),
+        ("none", 105, "32,20,52"),
+        ("inline", 45, "64,40,104"),
     ] {
         let html = format!(
             r#"<!doctype html><html><head><style>
@@ -19224,5 +19814,90 @@ fn remote_font_binding_tracks_font_only_changes_across_executions() {
             assert_eq!(fs::read(file).expect("output asset"), bytes);
             assert!(!root.join("model").join(asset).exists());
         }
+    }
+}
+
+/// Runs a generated document whose module script reads `#probe`'s height and returns the
+/// recorded answer together with the execution report.
+fn percentage_calc_probe(body: &str) -> (String, Value) {
+    let html = r#"<!doctype html><html><head><style>body{margin:0}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = format!(
+        r#"
+document.querySelector('main').innerHTML = {body:?};
+const probe = document.getElementById('probe');
+const height = probe.getBoundingClientRect().height;
+document.body.dataset.answer = Number.isFinite(height) ? String(height) : 'unknown';
+"#
+    );
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, &script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    let answer = document
+        .split("data-answer=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("answer attribute")
+        .to_owned();
+    (answer, report)
+}
+
+#[test]
+fn percentage_calc_height_resolves_for_a_flex_item_in_a_definite_container() {
+    // CSS Flexbox 1 §9.8 item 1 and CSS2 §10.5: the inline-flex container's height is a
+    // definite 36px border box, so the button's `calc(100% - 1px)` resolves against the
+    // 30px content box. Chrome answers 29px.
+    let (answer, report) = percentage_calc_probe(
+        r#"<div style="display:inline-flex;height:36px;padding:3px;box-sizing:border-box"><button id="probe" style="display:inline-flex;flex:1;height:calc(100% - 1px);box-sizing:border-box">A</button></div>"#,
+    );
+    assert_eq!(answer, "29", "{report}");
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{report}"
+    );
+}
+
+#[test]
+fn percentage_calc_height_resolves_in_a_block_level_definite_flex_container() {
+    // CSS Flexbox 1 §9.8: a block-level flex container with a definite 40px height gives its
+    // row items a definite percentage basis. Chrome answers 39px.
+    let (answer, report) = percentage_calc_probe(
+        r#"<div style="display:flex;height:40px"><div id="probe" style="flex:1;height:calc(100% - 1px)">A</div></div>"#,
+    );
+    assert_eq!(answer, "39", "{report}");
+}
+
+#[test]
+fn percentage_calc_height_stays_unknown_without_a_definite_container() {
+    for (label, body) in [
+        (
+            "content-sized container",
+            r#"<div style="display:inline-flex;padding:3px"><button id="probe" style="display:inline-flex;flex:1;height:calc(100% - 1px)">A</button></div>"#,
+        ),
+        (
+            "basis depends on an unresolved sibling",
+            r#"<div style="display:flex;flex-direction:column;height:80px"><div style="height:calc(10% + var(--missing))">B</div><div style="display:flex;flex:1"><div id="probe" style="height:calc(100% - 1px)">A</div></div></div>"#,
+        ),
+    ] {
+        let (answer, report) = percentage_calc_probe(body);
+        assert_eq!(answer, "unknown", "{label}: {report}");
+        assert!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"]
+                .as_u64()
+                .is_some_and(|count| count > 0),
+            "{label}: {report}"
+        );
     }
 }

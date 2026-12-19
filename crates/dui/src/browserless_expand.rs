@@ -5926,6 +5926,7 @@ fn execution_time_state(value: &Value) -> Option<sm::ExecutionTimeState> {
         kind: value.get("kind")?.as_str()?.to_owned(),
         time_ms: value.get("timeMs")?.as_u64()?,
         after_settle_ms: value.get("afterSettleMs")?.as_u64()?,
+        quiet_ms: value.get("quietMs").and_then(Value::as_u64),
         provenance: value.get("provenance")?.as_str()?.to_owned(),
     })
 }
@@ -5945,7 +5946,17 @@ fn execution_time_evidence(execution: &Value) -> Option<sm::ExecutionTimeEvidenc
         Value::Null => None,
         selected => {
             let state = execution_time_state(selected)?;
-            if !offered.contains(&state) {
+            // The quiet window is measured at the capture, so the offered metadata for the
+            // same state does not repeat it. Identity is the state's position in virtual
+            // time, not that measurement.
+            let identity_matches = |offered_state: &sm::ExecutionTimeState| {
+                offered_state.id == state.id
+                    && offered_state.kind == state.kind
+                    && offered_state.time_ms == state.time_ms
+                    && offered_state.after_settle_ms == state.after_settle_ms
+                    && offered_state.provenance == state.provenance
+            };
+            if !offered.iter().any(identity_matches) {
                 return None;
             }
             Some(state)
@@ -7575,6 +7586,7 @@ fn collect_visual_rects(
     node: &BoxNode,
     parent: Option<(&BoxNode, Option<Affine>)>,
     elements: &std::collections::BTreeMap<String, &sm::Element>,
+    animation_visual_unknown: &std::collections::BTreeSet<String>,
     viewport_width: f64,
     viewport_height: f64,
     root_font_size: f64,
@@ -7597,14 +7609,18 @@ fn collect_visual_rects(
     };
     let base = parent_world.map(|world| world.multiply(Affine::translate(relative_x, relative_y)));
     let local = base.and_then(|_| {
-        element_transform_matrix(
-            element,
-            node.width,
-            node.height,
-            viewport_width,
-            viewport_height,
-            root_font_size,
-        )
+        if animation_visual_unknown.contains(&node.id) {
+            None
+        } else {
+            element_transform_matrix(
+                element,
+                node.width,
+                node.height,
+                viewport_width,
+                viewport_height,
+                root_font_size,
+            )
+        }
     });
     let world = base.zip(local).map(|(base, local)| base.multiply(local));
     let visual = world.and_then(|world| {
@@ -7648,6 +7664,7 @@ fn collect_visual_rects(
             child,
             Some((node, world)),
             elements,
+            animation_visual_unknown,
             viewport_width,
             viewport_height,
             root_font_size,
@@ -8071,10 +8088,15 @@ fn layout_proven_container_sizes(
         .find(|candidate| candidate.id == component)
         .ok_or_else(|| format!("layout-unavailable: missing component {component}"))?
         .root;
+    let execution_time = model
+        .executed_document
+        .as_ref()
+        .and_then(|document| document.time.as_ref());
     let index = crate::layout_reads::measurement_elements_with_report(
         root,
         model.built_css_cascade.as_ref(),
         cascade_report,
+        execution_time,
     );
     let (tree, facts) = layout_model_with_inline_containment(
         model,
@@ -8237,11 +8259,17 @@ fn measurement_feedback(
         }
         return Ok((json!({"probes":probes}), Default::default()));
     }
+    let execution_time = model
+        .executed_document
+        .as_ref()
+        .and_then(|document| document.time.as_ref());
     let index = crate::layout_reads::measurement_elements_with_report(
         root,
         model.built_css_cascade.as_ref(),
         cascade_report,
+        execution_time,
     );
+    let animation_visual_unknown = index.transform_animation_elements();
     let (tree, facts) = layout_model_with_inline_containment(
         model,
         &input,
@@ -8259,6 +8287,7 @@ fn measurement_feedback(
         &tree.root,
         None,
         &elements,
+        &animation_visual_unknown,
         width,
         height,
         root_font_size.unwrap_or(16.0),

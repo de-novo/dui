@@ -84,16 +84,23 @@ impl Context<'_> {
         element: &sm::Element,
         node: &BoxNode,
     ) -> bool {
+        // The modeled property is the only representable source now; legacy
+        // snapshots may still carry the shorthand text as unmodeled evidence.
+        let modeled = matches!(
+            style_value(element, P::FieldSizing),
+            Some(V::Keyword { value }) if value == "content"
+        );
         let mut fields = element
             .unmodeled_style
             .iter()
             .filter(|s| s.css_property == "field-sizing");
-        if fields
+        let legacy = fields
             .next()
             .and_then(|s| simple_css_keyword(&s.text))
             .as_deref()
-            != Some("content")
-            || fields.next().is_some()
+            == Some("content")
+            && fields.next().is_none();
+        if !(modeled || legacy)
             || !ordinary_box(element)
             || !self.in_flow(id)
             || self.may_float(id)
@@ -278,17 +285,26 @@ impl Context<'_> {
         if self.independent_grids.is_empty() {
             return;
         }
+        let content_sized = |e: &sm::Element| {
+            e.tag == "textarea"
+                && full(style_value(e, P::Width))
+                && (matches!(
+                    style_value(e, P::FieldSizing),
+                    Some(V::Keyword { value }) if value == "content"
+                ) || e
+                    .unmodeled_style
+                    .iter()
+                    .any(|s| s.css_property == "field-sizing"))
+        };
         let candidates = self
             .unknowns
             .keys()
             .filter(|id| {
                 let e = self.elements[*id].element;
-                e.unmodeled_style.iter().any(|s| {
-                    (s.css_property == "contain" && full(style_value(e, P::Height)))
-                        || (e.tag == "textarea"
-                            && s.css_property == "field-sizing"
-                            && full(style_value(e, P::Width)))
-                })
+                content_sized(e)
+                    || e.unmodeled_style
+                        .iter()
+                        .any(|s| s.css_property == "contain" && full(style_value(e, P::Height)))
             })
             .cloned()
             .collect::<Vec<_>>();

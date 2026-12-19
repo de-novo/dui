@@ -44,6 +44,10 @@ pub struct PropertyEffect {
     /// property definition. `None` (the default, and the value for properties absent
     /// from the table) means no display restriction is recorded.
     pub applies_to_display: Option<Vec<String>>,
+    /// Whether the property belongs to the transform family whose value participates in
+    /// the current transformation matrix (CSS Transforms 2 §6) rather than changing box
+    /// layout. Derived from the table's `category` field.
+    pub transform_family: bool,
 }
 
 /// A literal initial value copied from a spec property definition (the table's
@@ -123,6 +127,7 @@ impl PropertyEffect {
         initial_value: None,
         inherited: true,
         applies_to_display: None,
+        transform_family: false,
     };
 
     pub fn degrades(&self) -> bool {
@@ -173,6 +178,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
     let mut current_initial: Option<SpecInitialValue> = None;
     let mut current_inherited: Option<bool> = None;
     let mut current_applies: Option<Vec<String>> = None;
+    let mut current_transform_family = false;
 
     for raw_line in text.lines() {
         let line = raw_line.trim();
@@ -199,6 +205,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                 current_initial = None;
                 current_inherited = None;
                 current_applies = None;
+                current_transform_family = false;
             }
             continue;
         }
@@ -215,6 +222,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                         initial_value: current_initial.clone(),
                         inherited: current_inherited.unwrap_or(true),
                         applies_to_display: current_applies.clone(),
+                        transform_family: current_transform_family,
                     },
                 );
             }
@@ -226,6 +234,7 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
             current_initial = None;
             current_inherited = None;
             current_applies = None;
+            current_transform_family = false;
             continue;
         }
         let cleaned = line.trim_end_matches(',');
@@ -293,6 +302,9 @@ fn parse_effects(text: &str) -> BTreeMap<String, PropertyEffect> {
                             })
                     });
                 }
+                "category" => {
+                    current_transform_family = value.trim_matches('"') == "transform";
+                }
                 _ => {}
             }
         }
@@ -357,6 +369,8 @@ mod tests {
                 assert!(layout, "{name}: layoutDependsOn needs affectsLayout");
                 condition
             });
+            let transform_family =
+                entry.get("category").and_then(serde_json::Value::as_str) == Some("transform");
             let actual = classify(name);
             assert_eq!(
                 actual,
@@ -393,10 +407,29 @@ mod tests {
                             })
                             .collect()
                     }),
+                    transform_family,
                 },
                 "parser mismatch for {name}"
             );
         }
+    }
+
+    #[test]
+    fn transform_family_is_paint_time_evidence_not_layout() {
+        for property in [
+            "transform",
+            "-webkit-transform",
+            "translate",
+            "rotate",
+            "scale",
+        ] {
+            let effect = classify(property);
+            assert!(effect.transform_family, "{property}");
+            assert!(effect.affects_paint, "{property}");
+            assert!(!effect.affects_layout, "{property}");
+        }
+        assert!(classify("transform-origin").transform_family);
+        assert!(!classify("width").transform_family);
     }
 
     #[test]

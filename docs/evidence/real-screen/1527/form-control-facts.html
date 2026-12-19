@@ -1,0 +1,87 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>form control intrinsic facts</title>
+<style>html,body{margin:0;padding:0}</style>
+<pre id="out"></pre>
+<script>
+const faces = ['Arial', 'Helvetica', 'Times New Roman', 'Menlo', 'Courier New', 'Verdana', 'Georgia', 'Tahoma'];
+const fontSize = 16;
+function control(tag, face, attrs) {
+  const el = document.createElement(tag);
+  el.style.cssText = `font-family:"${face}";font-size:${fontSize}px;line-height:normal;padding:0;border:0;margin:0;appearance:auto;display:block;`;
+  for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+  document.body.appendChild(el);
+  return el;
+}
+function measure(el) {
+  const rect = el.getBoundingClientRect();
+  const out = {width: rect.width, height: rect.height, offsetWidth: el.offsetWidth, offsetHeight: el.offsetHeight};
+  el.remove();
+  return out;
+}
+const canvas = document.createElement('canvas').getContext('2d');
+const rows = [];
+for (const face of faces) {
+  canvas.font = `${fontSize}px "${face}"`;
+  const canvasX = canvas.measureText('x').width;
+  const canvas0 = canvas.measureText('0').width;
+  const input1 = measure(control('input', face, {type:'text', size:'1'}));
+  const input2 = measure(control('input', face, {type:'text', size:'2'}));
+  const input5 = measure(control('input', face, {type:'text', size:'5'}));
+  const input20 = measure(control('input', face, {type:'text', size:'20'}));
+  const area1x1 = measure(control('textarea', face, {cols:'1', rows:'1'}));
+  const area2x1 = measure(control('textarea', face, {cols:'2', rows:'1'}));
+  const area20x2 = measure(control('textarea', face, {cols:'20', rows:'2'}));
+  const area30x4 = measure(control('textarea', face, {cols:'30', rows:'4'}));
+  rows.push({
+    face,
+    fontAvailable: document.fonts.check(`${fontSize}px "${face}"`),
+    canvasX,
+    canvas0,
+    inputSize1: input1,
+    inputSize2: input2,
+    inputSize5: input5,
+    inputSize20: input20,
+    inputStep: input2.width - input1.width,
+    inputExtra: input1.width,
+    inputStepFrom5: (input5.width - input1.width) / 4,
+    inputHeight: input20.height,
+    area1x1,
+    area2x1,
+    area20x2,
+    area30x4,
+    areaStep: area2x1.width - area1x1.width,
+    areaRowStep: (area30x4.height - area1x1.height) / 3,
+  });
+}
+function paddedControl(tag, boxSizing, attrs) {
+  const el = control(tag, 'Arial', attrs);
+  el.style.padding = '8px';
+  el.style.border = '1px solid black';
+  el.style.boxSizing = boxSizing;
+  return measure(el);
+}
+const extras = {
+  inputContentBox: paddedControl('input', 'content-box', {type:'text', size:'20'}),
+  inputBorderBox: paddedControl('input', 'border-box', {type:'text', size:'20'}),
+  textareaContentBox: paddedControl('textarea', 'content-box', {cols:'20', rows:'2'}),
+  textareaBorderBox: paddedControl('textarea', 'border-box', {cols:'20', rows:'2'}),
+};
+const lineHeights = [];
+for (const lineHeight of ['normal', '10px', '16px', '20px', '30px']) {
+  for (const [tag, attrs] of [['input', {type:'text'}], ['textarea', {rows:'2'}]]) {
+    const el = control(tag, 'Arial', attrs);
+    el.style.lineHeight = lineHeight;
+    const size = measure(el);
+    lineHeights.push({tag, lineHeight, width: size.width, height: size.height});
+  }
+}
+document.getElementById('out').textContent = JSON.stringify({
+  userAgent: navigator.userAgent,
+  viewport: {innerWidth, innerHeight, devicePixelRatio},
+  fontSize,
+  rows,
+  extras,
+  lineHeights,
+}, null, 2);
+</script>

@@ -272,6 +272,9 @@ function representativeValue(property: string): Json {
     listStyleType: keyword("square"),
     maxLines: number(2),
     blockEllipsis: keyword("ellipsis"),
+    textIndent: length(12),
+    lineBreakStrategy: keyword("balance"),
+    fieldSizing: keyword("content"),
     fillLayers: {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#3366cc" } }],

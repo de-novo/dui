@@ -1,9 +1,13 @@
 # 공유 레이아웃 엔진
 
 > 2026-12-19: 영어판에 컨테이너 쿼리 width 조건의 expand→layout bounded fixed point, layout이 증명한 content-box inline size 입력, 그리고 measurement-read guard를 미결정 규칙으로 좁히는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.
+> 2026-12-19: 영어판에 애니메이션 선언의 layout-read guard 범위 규칙(키프레임 효과 분류, 치환된 `var()` 이름, 정숙 창 안의 종료 증명)이 추가되었다(#1526). 이 번역은 아직 반영하지 않았다.
+> 첫 줄 들여쓰기(`textIndent`), 줄바꿈 전략(`lineBreakStrategy`의 `balance`/`pretty`)과 폼 컨트롤 콘텐츠 크기(`fieldSizing: content`)의 레이아웃 규칙 설명도 아직 동기화되지 않았습니다(#1523).
 > spec-inert unmodeled 선언의 layout-read guard 해제 규칙(페인트 전용, 초기 리터럴 값, display 적용 범위와 상속 보호)도 아직 동기화되지 않았습니다.
+> 네이티브 텍스트 컨트롤 intrinsic 크기의 축별 규칙(너비 미증명, 높이 rows/line-height 증명)은 아직 동기화되지 않았습니다.
 > 컨테이너 쿼리 길이 단위 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax`의 레이아웃 해석(축별 가장 가까운 적격 쿼리 컨테이너의 content box, 없으면 small-viewport 대체)은 아직 동기화되지 않았습니다.
 > 또한 박스 트리에 추가된 `border`/`padding` 가장자리 크기 출력은 아직 동기화되지 않았습니다.
+> 또한 퍼센트 `calc()` 크기의 기준(블록·flex 항목, 줄 안 원자 상자의 직접 원자 자식, 절대 위치 상자)과 해석되지 않은 채 남는 경우는 아직 동기화되지 않았습니다.
 > 또한 줄 제한 컨테이너(`maxLines`)의 레이아웃 규칙과 박스 트리에 추가된 `blockEllipsis` 출력은 아직 동기화되지 않았습니다.
 
 [English](../en/layout.md) | [简体中文](../zh-CN/layout.md) | 한국어

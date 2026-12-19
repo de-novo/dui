@@ -1,9 +1,13 @@
 # 共享布局引擎
 
 > 2026-12-19：英文版新增容器查询宽度条件的 expand→layout 有界不动点、经布局证明的 content-box inline size 输入，以及测量读取守卫按未决规则收窄的规则（#1519）。本译文尚未同步。
+> 2026-12-19：英文版新增动画声明的 layout-read 防护范围规则（关键帧效果分类、替换后的 `var()` 名称、静默窗口内的结束证明）（#1526）。本译文尚未同步。
+> 也未同步首行缩进（`textIndent`）、换行策略（`lineBreakStrategy` 的 `balance`/`pretty`）与表单控件内容尺寸（`fieldSizing: content`）的布局规则说明（#1523）。
 > 也未同步按规范不影响布局的未建模声明解除 layout-read 防护的规则（仅绘制、初始字面量值、display 适用范围和继承保护）。
+> 也未同步原生文本控件 intrinsic 尺寸的按轴规则（宽度保持未证明，高度按 rows/line-height 证明）。
 > 也未同步容器查询长度单位 `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax` 的布局解析规则（按轴对最近的合格查询容器的 content box 解析，无合格容器时使用 small-viewport 回退）。
 > 也未同步盒树新增的 `border`/`padding` 边尺寸输出。
+> 也未同步百分比 `calc()` 尺寸的基准（块级与 flex 项目、行内原子盒的直接原子子项、绝对定位盒）以及保持未解析的情形。
 > 也未同步行数限制容器（`maxLines`）的布局规则与盒树新增的 `blockEllipsis` 输出。
 
 [English](../en/layout.md) | 简体中文 | [한국어](../ko/layout.md)
