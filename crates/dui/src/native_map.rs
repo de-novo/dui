@@ -108,11 +108,22 @@ impl Adapter {
             }
             Self::JavaScript => {
                 let temp = tempfile::tempdir().map_err(io)?;
-                let script = temp.path().canonicalize().map_err(io)?.join("discover.mjs");
+                let adapter_dir = temp.path().join("native-map");
+                fs::create_dir_all(&adapter_dir).map_err(io)?;
+                let script = adapter_dir
+                    .canonicalize()
+                    .map_err(io)?
+                    .join("discover.mjs");
                 fs::write(
                     &script,
                     include_bytes!("../../../adapters/native-map/discover-js.mjs"),
                 )
+                .and_then(|_| {
+                    fs::write(
+                        temp.path().join("typescript-compiler-discovery.mjs"),
+                        include_bytes!("../../../adapters/typescript-compiler-discovery.mjs"),
+                    )
+                })
                 .map_err(io)?;
                 output(
                     Command::new("node").arg(script).arg(app),

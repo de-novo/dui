@@ -266,50 +266,57 @@ impl Host for ViteHost {
     ) -> Result<Self::Session, (u8, Value)> {
         let work = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
         let file = |name: &str| work.path().join(name);
+        fs::create_dir_all(file("vite")).map_err(|e| failure(3, &e.to_string()))?;
         fs::write(
-            file("module-resolution.mjs"),
-            include_str!(concat!(env!("OUT_DIR"), "/vite/module-resolution.mjs")),
+            file("typescript-compiler-discovery.mjs"),
+            include_str!(concat!(env!("OUT_DIR"), "/typescript-compiler-discovery.mjs")),
         )
+        .and_then(|_| {
+            fs::write(
+                file("vite/module-resolution.mjs"),
+                include_str!(concat!(env!("OUT_DIR"), "/vite/module-resolution.mjs")),
+            )
+        })
         .and_then(|_| fs::write(file("facts.json"), facts.to_string()))
         .and_then(|_| {
             fs::write(
-                file("host.mjs"),
+                file("vite/host.mjs"),
                 include_str!(concat!(env!("OUT_DIR"), "/vite/host.mjs")),
             )
         })
         .and_then(|_| {
             fs::write(
-                file("instrument.mjs"),
+                file("vite/instrument.mjs"),
                 include_str!(concat!(env!("OUT_DIR"), "/vite/instrument.mjs")),
             )
         })
         .and_then(|_| {
             fs::write(
-                file("parser.mjs"),
+                file("vite/parser.mjs"),
                 include_str!(concat!(env!("OUT_DIR"), "/vite/parser.mjs")),
             )
         })
         .map_err(|e| failure(3, &e.to_string()))?;
         fs::write(
-            file("probe-helpers.ts"),
+            file("vite/probe-helpers.ts"),
             include_str!("../../../adapters/vite/probe-helpers.ts"),
         )
         .and_then(|_| {
             fs::write(
-                file("probe-helpers.js"),
+                file("vite/probe-helpers.js"),
                 include_str!(concat!(env!("OUT_DIR"), "/vite/probe-helpers.js")),
             )
         })
         .map_err(|e| failure(3, &e.to_string()))?;
         fs::write(
-            file("nitro.mjs"),
+            file("vite/nitro.mjs"),
             include_str!(concat!(env!("OUT_DIR"), "/vite/nitro.mjs")),
         )
         .map_err(|e| failure(3, &e.to_string()))?;
         let log = fs::File::create(file("host.log")).map_err(|e| failure(3, &e.to_string()))?;
         let child = Command::new("node")
             .current_dir(work.path())
-            .arg(file("host.mjs"))
+            .arg(file("vite/host.mjs"))
             .arg(
                 project
                     .canonicalize()
