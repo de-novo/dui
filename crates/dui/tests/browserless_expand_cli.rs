@@ -14954,6 +14954,37 @@ fn graphql_shape_negatives_stay_pending_with_specific_unproven_reason() {
             "operation document fails GraphQL validation",
             None,
         ),
+        (
+            "abstract-type",
+            Some(
+                "type Query { node(id: ID!): Node! }\ninterface Node { id: ID! }\ntype User implements Node { id: ID! }\ntype Org implements Node { id: ID! }\n".to_owned(),
+            ),
+            "query GetSession { node(id: \"1\") { id } }".to_owned(),
+            "abstract type Node has no single proven concrete type",
+            None,
+        ),
+        (
+            "custom-directive",
+            Some(GRAPHQL_SCHEMA_SDL.to_owned() + "\ndirective @cached on FIELD\n"),
+            GRAPHQL_QUERY.replace(
+                "session(id: $id)",
+                "session(id: $id) @cached",
+            ),
+            "directive @cached is outside the closed literal proof set",
+            None,
+        ),
+        (
+            "variable-driven-directive",
+            Some(GRAPHQL_SCHEMA_SDL.to_owned()),
+            GRAPHQL_QUERY
+                .replace(
+                    "query GetSession($id: ID!)",
+                    "query GetSession($id: ID!, $flag: Boolean!)",
+                )
+                .replace("displayName", "displayName @include(if: $flag)"),
+            "directive @include does not use a literal Boolean if argument",
+            None,
+        ),
     ];
     for (name, schema, query, detail, second_schema) in cases {
         let directory = tempfile::tempdir().expect("tempdir");
