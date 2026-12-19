@@ -21954,3 +21954,104 @@ fn percentage_calc_height_stays_unknown_without_a_definite_container() {
         );
     }
 }
+
+/// Executes the generated math-function fixture (`tests/fixtures/chrome-facts/1565.html`) at its
+/// reference viewport and compares every probe's geometry with the committed Chrome-measured
+/// values in `1565.chrome.json`. Invalid type mixes must stay unresolved rather than collapse
+/// to a guessed number.
+#[test]
+fn math_function_geometry_matches_chrome_facts() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/chrome-facts/1565.html");
+    let html = fs::read_to_string(&fixture).expect("fixture html");
+    let chrome: Value = serde_json::from_str(
+        &fs::read_to_string(fixture.with_file_name("1565.chrome.json")).expect("chrome facts"),
+    )
+    .expect("chrome facts json");
+
+    let directory = tempfile::tempdir().expect("fixture dir");
+    let root = directory.path();
+    write_document_app_fixture(root, &html, &html, "", &[]);
+    let out = root.join("expanded.json");
+    let report_path = root.join("report.json");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .arg("expand")
+        .arg(root.join("doc-model/source-model.json"))
+        .arg("--component")
+        .arg("index.html#document")
+        .arg("--width")
+        .arg("800")
+        .arg("--height")
+        .arg("600")
+        .arg("--out")
+        .arg(&out)
+        .arg("--execute")
+        .arg("--execute-root")
+        .arg(root.join("doc-app/dist"))
+        .arg("--execution-report")
+        .arg(&report_path);
+    let output = command.output().expect("dui expand runs");
+    let response: Value = serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+        serde_json::json!({
+            "status":"not-json",
+            "stderr":String::from_utf8_lossy(&output.stderr)
+        })
+    });
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{} {response}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report = report_json(&report_path);
+    let document = report["html"].as_str().expect("html");
+    let attribute = document
+        .split("data-answer=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("answer attribute")
+        .replace("&quot;", "\"");
+    let answers: Value = serde_json::from_str(&attribute).expect("answer json");
+
+    // CSS Values 4 math-function probes: percentage/viewport mixes on width and margin,
+    // nested min/max/clamp and nested calc flattening must match the committed Chrome
+    // reference geometry. See the fixture for the hand-computed expectations.
+    for probe in [
+        "a-width",
+        "b-margin",
+        "c-nested",
+        "f-clamp",
+        "h-nested-calc",
+        "g-fontmix",
+        "d-absolute",
+    ] {
+        let expected = &chrome[probe]["rect"];
+        let actual = &answers[probe]["rect"];
+        for axis in ["x", "y", "width", "height"] {
+            let expected = expected[axis].as_f64().expect("chrome number");
+            let actual = actual[axis]
+                .as_f64()
+                .unwrap_or_else(|| panic!("{probe}.{axis} unresolved in {answers}"));
+            assert!(
+                (actual - expected).abs() <= 0.01,
+                "{probe}.{axis}: dui {actual}, chrome {expected}\n{answers}"
+            );
+        }
+    }
+
+    // CSS Values 4 §10.1: `calc(10px + 5)` adds a number to a length and `calc(1px * 1px)`
+    // multiplies two lengths, so both are invalid at computed-value time. Chrome drops the
+    // declarations; dui keeps them unresolved and the bridge reports non-finite reads.
+    for probe in ["e-invalid-add", "e-invalid-mul"] {
+        assert_eq!(
+            answers[probe]["rect"], "unknown",
+            "{probe} must stay unresolved in {answers}"
+        );
+    }
+    assert!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"]
+            .as_u64()
+            .is_some_and(|count| count >= 2),
+        "{report}"
+    );
+}

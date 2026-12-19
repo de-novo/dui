@@ -11508,7 +11508,7 @@ mod tests {
     }
 
     #[test]
-    fn transform_origin_unknown_stays_unresolved_instead_of_center() {
+    fn transform_origin_calc_projects_as_a_typed_length_expression() {
         let expanded = expand_with_built_css_rules(vec![transform_origin_rule(
             "r-origin",
             0,
@@ -11517,18 +11517,25 @@ mod tests {
         let sm::Node::Element(root) = &root_component(&expanded.model).root else {
             panic!("root must be an element")
         };
-        for property in [
-            sm::StyleProperty::TransformOriginX,
-            sm::StyleProperty::TransformOriginY,
-        ] {
-            assert!(
-                matches!(
-                    style_value(root, property),
-                    sm::StyleValue::Unresolved { .. }
-                ),
-                "{property:?} must stay unresolved"
-            );
-        }
+        let sm::StyleValue::LengthExpression { expression } =
+            style_value(root, sm::StyleProperty::TransformOriginX)
+        else {
+            panic!("TransformOriginX must be a typed length expression")
+        };
+        let sm::LengthExpressionNode::Sum { terms } = expression else {
+            panic!("the calc sum must be preserved")
+        };
+        assert_eq!(terms.len(), 2, "the 100% term and the negated 10px term");
+        assert!(
+            matches!(
+                terms[0],
+                sm::LengthExpressionNode::Dimension {
+                    value: 100.0,
+                    unit: sm::LengthUnit::Percent
+                }
+            ),
+            "the first term is the 100% dimension"
+        );
     }
 
     fn background_values_by_property(
