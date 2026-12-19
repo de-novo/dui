@@ -51,6 +51,25 @@ function pngImage(width, height) {
   ]);
 }
 
+function losslessWebpHeader(width, height) {
+  const payload = Buffer.alloc(5);
+  payload[0] = 0x2f;
+  payload.writeUInt32LE(((height - 1) << 14) | (width - 1), 1);
+  const chunkSize = Buffer.alloc(4);
+  chunkSize.writeUInt32LE(payload.length);
+  const padding = Buffer.alloc(payload.length % 2);
+  const riffSize = Buffer.alloc(4);
+  riffSize.writeUInt32LE(4 + 8 + payload.length + padding.length);
+  return Buffer.concat([
+    Buffer.from('RIFF', 'ascii'),
+    riffSize,
+    Buffer.from('WEBPVP8L', 'ascii'),
+    chunkSize,
+    payload,
+    padding,
+  ]);
+}
+
 function webpWithUnknownChunk(bytes) {
   const payload = Buffer.from([1, 2, 3]);
   const size = Buffer.alloc(4);
@@ -472,6 +491,7 @@ test('generated lossy lossless and extended WebP images expose their intrinsic d
     ['extended.webp', 'UklGRnIAAABXRUJQVlA4WAoAAAAQAAAAKAAAEAAAQUxQSAoAAAABB1DAiAhERP8DVlA4IEIAAACwAwCdASopABEAPpFGnkslo6KhpWgAsBIJZwDQvoAAIV/Aa5WEQAD+68iZ/0KNlExT//0mz/kGf+Js+PEWa6pAAAA=', 41, 17],
   ];
   variants.push(['lossless-after-unknown.webp', webpWithUnknownChunk(Buffer.from(variants[1][1], 'base64')).toString('base64'), 19, 11]);
+  variants.push(['lossless-short-container.webp', losslessWebpHeader(23, 29).toString('base64'), 23, 29]);
   const files = Object.fromEntries(variants.map(([name, base64]) => [name, Buffer.from(base64, 'base64')]));
   const body = variants.map(([name]) => `<img src="/${name}">`).join('');
   const { output } = runWorker({ files, body });

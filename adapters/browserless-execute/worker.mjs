@@ -4088,7 +4088,7 @@ function svgImageDimensions(bytes) {
   return null;
 }
 function webpImageDimensions(bytes) {
-  if (bytes.length < 30 || bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP') return null;
+  if (bytes.length < 20 || bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP') return null;
   const end = Math.min(bytes.length, 8 + bytes.readUInt32LE(4));
   let offset = 12;
   let bitstreamDimensions = null;
