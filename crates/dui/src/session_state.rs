@@ -614,6 +614,10 @@ pub fn derive_response_mocks(
     let mut variants = BTreeMap::<String, Vec<ResponseVariant>>::new();
     let mut answered = std::collections::BTreeSet::<usize>::new();
     let mut reported = std::collections::BTreeSet::<usize>::new();
+    // A deficient or conflicting compiler fact is not a verdict of its own: the same request
+    // can still carry a valid GraphQL proof. These details are reported only when no proof
+    // of either kind answers the request.
+    let mut compiler_failure = BTreeMap::<usize, String>::new();
     for ((key, method), group) in compiler_groups {
         let matching = observed_requests
             .iter()
@@ -657,9 +661,8 @@ pub fn derive_response_mocks(
                 .cloned()
                 .unwrap_or_else(|| "no compiler-proven typed fetch response".to_owned())
         };
-        for (index, request) in matching {
-            reported.insert(index);
-            unresolved.push(unproven_request_reason(request, detail.clone()));
+        for (index, _) in matching {
+            compiler_failure.entry(index).or_insert(detail.clone());
         }
     }
 
@@ -730,6 +733,16 @@ pub fn derive_response_mocks(
             resources.insert(key, entries.into_iter().next().expect("one entry"));
         } else {
             resources.insert(key, Value::Array(entries));
+        }
+    }
+
+    for (index, request) in observed_requests.iter().enumerate() {
+        if answered.contains(&index) || reported.contains(&index) {
+            continue;
+        }
+        if let Some(detail) = compiler_failure.get(&index) {
+            reported.insert(index);
+            unresolved.push(unproven_request_reason(request, detail.clone()));
         }
     }
 
@@ -1000,6 +1013,43 @@ mod tests {
                 .iter()
                 .any(|reason| reason.contains("GET /api/dynamic"))
         );
+    }
+
+    #[test]
+    fn deficient_compiler_fact_does_not_block_a_valid_graphql_proof() {
+        let mut untyped = fetch_read(json!("/graphql"), json!(null));
+        let object = untyped.as_object_mut().expect("object");
+        object.remove("responseShape");
+        object.insert("method".into(), json!("POST"));
+        let model = fetch_model(json!([untyped]));
+        let graphql = ObservedGraphqlRequest {
+            query: "query Q { session { id } }".into(),
+            operation_name: Some("Q".into()),
+        };
+        let observed = vec![ObservedRequest {
+            method: "POST".into(),
+            url: "/graphql".into(),
+            absolute_url: "https://app.test/graphql".into(),
+            same_origin: true,
+            graphql: Some(graphql.clone()),
+            graphql_body: None,
+        }];
+        let mut proofs = GraphqlProofMap::new();
+        proofs.insert(
+            ("POST".to_owned(), graphql),
+            Ok(GraphqlResponseProof {
+                shape: json!({"kind":"object","fields":[{"name":"data","shape":{"kind":"object","fields":[{"name":"session","shape":{"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]}}]}}]}),
+                schema_path: "src/schema.gql".into(),
+                schema_kind: "SDL".into(),
+            }),
+        );
+        let (resources, provenance, unresolved) = derive_response_mocks(&model, &observed, &proofs);
+        assert!(resources.contains_key("/graphql"), "{resources:?}");
+        assert!(
+            provenance["/graphql"].starts_with("mock: GraphQL operation response shape"),
+            "{provenance:?}"
+        );
+        assert!(unresolved.is_empty(), "{unresolved:?}");
     }
 
     #[test]
