@@ -12148,7 +12148,10 @@ fn list_markers_resolve_html_counters_and_predefined_styles() {
     assert_eq!(first.position, sm::ListMarkerPosition::Outside);
     assert_eq!(
         first.content,
-        sm::ListMarkerContent::Text { text: "4. ".into() }
+        sm::ListMarkerContent::Text {
+            text: "4. ".into(),
+            counter_style: Some("decimal".into()),
+        }
     );
     assert!(
         matches!(first.font, sm::ListMarkerFont::Resolved { .. }),
@@ -12158,13 +12161,17 @@ fn list_markers_resolve_html_counters_and_predefined_styles() {
     let second = markers[1].clone();
     assert_eq!(
         second.content,
-        sm::ListMarkerContent::Text { text: "5. ".into() }
+        sm::ListMarkerContent::Text {
+            text: "5. ".into(),
+            counter_style: Some("decimal".into()),
+        }
     );
     let bullet = markers[2].clone();
     assert_eq!(
         bullet.content,
         sm::ListMarkerContent::Text {
-            text: "\u{2022} ".into()
+            text: "\u{2022} ".into(),
+            counter_style: Some("disc".into()),
         }
     );
 }
@@ -12197,15 +12204,24 @@ fn list_markers_follow_type_none_alpha_and_marker_content_font_rules() {
     assert_eq!(markers[0].content, sm::ListMarkerContent::None);
     assert_eq!(
         markers[1].content,
-        sm::ListMarkerContent::Text { text: "b. ".into() }
+        sm::ListMarkerContent::Text {
+            text: "b. ".into(),
+            counter_style: Some("lower-alpha".into()),
+        }
     );
     assert_eq!(
         markers[2].content,
-        sm::ListMarkerContent::Text { text: "c. ".into() }
+        sm::ListMarkerContent::Text {
+            text: "c. ".into(),
+            counter_style: Some("lower-alpha".into()),
+        }
     );
     assert_eq!(
         markers[3].content,
-        sm::ListMarkerContent::Text { text: "*".into() }
+        sm::ListMarkerContent::Text {
+            text: "*".into(),
+            counter_style: None,
+        }
     );
     let sized = markers[4].clone();
     let sm::ListMarkerFont::Resolved { size, .. } = sized.font else {
@@ -12247,7 +12263,10 @@ fn reversed_lists_and_li_values_drive_list_item_counters() {
     for (index, text) in ["5. ", "4. ", "2. ", "1. "].into_iter().enumerate() {
         assert_eq!(
             markers[index].content,
-            sm::ListMarkerContent::Text { text: text.into() },
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
             "item {index}"
         );
     }

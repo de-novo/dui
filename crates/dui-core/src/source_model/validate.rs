@@ -1054,9 +1054,21 @@ impl<'a> Check<'a> {
         }
         match &marker.content {
             super::ListMarkerContent::None => {}
-            super::ListMarkerContent::Text { text } => {
+            super::ListMarkerContent::Text {
+                text,
+                counter_style,
+            } => {
                 if text.len() > 512 || text.contains('\0') {
                     self.error(format!("{pointer}/content/text"), "invalid marker text");
+                }
+                if counter_style
+                    .as_ref()
+                    .is_some_and(|style| style.is_empty() || style.len() > 64)
+                {
+                    self.error(
+                        format!("{pointer}/content/counterStyle"),
+                        "invalid counter style name",
+                    );
                 }
             }
             super::ListMarkerContent::Image { image } => {

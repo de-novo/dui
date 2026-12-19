@@ -855,9 +855,21 @@ pub enum ListMarkerPosition {
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum ListMarkerContent {
     None,
-    Text { text: String },
-    Image { image: Box<StyleValue> },
-    Unresolved { reason: String },
+    Text {
+        text: String,
+        /// Predefined Counter Styles 3 style that generated this text. Absent for
+        /// literal `content` strings, even when their text happens to be the same.
+        /// Symbolic counter identity is layout evidence because the UA may render those
+        /// styles with a UA-chosen image or font rather than the element's font.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        counter_style: Option<String>,
+    },
+    Image {
+        image: Box<StyleValue>,
+    },
+    Unresolved {
+        reason: String,
+    },
 }
 
 /// The text style of a list marker. Values are the marker pseudo-element's computed

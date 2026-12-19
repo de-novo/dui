@@ -1336,7 +1336,10 @@ fn type_content(
                 predefined_counter_text(&value, counter.as_ref().copied().unwrap_or(1))
                 && counter.is_ok()
             {
-                sm::ListMarkerContent::Text { text }
+                sm::ListMarkerContent::Text {
+                    text,
+                    counter_style: Some(value.clone()),
+                }
             } else if predefined_counter_text(&value, 1).is_some() {
                 sm::ListMarkerContent::Unresolved {
                     reason: counter
@@ -1354,7 +1357,10 @@ fn type_content(
             }
         }
         sm::StyleValue::Unresolved { text, reason, .. } => literal_string(&text)
-            .map(|text| sm::ListMarkerContent::Text { text })
+            .map(|text| sm::ListMarkerContent::Text {
+                text,
+                counter_style: None,
+            })
             .unwrap_or(sm::ListMarkerContent::Unresolved { reason }),
         _ => sm::ListMarkerContent::Unresolved {
             reason: "list-style-type is not a proven counter style or string".to_owned(),
@@ -1375,7 +1381,12 @@ fn list_content(
     match content_override(overrides.values.get("content")) {
         Ok(ContentOverride::Absent) => {}
         Ok(ContentOverride::None) => return sm::ListMarkerContent::None,
-        Ok(ContentOverride::Text(text)) => return sm::ListMarkerContent::Text { text },
+        Ok(ContentOverride::Text(text)) => {
+            return sm::ListMarkerContent::Text {
+                text,
+                counter_style: None,
+            };
+        }
         Err(reason) => return sm::ListMarkerContent::Unresolved { reason },
     }
     let image = match final_value(snapshot, sm::StyleProperty::ListStyleImage) {

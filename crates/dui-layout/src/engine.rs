@@ -2285,9 +2285,12 @@ fn prepare_list_marker(
         sm::ListMarkerPosition::Inside => false,
         sm::ListMarkerPosition::Unresolved { reason } => return Err(reason.clone()),
     };
-    let text = match &marker.content {
+    let (text, counter_style) = match &marker.content {
         sm::ListMarkerContent::None => return Ok(None),
-        sm::ListMarkerContent::Text { text } => text.clone(),
+        sm::ListMarkerContent::Text {
+            text,
+            counter_style,
+        } => (text.clone(), counter_style.clone()),
         sm::ListMarkerContent::Image { .. } => {
             return Err("list marker image geometry is not modeled".to_owned());
         }
@@ -2329,9 +2332,9 @@ fn prepare_list_marker(
         variant_numeric,
         env,
     )?;
-    if outside && !matches!(text_style.white_space.as_str(), "pre" | "nowrap") {
+    if !matches!(text_style.white_space.as_str(), "pre" | "nowrap") {
         return Err(format!(
-            "outside list marker white-space {:?} is not modeled as an atomic marker",
+            "list marker white-space {:?} fragmentation is not modeled",
             text_style.white_space
         ));
     }
@@ -2340,16 +2343,23 @@ fn prepare_list_marker(
         ..text_style.clone()
     };
     let measured = measurer.measure(&text, &natural_style, None);
-    let width = measured.width;
-    if !width.is_finite() || width < 0.0 {
-        return Err("list marker width is not finite".to_owned());
-    }
+    let mut width = measured.width;
     let (content_ascent, content_descent) = measurer
         .shaped_font_metrics(&text, &natural_style)
         .unwrap_or((
             measured.ascent,
             (measured.height - measured.ascent).max(0.0),
         ));
+    // Counter Styles 3 lets the UA render the three symbolic predefined styles with a
+    // UA-chosen image or font. The modeled symbolic shape advances in thirds of the
+    // first-font ascent with a small padding, rather than exposing the counter character
+    // and suffix as ordinary element-font text advances.
+    if matches!(counter_style.as_deref(), Some("disc" | "circle" | "square")) {
+        width = (content_ascent / 3.0 + 2.5).floor().max(0.0);
+    }
+    if !width.is_finite() || width < 0.0 {
+        return Err("list marker width is not finite".to_owned());
+    }
     if !content_ascent.is_finite()
         || !content_descent.is_finite()
         || content_ascent < 0.0
@@ -2368,14 +2378,11 @@ fn prepare_list_marker(
     }))
 }
 
-/// One atomic zero-width strut for an outside marker. The strut has the marker's font
-/// metrics, so the first line can grow exactly as CSS Lists 3 permits, while none of
-/// the marker text consumes inline content width. Fragments are moved out of the host
-/// after layout and become the marker box's own text.
-fn outside_marker_token(
-    marker: &PreparedListMarker,
-    measurer: &mut dyn TextMeasurer,
-) -> InlineToken {
+/// One atomic line contribution for a marker. The UA rule's default `pre` white-space
+/// makes the short generated run unbreakable, so a single token is the same inline
+/// content the marker box would contribute; outside positioning then zeroes only its
+/// horizontal advance while keeping its font metrics in the first line.
+fn list_marker_token(marker: &PreparedListMarker, measurer: &mut dyn TextMeasurer) -> InlineToken {
     let chars: Vec<InlineChar> = marker
         .text
         .chars()
@@ -2390,11 +2397,11 @@ fn outside_marker_token(
         })
         .collect();
     let mut token = measured_token(&[], &chars, measurer, false);
-    token.width = 0.0;
     for segment in &mut token.segments {
-        segment.width = 0.0;
+        segment.width = if marker.outside { 0.0 } else { marker.width };
         segment.break_widths.clear();
     }
+    token.width = token.segments.iter().map(|segment| segment.width).sum();
     token
 }
 
@@ -5752,32 +5759,6 @@ fn inline_content_for_parts(
     env: LayoutEnvironment,
     measurer: &mut dyn TextMeasurer,
 ) -> (Vec<InlineItem>, Vec<InlineToken>) {
-    inline_content_for_parts_with_marker(parts, env, measurer, None)
-}
-
-fn inline_content_for_nodes_with_marker(
-    nodes: &[sm::Node],
-    inherited: &ComputedStyle,
-    env: LayoutEnvironment,
-    measurer: &mut dyn TextMeasurer,
-    marker: Option<&PreparedListMarker>,
-) -> (Vec<InlineItem>, Vec<InlineToken>) {
-    let parts: Vec<FlowInlineNode<'_>> = nodes
-        .iter()
-        .map(|node| FlowInlineNode {
-            node,
-            inherited: inherited.clone(),
-        })
-        .collect();
-    inline_content_for_parts_with_marker(&parts, env, measurer, marker)
-}
-
-fn inline_content_for_parts_with_marker(
-    parts: &[FlowInlineNode<'_>],
-    env: LayoutEnvironment,
-    measurer: &mut dyn TextMeasurer,
-    marker: Option<&PreparedListMarker>,
-) -> (Vec<InlineItem>, Vec<InlineToken>) {
     fn append_chars(
         nodes: &[sm::Node],
         inherited: &ComputedStyle,
@@ -6194,17 +6175,6 @@ fn inline_content_for_parts_with_marker(
 
     let mut items = Vec::new();
     let mut chars = Vec::new();
-    if let Some(marker) = marker.filter(|marker| !marker.outside) {
-        chars.extend(marker.text.chars().map(|ch| InlineChar {
-            tab: None,
-            ch,
-            break_all: false,
-            item: None,
-            node_id: Some(marker.owner_id.clone()),
-            list_marker: true,
-            style: marker.style.clone(),
-        }));
-    }
     for part in parts {
         append_chars(
             std::slice::from_ref(part.node),
@@ -7791,11 +7761,9 @@ impl<'a> Builder<'a> {
                 value: "block".to_owned(),
             },
         );
-        let inside_marker = marker.filter(|marker| !marker.outside);
-        let (items, mut inline_tokens) =
-            inline_content_for_parts_with_marker(parts, self.env, self.measurer, inside_marker);
-        if let Some(marker) = marker.filter(|marker| marker.outside) {
-            inline_tokens.insert(0, outside_marker_token(marker, self.measurer));
+        let (items, mut inline_tokens) = inline_content_for_parts(parts, self.env, self.measurer);
+        if let Some(marker) = marker {
+            inline_tokens.insert(0, list_marker_token(marker, self.measurer));
         }
         if inline_tokens.is_empty() {
             return None;
@@ -7816,7 +7784,7 @@ impl<'a> Builder<'a> {
             .iter()
             .map(|part| subtree_text(std::slice::from_ref(part.node)))
             .collect::<String>();
-        if let Some(marker) = inside_marker {
+        if let Some(marker) = marker.filter(|marker| !marker.outside) {
             text.insert_str(0, &marker.text);
         }
         let text_style = text_style(&style, self.env);
@@ -8168,21 +8136,13 @@ impl<'a> Builder<'a> {
                 text.insert_str(0, &marker.text);
             }
             let text_style = text_style(&style, self.env);
-            let inside_marker = list_marker.as_ref().filter(|marker| !marker.outside);
-            let (items, mut inline_tokens) = if inline_group || all_text || inside_marker.is_some()
-            {
-                inline_content_for_nodes_with_marker(
-                    &element.children,
-                    &style,
-                    self.env,
-                    self.measurer,
-                    inside_marker,
-                )
+            let (items, mut inline_tokens) = if inline_group || all_text {
+                inline_content_for(&element.children, &style, self.env, self.measurer)
             } else {
                 (Vec::new(), Vec::new())
             };
-            if let Some(marker) = list_marker.as_ref().filter(|marker| marker.outside) {
-                inline_tokens.insert(0, outside_marker_token(marker, self.measurer));
+            if let Some(marker) = list_marker.as_ref() {
+                inline_tokens.insert(0, list_marker_token(marker, self.measurer));
             }
             // Multi-column layout fragments these lines into column boxes whose
             // per-column breaking this pass does not model, so no strategy applies.
@@ -14624,6 +14584,7 @@ mod tests {
             },
             content: sm::ListMarkerContent::Text {
                 text: text_value.to_owned(),
+                counter_style: None,
             },
             font: sm::ListMarkerFont::Resolved {
                 family: keyword("sans-serif"),

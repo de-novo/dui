@@ -3115,8 +3115,13 @@
             },
             "text": {
               "type": "string",
-              "pattern": "^[^\\u0000]*$",
+              "pattern": "^[^\u0000]*$",
               "maxLength": 512
+            },
+            "counterStyle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             }
           }
         },
