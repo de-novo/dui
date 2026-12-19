@@ -266,6 +266,7 @@ fn record(resource: &remote::RemoteResource, kind: sm::RemoteResourceKind) -> sm
         kind,
         content_type: resource.content_type.clone(),
         access_control_allow_origin: resource.access_control_allow_origin.clone(),
+        request_origin: resource.request_origin.clone(),
         sha256: resource.sha256.clone(),
         bytes: resource.bytes.len() as u64,
         fetched_at: resource.fetched_at.clone(),
@@ -338,7 +339,11 @@ pub fn read_document_resources(
                 .insert(key, json!({"status": "unavailable", "reason": reason}));
             continue;
         }
-        let resource = match remote::fetch(&key, remote::MAX_STYLESHEET_BYTES) {
+        let resource = match remote::fetch(
+            &key,
+            remote::MAX_STYLESHEET_BYTES,
+            remote::RequestMode::NoCors,
+        ) {
             Ok(resource) => resource,
             Err(reason) => {
                 out.unavailable.push(format!("{key}: {reason}"));
@@ -403,7 +408,7 @@ pub fn read_document_resources(
                     .push(format!("{key}: the remote font bound was exceeded"));
                 continue 'faces;
             }
-            match remote::fetch(&key, remote::MAX_FONT_BYTES) {
+            match remote::fetch(&key, remote::MAX_FONT_BYTES, remote::RequestMode::Cors) {
                 Ok(resource) => {
                     font_count += 1;
                     font_bytes = font_bytes.saturating_add(resource.bytes.len() as u64);
@@ -669,6 +674,10 @@ fn record_from_worker_entry(
             .get("accessControlAllowOrigin")
             .and_then(Value::as_str)
             .map(str::to_owned),
+        request_origin: entry
+            .get("requestOrigin")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
         sha256: sha256.clone(),
         bytes: entry
             .get("bytes")
@@ -764,7 +773,11 @@ pub fn read_runtime_resources(
             );
             continue;
         }
-        match remote::fetch(&url, MAX_RUNTIME_RESOURCE_BYTES) {
+        match remote::fetch(
+            &url,
+            MAX_RUNTIME_RESOURCE_BYTES,
+            remote::RequestMode::NoCors,
+        ) {
             Ok(resource) => {
                 let bytes = resource.bytes.len() as u64;
                 if total_bytes.saturating_add(bytes) > MAX_TOTAL_RUNTIME_RESOURCE_BYTES {
@@ -788,6 +801,7 @@ pub fn read_runtime_resources(
                         "bodyBase64":STANDARD.encode(&resource.bytes),
                         "contentType":resource.content_type,
                         "accessControlAllowOrigin":resource.access_control_allow_origin,
+                        "requestOrigin":resource.request_origin,
                         "finalUrl":resource.final_url,
                         "sha256":resource.sha256,
                         "bytes":bytes,
@@ -927,6 +941,8 @@ mod tests {
     fn seed_remote(cache: &Path, url: &str, content_type: &str, body: &[u8]) {
         use sha2::{Digest, Sha256};
         let sha256 = format!("{:x}", Sha256::digest(body));
+        // The seeded entries are font responses; a font fetch is CORS-mode, so the entry
+        // is the response to a request carrying the document origin, keyed as such.
         remote::store(
             cache,
             &remote::RemoteResource {
@@ -935,6 +951,7 @@ mod tests {
                 status: 200,
                 content_type: Some(content_type.to_owned()),
                 access_control_allow_origin: Some("*".to_owned()),
+                request_origin: Some(remote::DOCUMENT_ORIGIN.to_owned()),
                 sha256,
                 bytes: body.to_vec(),
                 fetched_at: "2026-12-08T00:00:00Z".to_owned(),
@@ -1139,6 +1156,7 @@ mod tests {
             kind: sm::RemoteResourceKind::Img,
             content_type: Some("image/png".into()),
             access_control_allow_origin: None,
+            request_origin: None,
             sha256: "0".repeat(64),
             bytes,
             fetched_at: "2026-12-09T00:00:00Z".into(),

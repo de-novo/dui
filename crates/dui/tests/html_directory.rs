@@ -103,6 +103,11 @@ fn generated_sfnt(advance: u16) -> Vec<u8> {
 
 fn seed_remote(cache: &Path, url: &str, content_type: &str, body: &[u8]) {
     use sha2::{Digest, Sha256};
+    // A font fetch is CORS-mode, so a font URL seeds the response to a request carrying
+    // the document origin; offline replay finds it under the CORS cache key.
+    let font_url = [".ttf", ".otf", ".woff", ".woff2"]
+        .iter()
+        .any(|ext| url.ends_with(ext));
     dui_built_css::remote::store(
         cache,
         &dui_built_css::remote::RemoteResource {
@@ -111,6 +116,7 @@ fn seed_remote(cache: &Path, url: &str, content_type: &str, body: &[u8]) {
             status: 200,
             content_type: Some(content_type.to_owned()),
             access_control_allow_origin: Some("*".to_owned()),
+            request_origin: font_url.then(|| dui_built_css::remote::DOCUMENT_ORIGIN.to_owned()),
             sha256: format!("{:x}", Sha256::digest(body)),
             bytes: body.to_vec(),
             fetched_at: "2026-12-08T00:00:00Z".to_owned(),
@@ -347,5 +353,88 @@ p{{font-family:"Remote";font-size:10px}}"#
             .filter_map(|entry| entry.ok())
             .any(|entry| entry.file_name().to_string_lossy().starts_with("asset-")),
         "no font bytes without a cache copy"
+    );
+}
+
+/// An entry written before fetch modes existed recorded the response to a request without
+/// an `Origin` header. A server that varies on `Origin` may answer the CORS-mode font
+/// fetch differently, so the legacy entry is a cache miss for it and the face stays
+/// unknown with the cache-miss reason rather than binding bytes a browser would not get.
+#[test]
+fn remote_font_faces_legacy_entry_without_origin_is_a_cache_miss() {
+    let dir = tempfile::tempdir().expect("fixture");
+    let project = dir.path().join("site");
+    let home = dir.path().join("home");
+    let cache = dir.path().join("cache");
+    fs::create_dir_all(&project).expect("project");
+    fs::create_dir(&home).expect("home");
+    let url = "https://cdn.example.test/fonts/face.ttf";
+    // The legacy shape: a response recorded before modes existed carries no requestOrigin
+    // and keys as a no-cors entry, exactly what pre-mode dui wrote for fonts.
+    dui_built_css::remote::store(
+        &cache,
+        &dui_built_css::remote::RemoteResource {
+            url: url.to_owned(),
+            final_url: url.to_owned(),
+            status: 200,
+            content_type: Some("font/ttf".to_owned()),
+            access_control_allow_origin: None,
+            request_origin: None,
+            sha256: {
+                use sha2::{Digest, Sha256};
+                format!("{:x}", Sha256::digest(b"legacy font bytes"))
+            },
+            bytes: b"legacy font bytes".to_vec(),
+            fetched_at: "2026-12-08T00:00:00Z".to_owned(),
+            replayed: false,
+        },
+    )
+    .expect("legacy cache entry");
+    fs::write(
+        project.join("style.css"),
+        format!(
+            r#"@font-face{{font-family:"Remote";src:url("{url}") format("truetype")}}
+p{{font-family:"Remote";font-size:10px}}"#
+        ),
+    )
+    .expect("css");
+    fs::write(
+        project.join("index.html"),
+        r#"<!doctype html><html><head><link rel="stylesheet" href="./style.css"></head><body><main><p>mark</p></main></body></html>"#,
+    )
+    .expect("html");
+    let output = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .current_dir(&project)
+        .env("HOME", &home)
+        .env("USERPROFILE", &home)
+        .env("DUI_OFFLINE", "1")
+        .env("DUI_REMOTE_CACHE", &cache)
+        .arg("map")
+        .arg(".")
+        .output()
+        .expect("map");
+    let report: Value = serde_json::from_slice(&output.stdout).expect("report");
+    assert_eq!(output.status.code(), Some(0), "{report}");
+    let out = Path::new(report["output"].as_str().expect("output"));
+    let model: Value =
+        serde_json::from_slice(&fs::read(out.join("source-model.json")).expect("model"))
+            .expect("model json");
+    let face = &model["documentStyle"]["fontFaces"][0];
+    assert!(
+        face["sources"][0].get("asset").is_none(),
+        "the legacy entry must not bind: {face}"
+    );
+    assert!(
+        model["diagnostics"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(
+                |diagnostic| diagnostic["code"] == "unsupported-font-resource"
+                    && diagnostic["message"].as_str().is_some_and(|message| message
+                        .contains("offline: the remote resource cache has no copy"))
+            ),
+        "the CORS-mode lookup misses offline with the exact reason: {}",
+        model["diagnostics"]
     );
 }

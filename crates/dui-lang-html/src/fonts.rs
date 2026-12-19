@@ -227,7 +227,11 @@ impl ScanContext<'_> {
             ));
             return;
         }
-        let resource = match remote::fetch(&key, remote::MAX_STYLESHEET_BYTES) {
+        let resource = match remote::fetch(
+            &key,
+            remote::MAX_STYLESHEET_BYTES,
+            remote::RequestMode::NoCors,
+        ) {
             Ok(resource) => resource,
             Err(reason) => {
                 intake.diagnostics.push(diagnostic(
@@ -412,7 +416,7 @@ impl ScanContext<'_> {
         if !key.starts_with("https://") {
             return Err("only public HTTPS font resources are materialized".to_owned());
         }
-        let resource = remote::fetch(key, MAX_FONT_BYTES)?;
+        let resource = remote::fetch(key, MAX_FONT_BYTES, remote::RequestMode::Cors)?;
         Self::record_resource(intake, &resource, m::RemoteResourceKind::Font);
         let len = resource.bytes.len() as u64;
         let Some((ext, hint)) = remote::font_container(resource.content_type.as_deref()) else {

@@ -14173,6 +14173,11 @@ fn browserless_expand_cli_models_visibility_and_records_unmodeled_winners() {
 fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     let sha256 = format!("{:x}", Sha256::digest(body));
+    // A font fetch is CORS-mode, so a font URL seeds the response to a request carrying
+    // the document origin; offline replay finds it under the CORS cache key.
+    let font_url = [".ttf", ".otf", ".woff", ".woff2"]
+        .iter()
+        .any(|ext| url.ends_with(ext));
     dui_built_css::remote::store(
         cache,
         &dui_built_css::remote::RemoteResource {
@@ -14181,6 +14186,7 @@ fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -
             status: 200,
             content_type: Some(content_type.to_owned()),
             access_control_allow_origin: Some("*".to_owned()),
+            request_origin: font_url.then(|| dui_built_css::remote::DOCUMENT_ORIGIN.to_owned()),
             sha256: sha256.clone(),
             bytes: body.to_vec(),
             fetched_at: "2026-12-08T00:00:00Z".to_owned(),
