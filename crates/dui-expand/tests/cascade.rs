@@ -6928,7 +6928,9 @@ fn subgrid_stays_unresolved_with_the_parent_derived_tracks_reason() {
         1,
         false,
         "grid-template-rows",
-        vec![json!({"cssProperty":"grid-template-rows","value":{"kind":"keyword","value":"subgrid"}})],
+        vec![
+            json!({"cssProperty":"grid-template-rows","value":{"kind":"keyword","value":"subgrid"}}),
+        ],
         json!(null),
     );
     let target_node = element(

@@ -9,7 +9,8 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 pub const CHROMIUM_SYSTEM_COLORS_VERSION: u32 = 1;
-pub const CHROMIUM_SYSTEM_COLORS_PATH: &str = "dui-css/rules/browser-chromium-system-colors.v1.json";
+pub const CHROMIUM_SYSTEM_COLORS_PATH: &str =
+    "dui-css/rules/browser-chromium-system-colors.v1.json";
 pub const CHROMIUM_SYSTEM_COLORS_JSON: &str =
     include_str!("../rules/browser-chromium-system-colors.v1.json");
 
@@ -50,7 +51,8 @@ fn parse_colors() -> SystemColors {
             continue;
         };
         let (Some(keyword), Some(hex)) = (
-            key.strip_prefix('"').and_then(|rest| rest.strip_suffix('"')),
+            key.strip_prefix('"')
+                .and_then(|rest| rest.strip_suffix('"')),
             value
                 .strip_prefix('"')
                 .and_then(|rest| rest.strip_suffix('"')),
@@ -108,8 +110,14 @@ mod tests {
             "accentcolor",
             "accentcolortext",
         ] {
-            assert!(chromium_system_color(keyword, false).is_some(), "{keyword} light");
-            assert!(chromium_system_color(keyword, true).is_some(), "{keyword} dark");
+            assert!(
+                chromium_system_color(keyword, false).is_some(),
+                "{keyword} light"
+            );
+            assert!(
+                chromium_system_color(keyword, true).is_some(),
+                "{keyword} dark"
+            );
         }
         // Case folding: spec keywords are ASCII-case-insensitive.
         assert_eq!(

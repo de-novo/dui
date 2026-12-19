@@ -87,8 +87,7 @@ fn parse_table() -> CssPropertyValues {
                     continue;
                 }
                 if line.starts_with('}') {
-                    if let (Some(name), Some(text)) = (grammar_name.take(), grammar_syntax.take())
-                    {
+                    if let (Some(name), Some(text)) = (grammar_name.take(), grammar_syntax.take()) {
                         if section == "types" {
                             types.insert(name, text);
                         } else {

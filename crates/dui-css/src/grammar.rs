@@ -17,10 +17,20 @@ use std::rc::Rc;
 #[derive(Clone, Debug, PartialEq)]
 enum Cv {
     Ident(String),
-    Function { name: String, args: Vec<Cv> },
-    Number { value: f64, integer: bool },
+    Function {
+        name: String,
+        args: Vec<Cv>,
+    },
+    Number {
+        value: f64,
+        integer: bool,
+    },
     Percentage(f64),
-    Dimension { value: f64, integer: bool, unit: String },
+    Dimension {
+        value: f64,
+        integer: bool,
+        unit: String,
+    },
     Str,
     Hash,
     Url,
@@ -180,7 +190,12 @@ fn tokenize_block(chars: &[char], pos: &mut usize, close: Option<char>) -> Optio
             out.push(Cv::Number { value, integer });
             continue;
         }
-        if is_ident_start(c) || (c == '-' && chars.get(*pos + 1).is_some_and(|n| is_ident_start(*n) || *n == '-')) {
+        if is_ident_start(c)
+            || (c == '-'
+                && chars
+                    .get(*pos + 1)
+                    .is_some_and(|n| is_ident_start(*n) || *n == '-'))
+        {
             let mut end = *pos;
             while end < chars.len() && is_ident_char(chars[end]) {
                 end += 1;
@@ -247,9 +262,7 @@ fn scan_number(chars: &[char], start: usize) -> Option<(usize, f64, bool)> {
     }
     let mut integer = true;
     let mut digits = pos - digits_start;
-    if chars.get(pos) == Some(&'.')
-        && chars.get(pos + 1).is_some_and(|c| c.is_ascii_digit())
-    {
+    if chars.get(pos) == Some(&'.') && chars.get(pos + 1).is_some_and(|c| c.is_ascii_digit()) {
         integer = false;
         pos += 1;
         let fraction_start = pos;
@@ -289,7 +302,10 @@ enum Node {
     /// A literal function form written inside a grammar (`name( ... )`). When the
     /// contents parse as a grammar they must match the function arguments; otherwise
     /// the token is accepted opaque, which is lenient.
-    FuncToken { name: String, inner: Option<Rc<Node>> },
+    FuncToken {
+        name: String,
+        inner: Option<Rc<Node>>,
+    },
     TypeRef {
         name: String,
         min: Option<f64>,
@@ -439,7 +455,10 @@ impl GrammarScanner {
                 inner
             }
             Some('<') => {
-                let end = self.chars[self.pos..].iter().position(|c| *c == '>').map(|i| self.pos + i)?;
+                let end = self.chars[self.pos..]
+                    .iter()
+                    .position(|c| *c == '>')
+                    .map(|i| self.pos + i)?;
                 let inner: String = self.chars[self.pos + 1..end].iter().collect();
                 self.pos = end + 1;
                 parse_type_ref(&inner)?
@@ -656,9 +675,7 @@ fn parsed_grammar(text: &str) -> Option<Rc<Node>> {
     }
     let parsed = GrammarScanner::new(text).parse().map(Rc::new);
     GRAMMAR_CACHE.with(|cache| {
-        cache
-            .borrow_mut()
-            .insert(text.to_owned(), parsed.clone());
+        cache.borrow_mut().insert(text.to_owned(), parsed.clone());
     });
     parsed
 }
@@ -675,7 +692,9 @@ const LENGTH_UNITS: &[&str] = &[
 /// Whether a grammar node can match without consuming any input.
 fn can_match_empty(node: &Node) -> bool {
     match node {
-        Node::Keyword(_) | Node::Literal(_) | Node::FuncToken { .. } | Node::TypeRef { .. } => false,
+        Node::Keyword(_) | Node::Literal(_) | Node::FuncToken { .. } | Node::TypeRef { .. } => {
+            false
+        }
         Node::NonEmpty(_) => false,
         Node::Repeat { node, min, .. } => *min == 0 || can_match_empty(node),
         Node::Seq(parts) | Node::All(parts) => parts.iter().all(can_match_empty),
@@ -928,15 +947,7 @@ impl<'a> Matcher<'a> {
                 if end == start {
                     continue;
                 }
-                out.extend(self.match_repeat(
-                    node,
-                    min,
-                    max,
-                    comma,
-                    end,
-                    count + 1,
-                    comma,
-                ));
+                out.extend(self.match_repeat(node, min, max, comma, end, count + 1, comma));
             }
         }
         self.depth.set(self.depth.get() - 1);
@@ -954,14 +965,34 @@ impl<'a> Matcher<'a> {
         };
         if !matches!(
             name.to_ascii_lowercase().as_str(),
-            "calc" | "min" | "max" | "clamp" | "calc-size" | "round" | "mod" | "rem" | "sin"
-                | "cos" | "tan" | "asin" | "acos" | "atan" | "atan2" | "pow" | "sqrt" | "hypot"
-                | "log" | "exp" | "abs" | "sign"
+            "calc"
+                | "min"
+                | "max"
+                | "clamp"
+                | "calc-size"
+                | "round"
+                | "mod"
+                | "rem"
+                | "sin"
+                | "cos"
+                | "tan"
+                | "asin"
+                | "acos"
+                | "atan"
+                | "atan2"
+                | "pow"
+                | "sqrt"
+                | "hypot"
+                | "log"
+                | "exp"
+                | "abs"
+                | "sign"
         ) {
             return None;
         }
         let mut out = BTreeSet::new();
-        if let Some(syntax) = property_values::function_grammar(&format!("{}()", name.to_ascii_lowercase()))
+        if let Some(syntax) =
+            property_values::function_grammar(&format!("{}()", name.to_ascii_lowercase()))
             && let Some(grammar) = parsed_grammar(syntax)
         {
             self.depth.set(self.depth.get() + 1);
@@ -1027,7 +1058,8 @@ impl<'a> Matcher<'a> {
             }
             "percentage" => {
                 let zero = matches!(token, Some(Cv::Number { value, .. }) if *value == 0.0);
-                let percent = matches!(token, Some(Cv::Percentage(value)) if self.range_ok(*value, min, max));
+                let percent =
+                    matches!(token, Some(Cv::Percentage(value)) if self.range_ok(*value, min, max));
                 if zero || percent || self.relative_channel_keyword(token) {
                     out.insert(pos + 1);
                 }
@@ -1040,7 +1072,8 @@ impl<'a> Matcher<'a> {
                 }
             }
             "integer" => {
-                if matches!(token, Some(Cv::Number { value, integer: true }) if self.range_ok(*value, min, max)) {
+                if matches!(token, Some(Cv::Number { value, integer: true }) if self.range_ok(*value, min, max))
+                {
                     out.insert(pos + 1);
                 }
             }
@@ -1488,25 +1521,34 @@ mod tests {
     #[test]
     fn multiplier_and_combinator_values() {
         assert_eq!(verdict("margin", "1px 2px 3px 4px"), GrammarVerdict::Valid);
-        assert_eq!(verdict("margin", "1px 2px 3px 4px 5px"), GrammarVerdict::Invalid);
+        assert_eq!(
+            verdict("margin", "1px 2px 3px 4px 5px"),
+            GrammarVerdict::Invalid
+        );
         assert_eq!(
             verdict("font-family", "'Segoe UI', sans-serif"),
             GrammarVerdict::Valid
         );
         assert_eq!(verdict("background-size", "contain"), GrammarVerdict::Valid);
-        assert_eq!(verdict("background-size", "10px 20px"), GrammarVerdict::Valid);
-        assert_eq!(verdict("background-size", "10px 20px 30px"), GrammarVerdict::Invalid);
+        assert_eq!(
+            verdict("background-size", "10px 20px"),
+            GrammarVerdict::Valid
+        );
+        assert_eq!(
+            verdict("background-size", "10px 20px 30px"),
+            GrammarVerdict::Invalid
+        );
     }
 
     #[test]
     fn display_and_grid() {
         assert_eq!(verdict("display", "-webkit-box"), GrammarVerdict::Valid);
         assert_eq!(verdict("display", "10px"), GrammarVerdict::Invalid);
-        assert_eq!(verdict("grid-template-rows", "subgrid"), GrammarVerdict::Valid);
         assert_eq!(
-            verdict("grid-template-rows", "none"),
+            verdict("grid-template-rows", "subgrid"),
             GrammarVerdict::Valid
         );
+        assert_eq!(verdict("grid-template-rows", "none"), GrammarVerdict::Valid);
     }
 }
 
@@ -1538,7 +1580,10 @@ mod debug_tests {
                 failures.push((name.clone(), initial.to_owned()));
             }
         }
-        println!("checked {checked} initial values, {} invalid", failures.len());
+        println!(
+            "checked {checked} initial values, {} invalid",
+            failures.len()
+        );
         for (name, initial) in &failures {
             println!("  {name}: {initial}");
         }
@@ -1643,8 +1688,14 @@ mod debug_tests {
             ("background-image", "linear-gradient(red, blue)"),
             ("display", "flex"),
             ("grid-template-columns", "repeat(3, 1fr)"),
-            ("grid-template-columns", "repeat(auto-fill, minmax(10px, 1fr))"),
-            ("grid-template-columns", "[full-start] minmax(1em, 1fr) [main-end]"),
+            (
+                "grid-template-columns",
+                "repeat(auto-fill, minmax(10px, 1fr))",
+            ),
+            (
+                "grid-template-columns",
+                "[full-start] minmax(1em, 1fr) [main-end]",
+            ),
             ("margin", "1px 2px 3px 4px"),
             ("flex", "1 1 auto"),
             ("font-family", "'Helvetica Neue', Arial, sans-serif"),

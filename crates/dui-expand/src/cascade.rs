@@ -9339,10 +9339,17 @@ fn current_color_value(
                 // before the generic acceptance check sees it.
                 sm::StyleValue::Keyword { ref value }
                     if effective_system_color_scheme(color_scheme, viewport).is_some()
-                        && system_color_value(value, effective_system_color_scheme(color_scheme, viewport)).is_some() =>
+                        && system_color_value(
+                            value,
+                            effective_system_color_scheme(color_scheme, viewport),
+                        )
+                        .is_some() =>
                 {
-                    return system_color_value(value, effective_system_color_scheme(color_scheme, viewport))
-                        .filter(|color| accepts_style_value(sm::StyleProperty::Color, color));
+                    return system_color_value(
+                        value,
+                        effective_system_color_scheme(color_scheme, viewport),
+                    )
+                    .filter(|color| accepts_style_value(sm::StyleProperty::Color, color));
                 }
                 value if accepts_style_value(sm::StyleProperty::Color, &value) => {
                     return Some(value);
@@ -9425,15 +9432,16 @@ fn effective_system_color_scheme(
     document_scheme: Option<sm::ColorScheme>,
     viewport: Option<Viewport>,
 ) -> Option<sm::ColorScheme> {
-    document_scheme.or_else(|| {
-        viewport.and_then(|viewport| viewport.media.prefers_color_scheme)
-    })
+    document_scheme.or_else(|| viewport.and_then(|viewport| viewport.media.prefers_color_scheme))
 }
 
 /// CSS Color 4 §6.2 system colors compute against the element's used color scheme.
 /// The values are user-agent-defined, so they come from the measured Chromium profile
 /// in dui-css, never from guessed constants.
-fn system_color_value(keyword: &str, color_scheme: Option<sm::ColorScheme>) -> Option<sm::StyleValue> {
+fn system_color_value(
+    keyword: &str,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Option<sm::StyleValue> {
     let dark = color_scheme == Some(sm::ColorScheme::Dark);
     dui_css::system_colors::chromium_system_color(keyword, dark).map(|hex| sm::StyleValue::Color {
         value: hex.into(),
@@ -9542,8 +9550,7 @@ fn resolve_current_color(
                 let color = start.and_then(|start| {
                     current_color_value(table, tree, start, viewport, color_scheme)
                 });
-                if let Some(color) = color
-                {
+                if let Some(color) = color {
                     Decision::Winner {
                         value: color,
                         from,
@@ -10238,7 +10245,10 @@ fn derive_fill_scalar_decision(decision: Decision, property: sm::StyleProperty) 
 /// deliberately excluded: their `normal` is not the initial state.
 fn derive_alignment_normal_decision(decision: Decision, property: sm::StyleProperty) -> Decision {
     use sm::StyleProperty as P;
-    if !matches!(property, P::AlignItems | P::JustifyContent | P::AlignContent) {
+    if !matches!(
+        property,
+        P::AlignItems | P::JustifyContent | P::AlignContent
+    ) {
         return decision;
     }
     let Decision::Winner {
