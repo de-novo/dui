@@ -13043,18 +13043,32 @@ fn truncation_units_for_line(
     units
 }
 
-fn truncate_inline_line(
+struct InlineTruncationLineInput<'a> {
     line_index: usize,
-    line: &InlineLine,
-    line_fragments: &[TextLineFragment],
-    mut units: Vec<TruncationUnit>,
+    line: &'a InlineLine,
+    line_fragments: &'a [TextLineFragment],
+    units: Vec<TruncationUnit>,
     rtl: bool,
-    ellipsis_width: f64,
     ellipsis_measure: TextMeasure,
-    container_style: &TextStyle,
+    container_style: &'a TextStyle,
     width: f64,
+}
+
+fn truncate_inline_line(
+    input: InlineTruncationLineInput<'_>,
     measurer: &mut dyn TextMeasurer,
 ) -> Option<InlineTruncationLine> {
+    let InlineTruncationLineInput {
+        line_index,
+        line,
+        line_fragments,
+        mut units,
+        rtl,
+        ellipsis_measure,
+        container_style,
+        width,
+    } = input;
+    let ellipsis_width = ellipsis_measure.width;
     if units.is_empty() {
         return None;
     }
@@ -13358,15 +13372,16 @@ fn prepare_inline_truncations(builder: &mut Builder<'_>) -> Result<(), LayoutErr
                 &item_lines,
             );
             if let Some(truncation) = truncate_inline_line(
-                line_index,
-                line,
-                &line_fragments,
-                units,
-                record.inline_rtl,
-                ellipsis_width,
-                ellipsis_measure,
-                &record.inline_container_style,
-                content_width,
+                InlineTruncationLineInput {
+                    line_index,
+                    line,
+                    line_fragments: &line_fragments,
+                    units,
+                    rtl: record.inline_rtl,
+                    ellipsis_measure,
+                    container_style: &record.inline_container_style,
+                    width: content_width,
+                },
                 measurer,
             ) {
                 truncations.insert(line_index, truncation);

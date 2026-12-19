@@ -84,7 +84,7 @@ fn assert_case_box(facts: &Value, tree: &BoxTree, case: &str) {
     );
 }
 
-fn assert_ellipsis_at(tree: &BoxTree, case: &str, expected_x: f64) {
+fn assert_ellipsis_at(facts: &Value, tree: &BoxTree, case: &str) {
     let node = find_box(&tree.root, case).expect(case);
     assert_eq!(
         node.inline_ellipses.len(),
@@ -93,9 +93,32 @@ fn assert_ellipsis_at(tree: &BoxTree, case: &str, expected_x: f64) {
         node.inline_ellipses
     );
     let ellipsis = &node.inline_ellipses[0];
-    close(ellipsis.x, expected_x, &format!("{case} ellipsis x"));
-    close(ellipsis.y, 0.0, &format!("{case} ellipsis y"));
-    close(ellipsis.height, 24.0, &format!("{case} ellipsis height"));
+    let reference = &facts["cases"][case]["ellipsisBox"];
+    close(
+        ellipsis.x,
+        relative_x(facts, case, number(reference, &["x"])),
+        &format!("{case} ellipsis x"),
+    );
+    close(
+        ellipsis.y,
+        relative_y(facts, case, number(reference, &["y"])),
+        &format!("{case} ellipsis y"),
+    );
+    close(
+        ellipsis.height,
+        number(reference, &["height"]),
+        &format!("{case} ellipsis height"),
+    );
+    let painted = node
+        .text_lines
+        .iter()
+        .find(|fragment| fragment.line == ellipsis.line && fragment.text == "…")
+        .unwrap_or_else(|| panic!("{case}: painted ellipsis missing"));
+    close(
+        painted.width,
+        number(reference, &["width"]),
+        &format!("{case} ellipsis width"),
+    );
 }
 
 fn box_exists(node: &BoxNode, id: &str) -> bool {
@@ -127,8 +150,6 @@ fn inline_truncation_matches_committed_chrome_text_positions() {
     };
     let mut measurer = ChromeMonoMeasurer;
     let tree = layout_model(&model, &input, &mut measurer).expect("layout");
-    let ellipsis_advance = number(&facts, &["probes", "ellipsis", "width"]);
-
     for case in ["overflowing", "fitting", "rtl", "atomic", "nested"] {
         assert_case_box(&facts, &tree, case);
     }
@@ -156,15 +177,7 @@ fn inline_truncation_matches_committed_chrome_text_positions() {
         number(chrome, &["width"]),
         "overflowing visible width",
     );
-    assert_ellipsis_at(
-        &tree,
-        "overflowing",
-        relative_x(
-            &facts,
-            "overflowing",
-            number(chrome, &["x"]) + number(chrome, &["width"]),
-        ),
-    );
+    assert_ellipsis_at(&facts, &tree, "overflowing");
 
     let fitting = find_box(&tree.root, "fitting").expect("fitting");
     assert!(
@@ -208,11 +221,7 @@ fn inline_truncation_matches_committed_chrome_text_positions() {
         number(chrome, &["width"]),
         "rtl visible width",
     );
-    assert_ellipsis_at(
-        &tree,
-        "rtl",
-        relative_x(&facts, "rtl", number(chrome, &["x"]) - ellipsis_advance),
-    );
+    assert_ellipsis_at(&facts, &tree, "rtl");
 
     let atomic = find_box(&tree.root, "atomic").expect("atomic");
     assert_eq!(
@@ -262,15 +271,7 @@ fn inline_truncation_matches_committed_chrome_text_positions() {
         number(chrome, &["width"]),
         "atomic text width",
     );
-    assert_ellipsis_at(
-        &tree,
-        "atomic",
-        relative_x(
-            &facts,
-            "atomic",
-            number(chrome, &["x"]) + number(chrome, &["width"]),
-        ),
-    );
+    assert_ellipsis_at(&facts, &tree, "atomic");
 
     let nested = find_box(&tree.root, "nested").expect("nested");
     for (text, node_index, rect_index) in [
@@ -296,14 +297,5 @@ fn inline_truncation_matches_committed_chrome_text_positions() {
             &format!("nested {text} width"),
         );
     }
-    let chrome = &facts["cases"]["nested"]["textNodes"][2]["rects"][1];
-    assert_ellipsis_at(
-        &tree,
-        "nested",
-        relative_x(
-            &facts,
-            "nested",
-            number(chrome, &["x"]) + number(chrome, &["width"]),
-        ),
-    );
+    assert_ellipsis_at(&facts, &tree, "nested");
 }

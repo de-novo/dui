@@ -28,6 +28,12 @@
           "y": 72
         }
       ],
+      "ellipsisBox": {
+        "height": 24,
+        "width": 12.046875,
+        "x": 36.125,
+        "y": 72
+      },
       "rect": {
         "height": 24,
         "width": 72,
@@ -146,6 +152,12 @@
           "y": 96
         }
       ],
+      "ellipsisBox": {
+        "height": 24,
+        "width": 12.046875,
+        "x": 48.1875,
+        "y": 96
+      },
       "rect": {
         "height": 24,
         "width": 72,
@@ -214,6 +226,12 @@
           "y": 0
         }
       ],
+      "ellipsisBox": {
+        "height": 24,
+        "width": 12.046875,
+        "x": 48.171875,
+        "y": 0
+      },
       "rect": {
         "height": 24,
         "width": 72,
@@ -258,6 +276,12 @@
           "y": 48
         }
       ],
+      "ellipsisBox": {
+        "height": 24,
+        "width": 12.046875,
+        "x": 11.78125,
+        "y": 48
+      },
       "rect": {
         "height": 24,
         "width": 72,
@@ -305,7 +329,7 @@
   "reference": {
     "deviceScaleFactor": 1,
     "font": "20px/24px monospace",
-    "note": "Range rectangles are DOM facts. Text-overflow ellipses are not DOM nodes; ellipsisAdvance is the measured advance of U+2026 in the same font, and expected ellipsis placement is beside the visible clipped text.",
+    "note": "Range rectangles are DOM facts. Text-overflow ellipses are not DOM nodes; each ellipsisBox is committed in viewport CSS pixels by combining the visible clipped text edge with the measured advance of U+2026 in the same font.",
     "renderer": "Google Chrome for Testing",
     "viewport": {
       "height": 160,
