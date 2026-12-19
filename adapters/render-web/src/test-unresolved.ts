@@ -1985,6 +1985,20 @@ async function main(): Promise<void> {
               },
               {
                 kind: "element",
+                id: "multicol-zoomed",
+                tag: "div",
+                style: [
+                  declaration("width", { kind: "length", value: 500, unit: "px" }),
+                  declaration("columnCount", { kind: "number", value: 3 }),
+                  declaration("zoom", { kind: "number", value: 2 }),
+                ],
+                children: [100, 120].map((height, index) =>
+                  multicolCard(`multicol-zoomed-card-${index + 1}`, height),
+                ),
+                location,
+              },
+              {
+                kind: "element",
                 id: "multicol-breakable",
                 tag: "div",
                 style: [declaration("columnCount", { kind: "number", value: 2 })],
@@ -2033,6 +2047,7 @@ async function main(): Promise<void> {
             container: box('multicol-clamp'),
             cards: [1, 2, 3, 4].map((index) => box('multicol-clamp-card-' + index)),
           },
+          zoomed: box('multicol-zoomed'),
           breakable: box('multicol-breakable'),
           breakableChild: box('multicol-breakable-child'),
         };
@@ -2082,6 +2097,7 @@ async function main(): Promise<void> {
       "",
       JSON.stringify(multicolGeometry.clamp),
     );
+    assert.match(String(multicolGeometry.zoomed.unresolved), /measurement under zoom/);
     assert.match(String(multicolGeometry.breakable.unresolved), /breakable block content/);
     assert.match(String(multicolGeometry.breakableChild.unresolved), /breakable block content/);
     await cdp.closePage(multicolPage.page);
@@ -2268,6 +2284,21 @@ async function main(): Promise<void> {
         style: [declaration("display", { kind: "keyword", value: "block" })],
         location,
       },
+      {
+        kind: "element",
+        id: "zoomed-canvas",
+        tag: "canvas",
+        props: {
+          "data-dui-canvas-status": { kind: "literal", value: "unrenderable" },
+          "data-dui-canvas-width": { kind: "literal", value: "343" },
+          "data-dui-canvas-height": { kind: "literal", value: "160" },
+        },
+        style: [
+          declaration("display", { kind: "keyword", value: "block" }),
+          declaration("zoom", { kind: "number", value: 2 }),
+        ],
+        location,
+      },
     ];
     const canvasPage = await openModel(cdp, scratch, "unrenderable-canvas", canvasModel, input);
     const canvasBoxes = (await cdp.evaluate(
@@ -2290,6 +2321,7 @@ async function main(): Promise<void> {
       [
         ["unrenderable-canvas", true, 420, 180],
         ["laid-out-canvas", true, 686, 320],
+        ["zoomed-canvas", true, 686, 320],
       ],
       `an unrenderable canvas is a placeholder of its own box: ${JSON.stringify(canvasBoxes)}`,
     );
@@ -2409,6 +2441,59 @@ async function main(): Promise<void> {
         commands: index === 0 ? paintCommands : [...paintCommands, invalidPaint[index - 1]],
       });
     });
+    const transparentFrame = (id: string, commands: unknown[]): Json => ({
+      kind: "element",
+      tag: "canvas",
+      id,
+      location,
+      props: {
+        width: { kind: "literal", value: "96" },
+        height: { kind: "literal", value: "60" },
+        "data-dui-canvas-status": { kind: "literal", value: "recorded" },
+        "data-dui-canvas-frame": {
+          kind: "literal",
+          value: { version: 1, width: 96, height: 60, commands },
+        },
+      },
+      style: [
+        declaration("position", { kind: "keyword", value: "absolute" }),
+        declaration("left", { kind: "length", value: 0, unit: "px" }),
+        declaration("top", { kind: "length", value: 0, unit: "px" }),
+      ],
+    });
+    const transparentModel = fixtureModel(resolvedBackground);
+    transparentModel.components[0].root.children = [
+      {
+        kind: "element",
+        id: "transparent-backing",
+        tag: "div",
+        location,
+        style: [
+          declaration("position", { kind: "keyword", value: "absolute" }),
+          declaration("left", { kind: "length", value: 0, unit: "px" }),
+          declaration("top", { kind: "length", value: 0, unit: "px" }),
+          declaration("width", { kind: "length", value: 96, unit: "px" }),
+          declaration("height", { kind: "length", value: 60, unit: "px" }),
+          declaration("background", { kind: "color", value: "#c00000" }),
+        ],
+      },
+      transparentFrame("transparent-empty", []),
+      transparentFrame("transparent-clears", [
+        ["setTransform", 2, 0, 0, 2, 0, 0],
+        ["clearRect", 0, 0, 48, 30],
+        ["save"],
+        ["setTransform", 2, 0, 0, 2, 6, 8],
+        ["clearRect", 0, 0, 48, 30],
+        ["restore"],
+        ["setTransform", 1, 0, 0, 1, 0, 0],
+      ]),
+      transparentFrame("transparent-clip", [
+        ["save"],
+        ["beginPath"],
+        ["rect", 4, 4, 20, 20],
+        ["clip"],
+      ]),
+    ];
     for (const [width, height] of [
       [390, 844],
       [1440, 920],
@@ -2459,6 +2544,56 @@ async function main(): Promise<void> {
       );
       assert.deepEqual(compared, [true, 7]);
       await cdp.closePage(paint.page);
+
+      const transparent = await openModel(
+        cdp,
+        scratch,
+        "canvas-transparent-" + width,
+        transparentModel,
+        {
+          ...input,
+          width,
+          height,
+        },
+      );
+      await cdp.send(
+        "Emulation.setDeviceMetricsOverride",
+        {
+          width,
+          height,
+          deviceScaleFactor: 1,
+          mobile: false,
+          screenWidth: width,
+          screenHeight: height,
+        },
+        transparent.page.sessionId,
+      );
+      const transparency = (await cdp.evaluate(
+        transparent.page,
+        `(() => {
+        const ref=document.createElement("canvas");
+        ref.width=96;ref.height=60;
+        const frames=[...document.querySelectorAll('canvas[data-dui-node^="transparent-"]')];
+        return {
+          transparent: frames.map((canvas) => canvas.toDataURL() === ref.toDataURL()),
+          canvases: frames.length,
+          placeholders: document.querySelectorAll('.dui-placeholder[data-dui-node^="transparent-"]').length,
+        };
+      })()`,
+      )) as Json;
+      assert.deepEqual(transparency, {
+        transparent: [true, true, true],
+        canvases: 3,
+        placeholders: 0,
+      });
+      const transparentShot = decodePng(await cdp.screenshot(transparent.page));
+      assert.deepEqual(
+        sample(transparentShot, 24, 24),
+        [192, 0, 0, 255],
+        `transparent recorded canvases must reveal the backing at viewport ${width}`,
+      );
+      await cdp.closePage(transparent.page);
+
       const edges = await cdp.evaluate(
         replay.page,
         `((clip) => {

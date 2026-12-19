@@ -169,6 +169,7 @@ fn list_marker_geometry_matches_the_committed_reference() {
         height: reference.viewport.height,
         root_font_size: Some(16.0),
         font_scale: None,
+        zoom: None,
         color_scheme: None,
     };
     let mut measurer = ReferenceTextMeasurer::new(&reference);

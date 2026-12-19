@@ -2021,6 +2021,7 @@
         "textIndent",
         "lineBreakStrategy",
         "fieldSizing",
+        "zoom",
         "clipShape"
       ]
     },
@@ -4193,6 +4194,9 @@
           "items": {
             "$ref": "#/$defs/cssCombinator"
           }
+        },
+        "relativeCombinator": {
+          "$ref": "#/$defs/cssCombinator"
         },
         "parseError": {
           "type": "boolean"

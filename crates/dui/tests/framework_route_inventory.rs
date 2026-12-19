@@ -21,7 +21,7 @@ fn map_project(project: &Path, home: &Path) -> Output {
         .expect("run dui map")
 }
 
-fn successful_model(project: &Path) -> (Value, m::SourceModel, Value) {
+fn successful_archive(project: &Path) -> (Value, m::SourceModel, Value, Option<Value>) {
     let temp = tempfile::tempdir().expect("temp home");
     let output = map_project(project, temp.path());
     assert!(
@@ -41,19 +41,52 @@ fn successful_model(project: &Path) -> (Value, m::SourceModel, Value) {
     let graph: Value =
         serde_json::from_slice(&fs::read(artifact_dir.join("graph.json")).expect("graph.json"))
             .expect("graph json");
+    let inputs = fs::read(artifact_dir.join("source-inputs.json"))
+        .ok()
+        .map(|bytes| serde_json::from_slice(&bytes).expect("source inputs json"));
+    (report, model, graph, inputs)
+}
+
+fn successful_model(project: &Path) -> (Value, m::SourceModel, Value) {
+    let (report, model, graph, _) = successful_archive(project);
     (report, model, graph)
 }
 
 #[test]
 fn generated_filesystem_route_manifest_maps_routes_groups_templates_and_layouts() {
-    let (_report, model, graph) = successful_model(&fixture_dir("sveltekit"));
+    let (_report, model, graph, inputs) = successful_archive(&fixture_dir("sveltekit"));
+    let inputs = inputs.expect("generated session source inputs");
     assert_eq!(model.screens.len(), 3);
     assert!(model.diagnostics.is_empty());
     assert!(
         model
             .files
             .iter()
+            .filter(|file| file.path.ends_with(".svelte"))
             .all(|file| file.language == m::Language::Svelte)
+    );
+    for path in [
+        "src/lib/auth/session.svelte.ts",
+        "src/lib/session-config.ts",
+    ] {
+        assert!(
+            model
+                .files
+                .iter()
+                .any(|file| { file.path == path && file.language == m::Language::Typescript }),
+            "TypeScript program file {path} is model evidence: {:?}",
+            model.files
+        );
+    }
+    let session_module = model
+        .files
+        .iter()
+        .find(|file| file.path == "src/lib/auth/session.svelte.ts")
+        .expect("session module file");
+    assert_eq!(
+        session_module.imports,
+        ["src/lib/session-config.ts"],
+        "compiler module resolution supplies project imports: {session_module:?}"
     );
 
     let home = model
@@ -96,6 +129,63 @@ fn generated_filesystem_route_manifest_maps_routes_groups_templates_and_layouts(
                 node["routeTemplate"] == "/users/[id]" && node["label"] == "/users/[id]"
             }),
         "dynamic graph node keeps its route template: {graph}"
+    );
+
+    let write = model
+        .session_writes
+        .iter()
+        .find(|write| write.key == "synthetic:session")
+        .unwrap_or_else(|| panic!("compiler writer fact: {:?}", model.session_writes));
+    assert_eq!(write.mechanism, m::SessionReadMechanism::LocalStorage);
+    assert_eq!(write.origin, m::Origin::Compiler);
+    assert_eq!(write.location.file, "src/lib/auth/session.svelte.ts");
+    assert_eq!(write.value_shape["kind"], "object", "{write:?}");
+    for field in ["id", "name", "nick"] {
+        assert!(
+            write.value_shape["fields"]
+                .as_array()
+                .expect("writer shape fields")
+                .iter()
+                .any(|entry| entry["name"] == field),
+            "ambient framework type participates in writer shape field {field}: {write:?}"
+        );
+    }
+    let read = model
+        .session_reads
+        .iter()
+        .find(|read| read.key.as_deref() == Some("synthetic:session"))
+        .unwrap_or_else(|| panic!("compiler reader fact: {:?}", model.session_reads));
+    assert_eq!(read.origin, m::Origin::Compiler);
+    assert_eq!(
+        read.consumer_shape.as_ref().expect("reader shape")["kind"],
+        "object"
+    );
+    assert_eq!(
+        read.consumer_shape_proof
+            .as_ref()
+            .expect("reader proof")
+            .kind,
+        m::SessionShapeProofKind::TypeGuard
+    );
+
+    let seed = inputs
+        .pointer("/states/mock:authenticated-session/execution/storage/synthetic:session")
+        .and_then(Value::as_str)
+        .unwrap_or_else(|| panic!("generated writer-shape seed: {inputs}"));
+    let seed: Value = serde_json::from_str(seed).expect("canonical seed json");
+    assert_eq!(
+        seed,
+        serde_json::json!({"id":"mock id","name":"mock name","nick":"mock nick"})
+    );
+    let provenance = inputs
+        .pointer(
+            "/states/mock:authenticated-session/provenance/execution/storage/synthetic:session",
+        )
+        .and_then(Value::as_str)
+        .expect("seed provenance");
+    assert!(
+        provenance.starts_with("mock: compiler writer shape at src/lib/auth/session.svelte.ts:"),
+        "{provenance}"
     );
 }
 
@@ -155,6 +245,14 @@ fn executable_lazy_route_configuration_maps_components_templates_and_diagnostics
             diagnostic.code == "unsupported-route" && diagnostic.message.contains("/**")
         }),
         "wildcard route remains an explicit diagnostic: {:?}",
+        model.diagnostics
+    );
+    assert!(
+        model.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == "compiler-oracle-unavailable"
+                && diagnostic.message == "TypeScript program facts unavailable: tsconfig.json does not exist at the project root"
+        }),
+        "missing tsconfig is a precise compiler diagnostic: {:?}",
         model.diagnostics
     );
     assert_eq!(graph["nodes"].as_array().expect("graph nodes").len(), 3);
@@ -666,7 +764,15 @@ fn fully_prerendered_inventory_joins_unique_published_pages_only() {
         report["screenDiscovery"]["prerendered"]["unresolved"],
         serde_json::json!(["/api", "/ambiguous", "/users/42"])
     );
-    assert_eq!(model.diagnostics.len(), 3);
+    assert_eq!(model.diagnostics.len(), 4);
+    assert!(
+        model.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == "compiler-oracle-unavailable"
+                && diagnostic.message == "TypeScript program facts unavailable: tsconfig.json does not exist at the project root"
+        }),
+        "the synthetic project without a tsconfig records the compiler gap explicitly: {:?}",
+        model.diagnostics
+    );
 }
 
 #[test]

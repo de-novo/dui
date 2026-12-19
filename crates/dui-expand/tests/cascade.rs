@@ -880,10 +880,12 @@ fn cascade_completion_writes_an_unrepresentable_non_inherited_winner_as_unresolv
         1,
         false,
         "width",
-        vec![json!({"cssProperty":"width","value":{"kind":"keyword","value":"min-content"}})],
+        // `stretch` is a valid CSS Sizing 4 width keyword the union model does
+        // not represent, so it exercises the unrepresentable-winner path.
+        vec![json!({"cssProperty":"width","value":{"kind":"keyword","value":"stretch"}})],
         json!(null),
     );
-    width_rule["declarations"][0]["from"]["text"] = json!("width:min-content;");
+    width_rule["declarations"][0]["from"]["text"] = json!("width:stretch;");
     let expanded = expand(&model(root, vec![width_rule], vec![]), Some(800.0));
     let target = target(&expanded.model);
     let Some(sm::StyleValue::Unresolved { text, reason, .. }) = width(&target) else {
@@ -891,10 +893,10 @@ fn cascade_completion_writes_an_unrepresentable_non_inherited_winner_as_unresolv
             "the unrepresentable width winner must remain as an unresolved declaration: {target:#?}"
         )
     };
-    assert_eq!(text.as_str(), "width:min-content;");
+    assert_eq!(text.as_str(), "width:stretch;");
     assert_eq!(
         reason.as_str(),
-        "the winning built-CSS intrinsic sizing keyword `min-content` for `width` is outside the union model vocabulary of `width`"
+        "the winning built-CSS intrinsic sizing keyword `stretch` for `width` is outside the union model vocabulary of `width`"
     );
     assert!(
         expanded
@@ -2068,6 +2070,160 @@ fn omitted_border_color_currentcolor_uses_the_computed_color() {
     assert!(
         matches!(border_color, Some(sm::StyleValue::Color { value, .. }) if value == "#112233"),
         "{target:#?}"
+    );
+}
+
+#[test]
+fn background_color_currentcolor_uses_the_computed_color() {
+    let mut background = width_rule("r1", json!({"compounds":[{"universal":true}]}), 1, 42.0);
+    background["declarations"][0]["cssProperty"] = json!("background-color");
+    background["declarations"][0]["longhands"] = json!([
+        {"cssProperty":"background-color","value":{"kind":"keyword","value":"currentcolor"}}
+    ]);
+    let mut color = width_rule("r2", json!({"compounds":[class(&["card"])]}), 2, 42.0);
+    color["declarations"][0]["cssProperty"] = json!("color");
+    color["declarations"][0]["longhands"] = json!([
+        {"cssProperty":"color","value":{"kind":"color","value":"#112233"}}
+    ]);
+    let target_decl = declaration("background", "background-color");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, vec![background, color], vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let background_color = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Background)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(background_color, Some(sm::StyleValue::Color { value, .. }) if value == "#112233"),
+        "background-color: currentcolor resolves to the computed color: {target:#?}"
+    );
+}
+
+#[test]
+fn color_currentcolor_inherits_the_parent_computed_color() {
+    let mut current = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    current["declarations"][0]["cssProperty"] = json!("color");
+    current["declarations"][0]["longhands"] = json!([
+        {"cssProperty":"color","value":{"kind":"keyword","value":"currentcolor"}}
+    ]);
+    let mut parent_color = width_rule("r2", json!({"compounds":[class(&["shell"])]}), 2, 42.0);
+    parent_color["declarations"][0]["cssProperty"] = json!("color");
+    parent_color["declarations"][0]["longhands"] = json!([
+        {"cssProperty":"color","value":{"kind":"color","value":"#445566"}}
+    ]);
+    let target_decl = declaration("color", "color");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, vec![current, parent_color], vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let color_value = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Color)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(color_value, Some(sm::StyleValue::Color { value, .. }) if value == "#445566"),
+        "color: currentcolor inherits the parent computed color: {target:#?}"
+    );
+}
+
+#[test]
+fn system_colors_resolve_from_the_measured_chromium_profile() {
+    for (keyword, expected_light, expected_dark) in [
+        ("canvastext", "#000000", "#ffffff"),
+        ("canvas", "#ffffff", "#121212"),
+    ] {
+        let mut color = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+        color["declarations"][0]["cssProperty"] = json!("color");
+        color["declarations"][0]["longhands"] = json!([
+            {"cssProperty":"color","value":{"kind":"keyword","value":keyword}}
+        ]);
+        for (scheme, expected) in [
+            (sm::ColorScheme::Light, expected_light),
+            (sm::ColorScheme::Dark, expected_dark),
+        ] {
+            let target_decl = declaration("color", "color");
+            let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+            let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+            let mut source = model(root, vec![color.clone()], vec![]);
+            close_static_document(&mut source);
+            let expanded = expand_with_media(
+                &source,
+                Some(800.0),
+                false,
+                MediaEnvironment {
+                    prefers_color_scheme: Some(scheme),
+                    ..MediaEnvironment::default()
+                },
+            );
+            let target = target(&expanded.model);
+            let color_value = target
+                .style
+                .iter()
+                .find(|declaration| declaration.property == sm::StyleProperty::Color)
+                .map(|declaration| &declaration.value);
+            assert!(
+                matches!(color_value, Some(sm::StyleValue::Color { value, .. }) if value == expected),
+                "{keyword} resolves to measured {expected} in {scheme:?}: {target:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn currentcolor_walk_sees_resolved_system_colors() {
+    let mut color = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    color["declarations"][0]["cssProperty"] = json!("color");
+    color["declarations"][0]["longhands"] = json!([
+        {"cssProperty":"color","value":{"kind":"keyword","value":"canvastext"}}
+    ]);
+    let mut border = rule(
+        "r2",
+        "test",
+        json!({"compounds":[{"universal":true}]}),
+        [0, 0, 0],
+        None,
+        2,
+        false,
+        "border",
+        vec![
+            json!({"cssProperty":"border-top-width","value":{"kind":"length","value":1.0,"unit":"px"}}),
+            json!({"cssProperty":"border-top-style","value":{"kind":"keyword","value":"solid"}}),
+        ],
+        json!(null),
+    );
+    border["declarations"][0]["omittedLonghandResets"] = json!([
+        {"cssProperty":"border-top-color","value":{"kind":"keyword","value":"currentcolor"}}
+    ]);
+    let target_decl = declaration("borderTopColor", "border-top-color");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, vec![color, border], vec![]);
+    close_static_document(&mut source);
+    let expanded = expand_with_media(
+        &source,
+        Some(800.0),
+        false,
+        MediaEnvironment {
+            prefers_color_scheme: Some(sm::ColorScheme::Light),
+            ..MediaEnvironment::default()
+        },
+    );
+    let target = target(&expanded.model);
+    let border_color = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BorderTopColor)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(border_color, Some(sm::StyleValue::Color { value, .. }) if value == "#000000"),
+        "currentcolor resolves through the system color: {target:#?}"
     );
 }
 
@@ -6309,6 +6465,223 @@ fn a_definite_mismatch_disproves_a_partially_opaque_selector() {
     );
 }
 
+fn has_relative_width(before: Vec<Value>, after: Vec<Value>, nested: Value) -> sm::StyleValue {
+    has_relative_width_with_anchor_children(vec![], before, after, nested)
+}
+
+fn has_relative_width_with_anchor_children(
+    anchor_extra_children: Vec<Value>,
+    before: Vec<Value>,
+    after: Vec<Value>,
+    nested: Value,
+) -> sm::StyleValue {
+    let target_decl = declaration("width", "width");
+    let probe = element("probe@0", "span", "probe", vec![], vec![target_decl]);
+    let mut anchor_children = vec![probe];
+    anchor_children.extend(anchor_extra_children);
+    let anchor = element("anchor@0", "div", "anchor", anchor_children, vec![]);
+    let anchor_index = before.len();
+    let mut children = before;
+    children.push(anchor);
+    children.extend(after);
+    let root = element("root@0", "section", "shell", children, vec![]);
+    let mut challenger = rule(
+        "r2",
+        ".anchor:has(rel) .probe",
+        json!({"compounds":[
+            {"classes":["anchor"],"pseudoClasses":[{"name":"has","selectors":[nested]}]},
+            class(&["probe"]),
+        ],"combinators":["descendant"]}),
+        [0, 3, 0],
+        None,
+        2,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":17.0,"unit":"px"}})],
+        json!(null),
+    );
+    challenger["matchLimits"] = json!([":has()"]);
+    let base = width_rule("r1", json!({"compounds":[class(&["probe"])]}), 1, 10.0);
+    let expanded = expand(&model(root, vec![base, challenger], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(anchor) = &root.children[anchor_index] else {
+        panic!("anchor")
+    };
+    let sm::Node::Element(probe) = &anchor.children[0] else {
+        panic!("probe")
+    };
+    width(probe).cloned().expect("probe width")
+}
+
+fn sibling_element(id: &str, class_name: &str, children: Vec<Value>) -> Value {
+    element(id, "div", class_name, children, vec![])
+}
+
+fn proven_width(value: &sm::StyleValue, expected: f64, label: &str) {
+    assert!(
+        matches!(value, sm::StyleValue::Length { value, .. } if *value == expected),
+        "{label}: expected width {expected}, got {value:?}"
+    );
+}
+
+#[test]
+fn has_relative_sibling_combinators_use_following_closed_tree_order() {
+    let x = || sibling_element("x@0", "x", vec![]);
+    let other = || sibling_element("other@0", "other", vec![]);
+    let adjacent = json!({
+        "compounds":[class(&["x"])],
+        "relativeCombinator":"adjacent-sibling",
+    });
+    let general = json!({
+        "compounds":[class(&["x"])],
+        "relativeCombinator":"general-sibling",
+    });
+
+    proven_width(
+        &has_relative_width(vec![], vec![x()], adjacent.clone()),
+        17.0,
+        "adjacent hit",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![other(), x()], adjacent),
+        10.0,
+        "adjacent sibling skips a later non-adjacent match",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![other(), x()], general.clone()),
+        17.0,
+        "general sibling hit",
+    );
+    proven_width(
+        &has_relative_width(vec![x()], vec![other()], general),
+        10.0,
+        "general sibling ignores preceding siblings",
+    );
+}
+
+#[test]
+fn has_relative_sibling_combinators_continue_mixed_chains() {
+    let a_with_b = || sibling_element("a@0", "a", vec![sibling_element("b@0", "b", vec![])]);
+    let a_with_c = || sibling_element("a@0", "a", vec![sibling_element("c@0", "c", vec![])]);
+    let other = || sibling_element("other@0", "other", vec![]);
+    let adjacent_child = json!({
+        "compounds":[class(&["a"]),class(&["b"])],
+        "combinators":["child"],
+        "relativeCombinator":"adjacent-sibling",
+    });
+    let general_descendant = json!({
+        "compounds":[class(&["a"]),class(&["b"])],
+        "combinators":["descendant"],
+        "relativeCombinator":"general-sibling",
+    });
+
+    proven_width(
+        &has_relative_width(vec![], vec![a_with_b()], adjacent_child.clone()),
+        17.0,
+        "adjacent mixed-chain hit",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![a_with_c()], adjacent_child),
+        10.0,
+        "adjacent mixed-chain child miss",
+    );
+    proven_width(
+        &has_relative_width(
+            vec![],
+            vec![other(), a_with_b()],
+            general_descendant.clone(),
+        ),
+        17.0,
+        "general mixed-chain hit",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![other(), a_with_c()], general_descendant),
+        10.0,
+        "general mixed-chain descendant miss",
+    );
+
+    let child_descendant = json!({
+        "compounds":[class(&["a"]),class(&["b"])],
+        "combinators":["descendant"],
+        "relativeCombinator":"child",
+    });
+    proven_width(
+        &has_relative_width_with_anchor_children(
+            vec![a_with_b()],
+            vec![],
+            vec![],
+            child_descendant,
+        ),
+        17.0,
+        "child relative mixed-chain hit",
+    );
+}
+
+#[test]
+fn has_relative_sibling_popover_state_is_proven_open_or_closed() {
+    let popover = |open: Option<bool>| {
+        let mut node = sibling_element("pop@0", "pop", vec![]);
+        node["props"]["popover"] = json!({"kind":"literal","value":""});
+        if let Some(open) = open {
+            node["props"]["data-dui-popover-open"] =
+                json!({"kind":"literal","value":if open { "true" } else { "false" }});
+        }
+        node
+    };
+    let nested = json!({
+        "compounds":[{"classes":["pop"],"pseudoClasses":[{"name":"popover-open"}]}],
+        "relativeCombinator":"adjacent-sibling",
+    });
+
+    proven_width(
+        &has_relative_width(vec![], vec![popover(None)], nested.clone()),
+        10.0,
+        "a statically closed popover does not match :popover-open",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![popover(Some(true))], nested),
+        17.0,
+        "an observed open popover matches :popover-open",
+    );
+}
+
+#[test]
+fn opaque_component_sibling_keeps_has_relative_sibling_unresolved() {
+    let opaque = json!({
+        "kind":"element","id":"opaque@0","tag":"RuntimeIcon","module":"runtime-icon-package",
+        "props":{},"style":[],"children":[],"location":location(),
+    });
+    let nested = json!({
+        "compounds":[{"tag":"svg"}],
+        "relativeCombinator":"adjacent-sibling",
+    });
+    let value = has_relative_width(vec![], vec![opaque], nested);
+    assert!(
+        matches!(value, sm::StyleValue::Unresolved { .. }),
+        "an opaque sibling must not prove or disprove the relative selector: {value:?}"
+    );
+}
+
+#[test]
+fn uncertain_child_order_keeps_has_relative_sibling_unresolved() {
+    let placeholder = json!({
+        "kind":"placeholder","id":"placeholder@0","reason":"runtime child",
+        "location":location(),
+    });
+    let x = sibling_element("x@0", "x", vec![]);
+    let nested = json!({
+        "compounds":[class(&["x"])],
+        "relativeCombinator":"adjacent-sibling",
+    });
+    let value = has_relative_width(vec![], vec![placeholder, x], nested);
+    assert!(
+        matches!(value, sm::StyleValue::Unresolved { .. }),
+        "an uncertain following sibling position must keep the cascade unresolved: {value:?}"
+    );
+}
+
 #[test]
 fn has_uses_the_concrete_expanded_render_tree_for_placeholders() {
     let mut has_rule = rule(
@@ -6608,6 +6981,212 @@ fn independent_background_size_composes_with_the_winning_image_layers() {
 }
 
 #[test]
+fn background_size_keywords_compose_into_layer_sizes_without_axis_scalars() {
+    for (raw, expected) in [("contain", "contain"), ("cover", "cover")] {
+        let color = custom_rule(
+            "r0",
+            "shell",
+            1,
+            false,
+            None,
+            "--c",
+            json!({"kind":"color","value":"#ff0000ff"}),
+        );
+        let image = raw_background_rule(
+            "r1",
+            "background-image",
+            2,
+            "linear-gradient(var(--c) 1px, transparent 1px)",
+        );
+        // Production built CSS types `background-size: contain` into a bare keyword
+        // declaration, so the rule carries the typed form rather than unresolved text.
+        let mut size_rule = raw_background_rule("r2", "background-size", 3, raw);
+        size_rule["declarations"][0]["longhands"] = json!([
+            {"cssProperty":"background-size","value":{"kind":"keyword","value":raw}}
+        ]);
+        let target_node = element(
+            "target@0",
+            "div",
+            "card",
+            vec![],
+            vec![
+                declaration("fillLayers", "background-image"),
+                declaration("tileWidth", "background-size"),
+                declaration("tileHeight", "background-size"),
+            ],
+        );
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        let source = model(root, vec![color, image, size_rule], vec![]);
+        let expanded = expand(&source, Some(800.0));
+        let target = target(&expanded.model);
+        let Some(sm::StyleValue::FillLayers { layers }) = fill_layers(&target) else {
+            panic!("fill layers did not resolve: {target:#?}")
+        };
+        assert_eq!(layers.len(), 1);
+        let kind = match &layers[0].size {
+            Some(sm::FillSize::Contain) => "contain",
+            Some(sm::FillSize::Cover) => "cover",
+            other => panic!("expected {expected} layer size, got {other:#?}"),
+        };
+        assert_eq!(kind, expected);
+        // CSS Backgrounds 3 §3.9 scales both axes jointly for the keywords, so no
+        // per-axis tile scalar may survive as an unmodeled keyword.
+        for scalar in [sm::StyleProperty::TileWidth, sm::StyleProperty::TileHeight] {
+            assert!(
+                !target.style.iter().any(|declaration| {
+                    declaration.property == scalar
+                        && matches!(&declaration.value, sm::StyleValue::Keyword { .. })
+                }),
+                "{raw} must not leave a keyword tile scalar: {target:#?}"
+            );
+        }
+        for unresolved in &target.unresolved_style {
+            assert!(
+                !unresolved.text.contains("background-size"),
+                "{raw} must not stay unresolved: {unresolved:#?}"
+            );
+        }
+        for unmodeled in &target.unmodeled_style {
+            assert!(
+                !unmodeled.text.contains("background-size"),
+                "{raw} must not stay unmodeled: {unmodeled:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn intrinsic_size_keywords_win_as_union_model_size_vocabulary() {
+    for keyword in ["max-content", "min-content"] {
+        let width_rule = rule(
+            "r1",
+            "card",
+            json!({"compounds":[{"classes":["card"]}]}),
+            [0, 1, 0],
+            None,
+            1,
+            false,
+            "width",
+            vec![json!({"cssProperty":"width","value":{"kind":"keyword","value":keyword}})],
+            json!(null),
+        );
+        let target_node = element(
+            "target@0",
+            "div",
+            "card",
+            vec![],
+            vec![declaration("width", "width")],
+        );
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        let source = model(root, vec![width_rule], vec![]);
+        let expanded = expand(&source, Some(800.0));
+        let target = target(&expanded.model);
+        let width = target
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::Width)
+            .unwrap_or_else(|| panic!("width did not resolve: {target:#?}"));
+        assert!(
+            matches!(&width.value, sm::StyleValue::Keyword { value } if value == keyword),
+            "{keyword} must win as a model keyword: {target:#?}"
+        );
+        for unmodeled in &target.unmodeled_style {
+            assert!(
+                !unmodeled.text.contains("width"),
+                "{keyword} must not stay unmodeled: {unmodeled:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn align_items_normal_is_the_spec_initial_and_states_no_constraint() {
+    let align_rule = rule(
+        "r1",
+        "card",
+        json!({"compounds":[{"classes":["card"]}]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "align-items",
+        vec![json!({"cssProperty":"align-items","value":{"kind":"keyword","value":"normal"}})],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("alignItems", "align-items")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![align_rule], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        !target
+            .style
+            .iter()
+            .any(|declaration| declaration.property == sm::StyleProperty::AlignItems),
+        "normal is the spec initial and must state no constraint: {target:#?}"
+    );
+    for unmodeled in &target.unmodeled_style {
+        assert!(
+            !unmodeled.text.contains("align-items"),
+            "normal must not stay unmodeled: {unmodeled:#?}"
+        );
+    }
+    for unresolved in &target.unresolved_style {
+        assert!(
+            !unresolved.text.contains("align-items"),
+            "normal must not stay unresolved: {unresolved:#?}"
+        );
+    }
+}
+
+#[test]
+fn subgrid_stays_unresolved_with_the_parent_derived_tracks_reason() {
+    let rows_rule = rule(
+        "r1",
+        "card",
+        json!({"compounds":[{"classes":["card"]}]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "grid-template-rows",
+        vec![
+            json!({"cssProperty":"grid-template-rows","value":{"kind":"keyword","value":"subgrid"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("gridTemplateRows", "grid-template-rows")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![rows_rule], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let rows = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::GridTemplateRows)
+        .unwrap_or_else(|| panic!("grid rows decision missing: {target:#?}"));
+    let sm::StyleValue::Unresolved { reason, .. } = &rows.value else {
+        panic!("subgrid must stay unresolved: {target:#?}")
+    };
+    assert!(
+        reason.contains("parent grid span") && reason.contains("CSS Grid 2"),
+        "the reason must name the missing parent-derived track concept: {reason}"
+    );
+}
+
+#[test]
 fn uncertain_important_custom_property_keeps_the_inline_override_unknown() {
     let mut important_custom = custom_rule(
         "r1",
@@ -6722,7 +7301,7 @@ fn undescribed_component_children_do_not_disprove_has_svg() {
     let has_svg = rule(
         "r2",
         ".card:has(>svg)",
-        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","argument":">svg","selectors":[{"compounds":[{"tag":"svg"}],"combinators":["child"],"parseError":true}]}]}]}),
+        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","argument":">svg","selectors":[{"compounds":[{"tag":"svg"}],"relativeCombinator":"child"}]}]}]}),
         [0, 1, 1],
         None,
         2,
@@ -9258,15 +9837,17 @@ fn container_query_unmodeled_layout_evidence_blocks_compile_width_proof() {
             json!(null),
         ),
         rule(
-            "r-zoom",
+            "r-content-visibility",
             ".container",
             json!({"compounds":[class(&["container"])]}),
             [0, 1, 0],
             None,
             4,
             false,
-            "zoom",
-            vec![json!({"cssProperty":"zoom","value":{"kind":"number","value":2.0}})],
+            "content-visibility",
+            vec![
+                json!({"cssProperty":"content-visibility","value":{"kind":"keyword","value":"auto"}}),
+            ],
             json!(null),
         ),
     ];

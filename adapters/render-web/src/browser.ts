@@ -1795,6 +1795,14 @@ function markMulticolUnsupported(
   if (child) appendDatasetReason(child, reason);
 }
 
+function nonIdentityZoomInChain(element: HTMLElement): boolean {
+  for (let current: HTMLElement | null = element; current; current = current.parentElement) {
+    const zoom = Number.parseFloat(getComputedStyle(current).zoom);
+    if (!Number.isFinite(zoom) || Math.abs(zoom - 1) > 1e-6) return true;
+  }
+  return false;
+}
+
 /**
  * Manually place whole, unfragmented block children into multicol columns. This deliberately
  * does not use the browser's own `columns` implementation: unsupported fragmentation cases keep
@@ -1863,6 +1871,10 @@ function layoutMulticolContainers(root: ParentNode): void {
     );
     if (!whitespaceOnlyText || childElements.length === 0) {
       markMulticolUnsupported(container, "text or anonymous content would fragment across columns");
+      continue;
+    }
+    if (childElements.some(nonIdentityZoomInChain)) {
+      markMulticolUnsupported(container, "multi-column measurement under zoom is not proven");
       continue;
     }
     let unsupported = false;
@@ -2339,6 +2351,8 @@ function applyResolvedStyle(
   setColor("background-color", "background");
   setColor("border-color", "borderColor");
   setNumber("opacity", "opacity");
+  setNumber("zoom", "zoom");
+  if (values.zoom?.kind === "keyword") setKeyword("zoom", "zoom");
   const unknownVisibility = unresolved.some((issue) => issue.property === "visibility");
   if (!unknownVisibility) setKeyword("visibility", "visibility");
   if (values.tabSize?.kind === "number")

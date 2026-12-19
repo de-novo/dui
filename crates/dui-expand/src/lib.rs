@@ -8515,7 +8515,11 @@ pub fn select_page_styles(model: &mut sm::SourceModel, component: &str) -> Resul
             order_group: i as u32,
         })
         .collect::<Vec<_>>();
-    let mut table = dui_css::parse_independent_files(&inputs).model;
+    let parsed_table = dui_css::parse_independent_files(&inputs);
+    // Parse-time drops are correct per CSS Syntax but never silent: expansion input
+    // diagnostics are carried into the expansion output unchanged.
+    model.diagnostics.extend(parsed_table.drops.iter().cloned());
+    let mut table = parsed_table.model;
     table.unknown_sheets = group.unknown_sheets;
     if !sheets.is_empty() || !table.unknown_sheets.is_empty() {
         model.built_css_cascade = Some(table);
