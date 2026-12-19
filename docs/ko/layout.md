@@ -1,5 +1,6 @@
 # 공유 레이아웃 엔진
 
+> 줄 안 원자 루트의 퍼센트 높이에 적용되는 바깥 containing-block 규칙(stretch/flex/grid 영역의 확정 기준, `auto`/zero/`none` 대체 결과와 미증명 기준)도 아직 동기화되지 않았습니다(#1533).
 > 줄 안 원자 컨테이너(`inline-block`/`inline-flex`/`inline-grid`)의 독립 서브트리 레이아웃, shrink-to-fit 크기, 퍼센트 padding과 `inline-table` 미해석 증거 규칙도 아직 동기화되지 않았습니다(#1532).
 > 2026-12-19: 영어판에 애니메이션 선언의 layout-read guard 범위 규칙(키프레임 효과 분류, 치환된 `var()` 이름, 정숙 창 안의 종료 증명)이 추가되었다(#1526). 이 번역은 아직 반영하지 않았다.
 > 첫 줄 들여쓰기(`textIndent`), 줄바꿈 전략(`lineBreakStrategy`의 `balance`/`pretty`)과 폼 컨트롤 콘텐츠 크기(`fieldSizing: content`)의 레이아웃 규칙 설명도 아직 동기화되지 않았습니다(#1523).

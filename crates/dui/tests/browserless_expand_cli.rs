@@ -6429,6 +6429,52 @@ field.setAttribute('data-metrics', [field.offsetHeight, field.offsetWidth, field
 }
 
 #[test]
+fn stretched_flex_item_supplies_atomic_inline_percentage_height() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = 'body { margin: 0; font-family: monospace; font-size: 16px; line-height: 24px; } .row { display: flex; margin: 0; } .item { padding: 4px 0; margin: 0; } .rule { display: inline-block; width: 1px; height: 100%; min-height: 1em; margin: 0 8px; } .sibling { width: 20px; height: 40px; }';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const row = document.createElement('div');
+row.className = 'row';
+const item = document.createElement('section');
+item.className = 'item';
+const rule = document.createElement('span');
+rule.className = 'rule';
+item.appendChild(rule);
+const sibling = document.createElement('aside');
+sibling.className = 'sibling';
+row.append(item, sibling);
+root.appendChild(row);
+document.body.appendChild(root);
+rule.setAttribute('data-metrics', [item.offsetHeight, rule.offsetHeight, rule.getBoundingClientRect().height].join(','));
+"#,
+    );
+    let out = directory.path().join("atomic-percentage-height.json");
+    let report = directory
+        .path()
+        .join("atomic-percentage-height-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let rule = find_element_by_class(&root, "rule").expect("rule");
+    assert_eq!(rule["props"]["data-metrics"]["value"], "40,32,32", "{rule}");
+}
+
+#[test]
 fn backface_visibility_preserves_flat_rects_but_not_3d_proofs() {
     for (parent, child, proven) in [
         ("", "", true),
