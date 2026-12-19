@@ -583,7 +583,10 @@ pub const INVALID_CSS_DECLARATION_CODE: &str = "invalid-css-declaration";
 
 /// The parse-time drop is correct per CSS Values 4, but it is never silent: the
 /// diagnostic records exactly which declaration was dropped and why, so extraction can
-/// carry the evidence into the expansion output.
+/// carry the evidence into the expansion output. The position travels inside the
+/// message rather than the structured location because the sheet — a built artifact
+/// or a virtual combined document sheet — is generally not a file of the model, and
+/// the schema requires every diagnostic location to name one.
 pub fn invalid_css_declaration_diagnostic(
     css_property: &str,
     value: &str,
@@ -592,9 +595,10 @@ pub fn invalid_css_declaration_diagnostic(
     m::Diagnostic {
         code: INVALID_CSS_DECLARATION_CODE.into(),
         message: format!(
-            "{css_property}: {value} is invalid at parse time; the declaration is dropped"
+            "{}:{}:{}: {css_property}: {value} is invalid at parse time; the declaration is dropped",
+            location.file, location.line, location.column
         ),
-        location: Some(location),
+        location: None,
     }
 }
 
@@ -6641,15 +6645,17 @@ mod tests {
                 "{}",
                 drop.message
             );
-            let location = drop.location.as_ref().expect("drop location");
-            assert_eq!(location.file, "bundle.css");
+            // The position is inside the message because a built or virtual sheet
+            // is generally not a file of the model, where every structured
+            // diagnostic location must name one.
+            assert!(drop.message.starts_with("bundle.css:"), "{}", drop.message);
         }
-        assert!(drops[0].message.starts_with("z-index: 10px"), "{drops:#?}");
+        assert!(drops[0].message.contains("z-index: 10px"), "{drops:#?}");
         assert!(
-            drops[1].message.starts_with("flex-flow: row column"),
+            drops[1].message.contains("flex-flow: row column"),
             "{drops:#?}"
         );
-        assert!(drops[2].message.starts_with("color: 12px"), "{drops:#?}");
+        assert!(drops[2].message.contains("color: 12px"), "{drops:#?}");
         // The valid declarations survive; the invalid ones never enter the cascade.
         let width = table
             .model
