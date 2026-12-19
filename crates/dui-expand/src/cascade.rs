@@ -9320,9 +9320,12 @@ fn current_color_value(
         );
         match decision {
             Decision::Winner { value, .. } => match value {
+                // CSS Color 4 §4.2: `currentcolor` on the color property itself is
+                // treated as `inherit`, so it climbs the same way.
                 sm::StyleValue::Keyword { ref value }
                     if value.eq_ignore_ascii_case("inherit")
-                        || value.eq_ignore_ascii_case("unset") =>
+                        || value.eq_ignore_ascii_case("unset")
+                        || value.eq_ignore_ascii_case("currentcolor") =>
                 {
                     at = tree.element(index).parent;
                     continue;
@@ -9415,13 +9418,22 @@ fn resolve_current_color(
     color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
     use sm::StyleProperty as P;
+    // CSS Color 4 §4.2: currentcolor computes to the value of the color property on
+    // the same element, for every property whose grammar accepts it. The union model
+    // holds bare keywords for the color-typed scalar properties; colors nested inside
+    // composite values (gradient stops, fill layers) never reach this point as bare
+    // keywords and stay unresolved instead of being guessed.
     if !matches!(
         property,
-        P::BorderColor
+        P::Color
+            | P::Background
+            | P::BorderColor
             | P::BorderTopColor
             | P::BorderRightColor
             | P::BorderBottomColor
             | P::BorderLeftColor
+            | P::DotColor
+            | P::ShadowColor
     ) {
         return decision;
     }
@@ -9434,8 +9446,17 @@ fn resolve_current_color(
         } => {
             if matches!(&value, sm::StyleValue::Keyword { value: keyword } if keyword.eq_ignore_ascii_case("currentcolor"))
             {
-                if let Some(color) =
-                    current_color_value(table, tree, element, viewport, color_scheme)
+                // On the color property itself currentcolor is treated as inherit, so
+                // the walk starts at the parent instead of the element.
+                let start = if property == P::Color {
+                    tree.element(element).parent
+                } else {
+                    Some(element)
+                };
+                let color = start.and_then(|start| {
+                    current_color_value(table, tree, start, viewport, color_scheme)
+                });
+                if let Some(color) = color
                 {
                     Decision::Winner {
                         value: color,
@@ -12016,6 +12037,18 @@ fn decide_declaration_uncached(
     };
     let decision = derive_fill_scalar_decision(decision, property);
     let decision = derive_shadow_scalar_decision(decision, property);
+    // Scalar colors derived out of composite winners (shadow layers) surface only
+    // after the derive steps, so currentcolor resolution runs once more for them.
+    // The pass is idempotent: already-resolved colors no longer match the keyword.
+    let decision = resolve_current_color(
+        decision,
+        property,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
     let decision = if property == sm::StyleProperty::Transform {
         let translate =
             independent_translate_decision(table, tree, element, viewport, color_scheme);
