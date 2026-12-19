@@ -2003,6 +2003,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::Tracks { .. }
             | m::StyleValue::Transforms { .. }
             | m::StyleValue::FillLayers { .. }
+            | m::StyleValue::Image { .. }
             | m::StyleValue::Token { .. }
             | m::StyleValue::Unresolved { .. } => None,
         }
@@ -4604,6 +4605,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::LineBreakStrategy => "text-wrap-style",
         P::FieldSizing => "field-sizing",
         P::ListStyleType => "list-style-type",
+        P::ListStyleImage => "list-style-image",
+        P::ListStylePosition => "list-style-position",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::Transform => "transform",

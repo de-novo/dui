@@ -250,7 +250,8 @@ impl TextIndent {
             | sm::StyleValue::Keyword { .. }
             | sm::StyleValue::Tracks { .. }
             | sm::StyleValue::Transforms { .. }
-            | sm::StyleValue::FillLayers { .. } => None,
+            | sm::StyleValue::FillLayers { .. }
+            | sm::StyleValue::Image { .. } => None,
         }
     }
 
@@ -276,7 +277,8 @@ impl TextIndent {
             | sm::StyleValue::Keyword { .. }
             | sm::StyleValue::Tracks { .. }
             | sm::StyleValue::Transforms { .. }
-            | sm::StyleValue::FillLayers { .. } => false,
+            | sm::StyleValue::FillLayers { .. }
+            | sm::StyleValue::Image { .. } => false,
         }
     }
 
@@ -1934,6 +1936,7 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
             })
         }
         sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Number { .. } => false,
@@ -2004,6 +2007,7 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
             value_has_unknown_font_metric(value, font).then_some("font-relative")
         }
         sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Number { .. } => None,
@@ -2128,7 +2132,8 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::FillLayers { .. } => false,
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. } => false,
     }
 }
 
@@ -11274,7 +11279,8 @@ fn resolve_container_value(
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::FillLayers { .. } => None,
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. } => None,
     }
 }
 

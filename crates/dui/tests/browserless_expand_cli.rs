@@ -8460,6 +8460,151 @@ if (top === top) probe.setAttribute('data-top', String(top));
     assert!(!expanded.contains("data-top"), "{expanded}");
 }
 
+fn execute_list_probe_script(script: &str) -> (tempfile::TempDir, Value, Value) {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), script);
+    let dist = directory.path().join("project/dist");
+    fs::write(dist.join("image.png"), base64_png()).expect("marker image");
+    fs::write(
+        dist.join("small.svg"),
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4"/></svg>"#,
+    )
+    .expect("small svg");
+    fs::write(
+        dist.join("large.svg"),
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64"/></svg>"#,
+    )
+    .expect("large svg");
+    let out = directory.path().join("expanded.json");
+    let report_path = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report_path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    (directory, response, report_json(&report_path))
+}
+
+fn execute_list_probe_fixture(css: &str) -> (tempfile::TempDir, Value, Value) {
+    let script = format!(
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = {css};
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const list = document.createElement('ul');
+list.className = 'list';
+const item = document.createElement('li');
+item.className = 'item';
+item.textContent = 'marker probe';
+list.appendChild(item);
+root.appendChild(list);
+document.body.appendChild(root);
+void item.getBoundingClientRect();
+"#,
+        css = serde_json::json!(css)
+    );
+    execute_list_probe_script(&script)
+}
+
+/// CSS Lists 3 §3.2: a `none` image never generates a marker, and an outside image
+/// marker whose concrete height fits under the first line baseline cannot move the
+/// content or the scrollable overflow area in LTR horizontal flow.
+#[test]
+fn none_and_small_outside_image_markers_do_not_block_layout_reads() {
+    for css in [
+        ".list{list-style:none}",
+        ".list{list-style:none url(image.png)}",
+        ".list{list-style-image:url(image.png);list-style-type:none}",
+        ".list{list-style:none url(small.svg)}",
+        ".list{list-style:none url(image.png)}.item{display:block}",
+    ] {
+        let (directory, _response, report) = execute_list_probe_fixture(css);
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+        let root = expanded_root(
+            &directory.path().join("expanded.json"),
+            "src/routes/login.tsx#LoginCard",
+        );
+        let item = find_element_by_class(&root, "item").expect("list item");
+        let images = style_entries(item, "listStyleImage");
+        assert_eq!(images.len(), 1, "{css}: {images:?}");
+    }
+}
+
+/// Inside markers participate in inline layout, missing or oversized images can push
+/// the first baseline down, `::marker` metric rules defeat the strut proof, and RTL
+/// overflow direction is outside the proven boundary: all stay unknown with a reason.
+#[test]
+fn unproven_image_markers_keep_layout_reads_unknown() {
+    for (css, reason) in [
+        (
+            ".list{list-style:inside none url(image.png)}",
+            "inside marker whose inline geometry is not modeled",
+        ),
+        (
+            ".list{list-style:none url(missing.png)}",
+            "list-style-image marker geometry is not proven",
+        ),
+        (
+            ".list{list-style:none url(large.svg)}",
+            "list-style-image marker geometry is not proven",
+        ),
+        (
+            ".list{list-style:none url(image.png)}.item::marker{font-size:32px}",
+            "list-style-image marker geometry is not proven",
+        ),
+    ] {
+        let (_directory, _response, report) = execute_list_probe_fixture(css);
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 1,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+        assert!(
+            final_layout_evidence(&report).contains(reason),
+            "{css}: {}",
+            final_layout_evidence(&report)
+        );
+    }
+}
+
+/// Chromium forces `li` markers outside a list element to the inside position, which
+/// is unmodeled inline geometry.
+#[test]
+fn image_marker_on_li_without_list_ancestor_stays_unknown() {
+    let (_directory, _response, report) = execute_list_probe_script(
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '.list{list-style:none url(image.png)}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.className = 'list';
+const item = document.createElement('li');
+item.className = 'item';
+item.textContent = 'marker probe';
+root.appendChild(item);
+document.body.appendChild(root);
+void item.getBoundingClientRect();
+"#,
+    );
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 1,
+        "{}",
+        report["measurementReads"]
+    );
+    assert!(
+        final_layout_evidence(&report).contains("forced inside marker"),
+        "{}",
+        final_layout_evidence(&report)
+    );
+}
+
 #[test]
 fn layout_bridge_scales_bounding_rects_but_not_resize_observer_content_boxes() {
     let directory = tempfile::tempdir().expect("tempdir");

@@ -453,6 +453,31 @@ fn display_value(raw: &str) -> V {
     }
 }
 
+fn list_style_image_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let trimmed = raw.trim();
+    if trimmed.eq_ignore_ascii_case("none") {
+        return V::Keyword {
+            value: "none".into(),
+        };
+    }
+    if let Some(paint) = crate::fill::parse_image_paint(trimmed) {
+        return V::Image {
+            paint,
+            intrinsic_width: None,
+            intrinsic_height: None,
+            intrinsic_ratio: None,
+        };
+    }
+    V::Unresolved {
+        text: raw.into(),
+        reason: "Unsupported list-style-image value".into(),
+        refinement: None,
+    }
+}
+
 fn keyword_value(raw: &str, values: &[(&str, &str)]) -> Option<V> {
     if let Some(keyword) = css_wide_keyword(raw) {
         return Some(V::Keyword { value: keyword });
@@ -639,6 +664,11 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                     .then(|| V::Keyword { value: raw.into() }),
             ),
             "display" => (vec![P::Display], Some(display_value(raw))),
+            "list-style-image" => (vec![P::ListStyleImage], Some(list_style_image_value(raw))),
+            "list-style-position" => (
+                vec![P::ListStylePosition],
+                keyword_value(raw, &[("inside", "inside"), ("outside", "outside")]),
+            ),
             "visibility" => {
                 let lower = raw.trim().to_ascii_lowercase();
                 (
@@ -850,6 +880,48 @@ mod tests {
             assert_eq!(props, vec![P::Display], "{raw}");
             assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
         }
+    }
+
+    #[test]
+    fn list_style_image_parses_none_urls_and_gradients() {
+        let Some((props, V::Keyword { value })) = declaration("list-style-image", "none") else {
+            panic!("none must parse")
+        };
+        assert_eq!(props, vec![P::ListStyleImage]);
+        assert_eq!(value, "none");
+        for raw in [
+            "url(marker.png)",
+            "url('markers/dot.svg')",
+            "linear-gradient(#ff0000, #0000ff)",
+        ] {
+            let Some((props, V::Image { paint, .. })) = declaration("list-style-image", raw) else {
+                panic!("image must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::ListStyleImage]);
+            assert!(!matches!(paint, m::FillPaint::Solid { .. }), "{raw}");
+        }
+        for raw in ["image-set(url(a.png) 1x)", "var(--marker)", ""] {
+            let Some((_, value)) = declaration("list-style-image", raw) else {
+                panic!("unsupported image must keep a declaration: {raw}")
+            };
+            assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
+        }
+    }
+
+    #[test]
+    fn list_style_position_parses_only_its_keywords() {
+        for raw in ["inside", "OUTSIDE"] {
+            let Some((props, V::Keyword { value })) = declaration("list-style-position", raw)
+            else {
+                panic!("position must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::ListStylePosition]);
+            assert!(matches!(value.as_str(), "inside" | "outside"), "{raw}");
+        }
+        let Some((_, value)) = declaration("list-style-position", "center") else {
+            panic!("invalid position must keep a declaration")
+        };
+        assert!(matches!(value, V::Unresolved { .. }));
     }
 
     #[test]

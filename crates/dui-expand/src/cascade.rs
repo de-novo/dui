@@ -6986,6 +6986,7 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -8954,6 +8955,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::ListStyleType => "list-style-type",
+        P::ListStyleImage => "list-style-image",
+        P::ListStylePosition => "list-style-position",
         P::Transform => "transform",
         P::TransformOriginX | P::TransformOriginY => "transform-origin",
         _ => return None,
@@ -9072,6 +9075,8 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "direction" => P::WritingDirection,
         "isolation" => P::Isolation,
         "list-style-type" => P::ListStyleType,
+        "list-style-image" => P::ListStyleImage,
+        "list-style-position" => P::ListStylePosition,
         "transform" | "translate" | "rotate" | "scale" => P::Transform,
         _ => return None,
     })
@@ -9741,6 +9746,7 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -13218,7 +13224,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 18] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 20] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -13237,6 +13243,8 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 18] = [
     sm::StyleProperty::LineBreakStrategy,
     sm::StyleProperty::CaptionSide,
     sm::StyleProperty::ListStyleType,
+    sm::StyleProperty::ListStyleImage,
+    sm::StyleProperty::ListStylePosition,
 ];
 
 /// Units whose computed value depends on the element's own font metrics. A declared value in
@@ -13671,7 +13679,8 @@ fn compute_font_size_inherited(
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::FillLayers { .. } => (value.clone(), None),
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. } => (value.clone(), None),
     }
 }
 
@@ -13801,6 +13810,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -13982,6 +13992,7 @@ fn compute_inherited_value(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -14042,6 +14053,7 @@ fn value_compounds_on_inheritance(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::Unresolved { .. } => false,
     }
 }
@@ -14114,6 +14126,8 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::LineBreakStrategy => "text-wrap-style",
         P::CaptionSide => "caption-side",
         P::ListStyleType => "list-style-type",
+        P::ListStyleImage => "list-style-image",
+        P::ListStylePosition => "list-style-position",
         _ => return None,
     })
 }
@@ -14156,6 +14170,12 @@ fn initial_inherited_value(css_property: &str) -> Option<sm::StyleValue> {
         }),
         "list-style-type" => Some(sm::StyleValue::Keyword {
             value: "disc".into(),
+        }),
+        "list-style-image" => Some(sm::StyleValue::Keyword {
+            value: "none".into(),
+        }),
+        "list-style-position" => Some(sm::StyleValue::Keyword {
+            value: "outside".into(),
         }),
         _ => None,
     }

@@ -133,6 +133,7 @@ struct Context<'a> {
     facts: &'a LayoutFacts,
     estimated_advances_only: bool,
     marker_content_possible: bool,
+    marker_style_may_affect_geometry: bool,
     placeholder_metrics_unknown: bool,
     animation_effects: BTreeMap<String, animation::AnimationLayoutEffect>,
     quote_content_elements: BTreeSet<String>,
@@ -1291,6 +1292,137 @@ fn marker_content_may_override(cascade: Option<&sm::BuiltCssCascade>) -> bool {
     })
 }
 
+/// Whether any author `::marker` rule may change marker metrics or contents. Paint-only
+/// color declarations are the sole safe exception here: font, content and box controls
+/// can change the baseline comparison or replace the image contents. The cascade does
+/// not match pseudo-elements per element, so any potentially matching rule is negative
+/// evidence for the small-outside-image proof rather than a per-element fact.
+fn marker_style_may_affect_geometry(cascade: Option<&sm::BuiltCssCascade>) -> bool {
+    fn paint_only(name: &str) -> bool {
+        matches!(name, "color" | "background-color")
+    }
+    cascade.is_some_and(|cascade| {
+        cascade.rules.iter().any(|rule| {
+            selector_has_marker_subject(&rule.selector_ast)
+                && rule.declarations.iter().any(|declaration| {
+                    !paint_only(&declaration.css_property)
+                        || declaration
+                            .longhands
+                            .iter()
+                            .chain(declaration.omitted_longhand_resets.iter())
+                            .any(|longhand| !paint_only(&longhand.css_property))
+                })
+        })
+    })
+}
+
+fn final_declaration<'a>(
+    element: &'a sm::Element,
+    property: sm::StyleProperty,
+) -> Option<&'a sm::StyleDeclaration> {
+    element
+        .style
+        .iter()
+        .filter(|declaration| declaration.property == property)
+        .last()
+}
+
+fn keyword_final_value<'a>(
+    element: &'a sm::Element,
+    property: sm::StyleProperty,
+    initial: &'static str,
+) -> Option<&'a str> {
+    let Some(declaration) = final_declaration(element, property) else {
+        return Some(initial);
+    };
+    if declaration.when.is_some() {
+        return None;
+    }
+    match &declaration.value {
+        sm::StyleValue::Keyword { value } => Some(value.as_str()),
+        _ => None,
+    }
+}
+
+/// Concrete object size from CSS Images 3 §5.3's default sizing algorithm with no
+/// specified width or height. The default object size for a list marker is 1em square
+/// (CSS Lists 3 §3.2). Missing natural dimensions are not zeroes; ratio-only images
+/// are contained in that square.
+fn concrete_list_image_size(
+    intrinsic_width: Option<f64>,
+    intrinsic_height: Option<f64>,
+    intrinsic_ratio: Option<f64>,
+    font_size: Option<f64>,
+) -> Option<(f64, f64)> {
+    let dimension = |value: Option<f64>| value.filter(|value| value.is_finite() && *value >= 0.0);
+    let width = dimension(intrinsic_width);
+    let height = dimension(intrinsic_height);
+    if width != intrinsic_width || height != intrinsic_height {
+        return None;
+    }
+    if let (Some(width), Some(height)) = (width, height) {
+        return Some((width, height));
+    }
+    let ratio = intrinsic_ratio.filter(|ratio| ratio.is_finite() && *ratio > 0.0);
+    if let Some(ratio) = ratio {
+        match (width, height) {
+            (Some(width), None) => return Some((width, width / ratio)),
+            (None, Some(height)) => return Some((height * ratio, height)),
+            (None, None) => {
+                let em = font_size.filter(|size| size.is_finite() && *size > 0.0)?;
+                return if ratio >= 1.0 {
+                    Some((em, em / ratio))
+                } else {
+                    Some((em * ratio, em))
+                };
+            }
+            (Some(width), Some(height)) => return Some((width, height)),
+        }
+    }
+    let em = font_size.filter(|size| size.is_finite() && *size > 0.0)?;
+    Some(match (width, height) {
+        (Some(width), None) => (width, em),
+        (None, Some(height)) => (em, height),
+        (None, None) => (em, em),
+        (Some(width), Some(height)) => (width, height),
+    })
+}
+
+fn list_marker_font_size(element: &sm::Element) -> Option<f64> {
+    let declaration = final_declaration(element, sm::StyleProperty::FontSize)?;
+    if declaration.when.is_some() {
+        return None;
+    }
+    match &declaration.value {
+        sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        } if value.is_finite() && *value > 0.0 => Some(*value),
+        _ => None,
+    }
+}
+
+/// The first direct line-box baseline of the list item's principal box. Text from
+/// descendant block boxes is deliberately not evidence: CSS aligns an outside marker
+/// with the first baseline of the item's contents, and the nested-block cases are not
+/// yet a proven subset here.
+fn direct_first_line_baseline(node: &BoxNode) -> Option<f64> {
+    let first = node.text_lines.iter().map(|line| line.line).min()?;
+    let mut baseline = 0.0f64;
+    let mut content = false;
+    for fragment in node.text_lines.iter().filter(|line| line.line == first) {
+        if !fragment.baseline.is_finite() {
+            return None;
+        }
+        baseline = baseline.max(fragment.baseline);
+        content |= fragment
+            .text
+            .chars()
+            .any(|character| !character.is_whitespace());
+    }
+    (content && baseline.is_finite() && baseline > 0.0).then_some(baseline)
+}
+
 // Only negative evidence: a required class absent from the entire settled DOM
 // excludes a selector. For :is/:where every alternative must be excluded. Never
 // use negative or relational pseudo-class arguments as required classes.
@@ -1874,10 +2006,13 @@ impl<'a> Context<'a> {
                     )
                 })
                 .filter(|unmodeled| {
-                    // Once list-style-type is a modeled cascade property its winners no
-                    // longer arrive as unmodeled evidence; a legacy model can still carry
-                    // them, but only when the element has no modeled type at all.
-                    unmodeled.css_property != "list-style-type" || !self.has_list_style_type(id)
+                    // Once list-style-type and list-style-image are modeled cascade
+                    // properties their winners no longer arrive as unmodeled evidence;
+                    // a legacy model can still carry them, but only when the element
+                    // has no modeled declaration for the same longhand at all.
+                    (unmodeled.css_property != "list-style-type" || !self.has_list_style_type(id))
+                        && (unmodeled.css_property != "list-style-image"
+                            || !self.has_list_style_image(id))
                 })
                 .collect();
             if relevant.len() > 1
@@ -1919,6 +2054,12 @@ impl<'a> Context<'a> {
                 None => return None,
             }
         }
+        if self.has_list_style_image(id) {
+            match self.modeled_list_image_kind(id) {
+                Some(keyword) => values.image = Some(keyword),
+                None => return None,
+            }
+        }
         values.proven().then_some(values)
     }
 
@@ -1933,6 +2074,34 @@ impl<'a> Context<'a> {
                 .iter()
                 .any(|declaration| declaration.property == sm::StyleProperty::ListStyleType)
         })
+    }
+
+    /// Whether the expanded model carries list-style-image as a modeled style
+    /// declaration for this element, unresolved or not.
+    fn has_list_style_image(&self, id: &str) -> bool {
+        self.elements.get(id).is_some_and(|entry| {
+            entry
+                .element
+                .style
+                .iter()
+                .any(|declaration| declaration.property == sm::StyleProperty::ListStyleImage)
+        })
+    }
+
+    /// The marker-contents keyword a modeled list-style-image winner represents:
+    /// `none` for no image contents, a non-`none` sentinel for a typed image. Any
+    /// other value shape is not a proven keyword at all.
+    fn modeled_list_image_kind(&self, id: &str) -> Option<String> {
+        let entry = self.elements.get(id)?;
+        let declaration = final_declaration(entry.element, sm::StyleProperty::ListStyleImage)?;
+        if declaration.when.is_some() {
+            return None;
+        }
+        match &declaration.value {
+            sm::StyleValue::Keyword { value } if value == "none" => Some("none".to_owned()),
+            sm::StyleValue::Image { .. } => Some("image".to_owned()),
+            _ => None,
+        }
     }
 
     fn list_item(&self, id: &str) -> bool {
@@ -2459,6 +2628,202 @@ impl<'a> Context<'a> {
                 }
             }
             _ => Some("overflow-wrap computed value is unsupported".to_owned()),
+        }
+    }
+
+    /// Whether the element has a `ul` or `ol` ancestor. Chromium forces an `li`
+    /// marker inside when the item is outside those list elements; that compat quirk
+    /// is part of the target engine facts used by this proof.
+    fn has_list_ancestor(&self, id: &str) -> bool {
+        let mut current = self.elements.get(id).and_then(|entry| entry.parent.clone());
+        while let Some(candidate) = current {
+            let Some(entry) = self.elements.get(&candidate) else {
+                return false;
+            };
+            if matches!(entry.element.tag.as_str(), "ul" | "ol") {
+                return true;
+            }
+            current = entry.parent.clone();
+        }
+        false
+    }
+
+    /// Conservative proof that the element's used CSS direction is `ltr`. Direction is
+    /// inherited; walk the DOM chain because expansion resolves some directionality
+    /// specially for `text-align: match-parent` rather than relying only on copied
+    /// inherited declarations. Any unresolved declaration or non-ltr `dir` evidence is
+    /// not a proof.
+    fn proven_ltr_direction(&self, id: &str) -> bool {
+        for candidate in self.chain(id) {
+            let Some(entry) = self.elements.get(&candidate) else {
+                return false;
+            };
+            let element = entry.element;
+            if let Some(expr) = element.props.get("dir") {
+                match expr {
+                    sm::Expr::Literal {
+                        value: Value::String(value),
+                    } if value.eq_ignore_ascii_case("ltr") => {}
+                    sm::Expr::Literal { value: Value::Null } | sm::Expr::Undefined => {}
+                    _ => return false,
+                }
+            }
+            let directionish = |name: &str| name.trim().eq_ignore_ascii_case("direction");
+            if element
+                .unmodeled_style
+                .iter()
+                .any(|style| directionish(&style.css_property))
+                || element.unresolved_style.iter().any(|style| {
+                    style
+                        .text
+                        .split_once(':')
+                        .is_some_and(|(name, _)| directionish(name))
+                })
+            {
+                return false;
+            }
+            let Some(declaration) = final_declaration(element, sm::StyleProperty::WritingDirection)
+            else {
+                continue;
+            };
+            if declaration.when.is_some() {
+                return false;
+            }
+            match &declaration.value {
+                sm::StyleValue::Keyword { value } if value == "ltr" || value == "initial" => {
+                    return true;
+                }
+                sm::StyleValue::Keyword { value } if value == "inherit" || value == "unset" => {}
+                _ => return false,
+            }
+        }
+        true
+    }
+
+    /// CSS Lists 3 §3.1–3.2: a list item's marker contents are the image when
+    /// `list-style-image` is not none, the counter-style string when the type is not
+    /// none, or nothing. dui-layout does not lay out marker boxes, so any marker
+    /// contents keep the item's reads unknown except inside the proven outside-image
+    /// boundary. Models without any modeled list declaration predate marker modeling;
+    /// their unmodeled winners govern instead.
+    fn modeled_list_marker_unknown(&self, id: &str, node: &BoxNode) -> Option<String> {
+        const UNKNOWN_IMAGE: &str = "list-style-image marker geometry is not proven";
+        const UNKNOWN_TYPE: &str = "list-style-type text marker geometry is not modeled";
+        const UNKNOWN_CONTENTS: &str = "list marker contents are not proven";
+        let entry = self.elements.get(id)?;
+        let element = entry.element;
+        if self.display_value(id).as_deref() != Some("list-item") {
+            return None;
+        }
+        let image_declaration = final_declaration(element, sm::StyleProperty::ListStyleImage);
+        if image_declaration.is_none() && !self.has_list_style_type(id) {
+            return None;
+        }
+        if self.marker_content_possible {
+            return Some(
+                "list marker contents may come from a ::marker content declaration whose geometry is not modeled"
+                    .to_owned(),
+            );
+        }
+        if let Some(declaration) = image_declaration {
+            if declaration.when.is_some() {
+                return Some(UNKNOWN_IMAGE.to_owned());
+            }
+            match &declaration.value {
+                sm::StyleValue::Keyword { value } if value == "none" => {}
+                sm::StyleValue::Image { .. } => {
+                    return self.outside_image_marker_unknown(id, element, declaration, node);
+                }
+                _ => return Some(UNKNOWN_IMAGE.to_owned()),
+            }
+        }
+        // No image contents win. The counter-style string decides; an unresolved or
+        // unproven reconstruction keeps the contents unknown rather than guessed.
+        match self
+            .computed_list_values(id)
+            .and_then(|values| values.type_)
+        {
+            Some(keyword) if keyword.eq_ignore_ascii_case("none") => None,
+            Some(_) => Some(UNKNOWN_TYPE.to_owned()),
+            None => Some(UNKNOWN_CONTENTS.to_owned()),
+        }
+    }
+
+    /// Conservative boundary for a modeled image marker. CSS Lists 3 §3.2 gives the
+    /// image precedence over the counter-style string and makes it an anonymous inline
+    /// replaced element followed by one space. An inside marker participates directly
+    /// in inline layout and stays unknown. For Chromium's outside image marker, the
+    /// horizontal position is outside the principal border box and does not move the
+    /// contents; vertically the content is pushed down only when the marker ascent is
+    /// taller than the first content baseline. In LTR the left overflow is outside the
+    /// scrollable overflow area's end edges. Therefore a loaded image whose concrete
+    /// height fits under the first direct line baseline cannot change any measurement
+    /// this module reads. The item's own strut keeps the marker's trailing-space ascent
+    /// within that same line baseline when no `::marker` rule can alter marker metrics.
+    fn outside_image_marker_unknown(
+        &self,
+        id: &str,
+        element: &sm::Element,
+        declaration: &sm::StyleDeclaration,
+        node: &BoxNode,
+    ) -> Option<String> {
+        const UNKNOWN: &str = "list-style-image marker geometry is not proven";
+        let (paint, intrinsic_width, intrinsic_height, intrinsic_ratio) = match &declaration.value {
+            sm::StyleValue::Image {
+                paint,
+                intrinsic_width,
+                intrinsic_height,
+                intrinsic_ratio,
+            } => (paint, *intrinsic_width, *intrinsic_height, *intrinsic_ratio),
+            _ => return Some(UNKNOWN.to_owned()),
+        };
+        match keyword_final_value(element, sm::StyleProperty::ListStylePosition, "outside") {
+            Some("inside") => return Some(
+                "list-style-image creates an inside marker whose inline geometry is not modeled"
+                    .to_owned(),
+            ),
+            Some("outside") => {}
+            _ => return Some(UNKNOWN.to_owned()),
+        }
+        if element.tag == "li" && !self.has_list_ancestor(id) {
+            return Some(
+                "list-style-image uses Chromium's forced inside marker outside a list element"
+                    .to_owned(),
+            );
+        }
+        if !horizontal_axis(&self.elements, id)
+            || !self.proven_ltr_direction(id)
+            || self.marker_style_may_affect_geometry
+        {
+            return Some(UNKNOWN.to_owned());
+        }
+        let (natural_width, natural_height, ratio) = if matches!(paint, sm::FillPaint::Image { .. })
+        {
+            if intrinsic_width.is_none() && intrinsic_height.is_none() && intrinsic_ratio.is_none()
+            {
+                // Missing resource evidence is not evidence that the resource has no
+                // natural dimensions. Only gradients inherently lack intrinsic dimensions.
+                return Some(UNKNOWN.to_owned());
+            }
+            (intrinsic_width, intrinsic_height, intrinsic_ratio)
+        } else {
+            (None, None, None)
+        };
+        let Some((_, image_height)) = concrete_list_image_size(
+            natural_width,
+            natural_height,
+            ratio,
+            list_marker_font_size(element),
+        ) else {
+            return Some(UNKNOWN.to_owned());
+        };
+        let Some(baseline) = direct_first_line_baseline(node) else {
+            return Some(UNKNOWN.to_owned());
+        };
+        if image_height <= baseline + EPSILON {
+            None
+        } else {
+            Some(UNKNOWN.to_owned())
         }
     }
 
@@ -3662,6 +4027,9 @@ impl<'a> Context<'a> {
             ));
         }
         if let Some(reason) = self.modeled_overflow_wrap_unknown(id) {
+            return own(Proof::Unproven(reason));
+        }
+        if let Some(reason) = self.modeled_list_marker_unknown(id, &node) {
             return own(Proof::Unproven(reason));
         }
         if element.tag == "textarea" && self.content_sizing_clamped(id, element, node) {
@@ -6053,6 +6421,7 @@ fn measurement_context<'a>(
         facts,
         estimated_advances_only,
         marker_content_possible: marker_content_may_override(cascade),
+        marker_style_may_affect_geometry: marker_style_may_affect_geometry(cascade),
         placeholder_metrics_unknown: controls::placeholder_metrics_unknown(cascade),
         animation_effects: index.animation_effects,
         quote_content_elements: index.quote_content_elements,
@@ -6326,6 +6695,7 @@ mod tests {
             facts,
             estimated_advances_only: true,
             marker_content_possible: false,
+            marker_style_may_affect_geometry: false,
             placeholder_metrics_unknown: false,
             animation_effects: BTreeMap::new(),
             quote_content_elements: BTreeSet::new(),
