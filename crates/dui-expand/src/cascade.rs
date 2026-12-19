@@ -19326,6 +19326,38 @@ mod cascade_determinism_tests {
     }
 
     #[test]
+    fn object_fit_and_position_use_the_consuming_grammar_after_substitution() {
+        let style = expanded_declaration_style(&[
+            ("--fit", "cover", false),
+            ("--position", "right 10px bottom 20px", false),
+            ("object-fit", "var(--fit)", false),
+            ("object-position", "var(--position)", false),
+        ]);
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == sm::StyleProperty::ReplacedContentFit
+                    && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "cover")
+            }),
+            "missing substituted replacedContentFit: {style:?}"
+        );
+        let position = style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::ReplacedContentPosition)
+            .unwrap_or_else(|| panic!("missing substituted replacedContentPosition: {style:?}"));
+        assert!(
+            matches!(
+                &position.value,
+                sm::StyleValue::Position { x, y }
+                    if x.alignment == 1.0
+                        && matches!(x.offset, Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -10.0)
+                        && y.alignment == 1.0
+                        && matches!(y.offset, Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -20.0)
+            ),
+            "substituted position: {position:?}"
+        );
+    }
+
+    #[test]
     fn object_fit_css_wide_initial_uses_the_spec_initial_value() {
         for keyword in ["initial", "unset"] {
             let style = expanded_declaration_style(&[("object-fit", keyword, false)]);
