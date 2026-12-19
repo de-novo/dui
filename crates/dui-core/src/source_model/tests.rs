@@ -422,6 +422,38 @@ fn background_clip_and_substituted_spacing_require_aware_readers() {
 }
 
 #[test]
+fn unresolved_style_property_requires_an_aware_reader() {
+    let mut doc = reference();
+    let location = doc["components"][0]["root"]["location"].clone();
+    doc["components"][0]["root"]["unresolvedStyle"] = json!([{
+        "syntax":"stylesheet",
+        "text":"scrollbar-width: unproven cascade winner",
+        "reason":"unsupported selector or at-rule evidence: @supports",
+        "location":location
+    }]);
+    let legacy = SourceModel::from_json(&doc.to_string()).expect("no unresolved property");
+    assert!(
+        !legacy
+            .required_features()
+            .contains(&ReaderFeature::UnresolvedStyleProperty)
+    );
+    doc["components"][0]["root"]["unresolvedStyle"][0]["cssProperty"] = json!("scrollbar-width");
+    let serialized = doc.to_string();
+    let model = SourceModel::from_json(&serialized).expect("current reader");
+    assert!(
+        model
+            .required_features()
+            .contains(&ReaderFeature::UnresolvedStyleProperty)
+    );
+    let errors = SourceModel::from_json_with_capabilities(&serialized, &ReaderCapabilities::base())
+        .expect_err("base reader");
+    assert!(errors.iter().any(|e| {
+        e.pointer.ends_with("/unresolvedStyle/0/cssProperty")
+            && e.message.contains("UnresolvedStyleProperty")
+    }));
+}
+
+#[test]
 fn content_stretch_only_requires_a_new_reader_on_the_justify_axis() {
     let mut doc = reference();
     let feature = ReaderFeature::JustifyContentStretch;

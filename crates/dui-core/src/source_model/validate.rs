@@ -3172,6 +3172,16 @@ impl FeatureScan {
                         &format!("{pointer}/unmodeledStyle/{index}/substitutedValue"),
                     );
                 }
+                if let Some(index) = element
+                    .unresolved_style
+                    .iter()
+                    .position(|s| s.css_property.is_some())
+                {
+                    self.mark(
+                        ReaderFeature::UnresolvedStyleProperty,
+                        &format!("{pointer}/unresolvedStyle/{index}/cssProperty"),
+                    );
+                }
                 if !element.prop_sources.is_empty() {
                     self.mark(
                         ReaderFeature::ElementPropSources,
