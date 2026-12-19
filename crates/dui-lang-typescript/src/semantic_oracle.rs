@@ -1,8 +1,9 @@
 //! Official TypeScript 7 semantic-overlay oracle.
 //!
 //! The Rust side is only process lifecycle and JSON-lines plumbing. Every type answer is
-//! produced by the target project's installed `typescript` 7.x package through
-//! `typescript/unstable/*`; unsupported or failing installations produce no evidence.
+//! produced by the target project's installed `typescript` 7.x package through the
+//! `sync`/`ast` subpath declared by that package (`unstable/sync` and `unstable/ast`
+//! on 7.0); unsupported or failing installations produce no evidence.
 use dui_ports::{
     CompilerDefaultExport, CompilerDiagnostic, CompilerExternalSymbol, CompilerFileFacts,
     CompilerFileRequest, CompilerModuleResolution, CompilerTextRange, Reply, TypeOracle,

@@ -5,7 +5,7 @@ use dui_lang_typescript::{
     extract, extract_with_oracle, semantic_oracle::TypeScriptSemanticOracle,
 };
 use dui_ports::{CompilerModuleResolution, TypeOracle, TypeOracleSession};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -812,6 +812,53 @@ export default function App() {
         revived.get("consumerShapeProof").is_none()
             || revived["consumerShapeProof"]["kind"] != "typeGuard",
         "an active reviver voids the type-guard proof: {revived}"
+    );
+}
+
+#[test]
+fn typescript7_file_changes_refresh_the_snapshot_program() {
+    let Some(workspace) = node_and_ts7_available() else {
+        return;
+    };
+    let project = temp_project_in_workspace(&workspace);
+    write_file(
+        project.path(),
+        "tsconfig.json",
+        r#"{"compilerOptions":{"target":"ES2022","strict":true},"include":["src/**/*.ts"]}"#,
+    );
+    write_file(
+        project.path(),
+        "src/input.ts",
+        "export const value: string = \"value\";\n",
+    );
+    let mut oracle = start_oracle(project.path());
+    let queries = vec![json!({
+        "id": "value",
+        "file": "src/input.ts",
+        "start": 13,
+        "end": 18,
+    })];
+    let first = oracle
+        .query_types(&queries, &[], false)
+        .expect("initial type query");
+    assert_eq!(
+        first["inputTypes"][0]["type"].as_str(),
+        Some("string"),
+        "initial type: {first:?}"
+    );
+
+    write_file(
+        project.path(),
+        "src/input.ts",
+        "export const value: number = 1;\n",
+    );
+    let second = oracle
+        .query_types(&queries, &[PathBuf::from("src/input.ts")], false)
+        .expect("updated type query");
+    assert_eq!(
+        second["inputTypes"][0]["type"].as_str(),
+        Some("number"),
+        "the file change must refresh the installed TypeScript 7 snapshot program: {second:?}"
     );
 }
 
