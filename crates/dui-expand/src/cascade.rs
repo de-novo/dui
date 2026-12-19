@@ -9115,10 +9115,12 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "border-left-color" => P::BorderLeftColor,
         "border-left-style" => P::BorderLeftStyle,
         "position" => P::Position,
-        "top" => P::Top,
-        "right" => P::Right,
-        "bottom" => P::Bottom,
-        "left" => P::Left,
+        // Schedule both spellings even if a physical declaration is the
+        // only candidate. The decision still requires proven axis mapping.
+        "top" | "inset-block-start" => P::Top,
+        "right" | "inset-inline-end" => P::Right,
+        "bottom" | "inset-block-end" => P::Bottom,
+        "left" | "inset-inline-start" => P::Left,
         "z-index" => P::ZIndex,
         "display" => P::Display,
         "float" => P::Float,
