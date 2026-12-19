@@ -14,6 +14,13 @@ pub struct CascadeTable {
     pub model: m::BuiltCssCascade,
     /// Declaration file and byte range -> every logical rule participant containing that declaration.
     pub ids: BTreeMap<(String, u32, u32), Vec<String>>,
+    /// Declarations dropped at parse time because their value is proven invalid
+    /// (CSS Values 4: invalid at parse time, the entire declaration is dropped).
+    /// The drop is correct, but it is never silent: each entry is a
+    /// diagnostic the extracting adapter copies into the model so the expansion output
+    /// records it. Not part of the versioned schema data because these declarations never
+    /// participate in the cascade.
+    pub drops: Vec<m::Diagnostic>,
 }
 
 #[derive(Clone, Default)]
@@ -115,6 +122,7 @@ fn empty_cascade_table() -> CascadeTable {
             unknown_sheets: vec![],
         },
         ids: BTreeMap::new(),
+        drops: Vec::new(),
     }
 }
 
@@ -569,10 +577,44 @@ fn invalid_literal_overflow(property: &str, raw: &str) -> bool {
     invalid
 }
 
+/// Diagnostic code for a declaration dropped at parse time because its value is proven
+/// invalid (CSS Values 4: invalid at parse time, the entire declaration is dropped).
+pub const INVALID_CSS_DECLARATION_CODE: &str = "invalid-css-declaration";
+
+/// The parse-time drop is correct per CSS Values 4, but it is never silent: the
+/// diagnostic records exactly which declaration was dropped and why, so extraction can
+/// carry the evidence into the expansion output. The position travels inside the
+/// message rather than the structured location because the sheet — a built artifact
+/// or a virtual combined document sheet — is generally not a file of the model, and
+/// the schema requires every diagnostic location to name one.
+pub fn invalid_css_declaration_diagnostic(
+    css_property: &str,
+    value: &str,
+    location: m::Location,
+) -> m::Diagnostic {
+    m::Diagnostic {
+        code: INVALID_CSS_DECLARATION_CODE.into(),
+        message: format!(
+            "{}:{}:{}: {css_property}: {value} is invalid at parse time; the declaration is dropped",
+            location.file, location.line, location.column
+        ),
+        location: None,
+    }
+}
+
+fn parse_drop_diagnostic<S: Stylesheet + ?Sized>(
+    file: &S,
+    declaration: Ast<'_>,
+    css_property: &str,
+    value: &str,
+) -> m::Diagnostic {
+    invalid_css_declaration_diagnostic(css_property, value, file.loc(declaration))
+}
+
 fn collect_declarations<S: Stylesheet + ?Sized>(
     file: &S,
     block: Ast<'_>,
-    state: &WalkState<'_>,
+    state: &mut WalkState<'_>,
 ) -> (Vec<CollectedDeclaration>, bool) {
     let mut declarations = Vec::new();
     let mut had_parse_error = false;
@@ -615,6 +657,25 @@ fn collect_declarations<S: Stylesheet + ?Sized>(
             crate::properties::canonical_property_name(&parsed_name).to_owned()
         };
         if !decl_error && invalid_literal_overflow(&name, raw.trim_end_matches(';')) {
+            state
+                .out
+                .drops
+                .push(parse_drop_diagnostic(file, child, &name, value));
+            continue;
+        }
+        // CSS Values 4: a declaration whose value does not match the property
+        // grammar is invalid at parse time and dropped with the stylesheet parse; it never
+        // participates in the cascade. Only a definite grammar mismatch drops here —
+        // unresolved grammar data or matcher limits keep the declaration as-is.
+        if !decl_error
+            && !name.starts_with("--")
+            && !value.is_empty()
+            && crate::grammar::invalid_at_parse_time(&name, value)
+        {
+            state
+                .out
+                .drops
+                .push(parse_drop_diagnostic(file, child, &name, value));
             continue;
         }
         let from = m::StyleSource {
@@ -2284,10 +2345,15 @@ fn parse_compound(text: &str) -> (m::CssSelectorCompound, BTreeSet<String>, bool
                 };
                 let arg = text[pos + 1..close].trim();
                 argument = Some(arg.into());
-                if matches!(name.as_str(), "is" | "where" | "not" | "has") {
+                if matches!(name.as_str(), "is" | "where" | "not") {
                     selectors = split_selector_list(arg)
                         .into_iter()
                         .map(|part| parse_selector(part).0)
+                        .collect();
+                } else if name == "has" {
+                    selectors = split_selector_list(arg)
+                        .into_iter()
+                        .map(|part| parse_relative_selector(part).0)
                         .collect();
                 }
                 pos = close + 1;
@@ -2310,6 +2376,19 @@ fn parse_compound(text: &str) -> (m::CssSelectorCompound, BTreeSet<String>, bool
         }
     }
     (out, limits, ok)
+}
+
+fn parse_relative_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<String>) {
+    let trimmed = selector.trim_start();
+    let (leading, rest) = match trimmed.chars().next() {
+        Some('>') => (Some(m::CssCombinator::Child), &trimmed[1..]),
+        Some('+') => (Some(m::CssCombinator::AdjacentSibling), &trimmed[1..]),
+        Some('~') => (Some(m::CssCombinator::GeneralSibling), &trimmed[1..]),
+        _ => (None, trimmed),
+    };
+    let (mut ast, weight, limits) = parse_selector(rest);
+    ast.relative_combinator = leading;
+    (ast, weight, limits)
 }
 
 pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<String>) {
@@ -2416,6 +2495,7 @@ pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<
     let ast = m::CssSelectorAst {
         compounds,
         combinators,
+        relative_combinator: None,
         parse_error: !valid,
     };
     if !valid {
@@ -2515,6 +2595,7 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         "text-indent"
             | "text-wrap-style"
             | "field-sizing"
+            | "zoom"
             | "clip-path"
             | "clip"
             | "fill"
@@ -4627,6 +4708,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::TextIndent => "text-indent",
         P::LineBreakStrategy => "text-wrap-style",
         P::FieldSizing => "field-sizing",
+        P::Zoom => "zoom",
         P::ClipShape => "clip-path",
         P::FillPaint => "fill",
         P::FillOpacity => "fill-opacity",
@@ -4957,6 +5039,50 @@ mod tests {
         assert_eq!(ast.compounds[2].attributes[0].value.as_deref(), Some("on"));
         assert!(ast.compounds[2].attributes[0].case_insensitive);
         assert_eq!(specificity, [0, 4, 1]);
+    }
+
+    #[test]
+    fn has_arguments_parse_leading_relative_combinators() {
+        for (source, expected) in [
+            ("> .x", Some(m::CssCombinator::Child)),
+            ("+ .x", Some(m::CssCombinator::AdjacentSibling)),
+            ("~ .x", Some(m::CssCombinator::GeneralSibling)),
+            (" .x", None),
+        ] {
+            let (ast, _, _) = parse_relative_selector(source);
+            assert!(!ast.parse_error, "{source}: {ast:?}");
+            assert_eq!(ast.relative_combinator, expected, "{source}");
+            assert_eq!(ast.compounds.len(), 1, "{source}");
+            assert!(ast.combinators.is_empty(), "{source}");
+        }
+
+        let (chain, _, _) = parse_relative_selector("+ .a > .b");
+        assert!(!chain.parse_error, "{chain:?}");
+        assert_eq!(
+            chain.relative_combinator,
+            Some(m::CssCombinator::AdjacentSibling)
+        );
+        assert_eq!(chain.combinators, vec![m::CssCombinator::Child]);
+
+        let (chain, _, _) = parse_relative_selector("~ .a .b");
+        assert!(!chain.parse_error, "{chain:?}");
+        assert_eq!(
+            chain.relative_combinator,
+            Some(m::CssCombinator::GeneralSibling)
+        );
+        assert_eq!(chain.combinators, vec![m::CssCombinator::Descendant]);
+
+        let (ordinary, _, _) = parse_selector("+ .x");
+        assert!(ordinary.parse_error, "{ordinary:?}");
+        assert_eq!(ordinary.relative_combinator, None);
+
+        let (outer, _, _) = parse_selector(".a:has(+ .b)");
+        let nested = &outer.compounds[0].pseudo_classes[0].selectors[0];
+        assert!(!nested.parse_error, "{nested:?}");
+        assert_eq!(
+            nested.relative_combinator,
+            Some(m::CssCombinator::AdjacentSibling)
+        );
     }
 
     #[test]
@@ -6520,10 +6646,11 @@ mod tests {
                 value: "nowrap".into()
             })
         );
-        assert!(matches!(
-            find_longhand(".flow-bad", "flex-direction"),
-            Some(m::StyleValue::Unresolved { .. })
-        ));
+        // `flex-flow: row column` repeats the flex-direction half of the shorthand
+        // grammar, so the declaration is dropped at parse time (CSS Values 4)
+        // and never reaches the cascade.
+        assert_eq!(find_longhand(".flow-bad", "flex-direction"), None);
+        assert_eq!(find_longhand(".flow-bad", "flex-wrap"), None);
     }
 
     #[test]
@@ -6560,25 +6687,92 @@ mod tests {
 
     #[test]
     fn overflow_preserves_substitution_and_unfamiliar_values() {
+        // Substitution functions, CSS-wide keywords, spec-mandated legacy aliases
+        // (css-overflow-3 §3 overlay) and functions outside the grammar data all stay
+        // in the cascade: none of them can be proven invalid at parse time.
         for value in [
             "var(--axis, none)",
             "hidden var(--axis)",
             "env(custom, none)",
             "revert-layer",
             "overlay",
-            "future-keyword",
-            "future(none)",
         ] {
             let css = format!(".x{{overflow:hidden;overflow:{value}}}");
             let file = crate::StylesheetFile::parse("bundle.css", css).expect("css");
             let table = parse_file(&file).model;
             assert_eq!(table.rules[0].declarations.len(), 2, "{value}");
         }
+        // Identifiers and functions outside the property grammar are provably invalid
+        // and drop at parse time like a browser drops them. Leniency applies only to
+        // productions the grammar data itself cannot resolve, never to input tokens no
+        // production mentions.
+        for value in ["future-keyword", "future(none)"] {
+            let css = format!(".x{{overflow:hidden;overflow:{value}}}");
+            let file = crate::StylesheetFile::parse("bundle.css", css).expect("css");
+            let table = parse_file(&file).model;
+            assert_eq!(table.rules[0].declarations.len(), 1, "{value}");
+        }
         assert!(invalid_literal_overflow(
             "overflow-x",
             r"n\6f ne ! IMPORTANT"
         ));
         assert!(!invalid_literal_overflow("--overflow", "none"));
+    }
+
+    #[test]
+    fn parse_time_invalid_drops_are_recorded_as_diagnostics() {
+        let css = ".x{z-index:10px;width:120px}\n.y{flex-flow:row column;color:12px}";
+        let file = crate::StylesheetFile::parse("bundle.css", css.to_owned()).expect("css");
+        let table = parse_file(&file);
+        // Every proven-invalid declaration is dropped from the cascade and recorded as a
+        // diagnostic: the drop is correct per CSS Values 4 but never silent.
+        let drops = &table.drops;
+        assert_eq!(drops.len(), 3, "{drops:#?}");
+        for drop in drops {
+            assert_eq!(drop.code, crate::INVALID_CSS_DECLARATION_CODE);
+            assert!(
+                drop.message.contains("invalid at parse time"),
+                "{}",
+                drop.message
+            );
+            // The position is inside the message because a built or virtual sheet
+            // is generally not a file of the model, where every structured
+            // diagnostic location must name one.
+            assert!(drop.message.starts_with("bundle.css:"), "{}", drop.message);
+        }
+        assert!(drops[0].message.contains("z-index: 10px"), "{drops:#?}");
+        assert!(
+            drops[1].message.contains("flex-flow: row column"),
+            "{drops:#?}"
+        );
+        assert!(drops[2].message.contains("color: 12px"), "{drops:#?}");
+        // The valid declarations survive; the invalid ones never enter the cascade.
+        let width = table
+            .model
+            .rules
+            .iter()
+            .flat_map(|rule| rule.declarations.iter())
+            .any(|declaration| declaration.css_property == "width");
+        assert!(width, "{:#?}", table.model.rules);
+        for dropped in ["z-index", "flex-flow", "color"] {
+            assert!(
+                !table
+                    .model
+                    .rules
+                    .iter()
+                    .flat_map(|rule| rule.declarations.iter())
+                    .any(|declaration| declaration.css_property == dropped),
+                "{dropped} must not participate: {:#?}",
+                table.model.rules
+            );
+        }
+        // Unproven or valid values record no drop at all.
+        let valid = crate::StylesheetFile::parse(
+            "bundle.css",
+            ".x{z-index:4;width:120px;overflow:var(--axis, none)}".to_owned(),
+        )
+        .expect("css");
+        assert!(parse_file(&valid).drops.is_empty());
     }
 
     #[test]

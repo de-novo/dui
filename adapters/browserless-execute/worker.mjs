@@ -7053,9 +7053,100 @@ function hasAuthorHeaders(input, init) {
     return true;
   }
 }
-function fetchRequestFacts(input, init) {
+const REQUEST_BODY_TEXT_LIMIT = 1_048_576;
+function requestBodyText(body) {
+  if (body === undefined || body === null) return { status: 'absent' };
+  let bytes = null;
+  let text = null;
+  if (typeof body === 'string') {
+    bytes = Buffer.byteLength(body);
+    text = body;
+  } else if (body instanceof ArrayBuffer) {
+    bytes = body.byteLength;
+    if (bytes <= REQUEST_BODY_TEXT_LIMIT) text = new TextDecoder().decode(body);
+  } else if (ArrayBuffer.isView(body)) {
+    bytes = body.byteLength;
+    if (bytes <= REQUEST_BODY_TEXT_LIMIT) {
+      text = new TextDecoder().decode(new Uint8Array(body.buffer, body.byteOffset, body.byteLength));
+    }
+  } else {
+    return { status: 'unsupported-body' };
+  }
+  if (bytes > REQUEST_BODY_TEXT_LIMIT) return { status: 'body-over-limit' };
+  return { status: 'text', text };
+}
+function graphqlRequestEvidence(bodyEvidence) {
+  if (bodyEvidence.status === 'absent') return {};
+  if (bodyEvidence.status !== 'text') return { graphqlBody: bodyEvidence.status };
+  let parsed;
+  try {
+    parsed = JSON.parse(bodyEvidence.text);
+  } catch {
+    return { graphqlBody: 'invalid-json' };
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { graphqlBody: 'not-an-object' };
+  if (!Object.prototype.hasOwnProperty.call(parsed, 'query')) return { graphqlBody: 'query-missing' };
+  if (typeof parsed.query !== 'string') return { graphqlBody: 'query-not-a-string' };
+  let operationName = null;
+  if (Object.prototype.hasOwnProperty.call(parsed, 'operationName') && parsed.operationName !== null) {
+    if (typeof parsed.operationName !== 'string') return { graphqlBody: 'operationName-not-a-string' };
+    operationName = parsed.operationName;
+  }
+  for (const optional of ['variables', 'extensions']) {
+    if (!Object.prototype.hasOwnProperty.call(parsed, optional) || parsed[optional] === null) continue;
+    const value = parsed[optional];
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return { graphqlBody: `${optional}-not-an-object` };
+  }
+  return { graphql: { query: parsed.query, operationName } };
+}
+// GraphQL over HTTP carries the document in the URL query string of a GET
+// request, never in a body. `variables` and `extensions` are JSON-encoded there.
+function graphqlUrlEvidence(urlText) {
+  let url;
+  try {
+    url = new URL(urlText);
+  } catch {
+    return {};
+  }
+  if (!url.searchParams.has('query')) return {};
+  for (const name of ['query', 'operationName', 'variables', 'extensions']) {
+    if (url.searchParams.getAll(name).length > 1) return { graphqlBody: `duplicate-${name}-parameter` };
+  }
+  for (const optional of ['variables', 'extensions']) {
+    const encoded = url.searchParams.get(optional);
+    if (encoded === null || encoded === '') continue;
+    let value;
+    try {
+      value = JSON.parse(encoded);
+    } catch {
+      return { graphqlBody: `${optional}-not-json` };
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return { graphqlBody: `${optional}-not-an-object` };
+  }
+  const operationName = url.searchParams.get('operationName');
+  return {
+    graphql: {
+      query: url.searchParams.get('query') ?? '',
+      operationName: operationName || null,
+    },
+  };
+}
+function graphqlEvidenceFor(method, urlText, bodyEvidence) {
+  if (method === 'GET') return graphqlUrlEvidence(urlText);
+  return graphqlRequestEvidence(bodyEvidence);
+}
+async function fetchRequestFacts(input, init, urlText) {
   const hasOwnBody = init && Object.prototype.hasOwnProperty.call(init, 'body');
-  const body = hasOwnBody ? init.body : input?.body;
+  let body = hasOwnBody ? init.body : input?.body;
+  let bodyEvidence = requestBodyText(body);
+  if (bodyEvidence.status === 'unsupported-body' && !hasOwnBody && typeof input?.clone === 'function') {
+    try {
+      body = await input.clone().text();
+      bodyEvidence = requestBodyText(body);
+    } catch {
+      bodyEvidence = { status: 'unsupported-body' };
+    }
+  }
   const method = String(init?.method ?? input?.method ?? 'GET').toUpperCase();
   const mode = String(init?.mode ?? input?.mode ?? 'cors');
   const credentials = String(init?.credentials ?? input?.credentials ?? 'same-origin');
@@ -7066,6 +7157,7 @@ function fetchRequestFacts(input, init) {
     hasAuthorHeaders: hasAuthorHeaders(input, init),
     hasBody: body !== undefined && body !== null,
     explicitCredentials: credentials === 'include',
+    ...graphqlEvidenceFor(method, urlText, bodyEvidence),
   };
 }
 function elementRequestFacts(element, initiator) {
@@ -7138,6 +7230,8 @@ function pendingRemoteRequest(type, url, fact, reason) {
     hasBody: fact.hasBody,
     explicitCredentials: fact.explicitCredentials,
     init: { method: fact.method },
+    ...(fact.graphql ? { graphql: fact.graphql } : {}),
+    ...(fact.graphqlBody ? { graphqlBody: fact.graphqlBody } : {}),
     ...(reason ? { reason } : {}),
   });
 }
@@ -7220,18 +7314,50 @@ function responseFor(file) {
     pathToFileURL(file).href,
   );
 }
-function resourceEntry(urlText) {
+function resourceRequestMatches(entry, fact) {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return true;
+  const request = entry.request;
+  if (request === undefined || request === null) return true;
+  if (!fact || typeof request !== 'object') return false;
+  if (typeof request.method === 'string' && request.method.toUpperCase() !== String(fact.method ?? 'GET').toUpperCase()) {
+    return false;
+  }
+  if (Object.prototype.hasOwnProperty.call(request, 'graphql')) {
+    const expected = request.graphql;
+    const actual = fact.graphql;
+    if (!expected || typeof expected !== 'object' || typeof expected.query !== 'string') return false;
+    if (!actual || actual.query !== expected.query) return false;
+    if ((actual.operationName ?? null) !== (expected.operationName ?? null)) return false;
+  }
+  return true;
+}
+function selectResourceEntry(candidate, fact) {
+  if (!Array.isArray(candidate)) return resourceRequestMatches(candidate, fact) ? candidate : undefined;
+  const matches = candidate.filter((entry) => resourceRequestMatches(entry, fact));
+  return matches.length === 1 ? matches[0] : undefined;
+}
+function resourceEntry(urlText, fact = null) {
   const resources = state.environment?.resources ?? state.resources ?? {};
   let absolute;
   let pathname = null;
+  let pathWithQuery = null;
+  let sameOrigin = false;
   try {
     absolute = new URL(urlText, baseUrl).href;
-    pathname = new URL(absolute).pathname;
+    const parsed = new URL(absolute);
+    pathname = parsed.pathname;
+    pathWithQuery = `${parsed.pathname}${parsed.search}`;
+    sameOrigin = parsed.origin === executedOrigin();
   } catch {
     absolute = String(urlText);
   }
-  for (const key of [absolute, pathname, String(urlText)]) {
-    if (key && Object.prototype.hasOwnProperty.call(resources, key)) return resources[key];
+  const keys = [absolute];
+  if (sameOrigin) keys.push(pathWithQuery, pathname);
+  keys.push(String(urlText));
+  for (const key of keys) {
+    if (!key || !Object.prototype.hasOwnProperty.call(resources, key)) continue;
+    const selected = selectResourceEntry(resources[key], fact);
+    if (selected !== undefined) return selected;
   }
   return undefined;
 }
@@ -7245,19 +7371,22 @@ function declaredResponse(exact, urlText) {
     urlText,
   );
 }
-function answerDeclaredResource(urlText) {
-  const exact = resourceEntry(urlText);
+function answerDeclaredResource(urlText, fact = null) {
+  const exact = resourceEntry(urlText, fact);
   if (exact === 'failed') return { failed: true };
   if (exact === 'unknown') return { unknown: true };
   if (exact && typeof exact === 'object' && 'body' in exact) {
-    return { response: declaredResponse(exact, urlText) };
+    return {
+      response: declaredResponse(exact, urlText),
+      provenance: typeof exact.provenance === 'string' ? exact.provenance : 'mock',
+    };
   }
   return {};
 }
 // These bytes travel in the request itself. Keep them inside the worker,
 // including on failure, and never enqueue a payload as a remote candidate.
 let inlineFetchBytes = 0;
-function inlineFetch(absolute, input, init) {
+function inlineFetch(absolute, input, init, facts) {
   const record = { url: 'data:', type: 'fetch', source: 'inline' };
   const fail = (reason) => {
     network.failed.push({ ...record, reason });
@@ -7272,7 +7401,6 @@ function inlineFetch(absolute, input, init) {
     network.failed.push({ ...record, reason: 'aborted' });
     throw signal.reason;
   }
-  const facts = fetchRequestFacts(input, init);
   if (facts.method !== 'GET' || facts.hasBody || (init?.integrity ?? input?.integrity)) {
     return pending('unsupported inline request');
   }
@@ -7303,13 +7431,13 @@ async function controlledFetch(input, init = {}) {
   const absolute = absoluteRequestUrl(urlText);
   if (!absolute) throw new TypeError('fetch URL cannot be parsed');
   if (credentialedRequest('fetch', absolute)) throw new TypeError('fetch URL contains credentials');
-  if (absolute.startsWith('data:')) return inlineFetch(absolute, input, init);
-  const declared = answerDeclaredResource(absolute);
+  const fact = await fetchRequestFacts(input, init, absolute);
+  if (absolute.startsWith('data:')) return inlineFetch(absolute, input, init, fact);
+  const declared = answerDeclaredResource(absolute, fact);
   if (declared.response) {
-    network.answered.push({ url: absolute, type: 'fetch', source: 'declared', provenance: 'mock' });
+    network.answered.push({ url: absolute, type: 'fetch', source: 'declared', provenance: declared.provenance });
     return declared.response;
   }
-  const fact = fetchRequestFacts(input, init);
   const local = localRequestFile(absolute, fact);
   if (local) {
     const response = responseFor(local);
@@ -7437,12 +7565,6 @@ if (typeof window.EventTarget !== 'undefined') {
         queueMicrotask(() => this.__dispatch('error'));
         return;
       }
-      const declared = answerDeclaredResource(absolute);
-      if (declared.response) {
-        network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'declared', provenance: 'mock' });
-        queueMicrotask(async () => this.#complete(new Uint8Array(await declared.response.arrayBuffer()), declared.response.headers.get('content-type')));
-        return;
-      }
       const fact = {
         method: String(this.__duiMethod ?? 'GET').toUpperCase(),
         mode: 'cors',
@@ -7450,7 +7572,14 @@ if (typeof window.EventTarget !== 'undefined') {
         hasAuthorHeaders: this.#hasAuthorHeaders,
         hasBody: body !== null && body !== undefined,
         explicitCredentials: this.withCredentials === true,
+        ...graphqlEvidenceFor(String(this.__duiMethod ?? 'GET').toUpperCase(), absolute, requestBodyText(body)),
       };
+      const declared = answerDeclaredResource(absolute, fact);
+      if (declared.response) {
+        network.answered.push({ url: absolute, type: 'XMLHttpRequest', source: 'declared', provenance: declared.provenance });
+        queueMicrotask(async () => this.#complete(new Uint8Array(await declared.response.arrayBuffer()), declared.response.headers.get('content-type')));
+        return;
+      }
       const local = localRequestFile(absolute, fact);
       if (local) {
         const bytes = readArtifact(local);

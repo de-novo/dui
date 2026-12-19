@@ -2018,6 +2018,7 @@
         "textIndent",
         "lineBreakStrategy",
         "fieldSizing",
+        "zoom",
         "clipShape",
         "fillPaint",
         "fillOpacity",
@@ -4020,6 +4021,9 @@
           "items": {
             "$ref": "#/$defs/cssCombinator"
           }
+        },
+        "relativeCombinator": {
+          "$ref": "#/$defs/cssCombinator"
         },
         "parseError": {
           "type": "boolean"

@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, built-in Liquid Retina XDR 3456x2234 Retina, backing scale factor 2.0, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0"
   },
-  "sourceModelCommit": "4f5b491228f629bfbefe1867960413b1934a88a0",
+  "sourceModelCommit": "18f0285db3b6f24ba84b3a88bd024511adc71967",
   "cells": [
     {
       "cell": "style.display=none",
@@ -10376,6 +10376,26 @@
     },
     {
       "cell": "style.blockEllipsis=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.zoom=number",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.zoom=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.zoom=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.zoom=unresolved",
       "status": "unsupported",
       "reason": "not-implemented"
     },
