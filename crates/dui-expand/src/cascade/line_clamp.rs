@@ -88,7 +88,7 @@ fn legacy_display(element: &sm::Element) -> Option<&'static str> {
         || display.when.is_some()
         || display.from.syntax != sm::StyleSyntax::Stylesheet
         || !matches!(&display.value, V::Unresolved { reason, text, refinement: None }
-            if reason == crate::UNREPRESENTABLE_CSS_WINNER && text == &display.from.text)
+            if reason.contains("display layout keyword") && text == &display.from.text)
     {
         return None;
     }

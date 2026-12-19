@@ -6,9 +6,6 @@
 //! flattened. Values that cannot be proven remain explicit placeholder nodes or opaque
 //! expressions; the pass never invokes project code and never invents a value.
 
-/// A winning declaration was identified, but the schema cannot encode its value.
-pub const UNREPRESENTABLE_CSS_WINNER: &str =
-    "the winning built-CSS value is not representable for the model property";
 pub(crate) const NO_NEUTRAL_TYPED_REPRESENTATION: &str =
     "CSS value has no neutral typed representation for this property";
 
