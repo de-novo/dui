@@ -9490,8 +9490,6 @@ fn resolve_current_color(
             | P::BorderRightColor
             | P::BorderBottomColor
             | P::BorderLeftColor
-            | P::FillPaint
-            | P::StrokePaint
     ) {
         return decision;
     }
@@ -16453,6 +16451,40 @@ impl WrapCascade<'_> {
     }
 }
 
+
+/// SVG 2 fill and stroke accept `currentcolor`, whose computed value is the keyword
+/// itself: inheritance passes it down unchanged, and its used value is the element's
+/// own computed color (CSS Color 4 §4.2). The cascade decision cannot know that color
+/// — it may be inherited or element-attached rather than a rule-table winner — so the
+/// keyword resolves here, where the inheritance pass has finalized the element's color.
+/// An unproven color keeps the paint unresolved instead of painting a guessed black.
+fn resolve_vector_paint_current_color(element: &mut sm::Element, context: &InheritedContext) {
+    let is_paint_keyword = |declaration: &sm::StyleDeclaration| {
+        matches!(
+            declaration.property,
+            sm::StyleProperty::FillPaint | sm::StyleProperty::StrokePaint
+        ) && declaration.when.is_none()
+            && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("currentcolor"))
+    };
+    if !element.style.iter().any(is_paint_keyword) {
+        return;
+    }
+    let color = context.get(&sm::StyleProperty::Color).map(|(value, _)| value.clone());
+    for declaration in &mut element.style {
+        if !is_paint_keyword(declaration) {
+            continue;
+        }
+        declaration.value = match &color {
+            Some(value @ sm::StyleValue::Color { .. }) => value.clone(),
+            _ => sm::StyleValue::Unresolved {
+                text: "currentcolor".into(),
+                reason: "currentcolor depends on an unproven user-agent or inherited color".into(),
+                refinement: None,
+            },
+        };
+    }
+}
+
 fn resolve_inherited_keywords_node(
     node: &mut sm::Node,
     parent_context: &InheritedContext,
@@ -16689,6 +16721,7 @@ fn resolve_inherited_keywords_node(
                     root_font_size = own_font_size;
                 }
             }
+            resolve_vector_paint_current_color(element, &context);
             wrapping.apply(
                 element,
                 &mut context,

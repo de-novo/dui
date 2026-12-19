@@ -12204,3 +12204,236 @@ fn animated_position_keeps_the_legacy_clip_unresolved() {
         "unexpected reason: {reason}"
     );
 }
+
+fn paint_rule(
+    id: &str,
+    tag: &str,
+    order: u32,
+    css_property: &str,
+    value: Value,
+) -> Value {
+    rule(
+        id,
+        tag,
+        json!({"compounds":[{"tag":tag}]}),
+        [0, 0, 1],
+        None,
+        order + 10,
+        false,
+        css_property,
+        vec![json!({"cssProperty":css_property,"value":value})],
+        json!(null),
+    )
+}
+
+fn unused_width_rule() -> Value {
+    width_rule(
+        "r-0-unused",
+        json!({"compounds":[class(&["unused"])]}),
+        1,
+        42.0,
+    )
+}
+
+fn svg_paint_case(path_props: &[(&str, &str)], rules: Vec<Value>) -> sm::Element {
+    let mut path = element("path@0", "path", "icon-stroke", vec![], vec![]);
+    for (name, value) in path_props {
+        path["props"][*name] = json!({"kind":"literal","value":value});
+    }
+    let image = element("image@0", "svg", "icon", vec![path], vec![]);
+    let root = element("root@0", "section", "shell", vec![image], vec![]);
+    let mut all_rules = vec![unused_width_rule()];
+    all_rules.extend(rules);
+    let expanded = expand(&model(root, all_rules, vec![]), Some(800.0));
+    nested_target(&expanded.model, &[0, 0])
+}
+
+fn paint_style(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm::StyleValue> {
+    element
+        .style
+        .iter()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| &declaration.value)
+}
+
+#[test]
+fn svg_fill_presentation_attribute_types_as_paint_color() {
+    let path = svg_paint_case(&[("fill", "#ff0000")], vec![]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#ff0000"
+        ),
+        "the fill attribute must type as a solid paint color: {path:#?}"
+    );
+}
+
+#[test]
+fn stylesheet_fill_beats_svg_fill_presentation_attribute() {
+    let winner = paint_rule(
+        "r-fill",
+        "path",
+        1,
+        "fill",
+        json!({"kind":"color","value":"#0000ff"}),
+    );
+    let path = svg_paint_case(&[("fill", "#ff0000")], vec![winner]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#0000ff"
+        ),
+        "any author rule must beat the specificity-0 presentation attribute: {path:#?}"
+    );
+}
+
+#[test]
+fn svg_fill_none_keyword_survives_the_cascade() {
+    let path = svg_paint_case(&[("fill", "none")], vec![]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Keyword { value }) if value == "none"
+        ),
+        "fill:none is the explicit absence of interior paint, not a missing value: {path:#?}"
+    );
+}
+
+#[test]
+fn svg_fill_paint_server_reference_stays_unresolved_with_reason() {
+    let path = svg_paint_case(&[("fill", "url(#grad)")], vec![]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Unresolved { reason, .. }) if reason.contains("paint server")
+        ),
+        "a url() paint server never becomes a guessed color: {path:#?}"
+    );
+}
+
+#[test]
+fn svg_stroke_geometry_attributes_type_their_model_values() {
+    let path = svg_paint_case(
+        &[
+            ("stroke", "#336699"),
+            ("stroke-width", "2"),
+            ("stroke-linecap", "round"),
+            ("stroke-linejoin", "bevel"),
+            ("stroke-miterlimit", "6"),
+            ("stroke-dasharray", "4 2"),
+            ("stroke-dashoffset", "1"),
+        ],
+        vec![],
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokePaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#336699"
+        ),
+        "stroke must type as a paint color: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeWidth),
+            Some(sm::StyleValue::Length { value, unit }) if *value == 2.0 && *unit == sm::LengthUnit::Px
+        ),
+        "unitless stroke-width converts to user units: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeLineCap),
+            Some(sm::StyleValue::Keyword { value }) if value == "round"
+        ),
+        "linecap: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeLineJoin),
+            Some(sm::StyleValue::Keyword { value }) if value == "bevel"
+        ),
+        "linejoin: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeMiterlimit),
+            Some(sm::StyleValue::Number { value }) if *value == 6.0
+        ),
+        "miterlimit: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeDashArray),
+            Some(sm::StyleValue::DashPattern { dashes }) if dashes.len() == 2
+        ),
+        "dasharray: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeDashOffset),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 1.0
+        ),
+        "dashoffset: {path:#?}"
+    );
+}
+
+#[test]
+fn svg_fill_inherits_from_the_group_to_the_path() {
+    let mut group = element("group@0", "g", "icon-part", vec![], vec![]);
+    group["props"]["fill"] = json!({"kind":"literal","value":"#00ff00"});
+    let path = element("path@0", "path", "icon-stroke", vec![], vec![]);
+    let grouped = {
+        let mut group = group;
+        group["children"] = json!([path]);
+        group
+    };
+    let image = element("image@0", "svg", "icon", vec![grouped], vec![]);
+    let root = element("root@0", "section", "shell", vec![image], vec![]);
+    let expanded = expand(&model(root, vec![unused_width_rule()], vec![]), Some(800.0));
+    let path = nested_target(&expanded.model, &[0, 0, 0]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#00ff00"
+        ),
+        "fill inherits through the SVG tree: {path:#?}"
+    );
+}
+
+#[test]
+fn svg_fill_currentcolor_resolves_against_the_elements_own_color() {
+    // color is #123456 on the group, inherited by the path; the path fill is
+    // currentColor, so the used paint is exactly that color.
+    let mut group = element("group@0", "g", "icon-part", vec![], vec![]);
+    group["props"]["fill"] = json!({"kind":"literal","value":"currentColor"});
+    let path = element("path@0", "path", "icon-stroke", vec![], vec![]);
+    let mut grouped = group;
+    grouped["children"] = json!([path]);
+    let image = element("image@0", "svg", "icon", vec![grouped], vec![]);
+    let mut root = element("root@0", "section", "shell", vec![image], vec![]);
+    root["style"] = json!([direct_declaration(
+        "color",
+        json!({"kind":"color","value":"#123456"}),
+        "color:#123456;",
+    )]);
+    let expanded = expand(&model(root, vec![unused_width_rule()], vec![]), Some(800.0));
+    let path = nested_target(&expanded.model, &[0, 0, 0]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#123456"
+        ),
+        "currentColor inherits as the keyword and resolves against the element's own color: {path:#?}"
+    );
+}
+
+#[test]
+fn svg_fill_opacity_clamps_to_the_zero_one_range() {
+    let path = svg_paint_case(&[("fill-opacity", "1.5")], vec![]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillOpacity),
+            Some(sm::StyleValue::Number { value }) if *value == 1.0
+        ),
+        "fill-opacity clamps at computed-value time: {path:#?}"
+    );
+}
