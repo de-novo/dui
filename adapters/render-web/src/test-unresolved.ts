@@ -3779,6 +3779,13 @@ async function main(): Promise<void> {
       props: {
         assetSrc: { kind: "literal", value: lazyAsset },
         alt: { kind: "literal", value: "" },
+        style: {
+          kind: "object",
+          properties: {
+            objectFit: { kind: "literal", value: "cover" },
+            objectPosition: { kind: "literal", value: "25% 75%" },
+          },
+        },
         ...(proven
           ? {
               intrinsicWidth: { kind: "literal", value: 1 },

@@ -2779,10 +2779,17 @@ function inlinePositioningOverrides(
   return { values, unknown };
 }
 
+const MODEL_GATED_INLINE_STYLE_PROPERTIES = new Set(["object-fit", "object-position"]);
+
 function applyInlineStyleProp(element: HTMLElement, node: Json, scope: RenderScope): void {
   for (const [name, entry] of evaluatedInlineStyle(node, scope)) {
     const css = inlineStyleCss(name, entry);
-    if (css !== undefined) element.style.setProperty(reactStylePropertyName(name), css);
+    const property = reactStylePropertyName(name);
+    // The model renderer can withhold replaced-content fitting when the natural-size
+    // proof is missing. Never let the source style object reapply what the model gate
+    // deliberately withheld.
+    if (css !== undefined && !MODEL_GATED_INLINE_STYLE_PROPERTIES.has(property))
+      element.style.setProperty(property, css);
   }
 }
 
