@@ -880,10 +880,12 @@ fn cascade_completion_writes_an_unrepresentable_non_inherited_winner_as_unresolv
         1,
         false,
         "width",
-        vec![json!({"cssProperty":"width","value":{"kind":"keyword","value":"min-content"}})],
+        // `stretch` is a valid CSS Sizing 4 width keyword the union model does
+        // not represent, so it exercises the unrepresentable-winner path.
+        vec![json!({"cssProperty":"width","value":{"kind":"keyword","value":"stretch"}})],
         json!(null),
     );
-    width_rule["declarations"][0]["from"]["text"] = json!("width:min-content;");
+    width_rule["declarations"][0]["from"]["text"] = json!("width:stretch;");
     let expanded = expand(&model(root, vec![width_rule], vec![]), Some(800.0));
     let target = target(&expanded.model);
     let Some(sm::StyleValue::Unresolved { text, reason, .. }) = width(&target) else {
@@ -891,10 +893,10 @@ fn cascade_completion_writes_an_unrepresentable_non_inherited_winner_as_unresolv
             "the unrepresentable width winner must remain as an unresolved declaration: {target:#?}"
         )
     };
-    assert_eq!(text.as_str(), "width:min-content;");
+    assert_eq!(text.as_str(), "width:stretch;");
     assert_eq!(
         reason.as_str(),
-        "the winning built-CSS intrinsic sizing keyword `min-content` for `width` is outside the union model vocabulary of `width`"
+        "the winning built-CSS intrinsic sizing keyword `stretch` for `width` is outside the union model vocabulary of `width`"
     );
     assert!(
         expanded
@@ -6822,6 +6824,96 @@ fn background_size_keywords_compose_into_layer_sizes_without_axis_scalars() {
                 "{raw} must not stay unmodeled: {unmodeled:#?}"
             );
         }
+    }
+}
+
+#[test]
+fn intrinsic_size_keywords_win_as_union_model_size_vocabulary() {
+    for keyword in ["max-content", "min-content"] {
+        let width_rule = rule(
+            "r1",
+            "card",
+            json!({"compounds":[{"classes":["card"]}]}),
+            [0, 1, 0],
+            None,
+            1,
+            false,
+            "width",
+            vec![json!({"cssProperty":"width","value":{"kind":"keyword","value":keyword}})],
+            json!(null),
+        );
+        let target_node = element(
+            "target@0",
+            "div",
+            "card",
+            vec![],
+            vec![declaration("width", "width")],
+        );
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        let source = model(root, vec![width_rule], vec![]);
+        let expanded = expand(&source, Some(800.0));
+        let target = target(&expanded.model);
+        let width = target
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::Width)
+            .unwrap_or_else(|| panic!("width did not resolve: {target:#?}"));
+        assert!(
+            matches!(&width.value, sm::StyleValue::Keyword { value } if value == keyword),
+            "{keyword} must win as a model keyword: {target:#?}"
+        );
+        for unmodeled in &target.unmodeled_style {
+            assert!(
+                !unmodeled.text.contains("width"),
+                "{keyword} must not stay unmodeled: {unmodeled:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn align_items_normal_is_the_spec_initial_and_states_no_constraint() {
+    let align_rule = rule(
+        "r1",
+        "card",
+        json!({"compounds":[{"classes":["card"]}]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "align-items",
+        vec![json!({"cssProperty":"align-items","value":{"kind":"keyword","value":"normal"}})],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("alignItems", "align-items")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![align_rule], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        !target
+            .style
+            .iter()
+            .any(|declaration| declaration.property == sm::StyleProperty::AlignItems),
+        "normal is the spec initial and must state no constraint: {target:#?}"
+    );
+    for unmodeled in &target.unmodeled_style {
+        assert!(
+            !unmodeled.text.contains("align-items"),
+            "normal must not stay unmodeled: {unmodeled:#?}"
+        );
+    }
+    for unresolved in &target.unresolved_style {
+        assert!(
+            !unresolved.text.contains("align-items"),
+            "normal must not stay unresolved: {unresolved:#?}"
+        );
     }
 }
 

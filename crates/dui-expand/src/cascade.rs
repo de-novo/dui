@@ -10230,6 +10230,40 @@ fn derive_fill_scalar_decision(decision: Decision, property: sm::StyleProperty) 
     }
 }
 
+/// CSS Align 3: `normal` is the initial value of `align-items`, `justify-content`
+/// and `align-content` (css-property-values initial data). A winning `normal`
+/// therefore states exactly the initial constraint — none — so the model
+/// represents it as absent rather than rejecting the keyword. The self-alignment
+/// properties (initial `auto`) and `justify-items` (initial `legacy`) are
+/// deliberately excluded: their `normal` is not the initial state.
+fn derive_alignment_normal_decision(decision: Decision, property: sm::StyleProperty) -> Decision {
+    use sm::StyleProperty as P;
+    if !matches!(property, P::AlignItems | P::JustifyContent | P::AlignContent) {
+        return decision;
+    }
+    let Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
+    } = decision
+    else {
+        return decision;
+    };
+    if matches!(
+        &value,
+        sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("normal")
+    ) {
+        return Decision::Absent;
+    }
+    Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
+    }
+}
+
 fn css_wide_keyword_name(value: &sm::StyleValue) -> Option<&'static str> {
     let text = match value {
         sm::StyleValue::Keyword { value } => value.as_str(),
@@ -12128,6 +12162,7 @@ fn decide_declaration_uncached(
     };
     let decision = derive_fill_scalar_decision(decision, property);
     let decision = derive_shadow_scalar_decision(decision, property);
+    let decision = derive_alignment_normal_decision(decision, property);
     // Scalar colors derived out of composite winners (shadow layers) surface only
     // after the derive steps, so the color-keyword resolutions run once more for
     // them. Both passes are idempotent: resolved colors no longer match the keywords.
@@ -16574,6 +16609,7 @@ fn spec_initial_model_projection(
     let decision = derive_grid_span_decision(decision, property);
     let decision = derive_fill_scalar_decision(decision, property);
     let decision = derive_shadow_scalar_decision(decision, property);
+    let decision = derive_alignment_normal_decision(decision, property);
     let decision = initial_transform_none_decision(decision);
     let decision = if property == sm::StyleProperty::FontWeight {
         match decision {

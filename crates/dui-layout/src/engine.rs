@@ -1526,6 +1526,14 @@ fn dimension(
         Some(sm::StyleValue::Keyword { value }) if value == "auto" => Some(Dimension::auto()),
         Some(sm::StyleValue::Keyword { value }) if value == "fill" => Some(Dimension::percent(1.0)),
         Some(sm::StyleValue::Keyword { value }) if value == "fit" => Some(Dimension::fit_content()),
+        // CSS Sizing 3 §4.1: intrinsic size constraints map onto the layout
+        // engine's min/max-content dimensions (taffy measures content natively).
+        Some(sm::StyleValue::Keyword { value }) if value == "max-content" => {
+            Some(Dimension::max_content())
+        }
+        Some(sm::StyleValue::Keyword { value }) if value == "min-content" => {
+            Some(Dimension::min_content())
+        }
         Some(sm::StyleValue::Length { value, unit }) => {
             if *unit == sm::LengthUnit::Percent {
                 Some(Dimension::percent((*value / 100.0) as f32))
@@ -15987,6 +15995,53 @@ mod tests {
             assert_eq!(row.height, bubble.height);
             assert_eq!(tree.root.height, row.height);
         }
+    }
+
+    #[test]
+    fn intrinsic_size_keywords_measure_content_widths() {
+        use sm::StyleProperty as P;
+        // CSS Sizing 3 §4.1: max-content takes the preferred width without any
+        // soft wrapping, min-content takes the smallest width that avoids
+        // overflow with every soft wrap opportunity taken. A long spaced text
+        // must therefore be wider and single-line under max-content, narrower
+        // and multi-line under min-content.
+        let mut widths = Vec::new();
+        for size_keyword in ["max-content", "min-content"] {
+            let mut leaf = element(
+                "label",
+                "div",
+                vec![text("copy", "several separated words in one text run")],
+            );
+            leaf.style.extend([
+                declaration(P::BoxSizing, keyword("border-box")),
+                declaration(P::Width, keyword(size_keyword)),
+                declaration(P::FontSize, px(10.)),
+                declaration(P::LineHeight, px(14.)),
+            ]);
+            let mut outer = element("outer", "div", vec![sm::Node::Element(leaf)]);
+            outer.style.extend([
+                declaration(P::Display, keyword("flex")),
+                declaration(P::Width, px(400.0)),
+            ]);
+            let tree = layout_test_tree(outer);
+            let label = box_by_id(&tree, "label");
+            widths.push((size_keyword, label.width, label.height));
+        }
+        let [(_, max_width, max_height), (_, min_width, min_height)] = widths[..] else {
+            panic!("missing measurements")
+        };
+        assert!(
+            max_width > min_width,
+            "max-content {max_width} must exceed min-content {min_width}"
+        );
+        assert!(
+            max_height <= 14.5,
+            "max-content text stays on one line, got height {max_height}"
+        );
+        assert!(
+            min_height > max_height,
+            "min-content wraps into more lines: min {min_height} max {max_height}"
+        );
     }
 
     #[test]
