@@ -15743,6 +15743,141 @@ fn runtime_fontface_url_binary_and_cache_miss_become_model_evidence() {
     );
 }
 
+/// Runtime FontFace unicode-range descriptors parse per the CSS Syntax Level 3 <urange>
+/// production and the CSS Fonts validation rules, covering every token form real input
+/// produces (including the u <number-token> <number-token> form of U+2013-2014, which a
+/// CSS parser library without unicode-range tokenization rejects) and rejecting invalid
+/// input through the spec's SyntaxError path. Coverage is proven through document.fonts
+/// check(): a covering but unloaded face answers false, a non-covering one true.
+#[test]
+fn runtime_fontface_unicode_range_forms_follow_the_spec() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let root = directory.path();
+    let script = r#"
+const target = document.createElement('div');
+const summary = document.createElement('p');
+summary.id = 'urange-summary';
+target.appendChild(summary);
+window.__duiTarget = target;
+const results = [];
+const source = 'url("https://cdn.example.test/urange-probe.ttf")';
+const probe = (label, unicodeRange, inside, outside) => {
+  const face = new FontFace(`Probe ${label}`, source, { unicodeRange });
+  face.loaded.catch(() => {});
+  document.fonts.add(face);
+  const font = `10px "Probe ${label}"`;
+  const inCheck = document.fonts.check(font, String.fromCharCode(inside));
+  const outCheck = outside === null ? '-' : String(document.fonts.check(font, String.fromCharCode(outside)));
+  results.push(`${label}:${face.status}/${inCheck}/${outCheck}`);
+};
+probe('number-number', 'U+2013-2014', 0x2013, 0x2015);
+probe('number-dimension', 'U+20-7e', 0x41, 0x7f);
+probe('lowercase', 'u+1e00-1eff', 0x1e40, 0x1f00);
+probe('wildcard', 'U+4??', 0x4ff, 0x500);
+probe('wildcard-open', 'U+???', 0xabc, 0x1000);
+probe('full', 'U+0-10FFFF', 0xfffd, null);
+probe('single', 'U+A5', 0xa5, 0xa6);
+probe('comma-list', 'U+20-7e,U+a1-a6,U+a8,U+2013-2014,U+2018-201a,U+2026,U+20ac,U+2122', 0x2014, 0x2015);
+for (const [label, unicodeRange] of [
+  ['over-max', 'U+110000'],
+  ['reversed', 'U+30-20'],
+  ['seven-digits', 'U+1234567'],
+  ['wildcard-beyond', 'U+??????'],
+  ['empty', ''],
+  ['trailing-comma', 'U+20,'],
+]) {
+  const face = new FontFace(`Bad ${label}`, source, { unicodeRange });
+  face.loaded.catch(() => {});
+  results.push(`${label}:${face.status}`);
+}
+const setterFace = new FontFace('Probe Setter', source);
+setterFace.loaded.catch(() => {});
+let setterResult;
+try {
+  setterFace.unicodeRange = 'U+110000';
+  setterResult = 'no-throw';
+} catch (error) {
+  setterResult = error.name;
+}
+setterFace.unicodeRange = 'U+20-7e';
+results.push(`setter:${setterResult}/${setterFace.unicodeRange}`);
+const realWorld = new FontFace(
+  'Probe Realworld',
+  'url("https://cdn.example.test/rw.woff2") format("woff2") tech(variations), local("Probe Local")',
+  {
+    weight: '100 900',
+    style: 'oblique 10deg 20deg',
+    width: '75% 100%',
+    featureSettings: '"liga" 0, "smcp"',
+    variationSettings: '"wght" 700, "wdth" 75',
+    display: 'swap',
+    ascentOverride: '90%',
+    descentOverride: 'normal 25%',
+    lineGapOverride: 'normal 100%',
+    sizeAdjust: '75.5%',
+  },
+);
+realWorld.loaded.catch(() => {});
+results.push(`realworld:${realWorld.status}`);
+summary.textContent = results.join(' ');
+"#;
+    write_fixture(root, &runtime_style_script(script));
+    let cache = root.join("remote-cache");
+    fs::create_dir_all(&cache).expect("cache");
+    let home = root.join("home");
+    fs::create_dir_all(&home).expect("isolated home");
+    let report = root.join("urange-report.json");
+    let out = root.join("urange.json");
+    let (response, stderr) = run_expand_offline_with_home(
+        root,
+        &out,
+        &cache,
+        &home,
+        &[
+            "--execution-report",
+            report.to_str().expect("utf-8 report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let expanded_text = fs::read_to_string(&out).expect("expanded text");
+    for expected in [
+        "number-number:unloaded/false/true",
+        "number-dimension:unloaded/false/true",
+        "lowercase:unloaded/false/true",
+        "wildcard:unloaded/false/true",
+        "wildcard-open:unloaded/false/true",
+        "full:unloaded/false/-",
+        "single:unloaded/false/true",
+        "comma-list:unloaded/false/true",
+        "over-max:error",
+        "reversed:error",
+        "seven-digits:error",
+        "wildcard-beyond:error",
+        "empty:error",
+        "trailing-comma:error",
+        "setter:SyntaxError/U+20-7e",
+        "realworld:unloaded",
+    ] {
+        assert!(
+            expanded_text.contains(expected),
+            "{expected} in {expanded_text}"
+        );
+    }
+    let raw = report_json(&report);
+    let evidence_faces = raw["fontFaces"].as_array().expect("worker font evidence");
+    let comma_face = evidence_faces
+        .iter()
+        .find(|face| face["family"] == "Probe comma-list")
+        .expect("comma list face evidence");
+    assert_eq!(comma_face["status"], "unloaded", "{comma_face}");
+    assert_eq!(
+        comma_face["unicodeRange"],
+        "U+20-7e, U+a1-a6, U+a8, U+2013-2014, U+2018-201a, U+2026, U+20ac, U+2122",
+        "{comma_face}"
+    );
+}
+
 /// #915: a route the router configuration declares as a redirect is an edge, not a screen.
 /// A request for the redirect source that settles at the declared target proves the target
 /// screen; an undeclared navigation (a gate) and a declared redirect that settles elsewhere

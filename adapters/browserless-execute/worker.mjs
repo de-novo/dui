@@ -4,6 +4,7 @@ import { checkIntegrity, classicScriptUrl, executableClassicScript, recordedScri
 import { JSDOM, requestInterceptor } from 'jsdom';
 import parseDataUrl from 'data-urls';
 import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
+import { parseUrangeList } from './font-urange.mjs';
 import vm from 'node:vm';
 import { brotliDecompressSync, deflateSync, inflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
@@ -7497,14 +7498,9 @@ function cssParseFamilyName(input) {
   return family;
 }
 function cssParseUnicodeRanges(input) {
-  const parsed = parseFontGrammar(input, '<urange>#');
+  const parsed = parseUrangeList(input);
   if (!parsed) throw fontSyntaxError(`unicodeRange ${String(input)} is not a valid <urange>#`);
-  const ranges = [];
-  for (const item of Array.isArray(parsed) ? parsed : [parsed]) {
-    if (Number.isInteger(item?.from) && Number.isInteger(item?.to) && item.from <= item.to) ranges.push([item.from, item.to]);
-  }
-  if (!ranges.length) throw fontSyntaxError(`unicodeRange ${String(input)} did not produce a range`);
-  return { serialized: serializedCssValue(parsed, input), ranges };
+  return parsed;
 }
 function parseFontDescriptorValue(name, input) {
   const grammars = {
