@@ -15156,7 +15156,10 @@ fn value_compounds_on_inheritance(
         // An unbounded token chain proves nothing about its unit.
         return true;
     }
-    if !inherits_font_relative_length(property) && !is_box_length(property) {
+    if property != sm::StyleProperty::TextDecorationThickness
+        && !inherits_font_relative_length(property)
+        && !is_box_length(property)
+    {
         return false;
     }
     // Percentages on box dimensions and spacing stay percentages at computed-value
@@ -15166,6 +15169,7 @@ fn value_compounds_on_inheritance(
             && (unit != sm::LengthUnit::Percent
                 || (!is_box_length(property)
                     && property != sm::StyleProperty::TextIndent
+                    && property != sm::StyleProperty::TextDecorationThickness
                     && property != sm::StyleProperty::TextUnderlineOffset))
     };
     match value {
@@ -16945,9 +16949,9 @@ fn proven_parent_style_value(
     if !accepts_style_value(property, &winner_value) {
         return None;
     }
-    // Freeze an em box length at the parent's font size. Reusing the
-    // declaration would scale it again when the child changes font size.
-    if is_box_length(property)
+    // Freeze an em length that must be fixed before inheritance at the parent's
+    // font size. Reusing the declaration would scale it again when the child changes font size.
+    if (is_box_length(property) || property == sm::StyleProperty::TextDecorationThickness)
         && let sm::StyleValue::Length {
             value,
             unit: sm::LengthUnit::Em,

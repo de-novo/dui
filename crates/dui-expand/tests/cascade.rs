@@ -4895,6 +4895,91 @@ fn font_dependent_initial_thickness_stays_unresolved() {
 }
 
 #[test]
+fn explicit_inherited_decoration_thickness_freezes_the_parent_font_relative_length() {
+    let child_style = vec![
+        direct_declaration(
+            "fontSize",
+            json!({"kind":"length","value":10.0,"unit":"px"}),
+            "font-size:10px;",
+        ),
+        direct_declaration(
+            "textDecorationThickness",
+            json!({"kind":"keyword","value":"inherit"}),
+            "text-decoration-thickness:inherit;",
+        ),
+    ];
+    let child = element("child@0", "span", "child", vec![], child_style);
+    let parent_style = vec![
+        direct_declaration(
+            "fontSize",
+            json!({"kind":"length","value":20.0,"unit":"px"}),
+            "font-size:20px;",
+        ),
+        direct_declaration(
+            "textDecorationThickness",
+            json!({"kind":"length","value":0.1,"unit":"em"}),
+            "text-decoration-thickness:.1em;",
+        ),
+    ];
+    let parent = element("parent@0", "div", "parent", vec![child], parent_style);
+    let root = element("root@0", "section", "shell", vec![parent], vec![]);
+    let dummy = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 1.0);
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(parent) = &root.children[0] else {
+        panic!("parent")
+    };
+    let sm::Node::Element(child) = &parent.children[0] else {
+        panic!("child")
+    };
+    assert!(
+        matches!(style_value(child, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Length { value, unit }) if *value == 2.0 && *unit == sm::LengthUnit::Px),
+        "explicit inherit must use the parent's computed 2px thickness rather than scaling .1em again on the child: {child:#?}"
+    );
+}
+
+#[test]
+fn explicit_inherited_decoration_thickness_percentage_stays_relative() {
+    let child_style = vec![direct_declaration(
+        "textDecorationThickness",
+        json!({"kind":"keyword","value":"inherit"}),
+        "text-decoration-thickness:inherit;",
+    )];
+    let child = element("child@0", "span", "child", vec![], child_style);
+    let parent_style = vec![
+        direct_declaration(
+            "fontSize",
+            json!({"kind":"length","value":20.0,"unit":"px"}),
+            "font-size:20px;",
+        ),
+        direct_declaration(
+            "textDecorationThickness",
+            json!({"kind":"length","value":12.5,"unit":"percent"}),
+            "text-decoration-thickness:12.5%;",
+        ),
+    ];
+    let parent = element("parent@0", "div", "parent", vec![child], parent_style);
+    let root = element("root@0", "section", "shell", vec![parent], vec![]);
+    let dummy = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 1.0);
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(parent) = &root.children[0] else {
+        panic!("parent")
+    };
+    let sm::Node::Element(child) = &parent.children[0] else {
+        panic!("child")
+    };
+    assert!(
+        matches!(style_value(child, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Length { value, unit }) if *value == 12.5 && *unit == sm::LengthUnit::Percent),
+        "a percentage thickness inherits as a relative value rather than freezing against the parent font: {child:#?}"
+    );
+}
+
+#[test]
 fn unproven_shorthand_custom_property_keeps_every_longhand_unresolved() {
     let uncertain = uncertain_universal_custom_rule(
         "r1",
