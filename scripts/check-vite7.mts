@@ -148,6 +148,10 @@ export const HomeRoute = createFileRoute("/dashboard")({ component: OrdersPage }
     path.join(repoRoot, "adapters", "vite", "probe-helpers.ts"),
     path.join(adapterOut, "vite", "probe-helpers.ts"),
   );
+  fs.copyFileSync(
+    path.join(repoRoot, "adapters", "typescript-compiler-discovery.mjs"),
+    path.join(adapterOut, "typescript-compiler-discovery.mjs"),
+  );
 
   const discoverRes = spawnSync(
     process.execPath,
