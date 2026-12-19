@@ -676,6 +676,22 @@ mod geometry_tests {
     fn paint_only_properties_do_not_affect_geometry() {
         assert!(!property_affects_geometry(sm::StyleProperty::BorderColor));
         assert!(!property_affects_geometry(sm::StyleProperty::Background));
+        for property in [
+            sm::StyleProperty::TextDecorationColor,
+            sm::StyleProperty::TextDecorationStyle,
+            sm::StyleProperty::TextDecorationThickness,
+            sm::StyleProperty::TextUnderlineOffset,
+            sm::StyleProperty::TextUnderlinePosition,
+            sm::StyleProperty::TextDecorationSkipInk,
+        ] {
+            assert!(!property_affects_geometry(property), "{property:?}");
+        }
+        assert!(inherited(sm::StyleProperty::TextUnderlineOffset));
+        assert!(inherited(sm::StyleProperty::TextUnderlinePosition));
+        assert!(inherited(sm::StyleProperty::TextDecorationSkipInk));
+        assert!(!inherited(sm::StyleProperty::TextDecorationColor));
+        assert!(!inherited(sm::StyleProperty::TextDecorationStyle));
+        assert!(!inherited(sm::StyleProperty::TextDecorationThickness));
         assert!(property_affects_geometry(sm::StyleProperty::Display));
         assert!(property_affects_geometry(sm::StyleProperty::BorderTopWidth));
         assert!(property_affects_geometry(sm::StyleProperty::Transform));

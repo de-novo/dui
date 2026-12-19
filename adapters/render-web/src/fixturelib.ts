@@ -597,6 +597,24 @@ export function referenceCssFor(
     case "textDecorationLine":
       pushKeyword(css, "text-decoration-line", value);
       break;
+    case "textDecorationColor":
+      pushColor(css, "text-decoration-color", value);
+      break;
+    case "textDecorationStyle":
+      pushKeyword(css, "text-decoration-style", value);
+      break;
+    case "textDecorationThickness":
+      pushLength(css, "text-decoration-thickness", property, value, view);
+      break;
+    case "textUnderlineOffset":
+      pushLength(css, "text-underline-offset", property, value, view);
+      break;
+    case "textUnderlinePosition":
+      pushKeyword(css, "text-underline-position", value);
+      break;
+    case "textDecorationSkipInk":
+      pushKeyword(css, "text-decoration-skip-ink", value);
+      break;
     case "borderCollapse":
       pushKeyword(css, "border-collapse", value);
       break;
@@ -848,6 +866,9 @@ const INHERITED_PROPERTIES = new Set([
   "textTransform",
   "tabSize",
   "textIndent",
+  "textUnderlineOffset",
+  "textUnderlinePosition",
+  "textDecorationSkipInk",
   "lineBreakStrategy",
   "visibility",
   "whiteSpace",

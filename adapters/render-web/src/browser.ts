@@ -236,6 +236,9 @@ const INHERITED_PROPERTIES = new Set([
   "overflowWrap",
   "textAlign",
   "textIndent",
+  "textUnderlineOffset",
+  "textUnderlinePosition",
+  "textDecorationSkipInk",
   "textTransform",
   "whiteSpace",
   "wordBreak",
@@ -248,6 +251,8 @@ const FONT_RELATIVE_INHERITED_PROPERTIES = new Set([
   "letterSpacing",
   "tabSize",
   "textIndent",
+  "textDecorationThickness",
+  "textUnderlineOffset",
 ]);
 
 const FONT_RELATIVE_UNITS = new Set(["em", "percent", "ch", "ex", "cap", "ic", "lh", "rlh"]);
@@ -318,6 +323,8 @@ const LENGTH_PROPERTIES = new Set([
   "fontOpticalSize",
   "tabSize",
   "textIndent",
+  "textDecorationThickness",
+  "textUnderlineOffset",
 ]);
 
 function normalizeInput(input: RenderInput | undefined): Required<RenderInput> {
@@ -2219,6 +2226,12 @@ function applyResolvedStyle(
   setLength("letter-spacing", "letterSpacing");
   setKeyword("text-align", "textAlign");
   setKeyword("text-decoration-line", "textDecorationLine");
+  setColor("text-decoration-color", "textDecorationColor");
+  setKeyword("text-decoration-style", "textDecorationStyle");
+  setLength("text-decoration-thickness", "textDecorationThickness");
+  setLength("text-underline-offset", "textUnderlineOffset");
+  setKeyword("text-underline-position", "textUnderlinePosition");
+  setKeyword("text-decoration-skip-ink", "textDecorationSkipInk");
   setKeyword("border-collapse", "borderCollapse");
   setKeyword("vertical-align", "verticalAlign");
   setKeyword("text-transform", "textTransform");

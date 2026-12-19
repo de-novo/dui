@@ -3749,33 +3749,6 @@ impl FeatureScan {
     }
 }
 
-fn underline_position_keywords(value: &str) -> bool {
-    let tokens = value.split_ascii_whitespace().collect::<Vec<_>>();
-    match tokens.as_slice() {
-        ["auto"] | ["from-font"] | ["under"] | ["left"] | ["right"] => true,
-        [base, side] => matches!(*base, "from-font" | "under") && matches!(*side, "left" | "right"),
-        _ => false,
-    }
-}
-
-fn canonical_ordered_keywords(value: &str, order: &[&str]) -> bool {
-    let tokens = value.split_ascii_whitespace().collect::<Vec<_>>();
-    if tokens.is_empty() || tokens.len() > order.len() {
-        return false;
-    }
-    let mut position = 0usize;
-    for token in tokens {
-        let Some(found) = order.iter().position(|candidate| *candidate == token) else {
-            return false;
-        };
-        if found < position {
-            return false;
-        }
-        position = found + 1;
-    }
-    true
-}
-
 /// Which values a property takes. Unresolved values are accepted everywhere.
 pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
     use StyleProperty as P;
@@ -4312,6 +4285,33 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::ClipShape { .. }
         | StyleValue::Token { .. } => false,
     }
+}
+
+fn underline_position_keywords(value: &str) -> bool {
+    let tokens = value.split_ascii_whitespace().collect::<Vec<_>>();
+    match tokens.as_slice() {
+        ["auto"] | ["from-font"] | ["under"] | ["left"] | ["right"] => true,
+        [base, side] => matches!(*base, "from-font" | "under") && matches!(*side, "left" | "right"),
+        _ => false,
+    }
+}
+
+fn canonical_ordered_keywords(value: &str, order: &[&str]) -> bool {
+    let tokens = value.split_ascii_whitespace().collect::<Vec<_>>();
+    if tokens.is_empty() || tokens.len() > order.len() {
+        return false;
+    }
+    let mut position = 0usize;
+    for token in tokens {
+        let Some(found) = order.iter().position(|candidate| *candidate == token) else {
+            return false;
+        };
+        if found < position {
+            return false;
+        }
+        position = found + 1;
+    }
+    true
 }
 
 fn grid_span_keyword(value: &str) -> bool {
