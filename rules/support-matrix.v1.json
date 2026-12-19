@@ -65,8 +65,8 @@
           "total": 16
         },
         "web": {
-          "supported": 19,
-          "total": 20
+          "supported": 20,
+          "total": 21
         }
       },
       "viewerCssProperty": "display"
@@ -10674,7 +10674,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 0
+          "total": 4
         }
       },
       "viewerCssProperty": null
@@ -10751,7 +10751,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 0
+          "total": 5
         }
       },
       "viewerCssProperty": null
@@ -15519,8 +15519,8 @@
         "total": 1357
       },
       "web": {
-        "supported": 2133,
-        "total": 2280
+        "supported": 2134,
+        "total": 2290
       }
     },
     "unmappedChromeProperties": 507
