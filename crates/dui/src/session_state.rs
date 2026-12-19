@@ -95,10 +95,10 @@ fn proven_session_seed(
     read: &dui_core::source_model::SessionRead,
     key: &str,
 ) -> Option<(String, String)> {
-    if let Some(write) = writers.get(&(read.mechanism as u8, key.to_owned())) {
-        if let Some(seed) = writer_seed(write, key) {
-            return Some(seed);
-        }
+    if let Some(write) = writers.get(&(read.mechanism as u8, key.to_owned()))
+        && let Some(seed) = writer_seed(write, key)
+    {
+        return Some(seed);
     }
     let proof = read.consumer_shape_proof.as_ref()?;
     let shape = read.consumer_shape.as_ref()?;
