@@ -3024,16 +3024,12 @@ impl<'a> Context<'a> {
         let Some(read_display) = self.display_value(read_item) else {
             return true;
         };
-        if Self::block_level(&unknown_display)
+        !(Self::block_level(&unknown_display)
             && Self::block_level(&read_display)
             && self.in_flow(unknown_item)
             && self.in_flow(read_item)
             && !self.may_float(unknown_item)
-            && !self.may_float(read_item)
-        {
-            return false;
-        }
-        true
+            && !self.may_float(read_item))
     }
 
     fn out_of_flow_root(&self, id: &str) -> Option<String> {
