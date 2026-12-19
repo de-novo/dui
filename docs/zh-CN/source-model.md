@@ -1,5 +1,6 @@
 # dui 源码模型
 > 2026-12-19：英文版新增规则：`:has()` 相对选择器在展开后的具体渲染树中求值；除后代默认与前置 child 外，前置 next-sibling/subsequent-sibling（包括其后的相对复杂选择器链）也得到支持，开放兄弟位置、opaque 属性和未证明 class 证据保持不确定（#1586）。本译文尚未同步。
+> 2026-12-19：英文版更新 “Session reads” 规则：任何方法与来源的挂起请求，只要响应体形状得到证明（编译器类型化 fetch 事实与观测到的方法和 URL 匹配，或 GraphQL 请求的操作文档通过项目中唯一模式的验证），默认获得确定性 mock 响应，`mock:` 来源命名形状证明；形状未证明的请求以 `response-shape-unproven` 原因保持挂起并报告为未解决（#1552）。本译文尚未同步。
 > 2026-12-19：英文版更新了解析期声明丢弃规则：值按规范机器可读值定义文法验证，被封闭文法拒绝的值在解析期无效并如浏览器一般丢弃（CSS Values 4）；文法数据或匹配器无法闭合的形式、含厂商前缀标识符的值、以及规范允许用户代理识别的遗留别名等引擎接受的形式永不构成无效证明，保留在级联中；丢弃不再静默——每个被丢弃的声明都记录为 `invalid-css-declaration` 诊断，指明属性、值文本与源位置，并由各提取路径带入模型 `diagnostics`（#1561）。本译文尚未同步。
 > 2026-12-19：英文版新增规则：框架路由清单通过项目根 `tsconfig.json` 打开项目安装的官方 TypeScript 编译器程序，只扫描该程序选择的 TypeScript 源文件；只有 checker 将键表达式的类型证明为单个字符串字面量时才接受该键；不可用 tsconfig/TypeScript 或程序检查失败记录为 `compiler-oracle-unavailable` 诊断（#1562）。本译文尚未同步。
 > 2026-12-19：英文版新增规则：可证明从未绘制的 Canvas 2D 位图（无调用、仅 `clearRect`/状态/变换，或仅 clipping）作为透明的 `recorded` frame 保留；`transferControlToOffscreen`、unsupported context request、未知像素 read/export、未证明的 path hit-test 分别保留精确的 `frameUnavailable` 原因，并新增 `data-dui-canvas-frame-unavailable`；渲染器将空 frame 绘成透明画布盒（#1571）。本译文尚未同步。
