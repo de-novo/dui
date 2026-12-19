@@ -5455,6 +5455,9 @@ function ensureCanvasRecord(canvas, kind = 'html-canvas') {
       context2d: null,
       contextRequests: [],
       unsupportedContextRequests: [],
+      controlTransferred: false,
+      pixelReads: 0,
+      unresolvedPathQueries: 0,
       callTotal: 0,
       callsByKind: Object.create(null),
       callsByMethod: Object.create(null),
@@ -5536,10 +5539,19 @@ function normalizeContextAttributes(options) {
   };
 }
 
+function canvasFrameBlockReason(record) {
+  if (record?.controlTransferred) return 'control-transferred';
+  if (record?.unsupportedContextRequests.length) return 'unsupported-context-request';
+  if (record?.unresolvedPathQueries) return 'unresolved-path-query';
+  if (record?.pixelReads) return 'pixel-read';
+  if (record?.exports.length) return 'pixel-export';
+  if (record?.textMetrics.unresolved) return 'unresolved-text-metrics';
+}
+
 function readableCanvasFrame(canvas) {
   const record = canvasRecords.get(canvas);
   const internal = contextInternals.get(record?.context2d);
-  if (!internal?.frame || record.exports.length || record.textMetrics.unresolved) return;
+  if (!internal?.frame || canvasFrameBlockReason(record)) return;
   if (internal.dimensions?.takeRecords().length) internal.frame.reject('attribute-resize');
   return internal.frame;
 }
@@ -5848,11 +5860,15 @@ function createRecordingContext2DClass(tagName) {
     stroke() { recordCanvasCall(contextInternals.get(this).record, 'draw', 'stroke'); }
     clip() { recordCanvasCall(contextInternals.get(this).record, 'draw', 'clip'); }
     isPointInPath() {
-      recordCanvasCall(contextInternals.get(this).record, 'query', 'isPointInPath');
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'query', 'isPointInPath');
+      internal.record.unresolvedPathQueries++;
       return false;
     }
     isPointInStroke() {
-      recordCanvasCall(contextInternals.get(this).record, 'query', 'isPointInStroke');
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'query', 'isPointInStroke');
+      internal.record.unresolvedPathQueries++;
       return false;
     }
     drawFocusIfNeeded() { recordCanvasCall(contextInternals.get(this).record, 'query', 'drawFocusIfNeeded'); }
@@ -5947,6 +5963,8 @@ function createRecordingContext2DClass(tagName) {
       }
       const w = Math.abs(Math.trunc(Number(sw)));
       const h = Math.abs(Math.trunc(Number(sh)));
+      const frame = internal.frame;
+      if (w && h && (!frame || frame.failure || frame.painted)) internal.record.pixelReads++;
       return new RecordingImageData(w, h, settings);
     }
     putImageData() { recordCanvasCall(contextInternals.get(this).record, 'pixel', 'putImageData'); }
@@ -5975,6 +5993,13 @@ define('OffscreenCanvasRenderingContext2D', OffscreenCanvasRenderingContext2D);
 function acquireCanvasContext(canvas, contextId, options, kind, ContextCtor) {
   const record = ensureCanvasRecord(canvas, kind);
   const type = String(contextId);
+  if (record.controlTransferred) {
+    record.contextRequests.push({ type, supported: false });
+    throw new window.DOMException(
+      'Cannot get context from a canvas that has transferred its control to offscreen.',
+      'InvalidStateError',
+    );
+  }
   if (type === '2d') {
     if (record.contextType === null) {
       record.contextType = '2d';
@@ -6041,6 +6066,24 @@ if (window.HTMLCanvasElement) {
       scheduleVirtual(() => callback(blob), 0, [], false);
     },
   });
+  Object.defineProperty(canvasProto, 'transferControlToOffscreen', {
+    configurable: true,
+    writable: true,
+    value() {
+      const record = ensureCanvasRecord(this, 'html-canvas');
+      if (record.contextType !== null || record.controlTransferred) {
+        throw new window.DOMException(
+          'Cannot transfer control from a canvas that has a rendering context or transferred control.',
+          'InvalidStateError',
+        );
+      }
+      const width = normalizeCanvasLength(this.width, 300);
+      const height = normalizeCanvasLength(this.height, 150);
+      const offscreen = new window.OffscreenCanvas(width, height);
+      record.controlTransferred = true;
+      return offscreen;
+    },
+  });
   for (const dim of ['width', 'height']) {
     const desc = Object.getOwnPropertyDescriptor(canvasProto, dim);
     if (desc?.get && desc?.set) {
@@ -6050,8 +6093,14 @@ if (window.HTMLCanvasElement) {
         enumerable: desc.enumerable ?? true,
         get() { return desc.get.call(this); },
         set(value) {
-          desc.set.call(this, value);
           const record = canvasRecords.get(this);
+          if (record?.controlTransferred) {
+            throw new window.DOMException(
+              'Cannot resize a canvas that has transferred its control to offscreen.',
+              'InvalidStateError',
+            );
+          }
+          desc.set.call(this, value);
           if (record?.context2d) resetCanvasContextBitmap(record.context2d);
         },
       });
@@ -6109,8 +6158,15 @@ function serializedCanvasEvidence(element) {
   const h = normalizeCanvasLength(element.height, 150);
   const internal = contextInternals.get(record?.context2d);
   let evidence;
-  if (internal?.frame && record.kind === 'html-canvas' && element.isConnected) {
-    evidence = readableCanvasFrame(element)?.evidence(w, h) ?? { frameUnavailable: 'unresolved-read' };
+  if (record?.kind === 'html-canvas' && element.isConnected) {
+    if (internal?.frame) {
+      if (internal.dimensions?.takeRecords().length) internal.frame.reject('attribute-resize');
+      const recorded = internal.frame.evidence(w, h);
+      const blocked = canvasFrameBlockReason(record);
+      evidence = recorded.frame && blocked ? { frameUnavailable: blocked } : recorded;
+    } else {
+      evidence = { frameUnavailable: canvasFrameBlockReason(record) ?? 'unresolved-read' };
+    }
   }
   return {
     kind: record?.kind ?? 'html-canvas',
@@ -6122,6 +6178,7 @@ function serializedCanvasEvidence(element) {
     contextType: record?.contextType ?? null,
     contextRequests: record ? [...record.contextRequests] : [],
     unsupportedContextRequests: record ? [...record.unsupportedContextRequests] : [],
+    controlTransferred: Boolean(record?.controlTransferred),
     calls: record
       ? {
           total: record.callTotal,
