@@ -66,14 +66,8 @@
     ]
   },
   "secondContextType": {
-    "centerPixel": [
-      0,
-      128,
-      0,
-      255
-    ],
-    "second2dNull": true,
-    "webglSupported": true
+    "second2dNull": false,
+    "webglSupported": false
   },
   "transferredControl": {
     "getContextAfterTransfer": "InvalidStateError",
@@ -82,21 +76,21 @@
     "offscreenSamples": [
       [
         0,
-        128,
         0,
-        255
+        0,
+        0
       ],
       [
         0,
-        128,
         0,
-        255
+        0,
+        0
       ],
       [
         0,
-        128,
         0,
-        255
+        0,
+        0
       ]
     ],
     "offscreenWidth": 96,
