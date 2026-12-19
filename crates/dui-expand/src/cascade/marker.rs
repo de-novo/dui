@@ -35,10 +35,10 @@ fn collect_snapshots(node: &sm::Node, out: &mut BTreeMap<String, ElementSnapshot
     }
 }
 
-fn final_declaration<'a>(
-    snapshot: &'a ElementSnapshot,
+fn final_declaration(
+    snapshot: &ElementSnapshot,
     property: sm::StyleProperty,
-) -> Result<Option<&'a sm::StyleDeclaration>, String> {
+) -> Result<Option<&sm::StyleDeclaration>, String> {
     let mut found: Option<&sm::StyleDeclaration> = None;
     for declaration in snapshot
         .style
@@ -125,11 +125,9 @@ fn display_state(snapshot: Option<&ElementSnapshot>, tag: &str) -> DisplayState 
         return DisplayState::Unknown;
     };
     let lower = value.to_ascii_lowercase();
-    if lower.split_ascii_whitespace().any(|part| part == "none") {
-        DisplayState::NoBox
-    } else if lower
+    if lower
         .split_ascii_whitespace()
-        .any(|part| part == "contents")
+        .any(|part| part == "none" || part == "contents")
     {
         DisplayState::NoBox
     } else if lower
