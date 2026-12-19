@@ -54,6 +54,41 @@ pub fn font_relative_unit(unit: sm::LengthUnit) -> bool {
     )
 }
 
+pub(crate) fn container_query_unit(unit: sm::LengthUnit) -> bool {
+    matches!(
+        unit,
+        sm::LengthUnit::Cqw
+            | sm::LengthUnit::Cqh
+            | sm::LengthUnit::Cqi
+            | sm::LengthUnit::Cqb
+            | sm::LengthUnit::Cqmin
+            | sm::LengthUnit::Cqmax
+    )
+}
+
+/// Pixel length of one container-query unit on the element's inline and block axes.
+/// `None` means the nearest-container evidence is uncertain.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ContainerUnitBases {
+    pub inline: Option<f64>,
+    pub block: Option<f64>,
+}
+
+impl ContainerUnitBases {
+    pub(crate) fn unit(self, unit: sm::LengthUnit) -> Option<f64> {
+        match unit {
+            // The source model's writing-mode vocabulary is horizontal in both directions.
+            // Width is therefore the inline axis and height the block axis for every mode it
+            // can represent; vertical writing modes stay outside the proven subset.
+            sm::LengthUnit::Cqw | sm::LengthUnit::Cqi => self.inline,
+            sm::LengthUnit::Cqh | sm::LengthUnit::Cqb => self.block,
+            sm::LengthUnit::Cqmin => Some(self.inline?.min(self.block?)),
+            sm::LengthUnit::Cqmax => Some(self.inline?.max(self.block?)),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct ComputedStyle {
     pub values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
@@ -142,6 +177,209 @@ pub fn length_px_public(length: &sm::Length, font_size: f64, percent_base: f64) 
     length_px(length, env, font_size, percent_base)
 }
 
+#[derive(Clone, Copy, Debug)]
+struct EvaluatedMathValue {
+    value: f64,
+    length_power: i32,
+}
+
+impl EvaluatedMathValue {
+    fn same_type(self, other: Self) -> bool {
+        self.length_power == other.length_power
+    }
+}
+
+fn evaluate_length_expression_node(
+    expression: &sm::LengthExpressionNode,
+    env: LayoutEnvironment,
+    font_size: f64,
+    percent_base: Option<f64>,
+    container_bases: Option<ContainerUnitBases>,
+) -> Option<EvaluatedMathValue> {
+    use sm::LengthExpressionNode as Node;
+    match expression {
+        Node::Number { value } => Some(EvaluatedMathValue {
+            value: *value,
+            length_power: 0,
+        }),
+        Node::Dimension { value, unit } => {
+            let px = if *unit == sm::LengthUnit::Percent {
+                Some(*value * percent_base? / 100.0)
+            } else if container_query_unit(*unit) {
+                Some(*value * container_bases?.unit(*unit)?)
+            } else {
+                length_px(
+                    &sm::Length {
+                        value: *value,
+                        unit: *unit,
+                    },
+                    env,
+                    font_size,
+                    percent_base.unwrap_or(0.0),
+                )
+            };
+            Some(EvaluatedMathValue {
+                value: px?,
+                length_power: 1,
+            })
+        }
+        Node::Sum { terms } => {
+            let mut iter = terms.iter();
+            let mut total = evaluate_length_expression_node(
+                iter.next()?,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            for term in iter {
+                let next = evaluate_length_expression_node(
+                    term,
+                    env,
+                    font_size,
+                    percent_base,
+                    container_bases,
+                )?;
+                if !total.same_type(next) {
+                    return None;
+                }
+                total.value += next.value;
+            }
+            Some(total)
+        }
+        Node::Negate { value } => {
+            let mut value = evaluate_length_expression_node(
+                value,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            value.value = -value.value;
+            Some(value)
+        }
+        Node::Product { factors } => {
+            let mut iter = factors.iter();
+            let mut total = evaluate_length_expression_node(
+                iter.next()?,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            for factor in iter {
+                let next = evaluate_length_expression_node(
+                    factor,
+                    env,
+                    font_size,
+                    percent_base,
+                    container_bases,
+                )?;
+                total.value *= next.value;
+                total.length_power += next.length_power;
+            }
+            Some(total)
+        }
+        Node::Invert { value } => {
+            let mut value = evaluate_length_expression_node(
+                value,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            value.value = 1.0 / value.value;
+            value.length_power = -value.length_power;
+            Some(value)
+        }
+        Node::Min { values } | Node::Max { values } => {
+            let maximum = matches!(expression, Node::Max { .. });
+            let mut iter = values.iter();
+            let mut result = evaluate_length_expression_node(
+                iter.next()?,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            for value in iter {
+                let next = evaluate_length_expression_node(
+                    value,
+                    env,
+                    font_size,
+                    percent_base,
+                    container_bases,
+                )?;
+                if !result.same_type(next) {
+                    return None;
+                }
+                result.value = if maximum {
+                    result.value.max(next.value)
+                } else {
+                    result.value.min(next.value)
+                };
+            }
+            Some(result)
+        }
+        Node::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            let min = evaluate_length_expression_node(
+                min,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            let preferred = evaluate_length_expression_node(
+                preferred,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            let max = evaluate_length_expression_node(
+                max,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            if !min.same_type(preferred) || !min.same_type(max) {
+                return None;
+            }
+            let value = if preferred.value <= min.value {
+                min.value
+            } else if preferred.value >= max.value {
+                max.value
+            } else {
+                preferred.value
+            };
+            Some(EvaluatedMathValue {
+                value,
+                length_power: min.length_power,
+            })
+        }
+    }
+}
+
+/// Evaluate a typed length calculation. `percent_base` is required only when a
+/// percentage leaf occurs; container-query leaves require their own resolved bases.
+/// The final value must have length type, and non-finite intermediates stay unproven.
+pub(crate) fn length_expression_px(
+    expression: &sm::LengthExpressionNode,
+    env: LayoutEnvironment,
+    font_size: f64,
+    percent_base: Option<f64>,
+    container_bases: Option<ContainerUnitBases>,
+) -> Option<f64> {
+    let value =
+        evaluate_length_expression_node(expression, env, font_size, percent_base, container_bases)?;
+    (value.length_power == 1 && value.value.is_finite()).then_some(value.value)
+}
+
 pub fn value_length_px(
     value: &sm::StyleValue,
     env: LayoutEnvironment,
@@ -166,6 +404,9 @@ pub fn value_length_px(
             length_px(min, env, font_size, percent_base)?,
             length_px(max, env, font_size, percent_base)?,
         )),
+        sm::StyleValue::LengthExpression { expression } => {
+            length_expression_px(expression, env, font_size, Some(percent_base), None)
+        }
         sm::StyleValue::Number { value } => Some(*value),
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_deref()
@@ -236,6 +477,7 @@ fn resolve_value(
         }
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }

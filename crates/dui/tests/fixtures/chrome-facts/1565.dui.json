@@ -1,0 +1,64 @@
+{
+ "a-width": {
+  "rect": {
+   "height": 10,
+   "width": 280,
+   "x": 0,
+   "y": 0
+  }
+ },
+ "b-margin": {
+  "rect": {
+   "height": 10,
+   "width": 10,
+   "x": 140,
+   "y": 10
+  }
+ },
+ "c-nested": {
+  "rect": {
+   "height": 10,
+   "width": 190,
+   "x": 0,
+   "y": 20
+  }
+ },
+ "d-absolute": {
+  "rect": {
+   "height": 10,
+   "width": 190,
+   "x": 400,
+   "y": 60
+  }
+ },
+ "e-invalid-add": {
+  "rect": "unknown"
+ },
+ "e-invalid-mul": {
+  "rect": "unknown"
+ },
+ "f-clamp": {
+  "rect": {
+   "height": 10,
+   "width": 10,
+   "x": 20,
+   "y": 30
+  }
+ },
+ "g-fontmix": {
+  "rect": {
+   "height": 10,
+   "width": 40,
+   "x": 0,
+   "y": 50
+  }
+ },
+ "h-nested-calc": {
+  "rect": {
+   "height": 10,
+   "width": 184,
+   "x": 0,
+   "y": 40
+  }
+ }
+}

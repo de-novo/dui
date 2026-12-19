@@ -109,7 +109,10 @@ fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
             }
             let Some(next) = links.get(current) else {
                 break tokens.get(current).and_then(|t| match &t.value {
-                    v @ (V::Color { .. } | V::Length { .. } | V::Clamp { .. }) => Some(v.clone()),
+                    v @ (V::Color { .. }
+                    | V::Length { .. }
+                    | V::Clamp { .. }
+                    | V::LengthExpression { .. }) => Some(v.clone()),
                     V::Number { .. }
                     | V::Keyword { .. }
                     | V::Tracks { .. }

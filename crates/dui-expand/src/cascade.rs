@@ -7057,6 +7057,60 @@ fn css_length_text(length: &sm::Length) -> String {
     )
 }
 
+fn length_expression_css_text(expression: &sm::LengthExpressionNode) -> String {
+    use sm::LengthExpressionNode as Node;
+    match expression {
+        Node::Dimension { value, unit } => css_length_text(&sm::Length {
+            value: *value,
+            unit: *unit,
+        }),
+        Node::Number { value } => css_number(*value),
+        Node::Sum { terms } => format!(
+            "calc({})",
+            terms
+                .iter()
+                .map(length_expression_css_text)
+                .collect::<Vec<_>>()
+                .join(" + ")
+        ),
+        Node::Negate { value } => format!("calc(-1 * {})", length_expression_css_text(value)),
+        Node::Product { factors } => format!(
+            "calc({})",
+            factors
+                .iter()
+                .map(length_expression_css_text)
+                .collect::<Vec<_>>()
+                .join(" * ")
+        ),
+        Node::Invert { value } => format!("calc(1 / {})", length_expression_css_text(value)),
+        Node::Min { values } | Node::Max { values } => {
+            let name = if matches!(expression, Node::Min { .. }) {
+                "min"
+            } else {
+                "max"
+            };
+            format!(
+                "{name}({})",
+                values
+                    .iter()
+                    .map(length_expression_css_text)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        }
+        Node::Clamp {
+            min,
+            preferred,
+            max,
+        } => format!(
+            "clamp({}, {}, {})",
+            length_expression_css_text(min),
+            length_expression_css_text(preferred),
+            length_expression_css_text(max)
+        ),
+    }
+}
+
 fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
     match value {
         sm::StyleValue::Length { value, unit } => Some(css_length_text(&sm::Length {
@@ -7073,6 +7127,9 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
             css_length_text(preferred),
             css_length_text(max)
         )),
+        sm::StyleValue::LengthExpression { expression } => {
+            Some(length_expression_css_text(expression))
+        }
         sm::StyleValue::Color { value, .. } => Some(value.clone()),
         sm::StyleValue::Number { value } => Some(css_number(*value)),
         sm::StyleValue::Keyword { value } => Some(value.clone()),
@@ -9081,10 +9138,12 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "border-left-color" => P::BorderLeftColor,
         "border-left-style" => P::BorderLeftStyle,
         "position" => P::Position,
-        "top" => P::Top,
-        "right" => P::Right,
-        "bottom" => P::Bottom,
-        "left" => P::Left,
+        // Schedule both spellings even if a physical declaration is the
+        // only candidate. The decision still requires proven axis mapping.
+        "top" | "inset-block-start" => P::Top,
+        "right" | "inset-inline-end" => P::Right,
+        "bottom" | "inset-block-end" => P::Bottom,
+        "left" | "inset-inline-start" => P::Left,
         "z-index" => P::ZIndex,
         "display" => P::Display,
         "float" => P::Float,
@@ -9838,6 +9897,7 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
             style_value_css_text(value).and_then(|text| fill_size_list_text(&text).map(Some))
         }
         sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Tracks { .. }
@@ -11757,7 +11817,9 @@ fn union_model_rejection_reason(
         value => {
             let class = match value {
                 sm::StyleValue::Length { .. } => "length value",
-                sm::StyleValue::Clamp { .. } => "length calculation",
+                sm::StyleValue::Clamp { .. } | sm::StyleValue::LengthExpression { .. } => {
+                    "length calculation"
+                }
                 sm::StyleValue::Number { .. } => "numeric value",
                 sm::StyleValue::Color { .. } => "color value",
                 sm::StyleValue::Tracks { .. } => "grid track list",
@@ -14284,6 +14346,7 @@ fn compute_font_size_inherited(
             (value.clone(), None)
         }
         sm::StyleValue::Number { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
@@ -14412,6 +14475,7 @@ fn compute_text_indent_inherited(
             }
         }
         sm::StyleValue::Number { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
@@ -14593,6 +14657,7 @@ fn compute_inherited_value(
             }
         }
         sm::StyleValue::Number { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
@@ -14652,6 +14717,13 @@ fn value_compounds_on_inheritance(
         } => [min.unit, preferred.unit, max.unit]
             .into_iter()
             .any(compounds),
+        sm::StyleValue::LengthExpression { expression } => {
+            let mut compounds_on_inheritance = false;
+            expression.dimensions(&mut |_, unit| {
+                compounds_on_inheritance |= compounds(unit);
+            });
+            compounds_on_inheritance
+        }
         sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }

@@ -2450,6 +2450,12 @@ pub enum StyleValue {
         preferred: Length,
         max: Length,
     },
+    /// A typed CSS math-function expression whose result is a length or a
+    /// length-resolving percentage. Subtraction and division are represented
+    /// with the specification's Negate and Invert operator nodes.
+    LengthExpression {
+        expression: LengthExpressionNode,
+    },
     /// Lowercase sRGB hex, `#rrggbb` or `#rrggbbaa`. `css` is the exact CSS
     /// computed-value serialization when a color was computed in a non-sRGB
     /// interpolation space; it is evidence for CSS renderers, while `value`
@@ -2782,6 +2788,91 @@ pub struct Length {
     pub unit: LengthUnit,
 }
 
+/// One node in a typed length calculation tree (CSS Values and Units 4 §10.10).
+/// Leaf dimensions keep their source unit so layout can resolve viewport,
+/// font-relative, container-query and percentage bases with element-specific
+/// evidence. `Number` leaves are the unitless operands required by products
+/// and inversions.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum LengthExpressionNode {
+    Dimension {
+        #[serde(serialize_with = "number")]
+        value: f64,
+        unit: LengthUnit,
+    },
+    Number {
+        #[serde(serialize_with = "number")]
+        value: f64,
+    },
+    Sum {
+        terms: Vec<LengthExpressionNode>,
+    },
+    Negate {
+        value: Box<LengthExpressionNode>,
+    },
+    Product {
+        factors: Vec<LengthExpressionNode>,
+    },
+    Invert {
+        value: Box<LengthExpressionNode>,
+    },
+    Min {
+        values: Vec<LengthExpressionNode>,
+    },
+    Max {
+        values: Vec<LengthExpressionNode>,
+    },
+    Clamp {
+        min: Box<LengthExpressionNode>,
+        preferred: Box<LengthExpressionNode>,
+        max: Box<LengthExpressionNode>,
+    },
+}
+
+impl LengthExpressionNode {
+    /// Calls `visit` with the value and unit of every dimension leaf in depth-first order.
+    pub fn dimensions(&self, visit: &mut impl FnMut(f64, LengthUnit)) {
+        match self {
+            Self::Dimension { value, unit } => visit(*value, *unit),
+            Self::Number { .. } => {}
+            Self::Sum { terms } => {
+                for term in terms {
+                    term.dimensions(visit);
+                }
+            }
+            Self::Negate { value } | Self::Invert { value } => value.dimensions(visit),
+            Self::Product { factors } => {
+                for factor in factors {
+                    factor.dimensions(visit);
+                }
+            }
+            Self::Min { values } | Self::Max { values } => {
+                for value in values {
+                    value.dimensions(visit);
+                }
+            }
+            Self::Clamp {
+                min,
+                preferred,
+                max,
+            } => {
+                min.dimensions(visit);
+                preferred.dimensions(visit);
+                max.dimensions(visit);
+            }
+        }
+    }
+
+    pub fn contains_percentage(&self) -> bool {
+        let mut found = false;
+        self.dimensions(&mut |_, unit| {
+            found |= unit == LengthUnit::Percent;
+        });
+        found
+    }
+}
+
 /// An additive schema-v1 feature a reader may or may not support. Base v1 documents use
 /// none of these features; existing strict readers reject documents that carry them.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -2806,6 +2897,7 @@ pub enum ReaderFeature {
     FontSizeEvidence,
     RedirectEdge,
     JustifyContentStretch,
+    LengthExpressionValue,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -2888,6 +2980,7 @@ impl ReaderCapabilities {
             ReaderFeature::FontSizeEvidence,
             ReaderFeature::RedirectEdge,
             ReaderFeature::JustifyContentStretch,
+            ReaderFeature::LengthExpressionValue,
         ] {
             capabilities.features.insert(feature);
         }
