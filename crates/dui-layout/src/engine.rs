@@ -27,6 +27,11 @@ pub struct LayoutInput {
     pub height: f64,
     pub root_font_size: Option<f64>,
     pub font_scale: Option<f64>,
+    /// Effective zoom of the flat-tree ancestors above the input component root.
+    /// Internal independent-formatting-context probes use this so the root's own
+    /// zoom factor is still applied exactly once.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zoom: Option<f64>,
     pub color_scheme: Option<String>,
 }
 
@@ -129,6 +134,10 @@ pub struct NodeLayoutFacts {
     pub moved: bool,
     /// Resolved margins.
     pub margin: EdgeSizes,
+    /// Effective zoom applied to this box's used lengths. The box tree is in the
+    /// zoomed coordinate space; DOM offset/client metrics divide by this factor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effective_zoom: Option<f64>,
     /// `Some(atomic)` when the box is an item of an inline formatting context; `false`
     /// marks a non-atomic inline box, which has no padding or border in the box tree.
     pub inline_item: Option<bool>,
@@ -341,6 +350,7 @@ struct InlineSubtree {
     element: sm::Element,
     inherited: ComputedStyle,
     env: LayoutEnvironment,
+    inherited_zoom: f64,
     content_box: bool,
     out_of_flow: Vec<sm::Node>,
     root: Option<Box<BoxNode>>,
@@ -381,6 +391,7 @@ struct InlineItem {
     margin_top: f64,
     margin_bottom: f64,
     vertical_align: Option<String>,
+    effective_zoom: f64,
     intrinsic: Option<(f64, f64)>,
     replaced: Option<ReplacedInline>,
     border_box_width: Option<f64>,
@@ -600,6 +611,7 @@ struct Record {
     unresolved_values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
     font_size: f64,
     font: FontUnitMetrics,
+    effective_zoom: f64,
     positioned: bool,
     position: Option<String>,
     float: Option<String>,
@@ -770,6 +782,62 @@ fn number(
         Some(sm::StyleValue::Number { value }) => Some(*value),
         _ => None,
     }
+}
+
+fn positive_zoom(zoom: f64) -> f64 {
+    if zoom.is_finite() && zoom > 0.0 {
+        zoom
+    } else {
+        1.0
+    }
+}
+
+/// The element's own zoom factor, without any ancestor factor. `zoom` is not
+/// inherited; the multiplicative chain is a used-value relation, not inheritance.
+fn local_zoom_factor(
+    values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+) -> (f64, Option<&'static str>) {
+    match values.get(&sm::StyleProperty::Zoom) {
+        None => (1.0, None),
+        Some(sm::StyleValue::Number { value }) if value.is_finite() && *value >= 0.0 => {
+            // CSS Viewport 1 §zoom: zero is not negative, but it has no meaningful
+            // magnifier interpretation and is treated as `1` when converted.
+            (if *value == 0.0 { 1.0 } else { *value }, None)
+        }
+        Some(sm::StyleValue::Keyword { value }) if value == "initial" || value == "unset" => {
+            (1.0, None)
+        }
+        Some(sm::StyleValue::Number { .. }) => {
+            (1.0, Some("zoom: negative zoom factors are illegal"))
+        }
+        Some(_) => (1.0, Some("zoom: computed factor is not proven")),
+    }
+}
+
+/// CSS Viewport 1 §zoom: each element's used zoom is the product of its own
+/// factor and every flat-tree ancestor factor. Invalid or unresolved factors keep
+/// the initial factor for the approximate box while their evidence stays unproven.
+fn apply_element_zoom(style: &mut ComputedStyle, env: LayoutEnvironment) -> LayoutEnvironment {
+    let (local, reason) = local_zoom_factor(&style.values);
+    if let Some(reason) = reason {
+        push_unresolved_once(&mut style.unresolved, reason);
+    }
+    let mut out = env;
+    out.zoom *= local;
+    if !out.zoom.is_finite() || out.zoom <= 0.0 {
+        push_unresolved_once(
+            &mut style.unresolved,
+            "zoom: effective factor is not finite",
+        );
+        out.zoom = 1.0;
+    }
+    out
+}
+
+/// Convert a used length in the element's zoomed coordinate space back to the
+/// computed pixel value that produces the same used length when zoom is applied.
+fn unzoomed_used_length(px: f64, zoom: f64) -> f64 {
+    px / positive_zoom(zoom)
 }
 
 #[derive(Clone, Debug)]
@@ -1593,7 +1661,7 @@ fn font_size_state_of(
     let px = style
         .values
         .get(&sm::StyleProperty::FontSize)
-        .and_then(|value| value_length_px(value, env, inherited_size, 0.0))
+        .and_then(|value| value_length_px(value, env.without_zoom(), inherited_size, 0.0))
         .unwrap_or(inherited_size)
         .max(0.1);
     (px, px)
@@ -1661,7 +1729,13 @@ fn collapse_leaf_white_space(text: &str, white_space: &str, preserve_boundary: b
 
 fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
     let inherited = env.root_font_size;
-    let (specified_size, size) = font_size_state_of(style, env, inherited);
+    let (specified_size, computed_size) = font_size_state_of(style, env, inherited);
+    let zoom = if env.zoom.is_finite() && env.zoom > 0.0 {
+        env.zoom
+    } else {
+        1.0
+    };
+    let size = computed_size * zoom;
     let line_height = match style.values.get(&sm::StyleProperty::LineHeight) {
         Some(sm::StyleValue::Number { value }) => Some(value * size),
         other => other.and_then(|value| value_length_px(value, env, specified_size, size)),
@@ -1715,6 +1789,7 @@ pub fn resolved_text_style(
         height: input.height,
         root_font_size: input.root_font_size.unwrap_or(16.0),
         font_scale: input.font_scale.unwrap_or(1.0),
+        zoom: input.zoom.unwrap_or(1.0),
         dark: input.color_scheme.as_deref() == Some("dark"),
         font: FontUnitMetrics::default(),
     };
@@ -1722,10 +1797,11 @@ pub fn resolved_text_style(
     let mut root_line_height = None;
     for (index, element) in ancestors.iter().enumerate() {
         let mut style = compute_style(&element.style, &parent, env);
+        let element_env = apply_element_zoom(&mut style, env);
         let (next, line_height) = font_environment(
             &mut style,
             &parent,
-            env,
+            element_env,
             measurer,
             root_line_height,
             index == 0,
@@ -1747,14 +1823,16 @@ fn font_environment(
     root_line_height: Option<f64>,
     is_root: bool,
 ) -> (LayoutEnvironment, Option<f64>) {
-    // Font-relative units in `font-size` are relative to the parent's font. The
-    // inherited computed style carries the parent's font family/weight/size inputs.
-    let parent_text = text_style(inherited, env);
+    // Font-relative units in `font-size` are relative to the parent's unzoomed
+    // computed font. Zoom is applied once when a used text style or used length is
+    // produced, never baked into the inherited computed size.
+    let unit_env = env.without_zoom();
+    let parent_text = text_style(inherited, unit_env);
     let parent_metrics = measurer.font_metrics(&parent_text);
     let parent_line_height = parent_text
         .line_height
         .or(parent_metrics.normal_line_height);
-    let mut parent_env = env;
+    let mut parent_env = unit_env;
     parent_env.font =
         FontUnitMetrics::from_font_metrics(parent_metrics, parent_line_height, root_line_height);
 
@@ -1804,7 +1882,7 @@ fn font_environment(
 
     // Resolve line-height against the element's own font. `lh` itself is circular in
     // the line-height property, so it stays unknown in this probe.
-    let mut line_env = env;
+    let mut line_env = unit_env;
     line_env.font = FontUnitMetrics::from_font_metrics(own_metrics, None, root_line_height);
     if let Some(value) = style.values.get(&sm::StyleProperty::LineHeight).cloned()
         && !matches!(value, sm::StyleValue::Number { .. })
@@ -5039,6 +5117,7 @@ fn append_replaced(
         margin_top,
         margin_bottom,
         vertical_align: keyword(&style.values, sm::StyleProperty::VerticalAlign).map(str::to_owned),
+        effective_zoom: env.zoom,
         content_area: None,
         intrinsic: Some(replaced.map_or((0.0, 0.0), |replaced| (replaced.width, replaced.height))),
         replaced,
@@ -5391,7 +5470,8 @@ fn inline_content_for_parts(
                     }
                 }
                 sm::Node::Element(element) => {
-                    let style = compute_style(&element.style, inherited, env);
+                    let mut style = compute_style(&element.style, inherited, env);
+                    let element_env = apply_element_zoom(&mut style, env);
                     let position = keyword(&style.values, sm::StyleProperty::Position);
                     if containing_item.is_some() && matches!(position, Some("absolute" | "fixed")) {
                         if position == Some("absolute") && direct_child_of_item {
@@ -5429,10 +5509,11 @@ fn inline_content_for_parts(
                         && !inline_replaced_element(element)
                         && let Some(container) = containing_item
                     {
-                        let font_size = specified_font_size_of(&style, env, env.root_font_size);
+                        let font_size =
+                            specified_font_size_of(&style, element_env, element_env.root_font_size);
                         if can_extract_atomic_sized_float(
                             &style,
-                            env,
+                            element_env,
                             font_size,
                             items,
                             chars,
@@ -5456,7 +5537,15 @@ fn inline_content_for_parts(
                             },
                             None => ReplacedParent::Block(inherited),
                         };
-                        append_replaced(element, &style, env, items, chars, parent, measurer);
+                        append_replaced(
+                            element,
+                            &style,
+                            element_env,
+                            items,
+                            chars,
+                            parent,
+                            measurer,
+                        );
                         continue;
                     }
                     let element_display = keyword(&style.values, sm::StyleProperty::Display)
@@ -5475,7 +5564,7 @@ fn inline_content_for_parts(
                             ch: '\n',
                             item: containing_item,
                             node_id: None,
-                            style: text_style(&style, env),
+                            style: text_style(&style, element_env),
                         });
                         continue;
                     }
@@ -5487,46 +5576,51 @@ fn inline_content_for_parts(
                         || element.tag.eq_ignore_ascii_case("select");
                     let item = containing_item.filter(|_| !creates_item).or_else(|| {
                         let display = element_display;
-                        let item_text_style = text_style(&style, env);
-                        let font_size = specified_font_size_of(&style, env, env.root_font_size);
+                        let item_text_style = text_style(&style, element_env);
+                        let font_size =
+                            specified_font_size_of(&style, element_env, element_env.root_font_size);
                         let (horizontal_start, horizontal_end, vertical_start, vertical_end) =
-                            inline_box_extras(&style, env, font_size);
+                            inline_box_extras(&style, element_env, font_size);
                         let vertical_extras = vertical_start + vertical_end;
-                        let intrinsic = if element.tag.eq_ignore_ascii_case("select") {
-                            let text = select_measure_text(element, &item_text_style, measurer);
-                            let measured = measurer.measure(&text, &item_text_style, None);
-                            let width = style
-                                .values
-                                .get(&sm::StyleProperty::Width)
-                                .and_then(|value| value_length_px(value, env, font_size, 0.0));
-                            let height = style
-                                .values
-                                .get(&sm::StyleProperty::Height)
-                                .and_then(|value| value_length_px(value, env, font_size, 0.0));
-                            let border_box = keyword(&style.values, sm::StyleProperty::BoxSizing)
-                                != Some("content-box");
-                            let content_width = width
-                                .map(|value| {
-                                    if border_box {
-                                        (value - horizontal_start - horizontal_end).max(0.0)
-                                    } else {
-                                        value
-                                    }
-                                })
-                                .unwrap_or(measured.width + 17.0);
-                            let content_height = height
-                                .map(|value| {
-                                    if border_box {
-                                        (value - vertical_extras).max(0.0)
-                                    } else {
-                                        value
-                                    }
-                                })
-                                .unwrap_or(measured.height + 2.0);
-                            Some((content_width, content_height))
-                        } else {
-                            None
-                        };
+                        let intrinsic =
+                            if element.tag.eq_ignore_ascii_case("select") {
+                                let text = select_measure_text(element, &item_text_style, measurer);
+                                let measured = measurer.measure(&text, &item_text_style, None);
+                                let width =
+                                    style
+                                        .values
+                                        .get(&sm::StyleProperty::Width)
+                                        .and_then(|value| {
+                                            value_length_px(value, element_env, font_size, 0.0)
+                                        });
+                                let height = style.values.get(&sm::StyleProperty::Height).and_then(
+                                    |value| value_length_px(value, element_env, font_size, 0.0),
+                                );
+                                let border_box =
+                                    keyword(&style.values, sm::StyleProperty::BoxSizing)
+                                        != Some("content-box");
+                                let content_width = width
+                                    .map(|value| {
+                                        if border_box {
+                                            (value - horizontal_start - horizontal_end).max(0.0)
+                                        } else {
+                                            value
+                                        }
+                                    })
+                                    .unwrap_or(measured.width + 17.0);
+                                let content_height = height
+                                    .map(|value| {
+                                        if border_box {
+                                            (value - vertical_extras).max(0.0)
+                                        } else {
+                                            value
+                                        }
+                                    })
+                                    .unwrap_or(measured.height + 2.0);
+                                Some((content_width, content_height))
+                            } else {
+                                None
+                            };
                         let atomic =
                             matches!(display, "inline-block" | "inline-flex" | "inline-grid")
                                 || element.tag.eq_ignore_ascii_case("select");
@@ -5534,7 +5628,7 @@ fn inline_content_for_parts(
                         let (border_box_width, border_box_height, content_box) =
                             atomic_inline_border_sizes(
                                 &style,
-                                env,
+                                element_env,
                                 font_size,
                                 horizontal_extras,
                                 vertical_extras,
@@ -5557,7 +5651,7 @@ fn inline_content_for_parts(
                             && let Some(basis) =
                                 containing_item.and_then(|item| items[item].percent_height_basis)
                             && let Some(height) =
-                                atomic_percentage_calc_height(&style, env, font_size, basis)
+                                atomic_percentage_calc_height(&style, element_env, font_size, basis)
                         {
                             let height = if content_box {
                                 height + vertical_extras
@@ -5592,7 +5686,7 @@ fn inline_content_for_parts(
                         if atomic && line_clamp_lines(&style, Some(display)).is_some() {
                             unresolved.push(LINE_CLAMP_ATOMIC_INLINE.to_owned());
                         }
-                        let margins = inline_item_physical_margins(&style, env, font_size);
+                        let margins = inline_item_physical_margins(&style, element_env, font_size);
                         if let Err(reason) = &margins {
                             unresolved.push(reason.clone());
                         }
@@ -5658,18 +5752,20 @@ fn inline_content_for_parts(
                             cross_start_items,
                             resolved_percent_height,
                             content_area,
+                            effective_zoom: element_env.zoom,
                             inline_content_ascent: 0.0,
                             inline_content_descent: 0.0,
                             inline_content_line_height: 0.0,
                             subtree: atomic.then_some(InlineSubtree {
                                 element: element.clone(),
                                 inherited: inherited.clone(),
-                                env,
+                                env: element_env,
+                                inherited_zoom: env.zoom,
                                 content_box,
                                 out_of_flow: Vec::new(),
                                 root: None,
                                 facts: LayoutFacts::new(),
-                                width_basis: env.width,
+                                width_basis: element_env.width,
                             }),
                             style: item_text_style.clone(),
                         });
@@ -5691,7 +5787,7 @@ fn inline_content_for_parts(
                         append_chars(
                             &element.children,
                             &style,
-                            env,
+                            element_env,
                             items,
                             chars,
                             item,
@@ -7017,6 +7113,7 @@ impl<'a> Builder<'a> {
             unresolved_values: style.unresolved_values.clone(),
             font_size,
             font: self.env.font,
+            effective_zoom: self.env.zoom,
             positioned: !matches!(
                 keyword(&style.values, sm::StyleProperty::Position),
                 None | Some("static")
@@ -7253,6 +7350,7 @@ impl<'a> Builder<'a> {
             unresolved_values: BTreeMap::new(),
             font_size: 16.0,
             font: self.env.font,
+            effective_zoom: self.env.zoom,
             positioned: false,
             position: None,
             float: None,
@@ -7324,6 +7422,7 @@ impl<'a> Builder<'a> {
             unresolved_values: BTreeMap::new(),
             font_size: 16.0,
             font: self.env.font,
+            effective_zoom: self.env.zoom,
             positioned: false,
             position: None,
             float: None,
@@ -7553,12 +7652,13 @@ impl<'a> Builder<'a> {
         self.child_item_context
             .resolve_fit_minimum(element, &mut style);
         let parent_env = self.env;
+        let zoomed_env = apply_element_zoom(&mut style, parent_env);
         let is_root = !self.root_element_seen;
         self.root_element_seen = true;
         let (element_env, element_line_height) = font_environment(
             &mut style,
             inherited,
-            parent_env,
+            zoomed_env,
             self.measurer,
             self.root_line_height,
             is_root,
@@ -7849,6 +7949,7 @@ impl<'a> Builder<'a> {
             if no_content && let Some(context) = self.tree.get_node_context_mut(node) {
                 context.no_content = true;
             }
+            self.env = parent_env;
             return vec![node];
         }
         let previous_table = if role == Some(TableRole::Table) {
@@ -8002,6 +8103,7 @@ impl<'a> Builder<'a> {
             unresolved_values: style.unresolved_values.clone(),
             font_size,
             font: self.env.font,
+            effective_zoom: self.env.zoom,
             positioned: !matches!(
                 keyword(&style.values, sm::StyleProperty::Position),
                 None | Some("static")
@@ -11459,6 +11561,13 @@ struct ContainerScan {
     )>,
 }
 
+fn record_layout_env(base: LayoutEnvironment, record: &Record) -> LayoutEnvironment {
+    let mut env = base;
+    env.font = record.font;
+    env.zoom = record.effective_zoom;
+    env
+}
+
 fn scan_container_query_lengths(builder: &Builder<'_>) -> Result<ContainerScan, LayoutError> {
     let indices: BTreeMap<_, _> = builder
         .records
@@ -11472,18 +11581,25 @@ fn scan_container_query_lengths(builder: &Builder<'_>) -> Result<ContainerScan, 
             continue;
         }
         let bases = container_unit_bases(builder, &indices, index)?;
-        let mut env = builder.env;
-        env.font = record.font;
+        let env = record_layout_env(builder.env, record);
+        let computed_env = env.without_zoom();
         for (property, value) in &record.unresolved_values {
             if !container_layout_property(*property) || !value_has_container_query(value) {
                 continue;
             }
             let update = if grid_track_container_property(*property) {
-                resolve_container_tracks(value, env, record.font_size, bases)
+                // Track substitution keeps computed pixels; grid track conversion below
+                // applies the element's zoom together with every other track length.
+                resolve_container_tracks(value, computed_env, record.font_size, bases)
                     .map(ContainerScanUpdate::Tracks)
             } else {
-                resolve_container_value(value, env, record.font_size, bases)
-                    .or_else(|| resolve_container_calc(value, env, record.font_size, bases))
+                // A substituted stand-alone length is installed directly as a used length,
+                // so apply zoom once here. Percentage calc terms are outside this proven subset.
+                resolve_container_value(value, computed_env, record.font_size, bases)
+                    .or_else(|| {
+                        resolve_container_calc(value, computed_env, record.font_size, bases)
+                    })
+                    .map(|px| px * positive_zoom(env.zoom))
                     .filter(|px| px.is_finite())
                     .map(ContainerScanUpdate::Length)
             };
@@ -11516,8 +11632,7 @@ fn apply_container_scan(
                 else {
                     continue;
                 };
-                let mut env = builder.env;
-                env.font = record.font;
+                let env = record_layout_env(builder.env, record);
                 let value = sm::StyleValue::Tracks { tracks };
                 match property {
                     sm::StyleProperty::GridTemplateColumns => {
@@ -11901,8 +12016,7 @@ fn resolve_flow_heights(builder: &mut Builder<'_>) -> Result<BTreeMap<u64, f64>,
         if hidden {
             continue;
         }
-        let mut env = builder.env;
-        env.font = record.font;
+        let env = record_layout_env(builder.env, record);
         let Some(px) = parse_calc_length(text, env, record.font_size, basis) else {
             continue;
         };
@@ -11986,8 +12100,7 @@ fn resolve_absolute_percentage_calcs(
             let Some(basis) = basis.filter(|basis| basis.is_finite()) else {
                 continue;
             };
-            let mut record_env = builder.env;
-            record_env.font = record.font;
+            let record_env = record_layout_env(builder.env, record);
             let Some((px, percent)) =
                 parse_calc_length_parts(text, record_env, record.font_size, basis)
             else {
@@ -12425,6 +12538,9 @@ fn inline_atomic_subtree_probe(
     } = input;
     let font_size = specified_font_size_of(style, env, env.root_font_size);
     let percent_base = width_basis.unwrap_or(env.width);
+    let zoom = positive_zoom(env.zoom);
+    let local_zoom = local_zoom_factor(&style.values).0;
+    let inherited_zoom = positive_zoom(zoom / positive_zoom(local_zoom));
     let (horizontal_start, horizontal_end, _, _) =
         inline_box_extras_with_percent_basis(style, env, font_size, percent_base);
     let border_box = keyword(&style.values, P::BoxSizing) == Some("border-box");
@@ -12435,7 +12551,7 @@ fn inline_atomic_subtree_probe(
             width
         };
         Some(sm::StyleValue::Length {
-            value: width.max(0.0),
+            value: unzoomed_used_length(width.max(0.0), zoom),
             unit: sm::LengthUnit::Px,
         })
     };
@@ -12453,7 +12569,7 @@ fn inline_atomic_subtree_probe(
             content_width
         };
         Some(sm::StyleValue::Length {
-            value: width.max(0.0),
+            value: unzoomed_used_length(width.max(0.0), zoom),
             unit: sm::LengthUnit::Px,
         })
     };
@@ -12468,6 +12584,7 @@ fn inline_atomic_subtree_probe(
         height: env.height,
         root_font_size: Some(env.root_font_size),
         font_scale: Some(env.font_scale),
+        zoom: Some(inherited_zoom),
         color_scheme: Some(if env.dark { "dark" } else { "light" }.to_owned()),
     };
     // A percentage vertical size of the atomic root depends on the outer block
@@ -12508,7 +12625,7 @@ fn inline_atomic_subtree_probe(
             vertical_size_overrides.push((
                 property,
                 sm::StyleValue::Length {
-                    value: px.max(0.0),
+                    value: unzoomed_used_length(px.max(0.0), zoom),
                     unit: sm::LengthUnit::Px,
                 },
             ));
@@ -12717,14 +12834,14 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
                     (
                         sm::StyleProperty::Width,
                         sm::StyleValue::Length {
-                            value: width,
+                            value: unzoomed_used_length(width, subtree.env.zoom),
                             unit: sm::LengthUnit::Px,
                         },
                     ),
                     (
                         sm::StyleProperty::Height,
                         sm::StyleValue::Length {
-                            value: height,
+                            value: unzoomed_used_length(height, subtree.env.zoom),
                             unit: sm::LengthUnit::Px,
                         },
                     ),
@@ -12736,6 +12853,7 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
                 height: subtree.env.height,
                 root_font_size: Some(subtree.env.root_font_size),
                 font_scale: Some(subtree.env.font_scale),
+                zoom: Some(subtree.inherited_zoom),
                 color_scheme: Some(if subtree.env.dark { "dark" } else { "light" }.to_owned()),
             };
             jobs.push(Job {
@@ -13303,21 +13421,26 @@ fn layout_impl(
             })
         })
         .unwrap_or(false);
-    let env = LayoutEnvironment {
+    let mut env = LayoutEnvironment {
         width: input.width,
         height: input.height,
         root_font_size,
         font_scale: input.font_scale.unwrap_or(1.0),
+        zoom: input.zoom.unwrap_or(1.0),
         dark,
         font: FontUnitMetrics::default(),
     };
     let mut document_values = ComputedStyle::default();
     if let Some(document) = &model.document_style {
         if let Some(root) = &document.root {
-            document_values = compute_style(&root.style, &document_values, env);
+            let mut root_values = compute_style(&root.style, &document_values, env);
+            env = apply_element_zoom(&mut root_values, env);
+            document_values = root_values;
         }
         if let Some(body) = &document.body {
-            document_values = compute_style(&body.style, &document_values, env);
+            let mut body_values = compute_style(&body.style, &document_values, env);
+            env = apply_element_zoom(&mut body_values, env);
+            document_values = body_values;
         }
     }
     let mut writing_mode_evidence = BTreeMap::new();
@@ -13718,6 +13841,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     || record.translate_x.is_some()
                     || record.translate_y.is_some(),
                 margin,
+                effective_zoom: Some(record.effective_zoom),
                 inline_item: None,
                 max_lines: record.max_lines,
                 pretty_wrapped: record.inline_tokens.first().is_some_and(|t| t.pretty)
@@ -13769,6 +13893,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     overflow_y: None,
                     moved: false,
                     margin: EdgeSizes::default(),
+                    effective_zoom: Some(item.effective_zoom),
                     inline_item: Some(item.atomic),
                     max_lines: None,
                     pretty_wrapped: false,
@@ -13985,6 +14110,7 @@ mod tests {
             height: 500.0,
             root_font_size: Some(16.0),
             font_scale: None,
+            zoom: None,
             color_scheme: None,
         };
         let mut measurer = DeterministicTextMeasurer::default();
@@ -14024,6 +14150,121 @@ mod tests {
                 )),
             ],
         )
+    }
+
+    #[test]
+    fn zoom_scales_non_percentage_used_lengths_and_multiplies_through_nested_boxes() {
+        let mut zoomed = element("zoomed", "div", Vec::new());
+        for (property, value) in [
+            (
+                sm::StyleProperty::Zoom,
+                sm::StyleValue::Number { value: 2.0 },
+            ),
+            (sm::StyleProperty::Width, px(100.0)),
+            (sm::StyleProperty::Height, px(30.0)),
+            (sm::StyleProperty::PaddingStart, px(10.0)),
+            (sm::StyleProperty::PaddingEnd, px(10.0)),
+            (sm::StyleProperty::PaddingTop, px(10.0)),
+            (sm::StyleProperty::PaddingBottom, px(10.0)),
+            (sm::StyleProperty::MarginStart, px(5.0)),
+            (sm::StyleProperty::BorderWidth, px(1.0)),
+        ] {
+            zoomed.style.push(declaration(property, value));
+        }
+        let mut percent = element("percent-child", "div", Vec::new());
+        percent.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(50.0, sm::LengthUnit::Percent),
+        ));
+        percent
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(10.0)));
+        let mut em = element("em-child", "div", Vec::new());
+        em.style.push(font_declaration(px(20.0), 20.0, 20.0));
+        em.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(2.0, sm::LengthUnit::Em),
+        ));
+        em.style.push(declaration(
+            sm::StyleProperty::Height,
+            length(1.0, sm::LengthUnit::Em),
+        ));
+        let mut nested = element("nested-zoom", "div", Vec::new());
+        nested.style.push(declaration(
+            sm::StyleProperty::Zoom,
+            sm::StyleValue::Number { value: 1.5 },
+        ));
+        nested
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(40.0)));
+        nested
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(10.0)));
+        zoomed.children = vec![
+            sm::Node::Element(percent),
+            sm::Node::Element(em),
+            sm::Node::Element(nested),
+        ];
+        let root = element("zoom-root", "div", vec![sm::Node::Element(zoomed)]);
+        let model = test_model(root);
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            zoom: None,
+            color_scheme: None,
+        };
+        let mut measurer = DeterministicTextMeasurer::default();
+        let (tree, facts) =
+            layout_model_with_facts(&model, &input, &mut measurer).expect("zoom layout test model");
+        let zoomed = box_by_id(&tree, "zoomed");
+        assert!((zoomed.x - 10.0).abs() < 0.001, "{zoomed:?}");
+        assert!((zoomed.width - 244.0).abs() < 0.001, "{zoomed:?}");
+        assert!((zoomed.height - 104.0).abs() < 0.001, "{zoomed:?}");
+        let percent = box_by_id(&tree, "percent-child");
+        assert!((percent.x - 32.0).abs() < 0.001, "{percent:?}");
+        assert!((percent.width - 100.0).abs() < 0.001, "{percent:?}");
+        assert!((percent.height - 20.0).abs() < 0.001, "{percent:?}");
+        let em = box_by_id(&tree, "em-child");
+        assert!((em.width - 80.0).abs() < 0.001, "{em:?}");
+        assert!((em.height - 40.0).abs() < 0.001, "{em:?}");
+        let nested = box_by_id(&tree, "nested-zoom");
+        assert!((nested.width - 120.0).abs() < 0.001, "{nested:?}");
+        assert!((nested.height - 30.0).abs() < 0.001, "{nested:?}");
+        for (id, expected) in [
+            ("zoomed", 2.0),
+            ("percent-child", 2.0),
+            ("em-child", 2.0),
+            ("nested-zoom", 3.0),
+        ] {
+            let actual = facts
+                .get(id)
+                .and_then(|fact| fact.effective_zoom)
+                .unwrap_or(1.0);
+            assert!((actual - expected).abs() < 0.001, "{id}: {actual}");
+        }
+    }
+
+    #[test]
+    fn zoom_scales_text_and_normal_line_height_without_scaling_the_inherited_font_twice() {
+        let mut zoomed = element("zoomed-text", "div", vec![text("zoomed-text-run", "hello")]);
+        zoomed.style.push(declaration(
+            sm::StyleProperty::Zoom,
+            sm::StyleValue::Number { value: 2.0 },
+        ));
+        zoomed.style.push(font_declaration(px(10.0), 10.0, 10.0));
+        zoomed
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(100.0)));
+        let root = element("text-root", "div", vec![sm::Node::Element(zoomed)]);
+        let tree = layout_test_tree(root);
+        let zoomed = box_by_id(&tree, "zoomed-text");
+        assert!((zoomed.width - 200.0).abs() < 0.001, "{zoomed:?}");
+        let line = zoomed.text_lines.first().expect("zoomed text line");
+        assert!((line.style.font.size - 20.0).abs() < 0.001, "{line:?}");
+        assert!((line.height - 24.0).abs() < 0.001, "{line:?}");
     }
 
     #[test]
@@ -14487,6 +14728,7 @@ mod tests {
                 height: 500.0,
                 root_font_size: Some(16.0),
                 font_scale: None,
+                zoom: None,
                 color_scheme: None,
             };
             let mut measurer = DeterministicTextMeasurer::default();
@@ -14844,6 +15086,7 @@ mod tests {
             height: 500.0,
             root_font_size: Some(16.0),
             font_scale: None,
+            zoom: None,
             color_scheme: None,
         };
         let (tree, facts) = layout_model_with_inline_containment(
@@ -14886,6 +15129,7 @@ mod tests {
             height: 500.0,
             root_font_size: Some(16.0),
             font_scale: None,
+            zoom: None,
             color_scheme: None,
         };
         let mut measurer = DeterministicTextMeasurer::default();
@@ -14930,6 +15174,7 @@ mod tests {
             height: 500.0,
             root_font_size: Some(16.0),
             font_scale: None,
+            zoom: None,
             color_scheme: None,
         };
         let mut measurer = DeterministicTextMeasurer::default();
@@ -15680,6 +15925,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics {
                 ch: Some(5.2),
@@ -16182,6 +16428,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -16206,6 +16453,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -16233,6 +16481,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -16265,6 +16514,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -16288,6 +16538,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -16901,6 +17152,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -16940,6 +17192,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -17128,6 +17381,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -17262,6 +17516,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -17306,6 +17561,7 @@ mod tests {
             height: 500.0,
             root_font_size: Some(16.0),
             font_scale: None,
+            zoom: None,
             color_scheme: None,
         };
         let mut measurer = SmallNormalMetricsMeasurer;
@@ -17347,6 +17603,7 @@ mod tests {
                 height: 500.0,
                 root_font_size: Some(16.0),
                 font_scale: None,
+                zoom: None,
                 color_scheme: None,
             };
             let mut measurer = UnknownNormalLineHeightMeasurer {
@@ -17431,6 +17688,7 @@ mod tests {
             height: 500.0,
             root_font_size: Some(16.0),
             font_scale: None,
+            zoom: None,
             color_scheme: None,
         };
         let mut measurer = FallbackContentMeasurer;
@@ -17528,6 +17786,7 @@ mod tests {
             height: 500.0,
             root_font_size: Some(16.0),
             font_scale: None,
+            zoom: None,
             color_scheme: None,
         };
         let mut measurer = FallbackContentMeasurer;
@@ -17610,6 +17869,7 @@ mod tests {
             height: 500.0,
             root_font_size: Some(16.0),
             font_scale: None,
+            zoom: None,
             color_scheme: None,
         };
         let mut measurer = UnprovenVerticalMeasurer {
@@ -17638,6 +17898,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -17846,6 +18107,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -17905,6 +18167,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -17988,6 +18251,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -18023,6 +18287,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -18250,6 +18515,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -18396,6 +18662,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -18677,6 +18944,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -18925,6 +19193,7 @@ mod tests {
                 height: 500.0,
                 root_font_size: 16.0,
                 font_scale: 1.0,
+                zoom: 1.0,
                 dark: false,
                 font: FontUnitMetrics::default(),
             },
@@ -18965,6 +19234,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -19624,6 +19894,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -19743,6 +20014,7 @@ mod tests {
             height: 500.0,
             root_font_size: Some(16.0),
             font_scale: None,
+            zoom: None,
             color_scheme: None,
         };
         layout_model_with_inline_containment(
@@ -20320,6 +20592,7 @@ mod tests {
             height: 500.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };
@@ -22462,6 +22735,7 @@ mod tests {
             height: 920.0,
             root_font_size: 16.0,
             font_scale: 1.0,
+            zoom: 1.0,
             dark: false,
             font: FontUnitMetrics::default(),
         };

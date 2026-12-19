@@ -8531,6 +8531,7 @@ fn layout_proven_container_sizes(
         height,
         root_font_size,
         font_scale: None,
+        zoom: None,
         color_scheme: None,
     };
     let mut measurer = crate::archive_text::ArchiveText::new(model, fonts);
@@ -8695,6 +8696,7 @@ fn measurement_feedback(
         height,
         root_font_size,
         font_scale: None,
+        zoom: None,
         color_scheme: None,
     };
     let mut measurer = crate::archive_text::ArchiveText::new(model, fonts);
