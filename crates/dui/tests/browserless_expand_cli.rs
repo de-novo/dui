@@ -15912,37 +15912,41 @@ html{font-size:20px;animation:small 1s}body{margin:0}.content{container-type:inl
 }
 
 #[test]
-fn container_query_compile_width_uses_the_minimum_root_font_size() {
+fn container_query_compile_width_uses_the_unclamped_root_font_size_for_rem() {
     let source_html = r#"<!doctype html><html><head><style>
 html{font-size:5px}body{margin:0}.content{container-type:inline-size;width:500px;display:block}.card{width:17px;height:20px}
 @container (min-width:90rem){.card{width:42px}}
 </style></head><body><main><div class="content"><div id="card-target" class="card"></div></div></main></body></html>"#;
-    let directory = tempfile::tempdir().expect("fixture");
-    let root = directory.path();
-    write_document_app_fixture(root, source_html, source_html, "", &[]);
-    let inputs = root.join("inputs.json");
-    std::fs::write(
-        &inputs,
-        r#"{"defaultState":"default","states":{"default":{"environment":{"fontMinimums":{"hardPx":0,"logicalPx":12}}}}}"#,
-    )
-    .expect("inputs");
-    let inputs = inputs.to_str().expect("utf-8 inputs path");
-    let out = root.join("expanded.json");
-    let (response, stderr) = run_document_app_static_expand_size(
-        root,
-        "index.html#document",
-        None,
-        None,
-        &out,
-        &["--inputs", inputs],
-    );
-    assert_eq!(response["status"], "ok", "{stderr} {response}");
-    let model = expanded_model(&out);
-    assert_eq!(
-        expanded_width_by_id(&model, "card-target"),
-        Some(17.0),
-        "90rem is 1080px after the 12px logical minimum, so the 500px query is false: {model}"
-    );
+    for (hard_px, logical_px) in [(0, 12), (12, 0)] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, source_html, source_html, "", &[]);
+        let inputs = root.join("inputs.json");
+        std::fs::write(
+            &inputs,
+            format!(
+                r#"{{"defaultState":"default","states":{{"default":{{"environment":{{"fontMinimums":{{"hardPx":{hard_px},"logicalPx":{logical_px}}}}}}}}}}}"#
+            ),
+        )
+        .expect("inputs");
+        let inputs = inputs.to_str().expect("utf-8 inputs path");
+        let out = root.join("expanded.json");
+        let (response, stderr) = run_document_app_static_expand_size(
+            root,
+            "index.html#document",
+            None,
+            None,
+            &out,
+            &["--inputs", inputs],
+        );
+        assert_eq!(response["status"], "ok", "{stderr} {response}");
+        let model = expanded_model(&out);
+        assert_eq!(
+            expanded_width_by_id(&model, "card-target"),
+            Some(42.0),
+            "Chrome fact check with fontMinimums hard={hard_px}/logical={logical_px}: root font-size:5px computes higher under either minimum, but rem lengths and the container query still use the unclamped 5px, so 90rem is 450px and the 500px query matches: {model}"
+        );
+    }
 }
 
 #[test]

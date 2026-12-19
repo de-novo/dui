@@ -4369,18 +4369,20 @@ fn query_length_px(
     }
 }
 
-/// The root element's font size as compile-time evidence: a proven absolute winner or,
-/// when nothing declares it, the browser initial value carried by the viewport.
+/// The root element's font-relative size as compile-time evidence: a proven absolute
+/// winner or, when nothing declares it, the browser initial value carried by the viewport.
+/// Chromium resolves `rem` from the unclamped specified size, not from the value raised
+/// by minimum-font settings and exposed through `getComputedStyle`.
 fn proven_root_font_size(
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Option<f64> {
-    let clamped = |value: f64| {
-        FontSizeState::new(value, false, tree.font_minimums).map(|state| state.computed)
+    let clamped = |value: f64, absolutely_sized: bool| {
+        FontSizeState::new(value, absolutely_sized, tree.font_minimums).map(|state| state.specified)
     };
-    let fallback = viewport.and_then(|viewport| clamped(viewport.initial_font_size));
+    let fallback = viewport.and_then(|viewport| clamped(viewport.initial_font_size, false));
     let root = tree
         .elements
         .iter()
@@ -4409,7 +4411,7 @@ fn proven_root_font_size(
                     unit: sm::LengthUnit::Px,
                 },
             ..
-        } => clamped(value),
+        } => clamped(value, true),
         _ => None,
     }
 }
