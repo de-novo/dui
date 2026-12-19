@@ -6187,6 +6187,117 @@ fn finite_layout_reads_leave_the_settled_document_untainted() {
 }
 
 #[test]
+fn native_textarea_height_read_is_finite_while_width_reads_stay_unknown() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '.control { display: block; appearance: auto; font-size: 10px; line-height: normal; padding: 8px; border: 1px solid; margin: 0; box-sizing: content-box; aspect-ratio: auto; } .inline-control { appearance: auto; font-size: 10px; line-height: normal; padding: 8px; border: 1px solid; margin: 0; box-sizing: content-box; aspect-ratio: auto; } .probe { display: block; height: 10px; margin: 0; }';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const field = document.createElement('textarea');
+field.className = 'control';
+field.setAttribute('rows', '4');
+const inline = document.createElement('textarea');
+inline.className = 'inline-control';
+inline.setAttribute('rows', '3');
+const probe = document.createElement('div');
+probe.className = 'probe';
+root.append(field, inline, probe);
+document.body.appendChild(root);
+field.setAttribute('data-metrics', [field.offsetHeight, field.offsetWidth, field.getBoundingClientRect().width].join(','));
+inline.setAttribute('data-metrics', [inline.offsetHeight, inline.offsetWidth].join(','));
+"#,
+    );
+    let out = directory.path().join("control-height.json");
+    let report = directory.path().join("control-height-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    let by_api_and_control = |api: &str, index: usize| {
+        reads
+            .iter()
+            .find(|read| {
+                read["api"] == api
+                    && read["xpath"]
+                        .as_str()
+                        .is_some_and(|xpath| xpath.ends_with(&format!("textarea[{index}]")))
+            })
+            .unwrap_or_else(|| panic!("missing {api} for textarea[{index}]: {reads:?}"))
+    };
+    assert_eq!(
+        by_api_and_control("offsetHeight", 1)["answer"],
+        66,
+        "{reads:?}"
+    );
+    assert_eq!(
+        by_api_and_control("offsetHeight", 1)["status"],
+        "known",
+        "{reads:?}"
+    );
+    assert_eq!(
+        by_api_and_control("offsetWidth", 1)["status"],
+        "unknown",
+        "{reads:?}"
+    );
+    assert_eq!(
+        by_api_and_control("offsetWidth", 1)["metricUnavailable"],
+        true,
+        "{reads:?}"
+    );
+    assert_eq!(
+        by_api_and_control("getBoundingClientRect", 1)["status"],
+        "unknown",
+        "{reads:?}"
+    );
+    let inline_height = by_api_and_control("offsetHeight", 2);
+    assert_eq!(inline_height["answer"], 54, "{reads:?}");
+    assert_eq!(inline_height["status"], "known", "{reads:?}");
+    let inline_width = by_api_and_control("offsetWidth", 2);
+    assert_eq!(inline_width["status"], "unknown", "{reads:?}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let field = find_element_by_class(&root, "control").expect("control");
+    assert_eq!(
+        field["props"]["data-metrics"]["value"], "66,NaN,NaN",
+        "{field}"
+    );
+    let inline = find_element_by_class(&root, "inline-control").expect("inline control");
+    assert_eq!(
+        inline["props"]["data-metrics"]["value"], "54,NaN",
+        "{inline}"
+    );
+    let rounds = report["layoutBridge"]["rounds"]
+        .as_array()
+        .expect("layout rounds");
+    assert!(
+        rounds
+            .iter()
+            .any(|round| round["unresolvedMeasurementEvidence"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|row| row["reasons"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|reason| {
+                        reason.as_str().is_some_and(|text| {
+                            text.contains("control-average-char-width-unproven")
+                        })
+                    }))),
+        "{report}"
+    );
+}
+
+#[test]
 fn backface_visibility_preserves_flat_rects_but_not_3d_proofs() {
     for (parent, child, proven) in [
         ("", "", true),
