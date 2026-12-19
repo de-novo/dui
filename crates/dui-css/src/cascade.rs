@@ -833,7 +833,6 @@ fn shorthand_without_local_longhand_expansion(name: &str) -> bool {
             | "contain-intrinsic-size"
             | "container"
             | "font-synthesis"
-            | "font-variant"
             | "list-style"
             | "mask"
             | "mask-border"
@@ -2513,7 +2512,24 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     }
     if matches!(
         css_property,
-        "text-indent" | "text-wrap-style" | "field-sizing" | "clip-path" | "clip"
+        "text-indent"
+            | "text-wrap-style"
+            | "field-sizing"
+            | "clip-path"
+            | "clip"
+            | "font-feature-settings"
+            | "font-kerning"
+            | "font-optical-sizing"
+            | "font-stretch"
+            | "font-variant-alternates"
+            | "font-variant-caps"
+            | "font-variant-east-asian"
+            | "font-variant-emoji"
+            | "font-variant-ligatures"
+            | "font-variant-numeric"
+            | "font-variant-position"
+            | "font-variation-settings"
+            | "font-width"
     ) && let Some((_, value)) = declaration(css_property, raw)
     {
         return value;
@@ -2952,10 +2968,33 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
         "place-content" => Some(vec!["align-content", "justify-content"]),
         "font" => Some(vec![
             "font-style",
+            "font-variant-caps",
             "font-weight",
+            "font-width",
             "font-size",
             "line-height",
             "font-family",
+            "font-feature-settings",
+            "font-kerning",
+            "font-language-override",
+            "font-optical-sizing",
+            "font-size-adjust",
+            "font-variant-alternates",
+            "font-variant-east-asian",
+            "font-variant-emoji",
+            "font-variant-ligatures",
+            "font-variant-numeric",
+            "font-variant-position",
+            "font-variation-settings",
+        ]),
+        "font-variant" => Some(vec![
+            "font-variant-ligatures",
+            "font-variant-caps",
+            "font-variant-alternates",
+            "font-variant-numeric",
+            "font-variant-east-asian",
+            "font-variant-position",
+            "font-variant-emoji",
         ]),
         "text-decoration" => Some(vec![
             "text-decoration-line",
@@ -3169,43 +3208,67 @@ fn parse_font(raw: &str) -> Option<Vec<(&'static str, String)>> {
     ) {
         return None;
     }
-    let mut style: Option<&str> = None;
+    let mut style: Option<String> = None;
+    let mut variant_caps: Option<&str> = None;
     let mut weight: Option<&str> = None;
+    let mut width: Option<&str> = None;
     let mut size_index = None;
-    for (index, word) in words.iter().enumerate() {
+    let mut index = 0usize;
+    while index < words.len() {
+        let word = words[index];
         let first = word.split('/').next().unwrap_or(word);
         if font_size_word(first) {
             size_index = Some(index);
             break;
         }
         let lower = word.to_ascii_lowercase();
-        if matches!(
-            lower.as_str(),
-            "normal"
-                | "italic"
-                | "oblique"
-                | "small-caps"
-                | "ultra-condensed"
-                | "extra-condensed"
-                | "condensed"
-                | "semi-condensed"
-                | "semi-expanded"
-                | "expanded"
-                | "extra-expanded"
-                | "ultra-expanded"
-        ) {
-            if (lower == "italic" || lower == "oblique") && style.replace(word).is_some() {
-                return None;
+        match lower.as_str() {
+            "italic" | "oblique" => {
+                if style.is_some() {
+                    return None;
+                }
+                let mut parsed_style = lower.clone();
+                if lower == "oblique"
+                    && let Some(angle) = words.get(index + 1)
+                    && let Some(degrees) = angle
+                        .strip_suffix("deg")
+                        .and_then(|number| number.parse::<f64>().ok())
+                    && degrees.is_finite()
+                    && (-90.0..=90.0).contains(&degrees)
+                {
+                    parsed_style.push(' ');
+                    parsed_style.push_str(angle);
+                    index += 1;
+                }
+                style = Some(parsed_style);
             }
-        } else if matches!(lower.as_str(), "bold" | "bolder" | "lighter")
-            || word.parse::<u16>().is_ok_and(|n| (1..=1000).contains(&n))
-        {
-            if weight.replace(word).is_some() {
-                return None;
+            "small-caps" => {
+                if variant_caps.replace(word).is_some() {
+                    return None;
+                }
             }
-        } else {
-            return None;
+            "ultra-condensed" | "extra-condensed" | "condensed" | "semi-condensed"
+            | "semi-expanded" | "expanded" | "extra-expanded" | "ultra-expanded" => {
+                if width.replace(word).is_some() {
+                    return None;
+                }
+            }
+            "normal" => {
+                // `normal` is legal for several optional prefix longhands. All of those
+                // initial values are `normal`, so the shorthand need not disambiguate it.
+            }
+            _ if matches!(lower.as_str(), "bold" | "bolder" | "lighter")
+                || word
+                    .parse::<f64>()
+                    .is_ok_and(|number| number.is_finite() && (1.0..=1000.0).contains(&number)) =>
+            {
+                if weight.replace(word).is_some() {
+                    return None;
+                }
+            }
+            _ => return None,
         }
+        index += 1;
     }
     let size_index = size_index?;
     if size_index + 1 >= words.len() {
@@ -3236,8 +3299,13 @@ fn parse_font(raw: &str) -> Option<Vec<(&'static str, String)>> {
         return None;
     }
     let mut out = vec![
-        ("font-style", style.unwrap_or("normal").to_owned()),
+        ("font-style", style.unwrap_or_else(|| "normal".to_owned())),
+        (
+            "font-variant-caps",
+            variant_caps.unwrap_or("normal").to_owned(),
+        ),
         ("font-weight", weight.unwrap_or("normal").to_owned()),
+        ("font-width", width.unwrap_or("normal").to_owned()),
         ("font-size", size.to_owned()),
         (
             "line-height",
@@ -3246,6 +3314,150 @@ fn parse_font(raw: &str) -> Option<Vec<(&'static str, String)>> {
         ("font-family", family),
     ];
     out.sort_by_key(|(name, _)| *name);
+    Some(out)
+}
+
+fn font_variant_token_category(token: &str) -> Option<&'static str> {
+    let lower = token.to_ascii_lowercase();
+    if [
+        "common-ligatures",
+        "no-common-ligatures",
+        "discretionary-ligatures",
+        "no-discretionary-ligatures",
+        "historical-ligatures",
+        "no-historical-ligatures",
+        "contextual",
+        "no-contextual",
+    ]
+    .contains(&lower.as_str())
+    {
+        return Some("font-variant-ligatures");
+    }
+    if [
+        "small-caps",
+        "all-small-caps",
+        "petite-caps",
+        "all-petite-caps",
+        "unicase",
+        "titling-caps",
+    ]
+    .contains(&lower.as_str())
+    {
+        return Some("font-variant-caps");
+    }
+    if lower == "historical-forms"
+        || [
+            "stylistic(",
+            "styleset(",
+            "character-variant(",
+            "swash(",
+            "ornaments(",
+            "annotation(",
+        ]
+        .iter()
+        .any(|prefix| lower.starts_with(prefix) && lower.ends_with(')'))
+    {
+        return Some("font-variant-alternates");
+    }
+    if [
+        "lining-nums",
+        "oldstyle-nums",
+        "proportional-nums",
+        "tabular-nums",
+        "diagonal-fractions",
+        "stacked-fractions",
+        "ordinal",
+        "slashed-zero",
+    ]
+    .contains(&lower.as_str())
+    {
+        return Some("font-variant-numeric");
+    }
+    if [
+        "jis78",
+        "jis83",
+        "jis90",
+        "jis04",
+        "simplified",
+        "traditional",
+        "full-width",
+        "proportional-width",
+        "ruby",
+    ]
+    .contains(&lower.as_str())
+    {
+        return Some("font-variant-east-asian");
+    }
+    if matches!(lower.as_str(), "sub" | "super") {
+        return Some("font-variant-position");
+    }
+    if matches!(lower.as_str(), "text" | "emoji" | "unicode") {
+        return Some("font-variant-emoji");
+    }
+    None
+}
+
+fn parse_font_variant(raw: &str) -> Option<Vec<(&'static str, String)>> {
+    const LONGHANDS: [&str; 7] = [
+        "font-variant-ligatures",
+        "font-variant-caps",
+        "font-variant-alternates",
+        "font-variant-numeric",
+        "font-variant-east-asian",
+        "font-variant-position",
+        "font-variant-emoji",
+    ];
+    let words = css_words(raw.trim());
+    if words.is_empty() {
+        return None;
+    }
+    if words.len() == 1 && words[0].eq_ignore_ascii_case("normal") {
+        return Some(
+            LONGHANDS
+                .iter()
+                .map(|property| (*property, "normal".to_owned()))
+                .collect(),
+        );
+    }
+    if words.len() == 1 && words[0].eq_ignore_ascii_case("none") {
+        return Some(
+            LONGHANDS
+                .iter()
+                .map(|property| {
+                    (
+                        *property,
+                        if *property == "font-variant-ligatures" {
+                            "none".to_owned()
+                        } else {
+                            "normal".to_owned()
+                        },
+                    )
+                })
+                .collect(),
+        );
+    }
+    let mut groups: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for word in words {
+        let category = font_variant_token_category(word)?;
+        groups.entry(category).or_default().push(word);
+    }
+    let mut out = Vec::new();
+    for property in LONGHANDS {
+        let value = groups
+            .get(property)
+            .map(|tokens| tokens.join(" "))
+            .unwrap_or_else(|| "normal".to_owned());
+        if groups.contains_key(property) {
+            let parsed = declaration(property, &value)?;
+            if matches!(parsed.1, m::StyleValue::Unresolved { .. }) {
+                // When one component cannot even be decomposed locally, keep the whole
+                // shorthand unresolved instead of accidentally applying only part of it.
+                // Valid but font-dependent alternates use the same conservative path.
+                return None;
+            }
+        }
+        out.push((property, value));
+    }
     Some(out)
 }
 
@@ -4267,21 +4479,52 @@ pub fn expand_declaration(
                 push_shorthand_failure(&mut longhands, &[first.into(), second.into()]);
             }
         }
+        "font-variant" => {
+            if let Some(parts) = parse_font_variant(value) {
+                for (property, token) in parts {
+                    longhands.push(longhand(property, &token));
+                }
+            } else {
+                let targets = shorthand_targets(name).unwrap_or_default();
+                push_shorthand_failure(
+                    &mut longhands,
+                    &targets.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>(),
+                );
+            }
+        }
         "font" => {
             if let Some(parts) = parse_font(value) {
                 for (property, token) in parts {
                     longhands.push(longhand(property, &token));
                 }
+                // CSS Fonts 4 §3.1 resets every font sub-property not written by the
+                // shorthand. These resets are real write targets even when this model
+                // cannot consume the property yet (notably font-size-adjust and
+                // font-language-override), so they are expansion evidence, not guesses.
+                for (property, initial) in [
+                    ("font-feature-settings", "normal"),
+                    ("font-kerning", "auto"),
+                    ("font-language-override", "normal"),
+                    ("font-optical-sizing", "auto"),
+                    ("font-size-adjust", "none"),
+                    ("font-variant-alternates", "normal"),
+                    ("font-variant-east-asian", "normal"),
+                    ("font-variant-emoji", "normal"),
+                    ("font-variant-ligatures", "normal"),
+                    ("font-variant-numeric", "normal"),
+                    ("font-variant-position", "normal"),
+                    ("font-variation-settings", "normal"),
+                ] {
+                    resets.push(m::BuiltCssLonghand {
+                        css_property: property.into(),
+                        value: typed_value(property, initial),
+                    });
+                }
             } else {
+                let targets = shorthand_targets(name).unwrap_or_default();
                 push_shorthand_failure(
                     &mut longhands,
-                    &[
-                        "font-style".into(),
-                        "font-weight".into(),
-                        "font-size".into(),
-                        "line-height".into(),
-                        "font-family".into(),
-                    ],
+                    &targets.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>(),
                 );
             }
         }
@@ -5968,6 +6211,116 @@ mod tests {
                 .longhands
                 .iter()
                 .all(|longhand| matches!(&longhand.value, m::StyleValue::Unresolved { .. }))
+        );
+    }
+
+    #[test]
+    fn font_shorthand_writes_width_variant_caps_and_reset_font_shaping_inputs() {
+        let parsed = expand_declaration(
+            "font",
+            "small-caps condensed bold 12px Inter",
+            false,
+            source("font:small-caps condensed bold 12px Inter;"),
+        );
+        assert_eq!(parsed.longhands.len(), 7, "{parsed:#?}");
+        assert_eq!(parsed.omitted_longhand_resets.len(), 12, "{parsed:#?}");
+        let width = parsed
+            .longhands
+            .iter()
+            .find(|longhand| longhand.css_property == "font-width")
+            .expect("font-width longhand");
+        assert!(
+            matches!(&width.value, m::StyleValue::FontVariationAxes { axes }
+                if axes.len() == 1 && axes[0].tag == "wdth" && (axes[0].value - 75.0).abs() < 0.000001),
+            "{width:#?}"
+        );
+        let caps = parsed
+            .longhands
+            .iter()
+            .find(|longhand| longhand.css_property == "font-variant-caps")
+            .expect("font-variant-caps longhand");
+        assert!(
+            matches!(&caps.value, m::StyleValue::FontFeatures { settings }
+                if settings.len() == 1 && settings[0].tag == "smcp" && settings[0].value == 1),
+            "{caps:#?}"
+        );
+        for property in [
+            "font-feature-settings",
+            "font-kerning",
+            "font-optical-sizing",
+            "font-size-adjust",
+            "font-variant-ligatures",
+            "font-variant-numeric",
+            "font-variation-settings",
+        ] {
+            assert!(
+                parsed
+                    .omitted_longhand_resets
+                    .iter()
+                    .any(|longhand| longhand.css_property == property),
+                "missing reset {property}: {parsed:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn font_variant_shorthand_distributes_independent_feature_groups() {
+        let parsed = expand_declaration(
+            "font-variant",
+            "small-caps tabular-nums no-common-ligatures",
+            false,
+            source("font-variant:small-caps tabular-nums no-common-ligatures;"),
+        );
+        assert_eq!(parsed.longhands.len(), 7, "{parsed:#?}");
+        let features = |property: &str| {
+            parsed
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .expect(property)
+                .value
+                .clone()
+        };
+        assert!(
+            matches!(features("font-variant-numeric"), m::StyleValue::FontFeatures { ref settings }
+                if settings.iter().any(|setting| setting.tag == "tnum" && setting.value == 1))
+        );
+        assert!(
+            matches!(features("font-variant-ligatures"), m::StyleValue::FontFeatures { ref settings }
+                if settings.iter().any(|setting| setting.tag == "liga" && setting.value == 0))
+        );
+        assert!(
+            matches!(features("font-variant-caps"), m::StyleValue::FontFeatures { ref settings }
+                if settings.iter().any(|setting| setting.tag == "smcp" && setting.value == 1))
+        );
+        assert!(
+            matches!(features("font-variant-east-asian"), m::StyleValue::Keyword { ref value } if value == "normal")
+        );
+
+        let none = expand_declaration("font-variant", "none", false, source("font-variant:none;"));
+        let ligatures = none
+            .longhands
+            .iter()
+            .find(|longhand| longhand.css_property == "font-variant-ligatures")
+            .expect("ligatures");
+        assert!(
+            matches!(&ligatures.value, m::StyleValue::FontFeatures { settings }
+                if settings.iter().any(|setting| setting.tag == "liga" && setting.value == 0)),
+            "{ligatures:#?}"
+        );
+
+        let invalid = expand_declaration(
+            "font-variant",
+            "tabular-nums proportional-nums",
+            false,
+            source("font-variant:tabular-nums proportional-nums;"),
+        );
+        assert!(
+            invalid
+                .longhands
+                .iter()
+                .all(|longhand| matches!(&longhand.value, m::StyleValue::Unresolved { .. })),
+            "{invalid:#?}"
         );
     }
 
