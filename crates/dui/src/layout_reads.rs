@@ -184,6 +184,16 @@ impl<'a> BlockerGroup<'a> {
     }
 }
 
+/// Which geometric consequence of an unknown box a dependency test must capture.
+/// `Full` tracks every layout effect, including the strictly vertical propagation
+/// normal block flow applies downwards. `InlineSize` tracks only effects that can
+/// change the read's inline size; vertical-only edges never count there.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DependencyAxis {
+    Full,
+    InlineSize,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Taint {
     None,
@@ -544,6 +554,25 @@ fn zero_border_edges(element: &sm::Element, node: &BoxNode) -> bool {
     })
 }
 
+/// Whether the spec-derived table cannot rule out this property's layout effect on an
+/// element with the given scroll-container eligibility.
+fn table_layout_effect(css_property: &str, scroll_container: bool) -> bool {
+    let effect = dui_css::property_effects::classify(css_property);
+    effect.affects_layout
+        && (scroll_container || !effect.scroll_container_only)
+        && effect.layout_depends_on.is_none()
+}
+
+fn unresolved_style_may_affect_layout(
+    unresolved: &sm::UnresolvedStyle,
+    scroll_container: bool,
+) -> bool {
+    unresolved
+        .css_property
+        .as_deref()
+        .is_none_or(|css_property| table_layout_effect(css_property, scroll_container))
+}
+
 /// Unresolved style evidence on the element itself that can change geometry, each with
 /// the modeled property it names (`None` for unmodeled properties and other evidence).
 /// `scroll_container` says whether the element may be a scroll container; properties that
@@ -592,10 +621,7 @@ fn own_geometry_unknowns(
         }
     }
     let affects_layout = |css_property: &str| {
-        let effect = dui_css::property_effects::classify(css_property);
-        effect.affects_layout
-            && (scroll_container || !effect.scroll_container_only)
-            && effect.layout_depends_on.is_none()
+        table_layout_effect(css_property, scroll_container)
             && !ignored_unmodeled.contains(css_property)
     };
     // `container-type` is modeled now, but size containment is still not a layout feature
@@ -648,14 +674,19 @@ fn own_geometry_unknowns(
         ));
     }
     for unresolved in &element.unresolved_style {
-        let paint_only = element.unmodeled_style.iter().any(|unmodeled| {
-            unmodeled.syntax == unresolved.syntax
+        let layout_inert_winner = element.unmodeled_style.iter().any(|unmodeled| {
+            unresolved
+                .css_property
+                .as_ref()
+                .is_none_or(|css_property| css_property == &unmodeled.css_property)
+                && unmodeled.syntax == unresolved.syntax
                 && unmodeled.text == unresolved.text
                 && unmodeled.location == unresolved.location
                 && !affects_layout(&unmodeled.css_property)
         });
         let grid_no_effect = empty_independent_grid && grid_template_declaration(&unresolved.text);
-        if !paint_only && !grid_no_effect {
+        let table_effect_inert = !unresolved_style_may_affect_layout(unresolved, scroll_container);
+        if !layout_inert_winner && !table_effect_inert && !grid_no_effect {
             out.push((None, unresolved.reason.clone()));
         }
     }
@@ -718,6 +749,102 @@ fn simple_css_keyword(text: &str) -> Option<String> {
 fn declaration_is_for_property(text: &str, property: &str) -> bool {
     text.split_once(':')
         .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case(property))
+}
+
+fn unmodeled_keyword_winner(element: &sm::Element, property: &str) -> Option<Option<String>> {
+    let mut entries = element
+        .unmodeled_style
+        .iter()
+        .filter(|style| style.css_property == property);
+    let Some(entry) = entries.next() else {
+        return Some(None);
+    };
+    if entries.next().is_some() {
+        return None;
+    }
+    let raw = entry.substituted_value.as_deref().map_or_else(
+        || declaration_value_text(&entry.text),
+        declaration_value_text,
+    );
+    simple_css_keyword(raw).map(Some)
+}
+
+fn modeled_overflow_keyword(element: &sm::Element, property: sm::StyleProperty) -> Option<String> {
+    match element
+        .style
+        .iter()
+        .rfind(|declaration| declaration.property == property)
+    {
+        None => Some("visible".to_owned()),
+        Some(sm::StyleDeclaration {
+            when: None,
+            value: sm::StyleValue::Keyword { value },
+            ..
+        }) => {
+            let value = value.to_ascii_lowercase();
+            matches!(
+                value.as_str(),
+                "visible" | "hidden" | "clip" | "scroll" | "auto" | "overlay"
+            )
+            .then_some(value)
+        }
+        _ => None,
+    }
+}
+
+/// Whether Chrome-classic scrollbars can reduce the element's content-box inline size.
+/// `dui-layout` itself uses zero-thickness scrollbars, so a layout-proven input width may
+/// be used for a container query only when the gutter is proven absent. The overflow pair
+/// conversion follows CSS Overflow 3 §3.1; `stable` follows §5.1. Overlay scrollbars are
+/// UA-defined, so `auto` and the legacy `overlay` alias stay conservative.
+fn classic_scrollbar_may_consume_inline_width(element: &sm::Element) -> bool {
+    if unmodeled_keyword_winner(element, "scrollbar-width")
+        .is_some_and(|winner| winner.as_deref() == Some("none"))
+    {
+        return false;
+    }
+    let mut axes = Vec::new();
+    for property in [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY] {
+        let Some(value) = modeled_overflow_keyword(element, property) else {
+            return true;
+        };
+        axes.push(if value == "overlay" {
+            "auto".to_owned()
+        } else {
+            value
+        });
+    }
+    let non_clipping_axes = axes
+        .iter()
+        .map(|value| !matches!(value.as_str(), "visible" | "clip"))
+        .collect::<Vec<_>>();
+    let mut computed = axes.clone();
+    for axis in 0..2 {
+        let other = 1 - axis;
+        if non_clipping_axes[other] {
+            if axes[axis] == "visible" {
+                computed[axis] = "auto".to_owned();
+            } else if axes[axis] == "clip" {
+                computed[axis] = "hidden".to_owned();
+            }
+        }
+    }
+    let block = computed[1].as_str();
+    if matches!(block, "auto" | "scroll") {
+        return true;
+    }
+    let gutter = match unmodeled_keyword_winner(element, "scrollbar-gutter") {
+        Some(None) => "auto".to_owned(),
+        Some(Some(value)) => value,
+        None => return true,
+    };
+    if matches!(gutter.as_str(), "auto" | "initial" | "unset") {
+        return false;
+    }
+    if gutter == "stable" {
+        return matches!(block, "hidden" | "auto" | "scroll");
+    }
+    true
 }
 
 /// Whether the one winning unmodeled declaration for a property is the literal initial
@@ -1182,11 +1309,7 @@ fn missing_required_class(selector: &sm::CssSelectorAst, classes: &BTreeSet<Stri
 // CSS Display §4. Visibility preserves geometry except for collapse. Do not
 // infer which branch paints, or allow a query to override a possible collapse.
 fn paints_visibility_only(d: &sm::BuiltCssDeclaration) -> bool {
-    d.css_property == "visibility"
-        && d.longhands.len() == 1
-        && d.longhands[0].css_property == "visibility"
-        && matches!(&d.longhands[0].value, sm::StyleValue::Keyword { value }
-            if matches!(value.as_str(), "visible" | "hidden"))
+    dui_css::property_effects::visibility_declaration_is_paint_only(d)
 }
 
 // A query can leave the winning visibility unresolved. Check the competing
@@ -1335,6 +1458,78 @@ fn independent_query_containers(
         .collect()
 }
 
+fn undecided_container_subtree(
+    elements: &BTreeMap<String, ElementEntry<'_>>,
+    children: &BTreeMap<String, Vec<String>>,
+    report: &dui_expand::BuiltCssCascadeReport,
+) -> BTreeSet<String> {
+    let mut blocked = BTreeSet::new();
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for (id, entry) in elements {
+            if blocked.contains(id) {
+                continue;
+            }
+            let child_blocked = children
+                .get(id)
+                .into_iter()
+                .flatten()
+                .any(|child| blocked.contains(child));
+            if report
+                .undecided_container_rules
+                .contains_key(&entry.element.id)
+                || child_blocked
+            {
+                blocked.insert(id.clone());
+                changed = true;
+            }
+        }
+    }
+    blocked
+}
+
+/// Query containers whose potentially matching layout-affecting rules were all decided
+/// by this expansion. The cascade report is authoritative: it knows selector and query
+/// outcomes, while layout only needs the resulting guarantee before it may honour the
+/// container's inline-size containment.
+fn decided_query_containers(
+    elements: &BTreeMap<String, ElementEntry<'_>>,
+    children: &BTreeMap<String, Vec<String>>,
+    cascade: Option<&sm::BuiltCssCascade>,
+    report: &dui_expand::BuiltCssCascadeReport,
+) -> BTreeSet<String> {
+    let Some(table) = cascade else {
+        return BTreeSet::new();
+    };
+    if !table.unknown_sheets.is_empty()
+        || table
+            .match_limits
+            .iter()
+            .any(|limit| limit.starts_with("@container"))
+    {
+        return BTreeSet::new();
+    }
+    // `visibility: collapse` can remove or size boxes in several layout modes. A
+    // paint-only visibility query is safe to skip only when no competing collapse
+    // evidence can turn that visibility decision into a layout decision.
+    if elements
+        .values()
+        .any(|entry| possible_visibility_collapse(entry.element))
+    {
+        return BTreeSet::new();
+    }
+    let blocked = undecided_container_subtree(elements, children, report);
+    elements
+        .values()
+        .filter(|entry| {
+            proven_inline_size_container_type(entry.element).is_some()
+                && !blocked.contains(&entry.element.id)
+        })
+        .map(|entry| entry.element.id.clone())
+        .collect()
+}
+
 // CSS Sizing 4 § Explicit Intrinsic Inner Size. A visible element
 // can still have size containment from a different declaration. A missing
 // unmodeled winner alone cannot exclude an undecidable selector.
@@ -1418,25 +1613,28 @@ fn horizontal_axis(elements: &BTreeMap<String, ElementEntry<'_>>, id: &str) -> b
 
 /// Only offer the layout engine axes with known containment semantics. The
 /// engine must independently confirm that its intrinsic sizing pass succeeded.
-pub(crate) fn measurement_elements<'a>(
+pub(crate) fn measurement_elements_with_report<'a>(
     root: &'a sm::Node,
     cascade: Option<&sm::BuiltCssCascade>,
+    cascade_report: Option<&dui_expand::BuiltCssCascadeReport>,
     execution_time: Option<&sm::ExecutionTimeEvidence>,
 ) -> MeasurementElements<'a> {
     use sm::StyleProperty as P;
     let mut index = MeasurementElements::default();
     collect_elements(root, None, false, &mut index);
-    index.query_containers = independent_query_containers(&index.elements, cascade);
+    index.query_containers = cascade_report.map_or_else(
+        || independent_query_containers(&index.elements, cascade),
+        |report| decided_query_containers(&index.elements, &index.children, cascade, report),
+    );
     for (id, entry) in &index.elements {
         let el = entry.element;
         if entry.inside_svg
-            || entry.xpath.is_none()
-            || !(inline_size_only(el) || index.query_containers.contains(id))
+            || !(inline_size_only(el) || proven_inline_size_container_type(el).is_some())
             || !matches!(style_value(el, P::Display), Some(sm::StyleValue::Keyword { value }) if value == "grid")
             || !keyword_is_auto(style_value(el, P::Width))
             || style_value(el, P::AspectRatio).is_some()
             || !horizontal_axis(&index.elements, id)
-            || (has_container_type_evidence(el) && !index.query_containers.contains(id))
+            || (has_container_type_evidence(el) && proven_inline_size_container_type(el).is_none())
             || el.unmodeled_style.iter().any(|s| {
                 s.css_property.starts_with("contain-intrinsic-")
                     || (s.css_property == "contain" && !inline_size_only(el))
@@ -1856,7 +2054,10 @@ impl<'a> Context<'a> {
                     has_break = true;
                     if !matches!(self.position(&el.id), "static" | "relative")
                         || self.may_float(&el.id)
-                        || !el.unresolved_style.is_empty()
+                        || el
+                            .unresolved_style
+                            .iter()
+                            .any(|style| unresolved_style_may_affect_layout(style, false))
                     {
                         return false;
                     }
@@ -2387,7 +2588,9 @@ impl<'a> Context<'a> {
         let inline_only = inline_size_only(entry.element);
         if (inline_only || self.query_containers.contains(id))
             && (self.fixed_inline_grid(id, entry.element)
-                || self.fact(id).is_some_and(|f| f.inline_size_contained))
+                || self
+                    .fact(id)
+                    .is_some_and(|f| f.inline_size_contained || f.inline_size_input_proven))
         {
             if inline_only {
                 out.insert("contain".to_owned());
@@ -2515,6 +2718,157 @@ impl<'a> Context<'a> {
             });
             row["blockingBoxes"] = Value::Array(entries.collect());
         }
+    }
+
+    /// Whether this element is a proven inline-size query container whose own
+    /// inline-axis input does not depend on its contents. Whole-box proof is deliberately
+    /// not required here: block-axis geometry can stay unknown while the content-box
+    /// inline size is already fixed.
+    fn container_width_input_proven(&self, id: &str) -> bool {
+        self.elements.get(id).is_some_and(|entry| {
+            proven_inline_size_container_type(entry.element).is_some()
+                && self
+                    .fact(id)
+                    .is_some_and(|fact| fact.inline_size_input_proven)
+        })
+    }
+
+    /// Width-specific own evidence for a query container. `container-type` and
+    /// `container-name` are not unknowns here: the first is the semantic basis of the
+    /// containment proof, and the second only selects a query container. Every other
+    /// geometry-affecting unknown on the element remains blocking evidence.
+    fn container_width_own_proven(&mut self, id: &str, node: &BoxNode) -> bool {
+        let Some(entry) = self.elements.get(id) else {
+            return false;
+        };
+        if entry.inside_svg
+            || !finite(node)
+            || !horizontal_axis(&self.elements, id)
+            || proven_inline_size_container_type(entry.element).is_none()
+            || classic_scrollbar_may_consume_inline_width(entry.element)
+            || matches!(
+                self.display_value(id).as_deref(),
+                None | Some("none" | "contents")
+            )
+        {
+            return false;
+        }
+        let element = entry.element.clone();
+        let explicit_inline_containment = inline_size_only(&element);
+        let float_inapplicable = self.float_inapplicable(id);
+        let scroll_container = self.may_scroll(id);
+        let mut ignored = self.unmodeled_no_effect_properties(id);
+        ignored.insert("container-name".to_owned());
+        ignored.insert("container-type".to_owned());
+        if explicit_inline_containment {
+            ignored.insert("contain".to_owned());
+        }
+        own_geometry_unknowns(
+            &element,
+            Some(node),
+            scroll_container,
+            &ignored,
+            float_inapplicable,
+        )
+        .is_empty()
+    }
+
+    /// Whether containment isolates the unknown box from the read's inline size.
+    /// A box strictly inside a proven inline-size query container cannot change the
+    /// inline size of anything outside that container: inline-size containment sizes
+    /// the container as if it had no contents (CSS Containment 3 §3.2), and the layout
+    /// containment every query container establishes keeps floats and other inside
+    /// effects from reaching outside layout (CSS Containment 2 §3.1). The one escape
+    /// left is the container's own block size, which still depends on contents; it is
+    /// perpendicular to every inline-size read here because `horizontal_axis` requires
+    /// the whole chain free of writing-mode evidence. The shield never applies when
+    /// the read lies inside the same container, since contents do participate in the
+    /// layout within it. Inline style evidence can override `container-type` itself,
+    /// so a container carrying it never shields.
+    fn inline_size_containment_shield(&self, unknown: &str, read: &str) -> bool {
+        for ancestor in self.chain(unknown).into_iter().skip(1) {
+            if self.ancestor_or_self(&ancestor, read) {
+                return false;
+            }
+            let Some(entry) = self.elements.get(&ancestor) else {
+                continue;
+            };
+            let shields = proven_inline_size_container_type(entry.element).is_some()
+                && self.boxes.contains_key(&ancestor)
+                && horizontal_axis(&self.elements, &ancestor)
+                && !entry.element.props.contains_key("style")
+                && !entry
+                    .element
+                    .props
+                    .contains_key("data-dui-execution-inline-style")
+                && !matches!(
+                    self.proven_display_type(&ancestor).as_deref(),
+                    None | Some("none" | "contents")
+                );
+            if shields {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Boxes inside an inline-size container cannot change its inline size when the
+    /// layout input proof holds (CSS Containment 2 §3.2). Other unknown boxes use the
+    /// same dependency predicate as `knownBoxes`; a container whose own only unknown is
+    /// the already-accounted containment effect does not block its neighbours.
+    fn container_width_dependency_unknown(&mut self, id: &str) -> bool {
+        let unknowns = self
+            .unknowns
+            .iter()
+            .map(|(unknown, (_, taint))| (unknown.clone(), *taint))
+            .collect::<Vec<_>>();
+        for (unknown, taint) in unknowns {
+            let accounted_container = self.container_width_input_proven(&unknown) && {
+                let node = self.boxes.get(&unknown).copied();
+                node.is_some_and(|node| self.container_width_own_proven(&unknown, node))
+            };
+            if unknown == id
+                || self.ancestor_or_self(id, &unknown)
+                || accounted_container
+                || self.inline_size_containment_shield(&unknown, id)
+            {
+                continue;
+            }
+            if self.unknown_affects_read_axis(&unknown, id, taint, DependencyAxis::InlineSize) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Proven content-box inline sizes of active query containers in this layout. The
+    /// structural input proof comes from `dui-layout`; dependence on unresolved boxes
+    /// outside the containment boundary uses the same proof relation as measurement reads.
+    fn proven_container_inline_widths(&mut self) -> BTreeMap<String, f64> {
+        let mut out = BTreeMap::new();
+        let candidates = self.elements.keys().cloned().collect::<Vec<_>>();
+        for id in candidates {
+            if !self.container_width_input_proven(&id) {
+                continue;
+            }
+            let Some(node) = self.boxes.get(&id).copied() else {
+                continue;
+            };
+            if !self.container_width_own_proven(&id, node)
+                || self.container_width_dependency_unknown(&id)
+            {
+                continue;
+            }
+            let width = node.width
+                - node.border.left
+                - node.border.right
+                - node.padding.left
+                - node.padding.right;
+            if width.is_finite() && width >= 0.0 {
+                out.insert(id, width.max(0.0));
+            }
+        }
+        out
     }
 
     fn dependency_unknown(&self, id: &str) -> Option<String> {
@@ -2669,6 +3023,39 @@ impl<'a> Context<'a> {
         true
     }
 
+    /// Inline-size-only sibling dependency. Flex, grid, and table formatting mix
+    /// sibling contributions along the inline axis, so they stay dependent. In
+    /// normal block flow, in-flow non-floating block-level siblings size their
+    /// inline axis from the containing block alone: the dependency an earlier
+    /// sibling imposes on a later one is strictly vertical and never reaches an
+    /// inline size. Anything else — floats, inline-level or out-of-flow items —
+    /// stays conservative.
+    fn sibling_inline_size_dependency(
+        &self,
+        parent: &str,
+        unknown_item: &str,
+        read_item: &str,
+    ) -> bool {
+        let Some(parent_display) = self.display_value(parent) else {
+            return true;
+        };
+        if Self::flex_grid(&parent_display) || Self::table_context(&parent_display) {
+            return true;
+        }
+        let Some(unknown_display) = self.display_value(unknown_item) else {
+            return true;
+        };
+        let Some(read_display) = self.display_value(read_item) else {
+            return true;
+        };
+        !(Self::block_level(&unknown_display)
+            && Self::block_level(&read_display)
+            && self.in_flow(unknown_item)
+            && self.in_flow(read_item)
+            && !self.may_float(unknown_item)
+            && !self.may_float(read_item))
+    }
+
     fn out_of_flow_root(&self, id: &str) -> Option<String> {
         self.chain(id)
             .into_iter()
@@ -2758,6 +3145,16 @@ impl<'a> Context<'a> {
     /// subtree (their static-position dependencies still apply when they are the read,
     /// because dependency direction is evaluated towards that read).
     fn unknown_affects_read(&self, unknown: &str, read: &str, taint: Taint) -> bool {
+        self.unknown_affects_read_axis(unknown, read, taint, DependencyAxis::Full)
+    }
+
+    fn unknown_affects_read_axis(
+        &self,
+        unknown: &str,
+        read: &str,
+        taint: Taint,
+        axis: DependencyAxis,
+    ) -> bool {
         if unknown == read {
             return true;
         }
@@ -2782,7 +3179,7 @@ impl<'a> Context<'a> {
                 match self.out_of_flow_containing_block(read_item) {
                     Some(ContainingBlock::Viewport) => return false,
                     Some(ContainingBlock::Element(block)) => {
-                        return self.unknown_affects_read(unknown, &block, taint);
+                        return self.unknown_affects_read_axis(unknown, &block, taint, axis);
                     }
                     None => {}
                 }
@@ -2823,7 +3220,13 @@ impl<'a> Context<'a> {
             if unknown_item != unknown && self.later_flow_row(&parent, &unknown_item, read_item) {
                 continue;
             }
-            if self.sibling_dependency(&parent, &unknown_item, read_item) {
+            let sibling_dependent = match axis {
+                DependencyAxis::Full => self.sibling_dependency(&parent, &unknown_item, read_item),
+                DependencyAxis::InlineSize => {
+                    self.sibling_inline_size_dependency(&parent, &unknown_item, read_item)
+                }
+            };
+            if sibling_dependent {
                 return true;
             }
         }
@@ -5506,17 +5909,13 @@ fn svg_measurement(
     Ok(Some(svg_measurement_json(rect)))
 }
 
-/// Measurement boxes keyed by settled xpath for every element whose layout answers are
-/// proven (or proven hidden), plus the unproven elements with their reason.
-pub(crate) fn measurement_boxes(
-    index: MeasurementElements<'_>,
-    tree: &BoxTree,
-    facts: &LayoutFacts,
-    visuals: &BTreeMap<String, Option<VisualRect>>,
+fn measurement_context<'a>(
+    index: MeasurementElements<'a>,
+    tree: &'a BoxTree,
+    facts: &'a LayoutFacts,
     estimated_advances_only: bool,
     cascade: Option<&sm::BuiltCssCascade>,
-    read_targets: &std::collections::BTreeSet<&str>,
-) -> (Map<String, Value>, Vec<Value>) {
+) -> Context<'a> {
     let mut ctx = Context {
         elements: index.elements,
         children: index.children,
@@ -5549,6 +5948,35 @@ pub(crate) fn measurement_boxes(
         ctx.recheck_grid_dependents();
         ctx.flow_rows = ctx.ordered_flow_rows();
     }
+    ctx
+}
+
+/// Layout-proven query-container content-box inline sizes keyed by expanded element id.
+/// This is the input fact for the shell's cascade/layout fixed point, not a measurement
+/// answer exposed to application code.
+pub(crate) fn proven_container_inline_sizes(
+    index: MeasurementElements<'_>,
+    tree: &BoxTree,
+    facts: &LayoutFacts,
+    estimated_advances_only: bool,
+    cascade: Option<&sm::BuiltCssCascade>,
+) -> BTreeMap<String, f64> {
+    measurement_context(index, tree, facts, estimated_advances_only, cascade)
+        .proven_container_inline_widths()
+}
+
+/// Measurement boxes keyed by settled xpath for every element whose layout answers are
+/// proven (or proven hidden), plus the unproven elements with their reason.
+pub(crate) fn measurement_boxes(
+    index: MeasurementElements<'_>,
+    tree: &BoxTree,
+    facts: &LayoutFacts,
+    visuals: &BTreeMap<String, Option<VisualRect>>,
+    estimated_advances_only: bool,
+    cascade: Option<&sm::BuiltCssCascade>,
+    read_targets: &std::collections::BTreeSet<&str>,
+) -> (Map<String, Value>, Vec<Value>) {
+    let mut ctx = measurement_context(index, tree, facts, estimated_advances_only, cascade);
     let flow_boxes = ctx.verify_scroll_flows();
     let ids = ctx
         .elements
@@ -5743,7 +6171,7 @@ mod tests {
     }
 
     fn dependency_context<'a>(root: &'a sm::Node, facts: &'a LayoutFacts) -> Context<'a> {
-        let index = measurement_elements(root, None, None);
+        let index = measurement_elements_with_report(root, None, None, None);
         Context {
             elements: index.elements,
             children: index.children,
@@ -5789,6 +6217,84 @@ mod tests {
             affects_layout: effect.affects_layout,
             affects_paint: effect.affects_paint,
         });
+    }
+
+    #[test]
+    fn container_width_proof_accounts_for_classic_scrollbar_gutters() {
+        let case = |x: Option<&str>, y: Option<&str>, gutter: Option<&str>, width: Option<&str>| {
+            let mut target = element("target", "div", vec![]);
+            for (property, value) in [
+                (sm::StyleProperty::OverflowX, x),
+                (sm::StyleProperty::OverflowY, y),
+            ] {
+                if let Some(value) = value {
+                    keyword_style(
+                        &mut target,
+                        property,
+                        match property {
+                            sm::StyleProperty::OverflowX => "overflow-x",
+                            _ => "overflow-y",
+                        },
+                        value,
+                    );
+                }
+            }
+            for (property, value) in [("scrollbar-gutter", gutter), ("scrollbar-width", width)] {
+                if let Some(value) = value {
+                    add_unmodeled(
+                        &mut target,
+                        property,
+                        &format!("{property}:{value}"),
+                        sm::StyleSyntax::Stylesheet,
+                        None,
+                    );
+                }
+            }
+            classic_scrollbar_may_consume_inline_width(&target)
+        };
+
+        assert!(
+            !case(None, None, None, None),
+            "the initial overflow pair is visible"
+        );
+        assert!(case(None, Some("scroll"), None, None));
+        assert!(case(None, Some("overlay"), None, None));
+        assert!(
+            case(Some("auto"), Some("visible"), None, None),
+            "a scrollable x axis computes visible y to auto"
+        );
+        assert!(
+            !case(Some("clip"), Some("visible"), None, None),
+            "clip is not scrollable and does not convert the other axis"
+        );
+        assert!(case(None, Some("hidden"), Some("stable"), None));
+        assert!(!case(None, Some("hidden"), Some("auto"), None));
+        assert!(!case(None, Some("visible"), Some("stable"), None));
+        assert!(
+            !case(None, Some("scroll"), None, Some("none")),
+            "scrollbar-width:none proves that no gutter is present"
+        );
+
+        let mut ambiguous = element("target", "div", vec![]);
+        add_unmodeled(
+            &mut ambiguous,
+            "scrollbar-gutter",
+            "scrollbar-gutter:auto",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        let duplicate = ambiguous.unmodeled_style[0].clone();
+        ambiguous.unmodeled_style.push(duplicate);
+        assert!(classic_scrollbar_may_consume_inline_width(&ambiguous));
+
+        let mut invalid = element("target", "div", vec![]);
+        keyword_style(
+            &mut invalid,
+            sm::StyleProperty::OverflowY,
+            "overflow-y",
+            "bogus",
+        );
+        assert!(classic_scrollbar_may_consume_inline_width(&invalid));
     }
 
     #[test]
@@ -6125,7 +6631,7 @@ mod tests {
             Some(translated_visual(20.0, 30.0, 100.0, 100.0)),
         )]);
         measurement_boxes(
-            measurement_elements(&root, None, None),
+            measurement_elements_with_report(&root, None, None, None),
             &tree,
             &facts,
             &visuals,
@@ -6454,6 +6960,7 @@ mod tests {
                 location: location(),
             });
             svg.unresolved_style.push(sm::UnresolvedStyle {
+                css_property: Some(property.to_owned()),
                 syntax: sm::StyleSyntax::Inline,
                 text,
                 reason: format!("unmodeled property {property}"),
@@ -6527,6 +7034,7 @@ mod tests {
                 location: location(),
             });
             svg.unresolved_style.push(sm::UnresolvedStyle {
+                css_property: Some(property.to_owned()),
                 syntax: sm::StyleSyntax::Stylesheet,
                 text,
                 reason: format!("unmodeled property {property}"),
@@ -6539,13 +7047,17 @@ mod tests {
         assert!(unknowns(&svg).is_empty());
         assert_eq!(svg.unresolved_style.len(), 3);
         svg.unresolved_style[0].syntax = sm::StyleSyntax::Inline;
+        svg.unresolved_style[0].css_property = None;
         assert_eq!(
             unknowns(&svg),
             vec![(None, "unmodeled property clip-rule".into())]
         );
+        svg.unresolved_style[0].css_property = Some("clip-rule".into());
+        assert!(unknowns(&svg).is_empty());
         svg.unresolved_style[0].syntax = sm::StyleSyntax::Stylesheet;
         for name in ["width", "contain", "transform-box", "unknown-geometry"] {
             svg.unmodeled_style[0].css_property = name.into();
+            svg.unresolved_style[0].css_property = Some(name.into());
             assert!(!unknowns(&svg).is_empty(), "{name}");
         }
     }
@@ -6596,6 +7108,7 @@ mod tests {
                 location: location(),
             });
             element.unresolved_style.push(sm::UnresolvedStyle {
+                css_property: Some((*name).to_owned()),
                 syntax: sm::StyleSyntax::Stylesheet,
                 text,
                 reason: format!("unmodeled property {name}"),

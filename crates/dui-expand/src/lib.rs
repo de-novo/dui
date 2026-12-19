@@ -17,6 +17,7 @@ mod class_expr;
 mod environment;
 mod viewport;
 
+pub use cascade::{BuiltCssCascadeReport, BuiltCssUndecidedContainerRule};
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -514,6 +515,7 @@ pub fn evaluate_static_expression(
         viewport: None,
         root_font_size: None,
         settled_execution: false,
+        proven_container_inline_sizes: Default::default(),
     };
     let mut expander = Expander::new(model, &options);
     let mut budget = 262_144;
@@ -557,6 +559,10 @@ pub struct ExpandOptions {
     /// Whether the input tree is the settled result of the explicit execution path.
     /// Static expansion remains the pre-runtime document state.
     pub settled_execution: bool,
+    /// Layout-proven content-box inline sizes of query containers, keyed by expanded
+    /// element id. These are input facts produced by the shell's bounded cascade/layout
+    /// fixed point; expansion itself never asks the layout engine for them.
+    pub proven_container_inline_sizes: BTreeMap<String, f64>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -5889,6 +5895,7 @@ impl<'a> Expander<'a> {
                         }
                         if effect.degrades() {
                             unresolved.push(sm::UnresolvedStyle {
+                                css_property: Some(css_key.clone()),
                                 syntax: sm::StyleSyntax::Inline,
                                 text,
                                 reason: format!("unmodeled property {css_key}"),
@@ -6053,6 +6060,7 @@ impl<'a> Expander<'a> {
                     }
                     if element.module.is_none() {
                         element.unresolved_style.push(sm::UnresolvedStyle {
+                            css_property: None,
                             syntax: sm::StyleSyntax::Class,
                             text: "useRender merged className".into(),
                             reason: "Delegated classes were not part of the source element cascade"
@@ -6063,6 +6071,7 @@ impl<'a> Expander<'a> {
                 }
                 if class_unproven {
                     element.unresolved_style.push(sm::UnresolvedStyle {
+                        css_property: None,
                         syntax: sm::StyleSyntax::Class,
                         text: "useRender delegated className".into(),
                         reason: "Delegated className expression could not be proven".into(),
@@ -8681,6 +8690,7 @@ fn expand_model_inner(
         options.settled_execution,
         before_observer_delivery,
         options.values.environment.font_minimums,
+        &options.proven_container_inline_sizes,
     );
     simplify_proven_equality_conditions(&mut root);
     drop_empty_unresolved_values(&mut root);
@@ -8964,6 +8974,7 @@ mod tests {
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
     }
@@ -10216,6 +10227,7 @@ mod tests {
                 }),
                 root_font_size: override_size,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
         .expect("expansion")
@@ -10393,6 +10405,7 @@ mod tests {
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
         .expect("expansion");
@@ -11925,6 +11938,7 @@ mod tests {
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
         .expect("language expansion");
@@ -11969,6 +11983,7 @@ mod tests {
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
         .expect("resource expansion");
@@ -12042,6 +12057,7 @@ mod tests {
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
         .expect("font minimum expansion");
@@ -12111,6 +12127,7 @@ mod tests {
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
         .expect("unknown expansion");
@@ -12301,6 +12318,7 @@ mod tests {
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
         .expect("layout chain expansion must succeed and validate");
@@ -12428,6 +12446,7 @@ mod tests {
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
         .expect("missing outlet must degrade to unresolved and validate");
@@ -12524,6 +12543,7 @@ mod tests {
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
         .expect("guard short-circuit must succeed");
@@ -12580,6 +12600,7 @@ mod tests {
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
             },
         )
         .expect("unmarked layout must degrade cleanly and validate");

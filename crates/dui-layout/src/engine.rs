@@ -135,6 +135,11 @@ pub struct NodeLayoutFacts {
     /// The inline contribution was isolated and the final grid contents were laid out.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub inline_size_contained: bool,
+    /// The node's inline-axis input is independent of its own contents in the layout
+    /// engine's proven subset. This is not a whole-box proof: callers still have to
+    /// rule out unresolved external boxes that participated in the allocation.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub inline_size_input_proven: bool,
     /// The leaf used the measured pretty wrapping pass without external exclusions.
     #[serde(skip)]
     pub pretty_wrapped: bool,
@@ -743,6 +748,8 @@ struct Builder<'a> {
     inline_facts: LayoutFacts,
     boundaries: Vec<containment::Boundary>,
     contained: BTreeSet<String>,
+    writing_mode_evidence: BTreeMap<String, WritingModeOrientation>,
+    scrollbar_gutter_risks: BTreeMap<String, ScrollbarGutterRisk>,
 }
 
 fn keyword(
@@ -10519,6 +10526,220 @@ enum ContainerAxis {
     Block,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum WritingModeOrientation {
+    Horizontal,
+    Vertical,
+    Unknown,
+}
+
+fn unmodeled_simple_keyword(style: &sm::UnmodeledStyle) -> Option<String> {
+    let raw = style.substituted_value.as_deref().unwrap_or_else(|| {
+        style
+            .text
+            .split_once(':')
+            .map_or(style.text.as_str(), |(_, value)| value)
+    });
+    let mut value = raw.trim().trim_end_matches(';').trim();
+    if value
+        .get(value.len().saturating_sub(10)..)
+        .is_some_and(|suffix| suffix.eq_ignore_ascii_case("!important"))
+    {
+        value = value[..value.len() - 10].trim_end();
+    }
+    (value
+        .bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-'))
+    .then(|| value.to_ascii_lowercase())
+}
+
+fn collect_writing_mode_evidence(
+    node: &sm::Node,
+    inherited: Option<WritingModeOrientation>,
+    out: &mut BTreeMap<String, WritingModeOrientation>,
+) {
+    let mut effective = inherited;
+    if let sm::Node::Element(element) = node {
+        let mut orientation = None;
+        for style in element.unmodeled_style.iter().filter(|style| {
+            matches!(
+                style.css_property.as_str(),
+                "writing-mode" | "-webkit-writing-mode"
+            )
+        }) {
+            let next = match unmodeled_simple_keyword(style).as_deref() {
+                Some("horizontal-tb" | "initial") => WritingModeOrientation::Horizontal,
+                Some("vertical-rl" | "vertical-lr" | "sideways-rl" | "sideways-lr") => {
+                    WritingModeOrientation::Vertical
+                }
+                _ => WritingModeOrientation::Unknown,
+            };
+            orientation = match (orientation, next) {
+                (None, next) => Some(next),
+                (Some(current), next) if current == next => Some(current),
+                _ => Some(WritingModeOrientation::Unknown),
+            };
+        }
+        if let Some(orientation) = orientation {
+            effective = Some(orientation);
+        }
+        if let Some(orientation) = effective {
+            out.insert(element.id.clone(), orientation);
+        }
+    }
+    for child in node.children() {
+        collect_writing_mode_evidence(child, effective, out);
+    }
+}
+
+fn writing_mode_axis_unproven(builder: &Builder<'_>, index: usize) -> bool {
+    builder
+        .records
+        .get(index)
+        .and_then(|record| builder.writing_mode_evidence.get(&record.model_id))
+        .is_some_and(|orientation| *orientation != WritingModeOrientation::Horizontal)
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+struct ScrollbarGutterRisk {
+    inline: bool,
+    block: bool,
+}
+
+impl ScrollbarGutterRisk {
+    fn axis(self, axis: ContainerAxis) -> bool {
+        match axis {
+            ContainerAxis::Inline => self.inline,
+            ContainerAxis::Block => self.block,
+        }
+    }
+}
+
+fn unmodeled_keyword_winner(element: &sm::Element, property: &str) -> Option<Option<String>> {
+    let mut entries = element
+        .unmodeled_style
+        .iter()
+        .filter(|style| style.css_property == property);
+    let Some(entry) = entries.next() else {
+        return Some(None);
+    };
+    if entries.next().is_some() {
+        return None;
+    }
+    unmodeled_simple_keyword(entry).map(Some)
+}
+
+fn modeled_overflow_keyword(element: &sm::Element, property: sm::StyleProperty) -> Option<String> {
+    match element
+        .style
+        .iter()
+        .rfind(|declaration| declaration.property == property)
+    {
+        None => Some("visible".to_owned()),
+        Some(sm::StyleDeclaration {
+            when: None,
+            value: sm::StyleValue::Keyword { value },
+            ..
+        }) => {
+            let value = value.to_ascii_lowercase();
+            matches!(
+                value.as_str(),
+                "visible" | "hidden" | "clip" | "scroll" | "auto" | "overlay"
+            )
+            .then_some(value)
+        }
+        _ => None,
+    }
+}
+
+/// Whether classic scrollbars can reduce each physical content-box axis. The layout
+/// engine uses zero-thickness scrollbars, so query-container geometry is evidence only
+/// where the corresponding gutter is proven absent. Overflow pair conversion follows
+/// CSS Overflow 3 §3.1; `scrollbar-gutter` reserves inline-edge space per §5.1.
+fn classic_scrollbar_gutter_risk(element: &sm::Element) -> ScrollbarGutterRisk {
+    let unknown = ScrollbarGutterRisk {
+        inline: true,
+        block: true,
+    };
+    if element.unmodeled_style.iter().any(|style| {
+        matches!(
+            style.css_property.as_str(),
+            "overflow" | "overflow-x" | "overflow-y" | "overflow-inline" | "overflow-block"
+        )
+    }) {
+        return unknown;
+    }
+    if unmodeled_keyword_winner(element, "scrollbar-width")
+        .is_some_and(|winner| winner.as_deref() == Some("none"))
+    {
+        return ScrollbarGutterRisk::default();
+    }
+    let mut axes = Vec::new();
+    for property in [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY] {
+        let Some(value) = modeled_overflow_keyword(element, property) else {
+            return unknown;
+        };
+        axes.push(if value == "overlay" {
+            "auto".to_owned()
+        } else {
+            value
+        });
+    }
+    let non_clipping_axes = axes
+        .iter()
+        .map(|value| !matches!(value.as_str(), "visible" | "clip"))
+        .collect::<Vec<_>>();
+    let mut computed = axes.clone();
+    for axis in 0..2 {
+        let other = 1 - axis;
+        if non_clipping_axes[other] {
+            if axes[axis] == "visible" {
+                computed[axis] = "auto".to_owned();
+            } else if axes[axis] == "clip" {
+                computed[axis] = "hidden".to_owned();
+            }
+        }
+    }
+    let inline_axis = computed[0].as_str();
+    let block_axis = computed[1].as_str();
+    let mut risk = ScrollbarGutterRisk {
+        inline: matches!(block_axis, "auto" | "scroll"),
+        block: matches!(inline_axis, "auto" | "scroll"),
+    };
+    let gutter = match unmodeled_keyword_winner(element, "scrollbar-gutter") {
+        Some(None) => "auto".to_owned(),
+        Some(Some(value)) => value,
+        None => {
+            risk.inline = true;
+            return risk;
+        }
+    };
+    if matches!(gutter.as_str(), "auto" | "initial" | "unset") {
+        return risk;
+    }
+    if gutter == "stable" {
+        risk.inline |= matches!(block_axis, "hidden" | "auto" | "scroll");
+        return risk;
+    }
+    risk.inline = true;
+    risk
+}
+
+fn collect_scrollbar_gutter_risks(
+    node: &sm::Node,
+    out: &mut BTreeMap<String, ScrollbarGutterRisk>,
+) {
+    if let sm::Node::Element(element) = node {
+        let risk = classic_scrollbar_gutter_risk(element);
+        if risk != ScrollbarGutterRisk::default() {
+            out.insert(element.id.clone(), risk);
+        }
+    }
+    for child in node.children() {
+        collect_scrollbar_gutter_risks(child, out);
+    }
+}
+
 fn container_axis_fallback(env: LayoutEnvironment, axis: ContainerAxis) -> f64 {
     // CSS Containment 3 §6: without an eligible query container the unit uses the
     // small-viewport size. dui's layout environment is one settled viewport, so the large,
@@ -10626,24 +10847,6 @@ fn container_fill_margins_absolute_or_auto(style: &Style) -> bool {
         .all(|value| matches!(value.expand(), Auto::Length(_) | Auto::Auto))
 }
 
-fn container_table_display(display: Option<&str>) -> bool {
-    matches!(
-        display,
-        Some(
-            "table"
-                | "inline-table"
-                | "table-row"
-                | "table-row-group"
-                | "table-header-group"
-                | "table-footer-group"
-                | "table-cell"
-                | "table-caption"
-                | "table-column"
-                | "table-column-group"
-        )
-    )
-}
-
 /// A definite preferred size is independent of the element's contents only when no
 /// automatic minimum can silently replace it by a content measurement. Flex and grid
 /// items have such content-based automatic minima; ordinary block layout treats the
@@ -10656,11 +10859,7 @@ fn container_definite_input_proven(
     axis: ContainerAxis,
 ) -> bool {
     use taffy::style::ExpandedLengthPercentageAuto as Auto;
-    if matches!(
-        record.display.as_deref(),
-        None | Some("inline" | "contents" | "none")
-    ) || container_table_display(record.display.as_deref())
-    {
+    if !container_display_supports_size_containment(record.display.as_deref()) {
         return false;
     }
     let minimum = container_axis_minimum(style, axis).expand();
@@ -10682,16 +10881,19 @@ fn container_definite_input_proven(
     true
 }
 
-/// On a flex item's main axis, `flex-basis` overrides the preferred size. Only an
-/// absolute basis is independent of the item's contents in the proven subset. `auto`
-/// falls through to the width or height input; content-based and percentage bases stay
-/// unproven here rather than borrowing an unrelated geometry fact.
+/// On a flex item's main axis, `flex-basis` overrides the preferred size. An absolute
+/// basis is independent of the item's contents. A percentage basis is independent when
+/// the flex container's own main-axis input is proven independent of its contents; it
+/// stays unproven otherwise because an indefinite row can fall back to content sizing.
+/// `auto` falls through to the width or height input and content-based bases stay unproven.
 fn container_flex_basis_override(
     builder: &Builder<'_>,
-    record: &Record,
-    style: &Style,
+    indices: &BTreeMap<u64, usize>,
+    index: usize,
     axis: ContainerAxis,
+    depth: usize,
 ) -> Option<bool> {
+    let record = builder.records.get(index)?;
     let parent = record.parent?;
     let parent_style = builder.tree.style(parent).ok()?;
     if parent_style.display != Display::Flex {
@@ -10704,9 +10906,15 @@ fn container_flex_basis_override(
     if axis != main_axis {
         return None;
     }
+    let style = builder.tree.style(record.taffy).ok()?;
     match style.flex_basis.expand() {
         taffy::style::ExpandedDimension::Auto => None,
         taffy::style::ExpandedDimension::Length(_) => Some(true),
+        taffy::style::ExpandedDimension::Percent(_) => {
+            indices.get(&u64::from(parent)).map(|&parent_index| {
+                container_axis_input_independent(builder, indices, parent_index, axis, depth + 1)
+            })
+        }
         _ => Some(false),
     }
 }
@@ -10724,6 +10932,15 @@ fn container_axis_input_independent(
     let Some(record) = builder.records.get(index) else {
         return false;
     };
+    if builder
+        .scrollbar_gutter_risks
+        .get(&record.model_id)
+        .copied()
+        .unwrap_or_default()
+        .axis(axis)
+    {
+        return false;
+    }
     let Ok(style) = builder.tree.style(record.taffy) else {
         return false;
     };
@@ -10736,7 +10953,8 @@ fn container_axis_input_independent(
     if axis == ContainerAxis::Inline && builder.contained.contains(&record.model_id) {
         return true;
     }
-    if let Some(basis_proven) = container_flex_basis_override(builder, record, style, axis) {
+    if let Some(basis_proven) = container_flex_basis_override(builder, indices, index, axis, depth)
+    {
         return basis_proven && container_definite_input_proven(builder, record, style, axis);
     }
     match container_axis_dimension(style, axis).expand() {
@@ -10849,6 +11067,24 @@ fn container_type_establishes(container_type: Option<&str>, axis: ContainerAxis)
     }
 }
 
+/// The proof accepts only display values whose validity and principal-box type are
+/// both known. CSS has other display forms to which size containment can apply, but
+/// an invalid or unsupported keyword must never fall through as if it were a block.
+fn container_display_supports_size_containment(display: Option<&str>) -> bool {
+    matches!(
+        display,
+        Some(
+            "block"
+                | "flow-root"
+                | "flex"
+                | "inline-flex"
+                | "grid"
+                | "inline-grid"
+                | "inline-block"
+        )
+    )
+}
+
 fn container_axis_basis(
     builder: &Builder<'_>,
     indices: &BTreeMap<u64, usize>,
@@ -10863,7 +11099,9 @@ fn container_axis_basis(
         };
         let candidate = &builder.records[parent_index];
         if container_type_establishes(candidate.container_type.as_deref(), axis) {
-            if !container_dimension_proven(candidate, axis)
+            if writing_mode_axis_unproven(builder, parent_index)
+                || !container_display_supports_size_containment(candidate.display.as_deref())
+                || !container_dimension_proven(candidate, axis)
                 || !container_axis_input_independent(builder, indices, parent_index, axis, 0)
             {
                 return Ok(None);
@@ -10885,7 +11123,7 @@ fn container_axis_basis(
         }
         parent = candidate.parent;
     }
-    if uncertain_container_type {
+    if uncertain_container_type || writing_mode_axis_unproven(builder, index) {
         Ok(None)
     } else {
         Ok(Some(container_axis_fallback(builder.env, axis)))
@@ -13082,6 +13320,10 @@ fn layout_impl(
             document_values = compute_style(&body.style, &document_values, env);
         }
     }
+    let mut writing_mode_evidence = BTreeMap::new();
+    collect_writing_mode_evidence(&component.root, None, &mut writing_mode_evidence);
+    let mut scrollbar_gutter_risks = BTreeMap::new();
+    collect_scrollbar_gutter_risks(&component.root, &mut scrollbar_gutter_risks);
     let mut builder = Builder {
         env,
         tree: TaffyTree::new(),
@@ -13097,6 +13339,8 @@ fn layout_impl(
         inline_facts: LayoutFacts::new(),
         boundaries: Vec::new(),
         contained: BTreeSet::new(),
+        writing_mode_evidence,
+        scrollbar_gutter_risks,
     };
     builder.tree.disable_rounding();
     let layout_width = width_basis.unwrap_or(input.width);
@@ -13445,7 +13689,13 @@ fn clamped_lines_height(lines: &[InlineLine], max_lines: Option<usize>) -> f64 {
 
 fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
     let mut facts = builder.inline_facts.clone();
-    for record in &builder.records {
+    let indices: BTreeMap<_, _> = builder
+        .records
+        .iter()
+        .enumerate()
+        .map(|(index, record)| (u64::from(record.taffy), index))
+        .collect();
+    for (record_index, record) in builder.records.iter().enumerate() {
         let margin = builder
             .tree
             .layout(record.taffy)
@@ -13479,6 +13729,21 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                         .get_node_context(record.taffy)
                         .is_some_and(|leaf| leaf.float_rects.is_empty()),
                 inline_size_contained: builder.contained.contains(&record.model_id),
+                inline_size_input_proven: container_type_establishes(
+                    record.container_type.as_deref(),
+                    ContainerAxis::Inline,
+                ) && container_display_supports_size_containment(
+                    record.display.as_deref(),
+                ) && container_dimension_proven(
+                    record,
+                    ContainerAxis::Inline,
+                ) && container_axis_input_independent(
+                    builder,
+                    &indices,
+                    record_index,
+                    ContainerAxis::Inline,
+                    0,
+                ),
                 textarea_style: if record.tag.as_deref() == Some("textarea") {
                     builder
                         .tree
@@ -13508,6 +13773,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     max_lines: None,
                     pretty_wrapped: false,
                     inline_size_contained: false,
+                    inline_size_input_proven: false,
                     textarea_style: None,
                 });
         }
@@ -14018,6 +14284,19 @@ mod tests {
         container
     }
 
+    fn writing_mode(mut element: sm::Element, value: &str) -> sm::Element {
+        element.unmodeled_style.push(sm::UnmodeledStyle {
+            substituted_value: None,
+            css_property: "writing-mode".into(),
+            syntax: sm::StyleSyntax::Stylesheet,
+            text: format!("writing-mode:{value}"),
+            affects_paint: false,
+            affects_layout: true,
+            location: location(),
+        });
+        element
+    }
+
     #[test]
     fn size_container_establishes_both_axes() {
         use sm::StyleProperty as P;
@@ -14165,6 +14444,97 @@ mod tests {
         // 230, so a border-box basis would give 115 instead.
         assert!((child.width - 100.0).abs() < 0.001, "{child:?}");
         assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn classic_scrollbar_gutters_keep_container_units_unproven() {
+        use sm::StyleProperty as P;
+        let case = |overflow_x: Option<&str>,
+                    overflow_y: Option<&str>,
+                    scrollbar_width: Option<&str>| {
+            let mut child = element("cq-child", "div", Vec::new());
+            child.style.extend([
+                declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+                declaration(P::Height, length(50.0, sm::LengthUnit::Cqh)),
+            ]);
+            let mut container = sized_container(
+                "cq-container",
+                "size",
+                200.0,
+                100.0,
+                vec![sm::Node::Element(child)],
+            );
+            for (property, value) in [(P::OverflowX, overflow_x), (P::OverflowY, overflow_y)] {
+                if let Some(value) = value {
+                    container.style.push(declaration(property, keyword(value)));
+                }
+            }
+            if let Some(value) = scrollbar_width {
+                container.unmodeled_style.push(sm::UnmodeledStyle {
+                    substituted_value: None,
+                    css_property: "scrollbar-width".into(),
+                    syntax: sm::StyleSyntax::Stylesheet,
+                    text: format!("scrollbar-width:{value}"),
+                    affects_paint: false,
+                    affects_layout: true,
+                    location: location(),
+                });
+            }
+            let root = element("root", "div", vec![sm::Node::Element(container)]);
+            let input = LayoutInput {
+                component: "component".to_owned(),
+                width: 500.0,
+                height: 500.0,
+                root_font_size: Some(16.0),
+                font_scale: None,
+                color_scheme: None,
+            };
+            let mut measurer = DeterministicTextMeasurer::default();
+            let (tree, facts) = layout_model_with_facts(&test_model(root), &input, &mut measurer)
+                .expect("layout test model");
+            (
+                box_by_id(&tree, "cq-child").clone(),
+                facts["cq-container"].inline_size_input_proven,
+            )
+        };
+
+        let (vertical_scroll, proven) = case(None, Some("scroll"), None);
+        assert!(
+            vertical_scroll
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("width:"))
+                && !proven,
+            "a vertical classic scrollbar can reduce the inline content box: {vertical_scroll:?}"
+        );
+        let (horizontal_scroll, _) = case(Some("scroll"), Some("clip"), None);
+        assert!(
+            horizontal_scroll.unresolved.iter().any(|entry| {
+                entry.starts_with("height:")
+                    && entry.contains("the query-container geometry is not proven")
+            }) && !horizontal_scroll
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("width:")),
+            "a horizontal classic scrollbar risks the block axis, not the inline axis: {horizontal_scroll:?}"
+        );
+        let (hidden, proven) = case(None, Some("hidden"), None);
+        assert!(
+            (hidden.width - 100.0).abs() < 0.001
+                && !hidden
+                    .unresolved
+                    .iter()
+                    .any(|entry| entry.starts_with("width:"))
+                && proven,
+            "overflow-y:hidden has no automatic vertical gutter; its cross-axis conversion can still risk cqh: {hidden:?}"
+        );
+        let (no_scrollbar, proven) = case(None, Some("scroll"), Some("none"));
+        assert!(
+            (no_scrollbar.width - 100.0).abs() < 0.001
+                && no_scrollbar.unresolved.is_empty()
+                && proven,
+            "scrollbar-width:none proves the gutter absent: {no_scrollbar:?}"
+        );
     }
 
     #[test]
@@ -14489,6 +14859,211 @@ mod tests {
         assert!((container.width - 300.0).abs() < 0.001, "{container:?}");
         assert!((probe.width - 150.0).abs() < 0.001, "{probe:?}");
         assert!(probe.unresolved.is_empty(), "{probe:?}");
+    }
+
+    #[test]
+    fn table_display_container_keeps_container_units_unproven() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let container = displayed(
+            sized_container(
+                "cq-container",
+                "inline-size",
+                200.0,
+                100.0,
+                vec![sm::Node::Element(child)],
+            ),
+            "table",
+        );
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            color_scheme: None,
+        };
+        let mut measurer = DeterministicTextMeasurer::default();
+        let (tree, facts) = layout_model_with_facts(&test_model(root), &input, &mut measurer)
+            .expect("layout test model");
+        let child_box = box_by_id(&tree, "cq-child");
+        assert!(
+            child_box.unresolved.iter().any(|entry| {
+                entry.starts_with("width:")
+                    && entry.contains("the query-container geometry is not proven")
+            }),
+            "size containment does not apply to a table box: {child_box:?}"
+        );
+        assert!(
+            !facts["cq-container"].inline_size_input_proven,
+            "a table box must not supply proven inline-size evidence: {facts:?}"
+        );
+    }
+
+    #[test]
+    fn unknown_display_container_keeps_container_units_unproven() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let container = displayed(
+            sized_container(
+                "cq-container",
+                "inline-size",
+                200.0,
+                100.0,
+                vec![sm::Node::Element(child)],
+            ),
+            "bogus",
+        );
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            color_scheme: None,
+        };
+        let mut measurer = DeterministicTextMeasurer::default();
+        let (tree, facts) = layout_model_with_facts(&test_model(root), &input, &mut measurer)
+            .expect("layout test model");
+        let child_box = box_by_id(&tree, "cq-child");
+        assert!(
+            child_box.unresolved.iter().any(|entry| {
+                entry.starts_with("width:")
+                    && entry.contains("the query-container geometry is not proven")
+            }),
+            "an unrecognized display keyword cannot prove the query container's box type: {child_box:?}"
+        );
+        assert!(
+            !facts["cq-container"].inline_size_input_proven,
+            "an unrecognized display keyword must not supply proven inline-size evidence: {facts:?}"
+        );
+    }
+
+    #[test]
+    fn writing_mode_evidence_keeps_container_unit_axes_unproven() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqi)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut container = sized_container(
+            "cq-container",
+            "inline-size",
+            200.0,
+            100.0,
+            vec![sm::Node::Element(child)],
+        );
+        container.unmodeled_style.push(sm::UnmodeledStyle {
+            substituted_value: None,
+            css_property: "writing-mode".into(),
+            syntax: sm::StyleSyntax::Stylesheet,
+            text: "writing-mode:vertical-rl".into(),
+            affects_paint: false,
+            affects_layout: true,
+            location: location(),
+        });
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        assert!(
+            child.unresolved.iter().any(|entry| {
+                entry.starts_with("width:")
+                    && entry.contains("the query-container geometry is not proven")
+            }),
+            "vertical writing-mode evidence must not leave 50cqi at the horizontal 100px result: {child:?}"
+        );
+    }
+
+    #[test]
+    fn horizontal_writing_mode_evidence_still_resolves_container_units() {
+        use sm::StyleProperty as P;
+        let mut child = element("cq-child", "div", Vec::new());
+        child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqi)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut container = sized_container(
+            "cq-container",
+            "inline-size",
+            200.0,
+            100.0,
+            vec![sm::Node::Element(child)],
+        );
+        container.unmodeled_style.push(sm::UnmodeledStyle {
+            substituted_value: None,
+            css_property: "writing-mode".into(),
+            syntax: sm::StyleSyntax::Stylesheet,
+            text: "writing-mode:horizontal-tb".into(),
+            affects_paint: false,
+            affects_layout: true,
+            location: location(),
+        });
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "cq-child");
+        assert!((child.width - 100.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn display_contents_writing_mode_still_reaches_the_query_container() {
+        use sm::StyleProperty as P;
+        let case = |outer_mode: &str, inner_mode: Option<&str>| {
+            let mut child = element("cq-child", "div", Vec::new());
+            child.style.extend([
+                declaration(P::Width, length(50.0, sm::LengthUnit::Cqi)),
+                declaration(P::Height, px(10.0)),
+            ]);
+            let container = sized_container(
+                "cq-container",
+                "inline-size",
+                200.0,
+                100.0,
+                vec![sm::Node::Element(child)],
+            );
+            let mut inner = displayed(
+                element("inner", "div", vec![sm::Node::Element(container)]),
+                "contents",
+            );
+            if let Some(mode) = inner_mode {
+                inner = writing_mode(inner, mode);
+            }
+            let outer = writing_mode(
+                displayed(
+                    element("outer", "div", vec![sm::Node::Element(inner)]),
+                    "contents",
+                ),
+                outer_mode,
+            );
+            let root = element("root", "div", vec![sm::Node::Element(outer)]);
+            box_by_id(&layout_test_tree(root), "cq-child").clone()
+        };
+
+        let inherited_vertical = case("vertical-rl", None);
+        assert!(
+            inherited_vertical.unresolved.iter().any(|entry| {
+                entry.starts_with("width:")
+                    && entry.contains("the query-container geometry is not proven")
+            }),
+            "writing-mode inherits through a display:contents ancestor: {inherited_vertical:?}"
+        );
+        let overridden_horizontal = case("vertical-rl", Some("horizontal-tb"));
+        assert!(
+            (overridden_horizontal.width - 100.0).abs() < 0.001
+                && overridden_horizontal.unresolved.is_empty(),
+            "a nearer horizontal writing mode overrides the vertical ancestor: {overridden_horizontal:?}"
+        );
     }
 
     #[test]

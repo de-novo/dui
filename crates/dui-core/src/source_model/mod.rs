@@ -1888,9 +1888,47 @@ impl MediaForcedColors {
     }
 }
 
-/// Size facts for one `@container` prelude (CSS Containment 3 §4.4). Only the conjunctive
-/// width/inline-size subset is structured; every other feature or logic stays listed in
-/// `unsupported` so the condition can never be proven false through it.
+/// Boolean size-query logic for one `@container` prelude (CSS Containment 3 §4.4).
+/// Width leaves are structured lengths. Unsupported leaves stay explicit because they
+/// can affect both tri-state evaluation and query-container eligibility; evaluation
+/// never treats an undecidable leaf as false.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
+pub enum BuiltCssContainerLogic {
+    #[serde(rename_all = "camelCase")]
+    Width {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        min_width: Option<Length>,
+        /// True for a strict lower bound from a range comparison (`width > x`).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        min_width_exclusive: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_width: Option<Length>,
+        /// True for a strict upper bound from a range comparison (`width < x`).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        max_width_exclusive: bool,
+        /// True when the width facts query the logical inline size rather than the
+        /// physical width; evaluation then requires a proven horizontal writing mode.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        inline_size: bool,
+    },
+    Unsupported {
+        reason: String,
+    },
+    Not {
+        query: Box<BuiltCssContainerLogic>,
+    },
+    And {
+        queries: Vec<BuiltCssContainerLogic>,
+    },
+    Or {
+        queries: Vec<BuiltCssContainerLogic>,
+    },
+}
+
+/// Size facts for one `@container` prelude (CSS Containment 3 §4.4). Plain conjunctions
+/// keep the legacy `min_width`/`max_width` fields; `logic` carries negation, disjunction
+/// and nested boolean structure when they are present.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BuiltCssContainerCondition {
@@ -1907,8 +1945,11 @@ pub struct BuiltCssContainerCondition {
     /// width; evaluation then requires a proven horizontal writing mode.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub inline_size: bool,
-    /// Query logic/features that were recognized but are not compile-time proof input,
-    /// such as style queries, boolean logic, height or orientation features.
+    /// Structured boolean query logic for negated, disjoined or nested conditions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logic: Option<BuiltCssContainerLogic>,
+    /// Query features that were recognized but are not compile-time proof input,
+    /// such as style queries, height or orientation features.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unsupported: Vec<String>,
 }
@@ -2158,6 +2199,8 @@ pub enum StyleSyntax {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct UnresolvedStyle {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub css_property: Option<String>,
     pub syntax: StyleSyntax,
     pub text: String,
     pub reason: String,
@@ -2715,6 +2758,7 @@ pub enum ReaderFeature {
     PlaceholderSubject,
     ElementPropSources,
     SubstitutedStyleValue,
+    UnresolvedStyleProperty,
     LocalProgram,
     ExpansionEnvironment,
     ScreenLayoutChain,
@@ -2796,6 +2840,7 @@ impl ReaderCapabilities {
             ReaderFeature::PlaceholderSubject,
             ReaderFeature::ElementPropSources,
             ReaderFeature::SubstitutedStyleValue,
+            ReaderFeature::UnresolvedStyleProperty,
             ReaderFeature::LocalProgram,
             ReaderFeature::ExpansionEnvironment,
             ReaderFeature::ScreenLayoutChain,

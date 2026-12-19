@@ -1549,6 +1549,9 @@ impl<'a> Check<'a> {
                 }
                 for (index, style) in element.unresolved_style.iter().enumerate() {
                     let style_pointer = format!("{pointer}/unresolvedStyle/{index}");
+                    if let Some(css_property) = &style.css_property {
+                        self.non_empty(format!("{style_pointer}/cssProperty"), css_property);
+                    }
                     self.non_empty(format!("{style_pointer}/text"), &style.text);
                     self.non_empty(format!("{style_pointer}/reason"), &style.reason);
                     self.location(&format!("{style_pointer}/location"), &style.location);
@@ -3167,6 +3170,16 @@ impl FeatureScan {
                     self.mark(
                         ReaderFeature::SubstitutedStyleValue,
                         &format!("{pointer}/unmodeledStyle/{index}/substitutedValue"),
+                    );
+                }
+                if let Some(index) = element
+                    .unresolved_style
+                    .iter()
+                    .position(|s| s.css_property.is_some())
+                {
+                    self.mark(
+                        ReaderFeature::UnresolvedStyleProperty,
+                        &format!("{pointer}/unresolvedStyle/{index}/cssProperty"),
                     );
                 }
                 if !element.prop_sources.is_empty() {

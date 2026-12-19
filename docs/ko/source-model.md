@@ -1,5 +1,7 @@
 # dui 소스 모델
 > 2026-12-19: 영어판에 worker가 `FontFace`/`document.fonts`를 CSS Font Loading Module Level 3에 따라 구현한다는 규칙이 추가되었다——생성자 구문 분석, 바이너리 소스 파싱, `url()` 소스는 실행시 원격 리소스 채널(CORS 폰트 모드)로 읽고, 실패는 `NetworkError`로 거부된다. 실행 증거는 `fontFaces`로 기록되고 expansion이 이를 `documentStyle.fontFaces` 항목으로 변환하며, 바이트는 해시 재검증 후 스타일시트 폰트와 같은 경로로 측정되고 읽을 수 없는 바이트는 이유 있는 unknown으로 남는다(#1543). 이 번역은 아직 반영하지 않았다.
+> 2026-12-19: 영어판에 컨테이너 쿼리 width 조건의 expand→layout bounded fixed point, layout이 증명한 content-box inline size 입력, 그리고 measurement-read guard를 미결정 규칙으로 좁히는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.
+> 2026-12-19: 영어판에 미결정 unmodeled 선언의 additive `unresolvedStyle` `cssProperty` 증거와 layout-read guard가 속성 효과 표의 paint-only, `scrollContainerOnly`, `layoutDependsOn` 판정을 미결정 승자에도 적용한다는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 연결 여부와 무관한 `img` source write의 토큰화된 실행 생애주기, `srcset` 후보 선택, detached image evidence, `decode()`, WebP 고유 크기 규칙이 추가되었다(#1540). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 원격 폰트 fetch가 CSS Fonts font fetching requirements에 따른 CORS-mode fetch로 고정 합성 문서 origin `https://dui.local`을 `Origin` 헤더에 싣고, 스타일시트는 no-cors로 유지하며, 캐시가 두 mode를 분리하여 키잉하고, provenance에 `requestOrigin` 필드가 추가되었다는 규칙이 추가되었다(#1539). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 정적 HTML intake가 문서가 선언한 원격 폰트 스타일시트와 폰트 파일을 bounded remote intake로 읽고, 증명된 바이트를 `FontSource::External`의 content-addressed 필드로 materialize하며, 실행 경로가 인라인·동일 출처 시트의 `@font-face` 소스도 읽는다는 규칙이 추가되었다(#1539). 이 번역은 아직 반영하지 않았다.

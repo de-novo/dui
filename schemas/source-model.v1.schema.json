@@ -2972,6 +2972,9 @@
         "location"
       ],
       "properties": {
+        "cssProperty": {
+          "$ref": "#/$defs/text"
+        },
         "syntax": {
           "$ref": "#/$defs/styleSyntax"
         },

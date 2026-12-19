@@ -734,6 +734,7 @@ fn expand_command_with_os_language(
         viewport,
         root_font_size: font_size,
         settled_execution: false,
+        proven_container_inline_sizes: Default::default(),
     };
     let execution_model_sha256 = execute
         .enabled
@@ -764,10 +765,18 @@ fn expand_command_with_os_language(
     let runtime_fonts = std::mem::take(&mut execution_preparation.runtime_fonts);
     let prepared = match execution_preparation.expanded.take() {
         Some(prepared) => prepared,
-        None => browserless_expand::PreparedExpansion::Expanded(
-            dui_expand::expand_model(&execution_preparation.model, &expand_options)
-                .map_err(|e| failure(3, &e.to_string()))?,
-        ),
+        None => {
+            let mut fixed_point_fonts = archive_text::FontSession::executing(model_path);
+            browserless_expand::PreparedExpansion::Expanded(
+                browserless_expand::expand_container_query_fixed_point(
+                    &mut fixed_point_fonts,
+                    &execution_preparation.model,
+                    &expand_options,
+                )
+                .map_err(|e| failure(3, &e.to_string()))?
+                .expanded,
+            )
+        }
     };
     // Static and cached preparations borrow the input until expansion.
     let execution_failure = execution_preparation.failure;

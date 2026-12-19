@@ -187,6 +187,7 @@ fn rules(
                     }
                 } else {
                     rule.unresolved.push(m::UnresolvedStyle {
+                        css_property: None,
                         syntax: from.syntax,
                         text: from.text,
                         location: from.location,

@@ -31,6 +31,7 @@ fn expand_with(model: &sm::SourceModel, inputs: &Value, state: Option<&str>) -> 
             }),
             root_font_size: None,
             settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
         },
     )
     .expect("expansion")
@@ -526,6 +527,7 @@ fn measured_state_flows_through_context_provider_to_consumer() {
             viewport: None,
             root_font_size: None,
             settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
         },
     )
     .expect("expanded context model");
@@ -615,6 +617,7 @@ fn failed_resource_first_visit_settles_after_first_render_inputs() {
             viewport: None,
             root_font_size: None,
             settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
         },
     )
     .expect("expansion");
@@ -641,6 +644,7 @@ fn unknown_resource_first_visit_keeps_the_first_render_value() {
             viewport: None,
             root_font_size: None,
             settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
         },
     )
     .expect("expansion");
