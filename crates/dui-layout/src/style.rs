@@ -419,6 +419,7 @@ pub fn value_length_px(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. } => None,
     }
 }
@@ -485,6 +486,7 @@ fn resolve_value(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. } => Ok(Some(value.clone())),
     }
 }
@@ -622,6 +624,8 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::WordBreak => "wordBreak",
             sm::StyleProperty::OverflowWrap => "overflowWrap",
             sm::StyleProperty::ListStyleType => "listStyleType",
+            sm::StyleProperty::ListStyleImage => "listStyleImage",
+            sm::StyleProperty::ListStylePosition => "listStylePosition",
             sm::StyleProperty::BackdropBlur => "backdropBlur",
             sm::StyleProperty::Position => "position",
             sm::StyleProperty::Top => "top",
@@ -752,6 +756,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         sm::StyleProperty::Display
         | sm::StyleProperty::MaxLines
         | sm::StyleProperty::ListStyleType
+        | sm::StyleProperty::ListStyleImage
+        | sm::StyleProperty::ListStylePosition
         | sm::StyleProperty::Float
         | sm::StyleProperty::Clear
         | sm::StyleProperty::GridColumnMinimum

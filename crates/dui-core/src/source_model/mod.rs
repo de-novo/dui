@@ -2407,6 +2407,11 @@ pub enum StyleProperty {
     TabSize,
     /// CSS Lists 3 list-style-type: the marker counter style, or `none` for no marker.
     ListStyleType,
+    /// CSS Lists 3 list-style-image: the image used as marker contents when valid.
+    ListStyleImage,
+    /// CSS Lists 3 list-style-position: whether the marker is inside the principal
+    /// box's contents or positioned outside it.
+    ListStylePosition,
     /// CSS Containment 3 container-type: whether this element is a query container
     /// for inline-axis size queries or for both axes.
     ContainerType,
@@ -2490,6 +2495,30 @@ pub enum StyleValue {
     /// empty fill and resets earlier layers.
     FillLayers {
         layers: Vec<FillLayer>,
+    },
+    /// One image used as content rather than as a background layer. Intrinsic
+    /// dimensions and ratio are expansion resource evidence; their absence means
+    /// the resource has not been proven, never a zero size.
+    Image {
+        paint: FillPaint,
+        #[serde(
+            default,
+            rename = "intrinsicWidth",
+            skip_serializing_if = "Option::is_none"
+        )]
+        intrinsic_width: Option<f64>,
+        #[serde(
+            default,
+            rename = "intrinsicHeight",
+            skip_serializing_if = "Option::is_none"
+        )]
+        intrinsic_height: Option<f64>,
+        #[serde(
+            default,
+            rename = "intrinsicRatio",
+            skip_serializing_if = "Option::is_none"
+        )]
+        intrinsic_ratio: Option<f64>,
     },
     /// Ordered clip shapes. Each entry clips the painted output of the element and its
     /// descendants to one shape, so several entries intersect. The list order does not

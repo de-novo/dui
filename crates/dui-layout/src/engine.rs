@@ -257,6 +257,7 @@ impl TextIndent {
             | sm::StyleValue::Tracks { .. }
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
+            | sm::StyleValue::Image { .. }
             | sm::StyleValue::ClipShape { .. } => None,
         }
     }
@@ -285,6 +286,7 @@ impl TextIndent {
             | sm::StyleValue::Tracks { .. }
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
+            | sm::StyleValue::Image { .. }
             | sm::StyleValue::ClipShape { .. } => false,
         }
     }
@@ -1299,6 +1301,7 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
             .iter()
             .any(|clip| clip_has_unknown_font_metric(clip, font)),
         sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Number { .. } => false,
@@ -1502,6 +1505,7 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
             value_has_unknown_font_metric(value, font).then_some("font-relative")
         }
         sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Number { .. } => None,
@@ -1631,6 +1635,7 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. } => false,
     }
 }
@@ -1652,6 +1657,7 @@ fn value_has_percentage_length_expression(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. } => false,
     }
 }
@@ -10793,6 +10799,7 @@ fn resolve_container_value(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. } => None,
     }
 }
@@ -11269,6 +11276,7 @@ fn style_value_length_expression(value: &sm::StyleValue) -> Option<&sm::LengthEx
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. } => None,
     }
 }
