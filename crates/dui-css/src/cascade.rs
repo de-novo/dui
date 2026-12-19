@@ -15,7 +15,8 @@ pub struct CascadeTable {
     /// Declaration file and byte range -> every logical rule participant containing that declaration.
     pub ids: BTreeMap<(String, u32, u32), Vec<String>>,
     /// Declarations dropped at parse time because their value is proven invalid
-    /// (CSS Syntax 3 §5.3). The drop is correct, but it is never silent: each entry is a
+    /// (CSS Values 4: invalid at parse time, the entire declaration is dropped).
+    /// The drop is correct, but it is never silent: each entry is a
     /// diagnostic the extracting adapter copies into the model so the expansion output
     /// records it. Not part of the versioned schema data because these declarations never
     /// participate in the cascade.
@@ -577,10 +578,10 @@ fn invalid_literal_overflow(property: &str, raw: &str) -> bool {
 }
 
 /// Diagnostic code for a declaration dropped at parse time because its value is proven
-/// invalid (CSS Syntax 3 §5.3).
+/// invalid (CSS Values 4: invalid at parse time, the entire declaration is dropped).
 pub const INVALID_CSS_DECLARATION_CODE: &str = "invalid-css-declaration";
 
-/// The parse-time drop is correct per CSS Syntax 3 §5.3, but it is never silent: the
+/// The parse-time drop is correct per CSS Values 4, but it is never silent: the
 /// diagnostic records exactly which declaration was dropped and why, so extraction can
 /// carry the evidence into the expansion output.
 pub fn invalid_css_declaration_diagnostic(
@@ -658,8 +659,8 @@ fn collect_declarations<S: Stylesheet + ?Sized>(
                 .push(parse_drop_diagnostic(file, child, &name, value));
             continue;
         }
-        // CSS Syntax 3 §5.3 / Cascade: a declaration whose value does not match the
-        // property grammar is dropped when the stylesheet is parsed; it never
+        // CSS Values 4: a declaration whose value does not match the property
+        // grammar is invalid at parse time and dropped with the stylesheet parse; it never
         // participates in the cascade. Only a definite grammar mismatch drops here —
         // unresolved grammar data or matcher limits keep the declaration as-is.
         if !decl_error
@@ -6552,7 +6553,7 @@ mod tests {
             })
         );
         // `flex-flow: row column` repeats the flex-direction half of the shorthand
-        // grammar, so the declaration is dropped at parse time (CSS Syntax 3 §5.3)
+        // grammar, so the declaration is dropped at parse time (CSS Values 4)
         // and never reaches the cascade.
         assert_eq!(find_longhand(".flow-bad", "flex-direction"), None);
         assert_eq!(find_longhand(".flow-bad", "flex-wrap"), None);
@@ -6630,7 +6631,7 @@ mod tests {
         let file = crate::StylesheetFile::parse("bundle.css", css.to_owned()).expect("css");
         let table = parse_file(&file);
         // Every proven-invalid declaration is dropped from the cascade and recorded as a
-        // diagnostic: the drop is correct per CSS Syntax 3 §5.3 but never silent.
+        // diagnostic: the drop is correct per CSS Values 4 but never silent.
         let drops = &table.drops;
         assert_eq!(drops.len(), 3, "{drops:#?}");
         for drop in drops {
