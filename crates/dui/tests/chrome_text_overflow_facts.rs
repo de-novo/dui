@@ -146,6 +146,7 @@ fn inline_truncation_matches_committed_chrome_text_positions() {
         height: 160.0,
         root_font_size: Some(16.0),
         font_scale: None,
+        zoom: None,
         color_scheme: None,
     };
     let mut measurer = ChromeMonoMeasurer;
