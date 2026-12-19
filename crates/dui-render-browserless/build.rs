@@ -17,6 +17,11 @@ fn main() {
     );
     println!(
         "cargo:rerun-if-changed={}",
+        root.join("adapters/browserless-execute/popover.mjs")
+            .display()
+    );
+    println!(
+        "cargo:rerun-if-changed={}",
         root.join("adapters/browserless-execute/remote-rules.mjs")
             .display()
     );
@@ -27,6 +32,10 @@ fn main() {
     println!(
         "cargo:rerun-if-changed={}",
         root.join("rules/browser-window-apis.v1.json").display()
+    );
+    println!(
+        "cargo:rerun-if-changed={}",
+        root.join("rules/webidl-accessors.v1.json").display()
     );
     println!("cargo:rerun-if-changed={}", esbuild.display());
     println!(

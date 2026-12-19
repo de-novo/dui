@@ -1050,6 +1050,290 @@ document.body.appendChild(main);
 }
 
 #[test]
+fn inner_text_setter_replaces_children_with_spec_line_breaks() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const structure = (host) => [...host.childNodes]
+  .map((node) => node.nodeType === 3 ? 'text:' + node.data : node.localName)
+  .join('|');
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const plain = document.createElement('div');
+plain.id = 'plain-target';
+const bold = document.createElement('b');
+bold.textContent = 'old content';
+plain.appendChild(bold);
+main.appendChild(plain);
+const breaks = document.createElement('div');
+breaks.id = 'break-target';
+main.appendChild(breaks);
+const plainReport = document.createElement('output');
+plainReport.id = 'plain-structure';
+const breakReport = document.createElement('output');
+breakReport.id = 'break-structure';
+main.append(plainReport, breakReport);
+document.body.appendChild(main);
+plain.innerText = 'replacement text';
+breaks.innerText = 'alpha\nbeta\r\ngamma\rdelta';
+plainReport.textContent = structure(plain);
+breakReport.textContent = structure(breaks);
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let model: Value = serde_json::from_slice(&fs::read(out).expect("output")).expect("model");
+    let root = &model["components"][0]["root"];
+    assert_eq!(
+        expanded_element_text(root, "plain-structure")
+            .map(expanded_text)
+            .as_deref(),
+        Some("text:replacement text"),
+    );
+    assert_eq!(
+        expanded_element_text(root, "break-structure")
+            .map(expanded_text)
+            .as_deref(),
+        Some("text:alpha|br|text:beta|br|text:gamma|br|text:delta"),
+    );
+    // The replaced children are gone from the executed tree itself.
+    assert_eq!(
+        expanded_element_text(root, "plain-target")
+            .map(expanded_text)
+            .as_deref(),
+        Some("replacement text"),
+    );
+}
+
+#[test]
+fn outer_text_replaces_the_element_and_merges_adjacent_text_nodes() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const structure = (host) => [...host.childNodes]
+  .map((node) => node.nodeType === 3 ? 'text:' + node.data : node.localName)
+  .join('|');
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const host = document.createElement('div');
+host.id = 'outer-host';
+host.appendChild(document.createTextNode('before'));
+const target = document.createElement('span');
+target.textContent = 'old';
+host.appendChild(target);
+host.appendChild(document.createTextNode('after'));
+main.appendChild(host);
+const report = document.createElement('output');
+report.id = 'outer-structure';
+main.appendChild(report);
+document.body.appendChild(main);
+target.outerText = 'mid\nlines';
+report.textContent = structure(host) + ':' + !host.contains(target);
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let model: Value = serde_json::from_slice(&fs::read(out).expect("output")).expect("model");
+    assert_eq!(
+        expanded_element_text(&model["components"][0]["root"], "outer-structure")
+            .map(expanded_text)
+            .as_deref(),
+        Some("text:beforemid|br|text:linesafter:true"),
+    );
+}
+
+#[test]
+fn inner_text_getter_answers_proven_cases_and_marks_rendered_reads_unknown() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const visible = document.createElement('div');
+visible.textContent = 'visible text';
+main.appendChild(visible);
+const detachedReport = document.createElement('output');
+detachedReport.id = 'detached-result';
+main.appendChild(detachedReport);
+const visibleReport = document.createElement('output');
+visibleReport.id = 'visible-result';
+main.appendChild(visibleReport);
+document.body.appendChild(main);
+const detached = document.createElement('div');
+const inner = document.createElement('span');
+inner.textContent = 'inside';
+detached.appendChild(document.createTextNode('a'));
+detached.appendChild(inner);
+detachedReport.textContent = detached.innerText;
+visibleReport.textContent = visible.innerText;
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    // The rendered read is an unresolved layout read, never a textContent stand-in.
+    assert_eq!(
+        response["execution"]["verification"]["reason"],
+        "layout-read-unknown"
+    );
+    let model: Value = serde_json::from_slice(&fs::read(out).expect("output")).expect("model");
+    let root = &model["components"][0]["root"];
+    assert_eq!(
+        expanded_element_text(root, "detached-result")
+            .map(expanded_text)
+            .as_deref(),
+        Some("ainside"),
+    );
+    assert_eq!(
+        expanded_element_text(root, "visible-result")
+            .map(expanded_text)
+            .as_deref(),
+        Some(""),
+    );
+}
+
+#[test]
+fn inner_text_getter_answers_hidden_elements_once_layout_proves_no_box() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const hidden = document.createElement('div');
+hidden.style.display = 'none';
+const inner = document.createElement('span');
+inner.textContent = 'hidden text';
+hidden.appendChild(inner);
+main.appendChild(hidden);
+const report = document.createElement('output');
+report.id = 'hidden-result';
+main.appendChild(report);
+document.body.appendChild(main);
+report.textContent = hidden.innerText;
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    // Once feedback proves the element has no box, the answer is exact and untainted.
+    assert!(
+        response["execution"].get("verification").is_none()
+            || response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let model: Value = serde_json::from_slice(&fs::read(out).expect("output")).expect("model");
+    assert_eq!(
+        expanded_element_text(&model["components"][0]["root"], "hidden-result")
+            .map(expanded_text)
+            .as_deref(),
+        Some("hidden text"),
+    );
+}
+
+#[test]
+fn unimplemented_accessor_writes_are_recorded_in_missing_browser_apis() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const span = document.createElement('span');
+span.textContent = 'content';
+main.appendChild(span);
+document.body.appendChild(main);
+span.inert = true;
+span.innerText = 'implemented';
+span.accessKey = 'k';
+span.title = 'reflected';
+const observer = new IntersectionObserver(() => {}, { root: span, threshold: 0.5 });
+observer.observe(span);
+const echo = document.createElement('output');
+echo.id = 'accessor-echo';
+echo.textContent = `inert=${span.inert} root=${observer.root === span} margin=${observer.rootMargin} len=${observer.thresholds.length}`;
+main.appendChild(echo);
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let info: Value =
+        serde_json::from_slice(&fs::read(report).expect("report")).expect("report json");
+    let missing: Vec<&str> = info["missingBrowserApis"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(
+        missing.contains(&"HTMLElement.inert"),
+        "inert write must be recorded: {missing:?}"
+    );
+    for forbidden in [
+        "HTMLElement.innerText",
+        "HTMLElement.accessKey",
+        "HTMLElement.title",
+    ] {
+        assert!(
+            !missing.contains(&forbidden),
+            "{forbidden} is implemented and must not be recorded: {missing:?}"
+        );
+    }
+    let model: Value = serde_json::from_slice(&fs::read(out).expect("output")).expect("model");
+    assert!(
+        expanded_text(&model["components"][0]["root"]).contains("implemented"),
+        "the implemented innerText setter still applies"
+    );
+    let echo = expanded_element_text(&model["components"][0]["root"], "accessor-echo")
+        .map(expanded_text)
+        .expect("accessor echo element");
+    assert_eq!(
+        echo, "inert=true root=true margin=0px len=1",
+        "accessor writes keep their pre-probe expando semantics and runtime implementations are undisturbed"
+    );
+    for forbidden in [
+        "IntersectionObserver.root",
+        "IntersectionObserver.rootMargin",
+        "IntersectionObserver.thresholds",
+    ] {
+        assert!(
+            !missing.contains(&forbidden),
+            "{forbidden} is established by the runtime implementation, not by application code: {missing:?}"
+        );
+    }
+}
+
+#[test]
 fn client_shell_that_never_mounts_fails_closed_with_static_fallback() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(directory.path(), "// the entry evaluates but never mounts");
@@ -14656,7 +14940,7 @@ fn find_expanded_element<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
 }
 
 #[test]
-fn canvas_frame_requires_complete_bounded_evidence_at_the_checkpoint() {
+fn canvas_frame_records_by_default_and_requires_complete_bounded_evidence_at_the_checkpoint() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
         directory.path(),
@@ -14711,9 +14995,9 @@ extra.fillRect(1,2,3,4);
 "#,
     );
     let out = directory.path().join("frame.json");
-    for enabled in [false, true, false] {
+    for virtual_clock in [false, true, false] {
         let mut args = vec!["--execute"];
-        if enabled {
+        if virtual_clock {
             args.extend(["--execute-canvas-frame", "--execute-virtual-clock"]);
         }
         let (response, stderr) = run_expand(directory.path(), &out, &args);
@@ -14731,7 +15015,7 @@ extra.fillRect(1,2,3,4);
         let props = |id: &str| &find_expanded_element(root, id).expect("canvas")["props"];
         assert_eq!(
             props("chart")["data-elapsed"]["value"],
-            if enabled { "16" } else { "0" }
+            if virtual_clock { "16" } else { "0" }
         );
         for id in ["old-path", "image", "read", "large", "attribute", "extra"] {
             assert_eq!(
@@ -14740,10 +15024,6 @@ extra.fillRect(1,2,3,4);
                 "{id}"
             );
             assert!(props(id).get("data-dui-canvas-frame").is_none());
-        }
-        if !enabled {
-            assert!(props("chart").get("data-dui-canvas-frame").is_none());
-            continue;
         }
         let frame = |id: &str| &props(id)["data-dui-canvas-frame"]["value"];
         assert_eq!(
@@ -14780,6 +15060,75 @@ extra.fillRect(1,2,3,4);
             frame("reset")["commands"],
             serde_json::json!([["fillRect", 7.0, 8.0, 9.0, 10.0]])
         );
+    }
+}
+
+#[test]
+fn canvas_frame_belongs_to_the_selected_time_checkpoint() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const canvas = document.createElement('canvas');
+canvas.id = 'time-canvas';
+main.appendChild(canvas);
+document.getElementById('root').appendChild(main);
+const ctx = canvas.getContext('2d');
+ctx.fillStyle = '#c00000';
+ctx.fillRect(0, 0, 20, 20);
+setTimeout(() => {
+  ctx.fillStyle = '#0000c0';
+  ctx.clearRect(0, 0, 300, 150);
+  ctx.fillRect(40, 40, 20, 20);
+}, 3000);
+"#,
+    );
+    for (time_ms, color, x) in [("500", "#c00000", 0.0), ("3000", "#0000c0", 40.0)] {
+        let out = directory.path().join(format!("time-{time_ms}.json"));
+        let report = directory.path().join(format!("time-{time_ms}-report.json"));
+        let report_arg = report.to_string_lossy().into_owned();
+        let (response, stderr) = run_expand(
+            directory.path(),
+            &out,
+            &[
+                "--execute",
+                "--execute-time-ms",
+                time_ms,
+                "--execution-report",
+                &report_arg,
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let model: Value = serde_json::from_slice(&fs::read(&out).expect("read")).expect("model");
+        let root = &model["components"]
+            .as_array()
+            .expect("components")
+            .iter()
+            .find(|item| item["id"] == "src/routes/login.tsx#LoginCard")
+            .expect("component")["root"];
+        let canvas = find_expanded_element(root, "time-canvas").expect("canvas");
+        let frame = &canvas["props"]["data-dui-canvas-frame"]["value"];
+        assert_eq!(
+            frame["commands"],
+            serde_json::json!([
+                ["set", "fillStyle", color],
+                ["fillRect", x, if x == 0.0 { 0.0 } else { 40.0 }, 20.0, 20.0]
+            ]),
+            "time {time_ms}: {}",
+            serde_json::to_string_pretty(frame).unwrap_or_default()
+        );
+        let report: Value =
+            serde_json::from_slice(&fs::read(&report).expect("report")).expect("report json");
+        let report_commands = report["canvases"][0]["frame"]["commands"]
+            .as_array()
+            .expect("report commands");
+        assert_eq!(report_commands[0][2], color);
+        assert_eq!(report_commands[1][1].as_f64(), Some(x));
     }
 }
 
@@ -19915,11 +20264,7 @@ invalid.fillRect(1,2,3,4);
 "#,
     );
     let out = directory.path().join("paint.json");
-    let (response, stderr) = run_expand(
-        directory.path(),
-        &out,
-        &["--execute", "--execute-canvas-frame"],
-    );
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
     assert_eq!(
         response["execution"]["status"], "executed",
         "{stderr} {response}"
