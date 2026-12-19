@@ -51,6 +51,21 @@ function pngImage(width, height) {
   ]);
 }
 
+function webpWithUnknownChunk(bytes) {
+  const payload = Buffer.from([1, 2, 3]);
+  const size = Buffer.alloc(4);
+  size.writeUInt32LE(payload.length);
+  const unknown = Buffer.concat([
+    Buffer.from('zzzz', 'ascii'),
+    size,
+    payload,
+    Buffer.alloc(payload.length % 2),
+  ]);
+  const result = Buffer.concat([bytes.subarray(0, 12), unknown, bytes.subarray(12)]);
+  result.writeUInt32LE(result.length - 8, 4);
+  return result;
+}
+
 function runWorker({ files, script = '', body = '', state = null, width = 1024, height = 768 }) {
   const temp = mkdtempSync(path.join(tmpdir(), 'dui-image-runtime-'));
   const root = path.join(temp, 'root');
@@ -440,6 +455,7 @@ test('generated lossy lossless and extended WebP images expose their intrinsic d
     ['lossless.webp', 'UklGRh4AAABXRUJQVlA4TBEAAAAvEoACAAdQ2lIUpf+BiOh/AAA=', 19, 11],
     ['extended.webp', 'UklGRnIAAABXRUJQVlA4WAoAAAAQAAAAKAAAEAAAQUxQSAoAAAABB1DAiAhERP8DVlA4IEIAAACwAwCdASopABEAPpFGnkslo6KhpWgAsBIJZwDQvoAAIV/Aa5WEQAD+68iZ/0KNlExT//0mz/kGf+Js+PEWa6pAAAA=', 41, 17],
   ];
+  variants.push(['lossless-after-unknown.webp', webpWithUnknownChunk(Buffer.from(variants[1][1], 'base64')).toString('base64'), 19, 11]);
   const files = Object.fromEntries(variants.map(([name, base64]) => [name, Buffer.from(base64, 'base64')]));
   const body = variants.map(([name]) => `<img src="/${name}">`).join('');
   const { output } = runWorker({ files, body });

@@ -4089,25 +4089,33 @@ function svgImageDimensions(bytes) {
 }
 function webpImageDimensions(bytes) {
   if (bytes.length < 30 || bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP') return null;
-  const chunk = bytes.toString('ascii', 12, 16);
-  let width = 0;
-  let height = 0;
-  if (chunk === 'VP8X') {
-    width = (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16)) + 1;
-    height = (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16)) + 1;
-  } else if (chunk === 'VP8L') {
-    if (bytes[20] !== 0x2f) return null;
-    const bits = bytes.readUInt32LE(21);
-    width = (bits & 0x3fff) + 1;
-    height = ((bits >>> 14) & 0x3fff) + 1;
-  } else if (chunk === 'VP8 ') {
-    if (bytes[23] !== 0x9d || bytes[24] !== 0x01 || bytes[25] !== 0x2a) return null;
-    width = bytes.readUInt16LE(26) & 0x3fff;
-    height = bytes.readUInt16LE(28) & 0x3fff;
-  } else {
-    return null;
+  const end = Math.min(bytes.length, 8 + bytes.readUInt32LE(4));
+  let offset = 12;
+  let bitstreamDimensions = null;
+  while (offset + 8 <= end) {
+    const chunk = bytes.toString('ascii', offset, offset + 4);
+    const size = bytes.readUInt32LE(offset + 4);
+    const payload = offset + 8;
+    if (payload + size > end) return null;
+    if (chunk === 'VP8X' && size >= 10) {
+      const width = (bytes[payload + 4] | (bytes[payload + 5] << 8) | (bytes[payload + 6] << 16)) + 1;
+      const height = (bytes[payload + 7] | (bytes[payload + 8] << 8) | (bytes[payload + 9] << 16)) + 1;
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    if (!bitstreamDimensions && chunk === 'VP8L' && size >= 5 && bytes[payload] === 0x2f) {
+      const bits = bytes.readUInt32LE(payload + 1);
+      bitstreamDimensions = { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
+    }
+    if (!bitstreamDimensions && chunk === 'VP8 ' && size >= 10 &&
+      bytes[payload + 3] === 0x9d && bytes[payload + 4] === 0x01 && bytes[payload + 5] === 0x2a) {
+      bitstreamDimensions = {
+        width: bytes.readUInt16LE(payload + 6) & 0x3fff,
+        height: bytes.readUInt16LE(payload + 8) & 0x3fff,
+      };
+    }
+    offset = payload + size + (size % 2);
   }
-  return width > 0 && height > 0 ? { width, height } : null;
+  return bitstreamDimensions && bitstreamDimensions.width > 0 && bitstreamDimensions.height > 0 ? bitstreamDimensions : null;
 }
 function imageDimensions(bytes, type) {
   if (!bytes?.length) return null;
