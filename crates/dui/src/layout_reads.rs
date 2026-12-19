@@ -742,8 +742,7 @@ fn modeled_overflow_keyword(element: &sm::Element, property: sm::StyleProperty) 
     match element
         .style
         .iter()
-        .filter(|declaration| declaration.property == property)
-        .last()
+        .rfind(|declaration| declaration.property == property)
     {
         None => Some("visible".to_owned()),
         Some(sm::StyleDeclaration {
