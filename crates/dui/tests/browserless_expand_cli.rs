@@ -8870,6 +8870,49 @@ fn unsupported_display_values_keep_layout_reads_unknown() {
 }
 
 #[test]
+fn quote_content_outside_the_quotes_subtree_does_not_block_layout_reads() {
+    // `quotes` is inherited, so quote generation in a sibling subtree cannot be
+    // selected by this element's value (CSS Generated Content 3 §3.2 and §4).
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const style=document.createElement('style');
+style.textContent='.probe{quotes:"“" "”";width:20px;height:10px}.host blockquote p:first-of-type::before{content:open-quote}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const probe=document.createElement('div');
+probe.className='probe';
+probe.textContent='measured';
+const host=document.createElement('div');
+host.className='host';
+const quote=document.createElement('blockquote');
+const child=document.createElement('p');
+child.textContent='inner';
+quote.appendChild(child);
+host.appendChild(quote);
+root.appendChild(probe);
+root.appendChild(host);
+document.body.appendChild(root);
+probe.dataset.measured=String(probe.getBoundingClientRect().width);
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert_eq!(
+        probe["props"]["data-measured"]["value"],
+        "20",
+        "reads={}",
+        report_json(&report)["measurementReads"]
+    );
+}
+
+#[test]
 fn quote_keyword_content_keeps_quotes_layout_unknown() {
     for (css, extra_js) in [
         (
