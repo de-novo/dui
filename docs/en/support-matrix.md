@@ -19,21 +19,21 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 131
+- Model properties: 134
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 505
+- Measured Chrome CSS properties with no model mapping: 502
 - Model properties with zero supported renderer cells anywhere: 3
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
-| `android` | 211/1428 |
-| `gpui` | 368/1938 |
-| `gtk` | 448/1411 |
-| `ios` | 3/1357 |
-| `macos-appkit` | 549/1357 |
-| `macos-swiftui` | 549/1357 |
-| `web` | 2143/2301 |
+| `android` | 211/1445 |
+| `gpui` | 368/1955 |
+| `gtk` | 448/1428 |
+| `ios` | 3/1374 |
+| `macos-appkit` | 549/1374 |
+| `macos-swiftui` | 549/1374 |
+| `web` | 2157/2318 |
 
 ## Table 1: model style properties
 
@@ -172,6 +172,9 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `lineBreakStrategy` | `all`, `text-wrap`, `text-wrap-style` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 | `clipShape` | `all`, `clip`, `clip-path` | conservative, paint | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 9/11 | no |
+| `scrollbarWidth` | `all`, `scrollbar-width` | conservative, scrollbar | yes | no | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | no |
+| `scrollbarColor` | `all`, `scrollbar-color` | conservative, paint | no | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | no |
+| `scrollbarGutter` | `all`, `scrollbar-gutter` | conservative, scrollbar | yes | no | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | no |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
@@ -597,9 +600,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `scroll-timeline` | animation-timing |
 | `scroll-timeline-axis` | animation-timing |
 | `scroll-timeline-name` | animation-timing |
-| `scrollbar-color` | paint |
-| `scrollbar-gutter` | scrollbar |
-| `scrollbar-width` | scrollbar |
 | `shape-image-threshold` | conservative |
 | `shape-margin` | conservative |
 | `shape-outside` | conservative |

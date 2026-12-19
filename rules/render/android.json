@@ -10005,6 +10005,125 @@
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
+      "cell": "style.scrollbarWidth=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarWidth=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarWidth=thin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarWidth=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarWidth=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarWidth=unresolved",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarColor=scrollbarColor",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarColor=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarColor=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarColor=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarColor=unresolved",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarGutter=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarGutter=stable",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarGutter=stable both-edges",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarGutter=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarGutter=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.scrollbarGutter=unresolved",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
       "cell": "when.minWidth",
       "status": "supported",
       "mapping": "adapter-resolved conditional style plus Compose Modifier.background",
