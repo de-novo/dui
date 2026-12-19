@@ -13,9 +13,9 @@ The measured alternative is narrower than “replace everything”: keep the syn
 
 ## 2. What TypeScript 7 exposes
 
-TypeScript 7.0.2 is Apache-2.0. Projects already install it as a native binary package. Its public npm exports include `typescript/unstable/sync`, `typescript/unstable/async`, `typescript/unstable/fs`, `typescript/unstable/proto` and `typescript/unstable/ast`. The `unstable/` path is part of the evidence: 7.0 does not provide a stable programmatic API contract.
+TypeScript 7.0.2 is Apache-2.0. Projects already install it as a native binary package. Its public npm exports include `typescript/unstable/sync`, `typescript/unstable/async`, `typescript/unstable/fs`, `typescript/unstable/proto` and `typescript/unstable/ast`. The `unstable/` path is part of the evidence: 7.0 does not provide a stable programmatic API contract. TypeScript 7.1 exposes the compiler service through the stable subpaths `typescript/sync`, `typescript/async`, `typescript/fs`, `typescript/proto` and `typescript/ast`, without the `unstable/` prefix. The production adapter resolves the installed package's `exports` map: it uses `./sync` and `./ast` when declared, and `./unstable/sync` and `./unstable/ast` for 7.0. It does not select packages or behavior by a version-number switch.
 
-The API is not a conventional in-process JavaScript object graph. It runs the native compiler as a service. Symbols, types and AST nodes are protocol objects; checker requests are sent to that service. The sync API exposes project snapshots, programs, source files, diagnostics and checker queries including `getTypeAtLocation`, `getSymbolAtLocation`, `getAliasedSymbol`, `getPropertiesOfType` and `typeToString`. The 7.1 beta line is moving this surface toward `typescript/sync` and snapshot update/file-system-layer APIs, but that is not a stable 7.0 contract.
+The API is not a conventional in-process JavaScript object graph. It runs the native compiler as a service. Symbols, types and AST nodes are protocol objects; checker requests are sent to that service. The sync API exposes project snapshots, programs, source files, diagnostics and checker queries including `getTypeAtLocation`, `getSymbolAtLocation`, `getAliasedSymbol`, `getPropertiesOfType` and `typeToString`. The snapshot shape changed inside the 7.x line: 7.0 creates and updates snapshots through `API.updateSnapshot` and looks up `snapshot.getProject`; 7.1 creates the first snapshot through `API.createSnapshot`, applies later changes through `snapshot.update`, and looks up `snapshot.getConfiguredProject`. The adapter feature-detects these methods on the official surface.
 
 A Rust adapter can therefore use the checker through Node without reimplementing type checking. It cannot treat the API as zero-cost: every query crosses the client/server protocol unless batched, and a new program/snapshot is far too expensive for the 66 ms hot-reload target. A production design needs a long-lived compiler service and snapshot updates, not one compiler startup per file save.
 
@@ -23,6 +23,7 @@ Two measured integration hazards:
 
 - Calling `getAliasedSymbol` without first proving that a symbol is an alias crashed the 7.1 beta compiler service in the spike probe. The production adapter must guard symbol flags and treat service failure as unavailable type evidence, never as a map failure.
 - TypeScript 7 uses platform-specific optional binary packages. Copying a macOS `node_modules` tree to Linux left `@typescript/typescript-linux-x64` absent. Real installs normally select the right package, but dui must diagnose and degrade cleanly when the project tree is copied across operating systems.
+- TypeScript 7.1 lazily caches many API, program and checker methods through prototype getters. Reading such a property from the prototype during feature detection permanently binds it to the prototype instead of an instance, after which official-service calls fail inside the protocol layer. Feature detection must inspect property descriptors (`value` or `get`) without invoking the getter.
 
 ## 3. Prototype
 
@@ -133,7 +134,7 @@ Use the official compiler where it is available for names, aliases, types, liter
 
 ## 11. Decision questions for the maintainer
 
-1. Is the `typescript/unstable/*` API acceptable inside the `TypeOracle` boundary until the stable 7.x API is finalized, or should production wait for the stable export?
+1. Is the TypeScript 7.0 `typescript/unstable/*` API acceptable inside the `TypeOracle` boundary, and how must the adapter also admit the TypeScript 7.1 stable subpaths?
 2. Should compiler evidence remain an overlay in `dui` (current architecture) or move into `dui-lang-typescript` behind an adapter interface?
 3. Is a persistent TypeScript compiler service acceptable for `dui open`/hot reload? If yes, what lifetime and memory cap apply?
 4. What query budget should be guaranteed per map and per hot update (1024 slot queries in the spike is arbitrary)?
@@ -147,7 +148,7 @@ The maintainer decided on 2026-12-04, answering the questions in §11:
 | Question | Decision |
 |---|---|
 | Direction | **Compiler semantic overlay with a syntax fallback.** Do not fully switch. Projects without a supported compiler, or with a broken installation, keep the syntax-only path. |
-| `typescript/unstable/*` | **Use it now, but only behind `TypeOracle`.** Feature-detect each export. Any absence, error or crash of the compiler service is unavailable type evidence that falls back silently. It never fails `dui map`. |
+| TypeScript 7 API subpaths | **Use the official 7.x API, but only behind `TypeOracle`.** Resolve `sync` and `ast` from the installed package's `exports` map, accepting the stable subpath and the 7.0 `unstable/` subpath. Feature-detect each export and method without invoking lazy prototype getters. Any absence, error or crash of the compiler service is unavailable type evidence that falls back silently. It never fails `dui map`. |
 | Persistent compiler service | **Allowed for `dui open` and hot reload only, with a memory cap.** When the cap or a health check fails, the service stops and the syntax path continues. The default `dui map` path does not keep a service alive. |
 | Priority | **Built-CSS cascade proofs first.** They are the dominant unresolved family in the measurements in §4–§5. The overlay follows, starting with slot types and object shapes for type-derived input states. A mock-state prioritization rule must land with it so richer shapes cannot crowd out existing review states (the spike dropped Obora `mock:LoginPage.bag-object` under the 512-unit budget). |
 
