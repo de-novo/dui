@@ -654,8 +654,7 @@ function mappingFor(property: string): string {
       "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
     blockEllipsis:
       "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
-    inlineTruncation:
-      "adapter maps the neutral inline truncation mode to CSS text-overflow",
+    inlineTruncation: "adapter maps the neutral inline truncation mode to CSS text-overflow",
     lineSpacing:
       "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
     transform:
