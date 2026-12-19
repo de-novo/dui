@@ -223,6 +223,7 @@ pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
         height: height.unwrap_or(844.0),
         root_font_size,
         font_scale,
+        zoom: None,
         color_scheme,
     };
     let mut report = None;

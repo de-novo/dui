@@ -1528,6 +1528,7 @@ function documentTypographyCss(
     "writingDirection",
     "color",
     "background",
+    "zoom",
     "width",
     "minWidth",
     "maxWidth",

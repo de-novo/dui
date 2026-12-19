@@ -485,6 +485,7 @@ pub fn layout_shared(
         height: env.height as f64,
         root_font_size: Some(env.root_font_size as f64),
         font_scale: Some(env.font_scale as f64),
+        zoom: None,
         color_scheme: Some(env.color_scheme.clone()),
     };
     let tree = layout_model(&source, &input, &mut measurer).map_err(|error| error.to_string())?;

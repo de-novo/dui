@@ -1829,6 +1829,29 @@ impl<'a> Context<'a> {
         self.facts.get(id)
     }
 
+    /// CSS Viewport 1 §zoom: an unscaled CSSOM length is the scaled layout length
+    /// divided by the element's effective zoom. Missing facts predate the zoom fact
+    /// and mean the initial factor; non-finite factors prove nothing.
+    fn effective_zoom(&self, id: &str) -> Option<f64> {
+        let zoom = self
+            .fact(id)
+            .and_then(|fact| fact.effective_zoom)
+            .unwrap_or(1.0);
+        (zoom.is_finite() && zoom > 0.0).then_some(zoom)
+    }
+
+    fn unscaled(&self, id: &str, value: f64) -> Option<f64> {
+        Some(value / self.effective_zoom(id)?)
+    }
+
+    fn unscaled_rounded(&self, id: &str, value: f64) -> Option<f64> {
+        self.unscaled(id, value).map(round_half_up)
+    }
+
+    fn unscaled_rounded_size(&self, id: &str, size: f64) -> Option<f64> {
+        self.unscaled(id, size).map(round_half_up)
+    }
+
     fn display(&self, id: &str) -> Option<&'a str> {
         self.fact(id).and_then(|fact| fact.display.as_deref())
     }
@@ -3311,8 +3334,14 @@ impl<'a> Context<'a> {
                 - node.border.right
                 - node.padding.left
                 - node.padding.right;
-            if width.is_finite() && width >= 0.0 {
-                out.insert(id, width.max(0.0));
+            // Container queries evaluate in unscaled CSS pixels, but the box tree is
+            // in the zoomed coordinate space. Divide by the container's effective
+            // zoom; without a proven positive factor the width proves nothing.
+            if width.is_finite()
+                && width >= 0.0
+                && let Some(zoom) = self.effective_zoom(&id)
+            {
+                out.insert(id, (width / zoom).max(0.0));
             }
         }
         out
@@ -4126,13 +4155,16 @@ impl<'a> Context<'a> {
         let entry = self.elements.get(id)?;
         let element = entry.element;
         let node = *self.boxes.get(id)?;
+        let zoom = self.effective_zoom(id)?;
+        let width = node.width / zoom;
+        let height = node.height / zoom;
         let parent = entry.parent.as_deref()?;
         let style = |property| style_value(element, property);
         let fixed = |property, size: f64| {
             matches!(
                 style(property),
                 Some(V::Length { value, unit: sm::LengthUnit::Px })
-                    if *value == size && size > 0.0 && size.fract() == 0.0
+                    if (*value - size).abs() <= EPSILON && size > 0.0 && size.fract() == 0.0
             )
         };
         if !element.children.is_empty()
@@ -4142,8 +4174,8 @@ impl<'a> Context<'a> {
             || !matches!(self.display(parent), Some("flex" | "inline-flex"))
             || !matches!(self.position(id), "static" | "relative")
             || !matches!(style(P::BoxSizing), Some(V::Keyword { value }) if value == "border-box")
-            || !fixed(P::Width, node.width)
-            || !fixed(P::Height, node.height)
+            || !fixed(P::Width, width)
+            || !fixed(P::Height, height)
             || !matches!(style(P::Shrink), Some(V::Number { value: 0.0 }))
             || !matches!(style(P::Grow), None | Some(V::Number { value: 0.0 }))
             || !keyword_is_auto(style(P::FlexBasis))
@@ -4183,8 +4215,8 @@ impl<'a> Context<'a> {
         // Integral dimensions snap identically at every origin. Do not supply
         // coordinates, scroll extents or a rectangle to the worker.
         Some(json!({
-            "sizeOnly": true, "offsetWidth": node.width, "offsetHeight": node.height,
-            "resize": resize_dimensions(node),
+            "sizeOnly": true, "offsetWidth": width, "offsetHeight": height,
+            "resize": resize_dimensions(node, zoom),
         }))
     }
 
@@ -4273,10 +4305,12 @@ impl<'a> Context<'a> {
                 && self.display(id) == Some("block")
                 && matches!(self.display(parent), Some("block" | "flow-root"))
         };
+        let zoom = self.effective_zoom(id)?;
+        let height = node.height / zoom;
         if !node.width.is_finite()
-            || !node.height.is_finite()
-            || node.height <= 0.0
-            || node.height.fract() != 0.0
+            || !height.is_finite()
+            || height <= 0.0
+            || height.fract() != 0.0
             || !placement_proven
             || !matches!(self.position(id), "static" | "relative")
             || !keyword_is_auto(style(P::Width))
@@ -4296,7 +4330,7 @@ impl<'a> Context<'a> {
         }
         Some(json!({
             "sizeOnly": true,
-            "offsetHeight": node.height,
+            "offsetHeight": height,
         }))
     }
 
@@ -4388,6 +4422,12 @@ impl<'a> Context<'a> {
         {
             return None;
         }
+        let zoom = self.effective_zoom(id)?;
+        for current in &chain[..chain.len() - 2] {
+            if current.as_str() != id && self.effective_zoom(current)? != zoom {
+                return None;
+            }
+        }
         for current in &chain {
             if self.position(current) != "static"
                 || self.display(current) != Some("block")
@@ -4406,7 +4446,10 @@ impl<'a> Context<'a> {
         {
             return None;
         }
-        Some((round_half_up(node.x), round_half_up(node.y)))
+        Some((
+            self.unscaled_rounded(id, node.x)?,
+            self.unscaled_rounded(id, node.y)?,
+        ))
     }
 
     /// `offsetLeft`/`offsetTop` (CSSOM View §7) when the offset parent and both boxes are
@@ -4419,11 +4462,15 @@ impl<'a> Context<'a> {
         if self.fact(id).is_none_or(|fact| fact.moved) {
             return None;
         }
+        let zoom = self.effective_zoom(id)?;
         let parent = self.elements.get(id).and_then(|entry| entry.parent.clone());
         let Some(mut ancestor) = parent else {
             // The root element has no offset parent: its position relative to the initial
             // containing block.
-            return Some((round_half_up(node.x), round_half_up(node.y)));
+            return Some((
+                self.unscaled_rounded(id, node.x)?,
+                self.unscaled_rounded(id, node.y)?,
+            ));
         };
         let own_position = self.position(id);
         if own_position == "fixed" {
@@ -4439,7 +4486,12 @@ impl<'a> Context<'a> {
                     .and_then(|entry| entry.parent.clone())
                 {
                     Some(next) => ancestor = next,
-                    None => return Some((round_half_up(node.x), round_half_up(node.y))),
+                    None => {
+                        return Some((
+                            self.unscaled_rounded(id, node.x)?,
+                            self.unscaled_rounded(id, node.y)?,
+                        ));
+                    }
                 }
             }
         }
@@ -4448,6 +4500,11 @@ impl<'a> Context<'a> {
                 return self.static_body_offset(id, node);
             };
             let ancestor_tag = self.tag(&ancestor);
+            // CSSOM View §7: the nearest ancestor with a different effective zoom is an
+            // offset parent even when it is otherwise static.
+            if self.effective_zoom(&ancestor)? != zoom {
+                break (ancestor_box, false);
+            }
             // A positioned ancestor is the offset parent whatever else it is; a static one
             // that may contain positioned descendants by other means could be too.
             if self.position(&ancestor) != "static" {
@@ -4480,8 +4537,8 @@ impl<'a> Context<'a> {
             return None;
         }
         Some((
-            round_half_up(node.x - origin_x),
-            round_half_up(node.y - origin_y),
+            self.unscaled_rounded(id, node.x - origin_x)?,
+            self.unscaled_rounded(id, node.y - origin_y)?,
         ))
     }
 
@@ -4825,9 +4882,20 @@ impl<'a> Context<'a> {
                 }
             }
         }
+        let zoom = self.effective_zoom(id)?;
         Some((
-            right.map(|end| snap((end - padding_left).max(client_width), padding_left)),
-            bottom.map(|end| snap((end - padding_top).max(client_height), padding_top)),
+            right.map(|end| {
+                snap(
+                    (end - padding_left).max(client_width) / zoom,
+                    padding_left / zoom,
+                )
+            }),
+            bottom.map(|end| {
+                snap(
+                    (end - padding_top).max(client_height) / zoom,
+                    padding_top / zoom,
+                )
+            }),
         ))
     }
 }
@@ -4845,18 +4913,18 @@ fn hidden_box_json() -> Value {
     })
 }
 
-fn resize_dimensions(node: &BoxNode) -> Value {
-    let client_width = (node.width - node.border.left - node.border.right).max(0.0);
-    let client_height = (node.height - node.border.top - node.border.bottom).max(0.0);
-    let content_width = (client_width - node.padding.left - node.padding.right).max(0.0);
-    let content_height = (client_height - node.padding.top - node.padding.bottom).max(0.0);
+fn resize_dimensions(node: &BoxNode, zoom: f64) -> Value {
+    let client_width = (node.width - node.border.left - node.border.right).max(0.0) / zoom;
+    let client_height = (node.height - node.border.top - node.border.bottom).max(0.0) / zoom;
+    let content_width = (client_width - (node.padding.left + node.padding.right) / zoom).max(0.0);
+    let content_height = (client_height - (node.padding.top + node.padding.bottom) / zoom).max(0.0);
     json!({
         "contentWidth": content_width,
         "contentHeight": content_height,
-        "paddingLeft": node.padding.left,
-        "paddingTop": node.padding.top,
-        "borderWidth": node.width,
-        "borderHeight": node.height,
+        "paddingLeft": node.padding.left / zoom,
+        "paddingTop": node.padding.top / zoom,
+        "borderWidth": node.width / zoom,
+        "borderHeight": node.height / zoom,
     })
 }
 
@@ -4919,8 +4987,13 @@ fn proven_box_json(
     fn put(out: &mut Map<String, Value>, key: &str, value: f64) {
         out.insert(key.to_owned(), json!(value));
     }
-    put(&mut out, "offsetWidth", snap(node.width, node.x));
-    put(&mut out, "offsetHeight", snap(node.height, node.y));
+    let zoom = ctx.effective_zoom(id);
+    if let Some(width) = ctx.unscaled_rounded_size(id, node.width) {
+        put(&mut out, "offsetWidth", width);
+    }
+    if let Some(height) = ctx.unscaled_rounded_size(id, node.height) {
+        put(&mut out, "offsetHeight", height);
+    }
     let client_width = (node.width - node.border.left - node.border.right).max(0.0);
     let client_height = (node.height - node.border.top - node.border.bottom).max(0.0);
     match inline_item {
@@ -4947,19 +5020,21 @@ fn proven_box_json(
         // An atomic inline box's padding and border are not in the box tree.
         Some(true) => {}
         None => {
-            put(
-                &mut out,
-                "clientWidth",
-                snap(client_width, node.x + node.border.left),
-            );
-            put(
-                &mut out,
-                "clientHeight",
-                snap(client_height, node.y + node.border.top),
-            );
-            put(&mut out, "clientLeft", round_half_up(node.border.left));
-            put(&mut out, "clientTop", round_half_up(node.border.top));
-            out.insert("resize".to_owned(), resize_dimensions(node));
+            if let Some(width) = ctx.unscaled_rounded_size(id, client_width) {
+                put(&mut out, "clientWidth", width);
+            }
+            if let Some(height) = ctx.unscaled_rounded_size(id, client_height) {
+                put(&mut out, "clientHeight", height);
+            }
+            if let Some(left) = ctx.unscaled_rounded(id, node.border.left) {
+                put(&mut out, "clientLeft", left);
+            }
+            if let Some(top) = ctx.unscaled_rounded(id, node.border.top) {
+                put(&mut out, "clientTop", top);
+            }
+            if let Some(zoom) = zoom {
+                out.insert("resize".to_owned(), resize_dimensions(node, zoom));
+            }
             if let Some((width, height)) = ctx.scroll_size(id, node) {
                 if let Some(width) = width {
                     put(&mut out, "scrollWidth", width);
@@ -6661,6 +6736,28 @@ mod tests {
         keyword_style(element, sm::StyleProperty::Display, "display", value);
     }
 
+    fn number_style(
+        element: &mut sm::Element,
+        property: sm::StyleProperty,
+        css_property: &str,
+        value: f64,
+    ) {
+        element.style.push(sm::StyleDeclaration {
+            important: None,
+            property,
+            value: sm::StyleValue::Number { value },
+            when: None,
+            provenance: None,
+            cascade: None,
+            font_size_evidence: None,
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Inline,
+                text: format!("{css_property}:{value}"),
+                location: location(),
+            },
+        });
+    }
+
     fn unresolved_style(
         element: &mut sm::Element,
         property: sm::StyleProperty,
@@ -7165,6 +7262,187 @@ mod tests {
 
     fn metric(value: &Value, key: &str) -> f64 {
         value.get(key).and_then(Value::as_f64).expect(key)
+    }
+
+    #[test]
+    fn zoomed_boxes_report_scaled_rectangles_and_unscaled_cssom_metrics() {
+        use sm::StyleProperty as P;
+        let mut child_element = element("zoomed", "div", Vec::new());
+        xpath(&mut child_element, "/root[1]/div[1]");
+        display(&mut child_element, "block");
+        for (property, css, value) in [
+            (P::Width, "width", 50.0),
+            (P::Height, "height", 25.0),
+            (P::BorderLeftWidth, "border-left-width", 1.0),
+            (P::BorderRightWidth, "border-right-width", 1.0),
+            (P::BorderTopWidth, "border-top-width", 1.0),
+            (P::BorderBottomWidth, "border-bottom-width", 1.0),
+            (P::PaddingStart, "padding-left", 2.0),
+            (P::PaddingEnd, "padding-right", 2.0),
+        ] {
+            length_style(&mut child_element, property, css, value, sm::LengthUnit::Px);
+        }
+        number_style(&mut child_element, P::Zoom, "zoom", 2.0);
+        let mut root_element = element("root", "div", vec![sm::Node::Element(child_element)]);
+        xpath(&mut root_element, "/root[1]");
+        display(&mut root_element, "block");
+        let root = sm::Node::Element(root_element);
+        let mut zoomed_box = test_box("zoomed", "div", 24.0, 36.0, 100.0, 50.0, Vec::new());
+        zoomed_box.border.left = 2.0;
+        zoomed_box.border.right = 2.0;
+        zoomed_box.border.top = 2.0;
+        zoomed_box.border.bottom = 2.0;
+        zoomed_box.padding.left = 4.0;
+        zoomed_box.padding.right = 4.0;
+        let tree = BoxTree {
+            component: "root".to_owned(),
+            viewport: dui_layout::Size2 {
+                width: 200.0,
+                height: 200.0,
+            },
+            root: test_box("root", "div", 4.0, 6.0, 200.0, 200.0, vec![zoomed_box]),
+        };
+        let mut zoom_fact = fact("block");
+        zoom_fact.effective_zoom = Some(2.0);
+        let mut root_fact = fact("block");
+        root_fact.effective_zoom = Some(1.0);
+        let facts = LayoutFacts::from([
+            ("root".to_owned(), root_fact),
+            ("zoomed".to_owned(), zoom_fact),
+        ]);
+        let (boxes, unresolved) = measurement_boxes(
+            measurement_elements_with_report(&root, None, None, None),
+            &tree,
+            &facts,
+            &BTreeMap::new(),
+            true,
+            None,
+            &Default::default(),
+        );
+        assert!(unresolved.is_empty(), "{unresolved:?}");
+        let zoomed = &boxes["/root[1]/div[1]"];
+        assert_eq!(metric(zoomed, "x"), 24.0);
+        assert_eq!(metric(zoomed, "width"), 100.0);
+        assert_eq!(metric(zoomed, "offsetWidth"), 50.0);
+        assert_eq!(metric(zoomed, "offsetHeight"), 25.0);
+        assert_eq!(metric(zoomed, "offsetLeft"), 10.0);
+        assert_eq!(metric(zoomed, "offsetTop"), 15.0);
+        assert_eq!(metric(zoomed, "clientWidth"), 48.0);
+        assert_eq!(metric(zoomed, "clientHeight"), 23.0);
+        assert_eq!(metric(zoomed, "clientLeft"), 1.0);
+        assert_eq!(metric(zoomed, "clientTop"), 1.0);
+        assert_eq!(metric(zoomed, "scrollWidth"), 48.0);
+        assert_eq!(metric(zoomed, "scrollHeight"), 23.0);
+        let resize = zoomed.get("resize").expect("resize");
+        assert_eq!(metric(resize, "contentWidth"), 44.0);
+        assert_eq!(metric(resize, "paddingLeft"), 2.0);
+        assert_eq!(metric(resize, "borderWidth"), 50.0);
+    }
+
+    #[test]
+    fn zoomed_query_container_width_is_unscaled_for_container_queries() {
+        use sm::StyleProperty as P;
+        let mut container_element = element("container", "div", Vec::new());
+        display(&mut container_element, "block");
+        keyword_style(
+            &mut container_element,
+            P::ContainerType,
+            "container-type",
+            "inline-size",
+        );
+        length_style(
+            &mut container_element,
+            P::Width,
+            "width",
+            100.0,
+            sm::LengthUnit::Px,
+        );
+        number_style(&mut container_element, P::Zoom, "zoom", 2.0);
+        let mut root_element = element("root", "div", vec![sm::Node::Element(container_element)]);
+        display(&mut root_element, "block");
+        let root = sm::Node::Element(root_element);
+        let container_box = test_box("container", "div", 0.0, 0.0, 200.0, 100.0, Vec::new());
+        let tree = BoxTree {
+            component: "root".to_owned(),
+            viewport: dui_layout::Size2 {
+                width: 200.0,
+                height: 200.0,
+            },
+            root: test_box("root", "div", 0.0, 0.0, 200.0, 200.0, vec![container_box]),
+        };
+        let mut container_fact = fact("block");
+        container_fact.effective_zoom = Some(2.0);
+        container_fact.inline_size_input_proven = true;
+        let mut root_fact = fact("block");
+        root_fact.effective_zoom = Some(1.0);
+        let facts = LayoutFacts::from([
+            ("root".to_owned(), root_fact),
+            ("container".to_owned(), container_fact),
+        ]);
+        let widths = proven_container_inline_sizes(
+            measurement_elements_with_report(&root, None, None, None),
+            &tree,
+            &facts,
+            true,
+            None,
+        );
+        assert_eq!(widths.get("container"), Some(&100.0), "{widths:?}");
+    }
+
+    #[test]
+    fn a_different_effective_zoom_makes_the_nearest_ancestor_the_offset_parent() {
+        use sm::StyleProperty as P;
+        let mut child = element("child", "div", Vec::new());
+        xpath(&mut child, "/html[1]/body[1]/div[1]/div[1]");
+        display(&mut child, "block");
+        number_style(&mut child, P::Zoom, "zoom", 4.0);
+        let mut parent = element("parent", "div", vec![sm::Node::Element(child)]);
+        xpath(&mut parent, "/html[1]/body[1]/div[1]");
+        display(&mut parent, "block");
+        number_style(&mut parent, P::Zoom, "zoom", 2.0);
+        let mut body = element("body", "body", vec![sm::Node::Element(parent)]);
+        xpath(&mut body, "/html[1]/body[1]");
+        display(&mut body, "block");
+        let mut html = element("html", "html", vec![sm::Node::Element(body)]);
+        xpath(&mut html, "/html[1]");
+        display(&mut html, "block");
+        let root = sm::Node::Element(html);
+        let child_box = test_box("child", "div", 60.0, 50.0, 80.0, 20.0, Vec::new());
+        let parent_box = test_box("parent", "div", 20.0, 20.0, 200.0, 100.0, vec![child_box]);
+        let body_box = test_box("body", "body", 0.0, 0.0, 200.0, 200.0, vec![parent_box]);
+        let html_box = test_box("html", "html", 0.0, 0.0, 200.0, 200.0, vec![body_box]);
+        let tree = BoxTree {
+            component: "html".to_owned(),
+            viewport: dui_layout::Size2 {
+                width: 200.0,
+                height: 200.0,
+            },
+            root: html_box,
+        };
+        let zoomed_fact = |zoom: f64| NodeLayoutFacts {
+            display: Some("block".to_owned()),
+            effective_zoom: Some(zoom),
+            ..Default::default()
+        };
+        let facts = LayoutFacts::from([
+            ("html".to_owned(), zoomed_fact(1.0)),
+            ("body".to_owned(), zoomed_fact(1.0)),
+            ("parent".to_owned(), zoomed_fact(2.0)),
+            ("child".to_owned(), zoomed_fact(4.0)),
+        ]);
+        let (boxes, unresolved) = measurement_boxes(
+            measurement_elements_with_report(&root, None, None, None),
+            &tree,
+            &facts,
+            &BTreeMap::new(),
+            true,
+            None,
+            &Default::default(),
+        );
+        assert!(unresolved.is_empty(), "{unresolved:?}");
+        let child = &boxes["/html[1]/body[1]/div[1]/div[1]"];
+        assert_eq!(metric(child, "offsetLeft"), 10.0);
+        assert_eq!(metric(child, "offsetTop"), 8.0);
     }
 
     #[test]

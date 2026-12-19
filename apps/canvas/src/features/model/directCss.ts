@@ -46,6 +46,7 @@ export const directCss: Record<string, string> = {
   background: "background-color",
   borderColor: "border-color",
   opacity: "opacity",
+  zoom: "zoom",
   visibility: "visibility",
   tabSize: "tab-size",
   textIndent: "text-indent",
