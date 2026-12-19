@@ -15827,6 +15827,50 @@ body{margin:0}@keyframes narrow{from{width:100px}to{width:100px}}
 }
 
 #[test]
+fn container_query_compile_width_stays_unproven_when_an_animation_has_opaque_layout_effects() {
+    let source_html = r#"<!doctype html><html><head><style>
+body{margin:0}@keyframes shift{from{zoom:1}to{zoom:2}}
+.content{container-type:inline-size;width:500px;display:block;animation:shift 1s}.card{height:20px}
+@container (min-width:300px){.card{width:42px}}
+</style></head><body><main><div class="content"><div id="card-target" class="card"></div></div></main></body></html>"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, source_html, source_html, "", &[]);
+    let out = root.join("expanded.json");
+    let (response, stderr) =
+        run_document_app_static_expand_size(root, "index.html#document", None, None, &out, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let model = expanded_model(&out);
+    let width = expanded_width_state_by_id(&model, "card-target").expect("card width state");
+    assert_eq!(
+        width["kind"], "unresolved",
+        "zoom is outside the model and can affect layout, so its keyframe effect invalidates compile-time width proof: {model}"
+    );
+}
+
+#[test]
+fn container_query_compile_width_ignores_an_animation_of_a_paint_only_property() {
+    let source_html = r#"<!doctype html><html><head><style>
+body{margin:0}@keyframes fade{from{opacity:0}to{opacity:1}}
+.content{container-type:inline-size;width:500px;display:block;animation:fade 1s}.card{height:20px}
+@container (min-width:300px){.card{width:42px}}
+</style></head><body><main><div class="content"><div id="card-target" class="card"></div></div></main></body></html>"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, source_html, source_html, "", &[]);
+    let out = root.join("expanded.json");
+    let (response, stderr) =
+        run_document_app_static_expand_size(root, "index.html#document", None, None, &out, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    let model = expanded_model(&out);
+    assert_eq!(
+        expanded_width_by_id(&model, "card-target"),
+        Some(42.0),
+        "opacity cannot change the container's inline size, so its animation must not erase width proof: {model}"
+    );
+}
+
+#[test]
 fn container_query_compile_width_stays_unproven_when_parent_layout_can_be_overridden() {
     let source_html = r#"<!doctype html><html><head><style>
 body{margin:0}.parent{display:block;width:100px}.content{container-type:inline-size;width:500px;display:block}.card{height:20px}

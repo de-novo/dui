@@ -4602,6 +4602,46 @@ fn container_compile_animation_uncertain(
     })
 }
 
+fn animation_control_css_property(css_property: &str) -> bool {
+    let unprefixed = css_property
+        .strip_prefix("-webkit-")
+        .unwrap_or(css_property);
+    unprefixed == "animation" || unprefixed.starts_with("animation-")
+}
+
+/// Keyframes can write properties the model does not understand even when the ordinary
+/// winner is fully modeled. Those writes are outside the compile-time proof; custom
+/// properties are excluded here because every substitution consumer applies its own
+/// animated-custom-property guard.
+fn container_unmodeled_animation_layout_uncertain(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    container: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> bool {
+    match animation_override_evidence(
+        table,
+        tree,
+        container,
+        viewport,
+        color_scheme,
+        AnimationLookup::Property {
+            settled_execution: false,
+        },
+    )
+    .as_ref()
+    {
+        AnimationOverrideEvidence::None => false,
+        AnimationOverrideEvidence::All => true,
+        AnimationOverrideEvidence::Properties(properties) => properties.iter().any(|property| {
+            !property.starts_with("--")
+                && !is_handled_css_property(property)
+                && dui_css::property_effects::classify(property).affects_layout
+        }),
+    }
+}
+
 /// Compile-time width proof cannot inspect the rendering effect of an unmodeled winner.
 /// Evaluate the same author-cascade subset that later materializes `unmodeledStyle`; any
 /// winner or unresolved candidate whose property can affect layout invalidates the proof.
@@ -4626,7 +4666,8 @@ fn container_unmodeled_layout_uncertain(
                     | "overflow-block"
                     | "scrollbar-gutter"
                     | "scrollbar-width"
-            ) && dui_css::property_effects::classify(css_property).affects_layout
+            ) && !animation_control_css_property(css_property)
+                && dui_css::property_effects::classify(css_property).affects_layout
         })
         .any(|css_property| {
             let rule_ids = unmodeled_candidate_rule_ids(table, tree.table_identity, &css_property);
@@ -4668,6 +4709,13 @@ fn proven_container_content_width(
     if record.inline_style_possible
         || record.attrs_open
         || container_compile_animation_uncertain(table, tree, container, viewport, color_scheme)
+        || container_unmodeled_animation_layout_uncertain(
+            table,
+            tree,
+            container,
+            viewport,
+            color_scheme,
+        )
         || container_unmodeled_layout_uncertain(table, tree, container, viewport, color_scheme)
     {
         return None;
