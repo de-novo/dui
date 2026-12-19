@@ -1,5 +1,6 @@
 # 웹 뷰어 아키텍처
 > 2026-12-19: 영어판에 프레임워크 라우트 인벤토리 실행이 프로젝트 루트 `tsconfig.json`의 official TypeScript program에서 선택된 TypeScript source files만 검사하고 component markup은 파싱하지 않으며, 누락되거나 사용할 수 없는 설정/설치를 `compiler-oracle-unavailable` diagnostic으로 기록한다는 설명이 추가되었다(#1562). 이 번역은 아직 반영하지 않았다.
+> 2026-12-19: 영어판에 추가된 규칙: 그린 출력이 없는 recorded Canvas 2D frame은 투명한 증거이며, 뷰어 미리보기는 빈 command list를 포함해 투명한 캔버스 비트맵으로 재생해 아래 레이어를 유지한다. frame을 사용할 수 없는 캔버스는 레이블 플레이스홀더와 `data-dui-canvas-frame-unavailable` 기계 판독 이유를 유지한다(#1571). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판의 `sitePrefix` 정적 라우트 바인딩 규칙이 갱신되었다——원래 element/text node 객체 identity, 원래 문서 순서, 텍스트와 hidden 표시를 비교하고 생성 노드는 이 비교에서 제외하되 정적 문서 mutation proof를 독립적으로 만족해야 한다. 생성 wrapper는 원래 마크업을 감쌀 수 있지만 원래 노드의 재배치나 교체는 여전히 바인딩을 무효로 한다(#1551). 이 번역은 아직 반영하지 않았다.
 > 2026-12-18: 영어판에 렌더러와 뷰어 전체(맵, 카드, 사이드바, 인스펙터)를 하나의 GPUI 앱으로 만들어 데스크톱은 네이티브, 브라우저는 WebAssembly로 돌리고, GPUI는 `dui-layout`이 계산한 위치에만 그린다는 결정과, 네이티브 스택도 에뮬레이터 없는 공식 도구 실행을 목표로 한다는 결정이 추가되었다(#1493, #1494, #1495). 이 번역은 아직 반영하지 않았다.
 > 2026-12-11: 영어판에 position-uncertain subtree 내부 layout을 nearest uncertain root 기준 상대 좌표의 별도 relative geometry row로 측정한다는 설명이 추가되었다(#1030). 이 번역은 아직 반영하지 않았다.

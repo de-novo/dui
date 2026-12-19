@@ -227,7 +227,7 @@ export function replayCanvasFrame(
       // Only the operations checked above reach this dispatch.
       Reflect.apply(Reflect.get(path ?? ctx, op), path ?? ctx, args);
     }
-    if (depth || path || !painted) return;
+    if ((depth || path) && painted) return;
     return canvas;
   }
   try {
