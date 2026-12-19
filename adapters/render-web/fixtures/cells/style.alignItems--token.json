@@ -183,7 +183,7 @@
                 "property": "alignItems",
                 "value": {
                   "kind": "keyword",
-                  "value": "center"
+                  "value": "start"
                 },
                 "from": {
                   "syntax": "inline",

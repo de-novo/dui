@@ -128,7 +128,7 @@
                 "property": "tableLayout",
                 "value": {
                   "kind": "keyword",
-                  "value": "fixed"
+                  "value": "auto"
                 },
                 "from": {
                   "syntax": "inline",

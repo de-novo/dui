@@ -183,7 +183,7 @@
                 "property": "textTransform",
                 "value": {
                   "kind": "keyword",
-                  "value": "uppercase"
+                  "value": "none"
                 },
                 "from": {
                   "syntax": "inline",

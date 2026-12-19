@@ -197,7 +197,7 @@
                     "property": "columnWidth",
                     "value": {
                       "kind": "length",
-                      "value": 80,
+                      "value": 93,
                       "unit": "px"
                     },
                     "from": {

@@ -274,7 +274,7 @@
                 "property": "opacity",
                 "value": {
                   "kind": "number",
-                  "value": 0.5
+                  "value": 1.75
                 },
                 "from": {
                   "syntax": "inline",

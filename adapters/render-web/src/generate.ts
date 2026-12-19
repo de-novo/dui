@@ -404,6 +404,9 @@ function differentValue(
   if (property === "listStyleType")
     return keyword(test.kind === "keyword" && test.value === "none" ? "square" : "none");
   if (property === "wordBreak" && test.kind === "token") return keyword("normal");
+  // A token cell renders its resolved value, so the control must contrast with that
+  // resolution instead of vacuously repeating the representative value.
+  if (test.kind === "token") return differentValue(property, test.resolved, accepted);
   if (property === "gridColumnMinimum")
     return test.kind === "keyword" ? length(70) : keyword("single");
   if (test.kind === "length") return length(Number(test.value) + 13, test.unit);

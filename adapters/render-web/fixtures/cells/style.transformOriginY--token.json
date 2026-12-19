@@ -274,7 +274,7 @@
                 "property": "transformOriginY",
                 "value": {
                   "kind": "length",
-                  "value": 30,
+                  "value": 43,
                   "unit": "percent"
                 },
                 "from": {

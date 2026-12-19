@@ -183,7 +183,7 @@
                 "property": "fontOpticalSize",
                 "value": {
                   "kind": "length",
-                  "value": 22,
+                  "value": 35,
                   "unit": "px"
                 },
                 "from": {

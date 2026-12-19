@@ -274,7 +274,7 @@
                 "property": "clear",
                 "value": {
                   "kind": "keyword",
-                  "value": "both"
+                  "value": "none"
                 },
                 "from": {
                   "syntax": "inline",

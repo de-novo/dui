@@ -183,7 +183,7 @@
                 "property": "whiteSpace",
                 "value": {
                   "kind": "keyword",
-                  "value": "pre"
+                  "value": "nowrap"
                 },
                 "from": {
                   "syntax": "inline",

@@ -255,7 +255,7 @@
                 "property": "blockEllipsis",
                 "value": {
                   "kind": "keyword",
-                  "value": "ellipsis"
+                  "value": "no-ellipsis"
                 },
                 "from": {
                   "syntax": "inline",

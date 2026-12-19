@@ -274,7 +274,7 @@
                 "property": "color",
                 "value": {
                   "kind": "color",
-                  "value": "#cc0000"
+                  "value": "#ff00aa"
                 },
                 "from": {
                   "syntax": "inline",

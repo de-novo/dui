@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><table style=\"border-spacing: 8px 4px; border-spacing: 8px 4px; font-size: 20px\"><tr style=\"font-size: 20px\"><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">Ag</td><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">zz</td></tr></table></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><table style=\"border-spacing: 8px 4px; font-size: 20px\"><tr style=\"font-size: 20px\"><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">Ag</td><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">zz</td></tr></table></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><table style=\"border-spacing: 14px 10px; border-spacing: 8px 4px; font-size: 20px\"><tr style=\"font-size: 20px\"><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">Ag</td><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">zz</td></tr></table></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><table style=\"border-spacing: 14px 10px; font-size: 20px\"><tr style=\"font-size: 20px\"><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">Ag</td><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">zz</td></tr></table></div>",
       "actions": [],
       "assertions": [
         {
@@ -89,8 +89,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><table style=\"border-spacing: 8px 4px; border-spacing: 8px 4px; font-size: 20px\"><tr style=\"font-size: 20px\"><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">Ag</td><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">zz</td></tr></table></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><table style=\"border-spacing: 8px 4px; font-size: 20px\"><tr style=\"font-size: 20px\"><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">Ag</td><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">zz</td></tr></table></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><table style=\"border-spacing: 14px 10px; border-spacing: 8px 4px; font-size: 20px\"><tr style=\"font-size: 20px\"><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">Ag</td><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">zz</td></tr></table></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><table style=\"border-spacing: 14px 10px; font-size: 20px\"><tr style=\"font-size: 20px\"><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">Ag</td><td style=\"border-width: 2px; border-style: solid; border-color: #0000ff; width: 50px; height: 30px; background-color: #eeeeee; font-size: 20px\">zz</td></tr></table></div>",
       "actions": [],
       "assertions": [
         {

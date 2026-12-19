@@ -274,7 +274,7 @@
                 "property": "isolation",
                 "value": {
                   "kind": "keyword",
-                  "value": "isolate"
+                  "value": "auto"
                 },
                 "from": {
                   "syntax": "inline",
