@@ -6625,6 +6625,7 @@ mod tests {
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            marker: None,
             children,
             location: location(),
         }

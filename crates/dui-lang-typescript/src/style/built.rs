@@ -1950,6 +1950,7 @@ impl<'a> Sheet<'a> {
                         unresolved_style: vec![],
                         unmodeled_style: vec![],
                         generated_text: None,
+                        marker: None,
                         children: vec![],
                         location: el.location.clone(),
                     };
@@ -5163,6 +5164,7 @@ mod tests {
             unresolved_style: vec![],
             unmodeled_style: vec![],
             generated_text: None,
+            marker: None,
             children: vec![],
             location: dui_core::source_model::Location {
                 file: "component.tsx".into(),

@@ -7163,6 +7163,7 @@ impl<'a> Builder<'a> {
                     unresolved_style: Vec::new(),
                     unmodeled_style: Vec::new(),
                     generated_text: None,
+                    marker: None,
                     children: layer.children.clone(),
                     location: layer.location.clone(),
                 };
@@ -13859,6 +13860,7 @@ mod tests {
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            marker: None,
             children,
             location: location(),
         }

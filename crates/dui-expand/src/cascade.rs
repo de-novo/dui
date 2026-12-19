@@ -3,6 +3,7 @@
 mod generated;
 mod grid_areas;
 mod line_clamp;
+mod marker;
 
 use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
@@ -17335,6 +17336,7 @@ fn decide_with_merged_table(
             generated::apply(root, table, &tree, viewport, color_scheme);
         report.possible_quote_content_elements = quote_elements;
         report.quote_content_unknown = quote_unknown;
+        marker::apply(root, table, &tree, viewport, color_scheme);
     } else {
         report.quote_content_unknown = true;
     }
@@ -17779,6 +17781,7 @@ fn mark_time_dependent(node: &mut sm::Node) -> u64 {
             .is_some_and(|value| value.as_str() == Some("timer"))
     {
         element.generated_text = None;
+        element.marker = None;
         for declaration in &mut element.style {
             if declaration.when.is_some()
                 || matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == TIME_DEPENDENT_REASON)

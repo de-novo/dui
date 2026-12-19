@@ -797,6 +797,67 @@ pub struct GeneratedText {
     pub after: Option<GeneratedString>,
 }
 
+/// Where a list item's marker box participates in inline layout (CSS Lists 3 §3.5).
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum ListMarkerPosition {
+    Inside,
+    Outside,
+    Unresolved { reason: String },
+}
+
+/// The contents of a list item's marker box (CSS Lists 3 §3.2). The text is the
+/// counter-style representation including its prefix and suffix. An image reuses the
+/// model's image style value, including whatever intrinsic-resource evidence expansion
+/// proved; missing dimensions are absent, never zeroes.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum ListMarkerContent {
+    None,
+    Text { text: String },
+    Image { image: Box<StyleValue> },
+    Unresolved { reason: String },
+}
+
+/// The text style of a list marker. Values are the marker pseudo-element's computed
+/// values after the user-agent `::marker` rules and applicable author `::marker` rules;
+/// they are not raw declarations for a renderer to cascade again.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum ListMarkerFont {
+    Resolved {
+        family: StyleValue,
+        size: StyleValue,
+        weight: StyleValue,
+        style: StyleValue,
+        letter_spacing: StyleValue,
+        line_height: StyleValue,
+        white_space: StyleValue,
+        text_transform: StyleValue,
+        variant_numeric: StyleValue,
+    },
+    Unresolved {
+        reason: String,
+    },
+}
+
+/// A list item's generated marker box. This is element-level generated content, never
+/// a DOM child: inserting it into `children` would change sibling paths, `:empty`, and
+/// the source text inventory. All three facets are explicit so a renderer never falls
+/// back to raw list-style CSS. Old models simply lack this optional field.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ListMarker {
+    pub position: ListMarkerPosition,
+    pub content: ListMarkerContent,
+    pub font: ListMarkerFont,
+    /// The marker text color when expansion proved it; absent means the marker uses the
+    /// originating element's color. An unresolved color never becomes a guessed paint.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<StyleValue>,
+    pub location: Location,
+}
+
 /// A platform element or a component the model does not describe.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -836,6 +897,10 @@ pub struct Element {
     /// Expansion-only literal text from compiled ::before and ::after rules.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generated_text: Option<Box<GeneratedText>>,
+    /// Expansion-only marker box evidence for a list item (CSS Lists 3). Absent in
+    /// models written before marker modeling and on elements that are not list items.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marker: Option<Box<ListMarker>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
     pub location: Location,
@@ -2794,6 +2859,7 @@ pub enum ReaderFeature {
     FontSizeEvidence,
     RedirectEdge,
     JustifyContentStretch,
+    ListMarker,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -2876,6 +2942,7 @@ impl ReaderCapabilities {
             ReaderFeature::FontSizeEvidence,
             ReaderFeature::RedirectEdge,
             ReaderFeature::JustifyContentStretch,
+            ReaderFeature::ListMarker,
         ] {
             capabilities.features.insert(feature);
         }
