@@ -1,4 +1,5 @@
 // Discover source declarations without loading the application's modules.
+import { Buffer } from "node:buffer";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
@@ -68,7 +69,22 @@ async function syntax(root, files) {
   }
   if (!pkg.version.startsWith("7."))
     throw Error("Unsupported TypeScript syntax API " + pkg.version);
-  const load = (name) => import(pathToFileURL(req.resolve("typescript/unstable/" + name)).href);
+  const apiSpecifier = (part) => {
+    const exportsMap = pkg.exports;
+    if (!exportsMap || typeof exportsMap !== "object") return null;
+    if (Object.prototype.hasOwnProperty.call(exportsMap, `./${part}`)) return `typescript/${part}`;
+    if (Object.prototype.hasOwnProperty.call(exportsMap, `./unstable/${part}`)) {
+      return `typescript/unstable/${part}`;
+    }
+    return null;
+  };
+  const load = (name) => {
+    const specifier = apiSpecifier(name);
+    if (!specifier) {
+      throw Error(`installed TypeScript does not expose typescript/${name} or typescript/unstable/${name}`);
+    }
+    return import(pathToFileURL(req.resolve(specifier)).href);
+  };
   const [{ API }, { SyntaxKind, NodeFlags }] = await Promise.all([load("sync"), load("ast")]);
   const virtual = "/__dui_native_inventory__";
   const config = virtual + "/tsconfig.json";
@@ -78,6 +94,7 @@ async function syntax(root, files) {
     compilerOptions: { allowJs: true, jsx: "preserve", noLib: true, noResolve: true, types: [] },
     files: [...paths.keys()],
   });
+  const virtualFiles = () => [config, ...paths.keys()];
   const api = new API({
     cwd: virtual,
     fs: {
@@ -85,12 +102,34 @@ async function syntax(root, files) {
         p === config ? configText : paths.has(p) ? readFileSync(paths.get(p), "utf8") : undefined,
       fileExists: (p) => p === config || paths.has(p),
       directoryExists: (p) => p === virtual,
+      getAccessibleEntries: (p) =>
+        p === virtual
+          ? {
+              files: virtualFiles().map((file) => file.slice(virtual.length + 1)),
+              directories: [],
+              symlinks: undefined,
+            }
+          : { files: [], directories: [], symlinks: undefined },
       realpath: (p) => p,
+      stat: (p) => {
+        const text = p === config ? configText : paths.has(p) ? readFileSync(paths.get(p), "utf8") : undefined;
+        return text === undefined
+          ? undefined
+          : { mode: 0o100644, size: Buffer.byteLength(text), mtime: new Date(0) };
+      },
+      writeFile: () => {},
+      removeFile: () => {},
     },
   });
   try {
-    const snapshot = api.updateSnapshot({ openProjects: [config] });
-    const program = snapshot.getProject(config)?.program;
+    const params = { openProjects: [config] };
+    const snapshot =
+      typeof api.createSnapshot === "function" ? api.createSnapshot(params) : api.updateSnapshot(params);
+    const project =
+      typeof snapshot.getConfiguredProject === "function"
+        ? snapshot.getConfiguredProject(config)
+        : snapshot.getProject(config);
+    const program = project?.program;
     if (!program) throw Error("TypeScript could not open the source inventory");
     return {
       K: SyntaxKind,

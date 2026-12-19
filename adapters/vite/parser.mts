@@ -1,4 +1,5 @@
 // Unified AST parser for Vite 8 (Oxc) and Vite 7 (official TypeScript fallback).
+import { Buffer } from "node:buffer";
 import { createRequire } from "node:module";
 import { extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -66,6 +67,61 @@ interface TsSourceFile extends TsNode {
 interface TsSyntaxEnums {
   SyntaxKind: Record<string, number>;
   NodeFlags: { Const: number; Let: number };
+}
+
+interface CompilerProject {
+  program: {
+    getSourceFile: (fp: string) => TsSourceFile | undefined;
+    getSyntacticDiagnostics: (fp: string) => readonly unknown[];
+  };
+}
+
+interface CompilerSnapshot {
+  getConfiguredProject?: (cfg: string) => CompilerProject | undefined;
+  getProject?: (cfg: string) => CompilerProject | undefined;
+  dispose: () => void;
+}
+
+interface SnapshotParams {
+  openProjects: string[];
+  closeProjects?: string[];
+}
+
+interface CompilerApi {
+  createSnapshot?: (params: SnapshotParams) => CompilerSnapshot;
+  updateSnapshot?: (params: SnapshotParams) => CompilerSnapshot;
+  close: () => void;
+}
+
+function typeScriptApiSpecifier(exportsMap: unknown, part: string): string | null {
+  if (!exportsMap || typeof exportsMap !== "object") return null;
+  const entries = exportsMap as Record<string, unknown>;
+  if (Object.prototype.hasOwnProperty.call(entries, `./${part}`)) return `typescript/${part}`;
+  if (Object.prototype.hasOwnProperty.call(entries, `./unstable/${part}`)) {
+    return `typescript/unstable/${part}`;
+  }
+  return null;
+}
+
+function createCompilerSnapshot(api: CompilerApi, params: SnapshotParams): CompilerSnapshot {
+  const create = api.createSnapshot;
+  if (typeof create === "function") return create.call(api, params);
+  const update = api.updateSnapshot;
+  if (typeof update === "function") return update.call(api, params);
+  throw Error("installed TypeScript does not expose API.createSnapshot or API.updateSnapshot");
+}
+
+function configuredProject(
+  snapshot: CompilerSnapshot,
+  config: string,
+): CompilerProject | undefined {
+  const configured = snapshot.getConfiguredProject;
+  if (typeof configured === "function") return configured.call(snapshot, config);
+  const byId = snapshot.getProject;
+  if (typeof byId === "function") return byId.call(snapshot, config);
+  throw Error(
+    "installed TypeScript does not expose Snapshot.getConfiguredProject or Snapshot.getProject",
+  );
 }
 
 export function assertSupportedViteVersion(version: string): number {
@@ -368,7 +424,8 @@ function normalizedExt(file: string): string {
 
 async function createTypeScriptAstParser(app: string, root: string): Promise<AstParser> {
   const tsRequire = resolveTypeScriptRequire(app, root);
-  const tsVersion = (tsRequire("typescript/package.json") as { version: string }).version;
+  const tsPackage = tsRequire("typescript/package.json") as { version: string; exports?: unknown };
+  const tsVersion = tsPackage.version;
   const Visitor = createVisitorClass();
 
   if (tsVersion.startsWith("6.")) {
@@ -404,23 +461,14 @@ async function createTypeScriptAstParser(app: string, root: string): Promise<Ast
   }
 
   async function loadOfficial(part: string): Promise<Record<string, unknown>> {
-    for (const prefix of ["typescript/", "typescript/unstable/"]) {
-      let resolved: string;
-      try {
-        resolved = tsRequire.resolve(prefix + part);
-      } catch (error) {
-        if (
-          ["ERR_PACKAGE_PATH_NOT_EXPORTED", "MODULE_NOT_FOUND"].includes(
-            (error as NodeJS.ErrnoException).code ?? "",
-          )
-        ) {
-          continue;
-        }
-        throw error;
-      }
-      return (await import(pathToFileURL(resolved).href)) as Record<string, unknown>;
+    const specifier = typeScriptApiSpecifier(tsPackage.exports, part);
+    if (!specifier) {
+      throw Error(
+        `installed TypeScript does not expose typescript/${part} or typescript/unstable/${part}`,
+      );
     }
-    throw Error("installed TypeScript does not expose the required official " + part + " API");
+    const resolved = tsRequire.resolve(specifier);
+    return (await import(pathToFileURL(resolved).href)) as Record<string, unknown>;
   }
 
   const syncMod = (await loadOfficial("sync")) as {
@@ -430,22 +478,17 @@ async function createTypeScriptAstParser(app: string, root: string): Promise<Ast
         readFile: (p: string) => string | undefined;
         fileExists: (p: string) => boolean;
         directoryExists: (p: string) => boolean;
+        getAccessibleEntries: (p: string) => {
+          files: string[];
+          directories: string[];
+          symlinks: string[] | undefined;
+        };
         realpath: (p: string) => string;
+        stat: (p: string) => { mode: number; size: number; mtime: Date } | undefined;
+        writeFile: (p: string, text: string) => void;
+        removeFile: (p: string) => void;
       };
-    }) => {
-      updateSnapshot: (params: { openProjects: string[]; closeProjects?: string[] }) => {
-        getProject: (cfg: string) =>
-          | {
-              program: {
-                getSourceFile: (fp: string) => TsSourceFile | undefined;
-                getSyntacticDiagnostics: (fp: string) => readonly unknown[];
-              };
-            }
-          | undefined;
-        dispose: () => void;
-      };
-      close: () => void;
-    };
+    }) => CompilerApi;
   };
   const astMod = (await loadOfficial("ast")) as unknown as TsSyntaxEnums;
 
@@ -453,10 +496,10 @@ async function createTypeScriptAstParser(app: string, root: string): Promise<Ast
   const files = new Map<string, string>();
   let seq = 0;
   let prevCfg: string | undefined;
-  let api: InstanceType<typeof syncMod.API> | undefined;
+  let api: CompilerApi | undefined;
   let closed = false;
 
-  function ensureApi(): InstanceType<typeof syncMod.API> {
+  function ensureApi(): CompilerApi {
     if (!api) {
       api = new syncMod.API({
         cwd: virtualDir,
@@ -464,7 +507,27 @@ async function createTypeScriptAstParser(app: string, root: string): Promise<Ast
           readFile: (p) => files.get(p),
           fileExists: (p) => files.has(p),
           directoryExists: (p) => p === virtualDir,
+          getAccessibleEntries: (p) =>
+            p === virtualDir
+              ? {
+                  files: [...files.keys()].map((file) => file.slice(virtualDir.length + 1)),
+                  directories: [],
+                  symlinks: undefined,
+                }
+              : { files: [], directories: [], symlinks: undefined },
           realpath: (p) => p,
+          stat: (p) => {
+            const text = files.get(p);
+            return text === undefined
+              ? undefined
+              : { mode: 0o100644, size: Buffer.byteLength(text), mtime: new Date(0) };
+          },
+          writeFile: (p, text) => {
+            files.set(p, text);
+          },
+          removeFile: (p) => {
+            files.delete(p);
+          },
         },
       });
     }
@@ -485,13 +548,13 @@ async function createTypeScriptAstParser(app: string, root: string): Promise<Ast
           files: [fp],
         }),
       );
-      const snap = ensureApi().updateSnapshot({
+      const snap = createCompilerSnapshot(ensureApi(), {
         openProjects: [cfg],
         ...(prevCfg ? { closeProjects: [prevCfg] } : {}),
       });
       prevCfg = cfg;
       try {
-        const proj = snap.getProject(cfg);
+        const proj = configuredProject(snap, cfg);
         const sf = proj?.program.getSourceFile(fp);
         if (!proj || !sf) {
           return { program: { type: "Program", body: [] }, errors: ["failed to parse " + file] };

@@ -16,10 +16,14 @@ pub struct CssPropertyValueFacts {
     pub inherited: String,
     pub href: String,
     pub longhands: Vec<String>,
+    /// The spec value definition grammar for the property, exactly as extracted.
+    pub syntax: String,
 }
 
 struct CssPropertyValues {
     properties: BTreeMap<String, CssPropertyValueFacts>,
+    types: BTreeMap<String, String>,
+    functions: BTreeMap<String, String>,
     legacy_aliases: BTreeMap<String, String>,
 }
 
@@ -31,14 +35,22 @@ struct CssPropertyValues {
 fn parse_table() -> CssPropertyValues {
     let text = CSS_PROPERTY_VALUES_JSON;
     let mut properties = BTreeMap::new();
+    let mut types = BTreeMap::new();
+    let mut functions = BTreeMap::new();
     let mut legacy_aliases = BTreeMap::new();
     let mut section = "";
     let mut current_property: Option<String> = None;
     let mut initial: Option<String> = None;
     let mut inherited: Option<String> = None;
     let mut href: Option<String> = None;
+    let mut syntax: Option<String> = None;
     let mut longhands: Vec<String> = Vec::new();
     let mut in_longhands = false;
+
+    // The `types` and `functions` sections share one flat shape: every entry is an object
+    // with a `syntax` string and an optional `href`. Only the syntax is kept.
+    let mut grammar_name: Option<String> = None;
+    let mut grammar_syntax: Option<String> = None;
 
     for raw_line in text.lines() {
         let line = raw_line.trim();
@@ -46,11 +58,54 @@ fn parse_table() -> CssPropertyValues {
             section = "properties";
             continue;
         }
+        if line.starts_with("\"types\":") {
+            section = "types";
+            continue;
+        }
+        if line.starts_with("\"functions\":") {
+            section = "functions";
+            continue;
+        }
         if line.starts_with("\"legacyAliases\":") {
             section = "legacyAliases";
             continue;
         }
         match section {
+            "types" | "functions" => {
+                if grammar_name.is_none() {
+                    if line.starts_with('}') {
+                        section = "";
+                        continue;
+                    }
+                    if let Some(rest) = line.strip_prefix('"')
+                        && let Some((name, after)) = rest.split_once("\": {")
+                        && after.trim().is_empty()
+                    {
+                        grammar_name = Some(name.to_owned());
+                        grammar_syntax = None;
+                    }
+                    continue;
+                }
+                if line.starts_with('}') {
+                    if let (Some(name), Some(text)) = (grammar_name.take(), grammar_syntax.take()) {
+                        if section == "types" {
+                            types.insert(name, text);
+                        } else {
+                            functions.insert(name, text);
+                        }
+                    }
+                    continue;
+                }
+                let cleaned = line.trim_end_matches(',');
+                if let Some((key, value)) = cleaned.split_once(": ")
+                    && key.trim_matches('"') == "syntax"
+                    && let Some(text) = value
+                        .strip_prefix('"')
+                        .and_then(|rest| rest.strip_suffix('"'))
+                {
+                    grammar_syntax = Some(text.to_owned());
+                }
+            }
             "properties" => {
                 if in_longhands {
                     if line.starts_with(']') {
@@ -77,16 +132,18 @@ fn parse_table() -> CssPropertyValues {
                         initial = None;
                         inherited = None;
                         href = None;
+                        syntax = None;
                         longhands = Vec::new();
                     }
                     continue;
                 }
                 if line.starts_with('}') {
-                    if let (Some(name), Some(initial), Some(inherited), Some(href)) = (
+                    if let (Some(name), Some(initial), Some(inherited), Some(href), Some(syntax)) = (
                         current_property.take(),
                         initial.take(),
                         inherited.take(),
                         href.take(),
+                        syntax.take(),
                     ) {
                         properties.insert(
                             name,
@@ -95,6 +152,7 @@ fn parse_table() -> CssPropertyValues {
                                 inherited,
                                 href,
                                 longhands: std::mem::take(&mut longhands),
+                                syntax,
                             },
                         );
                     }
@@ -103,7 +161,7 @@ fn parse_table() -> CssPropertyValues {
                 let cleaned = line.trim_end_matches(',');
                 if let Some((key, value)) = cleaned.split_once(": ") {
                     match key.trim_matches('"') {
-                        "initial" | "inherited" | "href" => {
+                        "initial" | "inherited" | "href" | "syntax" => {
                             if let Some(text) = value
                                 .strip_prefix('"')
                                 .and_then(|rest| rest.strip_suffix('"'))
@@ -112,15 +170,12 @@ fn parse_table() -> CssPropertyValues {
                                 match key.trim_matches('"') {
                                     "initial" => initial = Some(text),
                                     "inherited" => inherited = Some(text),
+                                    "syntax" => syntax = Some(text),
                                     _ => href = Some(text),
                                 }
                             }
                         }
-                        "longhands" => {
-                            if value.trim() == "[" {
-                                in_longhands = true;
-                            }
-                        }
+                        "longhands" if value.trim() == "[" => in_longhands = true,
                         _ => {}
                     }
                 }
@@ -147,11 +202,13 @@ fn parse_table() -> CssPropertyValues {
         }
     }
     assert!(
-        !properties.is_empty(),
+        !properties.is_empty() && !types.is_empty() && !functions.is_empty(),
         "embedded css-property-values.v1.json must parse"
     );
     CssPropertyValues {
         properties,
+        types,
+        functions,
         legacy_aliases,
     }
 }
@@ -183,6 +240,33 @@ pub fn facts(name: &str) -> Option<&'static CssPropertyValueFacts> {
 /// must resolve the exact longhand they are evaluating rather than guessing.
 pub fn initial_value_text(name: &str) -> Option<&'static str> {
     facts(name).map(|facts| facts.initial.as_str())
+}
+
+/// The spec value definition grammar for a property, exactly as extracted. Legacy
+/// aliases resolve to the aliased property's grammar, as `facts` does.
+pub fn property_grammar(name: &str) -> Option<&'static str> {
+    facts(name).map(|facts| facts.syntax.as_str())
+}
+
+/// The spec grammar only when the property has its own entry in the extracted data,
+/// without legacy-alias resolution. Browser legacy-prefixed forms predate the
+/// standardized grammars their names alias to, and engines accept legacy value spaces
+/// the alias chain cannot express (`-webkit-mask-composite: source-in` is the documented
+/// case), so an alias-only resolution proves nothing about parse-time validity.
+pub fn direct_property_grammar(name: &str) -> Option<&'static str> {
+    direct_facts(name).map(|facts| facts.syntax.as_str())
+}
+
+/// The spec grammar of a named value type such as `length-percentage`, without angle
+/// brackets. Token-level primitives (`length`, `number`, `string`, ...) have no spec
+/// grammar text and are implemented by the grammar matcher itself.
+pub fn type_grammar(name: &str) -> Option<&'static str> {
+    table().types.get(name).map(String::as_str)
+}
+
+/// The spec grammar of a CSS function such as `calc()`, including the trailing `()`.
+pub fn function_grammar(name: &str) -> Option<&'static str> {
+    table().functions.get(name).map(String::as_str)
 }
 
 fn direct_inherited(text: &str) -> Option<bool> {
@@ -252,6 +336,37 @@ mod tests {
                     .is_some_and(|inherited| !inherited.trim().is_empty()),
                 "{name} needs inheritance text"
             );
+            assert!(
+                entry["syntax"]
+                    .as_str()
+                    .is_some_and(|syntax| !syntax.trim().is_empty()),
+                "{name} needs a value grammar"
+            );
+        }
+        for section in ["types", "functions"] {
+            let entries = parsed[section].as_object().expect("grammar section object");
+            let parsed_len = if section == "types" {
+                table().types.len()
+            } else {
+                table().functions.len()
+            };
+            assert_eq!(
+                entries.len(),
+                parsed_len,
+                "{section} line parser must see every entry"
+            );
+            assert!(
+                !entries.is_empty(),
+                "{section} grammar section must not be empty"
+            );
+            for (name, entry) in entries {
+                assert!(
+                    entry["syntax"]
+                        .as_str()
+                        .is_some_and(|syntax| !syntax.trim().is_empty()),
+                    "{section} entry {name} needs a grammar"
+                );
+            }
         }
     }
 

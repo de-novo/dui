@@ -136,7 +136,11 @@ impl Context<'_> {
             return false;
         };
         let height = style(P::Height);
-        let intrinsic = matches!(height, Some(V::Unresolved { text, refinement: None, .. }) if simple_css_keyword(text).as_deref() == Some("max-content"));
+        // The union model represents `max-content` as a size keyword since #1561;
+        // legacy expanded models keep the unresolved text form. Both state the
+        // same intrinsic constraint the row-structure equality below discharges.
+        let intrinsic = matches!(height, Some(V::Unresolved { text, refinement: None, .. }) if simple_css_keyword(text).as_deref() == Some("max-content"))
+            || matches!(height, Some(V::Keyword { value }) if value == "max-content");
         if !(keyword_is_auto(height) || intrinsic)
             || !matches!(
                 self.style_keyword(id, P::AlignItems),
