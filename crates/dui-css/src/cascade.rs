@@ -3461,11 +3461,10 @@ fn parse_text_decoration(raw: &str) -> Option<Vec<(&'static str, String)>> {
             return None;
         }
     }
-    if line.is_empty()
-        || (line.len() != 1
-            && line
-                .iter()
-                .any(|part| matches!(part.as_str(), "spelling-error" | "grammar-error")))
+    if line.len() != 1
+        && line
+            .iter()
+            .any(|part| matches!(part.as_str(), "spelling-error" | "grammar-error"))
     {
         return None;
     }
@@ -3477,7 +3476,11 @@ fn parse_text_decoration(raw: &str) -> Option<Vec<(&'static str, String)>> {
                 .unwrap_or(usize::MAX)
         });
     }
-    let line_value = line.join(" ");
+    let line_value = if line.is_empty() {
+        "none".to_owned()
+    } else {
+        line.join(" ")
+    };
     Some(vec![
         ("text-decoration-line", line_value),
         ("text-decoration-style", style.unwrap_or("solid").into()),
@@ -5935,6 +5938,36 @@ mod tests {
                 value: "canvastext".into()
             }
         );
+
+        let without_line = expand_declaration(
+            "text-decoration",
+            "wavy #0080ff 2px",
+            false,
+            source("text-decoration:wavy #0080ff 2px;"),
+        );
+        assert_eq!(
+            value(&without_line, "text-decoration-line"),
+            m::StyleValue::Keyword {
+                value: "none".into()
+            }
+        );
+        assert_eq!(
+            value(&without_line, "text-decoration-style"),
+            m::StyleValue::Keyword {
+                value: "wavy".into()
+            }
+        );
+        assert_eq!(
+            value(&without_line, "text-decoration-color"),
+            m::StyleValue::Color {
+                value: "#0080ff".into(),
+                css: None,
+            }
+        );
+        assert!(matches!(
+            value(&without_line, "text-decoration-thickness"),
+            m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
+        ));
     }
 
     #[test]
