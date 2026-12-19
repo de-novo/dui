@@ -16133,6 +16133,8 @@ const image = surface('image');
 image.fillRect(1,2,3,4); image.drawImage({},0,0);
 const read = surface('read');
 read.getImageData(0,0,1,1); read.fillRect(1,2,3,4);
+const lateRead = surface('late-read');
+lateRead.fillRect(1,2,3,4); lateRead.getImageData(0,0,1,1);
 const large = surface('large');
 for(let i=0;i<4200;i++) large.fillRect(i,0,1,1);
 const reset = surface('reset');
@@ -16166,7 +16168,14 @@ extra.fillRect(1,2,3,4);
             props("chart")["data-elapsed"]["value"],
             if virtual_clock { "16" } else { "0" }
         );
-        for id in ["old-path", "image", "read", "large", "attribute", "extra"] {
+        for id in [
+            "old-path",
+            "image",
+            "late-read",
+            "large",
+            "attribute",
+            "extra",
+        ] {
             assert_eq!(
                 props(id)["data-dui-canvas-status"]["value"],
                 "unrenderable",
@@ -16178,6 +16187,11 @@ extra.fillRect(1,2,3,4);
         assert_eq!(
             props("chart")["data-dui-canvas-status"]["value"],
             "recorded"
+        );
+        assert_eq!(props("read")["data-dui-canvas-status"]["value"], "recorded");
+        assert_eq!(
+            frame("read")["commands"],
+            serde_json::json!([["fillRect", 1.0, 2.0, 3.0, 4.0]])
         );
         assert_eq!(
             frame("chart")["commands"],
@@ -16210,6 +16224,190 @@ extra.fillRect(1,2,3,4);
             serde_json::json!([["fillRect", 7.0, 8.0, 9.0, 10.0]])
         );
     }
+}
+
+#[test]
+fn canvas_frame_records_proven_transparent_bitmaps_and_keeps_divergent_control_unknown() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const main = document.createElement('main');
+main.id = 'canvas-fixture';
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.getElementById('root').appendChild(main);
+function addCanvas(id) {
+  const canvas = document.createElement('canvas');
+  canvas.id = id;
+  canvas.width = 160;
+  canvas.height = 90;
+  main.appendChild(canvas);
+  return canvas;
+}
+
+const empty = addCanvas('empty-context');
+empty.getContext('2d');
+
+const clears = addCanvas('clears-only');
+const clearsContext = clears.getContext('2d');
+clearsContext.scale(2, 2);
+clearsContext.clearRect(0, 0, 80, 45);
+clearsContext.save();
+clearsContext.translate(3, 4);
+clearsContext.clearRect(0, 0, 80, 45);
+clearsContext.restore();
+clearsContext.setTransform(1, 0, 0, 1, 0, 0);
+
+const clipOnly = addCanvas('clip-only');
+const clipContext = clipOnly.getContext('2d');
+clipContext.save();
+clipContext.beginPath();
+clipContext.rect(4, 4, 20, 20);
+clipContext.clip();
+
+const transferred = addCanvas('transferred-control');
+const transferredOffscreen = transferred.transferControlToOffscreen();
+let transferThrew = false;
+try {
+  transferred.getContext('2d');
+} catch (error) {
+  transferThrew = error.name === 'InvalidStateError';
+}
+transferredOffscreen.getContext('2d');
+main.setAttribute('data-transfer-threw', String(transferThrew));
+
+const second = addCanvas('second-context-type');
+second.getContext('webgl');
+const second2d = second.getContext('2d');
+if (second2d) second2d.clearRect(0, 0, 160, 90);
+
+const hitTest = addCanvas('hit-test');
+const hitTestContext = hitTest.getContext('2d');
+hitTestContext.beginPath();
+hitTestContext.rect(4, 4, 20, 20);
+hitTestContext.isPointInPath(5, 5);
+"#,
+    );
+    let out = directory.path().join("transparent-frames.json");
+    let report_path = directory.path().join("transparent-frames-report.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+
+    let model: Value = serde_json::from_slice(&fs::read(&out).expect("read")).expect("model");
+    let root = &model["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .find(|item| item["id"] == "src/routes/login.tsx#LoginCard")
+        .expect("component")["root"];
+    let props = |id: &str| &find_expanded_element(root, id).expect("element")["props"];
+    assert_eq!(
+        props("canvas-fixture")["data-transfer-threw"]["value"],
+        "true"
+    );
+
+    for id in ["empty-context", "clears-only", "clip-only"] {
+        assert_eq!(
+            props(id)["data-dui-canvas-status"]["value"],
+            "recorded",
+            "{id}"
+        );
+    }
+    assert_eq!(
+        props("empty-context")["data-dui-canvas-frame"]["value"]["commands"],
+        serde_json::json!([])
+    );
+    for id in ["clears-only", "clip-only"] {
+        let commands = props(id)["data-dui-canvas-frame"]["value"]["commands"]
+            .as_array()
+            .expect("commands");
+        assert!(!commands.is_empty(), "{id}");
+        assert!(
+            commands.iter().all(|command| matches!(
+                command[0].as_str(),
+                Some(
+                    "beginPath"
+                        | "clearRect"
+                        | "clip"
+                        | "rect"
+                        | "restore"
+                        | "save"
+                        | "setTransform"
+                )
+            )),
+            "{id}: {commands:?}"
+        );
+    }
+    assert!(
+        props("clip-only")["data-dui-canvas-frame"]["value"]["commands"]
+            .as_array()
+            .expect("commands")
+            .iter()
+            .any(|command| command[0] == "clip")
+    );
+    for id in ["transferred-control", "second-context-type"] {
+        assert_eq!(
+            props(id)["data-dui-canvas-status"]["value"],
+            "unrenderable",
+            "{id}"
+        );
+        assert!(props(id).get("data-dui-canvas-frame").is_none(), "{id}");
+    }
+    assert_eq!(
+        props("transferred-control")["data-dui-canvas-frame-unavailable"]["value"],
+        "control-transferred"
+    );
+    assert_eq!(
+        props("second-context-type")["data-dui-canvas-frame-unavailable"]["value"],
+        "unsupported-context-request"
+    );
+    assert_eq!(
+        props("hit-test")["data-dui-canvas-status"]["value"],
+        "unrenderable"
+    );
+    assert!(props("hit-test").get("data-dui-canvas-frame").is_none());
+    assert_eq!(
+        props("hit-test")["data-dui-canvas-frame-unavailable"]["value"],
+        "unresolved-path-query"
+    );
+
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    let canvases = report["canvases"].as_array().expect("canvases");
+    let transferred_report = canvases
+        .iter()
+        .find(|canvas| canvas["controlTransferred"] == true)
+        .expect("transferred canvas report");
+    assert_eq!(
+        transferred_report["frameUnavailable"],
+        "control-transferred"
+    );
+    let second_report = canvases
+        .iter()
+        .find(|canvas| {
+            canvas["unsupportedContextRequests"]
+                .as_array()
+                .is_some_and(|items| items.iter().any(|item| item == "webgl"))
+        })
+        .expect("second context report");
+    assert_eq!(
+        second_report["frameUnavailable"],
+        "unsupported-context-request"
+    );
+    let hit_test_report = canvases
+        .iter()
+        .find(|canvas| canvas["calls"]["byMethod"]["isPointInPath"].is_number())
+        .expect("hit-test canvas report");
+    assert_eq!(hit_test_report["frameUnavailable"], "unresolved-path-query");
 }
 
 #[test]
