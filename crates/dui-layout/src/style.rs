@@ -91,6 +91,17 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::BlockEllipsis
             | sm::StyleProperty::TextIndent
             | sm::StyleProperty::LineBreakStrategy
+            // SVG 2 §13 property tables: every vector paint property inherits.
+            | sm::StyleProperty::FillPaint
+            | sm::StyleProperty::FillOpacity
+            | sm::StyleProperty::StrokePaint
+            | sm::StyleProperty::StrokeWidth
+            | sm::StyleProperty::StrokeLineCap
+            | sm::StyleProperty::StrokeLineJoin
+            | sm::StyleProperty::StrokeMiterlimit
+            | sm::StyleProperty::StrokeDashArray
+            | sm::StyleProperty::StrokeDashOffset
+            | sm::StyleProperty::StrokeOpacity
     )
 }
 

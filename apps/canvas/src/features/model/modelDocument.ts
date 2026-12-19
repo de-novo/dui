@@ -176,6 +176,7 @@ type Value =
   | { kind: "fillLayers"; layers: FillLayer[] }
   | { kind: "transforms"; operations: TransformOperation[] }
   | { kind: "clipShape"; clips: ClipShapeClip[] }
+  | { kind: "dashPattern"; dashes: ModelLength[] }
   | { kind: "token"; token: string; resolved?: Value }
   | { kind: "unresolved"; text: string; reason: string; refinement?: Value };
 type Condition = {
@@ -582,6 +583,49 @@ function cssValue(v: Value, env: LengthEnvironment): string | undefined {
     return keywords[v.value] ?? v.value;
   }
 }
+
+// SVG 2 section 13 vector paint serializes back to the CSS properties it means. The
+// scalar properties go through the directCss mapping with CSS.supports validation; the
+// dash pattern is a composite the generic value path cannot express. The source
+// attributes the winners came from are cascade inputs and never reach the reconstructed
+// element through svgGeometry when the model carries family evidence for the element.
+function dashPatternValueCss(v: Value, env: LengthEnvironment): string | undefined {
+  const value = v.kind === "token" ? v.resolved : v.kind === "unresolved" ? v.refinement : v;
+  if (!value || value.kind !== "dashPattern") {
+    if (v.kind === "keyword" && v.value.toLowerCase() === "none") return "none";
+    return undefined;
+  }
+  if (!value.dashes.length) return undefined;
+  const parts = value.dashes.map((dash) => cssLength(dash, env));
+  if (parts.some((part) => part === undefined)) return undefined;
+  return parts.join(" ");
+}
+
+const vectorPaintAttributes = new Set([
+  "fill",
+  "fill-opacity",
+  "stroke",
+  "stroke-width",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "stroke-miterlimit",
+  "stroke-dasharray",
+  "stroke-dashoffset",
+  "stroke-opacity",
+]);
+
+const vectorPaintModelProperties = new Set([
+  "fillPaint",
+  "fillOpacity",
+  "strokePaint",
+  "strokeWidth",
+  "strokeLineCap",
+  "strokeLineJoin",
+  "strokeMiterlimit",
+  "strokeDashArray",
+  "strokeDashOffset",
+  "strokeOpacity",
+]);
 
 function transformCss(
   value: Extract<Value, { kind: "transforms" }>,
@@ -1895,6 +1939,12 @@ function prepareDrawing(
           else note(n, d.from.text);
           continue;
         }
+        if (d.property === "strokeDashArray") {
+          const css = dashPatternValueCss(d.value, env);
+          if (css) el.style.setProperty("stroke-dasharray", css);
+          else note(n, d.from.text);
+          continue;
+        }
         if (compositeProperties.has(d.property)) {
           const val = cssValue(d.value, env);
           if (val) composite.set(d.property, val);
@@ -2226,7 +2276,24 @@ function prepareDrawing(
     }
 
     function applySvgGeometry(el: SVGElement, node: Node, writes: readonly SvgPropWrite[]) {
-      const folded = foldSvgAttributes(writes.filter((write) => write.name !== "children"));
+      // A paint attribute is a specificity-zero cascade input, not a paint fact. When the
+      // model carries any vector paint evidence for this element — a typed winner, an
+      // unresolved winner, or unmodeled evidence — the attribute must not be copied raw:
+      // it could paint a cascade loser or a value the cascade deliberately left
+      // unresolved. Without any evidence the card is source-backed and the validated
+      // literal copy is the honest approximation svgGeometry exists for.
+      const modeled =
+        (node.style ?? []).some((d) => vectorPaintModelProperties.has(d.property)) ||
+        (node.unresolvedStyle ?? []).some((entry) =>
+          vectorPaintAttributes.has(String(entry.cssProperty ?? "").toLowerCase()),
+        );
+      const filtered = modeled
+        ? writes.filter((write) => {
+            const canonical = write.name.toLowerCase().replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+            return !vectorPaintAttributes.has(canonical) && !vectorPaintAttributes.has(write.name.toLowerCase());
+          })
+        : writes;
+      const folded = foldSvgAttributes(filtered.filter((write) => write.name !== "children"));
       for (const name of folded.unknown) note(node, name);
       for (const attr of folded.apply) el.setAttribute(attr.name, attr.value);
       for (const attr of folded.reuse) {
