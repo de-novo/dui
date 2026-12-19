@@ -2637,7 +2637,7 @@ for (const heading of document.querySelectorAll('#article h2')) {
   link.href = `#${heading.id}`;
   const span = document.createElement('span');
   span.ariaHidden = 'true';
-  span.innerText = '#';
+  span.textContent = '#';
   link.appendChild(span);
   heading.appendChild(link);
 }
@@ -2683,8 +2683,38 @@ document.querySelector("meta[name='theme-color']")?.setAttribute('content', 'rgb
     assert_eq!(counts["unprovenMutationCount"], 0, "{counts}");
     assert_eq!(counts["connectedGeneratedCount"], 10, "{counts}");
     assert_eq!(counts["runtimeContainerCount"], 10, "{counts}");
-    assert_eq!(counts["reinsertedElementCount"], 16, "{counts}");
+    assert_eq!(counts["addedElementCount"], 16, "{counts}");
+    assert_eq!(counts["reinsertedElementCount"], 6, "{counts}");
+    assert_eq!(counts["removedElementCount"], 8, "{counts}");
     assert_eq!(counts["detachedShippedElementCount"], 0, "{counts}");
+    assert_eq!(counts["reinsertedGeneratedElementCount"], 0, "{counts}");
+
+    let site_out = dir.path().join("site-out.json");
+    let site_report = dir.path().join("site-report.json");
+    let (site_response, site_stderr) = run_static_expand_component(
+        dir.path(),
+        "index.html#document",
+        &site_out,
+        &[
+            "--execute",
+            "--execute-root",
+            dir.path().join("static-project").to_str().expect("project"),
+            "--execute-site-prefix",
+            "/site/v2/",
+            "--execution-report",
+            site_report.to_str().expect("site report"),
+        ],
+    );
+    let site_raw = read_expanded(&site_report);
+    assert_eq!(
+        site_response["execution"]["status"], "executed",
+        "{site_response} {site_stderr} {}",
+        site_raw["documentScripts"]
+    );
+    assert_eq!(
+        site_raw["routing"]["documentBinding"]["retainedBody"], true,
+        "{site_raw}"
+    );
 
     let root = expanded_root(&out, "index.html#document");
     let progress = expanded_element_by_id(&root, "progress-value").expect("progress");
