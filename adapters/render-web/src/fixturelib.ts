@@ -1221,13 +1221,14 @@ export function boxScene(
   };
 }
 
-
 // A shape scene for SVG 2 section 13 vector paint. The target carries its paint as
 // markup presentation attributes, so every cell also proves the cascade winner painted
 // from the model overrides the attribute instead of leaking it (SVG 2 section 6.6).
 // `openPath` gives line caps visible stroke ends, `corner` gives joins and miter
 // limits a sharp corner, and the default rectangle shows fill and stroke uniformly.
-export function svgPaintScene(kind: "fill" | "stroke" | "cap" | "join" | "dash" = "fill"): SceneNode {
+export function svgPaintScene(
+  kind: "fill" | "stroke" | "cap" | "join" | "dash" = "fill",
+): SceneNode {
   const base: Record<string, string> = { fill: "#ff0000" };
   let target: SceneNode;
   if (kind === "cap") {

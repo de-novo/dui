@@ -1643,10 +1643,7 @@ function vectorPaintEvidence(node: Json, cssProperty: string): boolean {
   return false;
 }
 
-function paintCss(
-  value: Json | undefined,
-  input: Required<RenderInput>,
-): string | undefined {
+function paintCss(value: Json | undefined): string | undefined {
   if (!value) return undefined;
   if (value.kind === "color") return String(value.css ?? value.value);
   if (value.kind !== "keyword") return undefined;
@@ -1696,15 +1693,11 @@ function applyVectorPaint(
   const paint = (cssProperty: "fill" | "stroke", property: "fillPaint" | "strokePaint") => {
     const value = values[property];
     if (value === undefined) return;
-    const css = paintCss(value, input);
+    const css = paintCss(value);
     if (css !== undefined) {
       style.setProperty(cssProperty, css);
     } else {
-      unsupported(
-        property,
-        value,
-        `render-web cannot serialize this ${cssProperty} paint as CSS`,
-      );
+      unsupported(property, value, `render-web cannot serialize this ${cssProperty} paint as CSS`);
     }
   };
   paint("fill", "fillPaint");
