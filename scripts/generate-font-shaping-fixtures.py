@@ -45,7 +45,7 @@ def rect_glyph(width: int) -> object:
     return pen.glyph()
 
 
-def base_builder(glyph_order, charmap, advances) -> FontBuilder:
+def base_builder(glyph_order, charmap, advances, family: str) -> FontBuilder:
     fb = FontBuilder(UPEM, isTTF=True)
     fb.setupGlyphOrder(glyph_order)
     fb.setupCharacterMap(charmap)
@@ -53,7 +53,7 @@ def base_builder(glyph_order, charmap, advances) -> FontBuilder:
     fb.setupGlyf(glyphs)
     fb.setupHorizontalMetrics({name: (advances.get(name, 400), 0) for name in glyph_order})
     fb.setupHorizontalHeader(ascent=ASCENDER, descent=DESCENDER)
-    fb.setupNameTable({"familyName": "DuiProbe", "styleName": "Regular", "uniqueFontIdentifier": "DuiProbe", "fullName": "DuiProbe", "psName": "DuiProbe"})
+    fb.setupNameTable({"familyName": family, "styleName": "Regular", "uniqueFontIdentifier": family, "fullName": family, "psName": family})
     fb.setupOS2()
     fb.setupPost()
     fb.setupMaxp()
@@ -76,7 +76,7 @@ def build_digits(out: Path) -> None:
         advances[tab] = 500
         charmap[ord(str(digit))] = prop
     order += prop_names + tab_names
-    fb = base_builder(order, charmap, advances)
+    fb = base_builder(order, charmap, advances, "DuiProbeDigits")
     font = fb.font
     substitutions = "\n".join(f"    sub {prop} by {tab};" for prop, tab in zip(prop_names, tab_names))
     fea = f"""
@@ -103,7 +103,7 @@ def build_ligatures(out: Path) -> None:
         "f_f_i": 640,  # discretionary ligature below the 320+320+240 sum
     }
     charmap = {0x20: "space", ord("f"): "f", ord("i"): "i", ord("l"): "l"}
-    fb = base_builder(order, charmap, advances)
+    fb = base_builder(order, charmap, advances, "DuiProbeLigatures")
     font = fb.font
     fea = """
 languagesystem DFLT dflt;
@@ -123,7 +123,7 @@ def build_variable(out: Path) -> None:
     order = [".notdef", "space", "a", "zero"]
     advances = {"space": 300, "a": 400, "zero": 450}
     charmap = {0x20: "space", ord("a"): "a", ord("0"): "zero"}
-    fb = base_builder(order, charmap, advances)
+    fb = base_builder(order, charmap, advances, "DuiProbeVariable")
     font = fb.font
     fb.setupFvar([("wght", 100.0, 400.0, 900.0, "Weight")], [])
     # HVAR: one region spanning the positive normalized wght range with a peak
