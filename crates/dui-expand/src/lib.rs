@@ -11433,6 +11433,23 @@ mod tests {
     }
 
     #[test]
+    fn built_length_math_winner_stays_a_typed_expression() {
+        let expanded = expand_with_built_css_rules(vec![built_css_rule(
+            "width-math",
+            0,
+            "width",
+            "min(16rem, calc((100vw - 100%) / 2 - 10px))",
+        )]);
+        let root = &root_component(&expanded.model).root;
+        let root = find_element(root, "div").expect("root element");
+        let value = style_value(root, sm::StyleProperty::Width);
+        let sm::StyleValue::LengthExpression { expression } = value else {
+            panic!("expected typed width expression: {value:?}");
+        };
+        assert!(matches!(expression, sm::LengthExpressionNode::Min { .. }));
+    }
+
+    #[test]
     fn transform_origin_cascade_winner_projects_both_model_axes() {
         let expanded = expand_with_built_css_rules(vec![
             transform_origin_rule("r0", 0, "left top"),

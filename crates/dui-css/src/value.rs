@@ -887,13 +887,33 @@ fn clamp_length(s: &str) -> Option<V> {
 }
 
 pub fn length(s: &str) -> Option<V> {
-    if s.trim_start().starts_with("clamp(") {
-        return clamp_length(s);
+    let raw = s.trim();
+    if raw.len() >= 6
+        && raw[..6].eq_ignore_ascii_case("clamp(")
+        && let Some(value) = clamp_length(raw)
+    {
+        return Some(value);
     }
-    numeric_length(s).map(|length| V::Length {
-        value: length.value,
-        unit: length.unit,
-    })
+    if let Some(length) = numeric_length(raw) {
+        return Some(V::Length {
+            value: length.value,
+            unit: length.unit,
+        });
+    }
+    if crate::math::math_function_value(raw) {
+        if let Some(length) =
+            crate::evaluation::calc_length(raw, &std::collections::BTreeMap::new())
+        {
+            return Some(V::Length {
+                value: length.value,
+                unit: length.unit,
+            });
+        }
+        return crate::math::length_expression(raw)
+            .ok()
+            .map(|expression| V::LengthExpression { expression });
+    }
+    None
 }
 
 fn viewport_unit(unit: m::LengthUnit) -> bool {
@@ -2789,7 +2809,8 @@ mod tests {
         assert_eq!(length_value(&y), (100.0, m::LengthUnit::Percent));
         let (x, _) = origin_pair("calc(10px + 2px) bottom");
         assert_eq!(length_value(&x), (12.0, m::LengthUnit::Px));
-        assert!(transform_origin("calc(100% - 10px) bottom").is_none());
+        let (x, _) = origin_pair("calc(100% - 10px) bottom");
+        assert!(matches!(x, V::LengthExpression { .. }));
     }
 
     #[test]

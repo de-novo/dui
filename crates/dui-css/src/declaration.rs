@@ -756,7 +756,6 @@ mod tests {
             "hanging each-line 0",
             "2em 3em",
             "hanging",
-            "calc(1px + 1%)",
             "",
         ] {
             let Some((props, value)) = declaration("text-indent", raw) else {
@@ -765,6 +764,14 @@ mod tests {
             assert_eq!(props, vec![P::TextIndent]);
             assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
         }
+        let Some((props, value)) = declaration("text-indent", "calc(1px + 1%)") else {
+            panic!("text-indent must keep a percentage calculation");
+        };
+        assert_eq!(props, vec![P::TextIndent]);
+        assert!(
+            matches!(value, V::LengthExpression { .. }),
+            "calc(1px + 1%): {value:?}"
+        );
     }
 
     #[test]

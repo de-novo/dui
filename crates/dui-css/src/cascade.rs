@@ -2550,17 +2550,19 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         css_property,
         "grid-column-start" | "grid-column-end" | "grid-row-start" | "grid-row-end"
     );
+    let whole_math_function = crate::math::math_function_value(raw);
     if let Some((_, value)) = declaration(css_property, raw)
-        && (!matches!(value, m::StyleValue::Unresolved { .. })
+        && (!matches!(value, m::StyleValue::Unresolved { .. }) && !whole_math_function
             || grid_line_property
             || implicit_grid)
     {
         return value;
     }
-    if raw.contains("calc(")
-        || raw.contains("clamp(")
-        || raw.contains("min(")
-        || raw.contains("max(")
+    let lower = raw.to_ascii_lowercase();
+    if lower.contains("calc(")
+        || lower.contains("clamp(")
+        || lower.contains("min(")
+        || lower.contains("max(")
     {
         if (raw.starts_with("calc(") || raw.starts_with("min(") || raw.starts_with("max("))
             && let Some(value) =
@@ -2587,7 +2589,16 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         if let Some(value) = crate::value::length(raw) {
             return value;
         }
-        return raw_unresolved(raw, m::PENDING_CSS_CALCULATION);
+        let reason = if whole_math_function {
+            crate::math::length_expression(raw)
+                .err()
+                .map_or(m::PENDING_CSS_CALCULATION.into(), |error| {
+                    error.reason().to_owned()
+                })
+        } else {
+            m::PENDING_CSS_CALCULATION.into()
+        };
+        return raw_unresolved(raw, &reason);
     }
     if css_property == "backdrop-filter"
         && let Some(inner) = raw.strip_prefix("blur(").and_then(|v| v.strip_suffix(')'))
@@ -6174,6 +6185,44 @@ mod tests {
                 unit: m::LengthUnit::Px
             }
         );
+    }
+
+    #[test]
+    fn length_math_functions_become_typed_expressions_without_losing_eager_values() {
+        assert_eq!(
+            typed_value("width", "calc(10px + 2px)"),
+            m::StyleValue::Length {
+                value: 12.0,
+                unit: m::LengthUnit::Px
+            }
+        );
+        let mixed = typed_value("width", "min(16rem, calc((100vw - 100%) / 2 - 10px))");
+        let m::StyleValue::LengthExpression { expression } = mixed else {
+            panic!("mixed length math must stay typed: {mixed:?}");
+        };
+        assert!(matches!(expression, m::LengthExpressionNode::Min { .. }));
+
+        let margin = expand_declaration(
+            "margin",
+            "calc(100% - 10px) 0",
+            false,
+            source("margin:calc(100% - 10px) 0"),
+        );
+        assert!(margin.longhands.iter().any(|longhand| {
+            longhand.css_property == "margin-top"
+                && matches!(longhand.value, m::StyleValue::LengthExpression { .. })
+        }));
+
+        let invalid = typed_value("width", "calc(1px + 2)");
+        let m::StyleValue::Unresolved { reason, .. } = invalid else {
+            panic!("type-mismatched math must stay unresolved: {invalid:?}");
+        };
+        assert!(reason.contains("type mismatch"), "{reason}");
+        let attr = typed_value("width", "calc(attr(data-width type(<number>)) * 1px)");
+        let m::StyleValue::Unresolved { reason, .. } = attr else {
+            panic!("attr() math must stay unresolved: {attr:?}");
+        };
+        assert!(reason.contains("attr()"), "{reason}");
     }
 
     #[test]
