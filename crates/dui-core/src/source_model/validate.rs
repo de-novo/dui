@@ -3556,6 +3556,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 "inline",
                 "inline-block",
                 "inline-grid",
+                "flow-root",
                 "contents",
                 "table",
                 "table-cell",
