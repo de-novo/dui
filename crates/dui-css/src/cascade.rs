@@ -4296,10 +4296,7 @@ pub fn expand_declaration(
                     }
                     "none".to_owned()
                 } else {
-                    let Some(decoded) = container_name_idents(names) else {
-                        return None;
-                    };
-                    decoded.join(" ")
+                    container_name_idents(names)?.join(" ")
                 };
                 Some((names_value, type_value.to_owned()))
             };
