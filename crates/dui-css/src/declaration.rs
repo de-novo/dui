@@ -666,9 +666,10 @@ pub(crate) fn outline_color_value(raw: &str) -> V {
 }
 
 /// CSS Basic User Interface 4 §4.5. The signed length may be negative, shrinking the
-/// outline into the border box. The `inset` keyword positions the outline inside the
-/// border edge relative to the outline width; the signed-length model cannot represent
-/// that positional mode.
+/// outline into the border box. The `inset` keyword (csswg-drafts issue 13765) uses the
+/// negated used outline width yet computes to the keyword itself, so the used offset
+/// behind it — platform-dependent for the automatic width it exists for — is not a
+/// length the signed-length model can prove.
 fn outline_offset_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
         return V::Keyword { value: keyword };
@@ -677,7 +678,7 @@ fn outline_offset_value(raw: &str) -> V {
     if lower == "inset" {
         return outline_unresolved(
             raw,
-            "outline-offset inset positions the outline inside the border edge relative to the used outline width, which the signed-length model cannot represent",
+            "outline-offset inset computes to the keyword itself and uses the negated used outline width, a value the reference engine does not implement",
         );
     }
     match length_or_calc(raw) {

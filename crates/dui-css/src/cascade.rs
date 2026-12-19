@@ -7316,7 +7316,7 @@ mod tests {
             (
                 "outline-offset",
                 "inset",
-                "signed-length model cannot represent",
+                "computes to the keyword itself",
             ),
         ] {
             let value = typed_value(property, raw);
