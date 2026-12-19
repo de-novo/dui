@@ -2455,7 +2455,7 @@ pub enum StyleProperty {
     StrokePaint,
     /// SVG 2 §13.5.3 stroke-width: the thickness of the painted outline as a length.
     /// Unitless numbers convert to absolute user-unit lengths (SVG 2 §13.5.3 computed
-    /// value); percentages stay symbolic against the scaled viewport size.
+    /// value); percentages stay symbolic against the normalized diagonal of the current SVG viewport.
     StrokeWidth,
     /// SVG 2 §13.5.4 stroke-linecap: the shape painted at open stroke ends.
     StrokeLineCap,
@@ -2557,8 +2557,8 @@ pub enum StyleValue {
     /// The alternating on/off lengths of a stroked outline's dash pattern (SVG 2
     /// §13.5.6). Odd-count lists are the written pattern; the doubling that makes the
     /// pattern even is a painting-time repetition of this same list, not model data.
-    /// Entries are nonnegative lengths; percentages stay symbolic against the scaled
-    /// viewport size.
+    /// Entries are nonnegative lengths; percentages stay symbolic against the normalized
+    /// diagonal of the current SVG viewport.
     DashPattern {
         dashes: Vec<Length>,
     },
