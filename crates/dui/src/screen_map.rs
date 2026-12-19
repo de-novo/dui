@@ -392,7 +392,10 @@ fn vite_discovery(project: &Path) -> Reply {
     let discover = vite_dir.join("discover.mjs");
     fs::write(
         work.path().join("typescript-compiler-discovery.mjs"),
-        include_str!(concat!(env!("OUT_DIR"), "/typescript-compiler-discovery.mjs")),
+        include_str!(concat!(
+            env!("OUT_DIR"),
+            "/typescript-compiler-discovery.mjs"
+        )),
     )
     .and_then(|_| {
         fs::write(

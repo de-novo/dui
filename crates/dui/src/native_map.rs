@@ -110,10 +110,7 @@ impl Adapter {
                 let temp = tempfile::tempdir().map_err(io)?;
                 let adapter_dir = temp.path().join("native-map");
                 fs::create_dir_all(&adapter_dir).map_err(io)?;
-                let script = adapter_dir
-                    .canonicalize()
-                    .map_err(io)?
-                    .join("discover.mjs");
+                let script = adapter_dir.canonicalize().map_err(io)?.join("discover.mjs");
                 fs::write(
                     &script,
                     include_bytes!("../../../adapters/native-map/discover-js.mjs"),

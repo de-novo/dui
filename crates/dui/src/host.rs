@@ -269,7 +269,10 @@ impl Host for ViteHost {
         fs::create_dir_all(file("vite")).map_err(|e| failure(3, &e.to_string()))?;
         fs::write(
             file("typescript-compiler-discovery.mjs"),
-            include_str!(concat!(env!("OUT_DIR"), "/typescript-compiler-discovery.mjs")),
+            include_str!(concat!(
+                env!("OUT_DIR"),
+                "/typescript-compiler-discovery.mjs"
+            )),
         )
         .and_then(|_| {
             fs::write(

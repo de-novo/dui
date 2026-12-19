@@ -28,7 +28,10 @@ impl TypeOracle for TypeScript {
         .and_then(|_| {
             fs::write(
                 temp.path().join("typescript-compiler-discovery.mjs"),
-                include_str!(concat!(env!("OUT_DIR"), "/typescript-compiler-discovery.mjs")),
+                include_str!(concat!(
+                    env!("OUT_DIR"),
+                    "/typescript-compiler-discovery.mjs"
+                )),
             )
         })
         .and_then(|_| fs::write(&rules, include_str!("../../../rules/web.json")))

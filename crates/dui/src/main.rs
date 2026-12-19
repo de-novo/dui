@@ -909,7 +909,9 @@ fn discover_project_typescript_compiler(root: &Path) -> Result<Value, (u8, Value
         .output()
         .map_err(|_| unsupported("Node 22+ required for TypeScript compiler discovery"))?;
     if !output.status.success() {
-        return Err(unsupported("Node 22+ required for TypeScript compiler discovery"));
+        return Err(unsupported(
+            "Node 22+ required for TypeScript compiler discovery",
+        ));
     }
     serde_json::from_slice(&output.stdout)
         .map_err(|e| failure(3, &format!("invalid compiler discovery result: {e}")))
