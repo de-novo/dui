@@ -20347,6 +20347,47 @@ fn paused_transform_animation_is_not_finished() {
 }
 
 #[test]
+fn absent_user_agent_autofill_does_not_extend_a_finished_animation() {
+    // HTML §4.16.3 ties `:autofill` and `:-webkit-autofill` to input values filled
+    // by the user agent. The deterministic browserless runtime has no autofill store,
+    // so the long autofill-only duration must not join the animation evidence. The
+    // unfinished control keeps the layout guard even after the same proof is sound.
+    for (duration, expected) in [("10ms", "73"), ("1000000s", "NaN")] {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style=document.createElement('style');
+style.textContent='.row{{width:73px;height:10px;padding:0;border:0;appearance:none;animation:cancel {duration};}} .row:-webkit-autofill{{animation:fill 5000s;}} @keyframes cancel{{from{{display:block}}}} @keyframes fill{{from{{display:block}}}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('input');
+row.className='row';
+root.appendChild(row);
+document.body.appendChild(root);
+root.dataset.measured=String(row.getBoundingClientRect().width);
+"#
+            ),
+        );
+        let out = directory.path().join("out.json");
+        let report = directory.path().join("report.json");
+        let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(result["execution"]["status"], "executed", "{err}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            main["props"]["data-measured"]["value"],
+            expected,
+            "{duration}: reads={} row={}",
+            report_json(&report)["measurementReads"],
+            find_element_by_class(&root, "row").expect("row")["unmodeledStyle"]
+        );
+    }
+}
+
+#[test]
 fn finished_fill_none_layout_animation_has_no_effect() {
     let directory = tempfile::tempdir().expect("fixture");
     write_fixture(
