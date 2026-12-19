@@ -1908,7 +1908,11 @@ fn container_name_token_end(query: &str) -> usize {
     end
 }
 
-fn container_name_idents(raw: &str) -> Option<Vec<String>> {
+/// Decoded custom identifiers in a `container-name` value (CSS Containment 3 §4.1).
+/// Returns `None` when the value is not exactly a whitespace-separated ident list;
+/// `none` and CSS-wide keywords are keywords rather than name lists and are handled
+/// by the typed value parser.
+pub fn container_name_idents(raw: &str) -> Option<Vec<String>> {
     let mut out = Vec::new();
     let mut position = 0usize;
     while position < raw.len() {

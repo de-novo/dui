@@ -46,6 +46,16 @@ pub struct BuiltCssCascadeReport {
     /// still change the subtree; empty means every potentially matching rule was decided.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub undecided_container_rules: BTreeMap<String, Vec<BuiltCssUndecidedContainerRule>>,
+    /// Elements whose before/after/marker generated content can contain a
+    /// quote keyword in this expansion. This is negative-proof evidence only:
+    /// absence from the set never asserts what text the pseudo-element draws.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub possible_quote_content_elements: BTreeSet<String>,
+    /// Generated-content pseudo matching or content-value evidence was not
+    /// complete enough to rule quote keywords out. Layout must not discharge
+    /// `quotes` from this report in that state.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub quote_content_unknown: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -16593,7 +16603,12 @@ fn decide_with_merged_table(
         );
     }
     if complete_web_input && unknown_sheets.is_empty() {
-        generated::apply(root, table, &tree, viewport, color_scheme);
+        let (quote_elements, quote_unknown) =
+            generated::apply(root, table, &tree, viewport, color_scheme);
+        report.possible_quote_content_elements = quote_elements;
+        report.quote_content_unknown = quote_unknown;
+    } else {
+        report.quote_content_unknown = true;
     }
     report.decided_winner = counts.0;
     report.decided_absent = counts.1;

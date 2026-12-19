@@ -108,6 +108,8 @@ pub(crate) struct MeasurementElements<'a> {
     children: BTreeMap<String, Vec<String>>,
     query_containers: BTreeSet<String>,
     animation_effects: BTreeMap<String, animation::AnimationLayoutEffect>,
+    quote_content_elements: BTreeSet<String>,
+    quote_content_unknown: bool,
     pub(crate) inline_containment: BTreeSet<String>,
 }
 
@@ -133,6 +135,10 @@ struct Context<'a> {
     marker_content_possible: bool,
     placeholder_metrics_unknown: bool,
     animation_effects: BTreeMap<String, animation::AnimationLayoutEffect>,
+    quote_content_elements: BTreeSet<String>,
+    quote_content_unknown: bool,
+    quote_content_subtree: BTreeMap<String, bool>,
+    container_query_names: Option<BTreeSet<String>>,
     size_containment_excluded: bool,
     // Proven inline-size winners with no potentially matching container rules.
     query_containers: BTreeSet<String>,
@@ -1339,6 +1345,26 @@ fn possible_visibility_collapse(el: &sm::Element) -> bool {
     })
 }
 
+/// Whether the element is proven not to establish a query container. `container-type`
+/// is not inherited; in a complete expanded cascade, absence of both modeled and
+/// unmodeled evidence is the spec initial value `normal`. An unresolved, conditional
+/// or shorthand-only winner is not a proof.
+fn non_query_container_type(element: &sm::Element) -> bool {
+    match container_type_winner(element) {
+        Some(declaration) => {
+            declaration.when.is_none()
+                && matches!(
+                    &declaration.value,
+                    sm::StyleValue::Keyword { value } if value == "normal"
+                )
+        }
+        None => !element
+            .unmodeled_style
+            .iter()
+            .any(|style| matches!(style.css_property.as_str(), "container" | "container-type")),
+    }
+}
+
 /// The effective modeled `container-type` declaration in a settled element. Expansion
 /// writes one winning declaration per property; taking the last entry mirrors the rest of
 /// this module when older or partially settled models carry competing evidence.
@@ -1654,6 +1680,12 @@ pub(crate) fn measurement_elements_with_report<'a>(
             )
         })
         .collect();
+    if let Some(report) = cascade_report {
+        index.quote_content_elements = report.possible_quote_content_elements.clone();
+        index.quote_content_unknown = report.quote_content_unknown;
+    } else {
+        index.quote_content_unknown = true;
+    }
     index
 }
 
@@ -2484,6 +2516,45 @@ impl<'a> Context<'a> {
             && horizontal_axis(&self.elements, id)
     }
 
+    /// Whether quote-bearing generated content can occur in this element's subtree.
+    /// `quotes` is inherited, so a declaration on an ancestor can select the marks
+    /// generated below it.
+    fn quote_content_possible_in_subtree(&self, id: &str) -> bool {
+        self.quote_content_unknown || self.quote_content_subtree.get(id).copied().unwrap_or(true)
+    }
+
+    /// Whether this `container-name` winner cannot select a named container query in
+    /// the complete built cascade. Names are custom idents and case-sensitive.
+    fn container_name_cannot_select_query(&self, element: &sm::Element) -> bool {
+        let Some(query_names) = &self.container_query_names else {
+            return false;
+        };
+        if query_names.is_empty() {
+            return true;
+        }
+        let mut entries = element
+            .unmodeled_style
+            .iter()
+            .filter(|style| style.css_property == "container-name");
+        let Some(entry) = entries.next() else {
+            return true;
+        };
+        if entries.next().is_some() {
+            return false;
+        }
+        let value = declaration_value_text(&entry.text);
+        if matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "none" | "initial" | "unset"
+        ) {
+            return true;
+        }
+        let Some(names) = dui_css::container_name_idents(value) else {
+            return false;
+        };
+        !names.iter().any(|name| query_names.contains(name))
+    }
+
     fn unmodeled_no_effect_properties(&mut self, id: &str) -> std::collections::BTreeSet<String> {
         if let Some(cached) = self.no_effect_cache.get(id) {
             return cached.clone();
@@ -2582,8 +2653,13 @@ impl<'a> Context<'a> {
             out.extend(LEGACY_BOX_ITEM_LONGHANDS.map(str::to_owned));
         }
         // A name only selects queries. Inline containment still affects layout.
-        if self.query_containers.contains(id) {
+        if non_query_container_type(entry.element)
+            || self.container_name_cannot_select_query(entry.element)
+        {
             out.insert("container-name".to_owned());
+        }
+        if !self.quote_content_possible_in_subtree(id) {
+            out.insert("quotes".to_owned());
         }
         let inline_only = inline_size_only(entry.element);
         if (inline_only || self.query_containers.contains(id))
@@ -5909,6 +5985,55 @@ fn svg_measurement(
     Ok(Some(svg_measurement_json(rect)))
 }
 
+/// Postorder positive evidence for inherited `quotes`: whether generated quote
+/// content can occur in each element subtree. Expansion supplies pseudo-element
+/// evidence. A plain element `content` winner is conservative positive evidence;
+/// it independently stays an unmodeled layout unknown, so precision there would
+/// not unlock an additional proof.
+fn quote_content_subtree(
+    elements: &BTreeMap<String, ElementEntry<'_>>,
+    children: &BTreeMap<String, Vec<String>>,
+    quote_content_elements: &BTreeSet<String>,
+) -> BTreeMap<String, bool> {
+    fn visit(
+        id: &str,
+        elements: &BTreeMap<String, ElementEntry<'_>>,
+        children: &BTreeMap<String, Vec<String>>,
+        quote_content_elements: &BTreeSet<String>,
+        out: &mut BTreeMap<String, bool>,
+    ) -> bool {
+        if let Some(known) = out.get(id) {
+            return *known;
+        }
+        let own = quote_content_elements.contains(id)
+            || elements.get(id).is_some_and(|entry| {
+                entry
+                    .element
+                    .unmodeled_style
+                    .iter()
+                    .any(|style| style.css_property == "content")
+                    || entry
+                        .element
+                        .unresolved_style
+                        .iter()
+                        .any(|style| style.css_property.as_deref() == Some("content"))
+            });
+        let child_ids = children.get(id).cloned().unwrap_or_default();
+        let child_positive = child_ids
+            .iter()
+            .any(|child| visit(child, elements, children, quote_content_elements, out));
+        let positive = own || child_positive;
+        out.insert(id.to_owned(), positive);
+        positive
+    }
+
+    let mut out = BTreeMap::new();
+    for id in elements.keys() {
+        visit(id, elements, children, quote_content_elements, &mut out);
+    }
+    out
+}
+
 fn measurement_context<'a>(
     index: MeasurementElements<'a>,
     tree: &'a BoxTree,
@@ -5927,6 +6052,19 @@ fn measurement_context<'a>(
         marker_content_possible: marker_content_may_override(cascade),
         placeholder_metrics_unknown: controls::placeholder_metrics_unknown(cascade),
         animation_effects: index.animation_effects,
+        quote_content_elements: index.quote_content_elements,
+        quote_content_unknown: index.quote_content_unknown,
+        quote_content_subtree: BTreeMap::new(),
+        container_query_names: cascade.and_then(|table| {
+            table.unknown_sheets.is_empty().then(|| {
+                table
+                    .rules
+                    .iter()
+                    .flat_map(|rule| rule.containers.iter())
+                    .filter_map(|condition| condition.name.clone())
+                    .collect()
+            })
+        }),
         size_containment_excluded: size_containment_excluded(cascade),
         query_containers: index.query_containers,
         local_proofs: BTreeMap::new(),
@@ -5936,6 +6074,10 @@ fn measurement_context<'a>(
         no_effect_cache: BTreeMap::new(),
         proofs: BTreeMap::new(),
     };
+    if !ctx.quote_content_unknown {
+        ctx.quote_content_subtree =
+            quote_content_subtree(&ctx.elements, &ctx.children, &ctx.quote_content_elements);
+    }
     collect_boxes(&tree.root, None, &mut ctx.boxes, &mut ctx.box_parents);
     ctx.collect_unknowns();
     if !ctx.unknowns.is_empty() {

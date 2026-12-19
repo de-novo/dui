@@ -8177,6 +8177,170 @@ if (Number.isFinite(top)) probe.setAttribute('data-top', String(top));
     }
 }
 
+fn execute_probe_fixture(css: &str, extra_js: &str) -> (tempfile::TempDir, Value, Value) {
+    execute_probe_element_fixture("blockquote", css, extra_js)
+}
+
+fn execute_probe_element_fixture(
+    tag: &str,
+    css: &str,
+    extra_js: &str,
+) -> (tempfile::TempDir, Value, Value) {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let script = format!(
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = {css};
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const probe = document.createElement({tag});
+probe.className = 'probe';
+probe.textContent = 'quoted';
+{extra_js}
+root.appendChild(probe);
+document.body.appendChild(root);
+void probe.getBoundingClientRect();
+"#,
+        css = serde_json::json!(css),
+        tag = serde_json::json!(tag),
+        extra_js = extra_js
+    );
+    write_fixture(directory.path(), &script);
+    let out = directory.path().join("expanded.json");
+    let report_path = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report_path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    (directory, response, report_json(&report_path))
+}
+
+fn final_layout_evidence(report: &Value) -> String {
+    report["layoutBridge"]["rounds"]
+        .as_array()
+        .and_then(|rounds| rounds.last())
+        .map(|round| round["unresolvedMeasurementEvidence"].to_string())
+        .unwrap_or_default()
+}
+
+#[test]
+fn spec_inert_container_name_and_quotes_do_not_block_layout_reads() {
+    for (css, extra_js) in [
+        (".probe{container-name:panel;width:20px;height:10px}", ""),
+        (
+            ".probe{container-type:inline-size;container-name:panel;width:20px;height:10px}@container other (width > 0px){.missing{width:1px}}",
+            "",
+        ),
+        (
+            ".probe{container-type:inline-size;container-name:panel;width:20px;height:10px}@container (width > 0px){.missing{width:1px}}",
+            "",
+        ),
+        (".probe{quotes:'“' '”';width:20px;height:10px}", ""),
+        (
+            ".probe{quotes:'“' '”';width:20px;height:10px}.probe::before{content:'open-quote'}",
+            "",
+        ),
+        (
+            ".probe{quotes:'“' '”';width:20px;height:10px}.probe::before{content:contents}",
+            "",
+        ),
+        (
+            ".probe{quotes:'“' '”';width:20px;height:10px}.probe p:first-of-type::before{content:open-quote}",
+            "",
+        ),
+        (
+            ".probe{quotes:'“' '”';width:20px;height:10px}.probe::before{content:open-quote}.probe.off::before{content:none}",
+            "probe.classList.add('off');",
+        ),
+    ] {
+        let (_directory, _response, report) = execute_probe_fixture(css, extra_js);
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+        assert_eq!(
+            report["measurementReads"]["reads"][0]["status"], "known",
+            "{css}: {}",
+            report["measurementReads"]
+        );
+    }
+}
+
+#[test]
+fn user_agent_q_quotes_are_overridable_negative_evidence() {
+    for (css, known) in [
+        (".probe{quotes:'«' '»';width:20px;height:10px}", false),
+        (
+            ".probe{quotes:'«' '»';width:20px;height:10px}.probe::before,.probe::after{content:none}",
+            true,
+        ),
+        (
+            ".probe{quotes:'«' '»';width:20px;height:10px}.probe::before,.probe::after{content:'x'}",
+            true,
+        ),
+    ] {
+        let (_directory, _response, report) = execute_probe_element_fixture("q", css, "");
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"] == 0,
+            known,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+    }
+}
+
+#[test]
+fn quote_keyword_content_keeps_quotes_layout_unknown() {
+    for (css, extra_js) in [
+        (
+            ".probe{quotes:'“' '”';width:20px;height:10px}.probe::before{content:open-quote}",
+            "",
+        ),
+        (
+            ".probe{quotes:'“' '”';width:20px;height:10px}.probe::after{content:'x' no-open-quote}",
+            "",
+        ),
+        (
+            ".probe{quotes:'“' '”';width:20px;height:10px}.probe p:first-of-type::before{content:close-quote}",
+            "const child = document.createElement('p'); child.textContent = 'inner'; probe.appendChild(child);",
+        ),
+    ] {
+        let (_directory, _response, report) = execute_probe_fixture(css, extra_js);
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 1,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+        assert!(
+            final_layout_evidence(&report).contains("unmodeled property quotes may affect layout"),
+            "{css}: {}",
+            final_layout_evidence(&report)
+        );
+    }
+}
+
+#[test]
+fn named_container_query_use_keeps_container_name_layout_unknown() {
+    let (_directory, _response, report) = execute_probe_fixture(
+        ".probe{container-type:inline-size;container-name:panel;width:20px;height:10px}@container panel (width > 0px){.missing{width:1px}}",
+        "",
+    );
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 1,
+        "{}",
+        report["measurementReads"]
+    );
+    assert!(
+        final_layout_evidence(&report)
+            .contains("unmodeled property container-name may affect layout"),
+        "{}",
+        final_layout_evidence(&report)
+    );
+}
+
 /// Only the proven no-marker case is excluded. A list that can generate a marker remains
 /// layout unknown until marker layout is modeled.
 #[test]
