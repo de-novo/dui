@@ -880,10 +880,12 @@ fn cascade_completion_writes_an_unrepresentable_non_inherited_winner_as_unresolv
         1,
         false,
         "width",
-        vec![json!({"cssProperty":"width","value":{"kind":"keyword","value":"min-content"}})],
+        // `stretch` is a valid CSS Sizing 4 width keyword the union model does
+        // not represent, so it exercises the unrepresentable-winner path.
+        vec![json!({"cssProperty":"width","value":{"kind":"keyword","value":"stretch"}})],
         json!(null),
     );
-    width_rule["declarations"][0]["from"]["text"] = json!("width:min-content;");
+    width_rule["declarations"][0]["from"]["text"] = json!("width:stretch;");
     let expanded = expand(&model(root, vec![width_rule], vec![]), Some(800.0));
     let target = target(&expanded.model);
     let Some(sm::StyleValue::Unresolved { text, reason, .. }) = width(&target) else {
@@ -891,10 +893,10 @@ fn cascade_completion_writes_an_unrepresentable_non_inherited_winner_as_unresolv
             "the unrepresentable width winner must remain as an unresolved declaration: {target:#?}"
         )
     };
-    assert_eq!(text.as_str(), "width:min-content;");
+    assert_eq!(text.as_str(), "width:stretch;");
     assert_eq!(
         reason.as_str(),
-        "the winning built-CSS intrinsic sizing keyword `min-content` for `width` is outside the union model vocabulary of `width`"
+        "the winning built-CSS intrinsic sizing keyword `stretch` for `width` is outside the union model vocabulary of `width`"
     );
     assert!(
         expanded
@@ -2068,6 +2070,160 @@ fn omitted_border_color_currentcolor_uses_the_computed_color() {
     assert!(
         matches!(border_color, Some(sm::StyleValue::Color { value, .. }) if value == "#112233"),
         "{target:#?}"
+    );
+}
+
+#[test]
+fn background_color_currentcolor_uses_the_computed_color() {
+    let mut background = width_rule("r1", json!({"compounds":[{"universal":true}]}), 1, 42.0);
+    background["declarations"][0]["cssProperty"] = json!("background-color");
+    background["declarations"][0]["longhands"] = json!([
+        {"cssProperty":"background-color","value":{"kind":"keyword","value":"currentcolor"}}
+    ]);
+    let mut color = width_rule("r2", json!({"compounds":[class(&["card"])]}), 2, 42.0);
+    color["declarations"][0]["cssProperty"] = json!("color");
+    color["declarations"][0]["longhands"] = json!([
+        {"cssProperty":"color","value":{"kind":"color","value":"#112233"}}
+    ]);
+    let target_decl = declaration("background", "background-color");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, vec![background, color], vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let background_color = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Background)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(background_color, Some(sm::StyleValue::Color { value, .. }) if value == "#112233"),
+        "background-color: currentcolor resolves to the computed color: {target:#?}"
+    );
+}
+
+#[test]
+fn color_currentcolor_inherits_the_parent_computed_color() {
+    let mut current = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    current["declarations"][0]["cssProperty"] = json!("color");
+    current["declarations"][0]["longhands"] = json!([
+        {"cssProperty":"color","value":{"kind":"keyword","value":"currentcolor"}}
+    ]);
+    let mut parent_color = width_rule("r2", json!({"compounds":[class(&["shell"])]}), 2, 42.0);
+    parent_color["declarations"][0]["cssProperty"] = json!("color");
+    parent_color["declarations"][0]["longhands"] = json!([
+        {"cssProperty":"color","value":{"kind":"color","value":"#445566"}}
+    ]);
+    let target_decl = declaration("color", "color");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, vec![current, parent_color], vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let color_value = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Color)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(color_value, Some(sm::StyleValue::Color { value, .. }) if value == "#445566"),
+        "color: currentcolor inherits the parent computed color: {target:#?}"
+    );
+}
+
+#[test]
+fn system_colors_resolve_from_the_measured_chromium_profile() {
+    for (keyword, expected_light, expected_dark) in [
+        ("canvastext", "#000000", "#ffffff"),
+        ("canvas", "#ffffff", "#121212"),
+    ] {
+        let mut color = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+        color["declarations"][0]["cssProperty"] = json!("color");
+        color["declarations"][0]["longhands"] = json!([
+            {"cssProperty":"color","value":{"kind":"keyword","value":keyword}}
+        ]);
+        for (scheme, expected) in [
+            (sm::ColorScheme::Light, expected_light),
+            (sm::ColorScheme::Dark, expected_dark),
+        ] {
+            let target_decl = declaration("color", "color");
+            let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+            let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+            let mut source = model(root, vec![color.clone()], vec![]);
+            close_static_document(&mut source);
+            let expanded = expand_with_media(
+                &source,
+                Some(800.0),
+                false,
+                MediaEnvironment {
+                    prefers_color_scheme: Some(scheme),
+                    ..MediaEnvironment::default()
+                },
+            );
+            let target = target(&expanded.model);
+            let color_value = target
+                .style
+                .iter()
+                .find(|declaration| declaration.property == sm::StyleProperty::Color)
+                .map(|declaration| &declaration.value);
+            assert!(
+                matches!(color_value, Some(sm::StyleValue::Color { value, .. }) if value == expected),
+                "{keyword} resolves to measured {expected} in {scheme:?}: {target:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn currentcolor_walk_sees_resolved_system_colors() {
+    let mut color = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    color["declarations"][0]["cssProperty"] = json!("color");
+    color["declarations"][0]["longhands"] = json!([
+        {"cssProperty":"color","value":{"kind":"keyword","value":"canvastext"}}
+    ]);
+    let mut border = rule(
+        "r2",
+        "test",
+        json!({"compounds":[{"universal":true}]}),
+        [0, 0, 0],
+        None,
+        2,
+        false,
+        "border",
+        vec![
+            json!({"cssProperty":"border-top-width","value":{"kind":"length","value":1.0,"unit":"px"}}),
+            json!({"cssProperty":"border-top-style","value":{"kind":"keyword","value":"solid"}}),
+        ],
+        json!(null),
+    );
+    border["declarations"][0]["omittedLonghandResets"] = json!([
+        {"cssProperty":"border-top-color","value":{"kind":"keyword","value":"currentcolor"}}
+    ]);
+    let target_decl = declaration("borderTopColor", "border-top-color");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, vec![color, border], vec![]);
+    close_static_document(&mut source);
+    let expanded = expand_with_media(
+        &source,
+        Some(800.0),
+        false,
+        MediaEnvironment {
+            prefers_color_scheme: Some(sm::ColorScheme::Light),
+            ..MediaEnvironment::default()
+        },
+    );
+    let target = target(&expanded.model);
+    let border_color = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BorderTopColor)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(border_color, Some(sm::StyleValue::Color { value, .. }) if value == "#000000"),
+        "currentcolor resolves through the system color: {target:#?}"
     );
 }
 
@@ -6593,6 +6749,212 @@ fn independent_background_size_composes_with_the_winning_image_layers() {
             })
         ),
         "{layers:#?}"
+    );
+}
+
+#[test]
+fn background_size_keywords_compose_into_layer_sizes_without_axis_scalars() {
+    for (raw, expected) in [("contain", "contain"), ("cover", "cover")] {
+        let color = custom_rule(
+            "r0",
+            "shell",
+            1,
+            false,
+            None,
+            "--c",
+            json!({"kind":"color","value":"#ff0000ff"}),
+        );
+        let image = raw_background_rule(
+            "r1",
+            "background-image",
+            2,
+            "linear-gradient(var(--c) 1px, transparent 1px)",
+        );
+        // Production built CSS types `background-size: contain` into a bare keyword
+        // declaration, so the rule carries the typed form rather than unresolved text.
+        let mut size_rule = raw_background_rule("r2", "background-size", 3, raw);
+        size_rule["declarations"][0]["longhands"] = json!([
+            {"cssProperty":"background-size","value":{"kind":"keyword","value":raw}}
+        ]);
+        let target_node = element(
+            "target@0",
+            "div",
+            "card",
+            vec![],
+            vec![
+                declaration("fillLayers", "background-image"),
+                declaration("tileWidth", "background-size"),
+                declaration("tileHeight", "background-size"),
+            ],
+        );
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        let source = model(root, vec![color, image, size_rule], vec![]);
+        let expanded = expand(&source, Some(800.0));
+        let target = target(&expanded.model);
+        let Some(sm::StyleValue::FillLayers { layers }) = fill_layers(&target) else {
+            panic!("fill layers did not resolve: {target:#?}")
+        };
+        assert_eq!(layers.len(), 1);
+        let kind = match &layers[0].size {
+            Some(sm::FillSize::Contain) => "contain",
+            Some(sm::FillSize::Cover) => "cover",
+            other => panic!("expected {expected} layer size, got {other:#?}"),
+        };
+        assert_eq!(kind, expected);
+        // CSS Backgrounds 3 §3.9 scales both axes jointly for the keywords, so no
+        // per-axis tile scalar may survive as an unmodeled keyword.
+        for scalar in [sm::StyleProperty::TileWidth, sm::StyleProperty::TileHeight] {
+            assert!(
+                !target.style.iter().any(|declaration| {
+                    declaration.property == scalar
+                        && matches!(&declaration.value, sm::StyleValue::Keyword { .. })
+                }),
+                "{raw} must not leave a keyword tile scalar: {target:#?}"
+            );
+        }
+        for unresolved in &target.unresolved_style {
+            assert!(
+                !unresolved.text.contains("background-size"),
+                "{raw} must not stay unresolved: {unresolved:#?}"
+            );
+        }
+        for unmodeled in &target.unmodeled_style {
+            assert!(
+                !unmodeled.text.contains("background-size"),
+                "{raw} must not stay unmodeled: {unmodeled:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn intrinsic_size_keywords_win_as_union_model_size_vocabulary() {
+    for keyword in ["max-content", "min-content"] {
+        let width_rule = rule(
+            "r1",
+            "card",
+            json!({"compounds":[{"classes":["card"]}]}),
+            [0, 1, 0],
+            None,
+            1,
+            false,
+            "width",
+            vec![json!({"cssProperty":"width","value":{"kind":"keyword","value":keyword}})],
+            json!(null),
+        );
+        let target_node = element(
+            "target@0",
+            "div",
+            "card",
+            vec![],
+            vec![declaration("width", "width")],
+        );
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        let source = model(root, vec![width_rule], vec![]);
+        let expanded = expand(&source, Some(800.0));
+        let target = target(&expanded.model);
+        let width = target
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::Width)
+            .unwrap_or_else(|| panic!("width did not resolve: {target:#?}"));
+        assert!(
+            matches!(&width.value, sm::StyleValue::Keyword { value } if value == keyword),
+            "{keyword} must win as a model keyword: {target:#?}"
+        );
+        for unmodeled in &target.unmodeled_style {
+            assert!(
+                !unmodeled.text.contains("width"),
+                "{keyword} must not stay unmodeled: {unmodeled:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn align_items_normal_is_the_spec_initial_and_states_no_constraint() {
+    let align_rule = rule(
+        "r1",
+        "card",
+        json!({"compounds":[{"classes":["card"]}]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "align-items",
+        vec![json!({"cssProperty":"align-items","value":{"kind":"keyword","value":"normal"}})],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("alignItems", "align-items")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![align_rule], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        !target
+            .style
+            .iter()
+            .any(|declaration| declaration.property == sm::StyleProperty::AlignItems),
+        "normal is the spec initial and must state no constraint: {target:#?}"
+    );
+    for unmodeled in &target.unmodeled_style {
+        assert!(
+            !unmodeled.text.contains("align-items"),
+            "normal must not stay unmodeled: {unmodeled:#?}"
+        );
+    }
+    for unresolved in &target.unresolved_style {
+        assert!(
+            !unresolved.text.contains("align-items"),
+            "normal must not stay unresolved: {unresolved:#?}"
+        );
+    }
+}
+
+#[test]
+fn subgrid_stays_unresolved_with_the_parent_derived_tracks_reason() {
+    let rows_rule = rule(
+        "r1",
+        "card",
+        json!({"compounds":[{"classes":["card"]}]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "grid-template-rows",
+        vec![
+            json!({"cssProperty":"grid-template-rows","value":{"kind":"keyword","value":"subgrid"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("gridTemplateRows", "grid-template-rows")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![rows_rule], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let rows = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::GridTemplateRows)
+        .unwrap_or_else(|| panic!("grid rows decision missing: {target:#?}"));
+    let sm::StyleValue::Unresolved { reason, .. } = &rows.value else {
+        panic!("subgrid must stay unresolved: {target:#?}")
+    };
+    assert!(
+        reason.contains("parent grid span") && reason.contains("CSS Grid 2"),
+        "the reason must name the missing parent-derived track concept: {reason}"
     );
 }
 

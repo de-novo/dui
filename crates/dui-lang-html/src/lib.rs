@@ -430,6 +430,9 @@ fn inline_style_declarations(
         } else {
             raw_value
         };
+        if dui_css::grammar::invalid_at_parse_time(&name, value) {
+            continue;
+        }
         background_input.push(&name, value);
     }
     let has_background_input = background_input.present();
@@ -463,6 +466,9 @@ fn inline_style_declarations(
         } else {
             raw_value.to_owned()
         };
+        if dui_css::grammar::invalid_at_parse_time(&name, &value) {
+            continue;
+        }
         let from = m::StyleSource {
             syntax: m::StyleSyntax::Inline,
             text: format!("{name}: {raw_value};"),
@@ -3632,7 +3638,7 @@ html { color: black; }
   .docs-canvas { background-color: #ffffff; color: #000000; letter-spacing: 3px !important; }
 }
 .docs-canvas { color: #abcdef; letter-spacing: 1px !important; }
-.measure { padding-inline: calc(var(--pad) * 3) 22px; border-style: wavy; }
+.measure { padding-inline: calc(var(--pad) * 3) 22px; border-style: dashed; }
 .inset-\(--pad\) { min-height: var(--pad); border-top-style: solid; }
 "#,
         )

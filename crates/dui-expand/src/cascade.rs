@@ -9343,9 +9343,12 @@ fn current_color_value(
         );
         match decision {
             Decision::Winner { value, .. } => match value {
+                // CSS Color 4 §4.2: `currentcolor` on the color property itself is
+                // treated as `inherit`, so it climbs the same way.
                 sm::StyleValue::Keyword { ref value }
                     if value.eq_ignore_ascii_case("inherit")
-                        || value.eq_ignore_ascii_case("unset") =>
+                        || value.eq_ignore_ascii_case("unset")
+                        || value.eq_ignore_ascii_case("currentcolor") =>
                 {
                     at = tree.element(index).parent;
                     continue;
@@ -9354,6 +9357,22 @@ fn current_color_value(
                     return css_initial_value("color", "initial")
                         .ok()
                         .filter(|value| accepts_style_value(sm::StyleProperty::Color, value));
+                }
+                // A system color keyword resolves through the measured UA profile
+                // before the generic acceptance check sees it.
+                sm::StyleValue::Keyword { ref value }
+                    if effective_system_color_scheme(color_scheme, viewport).is_some()
+                        && system_color_value(
+                            value,
+                            effective_system_color_scheme(color_scheme, viewport),
+                        )
+                        .is_some() =>
+                {
+                    return system_color_value(
+                        value,
+                        effective_system_color_scheme(color_scheme, viewport),
+                    )
+                    .filter(|color| accepts_style_value(sm::StyleProperty::Color, color));
                 }
                 value if accepts_style_value(sm::StyleProperty::Color, &value) => {
                     return Some(value);
@@ -9428,6 +9447,84 @@ fn derive_grid_span_decision(decision: Decision, property: sm::StyleProperty) ->
     }
 }
 
+/// The scheme a system color resolves against: the document-proven scheme when the
+/// pipeline proves one, otherwise the user-agent preference the viewport carries
+/// (the production paths default that preference to light). Both inputs missing means
+/// the value is unproven and stays unresolved.
+fn effective_system_color_scheme(
+    document_scheme: Option<sm::ColorScheme>,
+    viewport: Option<Viewport>,
+) -> Option<sm::ColorScheme> {
+    document_scheme.or_else(|| viewport.and_then(|viewport| viewport.media.prefers_color_scheme))
+}
+
+/// CSS Color 4 §6.2 system colors compute against the element's used color scheme.
+/// The values are user-agent-defined, so they come from the measured Chromium profile
+/// in dui-css, never from guessed constants.
+fn system_color_value(
+    keyword: &str,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Option<sm::StyleValue> {
+    let dark = color_scheme == Some(sm::ColorScheme::Dark);
+    dui_css::system_colors::chromium_system_color(keyword, dark).map(|hex| sm::StyleValue::Color {
+        value: hex.into(),
+        css: None,
+    })
+}
+
+fn resolve_system_color(
+    decision: Decision,
+    property: sm::StyleProperty,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let Some(color_scheme) = effective_system_color_scheme(color_scheme, viewport) else {
+        return decision;
+    };
+    use sm::StyleProperty as P;
+    if !matches!(
+        property,
+        P::Color
+            | P::Background
+            | P::BorderColor
+            | P::BorderTopColor
+            | P::BorderRightColor
+            | P::BorderBottomColor
+            | P::BorderLeftColor
+            | P::DotColor
+            | P::ShadowColor
+    ) {
+        return decision;
+    }
+    match decision {
+        Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        } => {
+            if let sm::StyleValue::Keyword { value: keyword } = &value
+                && let Some(color) = system_color_value(keyword, Some(color_scheme))
+            {
+                Decision::Winner {
+                    value: color,
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                }
+            } else {
+                Decision::Winner {
+                    value,
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                }
+            }
+        }
+        decision => decision,
+    }
+}
+
 fn resolve_current_color(
     decision: Decision,
     property: sm::StyleProperty,
@@ -9438,13 +9535,22 @@ fn resolve_current_color(
     color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
     use sm::StyleProperty as P;
+    // CSS Color 4 §4.2: currentcolor computes to the value of the color property on
+    // the same element, for every property whose grammar accepts it. The union model
+    // holds bare keywords for the color-typed scalar properties; colors nested inside
+    // composite values (gradient stops, fill layers) never reach this point as bare
+    // keywords and stay unresolved instead of being guessed.
     if !matches!(
         property,
-        P::BorderColor
+        P::Color
+            | P::Background
+            | P::BorderColor
             | P::BorderTopColor
             | P::BorderRightColor
             | P::BorderBottomColor
             | P::BorderLeftColor
+            | P::DotColor
+            | P::ShadowColor
     ) {
         return decision;
     }
@@ -9457,9 +9563,17 @@ fn resolve_current_color(
         } => {
             if matches!(&value, sm::StyleValue::Keyword { value: keyword } if keyword.eq_ignore_ascii_case("currentcolor"))
             {
-                if let Some(color) =
-                    current_color_value(table, tree, element, viewport, color_scheme)
-                {
+                // On the color property itself currentcolor is treated as inherit, so
+                // the walk starts at the parent instead of the element.
+                let start = if property == P::Color {
+                    tree.element(element).parent
+                } else {
+                    Some(element)
+                };
+                let color = start.and_then(|start| {
+                    current_color_value(table, tree, start, viewport, color_scheme)
+                });
+                if let Some(color) = color {
                     Decision::Winner {
                         value: color,
                         from,
@@ -9790,7 +9904,11 @@ fn fill_scalar_value(
     if let sm::StyleValue::Keyword { value: keyword } = value
         && matches!(
             keyword.to_ascii_lowercase().as_str(),
-            "auto" | "initial" | "unset"
+            // `contain` and `cover` scale both axes jointly and proportionally
+            // (CSS Backgrounds 3 §3.9), so no per-axis scalar exists; the fill
+            // layer's own size carries the keyword. Like `auto`, the tile
+            // scalars are absent rather than keyword-valued.
+            "auto" | "contain" | "cover" | "initial" | "unset"
         )
     {
         return Some(None);
@@ -10139,6 +10257,43 @@ fn derive_fill_scalar_decision(decision: Decision, property: sm::StyleProperty) 
             rule_id,
             declaration_css_property,
         },
+    }
+}
+
+/// CSS Align 3: `normal` is the initial value of `align-items`, `justify-content`
+/// and `align-content` (css-property-values initial data). A winning `normal`
+/// therefore states exactly the initial constraint — none — so the model
+/// represents it as absent rather than rejecting the keyword. The self-alignment
+/// properties (initial `auto`) and `justify-items` (initial `legacy`) are
+/// deliberately excluded: their `normal` is not the initial state.
+fn derive_alignment_normal_decision(decision: Decision, property: sm::StyleProperty) -> Decision {
+    use sm::StyleProperty as P;
+    if !matches!(
+        property,
+        P::AlignItems | P::JustifyContent | P::AlignContent
+    ) {
+        return decision;
+    }
+    let Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
+    } = decision
+    else {
+        return decision;
+    };
+    if matches!(
+        &value,
+        sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("normal")
+    ) {
+        return Decision::Absent;
+    }
+    Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
     }
 }
 
@@ -11745,6 +11900,22 @@ fn union_model_rejection_reason(
 ) -> String {
     let model_property = model_property_name(property);
     match value {
+        sm::StyleValue::Keyword { value }
+            if value.eq_ignore_ascii_case("subgrid")
+                && matches!(
+                    css_property,
+                    "grid-template-columns" | "grid-template-rows" | "grid-template" | "grid"
+                ) =>
+        {
+            // CSS Grid 2 §subgrid: a subgridded axis takes its track list and
+            // line names from the parent grid's span rather than declaring its
+            // own. The union model track list is self-contained per element, so
+            // there is no representation for parent-derived tracks; name that
+            // missing concept instead of a generic keyword gap.
+            format!(
+                "the winning built-CSS `{value}` for `{css_property}` derives the track list from the parent grid span (CSS Grid 2 §subgrid); the union model has no parent-derived track list for `{model_property}`"
+            )
+        }
         sm::StyleValue::Keyword { value } => {
             let class = union_model_keyword_class(css_property, value);
             format!(
@@ -12021,6 +12192,7 @@ fn decide_declaration_uncached(
     let decision = initial_transform_none_decision(decision);
     let decision = project_shared_css_declaration(decision, property, viewport);
     let decision = derive_grid_span_decision(decision, property);
+    let decision = resolve_system_color(decision, property, viewport, color_scheme);
     let decision = resolve_current_color(
         decision,
         property,
@@ -12039,6 +12211,20 @@ fn decide_declaration_uncached(
     };
     let decision = derive_fill_scalar_decision(decision, property);
     let decision = derive_shadow_scalar_decision(decision, property);
+    let decision = derive_alignment_normal_decision(decision, property);
+    // Scalar colors derived out of composite winners (shadow layers) surface only
+    // after the derive steps, so the color-keyword resolutions run once more for
+    // them. Both passes are idempotent: resolved colors no longer match the keywords.
+    let decision = resolve_system_color(decision, property, viewport, color_scheme);
+    let decision = resolve_current_color(
+        decision,
+        property,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
     let decision = if property == sm::StyleProperty::Transform {
         let translate =
             independent_translate_decision(table, tree, element, viewport, color_scheme);
@@ -16472,6 +16658,7 @@ fn spec_initial_model_projection(
     let decision = derive_grid_span_decision(decision, property);
     let decision = derive_fill_scalar_decision(decision, property);
     let decision = derive_shadow_scalar_decision(decision, property);
+    let decision = derive_alignment_normal_decision(decision, property);
     let decision = initial_transform_none_decision(decision);
     let decision = if property == sm::StyleProperty::FontWeight {
         match decision {

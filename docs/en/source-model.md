@@ -690,7 +690,7 @@ An element's `style` is a list of declarations. Each has a `property`, a `value`
 | | `grow` | number |
 | Spacing | `gap`, `paddingTop`, `paddingBottom`, `paddingStart`, `paddingEnd` | length |
 | | `marginTop`, `marginBottom`, `marginStart`, `marginEnd` | length, `auto` |
-| Size | `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight` | length, `auto`, `fill`, `fit`; `none` for `maxWidth` and `maxHeight` only |
+| Size | `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight` | length, `auto`, `fill`, `fit`, `max-content`, `min-content`; `none` for `maxWidth` and `maxHeight` only. `fit` is the content-clamped size (CSS `fit-content`), `fill` the available-space size (CSS `stretch`); `max-content` and `min-content` are the CSS Sizing 3 §4.1 intrinsic size constraints under their specification spellings, sizing the box from its content with no or all soft line-wrapping opportunities taken. Web/CSS maps the like-named keywords; SwiftUI/AppKit intrinsic content size, Compose wrap-content, GTK natural size, GPUI/Taffy `max_content`/`min_content` dimensions and WinUI auto sizing express the same content-derived constraints |
 | Color | `color`, `background`, `borderColor` | color |
 | | `opacity` | number |
 | Typography | `fontFamily` | any keyword |
@@ -940,6 +940,7 @@ A renderer reads `SourceModel` from `dui-core`, which has no I/O and builds for 
 | `alignItems`, `justifyContent`, `wrap`, `grow` | The Taffy flexbox values of the same names |
 | Spacing and size properties | Padding, margin, gap and size of the same names. `start` and `end` map to left and right, because GPUI lays out left to right |
 | `fill`, `fit`, `auto` | `relative(1.)`, content size, `auto` |
+| `max-content`, `min-content` | The Taffy `max_content`/`min_content` dimensions of the same names |
 | `px`, `rem`, `percent` | `px`, `rems`, `relative` |
 | `pt`, `dp` | `px`. All three are logical pixels |
 | `em` | `px`, multiplied by the element's font size |
