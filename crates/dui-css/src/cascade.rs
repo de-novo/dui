@@ -617,6 +617,17 @@ fn collect_declarations<S: Stylesheet + ?Sized>(
         if !decl_error && invalid_literal_overflow(&name, raw.trim_end_matches(';')) {
             continue;
         }
+        // CSS Syntax 3 §5.3 / Cascade: a declaration whose value does not match the
+        // property grammar is dropped when the stylesheet is parsed; it never
+        // participates in the cascade. Only a definite grammar mismatch drops here —
+        // unresolved grammar data or matcher limits keep the declaration as-is.
+        if !decl_error
+            && !name.starts_with("--")
+            && !value.is_empty()
+            && crate::grammar::invalid_at_parse_time(&name, value)
+        {
+            continue;
+        }
         let from = m::StyleSource {
             syntax: m::StyleSyntax::Stylesheet,
             text: text.into(),
@@ -6477,10 +6488,11 @@ mod tests {
                 value: "nowrap".into()
             })
         );
-        assert!(matches!(
-            find_longhand(".flow-bad", "flex-direction"),
-            Some(m::StyleValue::Unresolved { .. })
-        ));
+        // `flex-flow: row column` repeats the flex-direction half of the shorthand
+        // grammar, so the declaration is dropped at parse time (CSS Syntax 3 §5.3)
+        // and never reaches the cascade.
+        assert_eq!(find_longhand(".flow-bad", "flex-direction"), None);
+        assert_eq!(find_longhand(".flow-bad", "flex-wrap"), None);
     }
 
     #[test]
@@ -6517,19 +6529,30 @@ mod tests {
 
     #[test]
     fn overflow_preserves_substitution_and_unfamiliar_values() {
+        // Substitution functions, CSS-wide keywords, spec-mandated legacy aliases
+        // (css-overflow-3 §3 overlay) and functions outside the grammar data all stay
+        // in the cascade: none of them can be proven invalid at parse time.
         for value in [
             "var(--axis, none)",
             "hidden var(--axis)",
             "env(custom, none)",
             "revert-layer",
             "overlay",
-            "future-keyword",
-            "future(none)",
         ] {
             let css = format!(".x{{overflow:hidden;overflow:{value}}}");
             let file = crate::StylesheetFile::parse("bundle.css", css).expect("css");
             let table = parse_file(&file).model;
             assert_eq!(table.rules[0].declarations.len(), 2, "{value}");
+        }
+        // Identifiers and functions outside the property grammar are provably invalid
+        // and drop at parse time like a browser drops them. Leniency applies only to
+        // productions the grammar data itself cannot resolve, never to input tokens no
+        // production mentions.
+        for value in ["future-keyword", "future(none)"] {
+            let css = format!(".x{{overflow:hidden;overflow:{value}}}");
+            let file = crate::StylesheetFile::parse("bundle.css", css).expect("css");
+            let table = parse_file(&file).model;
+            assert_eq!(table.rules[0].declarations.len(), 1, "{value}");
         }
         assert!(invalid_literal_overflow(
             "overflow-x",
