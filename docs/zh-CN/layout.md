@@ -1,5 +1,7 @@
 # 共享布局引擎
 
+> 也未同步行内原子根元素百分比高度的外层包含块规则（stretch/flex/grid 区域的确定基准、`auto`/zero/`none` 回退与未证明基准）（#1533）。
+> 也未同步行内原子容器（`inline-block`/`inline-flex`/`inline-grid`）的子树独立布局、收缩适应尺寸、百分比 padding 与 `inline-table` 未解析证据规则（#1532）。
 > 2026-12-19：英文版新增动画声明的 layout-read 防护范围规则（关键帧效果分类、替换后的 `var()` 名称、静默窗口内的结束证明）（#1526）。本译文尚未同步。
 > 也未同步首行缩进（`textIndent`）、换行策略（`lineBreakStrategy` 的 `balance`/`pretty`）与表单控件内容尺寸（`fieldSizing: content`）的布局规则说明（#1523）。
 > 也未同步按规范不影响布局的未建模声明解除 layout-read 防护的规则（仅绘制、初始字面量值、display 适用范围和继承保护）。
