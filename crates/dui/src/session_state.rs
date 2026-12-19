@@ -9,13 +9,37 @@ use dui_core::source_model::{SessionReadMechanism, SessionShapeProofKind, Source
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
-/// A same-origin request the default browserless execution attempted but could not answer.
-/// The worker is the observation source; derivation never infers traffic from source text.
+/// A GraphQL operation document exactly as observed in a request body.
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub struct ObservedGraphqlRequest {
+    pub query: String,
+    pub operation_name: Option<String>,
+}
+
+/// A request the default browserless execution attempted but could not answer. `url` is the
+/// deterministic resource key used for seeding: path plus query for a same-origin request and
+/// the absolute URL for a cross-origin request. The worker is the observation source;
+/// derivation never infers traffic from source text.
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct ObservedRequest {
     pub method: String,
     pub url: String,
+    pub absolute_url: String,
+    pub same_origin: bool,
+    pub graphql: Option<ObservedGraphqlRequest>,
+    pub graphql_body: Option<String>,
 }
+
+/// A proven GraphQL response shape and the schema evidence that proved it.
+#[derive(Clone, Debug)]
+pub struct GraphqlResponseProof {
+    pub shape: Value,
+    pub schema_path: String,
+    pub schema_kind: String,
+}
+
+pub type GraphqlProofKey = (String, ObservedGraphqlRequest);
+pub type GraphqlProofMap = BTreeMap<GraphqlProofKey, Result<GraphqlResponseProof, String>>;
 
 #[derive(Clone, Debug, Default)]
 pub struct DerivedSession {
@@ -443,121 +467,285 @@ pub fn derive_observed_storage_session(
     .then_some(derived)
 }
 
-fn normalize_fetch_url_key(url: &str) -> String {
-    if url.starts_with('/') {
-        return url.split('#').next().unwrap_or(url).to_owned();
+fn normalized_absolute_url(url: &str) -> Option<String> {
+    let mut parsed = url::Url::parse(url).ok()?;
+    parsed.set_fragment(None);
+    Some(parsed.to_string())
+}
+
+fn compiler_url_matches_request(compiler_url: &str, request: &ObservedRequest) -> bool {
+    if let Some(absolute) = normalized_absolute_url(compiler_url) {
+        return absolute == request.absolute_url;
     }
-    if let Ok(parsed) = url::Url::parse(url) {
-        let mut key = parsed.path().to_owned();
-        if let Some(query) = parsed.query() {
-            key.push('?');
-            key.push_str(query);
-        }
-        return key;
+    if !request.same_origin {
+        return false;
     }
-    url.split('#').next().unwrap_or(url).to_owned()
+    let key = compiler_url.split('#').next().unwrap_or(compiler_url);
+    key == request.url
 }
 
 fn response_body_from_shape(shape: &Value) -> Option<Value> {
     object_shape_value(shape, 0, 0).or_else(|| scalar_shape_value(shape))
 }
 
-fn shapes_conflict(left: &Value, right: &Value) -> bool {
-    left != right
+fn unproven_request_reason(request: &ObservedRequest, detail: impl AsRef<str>) -> String {
+    format!(
+        "{} {}: response-shape-unproven: {}",
+        request.method,
+        request.url,
+        detail.as_ref()
+    )
 }
 
-/// Derive response bodies only for requests observed during execution and only when the
-/// official compiler proved a JSON body shape at that exact fetch site. Unobserved fetch
-/// facts do not create traffic answers; observed requests without a matching typed fact stay
-/// pending and are reported as unresolved.
+#[derive(Clone)]
+struct CompilerProof {
+    shape: Value,
+    body: Value,
+    provenance: String,
+}
+
+#[derive(Default)]
+struct CompilerProofGroup {
+    proofs: Vec<CompilerProof>,
+    deficient: Vec<String>,
+}
+
+struct ResponseVariant {
+    method: String,
+    graphql: Option<ObservedGraphqlRequest>,
+    body: Value,
+    provenance: String,
+}
+
+impl ResponseVariant {
+    fn entry(&self) -> Value {
+        let mut request = Map::new();
+        request.insert("method".into(), json!(self.method));
+        if let Some(graphql) = &self.graphql {
+            request.insert(
+                "graphql".into(),
+                json!({
+                    "query": graphql.query,
+                    "operationName": graphql.operation_name,
+                }),
+            );
+        }
+        json!({
+            "body": self.body,
+            "contentType": "application/json",
+            "provenance": self.provenance,
+            "request": Value::Object(request),
+        })
+    }
+}
+
+fn insert_response_variant(
+    variants: &mut BTreeMap<String, Vec<ResponseVariant>>,
+    key: &str,
+    variant: ResponseVariant,
+) {
+    let rows = variants.entry(key.to_owned()).or_default();
+    if rows
+        .iter()
+        .any(|existing| existing.method == variant.method && existing.graphql == variant.graphql)
+    {
+        return;
+    }
+    rows.push(variant);
+}
+
+/// Derive response bodies only for requests observed during execution and only when a
+/// response-body shape is proven. A compiler fetch fact proves a shape by observed method
+/// and URL, including non-GET and cross-origin requests. A GraphQL proof applies only to
+/// the exact observed operation document. Unobserved facts never create traffic answers;
+/// observed requests without one proven shape stay pending and are reported unresolved.
 pub fn derive_response_mocks(
     model: &SourceModel,
     observed_requests: &[ObservedRequest],
+    graphql_proofs: &GraphqlProofMap,
 ) -> (
     BTreeMap<String, Value>,
     BTreeMap<String, String>,
     Vec<String>,
 ) {
-    let mut resources = BTreeMap::<String, Value>::new();
-    let mut resource_shapes = BTreeMap::<String, Value>::new();
-    let mut provenance = BTreeMap::<String, String>::new();
+    let mut compiler_groups = BTreeMap::<(String, String), CompilerProofGroup>::new();
     let mut unresolved = Vec::<String>::new();
-    let mut matched_reads = Vec::<String>::new();
 
     for read in &model.fetch_reads {
-        let Some(url) = read.url.as_deref() else {
+        let Some(compiler_url) = read.url.as_deref() else {
             continue;
         };
-        let key = normalize_fetch_url_key(url);
-        let matching = observed_requests
-            .iter()
-            .filter(|request| {
-                request.url == key
-                    && read
-                        .method
-                        .as_deref()
-                        .unwrap_or("GET")
-                        .eq_ignore_ascii_case(&request.method)
-            })
-            .count();
-        if matching == 0 {
-            continue;
-        }
-        matched_reads.push(key.clone());
-        let Some(shape) = read.response_shape.as_ref() else {
-            unresolved.push(format!(
-                "{key}: fetch JSON body consumer type is not proven at {}:{}",
-                read.location.file, read.location.line
-            ));
-            continue;
-        };
-        let Some(body) = response_body_from_shape(shape) else {
-            unresolved.push(format!(
-                "{key}: fetch JSON body type cannot produce deterministic data at {}:{}",
-                read.location.file, read.location.line
-            ));
-            continue;
-        };
-        if let Some(existing_shape) = resource_shapes.get(&key) {
-            if shapes_conflict(existing_shape, shape) {
-                resources.remove(&key);
-                resource_shapes.remove(&key);
-                provenance.remove(&key);
-                unresolved.push(format!(
-                    "{key}: conflicting compiler-proven response shapes"
+        let method = read.method.as_deref().unwrap_or("GET").to_ascii_uppercase();
+        for request in observed_requests.iter().filter(|request| {
+            request.method.eq_ignore_ascii_case(&method)
+                && compiler_url_matches_request(compiler_url, request)
+        }) {
+            let group = compiler_groups
+                .entry((request.url.clone(), method.clone()))
+                .or_default();
+            let Some(shape) = read.response_shape.as_ref() else {
+                group.deficient.push(format!(
+                    "fetch JSON body consumer type is not proven at {}:{}",
+                    read.location.file, read.location.line
                 ));
                 continue;
-            }
-        } else {
-            resource_shapes.insert(key.clone(), shape.clone());
-            resources.insert(
-                key.clone(),
-                json!({"body":body,"contentType":"application/json"}),
-            );
-            provenance.insert(
-                key.clone(),
-                format!(
-                    "mock: compiler fetch JSON body type at {}:{}",
+            };
+            let Some(body) = response_body_from_shape(shape) else {
+                group.deficient.push(format!(
+                    "fetch JSON body type cannot produce deterministic data at {}:{}",
                     read.location.file, read.location.line
-                ),
+                ));
+                continue;
+            };
+            let provenance = format!(
+                "mock: compiler fetch JSON body type at {}:{}",
+                read.location.file, read.location.line
             );
+            if !group.proofs.iter().any(|existing| existing.shape == *shape) {
+                group.proofs.push(CompilerProof {
+                    shape: shape.clone(),
+                    body,
+                    provenance,
+                });
+            }
         }
     }
 
-    for request in observed_requests {
-        if matched_reads.iter().any(|key| key == &request.url)
-            && !unresolved
+    let mut variants = BTreeMap::<String, Vec<ResponseVariant>>::new();
+    let mut answered = std::collections::BTreeSet::<usize>::new();
+    let mut reported = std::collections::BTreeSet::<usize>::new();
+    for ((key, method), group) in compiler_groups {
+        let matching = observed_requests
+            .iter()
+            .enumerate()
+            .filter(|(_, request)| {
+                request.url == key && request.method.eq_ignore_ascii_case(&method)
+            })
+            .map(|(index, request)| (index, request))
+            .collect::<Vec<_>>();
+        let mut distinct = Vec::<CompilerProof>::new();
+        for proof in group.proofs {
+            if !distinct
                 .iter()
-                .any(|reason| reason.starts_with(&format!("{}:", request.url)))
-        {
+                .any(|existing| existing.shape == proof.shape)
+            {
+                distinct.push(proof);
+            }
+        }
+        if distinct.len() == 1 {
+            let proof = distinct.into_iter().next().expect("one proof");
+            insert_response_variant(
+                &mut variants,
+                &key,
+                ResponseVariant {
+                    method: method.clone(),
+                    graphql: None,
+                    body: proof.body,
+                    provenance: proof.provenance,
+                },
+            );
+            for (index, _) in matching {
+                answered.insert(index);
+            }
             continue;
         }
-        if !resources.contains_key(&request.url) {
-            unresolved.push(format!(
-                "{} {}: no compiler-proven typed fetch response",
-                request.method, request.url
-            ));
+        let detail = if distinct.len() > 1 {
+            "conflicting compiler-proven response shapes".to_owned()
+        } else {
+            group
+                .deficient
+                .first()
+                .cloned()
+                .unwrap_or_else(|| "no compiler-proven typed fetch response".to_owned())
+        };
+        for (index, request) in matching {
+            reported.insert(index);
+            unresolved.push(unproven_request_reason(request, detail.clone()));
         }
+    }
+
+    for (index, request) in observed_requests.iter().enumerate() {
+        if answered.contains(&index) || reported.contains(&index) {
+            continue;
+        }
+        let Some(graphql) = request.graphql.as_ref() else {
+            continue;
+        };
+        match graphql_proofs.get(&(request.method.clone(), graphql.clone())) {
+            Some(Ok(proof)) => {
+                let Some(body) = response_body_from_shape(&proof.shape) else {
+                    reported.insert(index);
+                    unresolved.push(unproven_request_reason(
+                        request,
+                        "GraphQL response shape cannot produce deterministic data",
+                    ));
+                    continue;
+                };
+                insert_response_variant(
+                    &mut variants,
+                    &request.url,
+                    ResponseVariant {
+                        method: request.method.clone(),
+                        graphql: Some(graphql.clone()),
+                        body,
+                        provenance: format!(
+                            "mock: GraphQL operation response shape validated against {} schema at {}",
+                            proof.schema_kind, proof.schema_path
+                        ),
+                    },
+                );
+                answered.insert(index);
+            }
+            Some(Err(reason)) => {
+                reported.insert(index);
+                unresolved.push(unproven_request_reason(
+                    request,
+                    format!("GraphQL response shape is unproven: {reason}"),
+                ));
+            }
+            None => {
+                reported.insert(index);
+                unresolved.push(unproven_request_reason(
+                    request,
+                    "GraphQL response shape proof was not evaluated",
+                ));
+            }
+        }
+    }
+
+    let mut resources = BTreeMap::<String, Value>::new();
+    let mut provenance = BTreeMap::<String, String>::new();
+    for (key, rows) in variants {
+        if rows.is_empty() {
+            continue;
+        }
+        let mut texts = rows
+            .iter()
+            .map(|row| row.provenance.clone())
+            .collect::<Vec<_>>();
+        texts.sort();
+        texts.dedup();
+        provenance.insert(key.clone(), texts.join("; "));
+        let entries = rows.iter().map(ResponseVariant::entry).collect::<Vec<_>>();
+        if entries.len() == 1 {
+            resources.insert(key, entries.into_iter().next().expect("one entry"));
+        } else {
+            resources.insert(key, Value::Array(entries));
+        }
+    }
+
+    for (index, request) in observed_requests.iter().enumerate() {
+        if answered.contains(&index) || reported.contains(&index) {
+            continue;
+        }
+        let detail = match request.graphql_body.as_deref() {
+            Some(evidence) => format!(
+                "no compiler-proven typed fetch response; the observed body is not a valid GraphQL operation document ({evidence})"
+            ),
+            None => "no compiler-proven typed fetch response or GraphQL operation document proof"
+                .to_owned(),
+        };
+        unresolved.push(unproven_request_reason(request, detail));
     }
     unresolved.sort();
     unresolved.dedup();
@@ -758,6 +946,21 @@ mod tests {
         })
     }
 
+    fn observed_get(path: &str) -> ObservedRequest {
+        ObservedRequest {
+            method: "GET".into(),
+            url: path.into(),
+            absolute_url: format!("https://app.test{path}"),
+            same_origin: true,
+            graphql: None,
+            graphql_body: None,
+        }
+    }
+
+    fn no_graphql_proofs() -> GraphqlProofMap {
+        BTreeMap::new()
+    }
+
     #[test]
     fn typed_fetch_answers_only_observed_matching_request() {
         let shape = json!({"kind":"array","item":{"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]}});
@@ -765,11 +968,9 @@ mod tests {
             fetch_read(json!("/api/typed"), shape.clone()),
             fetch_read(json!("/api/not-observed"), shape),
         ]));
-        let observed = vec![ObservedRequest {
-            method: "GET".into(),
-            url: "/api/typed".into(),
-        }];
-        let (resources, provenance, unresolved) = derive_response_mocks(&model, &observed);
+        let observed = vec![observed_get("/api/typed")];
+        let (resources, provenance, unresolved) =
+            derive_response_mocks(&model, &observed, &no_graphql_proofs());
         assert!(resources.contains_key("/api/typed"));
         assert!(!resources.contains_key("/api/not-observed"));
         assert!(provenance["/api/typed"].starts_with("mock: compiler fetch JSON body type"));
@@ -786,17 +987,9 @@ mod tests {
             .remove("responseShape");
         let dynamic = fetch_read(Value::Null, shape);
         let model = fetch_model(json!([untyped, dynamic]));
-        let observed = vec![
-            ObservedRequest {
-                method: "GET".into(),
-                url: "/api/untyped".into(),
-            },
-            ObservedRequest {
-                method: "GET".into(),
-                url: "/api/dynamic".into(),
-            },
-        ];
-        let (resources, _, unresolved) = derive_response_mocks(&model, &observed);
+        let observed = vec![observed_get("/api/untyped"), observed_get("/api/dynamic")];
+        let (resources, _, unresolved) =
+            derive_response_mocks(&model, &observed, &no_graphql_proofs());
         assert!(resources.is_empty());
         assert!(
             unresolved

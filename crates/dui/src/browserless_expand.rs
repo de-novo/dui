@@ -7,7 +7,7 @@
 pub(crate) mod build_evidence;
 mod remote_fonts;
 mod runtime_fonts;
-use crate::{failure, session_state};
+use crate::{failure, graphql_shape, session_state};
 use dui_core::source_model::{self as sm, Node, SourceModel};
 use dui_layout::{BoxNode, LayoutInput, layout_model_with_inline_containment};
 use dui_ports::{BrowserlessExecutionJob, BrowserlessServerRenderJob};
@@ -5940,6 +5940,40 @@ fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
     Some((reason, evidence))
 }
 
+fn annotate_unproven_pending_requests(output: &mut Value) {
+    let Some(entries) = output
+        .get_mut("network")
+        .and_then(|network| network.get_mut("pending"))
+        .and_then(Value::as_array_mut)
+    else {
+        return;
+    };
+    for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
+        let kind = entry.get("type").and_then(Value::as_str).unwrap_or("fetch");
+        if !matches!(kind, "fetch" | "XMLHttpRequest") {
+            continue;
+        }
+        let original = entry
+            .get("reason")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if original == "response-shape-unproven" {
+            continue;
+        }
+        let mut detail = "no deterministic response-body shape proof".to_owned();
+        if let Some(evidence) = entry.get("graphqlBody").and_then(Value::as_str) {
+            detail.push_str(&format!(
+                "; GraphQL operation document evidence: {evidence}"
+            ));
+        }
+        if !original.is_empty() {
+            detail.push_str(&format!("; executor detail: {original}"));
+        }
+        entry.insert("reason".into(), json!("response-shape-unproven"));
+        entry.insert("detail".into(), json!(detail));
+    }
+}
+
 fn execute_probe_detailed(
     context: &ProbeContext,
     model: &SourceModel,
@@ -5981,6 +6015,7 @@ fn execute_probe_detailed(
                     module_error,
                 }
             })?;
+    annotate_unproven_pending_requests(&mut execution.output);
     let reads = execution
         .output
         .as_object_mut()
@@ -6373,6 +6408,60 @@ fn mocked_execution_values(material: &Map<String, Value>, provenance: &Value) ->
     out
 }
 
+fn graphql_get_operation(
+    url: &url::Url,
+    method: &str,
+) -> (
+    Option<session_state::ObservedGraphqlRequest>,
+    Option<String>,
+) {
+    if method != "GET" {
+        return (None, None);
+    }
+    let mut parameters = BTreeMap::<String, Vec<String>>::new();
+    for (name, value) in url.query_pairs() {
+        parameters
+            .entry(name.into_owned())
+            .or_default()
+            .push(value.into_owned());
+    }
+    let Some(queries) = parameters.get("query") else {
+        return (None, None);
+    };
+    for name in ["query", "operationName", "variables", "extensions"] {
+        if parameters.get(name).is_some_and(|values| values.len() != 1) {
+            return (None, Some(format!("duplicate-{name}-parameter")));
+        }
+    }
+    let query = queries.first().cloned().unwrap_or_default();
+    let operation_name = parameters
+        .get("operationName")
+        .and_then(|values| values.first())
+        .filter(|value| !value.is_empty())
+        .cloned();
+    for name in ["variables", "extensions"] {
+        let Some(encoded) = parameters.get(name).and_then(|values| values.first()) else {
+            continue;
+        };
+        if encoded.is_empty() {
+            continue;
+        }
+        let Ok(value) = serde_json::from_str::<Value>(encoded) else {
+            return (None, Some(format!("{name}-not-json")));
+        };
+        if !value.is_object() {
+            return (None, Some(format!("{name}-not-an-object")));
+        }
+    }
+    (
+        Some(session_state::ObservedGraphqlRequest {
+            query,
+            operation_name,
+        }),
+        None,
+    )
+}
+
 fn observed_pending_requests(
     output: &Value,
     base_url: &str,
@@ -6395,17 +6484,22 @@ fn observed_pending_requests(
         let Some(raw_url) = entry.get("url").and_then(Value::as_str) else {
             continue;
         };
-        let Ok(url) = base.join(raw_url).or_else(|_| url::Url::parse(raw_url)) else {
+        let Ok(mut url) = base.join(raw_url).or_else(|_| url::Url::parse(raw_url)) else {
             continue;
         };
-        if url.origin() != base.origin() {
-            continue;
-        }
-        let mut key = url.path().to_owned();
-        if let Some(query) = url.query() {
-            key.push('?');
-            key.push_str(query);
-        }
+        url.set_fragment(None);
+        let same_origin = url.origin() == base.origin();
+        let absolute_url = url.to_string();
+        let key = if same_origin {
+            let mut key = url.path().to_owned();
+            if let Some(query) = url.query() {
+                key.push('?');
+                key.push_str(query);
+            }
+            key
+        } else {
+            absolute_url.clone()
+        };
         let method = entry
             .get("method")
             .and_then(Value::as_str)
@@ -6417,7 +6511,42 @@ fn observed_pending_requests(
             })
             .unwrap_or("GET")
             .to_ascii_uppercase();
-        out.push(session_state::ObservedRequest { method, url: key });
+        let graphql = entry
+            .get("graphql")
+            .and_then(Value::as_object)
+            .and_then(|graphql| {
+                let query = graphql.get("query")?.as_str()?.to_owned();
+                let operation_name = match graphql.get("operationName") {
+                    None | Some(Value::Null) => None,
+                    Some(value) => Some(value.as_str().map(str::to_owned)?),
+                };
+                Some(session_state::ObservedGraphqlRequest {
+                    query,
+                    operation_name,
+                })
+            });
+        let mut graphql_body = entry
+            .get("graphqlBody")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let mut graphql = graphql;
+        if graphql.is_none() {
+            let (url_graphql, url_evidence) = graphql_get_operation(&url, &method);
+            if url_graphql.is_some() {
+                graphql = url_graphql;
+            }
+            if graphql_body.is_none() {
+                graphql_body = url_evidence;
+            }
+        }
+        out.push(session_state::ObservedRequest {
+            method,
+            url: key,
+            absolute_url,
+            same_origin,
+            graphql,
+            graphql_body,
+        });
     }
     out.sort();
     out.dedup();
@@ -6661,7 +6790,7 @@ fn session_execution_materials_for(
     model: &SourceModel,
     context: &ProbeContext,
     default_output: &Value,
-) -> Vec<SessionExecutionCandidate> {
+) -> (Vec<SessionExecutionCandidate>, Vec<String>) {
     let mut out = declared_session_candidates(inputs, false);
     if let Some((name, material, provenance)) = manifest_execution_material(&context.app_root) {
         let key_sources = execution_key_sources(&material, "declared");
@@ -6677,8 +6806,10 @@ fn session_execution_materials_for(
     }
 
     let observed_requests = observed_pending_requests(default_output, &context.base_url);
+    let graphql_proofs =
+        graphql_shape::prove_graphql_response_shapes(&context.project_root, &observed_requests);
     let (derived_resources, derived_resource_provenance, unresolved_requests) =
-        session_state::derive_response_mocks(model, &observed_requests);
+        session_state::derive_response_mocks(model, &observed_requests, &graphql_proofs);
     let derived_storage = session_state::derive_storage_session(model);
     if !derived_resources.is_empty() {
         for candidate in &mut out {
@@ -6796,7 +6927,7 @@ fn session_execution_materials_for(
             }
         }
     }
-    out
+    (out, unresolved_requests)
 }
 
 fn context_with_execution(context: &ProbeContext, material: &Map<String, Value>) -> ProbeContext {
@@ -7039,7 +7170,7 @@ fn session_retry(
     if !redirected && !reason.starts_with("execution-proof-missing") {
         return Err(reason.to_owned());
     }
-    let candidates = if redirected {
+    let (candidates, unproven_requests) = if redirected {
         let candidate = match redirected_fixture(inputs, model, component, context, output) {
             RedirectedFixtureSelection::One(candidate) => Some(candidate),
             RedirectedFixtureSelection::None => {
@@ -7050,13 +7181,18 @@ fn session_retry(
         let Some(candidate) = candidate else {
             return Err(reason.to_owned());
         };
-        vec![candidate]
+        (vec![candidate], Vec::new())
     } else {
         session_execution_materials_for(inputs, model, context, output)
     };
     if candidates.is_empty() {
+        let detail = if unproven_requests.is_empty() {
+            "no declared or derivable storage, cookie, or typed response material".to_owned()
+        } else {
+            unproven_requests.join(" | ")
+        };
         return Err(format!(
-            "{reason}; authenticated-session-unresolved: no declared or derivable storage, cookie, or typed response material"
+            "{reason}; authenticated-session-unresolved: {detail}"
         ));
     }
     let mut unresolved = Vec::new();
@@ -7152,9 +7288,15 @@ fn session_retry(
         }
         unresolved.push(format!("{name}: {last_failure}"));
     }
+    let mut detail = unresolved.join(" | ");
+    if !unproven_requests.is_empty() {
+        if !detail.is_empty() {
+            detail.push_str(" | ");
+        }
+        detail.push_str(&unproven_requests.join(" | "));
+    }
     Err(format!(
-        "{reason}; authenticated-session-unresolved: {}",
-        unresolved.join(" | ")
+        "{reason}; authenticated-session-unresolved: {detail}"
     ))
 }
 
