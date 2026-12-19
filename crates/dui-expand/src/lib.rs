@@ -5862,6 +5862,7 @@ impl<'a> Expander<'a> {
                                 }
                             } else if sm::accepts_style_value(property, &longhand.value)
                                 || cascade::border_width_keyword_value(property, &longhand.value)
+                                || cascade::outline_width_keyword_value(property, &longhand.value)
                             {
                                 longhand.value.clone()
                             } else {

@@ -899,7 +899,6 @@ fn shorthand_without_local_longhand_expansion(name: &str) -> bool {
             | "mask"
             | "mask-border"
             | "offset"
-            | "outline"
             | "overscroll-behavior"
             | "position-try"
             | "scroll-margin"
@@ -2572,7 +2571,16 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     }
     if matches!(
         css_property,
-        "text-indent" | "text-wrap-style" | "field-sizing" | "zoom" | "clip-path" | "clip"
+        "text-indent"
+            | "text-wrap-style"
+            | "field-sizing"
+            | "zoom"
+            | "clip-path"
+            | "clip"
+            | "outline-width"
+            | "outline-style"
+            | "outline-color"
+            | "outline-offset"
     ) && let Some((_, value)) = declaration(css_property, raw)
     {
         return value;
@@ -3004,6 +3012,7 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
             "border-left-style",
             "border-left-color",
         ]),
+        "outline" => Some(vec!["outline-width", "outline-style", "outline-color"]),
         "flex" => Some(vec!["flex-grow", "flex-shrink", "flex-basis"]),
         "flex-flow" => Some(vec!["flex-direction", "flex-wrap"]),
         "place-items" => Some(vec!["align-items", "justify-items"]),
@@ -3134,6 +3143,79 @@ fn parse_border_parts(raw: &str) -> Option<BorderParts<'_>> {
         }
     }
     Some(out)
+}
+
+struct OutlineParts<'a> {
+    width: Option<&'a str>,
+    style: Option<&'a str>,
+    color: Option<&'a str>,
+}
+
+/// CSS Basic User Interface 4 §3.1: `<'outline-width'> || <'outline-style'> ||
+/// <'outline-color'>`. The shorthand deliberately does not write `outline-offset`.
+/// `auto` is ambiguous between the style and the color: a lone `auto`, or `auto` with
+/// a width but no explicit color, sets both outline-style and outline-color; `auto`
+/// with an explicit color sets only the style. `auto` together with an explicit line
+/// style cannot mean anything and the declaration is invalid, matching the reference
+/// engine.
+fn parse_outline_parts(raw: &str) -> Option<OutlineParts<'_>> {
+    let mut width = None;
+    let mut style = None;
+    let mut color = None;
+    let mut auto = None;
+    let words = css_words(raw);
+    if words.is_empty() || words.len() > 3 {
+        return None;
+    }
+    for word in words {
+        let lower = word.to_ascii_lowercase();
+        if lower == "auto" {
+            if auto.replace(word).is_some() {
+                return None;
+            }
+        } else if matches!(
+            lower.as_str(),
+            "none"
+                | "dotted"
+                | "dashed"
+                | "solid"
+                | "double"
+                | "groove"
+                | "ridge"
+                | "inset"
+                | "outset"
+        ) {
+            if style.replace(word).is_some() {
+                return None;
+            }
+        } else if crate::value::border_width_keyword_px(&lower).is_some()
+            || crate::value::length(word).is_some()
+        {
+            if width.replace(word).is_some() {
+                return None;
+            }
+        } else if color_like(word) || lower == "-webkit-focus-ring-color" {
+            if color.replace(word).is_some() {
+                return None;
+            }
+        } else {
+            return None;
+        }
+    }
+    if let Some(auto_word) = auto {
+        if style.is_some() {
+            return None;
+        }
+        style = Some(auto_word);
+        if color.is_none() {
+            color = Some(auto_word);
+        }
+    }
+    Some(OutlineParts {
+        width,
+        style,
+        color,
+    })
 }
 
 fn flex_basis_word(word: &str) -> bool {
@@ -4234,6 +4316,37 @@ pub fn expand_declaration(
                 }
             }
         }
+        "outline" => {
+            let targets = ["outline-width", "outline-style", "outline-color"];
+            let Some(parts) = parse_outline_parts(value) else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &targets.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>(),
+                );
+                return m::BuiltCssDeclaration {
+                    css_property: name.into(),
+                    important,
+                    longhands,
+                    omitted_longhand_resets: resets,
+                    from,
+                };
+            };
+            let explicit = [
+                ("outline-width", parts.width, "medium"),
+                ("outline-style", parts.style, "none"),
+                ("outline-color", parts.color, "auto"),
+            ];
+            for (property, found, initial) in explicit {
+                if let Some(token) = found {
+                    longhands.push(longhand(property, token));
+                } else {
+                    resets.push(m::BuiltCssLonghand {
+                        css_property: property.into(),
+                        value: typed_value(property, initial),
+                    });
+                }
+            }
+        }
         "flex" => {
             if let Some([grow, shrink, basis]) = parse_flex(value) {
                 longhands.push(longhand("flex-grow", grow));
@@ -4682,6 +4795,10 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Isolation => "isolation",
         P::Transform => "transform",
         P::TransformOriginX | P::TransformOriginY => "transform-origin",
+        P::OutlineColor => "outline-color",
+        P::OutlineStyle => "outline-style",
+        P::OutlineWidth => "outline-width",
+        P::OutlineOffset => "outline-offset",
         // Line clamping comes only from the `-webkit-line-clamp` / `line-clamp` shorthands
         // together with the box's display (CSS Overflow 4 §line-clamp), never from one
         // CSS longhand of the reference engine.
@@ -6715,13 +6832,14 @@ mod tests {
     fn keyframes_extract_sorted_expanded_properties_and_unknown_custom_values() {
         let css = "@keyframes fade{from{opacity:0;margin:1px}50%{inset:2px}to{transform:translateX(1px)}}\
             @keyframes custom{to{--distance:var(--x);width:var(--distance)}}\
-            @keyframes outline{to{outline:1px solid red}}\
-            @keyframes opaque-outline{to{outline:var(--outline)}}";
+            @keyframes columnrule{to{column-rule:1px solid red}}\
+            @keyframes opaque-columnrule{to{column-rule:var(--columnrule)}}\
+            @keyframes outline{to{outline:1px solid red}}";
         let file =
             crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
                 .expect("css parse");
         let table = parse_file(&file).model;
-        assert_eq!(table.keyframes.len(), 4, "{:#?}", table.keyframes);
+        assert_eq!(table.keyframes.len(), 5, "{:#?}", table.keyframes);
         let fade = &table.keyframes[0];
         assert_eq!(fade.name, "fade");
         assert!(!fade.properties_unknown);
@@ -6753,6 +6871,22 @@ mod tests {
         // without `var()` in the value.
         assert!(table.keyframes[2].properties_unknown);
         assert!(table.keyframes[3].properties_unknown);
+        // The outline shorthand decomposes locally into its three longhands (CSS Basic
+        // User Interface 4 §3.1), so the animated property set is exactly enumerated.
+        let outline = &table.keyframes[4];
+        assert!(!outline.properties_unknown, "{outline:#?}");
+        for property in ["outline-width", "outline-style", "outline-color"] {
+            assert!(
+                outline.properties.iter().any(|p| p == property),
+                "missing {property} in {:?}",
+                outline.properties
+            );
+        }
+        assert!(
+            !outline.properties.iter().any(|p| p == "outline-offset"),
+            "the outline shorthand never writes outline-offset: {:?}",
+            outline.properties
+        );
     }
 
     #[test]
@@ -7046,6 +7180,166 @@ mod tests {
                 .iter()
                 .any(|reason| reason.contains("height")),
             "{condition:#?}"
+        );
+    }
+
+    #[test]
+    fn outline_shorthand_decomposes_and_resets_only_its_three_longhands() {
+        let declaration = expand_declaration(
+            "outline",
+            "1px solid #112233",
+            false,
+            source("outline: 1px solid #112233;"),
+        );
+        let value = |property: &str, list: &[m::BuiltCssLonghand]| {
+            list.iter()
+                .find(|longhand| longhand.css_property == property)
+                .map(|longhand| longhand.value.clone())
+        };
+        assert_eq!(
+            value("outline-width", &declaration.longhands),
+            Some(m::StyleValue::Length {
+                value: 1.0,
+                unit: m::LengthUnit::Px,
+            })
+        );
+        assert_eq!(
+            value("outline-style", &declaration.longhands),
+            Some(m::StyleValue::Keyword {
+                value: "solid".into()
+            })
+        );
+        assert!(matches!(
+            value("outline-color", &declaration.longhands),
+            Some(m::StyleValue::Color { ref value, .. }) if value == "#112233"
+        ));
+        assert!(declaration.omitted_longhand_resets.is_empty());
+        assert!(
+            declaration
+                .longhands
+                .iter()
+                .chain(declaration.omitted_longhand_resets.iter())
+                .all(|longhand| longhand.css_property != "outline-offset"),
+            "the outline shorthand must not write outline-offset: {declaration:#?}"
+        );
+
+        let omitted = expand_declaration("outline", "dashed", false, source("outline: dashed;"));
+        assert_eq!(omitted.longhands.len(), 1);
+        assert_eq!(
+            value("outline-width", &omitted.omitted_longhand_resets),
+            Some(m::StyleValue::Keyword {
+                value: "medium".into()
+            })
+        );
+        assert!(matches!(
+            value("outline-color", &omitted.omitted_longhand_resets),
+            Some(m::StyleValue::Unresolved { ref reason, .. }) if reason.contains("platform")
+        ));
+    }
+
+    #[test]
+    fn outline_shorthand_applies_the_auto_ambiguity_rule() {
+        for raw in ["auto", "1px auto", "auto 1px"] {
+            let declaration = expand_declaration("outline", raw, false, source("x: y;"));
+            for property in ["outline-style", "outline-color"] {
+                assert!(
+                    declaration.longhands.iter().any(|longhand| {
+                        longhand.css_property == property
+                            && matches!(
+                                &longhand.value,
+                                m::StyleValue::Unresolved { text, .. } if text == "auto"
+                            )
+                    }),
+                    "{raw} must write {property} as unresolved auto: {declaration:#?}"
+                );
+            }
+            assert_eq!(
+                declaration
+                    .longhands
+                    .iter()
+                    .filter(|longhand| longhand.css_property == "outline-width")
+                    .count(),
+                usize::from(raw != "auto"),
+                "{raw}: {declaration:#?}"
+            );
+        }
+
+        let colored = expand_declaration("outline", "auto red", false, source("x: y;"));
+        assert!(colored.longhands.iter().any(|longhand| {
+            longhand.css_property == "outline-style"
+                && matches!(
+                    &longhand.value,
+                    m::StyleValue::Unresolved { text, .. } if text == "auto"
+                )
+        }));
+        assert!(matches!(
+            colored
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == "outline-color")
+                .map(|longhand| &longhand.value),
+            Some(m::StyleValue::Color { .. })
+        ));
+
+        for invalid in [
+            "auto solid",
+            "solid auto",
+            "auto auto",
+            "1px solid red dashed",
+        ] {
+            let declaration = expand_declaration("outline", invalid, false, source("x: y;"));
+            assert!(
+                declaration
+                    .longhands
+                    .iter()
+                    .all(|longhand| matches!(&longhand.value, m::StyleValue::Unresolved { .. })),
+                "{invalid}: {declaration:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn outline_longhands_keep_platform_dependent_forms_precisely_unresolved() {
+        for (property, raw, reason) in [
+            ("outline-style", "auto", "platform-dependent focus ring"),
+            (
+                "outline-color",
+                "auto",
+                "platform accent color is not proven",
+            ),
+            ("outline-color", "invert", "retired"),
+            (
+                "outline-color",
+                "-webkit-focus-ring-color",
+                "platform focus-ring color is not proven",
+            ),
+            (
+                "outline-offset",
+                "inset",
+                "signed-length model cannot represent",
+            ),
+        ] {
+            let value = typed_value(property, raw);
+            let m::StyleValue::Unresolved {
+                text,
+                reason: actual,
+                ..
+            } = &value
+            else {
+                panic!("{property}: {raw} must stay unresolved, got {value:?}");
+            };
+            assert_eq!(text, raw);
+            assert!(
+                actual.contains(reason),
+                "{property}: {raw}: reason `{actual}` does not contain `{reason}`"
+            );
+        }
+        assert_eq!(
+            typed_value("outline-offset", "-2px"),
+            m::StyleValue::Length {
+                value: -2.0,
+                unit: m::LengthUnit::Px,
+            }
         );
     }
 

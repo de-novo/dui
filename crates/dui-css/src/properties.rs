@@ -50,6 +50,10 @@ pub const DIRECT: &[(&str, P)] = &[
     ("border-left-width", P::BorderLeftWidth),
     ("border-left-color", P::BorderLeftColor),
     ("border-left-style", P::BorderLeftStyle),
+    ("outline-width", P::OutlineWidth),
+    ("outline-style", P::OutlineStyle),
+    ("outline-color", P::OutlineColor),
+    ("outline-offset", P::OutlineOffset),
     ("position", P::Position),
     ("top", P::Top),
     ("right", P::Right),
@@ -393,6 +397,7 @@ pub fn affected(name: &str) -> Vec<P> {
         "border" | "border-top" | "border-bottom" | "border-left" | "border-right"
         | "border-inline" | "border-block" => vec![P::BorderWidth, P::BorderColor],
         "text-decoration" => vec![P::TextDecorationLine],
+        "outline" => vec![P::OutlineWidth, P::OutlineStyle, P::OutlineColor],
         "font" => vec![P::FontSize, P::LineHeight, P::FontFamily, P::FontWeight],
         "flex" => vec![P::Grow, P::Shrink, P::FlexBasis],
         "flex-flow" => vec![P::Direction, P::Wrap],
