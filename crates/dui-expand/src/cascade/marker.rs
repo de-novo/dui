@@ -3,9 +3,10 @@
 //! element-level generated content, never DOM children.
 use super::generated::pseudo_owner_rule;
 use super::{
-    ElementRecord, ElementTree, Rank, Tri, Viewport, contribution, rank, rule_state_uncached, sm,
-    subject_mismatch,
+    Contribution, ElementRecord, ElementTree, Rank, Tri, Viewport, contribution, rank,
+    rule_state_uncached, sm, subject_mismatch,
 };
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone)]
@@ -479,34 +480,47 @@ fn indexed_snapshots<'a>(
 
 fn nested_list_or_count_items(
     tree: &ElementTree,
-    snapshots: &IndexedSnapshots<'_>,
+    states: &[DisplayState],
     index: usize,
     root: usize,
+    inside_display_none: bool,
     count: &mut i64,
     nested: &mut bool,
 ) -> Result<(), String> {
     for child in &tree.element(index).children {
         let record = tree.element(*child);
+        let child_inside_display_none =
+            inside_display_none || states[*child] == DisplayState::DisplayNone;
         if *child != root && matches!(record.tag.as_str(), "ol" | "ul") {
-            *nested = true;
+            if !child_inside_display_none {
+                *nested = true;
+            }
             continue;
         }
-        if display_state(snapshots[*child], &record.tag) == DisplayState::ListItem {
+        if !child_inside_display_none && states[*child] == DisplayState::ListItem {
             *count += 1;
         }
-        nested_list_or_count_items(tree, snapshots, *child, root, count, nested)?;
+        nested_list_or_count_items(
+            tree,
+            states,
+            *child,
+            root,
+            child_inside_display_none,
+            count,
+            nested,
+        )?;
     }
     Ok(())
 }
 
 fn reversed_dynamic_initial(
     tree: &ElementTree,
-    snapshots: &IndexedSnapshots<'_>,
+    states: &[DisplayState],
     index: usize,
 ) -> Result<i64, String> {
     let mut count = 0i64;
     let mut nested = false;
-    nested_list_or_count_items(tree, snapshots, index, index, &mut count, &mut nested)?;
+    nested_list_or_count_items(tree, states, index, index, false, &mut count, &mut nested)?;
     if nested {
         return Err("reversed list counters inside nested list scopes are not proven".to_owned());
     }
@@ -594,7 +608,7 @@ fn counter_values(
                     if let Some(start) = start {
                         Some(start + 1)
                     } else if unknown.is_none() {
-                        match reversed_dynamic_initial(tree, snapshots, index) {
+                        match reversed_dynamic_initial(tree, &states, index) {
                             Ok(value) => Some(value),
                             Err(reason) => {
                                 unknown = Some(reason);
@@ -705,11 +719,20 @@ const FONT_PROPERTIES: [&str; 9] = [
     "text-transform",
     "font-variant-numeric",
 ];
-const UNSUPPORTED_GEOMETRY_PROPERTIES: [&str; 19] = [
+const UNSUPPORTED_GEOMETRY_PROPERTIES: [&str; 30] = [
     "font-feature-settings",
     "font-kerning",
+    "font-language-override",
+    "font-optical-sizing",
+    "font-palette",
     "font-stretch",
+    "font-synthesis",
+    "font-synthesis-position",
+    "font-synthesis-small-caps",
+    "font-synthesis-style",
+    "font-synthesis-weight",
     "font-size-adjust",
+    "font-variant",
     "font-variant-alternates",
     "font-variant-caps",
     "font-variant-east-asian",
@@ -717,6 +740,8 @@ const UNSUPPORTED_GEOMETRY_PROPERTIES: [&str; 19] = [
     "font-variant-ligatures",
     "font-variant-position",
     "font-variation-settings",
+    "font-width",
+    "text-combine-upright",
     "unicode-bidi",
     "direction",
     "word-spacing",
@@ -727,6 +752,23 @@ const UNSUPPORTED_GEOMETRY_PROPERTIES: [&str; 19] = [
     "hyphens",
 ];
 
+/// CSS Lists 3 §3.1.1 also applies animation and transition properties to the
+/// marker box. `font` is included because the local shorthand expansion omits
+/// its reset-only subproperties (notably font-variant-numeric), so even a
+/// syntactically simple shorthand is not proven marker evidence here.
+fn dynamic_unsupported_geometry_property(property: &str) -> bool {
+    property == "font"
+        || property == "animation"
+        || property.starts_with("animation-")
+        || property == "transition"
+        || property.starts_with("transition-")
+}
+
+fn unsupported_geometry_property(property: &str) -> bool {
+    UNSUPPORTED_GEOMETRY_PROPERTIES.contains(&property)
+        || dynamic_unsupported_geometry_property(property)
+}
+
 fn rule_has_marker_tail(rule: &sm::BuiltCssRule) -> bool {
     rule.selector_ast
         .compounds
@@ -735,13 +777,44 @@ fn rule_has_marker_tail(rule: &sm::BuiltCssRule) -> bool {
         .is_some_and(|pseudo| pseudo.name == "marker")
 }
 
-fn rule_touches_properties(rule: &sm::BuiltCssRule, properties: &[&str]) -> bool {
+fn rule_touches_properties(rule: &sm::BuiltCssRule, properties: &BTreeSet<String>) -> bool {
     rule.declarations.iter().any(|declaration| {
-        declaration
-            .longhands
-            .iter()
-            .chain(declaration.omitted_longhand_resets.iter())
-            .any(|longhand| properties.contains(&longhand.css_property.as_str()))
+        properties.contains(declaration.css_property.as_str())
+            || declaration
+                .longhands
+                .iter()
+                .chain(declaration.omitted_longhand_resets.iter())
+                .any(|longhand| properties.contains(longhand.css_property.as_str()))
+    })
+}
+
+/// `font` is the one relevant shorthand whose successful local expansion has
+/// no shorthand-named longhand. Keep a cascade participant for it anyway: its
+/// reset-only font subproperties affect the marker even when the expanded
+/// font-size and font-family values are individually proven.
+fn shorthand_marker_contribution<'a>(
+    rule: &'a sm::BuiltCssRule,
+    property: &str,
+) -> Option<Contribution<'a>> {
+    if property != "font" {
+        return None;
+    }
+    let (declaration_index, declaration) = rule
+        .declarations
+        .iter()
+        .enumerate()
+        .rev()
+        .find(|(_, declaration)| declaration.css_property == property)?;
+    Some(Contribution {
+        value: Cow::Owned(sm::StyleValue::Unresolved {
+            text: declaration.from.text.clone(),
+            reason: "font shorthand reset-only marker subproperties are not modeled".into(),
+            refinement: None,
+        }),
+        from: &declaration.from,
+        declaration_css_property: declaration.css_property.as_str(),
+        declaration_index,
+        important: declaration.important,
     })
 }
 
@@ -753,11 +826,39 @@ fn collect_marker_overrides(
     scheme: Option<sm::ColorScheme>,
 ) -> MarkerOverrides {
     let mut out = MarkerOverrides::default();
-    let mut properties = Vec::new();
-    properties.push("content");
-    properties.push("color");
-    properties.extend(FONT_PROPERTIES);
-    properties.extend(UNSUPPORTED_GEOMETRY_PROPERTIES);
+    let mut properties = BTreeSet::from(["content".to_owned(), "color".to_owned()]);
+    properties.extend(
+        FONT_PROPERTIES
+            .iter()
+            .map(|property| (*property).to_owned()),
+    );
+    properties.extend(
+        UNSUPPORTED_GEOMETRY_PROPERTIES
+            .iter()
+            .map(|property| (*property).to_owned()),
+    );
+    // Animation and transition longhand families are open-ended across CSS
+    // levels. Add exactly the family members present in this sheet so their
+    // declarations participate in normal cascade ordering instead of using a
+    // textual global guard.
+    for rule in table.rules.iter().filter(|rule| rule_has_marker_tail(rule)) {
+        for declaration in &rule.declarations {
+            for property in std::iter::once(&declaration.css_property)
+                .chain(
+                    declaration
+                        .longhands
+                        .iter()
+                        .chain(declaration.omitted_longhand_resets.iter())
+                        .map(|longhand| &longhand.css_property),
+                )
+                .map(String::as_str)
+            {
+                if unsupported_geometry_property(property) {
+                    properties.insert(property.to_owned());
+                }
+            }
+        }
+    }
     for (rule_index, rule) in table.rules.iter().enumerate() {
         if !rule_touches_properties(rule, &properties) || !rule_has_marker_tail(rule) {
             continue;
@@ -791,9 +892,11 @@ fn collect_marker_overrides(
             );
             continue;
         }
-        for property in properties.iter().copied() {
+        for property in properties.iter().map(String::as_str) {
             let set = BTreeSet::from([property.to_owned()]);
-            let Some(candidate) = contribution(rule, &set, None) else {
+            let Some(candidate) = contribution(rule, &set, None)
+                .or_else(|| shorthand_marker_contribution(rule, property))
+            else {
                 continue;
             };
             let priority = rank(table, rule, &candidate);

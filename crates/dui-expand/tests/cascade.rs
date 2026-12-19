@@ -12182,6 +12182,28 @@ fn list_markers_resolve_html_counters_and_predefined_styles() {
 }
 
 #[test]
+fn string_list_style_type_is_the_exact_marker_text() {
+    let item = element("item@0", "li", "string", vec![], vec![]);
+    let list = element_with_props("list@0", "ul", json!({}), vec![item]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .string { list-style-type: \"Note: \"; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 1, "{markers:#?}");
+    assert_eq!(
+        markers[0].content,
+        sm::ListMarkerContent::Text {
+            text: "Note: ".into(),
+            counter_style: None,
+        }
+    );
+}
+
+#[test]
 fn predefined_counter_style_names_lowercase_on_parse() {
     let item = element("item@0", "li", "mixed", vec![], vec![]);
     let list = element_with_props("list@0", "ol", json!({}), vec![item]);
@@ -12265,6 +12287,50 @@ fn list_markers_follow_type_none_alpha_and_marker_content_font_rules() {
 }
 
 #[test]
+fn spec_allowed_but_unmodeled_marker_properties_keep_the_font_unresolved() {
+    let animated = element("animated@0", "li", "animated", vec![], vec![]);
+    let combined = element("combined@0", "li", "combined", vec![], vec![]);
+    let synthesis = element("synthesis@0", "li", "synthesis", vec![], vec![]);
+    let shorthand = element("shorthand@0", "li", "shorthand", vec![], vec![]);
+    let list = element_with_props(
+        "list@0",
+        "ol",
+        json!({}),
+        vec![animated, combined, synthesis, shorthand],
+    );
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         @keyframes marker-pulse { to { font-size: 24px; } }\n\
+         .animated::marker { animation: marker-pulse 1s; }\n\
+         .combined::marker { text-combine-upright: all; }\n\
+         .synthesis::marker { font-synthesis: none; }\n\
+         .shorthand::marker { font: 20px Arial; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 4, "{markers:#?}");
+    for (index, property) in [
+        "animation",
+        "text-combine-upright",
+        "font-synthesis",
+        "font",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let sm::ListMarkerFont::Unresolved { reason } = &markers[index].font else {
+            panic!("::marker {property} must not be silently dropped: {markers:#?}");
+        };
+        assert!(
+            reason.contains(property),
+            "item {index} reason must name {property}: {reason}"
+        );
+    }
+}
+
+#[test]
 fn marker_color_css_wide_keywords_do_not_invent_paint() {
     let initial = element("initial@0", "li", "initial", vec![], vec![]);
     let inherit = element("inherit@0", "li", "inherit", vec![], vec![]);
@@ -12318,6 +12384,70 @@ fn reversed_lists_and_li_values_drive_list_item_counters() {
     let markers = expanded_li_markers(&source);
     assert_eq!(markers.len(), 4, "{markers:#?}");
     for (index, text) in ["5. ", "4. ", "2. ", "1. "].into_iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn nested_list_item_counters_keep_outer_and_inner_scopes() {
+    let first = element("first@0", "li", "item", vec![], vec![]);
+    let nested_first = element("nested-first@0", "li", "item", vec![], vec![]);
+    let nested_second = element("nested-second@0", "li", "item", vec![], vec![]);
+    let nested = element_with_props(
+        "nested@0",
+        "ol",
+        json!({}),
+        vec![nested_first, nested_second],
+    );
+    let second = element("second@0", "li", "item", vec![nested], vec![]);
+    let third = element("third@0", "li", "item", vec![], vec![]);
+    let outer = element_with_props("outer@0", "ol", json!({}), vec![first, second, third]);
+    let root = element("root@0", "main", "root", vec![outer], vec![]);
+    let source = marker_source(root, ".root { font-family: Arial; }");
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 5, "{markers:#?}");
+    for (index, text) in ["1. ", "2. ", "1. ", "2. ", "3. "].into_iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn reversed_list_item_count_skips_display_none_subtrees() {
+    let first = element("first@0", "li", "visible", vec![], vec![]);
+    let hidden_item = element("hidden-item@0", "li", "hidden-item", vec![], vec![]);
+    let hidden = element("hidden@0", "div", "hidden", vec![hidden_item], vec![]);
+    let second = element("second@0", "li", "visible", vec![], vec![]);
+    let ordered = element_with_props(
+        "ordered@0",
+        "ol",
+        json!({"reversed":{"kind":"literal","value":true}}),
+        vec![first, hidden, second],
+    );
+    let root = element("root@0", "main", "root", vec![ordered], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .hidden { display: none; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 2, "{markers:#?}");
+    for (index, text) in ["2. ", "1. "].into_iter().enumerate() {
         assert_eq!(
             markers[index].content,
             sm::ListMarkerContent::Text {
