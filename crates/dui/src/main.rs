@@ -934,31 +934,9 @@ fn scan(root: &Path) -> Reply {
             )));
         }
         _ => {
-            // The officially published TypeScript 6 wrapper is installed as the
-            // `typescript` package itself, so manifest identity rules reject it
-            // during TypeScript 7 discovery. It remains a supported compatibility
-            // install for `check-ts`.
-            let wrapper = discovery["candidates"]
-                .as_array()
-                .and_then(|candidates| {
-                    candidates.iter().find(|candidate| {
-                        candidate["kind"].as_str() == Some("direct")
-                            && candidate["manifest"]["name"].as_str()
-                                == Some("@typescript/typescript6")
-                            && candidate["manifest"]["version"]
-                                .as_str()
-                                .is_some_and(|v| v.starts_with("6."))
-                    })
-                })
-                .cloned();
-            match wrapper {
-                Some(candidate) => candidate,
-                None => {
-                    return Err(unsupported(discovery["reason"].as_str().unwrap_or(
-                        "project requires official stable TypeScript 6.x or 7.x",
-                    )));
-                }
-            }
+            return Err(unsupported(discovery["reason"].as_str().unwrap_or(
+                "project requires official stable TypeScript 6.x or 7.x",
+            )));
         }
     };
     let package = compiler["directory"]

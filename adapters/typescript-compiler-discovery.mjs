@@ -121,6 +121,21 @@ function evaluateCandidate(root, candidate) {
   evaluated.name = typeof manifest?.name === "string" ? manifest.name : null;
   evaluated.version = typeof manifest?.version === "string" ? manifest.version : null;
   if (evaluated.name !== "typescript") {
+    // The officially published TypeScript 6 distribution wrapper is meant to be
+    // installed as the `typescript` package, so its own manifest name is not
+    // "typescript". It is never a TypeScript 7 candidate, but in the direct
+    // package position it is a valid TypeScript 6 compatibility install. Identity
+    // still comes only from the installed manifest, never from a dependency name.
+    if (
+      candidate.kind === "direct" &&
+      evaluated.name === "@typescript/typescript6" &&
+      stableTypeScriptSix(evaluated.version)
+    ) {
+      evaluated.typeScript6CompatibilityWrapper = true;
+      evaluated.stableTypeScript6 = true;
+      evaluated.status = "valid";
+      return evaluated;
+    }
     evaluated.status = "rejected";
     evaluated.reason = `installed package declares name ${JSON.stringify(evaluated.name)}, not "typescript"`;
     return evaluated;
@@ -179,10 +194,14 @@ function candidateLabel(candidate) {
 }
 
 function candidateDiagnostic(candidate) {
-  if (candidate.status === "valid" || candidate.status === "selected") return null;
+  if (candidate.status === "selected") return null;
   if (candidate.status === "ambiguous") {
     return `${candidateLabel(candidate)}: stable TypeScript ${candidate.version} is one of several valid candidates`;
   }
+  if (candidate.typeScript6CompatibilityWrapper) {
+    return `${candidateLabel(candidate)}: officially published TypeScript 6 compatibility install ${candidate.version} is not a stable TypeScript 7.x release`;
+  }
+  if (candidate.status === "valid") return null;
   return `${candidateLabel(candidate)}: ${candidate.reason ?? "rejected"}`;
 }
 

@@ -16,6 +16,7 @@ export interface TypeScriptCompilerCandidate {
   version: string | null;
   stableTypeScript7: boolean;
   stableTypeScript6: boolean;
+  typeScript6CompatibilityWrapper?: boolean;
   status: "missing" | "rejected" | "valid" | "selected" | "ambiguous";
   reason: string | null;
 }

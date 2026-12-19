@@ -446,3 +446,178 @@ fn undeclared_typescript7_install_is_not_a_candidate() {
         "reason: {reason}"
     );
 }
+
+/// Run the shared discovery driver exactly the way the Rust `check-ts` shell does,
+/// so the regression coverage exercises the same JSON contract every consumer shares.
+fn run_discovery_driver(root: &Path, allow_typescript6: bool) -> Value {
+    let workspace = workspace();
+    let driver_dir = tempfile::tempdir().expect("driver dir");
+    for file in [
+        "typescript-compiler-discovery.mjs",
+        "discover-typescript-compiler.mjs",
+    ] {
+        fs::copy(
+            workspace.join("adapters").join(file),
+            driver_dir.path().join(file),
+        )
+        .expect("copy driver");
+    }
+    let mut command = Command::new("node");
+    command
+        .arg(driver_dir.path().join("discover-typescript-compiler.mjs"))
+        .arg(root);
+    if allow_typescript6 {
+        command.arg("--allow-typescript6");
+    }
+    let output = command.output().expect("run discovery driver");
+    assert!(
+        output.status.success(),
+        "discovery driver failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).expect("discovery json")
+}
+
+fn write_typescript6_wrapper(root: &Path, package_dir: &str, version: &str) {
+    write_file(
+        root,
+        &format!("{package_dir}/package.json"),
+        &serde_json::to_string_pretty(&serde_json::json!({
+            "name": "@typescript/typescript6",
+            "version": version,
+        }))
+        .expect("package json"),
+    );
+}
+
+#[test]
+fn typescript6_wrapper_in_typescript_position_is_a_compatibility_install() {
+    // Regression for the web-frameworks capture failure: the fixture installs the
+    // officially published TypeScript 6 wrapper as the `typescript` package, and
+    // compatibility consumers (scan facts, Vite syntax fallback, native discovery,
+    // check-ts) must keep using it instead of failing compiler discovery.
+    let project = fixture();
+    write_project(project.path());
+    write_project_manifest(
+        project.path(),
+        &[("typescript", "npm:@typescript/typescript6@6.0.2")],
+    );
+    write_typescript6_wrapper(project.path(), "node_modules/typescript", "6.0.2");
+
+    let discovery = run_discovery_driver(project.path(), true);
+    assert_eq!(
+        discovery["status"].as_str(),
+        Some("selected"),
+        "wrapper compatibility install must be selected: {discovery}"
+    );
+    let compiler = discovery["compiler"].clone();
+    assert_eq!(compiler["kind"].as_str(), Some("direct"), "{compiler}");
+    assert_eq!(compiler["version"].as_str(), Some("6.0.2"), "{compiler}");
+    assert_eq!(
+        compiler["typeScript6CompatibilityWrapper"].as_bool(),
+        Some(true),
+        "{compiler}"
+    );
+    assert_eq!(
+        compiler["stableTypeScript7"].as_bool(),
+        Some(false),
+        "the wrapper is never a TypeScript 7 candidate: {compiler}"
+    );
+    assert_eq!(
+        discovery["compilerProvenance"]["resolution"].as_str(),
+        Some("typescript-package"),
+        "{discovery}"
+    );
+}
+
+#[test]
+fn typescript6_wrapper_is_not_a_typescript7_candidate() {
+    let project = fixture();
+    write_project(project.path());
+    write_project_manifest(
+        project.path(),
+        &[("typescript", "npm:@typescript/typescript6@6.0.2")],
+    );
+    write_typescript6_wrapper(project.path(), "node_modules/typescript", "6.0.2");
+
+    let discovery = run_discovery_driver(project.path(), false);
+    assert_eq!(
+        discovery["status"].as_str(),
+        Some("unavailable"),
+        "TypeScript 7 consumers must not use the wrapper: {discovery}"
+    );
+    let reason = discovery["reason"].as_str().expect("reason");
+    assert!(
+        reason.contains("node_modules/typescript"),
+        "reason names the candidate position: {reason}"
+    );
+    assert!(
+        reason.contains("not a stable TypeScript 7.x"),
+        "reason explains the rejection: {reason}"
+    );
+}
+
+#[test]
+fn valid_typescript7_alias_wins_over_typescript6_wrapper() {
+    let project = fixture();
+    write_project(project.path());
+    write_project_manifest(
+        project.path(),
+        &[
+            ("typescript", "npm:@typescript/typescript6@6.0.2"),
+            ("example-compiler", "npm:typescript@7.1.2"),
+        ],
+    );
+    write_typescript6_wrapper(project.path(), "node_modules/typescript", "6.0.2");
+    write_fake_typescript7(project.path(), "node_modules/example-compiler", "7.1.2");
+
+    let discovery = run_discovery_driver(project.path(), true);
+    assert_eq!(
+        discovery["status"].as_str(),
+        Some("selected"),
+        "{discovery}"
+    );
+    assert_eq!(
+        discovery["compiler"]["kind"].as_str(),
+        Some("alias"),
+        "the official stable TypeScript 7 compiler wins over the compatibility wrapper: {discovery}"
+    );
+    assert_eq!(
+        discovery["compiler"]["version"].as_str(),
+        Some("7.1.2"),
+        "{discovery}"
+    );
+}
+
+#[test]
+fn wrapper_identity_rules_stay_strict_outside_the_typescript_position() {
+    // The compatibility exception is tied to the direct package position and the
+    // installed manifest. The wrapper name at a 7.x version is not a TypeScript 7
+    // compiler, and the wrapper installed under an npm alias directory is rejected.
+    let project = fixture();
+    write_project(project.path());
+    write_project_manifest(
+        project.path(),
+        &[
+            ("typescript", "npm:@typescript/typescript6@6.0.2"),
+            ("example-compiler", "npm:typescript@7.1.2"),
+        ],
+    );
+    write_typescript6_wrapper(project.path(), "node_modules/typescript", "7.0.2");
+    write_typescript6_wrapper(project.path(), "node_modules/example-compiler", "7.0.2");
+
+    let discovery = run_discovery_driver(project.path(), true);
+    assert_eq!(
+        discovery["status"].as_str(),
+        Some("unavailable"),
+        "no position may turn the wrapper into a TypeScript 7 candidate: {discovery}"
+    );
+    assert!(
+        discovery["candidates"]
+            .as_array()
+            .expect("candidates")
+            .iter()
+            .all(|candidate| candidate["stableTypeScript7"].as_bool() == Some(false)),
+        "no wrapper candidate is a stable TypeScript 7 candidate: {discovery}"
+    );
+}
