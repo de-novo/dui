@@ -25,6 +25,26 @@ address, article, aside, blockquote, center, details, dialog, div, dl,
 fieldset, figcaption, figure, footer, form, header, hgroup, hr, main, menu,
 nav, ol, p, pre, section, summary, ul { display: block; }
 dialog:not([open]) { display: none; }
+[popover]:not(:popover-open):not(dialog[open]) { display: none; }
+dialog:popover-open { display: block; }
+[popover] {
+  position: fixed;
+  inset: 0;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+  border: solid;
+  padding: 0.25em;
+  overflow: auto;
+  color: CanvasText;
+  background-color: Canvas;
+}
+:popover-open::backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none !important;
+  background-color: transparent;
+}
 blockquote, figure { margin: 1em 40px; }
 p { margin: 1em 0; }
 pre { font-family: monospace; white-space: pre; margin: 1em 0; }

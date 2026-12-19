@@ -1475,6 +1475,33 @@ const CONTROL_STATE_PROPS: [(&str, &str); 5] = [
     ("selectedIndex", "data-dui-control-selected-index"),
 ];
 
+const POPOVER_OPEN_PROP: &str = "data-dui-popover-open";
+
+fn reserved_popover_prop(name: &str) -> bool {
+    name.eq_ignore_ascii_case(POPOVER_OPEN_PROP)
+}
+
+/// Settled popover visibility from the browserless executor. Only a boolean
+/// worker observation is an open/closed answer. An executed element carrying
+/// `popover` without that observation is unknown rather than silently closed;
+/// markup attributes cannot spoof any of these reserved values.
+fn insert_popover_state_props(
+    props: &mut Map<String, Value>,
+    popover: Option<&Value>,
+    has_popover_attribute: bool,
+) {
+    let observed = popover
+        .and_then(Value::as_object)
+        .and_then(|popover| popover.get("open"))
+        .and_then(Value::as_bool);
+    let value = match observed {
+        Some(open) => open.to_string(),
+        None if has_popover_attribute => "unknown".to_owned(),
+        None => return,
+    };
+    props.insert(POPOVER_OPEN_PROP.into(), literal(Value::String(value)));
+}
+
 fn insert_control_state_props(props: &mut Map<String, Value>, control: &Map<String, Value>) {
     for (field, prop) in CONTROL_STATE_PROPS {
         let Some(entry) = control.get(field).and_then(Value::as_object) else {
@@ -1729,12 +1756,17 @@ fn convert_node(
                     );
                 }
             }
+            let mut has_popover_attribute = false;
             if let Some(attributes) = node.get("attributes").and_then(Value::as_object) {
                 for (name, value) in attributes {
+                    if name.eq_ignore_ascii_case("popover") {
+                        has_popover_attribute = true;
+                    }
                     if name == "style"
                         || name.eq_ignore_ascii_case("data-dui-execution-xpath")
                         || name.eq_ignore_ascii_case(RUNTIME_INLINE_STYLE_PROP)
                         || reserved_scroll_prop(name)
+                        || reserved_popover_prop(name)
                         || (node.get("tag").and_then(Value::as_str) == Some("canvas")
                             && name.starts_with("data-dui-canvas-"))
                     {
@@ -1761,6 +1793,7 @@ fn convert_node(
             if let Some(control) = node.get("control").and_then(Value::as_object) {
                 insert_control_state_props(&mut props, control);
             }
+            insert_popover_state_props(&mut props, node.get("popover"), has_popover_attribute);
             if let Some(scroll) = node.get("scroll").and_then(Value::as_object) {
                 insert_scroll_state_props(&mut props, scroll);
             }
@@ -3788,6 +3821,7 @@ fn copy_static_document_evidence(
                     if name != "className"
                         && name.chars().any(char::is_uppercase)
                         && !reserved_scroll_prop(name)
+                        && !reserved_popover_prop(name)
                     {
                         props.entry(name.clone()).or_insert_with(|| value.clone());
                     }
@@ -11725,6 +11759,81 @@ mod tests {
             assert!(live.get("style").is_none());
             assert!(live.get("unresolvedStyle").is_none());
         }
+    }
+
+    #[test]
+    fn popover_open_requires_boolean_worker_evidence() {
+        let convert = |popover: Value| {
+            let node = json!({
+                "kind":"element", "tag":"div", "xpath":"/div[1]", "popover":popover,
+                "attributes":{
+                    "popover":"",
+                    "data-dui-popover-open":"spoofed",
+                    "DATA-DUI-POPOVER-OPEN":"also-spoofed",
+                    "data-user-note":"kept"
+                }
+            });
+            let mut next_id = 0;
+            convert_node(
+                &node,
+                &mut next_id,
+                None,
+                "https://dui.local/",
+                &Default::default(),
+                &Default::default(),
+                &Default::default(),
+            )
+            .expect("converted element")["props"]
+                .as_object()
+                .expect("props")
+                .clone()
+        };
+        for (open, expected) in [(true, "true"), (false, "false")] {
+            let props = convert(json!({"open":open}));
+            assert_eq!(
+                props[POPOVER_OPEN_PROP],
+                literal(Value::String(expected.into()))
+            );
+            assert_eq!(props["data-user-note"], literal(json!("kept")));
+            assert!(!props.contains_key("DATA-DUI-POPOVER-OPEN"));
+        }
+        for invalid in [
+            Value::Null,
+            json!({}),
+            json!({"open":null}),
+            json!({"open":"true"}),
+            json!({"open":1}),
+        ] {
+            let props = convert(invalid);
+            assert_eq!(
+                props[POPOVER_OPEN_PROP],
+                literal(Value::String("unknown".into()))
+            );
+            assert!(!props.contains_key("DATA-DUI-POPOVER-OPEN"));
+            assert_eq!(props["data-user-note"], literal(json!("kept")));
+        }
+        let missing_evidence = json!({
+            "kind":"element", "tag":"div", "xpath":"/div[1]",
+            "attributes":{"popover":""}
+        });
+        let mut next_id = 0;
+        let props = convert_node(
+            &missing_evidence,
+            &mut next_id,
+            None,
+            "https://dui.local/",
+            &Default::default(),
+            &Default::default(),
+            &Default::default(),
+        )
+        .expect("converted element")["props"]
+            .as_object()
+            .expect("props")
+            .clone();
+        assert_eq!(
+            props[POPOVER_OPEN_PROP],
+            literal(Value::String("unknown".into()))
+        );
     }
 
     #[test]
