@@ -3770,6 +3770,94 @@ async function main(): Promise<void> {
     assert.equal(fluid.heightAttribute, null, JSON.stringify(fluid));
     await cdp.closePage(fluidPage.page);
 
+    // A non-fill fit may use only the natural dimensions proven in the model. Loaded bytes
+    // give Chrome the same fact, but render-web must not rely on that unrecorded knowledge.
+    const fitEvidenceImage = (id: string, proven: boolean): Json => ({
+      kind: "element",
+      id,
+      tag: "img",
+      props: {
+        assetSrc: { kind: "literal", value: lazyAsset },
+        alt: { kind: "literal", value: "" },
+        ...(proven
+          ? {
+              intrinsicWidth: { kind: "literal", value: 1 },
+              intrinsicHeight: { kind: "literal", value: 1 },
+            }
+          : {}),
+      },
+      style: [
+        declaration("width", { kind: "length", unit: "px", value: 40 }),
+        declaration("height", { kind: "length", unit: "px", value: 20 }),
+        declaration("replacedContentFit", { kind: "keyword", value: "cover" }),
+        declaration("replacedContentPosition", {
+          kind: "position",
+          x: { alignment: 0.25 },
+          y: { alignment: 0.75 },
+        }),
+      ],
+      children: [],
+      location,
+    });
+    const fitEvidenceModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "fit-evidence-root",
+            tag: "main",
+            children: [
+              fitEvidenceImage("fit-evidence-known", true),
+              fitEvidenceImage("fit-evidence-unknown", false),
+            ],
+            location,
+          },
+        },
+      ],
+    };
+    const fitEvidencePage = await openModel(cdp, scratch, "fit-evidence", fitEvidenceModel, {
+      component: "root",
+      unresolvedLabels: false,
+      assetBaseUrl: pathToFileURL(`${scratch}/`).href,
+    });
+    await cdp.evaluate(fitEvidencePage.page, "window.__duiRenderSettled", true);
+    const fitEvidence = (await cdp.evaluate(
+      fitEvidencePage.page,
+      `(() => {
+        const read = (id) => {
+          const image = document.querySelector('[data-dui-node="' + id + '"]');
+          return {
+            fit: image instanceof HTMLElement ? image.style.objectFit : 'missing',
+            position: image instanceof HTMLElement ? image.style.objectPosition : 'missing',
+            unresolved: image instanceof HTMLElement ? image.dataset.duiUnresolved ?? '' : 'missing',
+          };
+        };
+        return {
+          known: read('fit-evidence-known'),
+          unknown: read('fit-evidence-unknown'),
+        };
+      })()`,
+    )) as Json;
+    assert.deepEqual(
+      fitEvidence.known,
+      { fit: "cover", position: "25% 75%", unresolved: "" },
+      JSON.stringify(fitEvidence),
+    );
+    assert.equal(fitEvidence.unknown.fit, "", JSON.stringify(fitEvidence));
+    assert.equal(fitEvidence.unknown.position, "", JSON.stringify(fitEvidence));
+    assert.match(
+      String(fitEvidence.unknown.unresolved),
+      /replacedContentFit/,
+      JSON.stringify(fitEvidence),
+    );
+    await cdp.closePage(fitEvidencePage.page);
+
     // Font-face declarations are evidence, not permission to use a font. Only a face whose
     // owning sheet execution proved screen-applicable is installed; an unknown face marks text
     // that depends on it unresolved instead of letting a fallback measurement look intentional.
