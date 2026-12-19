@@ -792,7 +792,9 @@ function main(): void {
   let generated = 0;
   const isInvalidInherit = (cell: Cell): boolean =>
     cell.value?.kind === "inherit" && !derived.acceptance.get(cell.property ?? "")?.inherit;
-  const unimplementedProperties = new Set(["colorScheme"]);
+  // The web adapter does not emit list-style-image or list-style-position yet, so
+  // their cells report not-implemented instead of drawing fixtures the renderer ignores.
+  const unimplementedProperties = new Set(["colorScheme", "listStyleImage", "listStylePosition"]);
   const isUnimplementedStyle = (cell: Cell): boolean =>
     cell.group === "style" &&
     cell.value?.kind !== "unresolved" &&

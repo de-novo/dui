@@ -65,6 +65,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.display=inline-grid"
     },
     {
+      "cell": "style.display=flow-root",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for display",
+      "fixture": "adapters/render-web/fixtures/cells/style.display--flow-root.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.display=flow-root"
+    },
+    {
       "cell": "style.display=contents",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for display",
@@ -15651,6 +15658,57 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.listStyleType--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleType=unresolved"
+    },
+    {
+      "cell": "style.listStyleImage=none",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStyleImage=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStyleImage=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStyleImage=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.listStyleImage--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleImage=unresolved"
+    },
+    {
+      "cell": "style.listStylePosition=inside",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStylePosition=outside",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStylePosition=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStylePosition=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStylePosition=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.listStylePosition--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStylePosition=unresolved"
     },
     {
       "cell": "style.containerType=normal",

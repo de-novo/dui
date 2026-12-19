@@ -1,5 +1,6 @@
 # dui 源码模型
 > 2026-12-19：英文版更新 “Session reads” 规则：任何方法与来源的挂起请求，只要响应体形状得到证明（编译器类型化 fetch 事实与观测到的方法和 URL 匹配，或 GraphQL 请求的操作文档通过项目中唯一模式的验证），默认获得确定性 mock 响应，`mock:` 来源命名形状证明；形状未证明的请求以 `response-shape-unproven` 原因保持挂起并报告为未解决（#1552）。本译文尚未同步。
+> 2026-12-19：英文版更新规则：CSS Animations 1 §4.1 下无匹配 `@keyframes` 规则的动画在级联完整时不存在、不覆盖任何值；简写/长写竞争按所有计时通道赋值枚举取并集；相同值的厂商前缀重复项按任一胜出者等价解析；CSS Lists 3 下 outside 图像标记在图像为已证明的本地资源且固有尺寸不超过首行高度时不可改变所读几何而解除防护（#1549）。本译文尚未同步。
 > 2026-12-19：英文版更新 “Session reads” 规则并新增顶层 `sessionWrites`：编译器证明的 `Storage.setItem` 写入形状（值经平台 `JSON.stringify` 直接序列化且类型可表示）与读取侧 `consumerShapeProof`（`typeGuard`、`annotatedBinding` 等）证明，现在使相应键的种子为该形状的规范化 JSON 确定性 mock，`mock:` 来源命名证明位置；写入形状优先于读取形状，无证明的键保持确定性不透明字符串，未通过应用自身运行时检查的种子保持失败并附原因，绝不猜测（#1562）。本译文尚未同步。
 > 2026-12-19：英文版新增规则：browserless 运行时按 HTML Standard §3.2.7 实现 `innerText`/`outerText` setter——每个 LF/CR/CRLF 产生一个 `br`、`innerText` 替换全部子节点、`outerText` 替换元素本身并双向合并相邻文本节点、无父元素时抛出 `NoModificationAllowedError`；getter 仅在事实可证明时作答（无子节点的元素、不在文档中的元素、或经布局反馈证明无盒的元素返回后代文本内容，即规范答案而非 `textContent` 替身），其余读取记为带 `rendered-text-unproven` 原因的 unknown 测量读取并计入 `nonFiniteAnswers`；对标准 WebIDL 接口定义而运行时缺失的可读写访问器的赋值（只读访问器不探测：其写入在参考浏览器中从不生效，且运行时内其值由平台实现自身建立，拦截会破坏实现并报告并非应用写入产生的证据），按 `rules/webidl-accessors.v1.json`（由 `scripts/generate-webidl-accessors.mts` 从固定版本与完整性、MIT 许可的 `@webref/idl` 数据包生成）记录为 `missingBrowserApis` 的 `Interface.member` 条目（#1557）。本译文尚未同步。
 > 2026-12-19：英文版新增 HTML popover 运行时与观察事实规则：browserless worker 实现标准 popover 方法、反射、按钮/输入激活、auto/hint/manual 栈、toggle 事件、移除步骤、焦点恢复与 `:popover-open` 匹配；执行结果以 `data-dui-popover-open` 决定级联，静态已证明的 popover 为关闭，未知证据保持 unresolved，并加入标准 popover UA 规则（#1556）。本译文尚未同步。
@@ -339,7 +340,7 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 在静态 HTML 中，解析器插入的经典脚本以该脚本之前、非惰性标记中的第一个 `<base href>` 为基准解析 `src`。后面的基准地址不影响先前的请求。文档 URL 仍决定源和路由。如果先执行的脚本在文件加载前更改了解析后的 URL，查看器会保留带标记的静态回退视图。文件缺失时不会在 `dist/` 下再次查找。
 
-静态 HTML 含本地外部经典脚本的 [`defer`](https://html.spec.whatwg.org/multipage/scripting.html#attr-script-defer) 时，工作进程从已解析的完整 DOM 和可用的本地样式表开始。在 `loading` 状态下运行同步脚本，忽略内联经典脚本的调度属性。在 `interactive` 状态下按文档顺序执行延迟脚本，处理各脚本的微任务，然后派发 `DOMContentLoaded`，转为 `complete` 并向窗口派发 `load`。此过程不模拟流式解析，也不在脚本之间推进虚拟计时器。报告中的 `executedDeferredScriptCount` 计入外部脚本总数。外部经典脚本含 `async`、延迟脚本与模块或显式引导脚本混用、待处理请求发生变化、完整性或 UTF-8 校验失败时，保留带标记的静态回退视图。脚本执行本身不能证明生成元素的身份。
+每种执行模式都在解析完成的 DOM 和可用的本地样式表上按 [HTML 标准顺序](https://html.spec.whatwg.org/multipage/parsing.html#the-end)运行同一个文档生命周期。阻塞解析器的经典脚本在 `loading` 状态下按文档顺序执行，每个脚本之后先排空其微任务，外部文件还会触发脚本元素的 `load` 事件。内联经典脚本的调度属性仍然无效。随后就绪状态随 `readystatechange` 变为 `interactive`，延迟经典脚本与模块脚本在同一个保持文档顺序的队列中执行，每个脚本的微任务排空后才执行下一个。`DOMContentLoaded` 在 `interactive` 状态下派发。异步脚本在此之后、就绪状态变为 `complete` 之前按文档顺序执行；随后窗口收到 `load` 和 `persisted: false` 的 `pageshow`。该过程只在完整树上重现就绪状态，不模拟流式解析，也不在脚本之间推进虚拟计时器；异步脚本的文档顺序是对标准所允许的并发获取行为的确定性处理。执行报告以 `lifecycle.phases` 和 `lifecycle.events` 记录生命周期，静态文档验证要求该证据。报告中的 `executedDeferredScriptCount` 计入外部脚本总数。外部经典脚本含 `async`、延迟脚本与显式引导脚本并存、待处理请求发生变化、完整性或 UTF-8 校验失败时，保留带标记的静态回退视图。脚本执行本身不能证明生成元素的身份。
 
 仅含同步经典脚本、没有显式引导脚本或独立入口的静态文档也按相同顺序进入就绪状态，此时延迟队列为空。工作进程在执行下一个脚本前处理完当前脚本的微任务。外部脚本的 `load` 事件先于文档就绪。工作进程在执行前再次检查待处理的脚本请求。
 

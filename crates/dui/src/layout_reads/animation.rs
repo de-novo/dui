@@ -154,25 +154,38 @@ fn keyframe_property_class(property: &str) -> KeyframeClass {
     }
 }
 
+enum KeyframesLookup {
+    /// No rule with the name exists in a complete cascade: CSS Animations 1 §4.1 then
+    /// gives no animation at all, so there is nothing to guard against.
+    NoMatchingRule,
+    Class(KeyframeClass),
+    /// The cascade is incomplete, or extraction could not bound the rule's properties.
+    Unknown,
+}
+
 /// Union the possible effects of every keyframes rule with a name. Duplicate rules are
 /// cascading definitions, but without resolving which one wins here the union is the
 /// conservative bound: one layout or unknown property anywhere keeps the broad guard.
-fn keyframes_effect(cascade: Option<&sm::BuiltCssCascade>, name: &str) -> KeyframeClass {
+fn keyframes_effect(cascade: Option<&sm::BuiltCssCascade>, name: &str) -> KeyframesLookup {
     let Some(table) = cascade.filter(|table| table.unknown_sheets.is_empty()) else {
-        return KeyframeClass::Layout;
+        return KeyframesLookup::Unknown;
     };
     let mut seen = false;
     let mut class = KeyframeClass::Paint;
     for frames in table.keyframes.iter().filter(|frames| frames.name == name) {
         seen = true;
         if frames.properties_unknown || frames.properties.is_empty() {
-            return KeyframeClass::Layout;
+            return KeyframesLookup::Class(KeyframeClass::Layout);
         }
         for property in &frames.properties {
             class = class.max(keyframe_property_class(property));
         }
     }
-    if seen { class } else { KeyframeClass::Layout }
+    if seen {
+        KeyframesLookup::Class(class)
+    } else {
+        KeyframesLookup::NoMatchingRule
+    }
 }
 
 struct TimedAnimation {
@@ -333,7 +346,12 @@ fn item_effect(
     let Some(name) = animation.timing.name.as_deref() else {
         return AnimationLayoutEffect::Inert;
     };
-    let class = keyframes_effect(cascade, name);
+    let class = match keyframes_effect(cascade, name) {
+        // The animation does not exist, so no fill mode can retain anything either.
+        KeyframesLookup::NoMatchingRule => return AnimationLayoutEffect::Inert,
+        KeyframesLookup::Unknown => KeyframeClass::Layout,
+        KeyframesLookup::Class(class) => class,
+    };
     if finished_on_document_clock(animation, quiet_ms)
         && matches!(
             animation.timing.fill_mode,
@@ -359,6 +377,179 @@ fn combine_effect(
         (E::Transform, _) | (_, E::Transform) => E::Transform,
         (E::Paint, _) | (_, E::Paint) => E::Paint,
         _ => E::Inert,
+    }
+}
+
+/// The timing lanes the shorthand participates in. `animation-timing-function` and
+/// `animation-composition` change interpolation, never the reach of the keyframes, so
+/// they are not lanes here.
+const CONTESTED_LANES: [&str; 8] = [
+    "animation-name",
+    "animation-duration",
+    "animation-delay",
+    "animation-iteration-count",
+    "animation-direction",
+    "animation-fill-mode",
+    "animation-play-state",
+    "animation-timeline",
+];
+
+/// Shorthand/longhand competition without recovered cascade order. The shorthand resets
+/// every lane at its own position, so each contested lane independently takes either the
+/// shorthand-implied or the longhand value. Enumerating every combination is exact for
+/// effect purposes: the union over all of them never misses the resolution the cascade
+/// actually picked, and agreement across combinations needs no order at all. The lane
+/// set is fixed, so the enumeration is bounded at 2^8 combinations.
+fn contested_shorthand_effect(
+    shorthand_raw: &str,
+    values: &BTreeMap<&str, String>,
+    cascade: Option<&sm::BuiltCssCascade>,
+    quiet_ms: Option<u64>,
+) -> AnimationLayoutEffect {
+    let AnimationTimings::Items(items) =
+        dui_css::animation::animation_shorthand_timings(shorthand_raw)
+    else {
+        return AnimationLayoutEffect::Layout;
+    };
+    if items.is_empty() {
+        return AnimationLayoutEffect::Layout;
+    }
+    type Lane = Vec<Option<String>>;
+    let shorthand_lane = |pick: fn(&SingleAnimationTiming) -> Option<String>| -> Lane {
+        items.iter().map(pick).collect()
+    };
+    // Parse every contested longhand lane once. A lane that cannot be parsed makes the
+    // combinations choosing it unproven, which the union turns into the broad guard.
+    let mut longhands: BTreeMap<&str, Option<Lane>> = BTreeMap::new();
+    for lane in CONTESTED_LANES {
+        let Some(raw) = values.get(lane) else {
+            continue;
+        };
+        let parsed = match lane {
+            "animation-name" => dui_css::animation::animation_name_values(raw),
+            _ => {
+                // Non-name lanes are numeric or enumerated; represent them as strings
+                // losslessly and reparse per item below.
+                lane_words(raw)
+            }
+        };
+        longhands.insert(lane, parsed);
+    }
+    if longhands
+        .values()
+        .any(|lane| lane.as_ref().is_none_or(|words| words.is_empty()))
+    {
+        return AnimationLayoutEffect::Layout;
+    }
+    let contested: Vec<&str> = longhands.keys().copied().collect();
+    let combinations = 1u32.checked_shl(contested.len() as u32);
+    let Some(combinations) = combinations else {
+        return AnimationLayoutEffect::Layout;
+    };
+    let shorthand_names: Lane = shorthand_lane(|timing| timing.name.clone());
+    let mut effect = AnimationLayoutEffect::Inert;
+    for combination in 0..combinations {
+        let mut combo_effect = AnimationLayoutEffect::Inert;
+        let longhand_names = contested
+            .iter()
+            .position(|lane| *lane == "animation-name")
+            .filter(|bit| combination & (1 << bit) != 0)
+            .and_then(|_| longhands["animation-name"].clone());
+        let pick_names = longhand_names.unwrap_or_else(|| shorthand_names.clone());
+        if pick_names.is_empty() {
+            return AnimationLayoutEffect::Layout;
+        }
+        let len = pick_names.len();
+        for index in 0..len {
+            let base = &items[index % items.len()];
+            let mut timing = SingleAnimationTiming {
+                name: pick_names[index].clone(),
+                ..base.clone()
+            };
+            // Inside one combination every lane value is determined, so the timing is
+            // proven unless a chosen longhand entry fails to parse. A non-document
+            // timeline already excludes finishedness on its own.
+            let mut proven = true;
+            for (bit, lane) in contested.iter().enumerate() {
+                if *lane == "animation-name" {
+                    continue;
+                }
+                if combination & (1 << bit) == 0 {
+                    continue;
+                }
+                let Some(words) = &longhands[lane] else {
+                    return AnimationLayoutEffect::Layout;
+                };
+                let Some(word) = words.get(index % words.len()).and_then(Clone::clone) else {
+                    return AnimationLayoutEffect::Layout;
+                };
+                if !apply_lane_word(&mut timing, lane, &word) {
+                    proven = false;
+                }
+            }
+            combo_effect = combine_effect(
+                combo_effect,
+                item_effect(
+                    &TimedAnimation {
+                        timing,
+                        timing_proven: proven,
+                    },
+                    cascade,
+                    quiet_ms,
+                ),
+            );
+        }
+        effect = combine_effect(effect, combo_effect);
+    }
+    effect
+}
+
+fn lane_words(raw: &str) -> Option<Vec<Option<String>>> {
+    dui_css::evaluation::split_top_level(raw, ',').map(|parts| {
+        parts
+            .into_iter()
+            .map(|part| {
+                let part = part.trim();
+                (!part.is_empty()).then(|| part.to_owned())
+            })
+            .collect()
+    })
+}
+
+/// Reparse one coordinated longhand list entry into the timing lane. Mirrors the
+/// lane parsers in `longhand_timings`; a word that does not parse leaves the lane at
+/// the shorthand value and marks the combination unproven instead of guessing.
+fn apply_lane_word(timing: &mut SingleAnimationTiming, lane: &str, word: &str) -> bool {
+    match lane {
+        "animation-duration" => dui_css::animation::animation_duration_values(word)
+            .and_then(|items| items.first().copied())
+            .map(|value| timing.duration_ms = value)
+            .is_some(),
+        "animation-delay" => dui_css::animation::animation_delay_values(word)
+            .and_then(|items| items.first().copied())
+            .map(|value| timing.delay_ms = value)
+            .is_some(),
+        "animation-iteration-count" => dui_css::animation::animation_iteration_count_values(word)
+            .and_then(|items| items.first().copied())
+            .map(|value| timing.iteration_count = value)
+            .is_some(),
+        "animation-direction" => dui_css::animation::animation_direction_values(word)
+            .and_then(|items| items.first().copied())
+            .map(|value| timing.direction = value)
+            .is_some(),
+        "animation-fill-mode" => dui_css::animation::animation_fill_mode_values(word)
+            .and_then(|items| items.first().copied())
+            .map(|value| timing.fill_mode = value)
+            .is_some(),
+        "animation-play-state" => dui_css::animation::animation_play_state_values(word)
+            .and_then(|items| items.first().copied())
+            .map(|value| timing.play_state = value)
+            .is_some(),
+        "animation-timeline" => dui_css::animation::animation_document_timeline_values(word)
+            .and_then(|items| items.first().copied())
+            .map(|value| timing.document_timeline = value)
+            .is_some(),
+        _ => false,
     }
 }
 
@@ -400,38 +591,56 @@ pub(crate) fn animation_effect(
     }) {
         return AnimationLayoutEffect::Layout;
     }
-    let mut values = BTreeMap::new();
+    let mut lanes: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     for entry in entries {
         let canonical = unprefixed(&entry.css_property);
-        if shorthand_property(canonical) {
-            if values.insert("animation", winner_value(entry)).is_some() {
-                return AnimationLayoutEffect::Layout;
-            }
+        if !shorthand_property(canonical) && !recognized_animation_property(canonical) {
+            return AnimationLayoutEffect::Layout;
+        }
+        let lane = if shorthand_property(canonical) {
+            "animation"
         } else {
-            if !recognized_animation_property(canonical)
-                || values.insert(canonical, winner_value(entry)).is_some()
-            {
-                return AnimationLayoutEffect::Layout;
-            }
+            canonical
+        };
+        let Some(value) = winner_value(entry) else {
+            return AnimationLayoutEffect::Layout;
+        };
+        lanes.entry(lane).or_default().push(value);
+    }
+    // Vendor-prefixed winners alias the unprefixed property in every current engine
+    // (WHATWG Compatibility Standard §3.4), so the same lane can win more than once.
+    // Identical values resolve the same way under either winner; distinct longhand
+    // values cannot be ordered locally and stay unproven.
+    let mut values: BTreeMap<&str, String> = BTreeMap::new();
+    let mut shorthand_raws: Vec<String> = Vec::new();
+    for (lane, mut raws) in lanes {
+        raws.sort();
+        raws.dedup();
+        if raws.len() == 1 {
+            values.insert(lane, raws.into_iter().next().unwrap_or_default());
+        } else if lane == "animation" {
+            shorthand_raws = raws;
+        } else {
+            return AnimationLayoutEffect::Layout;
         }
     }
-    if values.contains_key("animation") && values.len() != 1 {
-        // The unmodeled cascade does not decompose the shorthand, so shorthand/longhand
-        // competition cannot be ordered locally. Keep the broad guard instead of picking
-        // one side.
-        return AnimationLayoutEffect::Layout;
+    let quiet_ms = execution_quiet_ms(time);
+    if !shorthand_raws.is_empty() {
+        if values.contains_key("animation") {
+            return AnimationLayoutEffect::Layout;
+        }
+        return shorthand_raws
+            .iter()
+            .map(|raw| contested_shorthand_effect(raw, &values, cascade, quiet_ms))
+            .fold(AnimationLayoutEffect::Inert, combine_effect);
     }
-    if values.values().any(Option::is_none) {
-        return AnimationLayoutEffect::Layout;
+    let contested = values.contains_key("animation") && values.len() != 1;
+    if contested {
+        return contested_shorthand_effect(&values["animation"], &values, cascade, quiet_ms);
     }
-    let values: BTreeMap<&str, String> = values
-        .into_iter()
-        .filter_map(|(property, value)| value.map(|value| (property, value)))
-        .collect();
     let Some(items) = element_timings(&values) else {
         return AnimationLayoutEffect::Layout;
     };
-    let quiet_ms = execution_quiet_ms(time);
     items
         .iter()
         .map(|item| item_effect(item, cascade, quiet_ms))
