@@ -178,6 +178,7 @@ pub(crate) fn extract(file: &File) -> Vec<SessionRead> {
                     key,
                     consumer_type: TypeRef::Unknown { text: None },
                     consumer_shape: None,
+                    consumer_shape_proof: None,
                     origin: Origin::Syntax,
                     location: location(file, node),
                     unresolved,
@@ -200,6 +201,7 @@ pub(crate) fn extract(file: &File) -> Vec<SessionRead> {
                     key: None,
                     consumer_type: TypeRef::String,
                     consumer_shape: None,
+                    consumer_shape_proof: None,
                     origin: Origin::Syntax,
                     location: location(file, node),
                     unresolved: Some(

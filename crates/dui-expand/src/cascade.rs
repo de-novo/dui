@@ -262,6 +262,7 @@ fn cascade_relevant_attribute_names(table: &sm::BuiltCssCascade) -> BTreeSet<Str
         "data-dui-control-selected".to_owned(),
         "data-dui-control-selected-index".to_owned(),
         "data-dui-control-value".to_owned(),
+        "data-dui-popover-open".to_owned(),
         "controls".to_owned(),
         "dir".to_owned(),
         "disabled".to_owned(),
@@ -269,6 +270,7 @@ fn cascade_relevant_attribute_names(table: &sm::BuiltCssCascade) -> BTreeSet<Str
         "href".to_owned(),
         "inert".to_owned(),
         "placeholder".to_owned(),
+        "popover".to_owned(),
         "tabindex".to_owned(),
     ]);
     for rule in &table.rules {
@@ -2537,6 +2539,26 @@ fn observed_control_flag(element: &ElementRecord, prop: &str) -> Option<Tri> {
     }
 }
 
+/// Settled popover visibility observed by execution (`data-dui-popover-open`). Static
+/// markup has no attribute that opens a popover, so an unobserved element carrying the
+/// `popover` attribute is closed. Uncertain attribute or observed-state evidence stays
+/// unresolved.
+fn popover_open_state(element: &ElementRecord) -> Tri {
+    if element.attrs.contains_key("data-dui-popover-open") {
+        return observed_control_flag(element, "data-dui-popover-open").unwrap_or(Tri::Maybe);
+    }
+    attr_state(
+        element,
+        &sm::CssAttributeSelector {
+            name: "popover".into(),
+            operator: None,
+            value: None,
+            case_insensitive: false,
+        },
+    )
+    .and(Tri::No)
+}
+
 fn observed_placeholder_shown(element: &ElementRecord) -> Option<Tri> {
     if !element
         .attrs
@@ -2760,6 +2782,7 @@ fn match_pseudo(
             observed_control_flag(element, "data-dui-control-indeterminate").unwrap_or(Tri::Maybe)
         }
         "placeholder-shown" => observed_placeholder_shown(element).unwrap_or(Tri::Maybe),
+        "popover-open" => popover_open_state(element),
         "dir" => {
             let Some(argument) = pseudo.argument.as_deref() else {
                 return Tri::Maybe;
