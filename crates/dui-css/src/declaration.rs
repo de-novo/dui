@@ -313,6 +313,8 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                     value: f64::from(n),
                 }),
             ),
+            "clip-path" => (vec![P::ClipShape], crate::clip::clip_path_value(raw)),
+            "clip" => (vec![P::ClipShape], crate::clip::legacy_clip_value(raw)),
             "letter-spacing" => (vec![P::LetterSpacing], crate::value::letter_spacing(raw)),
             "line-height" => (vec![P::LineHeight], crate::value::line_height(raw)),
             "gap" => (vec![P::Gap], crate::value::uniform_gap(raw)),
