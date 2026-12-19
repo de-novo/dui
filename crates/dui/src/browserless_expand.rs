@@ -3276,14 +3276,7 @@ fn runtime_additive_node<'a>(
         if child["provenance"].get("runtimeOwner").is_none() {
             return None;
         }
-        count += runtime_additive_node(
-            child,
-            &child_path.to_owned(),
-            owner,
-            paths,
-            remaining,
-            interactive,
-        )?;
+        count += runtime_additive_node(child, child_path, owner, paths, remaining, interactive)?;
     }
     Some(count)
 }
