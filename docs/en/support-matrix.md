@@ -19,21 +19,21 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 132
+- Model properties: 136
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 504
+- Measured Chrome CSS properties with no model mapping: 499
 - Model properties with zero supported renderer cells anywhere: 3
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
-| `android` | 211/1428 |
-| `gpui` | 368/1942 |
-| `gtk` | 448/1411 |
-| `ios` | 3/1357 |
-| `macos-appkit` | 549/1357 |
-| `macos-swiftui` | 549/1357 |
-| `web` | 2158/2317 |
+| `android` | 211/1508 |
+| `gpui` | 368/2022 |
+| `gtk` | 448/1491 |
+| `ios` | 3/1437 |
+| `macos-appkit` | 549/1437 |
+| `macos-swiftui` | 549/1437 |
+| `web` | 2235/2398 |
 
 ## Table 1: model style properties
 
@@ -173,6 +173,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 | `zoom` | `all`, `zoom` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
 | `clipShape` | `all`, `clip`, `clip-path` | conservative, paint | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 9/11 | no |
+| `outlineColor` | `all`, `outline`, `outline-color` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | no |
+| `outlineStyle` | `all`, `outline`, `outline-style` | conservative, paint | no | no | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 11/12 | no |
+| `outlineWidth` | `all`, `outline`, `outline-width` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 31/32 | no |
+| `outlineOffset` | `all`, `outline-offset` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 32/33 | no |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
@@ -499,11 +503,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `offset-position` | conservative |
 | `offset-rotate` | conservative |
 | `orphans` | conservative |
-| `outline` | paint |
-| `outline-color` | paint |
-| `outline-offset` | paint |
-| `outline-style` | paint |
-| `outline-width` | paint |
 | `overflow-anchor` | interaction |
 | `overflow-clip-margin` | conservative |
 | `overlay` | conservative |

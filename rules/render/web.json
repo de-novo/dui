@@ -16327,6 +16327,577 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=unresolved"
     },
     {
+      "cell": "style.outlineColor=color",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineColor",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineColor--color.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineColor=color"
+    },
+    {
+      "cell": "style.outlineColor=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineColor",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineColor--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineColor=inherit"
+    },
+    {
+      "cell": "style.outlineColor=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineColor",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineColor--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineColor=token"
+    },
+    {
+      "cell": "style.outlineColor=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineColor--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineColor=unresolved"
+    },
+    {
+      "cell": "style.outlineStyle=none",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=none"
+    },
+    {
+      "cell": "style.outlineStyle=dotted",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--dotted.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=dotted"
+    },
+    {
+      "cell": "style.outlineStyle=dashed",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--dashed.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=dashed"
+    },
+    {
+      "cell": "style.outlineStyle=solid",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--solid.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=solid"
+    },
+    {
+      "cell": "style.outlineStyle=double",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--double.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=double"
+    },
+    {
+      "cell": "style.outlineStyle=groove",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--groove.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=groove"
+    },
+    {
+      "cell": "style.outlineStyle=ridge",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--ridge.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=ridge"
+    },
+    {
+      "cell": "style.outlineStyle=inset",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--inset.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=inset"
+    },
+    {
+      "cell": "style.outlineStyle=outset",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--outset.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=outset"
+    },
+    {
+      "cell": "style.outlineStyle=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=inherit"
+    },
+    {
+      "cell": "style.outlineStyle=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=token"
+    },
+    {
+      "cell": "style.outlineStyle=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=unresolved"
+    },
+    {
+      "cell": "style.outlineWidth=length:px",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:px"
+    },
+    {
+      "cell": "style.outlineWidth=length:rem",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:rem"
+    },
+    {
+      "cell": "style.outlineWidth=length:em",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:em"
+    },
+    {
+      "cell": "style.outlineWidth=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:ch"
+    },
+    {
+      "cell": "style.outlineWidth=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:ex"
+    },
+    {
+      "cell": "style.outlineWidth=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:cap"
+    },
+    {
+      "cell": "style.outlineWidth=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:ic"
+    },
+    {
+      "cell": "style.outlineWidth=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:lh"
+    },
+    {
+      "cell": "style.outlineWidth=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:rlh"
+    },
+    {
+      "cell": "style.outlineWidth=length:pt",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:pt"
+    },
+    {
+      "cell": "style.outlineWidth=length:dp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:dp"
+    },
+    {
+      "cell": "style.outlineWidth=length:vw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:vw"
+    },
+    {
+      "cell": "style.outlineWidth=length:vh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:vh"
+    },
+    {
+      "cell": "style.outlineWidth=length:svw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:svw"
+    },
+    {
+      "cell": "style.outlineWidth=length:svh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:svh"
+    },
+    {
+      "cell": "style.outlineWidth=length:lvw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:lvw"
+    },
+    {
+      "cell": "style.outlineWidth=length:lvh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:lvh"
+    },
+    {
+      "cell": "style.outlineWidth=length:dvw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:dvw"
+    },
+    {
+      "cell": "style.outlineWidth=length:dvh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:dvh"
+    },
+    {
+      "cell": "style.outlineWidth=length:vmin",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:vmin"
+    },
+    {
+      "cell": "style.outlineWidth=length:vmax",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:vmax"
+    },
+    {
+      "cell": "style.outlineWidth=length:cqw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@cqw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:cqw"
+    },
+    {
+      "cell": "style.outlineWidth=length:cqh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@cqh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:cqh"
+    },
+    {
+      "cell": "style.outlineWidth=length:cqi",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@cqi.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:cqi"
+    },
+    {
+      "cell": "style.outlineWidth=length:cqb",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@cqb.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:cqb"
+    },
+    {
+      "cell": "style.outlineWidth=length:cqmin",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@cqmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:cqmin"
+    },
+    {
+      "cell": "style.outlineWidth=length:cqmax",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@cqmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:cqmax"
+    },
+    {
+      "cell": "style.outlineWidth=length:sp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=length:sp"
+    },
+    {
+      "cell": "style.outlineWidth=clamp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=clamp"
+    },
+    {
+      "cell": "style.outlineWidth=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=inherit"
+    },
+    {
+      "cell": "style.outlineWidth=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=token"
+    },
+    {
+      "cell": "style.outlineWidth=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineWidth--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineWidth=unresolved"
+    },
+    {
+      "cell": "style.outlineOffset=length:px",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:px"
+    },
+    {
+      "cell": "style.outlineOffset=length:rem",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:rem"
+    },
+    {
+      "cell": "style.outlineOffset=length:em",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:em"
+    },
+    {
+      "cell": "style.outlineOffset=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:ch"
+    },
+    {
+      "cell": "style.outlineOffset=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:ex"
+    },
+    {
+      "cell": "style.outlineOffset=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:cap"
+    },
+    {
+      "cell": "style.outlineOffset=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:ic"
+    },
+    {
+      "cell": "style.outlineOffset=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:lh"
+    },
+    {
+      "cell": "style.outlineOffset=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:rlh"
+    },
+    {
+      "cell": "style.outlineOffset=length:pt",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:pt"
+    },
+    {
+      "cell": "style.outlineOffset=length:dp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:dp"
+    },
+    {
+      "cell": "style.outlineOffset=length:vw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:vw"
+    },
+    {
+      "cell": "style.outlineOffset=length:vh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:vh"
+    },
+    {
+      "cell": "style.outlineOffset=length:svw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:svw"
+    },
+    {
+      "cell": "style.outlineOffset=length:svh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:svh"
+    },
+    {
+      "cell": "style.outlineOffset=length:lvw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:lvw"
+    },
+    {
+      "cell": "style.outlineOffset=length:lvh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:lvh"
+    },
+    {
+      "cell": "style.outlineOffset=length:dvw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:dvw"
+    },
+    {
+      "cell": "style.outlineOffset=length:dvh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:dvh"
+    },
+    {
+      "cell": "style.outlineOffset=length:vmin",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:vmin"
+    },
+    {
+      "cell": "style.outlineOffset=length:vmax",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:vmax"
+    },
+    {
+      "cell": "style.outlineOffset=length:cqw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@cqw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:cqw"
+    },
+    {
+      "cell": "style.outlineOffset=length:cqh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@cqh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:cqh"
+    },
+    {
+      "cell": "style.outlineOffset=length:cqi",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@cqi.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:cqi"
+    },
+    {
+      "cell": "style.outlineOffset=length:cqb",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@cqb.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:cqb"
+    },
+    {
+      "cell": "style.outlineOffset=length:cqmin",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@cqmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:cqmin"
+    },
+    {
+      "cell": "style.outlineOffset=length:cqmax",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@cqmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:cqmax"
+    },
+    {
+      "cell": "style.outlineOffset=length:sp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:sp"
+    },
+    {
+      "cell": "style.outlineOffset=clamp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=clamp"
+    },
+    {
+      "cell": "style.outlineOffset=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=inherit"
+    },
+    {
+      "cell": "style.outlineOffset=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=token"
+    },
+    {
+      "cell": "style.outlineOffset=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=unresolved"
+    },
+    {
+      "cell": "style.outlineOffset=length:negative-px",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--length@negative-px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=length:negative-px"
+    },
+    {
       "cell": "when.minWidth",
       "status": "supported",
       "mapping": "adapter evaluates the source-model condition and applies the declaration only when it holds",

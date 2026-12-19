@@ -6,7 +6,7 @@ export type Json = Record<string, any>;
 
 export type CellValue =
   | { kind: "keyword"; keyword: string }
-  | { kind: "length"; unit: string }
+  | { kind: "length"; unit: string; value?: number }
   | { kind: "clamp" }
   | { kind: "number" }
   | { kind: "color" }
@@ -235,6 +235,14 @@ export function deriveCells(): {
     style(property, { kind: "token" }, "token");
     if (accepted.unresolved) style(property, { kind: "unresolved" }, "unresolved");
   }
+  // CSS Basic User Interface 4 §4.5: outline-offset is a signed length, but the
+  // generic length cells are all positive, so cover the negative direction explicitly.
+  cells.push({
+    id: "style.outlineOffset=length:negative-px",
+    group: "style",
+    property: "outlineOffset",
+    value: { kind: "length", unit: "px", value: -12 },
+  });
   for (const condition of ["minWidth", "maxWidth", "interaction", "colorScheme", "expr"]) {
     cells.push({ id: `when.${condition}`, group: "when", name: condition });
   }

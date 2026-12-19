@@ -68,11 +68,24 @@ function equalAndPixel(hex: string): Json[] {
 }
 
 function unresolvedCell(cell: Cell): { model: Json; spec: Json } {
-  const value = {
-    kind: "unresolved",
-    text: `${cell.property}: unresolved fixture`,
-    reason: "cell fixture",
+  // For the outline properties the unresolved fixture carries the exact `auto` value
+  // the cascade produces: the platform focus-ring appearance and accent color are
+  // unproven, so `auto` must stay unresolved rather than be guessed (CSS Basic User
+  // Interface 4 §4.3-4.4).
+  const autoReasons: Record<string, string> = {
+    outlineStyle:
+      "outline-style auto draws the platform-dependent focus ring whose appearance is not proven",
+    outlineColor:
+      "outline-color auto computes to currentColor unless outline-style is auto; the platform accent color is not proven",
   };
+  const autoReason = autoReasons[cell.property ?? ""];
+  const value = autoReason
+    ? { kind: "unresolved", text: "auto", reason: autoReason }
+    : {
+        kind: "unresolved",
+        text: `${cell.property}: unresolved fixture`,
+        reason: "cell fixture",
+      };
   const prepared = prepareScene(boxScene(), decl(cell.property ?? "width", value));
   const artifacts = sceneArtifacts(prepared, VIEWS[0]);
   return {

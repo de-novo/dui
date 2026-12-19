@@ -678,6 +678,18 @@ export function referenceCssFor(
       pushColor(css, name, value);
       break;
     }
+    case "outlineWidth":
+      pushLength(css, "outline-width", property, value, view);
+      break;
+    case "outlineOffset":
+      pushLength(css, "outline-offset", property, value, view);
+      break;
+    case "outlineStyle":
+      pushKeyword(css, "outline-style", value);
+      break;
+    case "outlineColor":
+      pushColor(css, "outline-color", value);
+      break;
     case "dotRadius":
     case "dotColor":
     case "tileWidth":
