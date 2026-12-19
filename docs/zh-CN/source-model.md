@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-20：英文版新增文本装饰颜色、线型、粗细、下划线偏移、下划线位置和 skip-ink 的模型属性、CSS 简写/长写映射、继承规则以及 paint-only 布局读取规则（#1580）。本译文尚未同步。
 > 2026-12-19：英文版新增规则：可证明从未绘制的 Canvas 2D 位图（无调用、仅 `clearRect`/状态/变换，或仅 clipping）作为透明的 `recorded` frame 保留；`transferControlToOffscreen`、unsupported context request、未知像素 read/export、未证明的 path hit-test 分别保留精确的 `frameUnavailable` 原因，并新增 `data-dui-canvas-frame-unavailable`；渲染器将空 frame 绘成透明画布盒（#1571）。本译文尚未同步。
 > 2026-12-19：英文版记录两项决定。(1) 观察到的导航只有在该路由确定性状态集（默认状态与所有适用的 `mock:` 状态）下的执行全部到达同一具体目标路由时，才成为 `evidence: "observed-all-states"` 的重定向边；状态不一致或任一状态在稳定前失败时不记录边，按状态分别报告（#1015）。(2) 服务器数据始终是模拟状态：响应体形状已证明（与观察到的 method 和 URL 匹配的类型事实，或对 GraphQL 请求而言，所观察 operation 文档能通过验证的项目内唯一 GraphQL schema（introspection 结果或 SDL））的待处理请求，无论 method 与来源，默认获得带 `mock:` 来源的确定性模拟响应；形状无法证明的请求以 `response-shape-unproven` 原因保持待处理并报告为未解析；Fetch 标准网络错误（“后端不可达”）只是用户显式选择的可选状态，绝非默认（#1552）。本译文尚未同步。
 > 2026-12-19：英文版更新规则：CSS Animations 1 §4.1 下无匹配 `@keyframes` 规则的动画在级联完整时不存在、不覆盖任何值；简写/长写竞争按所有计时通道赋值枚举取并集；相同值的厂商前缀重复项按任一胜出者等价解析；CSS Lists 3 下 outside 图像标记在图像为已证明的本地资源且固有尺寸不超过首行高度时不可改变所读几何而解除防护（#1549）。本译文尚未同步。
