@@ -352,8 +352,8 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `backface-visibility` | conservative |
 | `background-attachment` | paint |
 | `background-blend-mode` | paint |
-| `background-position-x` | conservative |
-| `background-position-y` | conservative |
+| `background-position-x` | paint |
+| `background-position-y` | paint |
 | `baseline-shift` | conservative |
 | `baseline-source` | conservative |
 | `border-image` | paint |

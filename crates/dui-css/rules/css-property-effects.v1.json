@@ -1121,6 +1121,18 @@
       "category": "paint",
       "spec": "CSS Backgrounds and Borders Module Level 3 §2.6 (background-position): positions images inside the background positioning area during painting; it does not change the dimensions or position of CSS boxes."
     },
+    "background-position-x": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds Module Level 4 §2.6 (background-position-x): positions background images on the horizontal axis during painting; it does not change the dimensions or position of CSS boxes."
+    },
+    "background-position-y": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds Module Level 4 §2.6 (background-position-y): positions background images on the vertical axis during painting; it does not change the dimensions or position of CSS boxes."
+    },
     "background-clip": {
       "affectsPaint": true,
       "affectsLayout": false,

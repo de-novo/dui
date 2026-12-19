@@ -20210,7 +20210,7 @@ fn animation_geometry_requires_known_paint_only_keyframes() {
             ("pulse 2s", "@keyframes pulse{to{filter:blur(2px)}}", true),
             (
                 "pulse 2s",
-                "@keyframes pulse{to{mix-blend-mode:screen;isolation:isolate;background:linear-gradient(red,blue) center/50% 50% no-repeat fixed;stroke-dasharray:1px 2px;stroke-dashoffset:1px;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:2}}",
+                "@keyframes pulse{to{mix-blend-mode:screen;isolation:isolate;background:linear-gradient(red,blue) center/50% 50% no-repeat fixed;background-position-x:1px;background-position-y:2px;stroke-dasharray:1px 2px;stroke-dashoffset:1px;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:2}}",
                 true,
             ),
             (
