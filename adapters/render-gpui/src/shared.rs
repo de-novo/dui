@@ -16,8 +16,8 @@ use dui_layout::{
 };
 use gpui::prelude::*;
 use gpui::{
-    App, BorderStyle, Bounds, ContentMask, Corners, Edges, Font, FontFallbacks, FontStyle,
-    FontWeight, Hsla, Pixels, Point, SharedString, StrikethroughStyle, TextAlign, TextRun,
+    App, BorderStyle, Bounds, ContentMask, Corners, Edges, Font, FontFallbacks, FontFeatures,
+    FontStyle, FontWeight, Hsla, Pixels, Point, SharedString, StrikethroughStyle, TextAlign, TextRun,
     UnderlineStyle, Window, WindowTextSystem, fill, point, px, size,
 };
 use serde::Serialize;
@@ -108,8 +108,17 @@ fn exact_gpui_font(family: &str, weight: f64, italic: bool) -> Font {
     }
 }
 
-fn cascading_gpui_font(family: &str, weight: f64, italic: bool, families: &[String]) -> Font {
+fn cascading_gpui_font(
+    family: &str,
+    weight: f64,
+    italic: bool,
+    families: &[String],
+    variant_numeric: Option<&str>,
+) -> Font {
     let mut font = exact_gpui_font(family, weight, italic);
+    if variant_numeric == Some("tabular-nums") {
+        font.features = FontFeatures(Arc::new(vec![("tnum".to_owned(), 1)]));
+    }
     let fallbacks = families
         .iter()
         .filter(|candidate| *candidate != family)
@@ -194,6 +203,7 @@ fn fallback_text_runs(
     family: &str,
     weight: f64,
     italic: bool,
+    variant_numeric: Option<&str>,
 ) -> Vec<TextRun> {
     if text.is_empty() {
         return Vec::new();
@@ -231,7 +241,7 @@ fn fallback_text_runs(
     pieces
         .into_iter()
         .map(|(family, piece)| {
-            let font = cascading_gpui_font(&family, weight, italic, &families);
+            let font = cascading_gpui_font(&family, weight, italic, &families, variant_numeric);
             text_run(font, piece.len())
         })
         .collect()
@@ -298,6 +308,7 @@ impl GpuiTextMeasurer {
             &style.font.family,
             style.font.weight,
             style.font.italic,
+            style.font.variant_numeric.as_deref(),
         );
         let line =
             self.text_system
@@ -469,6 +480,7 @@ pub fn layout_shared(
                 weight: 400.0,
                 italic: false,
                 letter_spacing: 0.0,
+                variant_numeric: None,
             },
             line_height: None,
             white_space: "normal".to_owned(),
@@ -1236,6 +1248,7 @@ fn paint_fragment(
         &fragment.style.font.family,
         fragment.style.font.weight,
         fragment.style.font.italic,
+        fragment.style.font.variant_numeric.as_deref(),
     );
     for run in &mut runs {
         run.color = ink;
@@ -1384,7 +1397,7 @@ fn paint_control_text(
         hsla(color_value(values, "color").unwrap_or(0x000000ff)),
         opacity,
     );
-    let mut runs = fallback_text_runs(window.text_system(), &text, "system-ui", weight, italic);
+    let mut runs = fallback_text_runs(window.text_system(), &text, "system-ui", weight, italic, None);
     for run in &mut runs {
         run.color = ink;
     }

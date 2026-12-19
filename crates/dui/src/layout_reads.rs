@@ -8275,6 +8275,7 @@ mod tests {
                 baseline: 8.0,
                 text: "fits".to_owned(),
                 node_id: None,
+                list_marker: false,
                 style: dui_layout::TextStyle {
                     font: dui_layout::TextFont {
                         family: "test".to_owned(),
@@ -8282,6 +8283,7 @@ mod tests {
                         weight: 400.0,
                         italic: false,
                         letter_spacing: 0.0,
+                        variant_numeric: None,
                     },
                     line_height: None,
                     white_space: "normal".to_owned(),

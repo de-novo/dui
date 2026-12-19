@@ -37,6 +37,10 @@ pub struct TextLineFragment {
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<String>,
+    /// Generated list-marker text. The fragment is layout evidence for the marker box,
+    /// never source text or a DOM child.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub list_marker: bool,
     pub x: f64,
     pub y: f64,
     pub width: f64,
@@ -490,6 +494,7 @@ struct InlineChar {
     break_all: bool,
     item: Option<usize>,
     node_id: Option<String>,
+    list_marker: bool,
     style: TextStyle,
 }
 
@@ -497,6 +502,7 @@ struct InlineChar {
 struct InlineSegment {
     item: Option<usize>,
     node_id: Option<String>,
+    list_marker: bool,
     text: String,
     width: f64,
     height: f64,
@@ -593,6 +599,7 @@ struct Record {
     unresolved: Vec<String>,
     inline_items: Vec<InlineItem>,
     inline_tokens: Vec<InlineToken>,
+    list_marker: Option<PreparedListMarker>,
     inline_align: Option<String>,
     inline_vertical_align: Option<String>,
     inline_no_wrap: bool,
@@ -1698,6 +1705,7 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
             weight,
             italic,
             letter_spacing,
+            variant_numeric: None,
         },
         line_height,
         white_space,
@@ -2163,6 +2171,231 @@ fn mark_container_query_lengths(style: &mut ComputedStyle) {
             style.unresolved.push(message);
         }
     }
+}
+
+#[derive(Clone, Debug)]
+struct PreparedListMarker {
+    owner_id: String,
+    outside: bool,
+    text: String,
+    style: TextStyle,
+    width: f64,
+    content_ascent: f64,
+    content_descent: f64,
+}
+
+fn marker_style_keyword(value: &sm::StyleValue, property: &str) -> Result<String, String> {
+    match value {
+        sm::StyleValue::Keyword { value } => Ok(value.clone()),
+        sm::StyleValue::Unresolved { reason, .. } => Err(reason.clone()),
+        _ => Err(format!("marker {property} is not a proven keyword")),
+    }
+}
+
+fn marker_style_px(
+    value: &sm::StyleValue,
+    env: LayoutEnvironment,
+    font_size: f64,
+    property: &str,
+) -> Result<f64, String> {
+    match value {
+        sm::StyleValue::Unresolved { reason, .. } => Err(reason.clone()),
+        value => value_length_px(value, env, font_size, 0.0)
+            .filter(|px| px.is_finite())
+            .ok_or_else(|| format!("marker {property} is not a proven absolute length")),
+    }
+}
+
+fn list_marker_text_style(
+    family: &sm::StyleValue,
+    size: &sm::StyleValue,
+    weight: &sm::StyleValue,
+    style: &sm::StyleValue,
+    letter_spacing: &sm::StyleValue,
+    line_height: &sm::StyleValue,
+    white_space: &sm::StyleValue,
+    variant_numeric: &sm::StyleValue,
+    env: LayoutEnvironment,
+) -> Result<TextStyle, String> {
+    let size = marker_style_px(size, env, env.root_font_size, "font-size")?.max(0.1);
+    let weight = match weight {
+        sm::StyleValue::Number { value } if value.is_finite() => *value,
+        sm::StyleValue::Keyword { value } if value == "normal" => 400.0,
+        sm::StyleValue::Keyword { value } if value == "bold" => 700.0,
+        sm::StyleValue::Unresolved { reason, .. } => return Err(reason.clone()),
+        _ => return Err("marker font-weight is not a proven numeric weight".to_owned()),
+    };
+    let letter_spacing = match letter_spacing {
+        sm::StyleValue::Keyword { value } if value == "normal" => 0.0,
+        value => marker_style_px(value, env, size, "letter-spacing")?,
+    };
+    let line_height = match line_height {
+        sm::StyleValue::Keyword { value } if value == "normal" => None,
+        sm::StyleValue::Number { value } if value.is_finite() => Some(value * size),
+        value => Some(marker_style_px(value, env, size, "line-height")?),
+    };
+    let variant_numeric = marker_style_keyword(variant_numeric, "font-variant-numeric")?;
+    if !matches!(variant_numeric.as_str(), "normal" | "tabular-nums") {
+        return Err(format!(
+            "marker font-variant-numeric {variant_numeric:?} is unsupported"
+        ));
+    }
+    Ok(TextStyle {
+        font: TextFont {
+            family: marker_style_keyword(family, "font-family")?,
+            size,
+            weight,
+            italic: marker_style_keyword(style, "font-style")? == "italic",
+            letter_spacing,
+            // Absent means the platform default. The UA ::marker value is explicit so
+            // a measurer can distinguish proven tabular figures from an assumption.
+            variant_numeric: (variant_numeric == "tabular-nums").then_some(variant_numeric.clone()),
+        },
+        line_height,
+        white_space: marker_style_keyword(white_space, "white-space")?,
+        overflow_wrap: "normal".to_owned(),
+    })
+}
+
+fn transformed_marker_text(text: &str, transform: &str) -> Result<String, String> {
+    Ok(match transform {
+        "none" => text.to_owned(),
+        "uppercase" => text.chars().flat_map(char::to_uppercase).collect(),
+        "lowercase" => text.chars().flat_map(char::to_lowercase).collect(),
+        other => {
+            return Err(format!(
+                "marker text-transform {other:?} is not modeled for marker layout"
+            ));
+        }
+    })
+}
+
+/// Resolve a modeled marker into a measured atomic text run. Layout uses this run as
+/// first-line input, then moves its fragments into a generated `list-marker` box.
+fn prepare_list_marker(
+    element: &sm::Element,
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+) -> Result<Option<PreparedListMarker>, String> {
+    let Some(marker) = element.marker.as_deref() else {
+        return Ok(None);
+    };
+    let outside = match &marker.position {
+        sm::ListMarkerPosition::Outside => true,
+        sm::ListMarkerPosition::Inside => false,
+        sm::ListMarkerPosition::Unresolved { reason } => return Err(reason.clone()),
+    };
+    let text = match &marker.content {
+        sm::ListMarkerContent::None => return Ok(None),
+        sm::ListMarkerContent::Text { text } => text.clone(),
+        sm::ListMarkerContent::Image { .. } => {
+            return Err("list marker image geometry is not modeled".to_owned());
+        }
+        sm::ListMarkerContent::Unresolved { reason } => return Err(reason.clone()),
+    };
+    let sm::ListMarkerFont::Resolved {
+        family,
+        size,
+        weight,
+        style,
+        letter_spacing,
+        line_height,
+        white_space,
+        text_transform,
+        variant_numeric,
+    } = &marker.font
+    else {
+        let sm::ListMarkerFont::Unresolved { reason } = &marker.font else {
+            unreachable!()
+        };
+        return Err(reason.clone());
+    };
+    let transform = marker_style_keyword(text_transform, "text-transform")?;
+    let text = transformed_marker_text(&text, &transform)?;
+    if text.is_empty() {
+        return Ok(None);
+    }
+    if text.chars().any(|ch| matches!(ch, '\n' | '\r')) {
+        return Err("list marker forced line breaks are not modeled".to_owned());
+    }
+    let text_style = list_marker_text_style(
+        family,
+        size,
+        weight,
+        style,
+        letter_spacing,
+        line_height,
+        white_space,
+        variant_numeric,
+        env,
+    )?;
+    if outside && !matches!(text_style.white_space.as_str(), "pre" | "nowrap") {
+        return Err(format!(
+            "outside list marker white-space {:?} is not modeled as an atomic marker",
+            text_style.white_space
+        ));
+    }
+    let natural_style = TextStyle {
+        line_height: None,
+        ..text_style.clone()
+    };
+    let measured = measurer.measure(&text, &natural_style, None);
+    let width = measured.width;
+    if !width.is_finite() || width < 0.0 {
+        return Err("list marker width is not finite".to_owned());
+    }
+    let (content_ascent, content_descent) = measurer
+        .shaped_font_metrics(&text, &natural_style)
+        .unwrap_or((
+            measured.ascent,
+            (measured.height - measured.ascent).max(0.0),
+        ));
+    if !content_ascent.is_finite()
+        || !content_descent.is_finite()
+        || content_ascent < 0.0
+        || content_descent < 0.0
+    {
+        return Err("list marker font metrics are not finite".to_owned());
+    }
+    Ok(Some(PreparedListMarker {
+        owner_id: element.id.clone(),
+        outside,
+        text,
+        style: text_style,
+        width,
+        content_ascent,
+        content_descent,
+    }))
+}
+
+/// One atomic zero-width strut for an outside marker. The strut has the marker's font
+/// metrics, so the first line can grow exactly as CSS Lists 3 permits, while none of
+/// the marker text consumes inline content width. Fragments are moved out of the host
+/// after layout and become the marker box's own text.
+fn outside_marker_token(
+    marker: &PreparedListMarker,
+    measurer: &mut dyn TextMeasurer,
+) -> InlineToken {
+    let chars: Vec<InlineChar> = marker
+        .text
+        .chars()
+        .map(|ch| InlineChar {
+            tab: None,
+            ch,
+            break_all: false,
+            item: None,
+            node_id: Some(marker.owner_id.clone()),
+            list_marker: true,
+            style: marker.style.clone(),
+        })
+        .collect();
+    let mut token = measured_token(&[], &chars, measurer, false);
+    token.width = 0.0;
+    for segment in &mut token.segments {
+        segment.width = 0.0;
+        segment.break_widths.clear();
+    }
+    token
 }
 
 fn effective_line_height(style: &TextStyle) -> f64 {
@@ -5064,6 +5297,7 @@ fn append_replaced(
         ch: '\u{fffc}',
         item: Some(items.len() - 1),
         node_id: None,
+        list_marker: false,
         style: item_text_style,
     });
 }
@@ -5240,6 +5474,7 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 let segment = InlineSegment {
                     item: source.item,
                     node_id: source.node_id.clone(),
+                    list_marker: source.list_marker,
                     text: unit.ch.to_string(),
                     width: unit.width,
                     height: source.height,
@@ -5315,6 +5550,187 @@ fn cjk_line_break_char(ch: char) -> bool {
     )
 }
 
+fn measured_token(
+    items: &[InlineItem],
+    chars: &[InlineChar],
+    measurer: &mut dyn TextMeasurer,
+    space: bool,
+) -> InlineToken {
+    let mut segments = Vec::new();
+    let mut measured_normal_line_height: f64 = 0.0;
+    let mut local_x = 0.0;
+    let mut start = 0usize;
+    while start < chars.len() {
+        let mut end = start + 1;
+        while end < chars.len()
+            && chars[start].tab.is_none()
+            && chars[end].tab.is_none()
+            && chars[end].item == chars[start].item
+            && chars[end].node_id == chars[start].node_id
+            && chars[end].list_marker == chars[start].list_marker
+            && chars[end].style == chars[start].style
+        {
+            end += 1;
+        }
+        let text: String = chars[start..end].iter().map(|part| part.ch).collect();
+        let style = &chars[start].style;
+        let whitespace_style;
+        let measure_style = if space {
+            whitespace_style = TextStyle {
+                white_space: "pre".to_owned(),
+                ..style.clone()
+            };
+            &whitespace_style
+        } else {
+            style
+        };
+        // A preserved tab has space metrics but no glyph of its own.
+        // Atomic inline content establishes its own local tab origin.
+        let run = if chars[start].tab.is_some() {
+            " "
+        } else {
+            &text
+        };
+        let mut measured = measurer.measure(run, measure_style, None);
+        if text == "\u{fffc}" && chars[start].item.is_some_and(|item| items[item].atomic) {
+            measured.width = 0.0;
+        }
+        if let Some(tab) = &chars[start].tab {
+            measured.width = tab.advance(local_x);
+        }
+        local_x += measured.width;
+        if style.line_height.is_none() {
+            measured_normal_line_height = measured_normal_line_height.max(measured.height);
+        }
+        let (natural_height, natural_ascent) = if style.line_height.is_some() {
+            let natural_style = TextStyle {
+                line_height: None,
+                ..style.clone()
+            };
+            let natural = measurer.measure(run, &natural_style, None);
+            (natural.height, natural.ascent)
+        } else {
+            (measured.height, measured.ascent)
+        };
+        let shaped_metrics = measurer
+            .shaped_font_metrics(run, style)
+            .unwrap_or((natural_ascent, (natural_height - natural_ascent).max(0.0)));
+        let (layout_ascent, layout_descent) = if let Some(line_height) = style.line_height {
+            let (natural_ascent, natural_descent) = measurer
+                .first_available_font_metrics(style)
+                .unwrap_or(shaped_metrics);
+            // Blink uses integral font ascent/descent metrics when
+            // distributing half-leading. The rounding is observable with
+            // mixed proportional and monospace runs: fractional raw metrics
+            // would either erase or exaggerate the line-box expansion.
+            let natural_ascent = natural_ascent.round();
+            let natural_descent = natural_descent.round();
+            let line_height = line_height.max(style.font.size);
+            let half_leading = (line_height - natural_ascent - natural_descent) / 2.0;
+            (
+                natural_ascent + half_leading,
+                natural_descent + half_leading,
+            )
+        } else {
+            shaped_metrics
+        };
+        // The line builder already keeps an item ID on each split
+        // fragment. Only split a plain inline when no item edge, atomic
+        // sizing or nested container has to be redistributed.
+        let plain_run = chars[start].item.is_none_or(|index| {
+            let item = &items[index];
+            !item.atomic
+                && item.container.is_none()
+                && item.display == "inline"
+                && item.unresolved.is_empty()
+                && item.horizontal_start == 0.0
+                && item.horizontal_end == 0.0
+                && item.margin_left == 0.0
+                && item.margin_right == 0.0
+                && item.vertical_extras == 0.0
+                && item.vertical_align.is_none()
+                && !matches!(style.white_space.as_str(), "nowrap" | "pre")
+        });
+        let break_widths = if !space
+            && plain_run
+            && matches!(
+                measure_style.overflow_wrap.as_str(),
+                "break-word" | "anywhere"
+            )
+            && measure_style.font.letter_spacing == 0.0
+            && text.is_ascii()
+        {
+            let mut widths = Vec::with_capacity(text.len() + 1);
+            widths.push(0.0);
+            if let Some(advance) = measurer.uniform_ascii_advance(&text, measure_style) {
+                // Accumulate in the same order as full-run measurement.
+                let mut sum = 0.0;
+                for _ in text.bytes() {
+                    sum += advance;
+                    widths.push(sum);
+                }
+            } else if measure_style.overflow_wrap == "anywhere" && text.len() > 1024 {
+                // Nonuniform advances need repeated prefix shaping. Bound
+                // that quadratic work and leave the intrinsic width unknown.
+                widths.clear();
+            } else {
+                for end in 1..=text.len() {
+                    widths.push(measurer.measure(&text[..end], measure_style, None).width);
+                }
+            }
+            widths
+        } else {
+            Vec::new()
+        };
+        segments.push(InlineSegment {
+            item: chars[start].item,
+            node_id: chars[start].node_id.clone(),
+            list_marker: chars[start].list_marker,
+            text,
+            width: measured.width,
+            height: if style.line_height.is_none() {
+                measured.height
+            } else {
+                style.font.size * 1.2
+            },
+            ascent: measured.ascent,
+            layout_ascent,
+            layout_descent,
+            style: style.clone(),
+            break_widths,
+        });
+        start = end;
+    }
+    InlineToken {
+        tab: if space && chars.len() == 1 {
+            chars[0].tab.clone()
+        } else {
+            None
+        },
+        width: segments.iter().map(|segment| segment.width).sum(),
+        line_height: chars
+            .iter()
+            .filter(|part| part.style.line_height.is_some())
+            .map(|part| effective_line_height(&part.style))
+            .fold(measured_normal_line_height, f64::max),
+        hard_break: chars.iter().any(|part| part.ch == '\n' || part.ch == '\r'),
+        pretty: false,
+        balance: false,
+        unsupported_word_break: chars
+            .iter()
+            .any(|part| part.break_all && !part.ch.is_ascii()),
+        preserved_space: chars.iter().any(|part| {
+            wrapping_space(part.ch)
+                && part.ch != '\n'
+                && part.ch != '\r'
+                && matches!(part.style.white_space.as_str(), "pre" | "pre-wrap")
+        }),
+        segments,
+        space,
+        replaced: None,
+    }
+}
+
 fn inline_content_for(
     nodes: &[sm::Node],
     inherited: &ComputedStyle,
@@ -5335,6 +5751,32 @@ fn inline_content_for_parts(
     parts: &[FlowInlineNode<'_>],
     env: LayoutEnvironment,
     measurer: &mut dyn TextMeasurer,
+) -> (Vec<InlineItem>, Vec<InlineToken>) {
+    inline_content_for_parts_with_marker(parts, env, measurer, None)
+}
+
+fn inline_content_for_nodes_with_marker(
+    nodes: &[sm::Node],
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+    marker: Option<&PreparedListMarker>,
+) -> (Vec<InlineItem>, Vec<InlineToken>) {
+    let parts: Vec<FlowInlineNode<'_>> = nodes
+        .iter()
+        .map(|node| FlowInlineNode {
+            node,
+            inherited: inherited.clone(),
+        })
+        .collect();
+    inline_content_for_parts_with_marker(&parts, env, measurer, marker)
+}
+
+fn inline_content_for_parts_with_marker(
+    parts: &[FlowInlineNode<'_>],
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+    marker: Option<&PreparedListMarker>,
 ) -> (Vec<InlineItem>, Vec<InlineToken>) {
     fn append_chars(
         nodes: &[sm::Node],
@@ -5391,6 +5833,7 @@ fn inline_content_for_parts(
                             ch,
                             item: containing_item,
                             node_id: Some(text.id.clone()),
+                            list_marker: false,
                             style: style.clone(),
                         });
                     }
@@ -5480,6 +5923,7 @@ fn inline_content_for_parts(
                             ch: '\n',
                             item: containing_item,
                             node_id: None,
+                            list_marker: false,
                             style: text_style(&style, env),
                         });
                         continue;
@@ -5688,6 +6132,7 @@ fn inline_content_for_parts(
                                 ch: '\u{feff}',
                                 item: Some(item),
                                 node_id: None,
+                                list_marker: false,
                                 style: items[item].style.clone(),
                             });
                         }
@@ -5715,6 +6160,7 @@ fn inline_content_for_parts(
                                     ch: '\u{fffc}',
                                     item: Some(item),
                                     node_id: None,
+                                    list_marker: false,
                                     style: items[item].style.clone(),
                                 });
                             }
@@ -5746,187 +6192,19 @@ fn inline_content_for_parts(
         item
     }
 
-    fn measured_token(
-        items: &[InlineItem],
-        chars: &[InlineChar],
-        measurer: &mut dyn TextMeasurer,
-        space: bool,
-    ) -> InlineToken {
-        let mut segments = Vec::new();
-        let mut measured_normal_line_height: f64 = 0.0;
-        let mut local_x = 0.0;
-        let mut start = 0usize;
-        while start < chars.len() {
-            let mut end = start + 1;
-            while end < chars.len()
-                && chars[start].tab.is_none()
-                && chars[end].tab.is_none()
-                && chars[end].item == chars[start].item
-                && chars[end].node_id == chars[start].node_id
-                && chars[end].style == chars[start].style
-            {
-                end += 1;
-            }
-            let text: String = chars[start..end].iter().map(|part| part.ch).collect();
-            let style = &chars[start].style;
-            let whitespace_style;
-            let measure_style = if space {
-                whitespace_style = TextStyle {
-                    white_space: "pre".to_owned(),
-                    ..style.clone()
-                };
-                &whitespace_style
-            } else {
-                style
-            };
-            // A preserved tab has space metrics but no glyph of its own.
-            // Atomic inline content establishes its own local tab origin.
-            let run = if chars[start].tab.is_some() {
-                " "
-            } else {
-                &text
-            };
-            let mut measured = measurer.measure(run, measure_style, None);
-            if text == "\u{fffc}" && chars[start].item.is_some_and(|item| items[item].atomic) {
-                measured.width = 0.0;
-            }
-            if let Some(tab) = &chars[start].tab {
-                measured.width = tab.advance(local_x);
-            }
-            local_x += measured.width;
-            if style.line_height.is_none() {
-                measured_normal_line_height = measured_normal_line_height.max(measured.height);
-            }
-            let (natural_height, natural_ascent) = if style.line_height.is_some() {
-                let natural_style = TextStyle {
-                    line_height: None,
-                    ..style.clone()
-                };
-                let natural = measurer.measure(run, &natural_style, None);
-                (natural.height, natural.ascent)
-            } else {
-                (measured.height, measured.ascent)
-            };
-            let shaped_metrics = measurer
-                .shaped_font_metrics(run, style)
-                .unwrap_or((natural_ascent, (natural_height - natural_ascent).max(0.0)));
-            let (layout_ascent, layout_descent) = if let Some(line_height) = style.line_height {
-                let (natural_ascent, natural_descent) = measurer
-                    .first_available_font_metrics(style)
-                    .unwrap_or(shaped_metrics);
-                // Blink uses integral font ascent/descent metrics when
-                // distributing half-leading. The rounding is observable with
-                // mixed proportional and monospace runs: fractional raw metrics
-                // would either erase or exaggerate the line-box expansion.
-                let natural_ascent = natural_ascent.round();
-                let natural_descent = natural_descent.round();
-                let line_height = line_height.max(style.font.size);
-                let half_leading = (line_height - natural_ascent - natural_descent) / 2.0;
-                (
-                    natural_ascent + half_leading,
-                    natural_descent + half_leading,
-                )
-            } else {
-                shaped_metrics
-            };
-            // The line builder already keeps an item ID on each split
-            // fragment. Only split a plain inline when no item edge, atomic
-            // sizing or nested container has to be redistributed.
-            let plain_run = chars[start].item.is_none_or(|index| {
-                let item = &items[index];
-                !item.atomic
-                    && item.container.is_none()
-                    && item.display == "inline"
-                    && item.unresolved.is_empty()
-                    && item.horizontal_start == 0.0
-                    && item.horizontal_end == 0.0
-                    && item.margin_left == 0.0
-                    && item.margin_right == 0.0
-                    && item.vertical_extras == 0.0
-                    && item.vertical_align.is_none()
-                    && !matches!(style.white_space.as_str(), "nowrap" | "pre")
-            });
-            let break_widths = if !space
-                && plain_run
-                && matches!(
-                    measure_style.overflow_wrap.as_str(),
-                    "break-word" | "anywhere"
-                )
-                && measure_style.font.letter_spacing == 0.0
-                && text.is_ascii()
-            {
-                let mut widths = Vec::with_capacity(text.len() + 1);
-                widths.push(0.0);
-                if let Some(advance) = measurer.uniform_ascii_advance(&text, measure_style) {
-                    // Accumulate in the same order as full-run measurement.
-                    let mut sum = 0.0;
-                    for _ in text.bytes() {
-                        sum += advance;
-                        widths.push(sum);
-                    }
-                } else if measure_style.overflow_wrap == "anywhere" && text.len() > 1024 {
-                    // Nonuniform advances need repeated prefix shaping. Bound
-                    // that quadratic work and leave the intrinsic width unknown.
-                    widths.clear();
-                } else {
-                    for end in 1..=text.len() {
-                        widths.push(measurer.measure(&text[..end], measure_style, None).width);
-                    }
-                }
-                widths
-            } else {
-                Vec::new()
-            };
-            segments.push(InlineSegment {
-                item: chars[start].item,
-                node_id: chars[start].node_id.clone(),
-                text,
-                width: measured.width,
-                height: if style.line_height.is_none() {
-                    measured.height
-                } else {
-                    style.font.size * 1.2
-                },
-                ascent: measured.ascent,
-                layout_ascent,
-                layout_descent,
-                style: style.clone(),
-                break_widths,
-            });
-            start = end;
-        }
-        InlineToken {
-            tab: if space && chars.len() == 1 {
-                chars[0].tab.clone()
-            } else {
-                None
-            },
-            width: segments.iter().map(|segment| segment.width).sum(),
-            line_height: chars
-                .iter()
-                .filter(|part| part.style.line_height.is_some())
-                .map(|part| effective_line_height(&part.style))
-                .fold(measured_normal_line_height, f64::max),
-            hard_break: chars.iter().any(|part| part.ch == '\n' || part.ch == '\r'),
-            pretty: false,
-            balance: false,
-            unsupported_word_break: chars
-                .iter()
-                .any(|part| part.break_all && !part.ch.is_ascii()),
-            preserved_space: chars.iter().any(|part| {
-                wrapping_space(part.ch)
-                    && part.ch != '\n'
-                    && part.ch != '\r'
-                    && matches!(part.style.white_space.as_str(), "pre" | "pre-wrap")
-            }),
-            segments,
-            space,
-            replaced: None,
-        }
-    }
-
     let mut items = Vec::new();
     let mut chars = Vec::new();
+    if let Some(marker) = marker.filter(|marker| !marker.outside) {
+        chars.extend(marker.text.chars().map(|ch| InlineChar {
+            tab: None,
+            ch,
+            break_all: false,
+            item: None,
+            node_id: Some(marker.owner_id.clone()),
+            list_marker: true,
+            style: marker.style.clone(),
+        }));
+    }
     for part in parts {
         append_chars(
             std::slice::from_ref(part.node),
@@ -6202,6 +6480,7 @@ fn inline_content_for_parts(
                 let margin_segment = |width: f64, style: TextStyle| InlineSegment {
                     item: None,
                     node_id: None,
+                    list_marker: false,
                     text: String::new(),
                     width,
                     height: margin_height,
@@ -6219,6 +6498,7 @@ fn inline_content_for_parts(
                 token.segments.push(InlineSegment {
                     item: Some(item_index),
                     node_id: None,
+                    list_marker: false,
                     text: String::new(),
                     width: width + item.horizontal_start + item.horizontal_end,
                     height: outer_height,
@@ -6247,6 +6527,7 @@ fn inline_content_for_parts(
                                 ch: 'x',
                                 item: None,
                                 node_id: None,
+                                list_marker: false,
                                 style: text_style(&probe_inherited, env),
                             };
                             measured_token(&items, &[probe], measurer, false)
@@ -6259,6 +6540,7 @@ fn inline_content_for_parts(
                         token.segments.push(InlineSegment {
                             item: None,
                             node_id: None,
+                            list_marker: false,
                             text: String::new(),
                             width: 0.0,
                             height: 0.0,
@@ -6291,6 +6573,7 @@ fn inline_content_for_parts(
             let margin_segment = |width: f64, style: TextStyle| InlineSegment {
                 item: None,
                 node_id: None,
+                list_marker: false,
                 text: String::new(),
                 width,
                 height: margin_height,
@@ -6305,6 +6588,7 @@ fn inline_content_for_parts(
                 InlineSegment {
                     item: Some(item_index),
                     node_id: None,
+                    list_marker: false,
                     text: String::new(),
                     width: item.horizontal_start,
                     height: outer_height,
@@ -6323,6 +6607,7 @@ fn inline_content_for_parts(
             token.segments.push(InlineSegment {
                 item: Some(item_index),
                 node_id: None,
+                list_marker: false,
                 text: String::new(),
                 width: item.horizontal_end,
                 height: outer_height,
@@ -6512,6 +6797,67 @@ fn whitespace_only_text(node: &sm::Node) -> bool {
         .collect::<String>()
         .trim()
         .is_empty()
+}
+
+fn inline_node_has_content(
+    node: &sm::Node,
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> bool {
+    match node {
+        sm::Node::Text(_) => !whitespace_only_text(node),
+        sm::Node::Element(element) => {
+            if inline_replaced_element(element) {
+                return true;
+            }
+            let (style, display) = element_inline_display(element, inherited, env);
+            if !inline_display(&display) {
+                return false;
+            }
+            if flow_break(element, &style, &display) {
+                return true;
+            }
+            if element.children.is_empty() {
+                return matches!(
+                    display.as_str(),
+                    "inline-block" | "inline-flex" | "inline-grid"
+                );
+            }
+            element
+                .children
+                .iter()
+                .any(|child| inline_node_has_content(child, &style, env))
+        }
+        sm::Node::Fragment(fragment) => fragment
+            .children
+            .iter()
+            .any(|child| inline_node_has_content(child, inherited, env)),
+        _ => false,
+    }
+}
+
+/// Whether normal flow starts with a direct inline formatting context that has actual
+/// content. Outside marker alignment to a first line inside a later block child is a
+/// different geometry question and stays unknown instead of borrowing that line.
+fn flow_starts_with_inline_content(
+    element: &sm::Element,
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> bool {
+    for child in &element.children {
+        if whitespace_only_text(child) {
+            continue;
+        }
+        let mut pieces = Vec::new();
+        split_flow_node(child, inherited, env, &mut pieces);
+        for piece in pieces {
+            return match piece {
+                FlowChild::Inline(part) => inline_node_has_content(part.node, &part.inherited, env),
+                FlowChild::Block { .. } => false,
+            };
+        }
+    }
+    false
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -6798,6 +7144,7 @@ impl<'a> Builder<'a> {
         intrinsic: Option<IntrinsicSize>,
         inline_items: Vec<InlineItem>,
         inline_tokens: Vec<InlineToken>,
+        list_marker: Option<PreparedListMarker>,
         inline_align: Option<String>,
         parent: Option<NodeId>,
     ) -> NodeId {
@@ -6811,6 +7158,7 @@ impl<'a> Builder<'a> {
             intrinsic,
             inline_items,
             inline_tokens,
+            list_marker,
             inline_align,
             parent,
             Size {
@@ -6831,6 +7179,7 @@ impl<'a> Builder<'a> {
         intrinsic: Option<IntrinsicSize>,
         inline_items: Vec<InlineItem>,
         inline_tokens: Vec<InlineToken>,
+        list_marker: Option<PreparedListMarker>,
         inline_align: Option<String>,
         parent: Option<NodeId>,
         measure_insets: Size<f64>,
@@ -7011,6 +7360,7 @@ impl<'a> Builder<'a> {
             unresolved,
             inline_items,
             inline_tokens,
+            list_marker,
             inline_align,
             inline_vertical_align,
             inline_no_wrap: no_wrap,
@@ -7106,6 +7456,7 @@ impl<'a> Builder<'a> {
                     None,
                     items,
                     inline_tokens,
+                    None,
                     align,
                     parent,
                 )]
@@ -7134,6 +7485,7 @@ impl<'a> Builder<'a> {
                     None,
                     Vec::new(),
                     Vec::new(),
+                    None,
                     None,
                     parent,
                     Size {
@@ -7250,6 +7602,7 @@ impl<'a> Builder<'a> {
             unresolved: Vec::new(),
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
+            list_marker: None,
             inline_align: None,
             inline_vertical_align: None,
             inline_no_wrap: false,
@@ -7321,6 +7674,7 @@ impl<'a> Builder<'a> {
             unresolved: Vec::new(),
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
+            list_marker: None,
             inline_align: None,
             inline_vertical_align: None,
             inline_no_wrap: false,
@@ -7420,8 +7774,9 @@ impl<'a> Builder<'a> {
         parts: &[FlowInlineNode<'_>],
         inherited: &ComputedStyle,
         first_inflow_child: bool,
+        marker: Option<&PreparedListMarker>,
     ) -> Option<NodeId> {
-        if parts.is_empty() {
+        if parts.is_empty() && marker.is_none() {
             return None;
         }
         let mut style = inherited_only(inherited);
@@ -7436,7 +7791,12 @@ impl<'a> Builder<'a> {
                 value: "block".to_owned(),
             },
         );
-        let (items, inline_tokens) = inline_content_for_parts(parts, self.env, self.measurer);
+        let inside_marker = marker.filter(|marker| !marker.outside);
+        let (items, mut inline_tokens) =
+            inline_content_for_parts_with_marker(parts, self.env, self.measurer, inside_marker);
+        if let Some(marker) = marker.filter(|marker| marker.outside) {
+            inline_tokens.insert(0, outside_marker_token(marker, self.measurer));
+        }
         if inline_tokens.is_empty() {
             return None;
         }
@@ -7452,10 +7812,13 @@ impl<'a> Builder<'a> {
                 style.unresolved.push(reason);
             }
         }
-        let text = parts
+        let mut text = parts
             .iter()
             .map(|part| subtree_text(std::slice::from_ref(part.node)))
             .collect::<String>();
+        if let Some(marker) = inside_marker {
+            text.insert_str(0, &marker.text);
+        }
         let text_style = text_style(&style, self.env);
         let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
         let id = format!("anonymous-block/{}", self.records.len());
@@ -7469,6 +7832,7 @@ impl<'a> Builder<'a> {
             None,
             items,
             inline_tokens,
+            None,
             align,
             None,
         ))
@@ -7479,17 +7843,20 @@ impl<'a> Builder<'a> {
         inline_run: &mut Vec<FlowInlineNode<'_>>,
         inherited: &ComputedStyle,
         first_inflow_child: bool,
+        marker: Option<&PreparedListMarker>,
     ) -> Option<NodeId> {
         let parts = std::mem::take(inline_run);
-        self.build_anonymous_block(&parts, inherited, first_inflow_child)
+        self.build_anonymous_block(&parts, inherited, first_inflow_child, marker)
     }
 
     fn build_children_with_anonymous_tables(
         &mut self,
         element: &sm::Element,
         inherited: &ComputedStyle,
+        marker: Option<&PreparedListMarker>,
     ) -> Vec<NodeId> {
         let mut children = Vec::new();
+        let mut pending_marker = marker;
         let mut inline_run: Vec<FlowInlineNode<'_>> = Vec::new();
         let mut has_inflow_child = false;
         let child_items = self.child_item_context != ItemContext::Flow;
@@ -7499,9 +7866,20 @@ impl<'a> Builder<'a> {
             if let Some((row_nodes, next)) =
                 Self::consecutive_cell_row(&element.children, index, inherited, self.env)
             {
-                if let Some(node) =
-                    self.flush_anonymous_block(&mut inline_run, inherited, !has_inflow_child)
-                {
+                let marker_for_line = if !has_inflow_child {
+                    pending_marker
+                } else {
+                    None
+                };
+                if let Some(node) = self.flush_anonymous_block(
+                    &mut inline_run,
+                    inherited,
+                    !has_inflow_child,
+                    marker_for_line,
+                ) {
+                    if marker_for_line.is_some() {
+                        pending_marker = None;
+                    }
                     children.push(node);
                 }
                 children.push(self.build_misparented_anonymous_table(&row_nodes, inherited));
@@ -7525,11 +7903,20 @@ impl<'a> Builder<'a> {
                         node,
                         inherited: block_inherited,
                     } => {
+                        let marker_for_line = if !has_inflow_child {
+                            pending_marker
+                        } else {
+                            None
+                        };
                         if let Some(anonymous) = self.flush_anonymous_block(
                             &mut inline_run,
                             inherited,
                             !has_inflow_child,
+                            marker_for_line,
                         ) {
+                            if marker_for_line.is_some() {
+                                pending_marker = None;
+                            }
                             children.push(anonymous);
                             has_inflow_child = true;
                         }
@@ -7541,9 +7928,17 @@ impl<'a> Builder<'a> {
             }
             index += 1;
         }
-        if let Some(node) =
-            self.flush_anonymous_block(&mut inline_run, inherited, !has_inflow_child)
-        {
+        let marker_for_line = if !has_inflow_child {
+            pending_marker
+        } else {
+            None
+        };
+        if let Some(node) = self.flush_anonymous_block(
+            &mut inline_run,
+            inherited,
+            !has_inflow_child,
+            marker_for_line,
+        ) {
             children.push(node);
         }
         children
@@ -7576,6 +7971,28 @@ impl<'a> Builder<'a> {
         mark_unknown_font_metrics(&mut style, self.env.font);
         mark_container_query_lengths(&mut style);
         let font_size = specified_font_size_of(&style, self.env, self.env.root_font_size);
+        let mut list_marker = match prepare_list_marker(element, self.env, self.measurer) {
+            Ok(marker) => marker,
+            Err(reason) => {
+                push_unresolved_once(
+                    &mut style.unresolved,
+                    &format!("list marker geometry: {reason}"),
+                );
+                None
+            }
+        };
+        if list_marker.as_ref().is_some_and(|marker| marker.outside)
+            && (keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl")
+                || style
+                    .unresolved_values
+                    .contains_key(&sm::StyleProperty::WritingDirection))
+        {
+            push_unresolved_once(
+                &mut style.unresolved,
+                "list marker geometry: outside rtl marker position is not modeled",
+            );
+            list_marker = None;
+        }
         let replaced_size_unknown = replaced_element_tag(&element.tag)
             .then(|| unproven_replaced_size_reason(element, &style, self.env, font_size))
             .flatten();
@@ -7622,6 +8039,7 @@ impl<'a> Builder<'a> {
                     None,
                     Vec::new(),
                     Vec::new(),
+                    None,
                     align,
                     parent,
                     Size {
@@ -7647,6 +8065,7 @@ impl<'a> Builder<'a> {
                 None,
                 Vec::new(),
                 Vec::new(),
+                None,
                 align,
                 parent,
                 Size {
@@ -7744,13 +8163,27 @@ impl<'a> Builder<'a> {
             replaced_intrinsic(element).map(|(width, height)| IntrinsicSize::full(width, height))
         };
         if all_text || no_children || inline_group {
-            let text = subtree_text(&element.children);
+            let mut text = subtree_text(&element.children);
+            if let Some(marker) = list_marker.as_ref().filter(|marker| !marker.outside) {
+                text.insert_str(0, &marker.text);
+            }
             let text_style = text_style(&style, self.env);
-            let (items, mut inline_tokens) = if inline_group || all_text {
-                inline_content_for(&element.children, &style, self.env, self.measurer)
+            let inside_marker = list_marker.as_ref().filter(|marker| !marker.outside);
+            let (items, mut inline_tokens) = if inline_group || all_text || inside_marker.is_some()
+            {
+                inline_content_for_nodes_with_marker(
+                    &element.children,
+                    &style,
+                    self.env,
+                    self.measurer,
+                    inside_marker,
+                )
             } else {
                 (Vec::new(), Vec::new())
             };
+            if let Some(marker) = list_marker.as_ref().filter(|marker| marker.outside) {
+                inline_tokens.insert(0, outside_marker_token(marker, self.measurer));
+            }
             // Multi-column layout fragments these lines into column boxes whose
             // per-column breaking this pass does not model, so no strategy applies.
             let multicol = [
@@ -7829,6 +8262,7 @@ impl<'a> Builder<'a> {
                 ]
                 .iter()
                 .any(|tag| element.tag.eq_ignore_ascii_case(tag))
+                && list_marker.is_none()
                 && matches!(
                     display,
                     "block"
@@ -7849,6 +8283,7 @@ impl<'a> Builder<'a> {
                 intrinsic,
                 items,
                 inline_tokens,
+                list_marker,
                 align,
                 parent,
             );
@@ -7888,6 +8323,33 @@ impl<'a> Builder<'a> {
                 taffy_style.size.height = Dimension::length(natural_height as f32);
             }
         }
+        if list_marker.is_some()
+            && (matches!(
+                role,
+                Some(
+                    TableRole::Table
+                        | TableRole::HeaderGroup
+                        | TableRole::RowGroup
+                        | TableRole::FooterGroup
+                        | TableRole::Row
+                )
+            ) || full_line)
+        {
+            push_unresolved_once(
+                &mut style.unresolved,
+                "list marker geometry: markers in table or single-atomic-line layout are not modeled",
+            );
+            list_marker = None;
+        }
+        if list_marker.as_ref().is_some_and(|marker| marker.outside)
+            && !flow_starts_with_inline_content(element, &style, self.env)
+        {
+            push_unresolved_once(
+                &mut style.unresolved,
+                "list marker geometry: outside alignment to a descendant block's first line is not modeled",
+            );
+            list_marker = None;
+        }
         let child_parent_placeholder = None;
         self.child_item_context.resolve_row_basis(&mut taffy_style);
         self.child_item_context
@@ -7909,7 +8371,11 @@ impl<'a> Builder<'a> {
                 children.extend(self.build_node(child, &style, child_parent_placeholder));
             }
         } else {
-            children.extend(self.build_children_with_anonymous_tables(element, &style));
+            children.extend(self.build_children_with_anonymous_tables(
+                element,
+                &style,
+                list_marker.as_ref(),
+            ));
         }
         self.child_item_context = previous_context;
         let mut ordered_children = children.clone();
@@ -7997,6 +8463,7 @@ impl<'a> Builder<'a> {
             unresolved,
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
+            list_marker,
             inline_align: None,
             inline_vertical_align: None,
             inline_no_wrap: false,
@@ -8773,6 +9240,7 @@ fn inline_text_fragments_with_indent(
                             line: line_index,
                             text: segment.text.clone(),
                             node_id: segment.node_id.clone(),
+                            list_marker: segment.list_marker,
                             x: segment_x,
                             y: line_y,
                             width: token.segment_width(segment, entry),
@@ -8804,6 +9272,7 @@ fn inline_text_fragments_with_indent(
             let same_baseline = (last.baseline - fragment.baseline).abs() <= 0.01;
             if last.line == fragment.line
                 && last.node_id == fragment.node_id
+                && last.list_marker == fragment.list_marker
                 && last.style == fragment.style
                 && (last.y - fragment.y).abs() <= 0.01
                 && same_baseline
@@ -8874,6 +9343,130 @@ fn append_child_box(
             records, tree, record, offset_x, offset_y, children,
         ));
     }
+}
+
+struct ListMarkerFragment {
+    fragment: TextLineFragment,
+    host_x: f64,
+    host_y: f64,
+}
+
+fn take_list_marker_fragments(
+    node: &mut BoxNode,
+    owner_id: &str,
+    out: &mut Vec<ListMarkerFragment>,
+) {
+    let mut kept = Vec::new();
+    for fragment in std::mem::take(&mut node.text_lines) {
+        if fragment.list_marker && fragment.node_id.as_deref() == Some(owner_id) {
+            out.push(ListMarkerFragment {
+                fragment,
+                host_x: node.x,
+                host_y: node.y,
+            });
+        } else {
+            kept.push(fragment);
+        }
+    }
+    node.text_lines = kept;
+    for child in &mut node.children {
+        take_list_marker_fragments(child, owner_id, out);
+    }
+}
+
+/// Move generated marker fragments out of the list item's ordinary text lines. The
+/// fragments already shaped the first line; the generated box only rehomes their paint
+/// geometry, so line breaking and principal-box height are not recomputed here.
+fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
+    let mut fragments = Vec::new();
+    take_list_marker_fragments(out, &marker.owner_id, &mut fragments);
+    if fragments.is_empty() {
+        push_unresolved_once(
+            &mut out.unresolved,
+            "list marker geometry: marker line box was not laid out",
+        );
+        return;
+    }
+    fragments.sort_by(|a, b| {
+        (
+            a.fragment.line,
+            a.host_y + a.fragment.y,
+            a.host_x + a.fragment.x,
+        )
+            .partial_cmp(&(
+                b.fragment.line,
+                b.host_y + b.fragment.y,
+                b.host_x + b.fragment.x,
+            ))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let first_line = fragments[0].fragment.line;
+    if fragments
+        .iter()
+        .any(|part| part.fragment.line != first_line)
+    {
+        push_unresolved_once(
+            &mut out.unresolved,
+            "list marker geometry: fragmented multi-line marker boxes are not modeled",
+        );
+    }
+    fragments.retain(|part| part.fragment.line == first_line);
+    let first_baseline = fragments
+        .iter()
+        .map(|part| part.host_y + part.fragment.baseline)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let min_x = fragments
+        .iter()
+        .map(|part| part.host_x + part.fragment.x)
+        .fold(f64::INFINITY, f64::min);
+    let max_x = fragments
+        .iter()
+        .map(|part| part.host_x + part.fragment.x + part.fragment.width)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let height = marker.content_ascent + marker.content_descent;
+    let width = if marker.outside {
+        marker.width
+    } else {
+        (max_x - min_x).max(0.0)
+    };
+    if !width.is_finite() || !height.is_finite() {
+        push_unresolved_once(
+            &mut out.unresolved,
+            "list marker geometry: marker box size is not finite",
+        );
+        return;
+    }
+    let box_x = if marker.outside { out.x - width } else { min_x };
+    let box_y = first_baseline - marker.content_ascent;
+    let mut text_lines = Vec::new();
+    for mut part in fragments {
+        let absolute_x = part.host_x + part.fragment.x;
+        let absolute_y = part.host_y + part.fragment.y;
+        let absolute_baseline = part.host_y + part.fragment.baseline;
+        part.fragment.line = 0;
+        part.fragment.x = absolute_x - box_x;
+        part.fragment.y = absolute_y - box_y;
+        part.fragment.baseline = absolute_baseline - box_y;
+        text_lines.push(part.fragment);
+    }
+    out.children.insert(
+        0,
+        BoxNode {
+            id: format!("{}::marker", out.id),
+            kind: "list-marker".to_owned(),
+            tag: None,
+            x: box_x,
+            y: box_y,
+            width,
+            height,
+            border: EdgeSizes::default(),
+            padding: EdgeSizes::default(),
+            unresolved: Vec::new(),
+            text_lines,
+            block_ellipsis: None,
+            children: Vec::new(),
+        },
+    );
 }
 
 fn absolute_box(
@@ -9089,6 +9682,9 @@ fn absolute_box(
                 }
             }
         }
+    }
+    if let Some(marker) = &record.list_marker {
+        finish_list_marker_box(&mut out, marker);
     }
     out
 }
@@ -13802,6 +14398,7 @@ mod tests {
                 weight: 400.0,
                 italic: false,
                 letter_spacing: 0.0,
+                variant_numeric: None,
             },
             line_height: Some(12.0),
             white_space: "normal".to_owned(),
@@ -13815,6 +14412,7 @@ mod tests {
             segments: vec![InlineSegment {
                 item,
                 node_id: None,
+                list_marker: false,
                 text: "x".to_owned(),
                 width,
                 height: 10.0,
@@ -14017,6 +14615,52 @@ mod tests {
             .unwrap_or_else(|| panic!("missing box {id}"))
     }
 
+    fn list_marker(position_inside: bool, text_value: &str, size_px: f64) -> sm::ListMarker {
+        sm::ListMarker {
+            position: if position_inside {
+                sm::ListMarkerPosition::Inside
+            } else {
+                sm::ListMarkerPosition::Outside
+            },
+            content: sm::ListMarkerContent::Text {
+                text: text_value.to_owned(),
+            },
+            font: sm::ListMarkerFont::Resolved {
+                family: keyword("sans-serif"),
+                size: px(size_px),
+                weight: sm::StyleValue::Number { value: 400.0 },
+                style: keyword("normal"),
+                letter_spacing: keyword("normal"),
+                line_height: keyword("normal"),
+                white_space: keyword("pre"),
+                text_transform: keyword("none"),
+                variant_numeric: keyword("tabular-nums"),
+            },
+            color: None,
+            location: location(),
+        }
+    }
+
+    fn marked_li(
+        id: &str,
+        children: Vec<sm::Node>,
+        inside: bool,
+        marker_text: &str,
+    ) -> sm::Element {
+        let mut li = element(id, "li", children);
+        li.marker = Some(Box::new(list_marker(inside, marker_text, 16.0)));
+        li
+    }
+
+    fn first_line_baseline(node: &BoxNode) -> f64 {
+        node.y
+            + node
+                .text_lines
+                .iter()
+                .map(|fragment| fragment.baseline)
+                .fold(f64::NEG_INFINITY, f64::max)
+    }
+
     fn select_fixture(id: &str) -> sm::Element {
         element(
             id,
@@ -14034,6 +14678,78 @@ mod tests {
                 )),
             ],
         )
+    }
+
+    #[test]
+    fn outside_list_marker_becomes_a_box_and_keeps_first_line_baseline() {
+        let li = marked_li("item", vec![text("item-text", "alpha")], false, "1. ");
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let item = box_by_id(&tree, "item");
+        let marker = box_by_id(&tree, "item::marker");
+        assert_eq!(marker.kind, "list-marker");
+        assert_eq!(marker.text_lines.len(), 1);
+        assert_eq!(marker.text_lines[0].text, "1. ");
+        assert!(!item.text_lines.iter().any(|fragment| fragment.list_marker));
+        let expected_width = 2.0 * 16.0 * 0.52 + 16.0 * 0.28;
+        assert!((marker.width - expected_width).abs() < 0.001);
+        assert!((marker.x + marker.width - item.x).abs() < 0.001);
+        let content_baseline = first_line_baseline(item);
+        let marker_baseline = marker.y + marker.text_lines[0].baseline;
+        assert!((marker_baseline - content_baseline).abs() < 0.001);
+    }
+
+    #[test]
+    fn inside_list_marker_takes_inline_width_before_content() {
+        let li = marked_li("item", vec![text("item-text", "alpha")], true, "1. ");
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let item = box_by_id(&tree, "item");
+        let marker = box_by_id(&tree, "item::marker");
+        let expected_width = 2.0 * 16.0 * 0.52 + 16.0 * 0.28;
+        assert!((marker.width - expected_width).abs() < 0.001);
+        assert!((marker.x - item.x).abs() < 0.001);
+        assert_eq!(item.text_lines.len(), 1);
+        assert!((item.text_lines[0].x - expected_width).abs() < 0.001);
+    }
+
+    #[test]
+    fn larger_outside_marker_font_raises_the_first_line() {
+        let mut li = marked_li("item", vec![text("item-text", "alpha")], false, "1. ");
+        li.marker = Some(Box::new(list_marker(false, "1. ", 32.0)));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let item = box_by_id(&tree, "item");
+        assert!((item.height - 32.0 * 1.2).abs() < 0.001);
+        let marker = box_by_id(&tree, "item::marker");
+        let content_baseline = first_line_baseline(item);
+        let marker_baseline = marker.y + marker.text_lines[0].baseline;
+        assert!((marker_baseline - content_baseline).abs() < 0.001);
+    }
+
+    #[test]
+    fn empty_list_item_still_lays_out_an_outside_marker_line() {
+        let li = marked_li("item", Vec::new(), false, "1. ");
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let item = box_by_id(&tree, "item");
+        assert!((item.height - 16.0 * 1.2).abs() < 0.001);
+        assert_eq!(box_by_id(&tree, "item::marker").kind, "list-marker");
+    }
+
+    #[test]
+    fn marker_participates_in_the_first_anonymous_line_before_block_children() {
+        let li = marked_li(
+            "item",
+            vec![
+                text("item-text", "alpha"),
+                sm::Node::Element(element("nested", "div", vec![text("nested-text", "beta")])),
+            ],
+            false,
+            "1. ",
+        );
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let marker = box_by_id(&tree, "item::marker");
+        let nested = box_by_id(&tree, "nested");
+        assert!(marker.y < nested.y);
+        let item = box_by_id(&tree, "item");
+        assert!(!item.text_lines.iter().any(|fragment| fragment.list_marker));
     }
 
     #[test]

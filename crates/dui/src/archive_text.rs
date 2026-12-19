@@ -1341,6 +1341,7 @@ mod tests {
                 weight: 400.,
                 italic: false,
                 letter_spacing: 0.,
+                variant_numeric: None,
             },
             line_height: Some(12.),
             white_space: "normal".into(),
