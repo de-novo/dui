@@ -36,7 +36,7 @@ const NPM_EXCEPTIONS: Record<string, NpmException> = {
     license: "BlueOak-1.0.0",
     scope: "runtime",
     lockfiles: ["package-lock.json"],
-    why: "jsdom 31 dependency of the browserless execution runtime; jsdom requires ^11.5.3 and lru-cache switched ISC to the permissive Blue Oak model license at 11.2.3, so no in-range ISC release exists",
+    why: "jsdom 31 dependency of the browserless execution runtime; jsdom requires ^11.5.3 and lru-cache switched from ISC to the permissive Blue Oak model license at 11.2.3, so no in-range ISC release exists",
   },
   lightningcss: {
     license: "MPL-2.0",
@@ -49,8 +49,7 @@ const NPM_EXCEPTIONS: Record<string, NpmException> = {
 // The lightningcss exception covers its official platform binaries, which npm installs as
 // separate optional packages named lightningcss-<platform>.
 function exceptionFor(name: string): NpmException | undefined {
-  const exact = NPM_EXCEPTIONS[name];
-  if (exact !== undefined) return exact;
+  if (Object.hasOwn(NPM_EXCEPTIONS, name)) return NPM_EXCEPTIONS[name];
   if (name.startsWith("lightningcss-")) return NPM_EXCEPTIONS.lightningcss;
   return undefined;
 }
@@ -121,7 +120,7 @@ export function checkLockfileEntries(
       );
       continue;
     }
-    used.add(name in NPM_EXCEPTIONS ? name : "lightningcss");
+    used.add(Object.hasOwn(NPM_EXCEPTIONS, name) ? name : "lightningcss");
   }
   return { failures, used, checked };
 }
