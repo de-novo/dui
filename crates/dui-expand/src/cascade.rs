@@ -16451,7 +16451,6 @@ impl WrapCascade<'_> {
     }
 }
 
-
 /// SVG 2 fill and stroke accept `currentcolor`, whose computed value is the keyword
 /// itself: inheritance passes it down unchanged, and its used value is the element's
 /// own computed color (CSS Color 4 §4.2). The cascade decision cannot know that color
@@ -16469,7 +16468,9 @@ fn resolve_vector_paint_current_color(element: &mut sm::Element, context: &Inher
     if !element.style.iter().any(is_paint_keyword) {
         return;
     }
-    let color = context.get(&sm::StyleProperty::Color).map(|(value, _)| value.clone());
+    let color = context
+        .get(&sm::StyleProperty::Color)
+        .map(|(value, _)| value.clone());
     for declaration in &mut element.style {
         if !is_paint_keyword(declaration) {
             continue;

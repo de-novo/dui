@@ -12205,13 +12205,7 @@ fn animated_position_keeps_the_legacy_clip_unresolved() {
     );
 }
 
-fn paint_rule(
-    id: &str,
-    tag: &str,
-    order: u32,
-    css_property: &str,
-    value: Value,
-) -> Value {
+fn paint_rule(id: &str, tag: &str, order: u32, css_property: &str, value: Value) -> Value {
     rule(
         id,
         tag,
