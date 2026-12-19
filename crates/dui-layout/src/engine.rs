@@ -1425,6 +1425,20 @@ fn unresolved_calc_text(value: &sm::StyleValue) -> Option<&str> {
     }
 }
 
+fn percentless_length_expression_px(
+    value: &sm::StyleValue,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Option<f64> {
+    let sm::StyleValue::LengthExpression { expression } = value else {
+        return None;
+    };
+    if expression.contains_percentage() {
+        return None;
+    }
+    length_expression_px(expression, env, font_size, Some(0.0), None)
+}
+
 fn length(
     env: LayoutEnvironment,
     font_size: f64,
@@ -1449,6 +1463,10 @@ fn length(
         }
         Some(sm::StyleValue::Clamp { .. }) => value_length_px(value?, env, font_size, 0.0)
             .map(|px| LengthPercentage::length(px as f32)),
+        Some(sm::StyleValue::LengthExpression { .. }) => {
+            percentless_length_expression_px(value?, env, font_size)
+                .map(|px| LengthPercentage::length(px as f32))
+        }
         Some(sm::StyleValue::Token { resolved, .. }) => resolved
             .as_deref()
             .and_then(|v| length(env, font_size, Some(v))),
@@ -1483,6 +1501,10 @@ fn length_auto(
         }
         Some(sm::StyleValue::Clamp { .. }) => value_length_px(value?, env, font_size, 0.0)
             .map(|px| LengthPercentageAuto::length(px as f32)),
+        Some(sm::StyleValue::LengthExpression { .. }) => {
+            percentless_length_expression_px(value?, env, font_size)
+                .map(|px| LengthPercentageAuto::length(px as f32))
+        }
         Some(sm::StyleValue::Token { resolved, .. }) => resolved
             .as_deref()
             .and_then(|v| length_auto(env, font_size, Some(v))),
@@ -1517,6 +1539,10 @@ fn dimension(
         }
         Some(sm::StyleValue::Clamp { .. }) => {
             value_length_px(value?, env, font_size, 0.0).map(|px| Dimension::length(px as f32))
+        }
+        Some(sm::StyleValue::LengthExpression { .. }) => {
+            percentless_length_expression_px(value?, env, font_size)
+                .map(|px| Dimension::length(px as f32))
         }
         Some(sm::StyleValue::Token { resolved, .. }) => resolved
             .as_deref()
@@ -2125,6 +2151,91 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. } => false,
+    }
+}
+
+fn value_has_percentage_length_expression(value: &sm::StyleValue) -> bool {
+    match value {
+        sm::StyleValue::LengthExpression { expression } => expression.contains_percentage(),
+        sm::StyleValue::Token { resolved, .. } => resolved
+            .as_deref()
+            .is_some_and(value_has_percentage_length_expression),
+        sm::StyleValue::Unresolved { refinement, .. } => refinement
+            .as_deref()
+            .is_some_and(value_has_percentage_length_expression),
+        sm::StyleValue::Color { .. }
+        | sm::StyleValue::Length { .. }
+        | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. } => false,
+    }
+}
+
+/// Percentage leaves inside a typed length expression use the containing block,
+/// whose size is layout-dependent. Keep the expression out of the first solver pass;
+/// the post-pass below evaluates it only after the property's CSS 2 basis is proven.
+fn percentage_layout_expression_property(property: sm::StyleProperty) -> bool {
+    use sm::StyleProperty as P;
+    matches!(
+        property,
+        P::Width
+            | P::Height
+            | P::MinWidth
+            | P::MaxWidth
+            | P::MinHeight
+            | P::MaxHeight
+            | P::Top
+            | P::Right
+            | P::Bottom
+            | P::Left
+            | P::PaddingTop
+            | P::PaddingBottom
+            | P::PaddingStart
+            | P::PaddingEnd
+            | P::MarginTop
+            | P::MarginBottom
+            | P::MarginStart
+            | P::MarginEnd
+            | P::Gap
+            | P::RowGap
+            | P::ColumnGap
+            | P::FlexBasis
+            | P::ColumnWidth
+            | P::TextIndent
+            | P::BorderWidth
+            | P::BorderTopWidth
+            | P::BorderRightWidth
+            | P::BorderBottomWidth
+            | P::BorderLeftWidth
+    )
+}
+
+fn mark_percentage_length_expressions(style: &mut ComputedStyle) {
+    let pending = style
+        .values
+        .iter()
+        .filter(|(property, value)| {
+            percentage_layout_expression_property(**property)
+                && value_has_percentage_length_expression(value)
+        })
+        .map(|(property, _)| *property)
+        .collect::<Vec<_>>();
+    for property in pending {
+        let Some(value) = style.values.remove(&property) else {
+            continue;
+        };
+        let name = serde_json::to_string(&property)
+            .unwrap_or_else(|_| "style".to_owned())
+            .trim_matches('"')
+            .to_owned();
+        style.unresolved_values.insert(property, value);
+        let message = format!("{name}: {}", sm::PENDING_CSS_CALCULATION);
+        if !style.unresolved.contains(&message) {
+            style.unresolved.push(message);
+        }
     }
 }
 
@@ -3177,7 +3288,8 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
 
 fn css_size_auto_with_pending(style: &ComputedStyle, property: sm::StyleProperty) -> Option<bool> {
     if let Some(value) = style.unresolved_values.get(&property)
-        && value_has_container_query(value)
+        && (value_has_container_query(value)
+            || matches!(value, sm::StyleValue::LengthExpression { .. }))
     {
         return Some(false);
     }
@@ -3596,6 +3708,11 @@ fn replaced_length(
                 .filter(|px| px.is_finite() && *px >= 0.0)
                 .map_or(ReplacedLength::Unknown, ReplacedLength::Px)
         }
+        Some(value @ sm::StyleValue::LengthExpression { .. }) => {
+            percentless_length_expression_px(value, env, font_size)
+                .filter(|px| px.is_finite() && *px >= 0.0)
+                .map_or(ReplacedLength::Unknown, ReplacedLength::Px)
+        }
         Some(value @ sm::StyleValue::Unresolved { .. }) => {
             percentless_calc_replaced_length(value, env, font_size)
                 .map_or(ReplacedLength::Unknown, ReplacedLength::Px)
@@ -3835,6 +3952,7 @@ fn length_contains_percentage(value: &sm::StyleValue) -> bool {
         sm::StyleValue::Token { resolved, .. } => {
             resolved.as_deref().is_some_and(length_contains_percentage)
         }
+        sm::StyleValue::LengthExpression { expression } => expression.contains_percentage(),
         sm::StyleValue::Unresolved { refinement, .. } => refinement
             .as_deref()
             .is_some_and(length_contains_percentage),
@@ -4281,6 +4399,12 @@ fn signed_non_percent_style_length_px(
             }
             value_length_px(value?, env, font_size, 0.0)?
         }
+        sm::StyleValue::LengthExpression { expression } => {
+            if expression.contains_percentage() {
+                return None;
+            }
+            length_expression_px(expression, env, font_size, Some(0.0), None)?
+        }
         sm::StyleValue::Token { resolved, .. } => {
             signed_non_percent_style_length_px(resolved.as_deref(), env, font_size)?
         }
@@ -4304,12 +4428,14 @@ fn proven_non_auto_inset(
 ) -> bool {
     match values.get(&property) {
         Some(sm::StyleValue::Length { .. }) | Some(sm::StyleValue::Clamp { .. }) => true,
+        Some(sm::StyleValue::LengthExpression { expression }) => !expression.contains_percentage(),
         Some(sm::StyleValue::Number { value }) => *value == 0.0,
         Some(sm::StyleValue::Token {
             resolved: Some(resolved),
             ..
         }) => match resolved.as_ref() {
             sm::StyleValue::Length { .. } | sm::StyleValue::Clamp { .. } => true,
+            sm::StyleValue::LengthExpression { expression } => !expression.contains_percentage(),
             sm::StyleValue::Number { value } => *value == 0.0,
             _ => false,
         },
@@ -4324,9 +4450,11 @@ fn proven_vertical_edge(value: Option<&sm::StyleValue>) -> bool {
     match value {
         None => true,
         Some(sm::StyleValue::Number { value }) => *value == 0.0,
-        Some(value @ (sm::StyleValue::Length { .. } | sm::StyleValue::Clamp { .. })) => {
-            !length_contains_percentage(value)
-        }
+        Some(
+            value @ (sm::StyleValue::Length { .. }
+            | sm::StyleValue::Clamp { .. }
+            | sm::StyleValue::LengthExpression { .. }),
+        ) => !length_contains_percentage(value),
         Some(sm::StyleValue::Token {
             resolved: Some(resolved),
             ..
@@ -4428,13 +4556,9 @@ fn atomic_percentage_calc_height(
     font_size: f64,
     basis: f64,
 ) -> Option<f64> {
-    let sm::StyleValue::Unresolved { text, reason, .. } =
-        style.unresolved_values.get(&sm::StyleProperty::Height)?
-    else {
-        return None;
-    };
-    if !text.contains('%')
-        || reason != sm::PENDING_CSS_CALCULATION
+    let expression =
+        style_value_length_expression(style.unresolved_values.get(&sm::StyleProperty::Height)?)?;
+    if !expression.contains_percentage()
         || !no_vertical_size_limit(&style.values)
         || !proven_vertical_edges(&style.values)
         || style
@@ -4446,7 +4570,7 @@ fn atomic_percentage_calc_height(
     }
     let mut env = env;
     env.font = FontUnitMetrics::default();
-    let height = parse_calc_length(text, env, font_size, basis)?.max(0.0);
+    let height = length_expression_px(expression, env, font_size, Some(basis), None)?.max(0.0);
     height.is_finite().then_some(height)
 }
 
@@ -6702,6 +6826,7 @@ fn css_size_auto(
         Some(
             sm::StyleValue::Length { .. }
             | sm::StyleValue::Clamp { .. }
+            | sm::StyleValue::LengthExpression { .. }
             | sm::StyleValue::Number { .. },
         ) => Some(false),
         Some(sm::StyleValue::Token { resolved, .. }) => {
@@ -7565,6 +7690,7 @@ impl<'a> Builder<'a> {
         self.env = element_env;
         mark_unknown_font_metrics(&mut style, self.env.font);
         mark_container_query_lengths(&mut style);
+        mark_percentage_length_expressions(&mut style);
         let font_size = specified_font_size_of(&style, self.env, self.env.root_font_size);
         let replaced_size_unknown = replaced_element_tag(&element.tag)
             .then(|| unproven_replaced_size_reason(element, &style, self.env, font_size))
@@ -9443,17 +9569,12 @@ fn replay_inline_atomic_contexts(
     Ok(())
 }
 
-fn pending_percentage_calc_text<'a>(
+fn pending_percentage_length_expression<'a>(
     style: &'a ComputedStyle,
     property: sm::StyleProperty,
-) -> Option<&'a str> {
-    let value @ sm::StyleValue::Unresolved { text, reason, .. } =
-        style.unresolved_values.get(&property)?
-    else {
-        return None;
-    };
-    (text.contains('%') && reason == sm::PENDING_CSS_CALCULATION)
-        .then(|| unresolved_calc_text(value))?
+) -> Option<&'a sm::LengthExpressionNode> {
+    style_value_length_expression(style.unresolved_values.get(&property)?)
+        .filter(|expression| expression.contains_percentage())
 }
 
 fn atomic_root_has_percentage_height_input(style: &ComputedStyle) -> bool {
@@ -9468,7 +9589,7 @@ fn atomic_root_has_percentage_height_input(style: &ComputedStyle) -> bool {
             .values
             .get(property)
             .is_some_and(length_contains_percentage)
-            || pending_percentage_calc_text(style, *property).is_some()
+            || pending_percentage_length_expression(style, *property).is_some()
     })
 }
 
@@ -11814,7 +11935,27 @@ fn independent_content_height(parent: &Record, style: &Style) -> Option<f64> {
     Some(f64::from(height.max(0.0)))
 }
 
-fn pending_flow_height(record: &Record) -> Option<&str> {
+fn style_value_length_expression(value: &sm::StyleValue) -> Option<&sm::LengthExpressionNode> {
+    match value {
+        sm::StyleValue::LengthExpression { expression } => Some(expression),
+        sm::StyleValue::Token { resolved, .. } => {
+            resolved.as_deref().and_then(style_value_length_expression)
+        }
+        sm::StyleValue::Unresolved { refinement, .. } => refinement
+            .as_deref()
+            .and_then(style_value_length_expression),
+        sm::StyleValue::Color { .. }
+        | sm::StyleValue::Length { .. }
+        | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. } => None,
+    }
+}
+
+fn pending_flow_height(record: &Record) -> Option<&sm::LengthExpressionNode> {
     if record.unresolved_values.is_empty()
         || matches!(record.position.as_deref(), Some("absolute" | "fixed"))
         || record
@@ -11824,12 +11965,8 @@ fn pending_flow_height(record: &Record) -> Option<&str> {
     {
         return None;
     }
-    let sm::StyleValue::Unresolved { text, reason, .. } =
-        record.unresolved_values.get(&sm::StyleProperty::Height)?
-    else {
-        return None;
-    };
-    (text.contains('%') && reason == sm::PENDING_CSS_CALCULATION).then_some(text)
+    style_value_length_expression(record.unresolved_values.get(&sm::StyleProperty::Height)?)
+        .filter(|expression| expression.contains_percentage())
 }
 
 // Records are built children first. Resolve outer heights first so a nested
@@ -11902,7 +12039,7 @@ fn resolve_flow_heights(builder: &mut Builder<'_>) -> Result<BTreeMap<u64, f64>,
         }
         let mut env = builder.env;
         env.font = record.font;
-        let Some(px) = parse_calc_length(text, env, record.font_size, basis) else {
+        let Some(px) = length_expression_px(text, env, record.font_size, Some(basis), None) else {
             continue;
         };
         let height = px.max(0.0) as f32;
@@ -11924,6 +12061,364 @@ fn resolve_flow_heights(builder: &mut Builder<'_>) -> Result<BTreeMap<u64, f64>,
             .retain(|entry| !entry.starts_with("height:"));
     }
     Ok(bases)
+}
+
+#[derive(Clone, Copy)]
+enum PercentageBasisAxis {
+    Width,
+    Height,
+}
+
+fn flex_or_grid_display(display: Option<&str>) -> bool {
+    matches!(
+        display,
+        Some("flex" | "inline-flex" | "grid" | "inline-grid")
+    )
+}
+
+fn record_is_flex_or_grid_item(records: &[Record], index: usize) -> bool {
+    let Some(parent) = records[index].parent else {
+        return false;
+    };
+    records
+        .iter()
+        .find(|record| record.taffy == parent)
+        .is_some_and(|parent| flex_or_grid_display(parent.display.as_deref()))
+}
+
+/// Whether an in-flow containing block's used inline size is independent of the
+/// descendant being resolved. An explicitly sized box qualifies; an ordinary block
+/// chain rooted outside any shrink-to-fit or item-negotiated context also qualifies.
+/// This is deliberately narrower than every definite CSS case: uncertain shapes stay
+/// unresolved rather than solving a circular percentage against a speculative width.
+fn normal_width_basis_is_proven(builder: &Builder<'_>, index: usize) -> Result<bool, LayoutError> {
+    let mut current = Some(index);
+    while let Some(record_index) = current {
+        let record = &builder.records[record_index];
+        if record.float.is_some()
+            || record.positioned
+            || record_is_flex_or_grid_item(&builder.records, record_index)
+            || !dimension_resolution_is_proven(record, true)
+        {
+            return Ok(false);
+        }
+        let style = builder
+            .tree
+            .style(record.taffy)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        if !style.size.width.is_auto() {
+            return Ok(true);
+        }
+        if !matches!(
+            record.display.as_deref(),
+            Some("block" | "flow-root" | "list-item")
+        ) {
+            return Ok(false);
+        }
+        current = record.parent.and_then(|parent| {
+            builder
+                .records
+                .iter()
+                .position(|candidate| candidate.taffy == parent)
+        });
+    }
+    Ok(true)
+}
+
+fn flex_main_axis_item(builder: &Builder<'_>, index: usize, vertical: bool) -> bool {
+    let Some(parent) = builder.records[index].parent else {
+        return false;
+    };
+    let Some(parent_index) = builder
+        .records
+        .iter()
+        .position(|candidate| candidate.taffy == parent)
+    else {
+        return false;
+    };
+    let Ok(parent_style) = builder.tree.style(builder.records[parent_index].taffy) else {
+        return false;
+    };
+    parent_style.display == Display::Flex
+        && if vertical {
+            matches!(
+                parent_style.flex_direction,
+                FlexDirection::Column | FlexDirection::ColumnReverse
+            )
+        } else {
+            matches!(
+                parent_style.flex_direction,
+                FlexDirection::Row | FlexDirection::RowReverse
+            )
+        }
+}
+
+fn normal_height_basis(
+    builder: &Builder<'_>,
+    parent_index: usize,
+) -> Result<Option<f64>, LayoutError> {
+    let parent = &builder.records[parent_index];
+    let parent_style = builder
+        .tree
+        .style(parent.taffy)
+        .map_err(|error| LayoutError(error.to_string()))?;
+    let indefinite_flex_main_size = parent_style.display == Display::Flex
+        && matches!(
+            parent_style.flex_direction,
+            FlexDirection::Column | FlexDirection::ColumnReverse
+        );
+    if parent_style.display == Display::Grid
+        || indefinite_flex_main_size
+        || flex_main_axis_item(builder, parent_index, true)
+    {
+        return Ok(None);
+    }
+    Ok(independent_content_height(parent, parent_style))
+}
+
+#[derive(Clone, Copy, Default)]
+struct PercentageContainingBases {
+    width: Option<f64>,
+    height: Option<f64>,
+}
+
+fn percentage_containing_bases(
+    builder: &Builder<'_>,
+    index: usize,
+    viewport: Size2,
+) -> Result<PercentageContainingBases, LayoutError> {
+    let record = &builder.records[index];
+    if record.position.as_deref() == Some("fixed") {
+        return Ok(PercentageContainingBases {
+            width: Some(viewport.width),
+            height: Some(viewport.height),
+        });
+    }
+    if record.position.as_deref() == Some("absolute") {
+        let Some(parent_index) = absolute_containing_block_index(&builder.records, index) else {
+            return Ok(PercentageContainingBases {
+                width: Some(viewport.width),
+                height: Some(viewport.height),
+            });
+        };
+        let parent = &builder.records[parent_index];
+        let layout = builder
+            .tree
+            .layout(parent.taffy)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        // CSS2 §10.1: the absolute containing block is the ancestor's padding box.
+        let width = f64::from(layout.size.width)
+            - f64::from(layout.border.left)
+            - f64::from(layout.border.right);
+        let height = f64::from(layout.size.height)
+            - f64::from(layout.border.top)
+            - f64::from(layout.border.bottom);
+        return Ok(PercentageContainingBases {
+            width: (width >= 0.0 && dimension_resolution_is_proven(parent, true)).then_some(width),
+            height: (height >= 0.0 && dimension_resolution_is_proven(parent, false))
+                .then_some(height),
+        });
+    }
+    let Some(parent) = record.parent.and_then(|parent| {
+        builder
+            .records
+            .iter()
+            .position(|candidate| candidate.taffy == parent)
+    }) else {
+        return Ok(PercentageContainingBases {
+            width: Some(viewport.width),
+            height: Some(viewport.height),
+        });
+    };
+    let parent_record = &builder.records[parent];
+    let layout = builder
+        .tree
+        .layout(parent_record.taffy)
+        .map_err(|error| LayoutError(error.to_string()))?;
+    let width = if normal_width_basis_is_proven(builder, parent)? {
+        Some(layout_content_width(layout))
+    } else {
+        None
+    };
+    let height = normal_height_basis(builder, parent)?;
+    Ok(PercentageContainingBases { width, height })
+}
+
+fn percentage_basis_axis(
+    builder: &Builder<'_>,
+    index: usize,
+    property: sm::StyleProperty,
+) -> Option<PercentageBasisAxis> {
+    use sm::StyleProperty as P;
+    Some(match property {
+        P::Width
+        | P::MinWidth
+        | P::MaxWidth
+        | P::Left
+        | P::Right
+        | P::PaddingStart
+        | P::PaddingEnd
+        | P::MarginStart
+        | P::MarginEnd
+        | P::PaddingTop
+        | P::PaddingBottom
+        | P::MarginTop
+        | P::MarginBottom
+        | P::ColumnGap
+        | P::ColumnWidth
+        | P::BorderLeftWidth
+        | P::BorderRightWidth => PercentageBasisAxis::Width,
+        P::Height
+        | P::MinHeight
+        | P::MaxHeight
+        | P::Top
+        | P::Bottom
+        | P::RowGap
+        | P::BorderTopWidth
+        | P::BorderBottomWidth => PercentageBasisAxis::Height,
+        P::FlexBasis => {
+            let parent = builder.records[index].parent.and_then(|parent| {
+                builder
+                    .records
+                    .iter()
+                    .position(|candidate| candidate.taffy == parent)
+            })?;
+            let parent_style = builder.tree.style(builder.records[parent].taffy).ok()?;
+            if matches!(
+                parent_style.flex_direction,
+                FlexDirection::Column | FlexDirection::ColumnReverse
+            ) {
+                PercentageBasisAxis::Height
+            } else {
+                PercentageBasisAxis::Width
+            }
+        }
+        // A uniform gap writes both axes, and text indentation is consumed by the inline
+        // fragmenter rather than the solver. Keep those expressions as evidence until
+        // their property-specific bases are implemented.
+        P::Gap | P::TextIndent | P::BorderWidth => return None,
+        _ => return None,
+    })
+}
+
+struct PercentageExpressionScan {
+    updates: Vec<(NodeId, sm::StyleProperty, f64, StyleOverrideFacts)>,
+}
+
+fn scan_percentage_length_expressions(
+    builder: &Builder<'_>,
+    viewport: Size2,
+) -> Result<PercentageExpressionScan, LayoutError> {
+    let indices: BTreeMap<_, _> = builder
+        .records
+        .iter()
+        .enumerate()
+        .map(|(index, record)| (u64::from(record.taffy), index))
+        .collect();
+    let mut updates = Vec::new();
+    for (index, record) in builder.records.iter().enumerate() {
+        if record.unresolved_values.is_empty() {
+            continue;
+        }
+        let containing = percentage_containing_bases(builder, index, viewport)?;
+        let container_bases = container_unit_bases(builder, &indices, index)?;
+        let mut env = builder.env;
+        env.font = record.font;
+        for (property, value) in &record.unresolved_values {
+            let Some(expression) = style_value_length_expression(value) else {
+                continue;
+            };
+            if !expression.contains_percentage() {
+                continue;
+            }
+            let Some(axis) = percentage_basis_axis(builder, index, *property) else {
+                continue;
+            };
+            let percent_base = match axis {
+                PercentageBasisAxis::Width => containing.width,
+                PercentageBasisAxis::Height => containing.height,
+            };
+            let Some(percent_base) = percent_base.filter(|basis| basis.is_finite()) else {
+                continue;
+            };
+            let Some(px) = length_expression_px(
+                expression,
+                env,
+                record.font_size,
+                Some(percent_base),
+                Some(container_bases),
+            ) else {
+                continue;
+            };
+            updates.push((record.taffy, *property, px, record.overrides));
+        }
+    }
+    Ok(PercentageExpressionScan { updates })
+}
+
+fn apply_percentage_expression_scan(
+    builder: &mut Builder<'_>,
+    scan: PercentageExpressionScan,
+) -> Result<usize, LayoutError> {
+    let mut changed = Vec::new();
+    for (taffy, property, px, overrides) in scan.updates {
+        let mut taffy_style = builder
+            .tree
+            .style(taffy)
+            .cloned()
+            .map_err(|error| LayoutError(error.to_string()))?;
+        set_resolved_container_length(&mut taffy_style, property, px, overrides);
+        builder
+            .tree
+            .set_style(taffy, taffy_style)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        changed.push((taffy, property, px));
+    }
+    let count = changed.len();
+    for (taffy, property, px) in changed {
+        let Some(record) = builder
+            .records
+            .iter_mut()
+            .find(|record| record.taffy == taffy)
+        else {
+            continue;
+        };
+        record.unresolved_values.remove(&property);
+        let prefix = format!("{}:", container_property_name(property));
+        record
+            .unresolved
+            .retain(|entry| !entry.starts_with(&prefix));
+        if property == sm::StyleProperty::ColumnWidth {
+            record.column_width = Some(px.max(0.0));
+        }
+        if property == sm::StyleProperty::ColumnGap
+            || (property == sm::StyleProperty::Gap && !record.overrides.column_gap)
+        {
+            record.column_gap = Some(px.max(0.0));
+        }
+    }
+    Ok(count)
+}
+
+/// Resolve typed length expressions whose percentage basis is proven by CSS2 §10.1,
+/// §10.3.7 and §10.5. Resolution is iterative: proving an outer size can prove the
+/// containing-block basis of a nested expression. A bounded scan leaves the typed
+/// value unresolved when that proof chain does not become available.
+fn resolve_percentage_length_expressions(
+    builder: &mut Builder<'_>,
+    root: NodeId,
+    available: Size<AvailableSpace>,
+    viewport: Size2,
+) -> Result<(), LayoutError> {
+    for _ in 0..8 {
+        let scan = scan_percentage_length_expressions(builder, viewport)?;
+        if scan.updates.is_empty() {
+            break;
+        }
+        apply_percentage_expression_scan(builder, scan)?;
+        builder.compute_layout(root, available)?;
+    }
+    Ok(())
 }
 
 // CSS Values 4 resolves a length-percentage calc once its percentage basis is definite:
@@ -12481,21 +12976,21 @@ fn inline_atomic_subtree_probe(
             .values
             .get(&property)
             .filter(|value| length_contains_percentage(value));
-        let calc_text = pending_percentage_calc_text(style, property);
-        if typed_value.is_none() && calc_text.is_none() {
+        let expression = pending_percentage_length_expression(style, property);
+        if typed_value.is_none() && expression.is_none() {
             continue;
         }
         let resolved = match outer_height_basis {
             AtomicOuterHeightBasis::Definite(basis) => {
                 if let Some(value) = typed_value {
                     value_length_px(value, env, font_size, basis)
-                } else if let Some(text) = calc_text {
+                } else if let Some(expression) = expression {
                     // Element-relative font metrics are not established for this
                     // standalone probe. Percent, viewport, px, rem/em and other
                     // metrics-independent terms still resolve exactly.
                     let mut calc_env = env;
                     calc_env.font = FontUnitMetrics::default();
-                    parse_calc_length(text, calc_env, font_size, basis)
+                    length_expression_px(expression, calc_env, font_size, Some(basis), None)
                 } else {
                     None
                 }
@@ -12514,7 +13009,7 @@ fn inline_atomic_subtree_probe(
             continue;
         }
         if typed_value.is_none()
-            && calc_text.is_some()
+            && expression.is_some()
             && matches!(outer_height_basis, AtomicOuterHeightBasis::Definite(_))
         {
             // The basis is proven, but another calc term is not. The unresolved
@@ -13383,6 +13878,15 @@ fn layout_impl(
         builder.compute_layout(root, available)?;
     }
     resolve_container_query_lengths(&mut builder, root, available)?;
+    resolve_percentage_length_expressions(
+        &mut builder,
+        root,
+        available,
+        Size2 {
+            width: input.width,
+            height: input.height,
+        },
+    )?;
     if resolve_absolute_percentage_calcs(
         &mut builder,
         Size2 {
@@ -13915,6 +14419,24 @@ mod tests {
         sm::StyleValue::Length { value, unit }
     }
 
+    fn math_dimension(value: f64, unit: sm::LengthUnit) -> sm::LengthExpressionNode {
+        sm::LengthExpressionNode::Dimension { value, unit }
+    }
+
+    fn math_expression(expression: sm::LengthExpressionNode) -> sm::StyleValue {
+        sm::StyleValue::LengthExpression { expression }
+    }
+
+    fn math_sum(terms: Vec<sm::LengthExpressionNode>) -> sm::LengthExpressionNode {
+        sm::LengthExpressionNode::Sum { terms }
+    }
+
+    fn math_negate(value: sm::LengthExpressionNode) -> sm::LengthExpressionNode {
+        sm::LengthExpressionNode::Negate {
+            value: Box::new(value),
+        }
+    }
+
     fn displayed(mut element: sm::Element, display: &str) -> sm::Element {
         element
             .style
@@ -14257,6 +14779,157 @@ mod tests {
         let inner = box_by_id(&tree, "inner-percent");
         assert!((child.height - 452.0).abs() < 0.001, "{child:?}");
         assert!((inner.height - 452.0).abs() < 0.001, "{inner:?}");
+    }
+
+    #[test]
+    fn percentless_length_expression_resolves_with_element_font_metrics() {
+        let mut child = element("expression-ch", "div", Vec::new());
+        child.style.extend([
+            declaration(
+                sm::StyleProperty::Width,
+                math_expression(math_sum(vec![
+                    math_dimension(2.0, sm::LengthUnit::Ch),
+                    math_dimension(4.0, sm::LengthUnit::Px),
+                ])),
+            ),
+            declaration(sm::StyleProperty::Height, px(1.0)),
+        ]);
+        let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "expression-ch");
+        assert!((child.width - 14.4).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn in_flow_width_expression_uses_containing_block_width() {
+        let mut child = element("expression-width", "div", Vec::new());
+        child.style.extend([
+            declaration(
+                sm::StyleProperty::Width,
+                math_expression(math_sum(vec![
+                    math_dimension(100.0, sm::LengthUnit::Percent),
+                    math_negate(math_dimension(2.0, sm::LengthUnit::Ch)),
+                ])),
+            ),
+            declaration(sm::StyleProperty::Height, px(1.0)),
+        ]);
+        let mut parent = element("parent", "div", vec![sm::Node::Element(child)]);
+        parent.style.extend([
+            declaration(sm::StyleProperty::Width, px(400.0)),
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(parent)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "expression-width");
+        assert!((child.width - 389.6).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn vertical_margin_expression_uses_containing_block_width() {
+        let mut child = element("expression-margin", "div", Vec::new());
+        child.style.extend([
+            declaration(sm::StyleProperty::Width, px(20.0)),
+            declaration(sm::StyleProperty::Height, px(10.0)),
+            declaration(
+                sm::StyleProperty::MarginTop,
+                math_expression(math_sum(vec![
+                    math_dimension(10.0, sm::LengthUnit::Percent),
+                    math_negate(math_dimension(5.0, sm::LengthUnit::Px)),
+                ])),
+            ),
+        ]);
+        let mut parent = element("parent", "div", vec![sm::Node::Element(child)]);
+        parent.style.extend([
+            declaration(sm::StyleProperty::Width, px(400.0)),
+            declaration(sm::StyleProperty::Height, px(100.0)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(parent)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "expression-margin");
+        // CSS2 §8.3: vertical margin percentages also use the containing block width.
+        assert!((child.y - 35.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn absolute_width_expression_uses_padding_box_and_viewport_units() {
+        let width_calc = math_sum(vec![sm::LengthExpressionNode::Product {
+            factors: vec![
+                math_sum(vec![
+                    math_dimension(100.0, sm::LengthUnit::Vw),
+                    math_negate(math_dimension(100.0, sm::LengthUnit::Percent)),
+                ]),
+                sm::LengthExpressionNode::Invert {
+                    value: Box::new(sm::LengthExpressionNode::Number { value: 2.0 }),
+                },
+            ],
+        }]);
+        let width_expression = sm::LengthExpressionNode::Min {
+            values: vec![
+                math_dimension(16.0, sm::LengthUnit::Rem),
+                sm::LengthExpressionNode::Max {
+                    values: vec![math_dimension(150.0, sm::LengthUnit::Px), width_calc],
+                },
+            ],
+        };
+        let mut child = element("absolute-expression", "div", Vec::new());
+        child.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("absolute")),
+            declaration(
+                sm::StyleProperty::Left,
+                length(100.0, sm::LengthUnit::Percent),
+            ),
+            declaration(sm::StyleProperty::Width, math_expression(width_expression)),
+            declaration(sm::StyleProperty::Height, px(10.0)),
+        ]);
+        let mut parent = element("positioned-parent", "div", vec![sm::Node::Element(child)]);
+        parent.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("relative")),
+            declaration(sm::StyleProperty::Width, px(100.0)),
+            declaration(sm::StyleProperty::Height, px(100.0)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(parent)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "absolute-expression");
+        // max(150, (500 - 100) / 2) is 200, then min(256, 200) is 200.
+        assert!((child.width - 200.0).abs() < 0.001, "{child:?}");
+        assert!((child.x - 100.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn absolute_inset_expression_uses_padding_box_height() {
+        let mut child = element("absolute-inset-expression", "div", Vec::new());
+        child.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("absolute")),
+            declaration(
+                sm::StyleProperty::Top,
+                math_expression(math_sum(vec![
+                    math_dimension(50.0, sm::LengthUnit::Percent),
+                    math_negate(math_dimension(10.0, sm::LengthUnit::Px)),
+                ])),
+            ),
+            declaration(sm::StyleProperty::Width, px(20.0)),
+            declaration(sm::StyleProperty::Height, px(10.0)),
+        ]);
+        let mut parent = element("positioned-parent", "div", vec![sm::Node::Element(child)]);
+        parent.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("relative")),
+            declaration(sm::StyleProperty::Width, px(100.0)),
+            declaration(sm::StyleProperty::Height, px(100.0)),
+            declaration(sm::StyleProperty::PaddingTop, px(10.0)),
+            declaration(sm::StyleProperty::PaddingBottom, px(10.0)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(parent)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "absolute-inset-expression");
+        // The padding box height is 120px; 50% - 10px positions the child at 50px.
+        assert!((child.y - 50.0).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
     }
 
     fn cq_calc(text: &str) -> sm::StyleValue {
@@ -20413,11 +21086,58 @@ mod tests {
     }
 
     fn flow_calc(text: &str) -> sm::StyleValue {
-        sm::StyleValue::Unresolved {
-            reason: sm::PENDING_CSS_CALCULATION.into(),
-            text: text.into(),
-            refinement: None,
-        }
+        use sm::LengthExpressionNode as N;
+        let dim = math_dimension;
+        let sum = math_sum;
+        let neg = math_negate;
+        let node = match text {
+            "calc(50% + 1px)" => sum(vec![
+                dim(50.0, sm::LengthUnit::Percent),
+                dim(1.0, sm::LengthUnit::Px),
+            ]),
+            "calc(50% + 4px)" => sum(vec![
+                dim(50.0, sm::LengthUnit::Percent),
+                dim(4.0, sm::LengthUnit::Px),
+            ]),
+            "calc(100% - 1px)" => sum(vec![
+                dim(100.0, sm::LengthUnit::Percent),
+                neg(dim(1.0, sm::LengthUnit::Px)),
+            ]),
+            "calc(100% - 2px)" => sum(vec![
+                dim(100.0, sm::LengthUnit::Percent),
+                neg(dim(2.0, sm::LengthUnit::Px)),
+            ]),
+            "calc(100% - 4px)" => sum(vec![
+                dim(100.0, sm::LengthUnit::Percent),
+                neg(dim(4.0, sm::LengthUnit::Px)),
+            ]),
+            "calc(100% - 1ch)" => sum(vec![
+                dim(100.0, sm::LengthUnit::Percent),
+                neg(dim(1.0, sm::LengthUnit::Ch)),
+            ]),
+            "calc(max(100%, 24px))" => N::Max {
+                values: vec![
+                    dim(100.0, sm::LengthUnit::Percent),
+                    dim(24.0, sm::LengthUnit::Px),
+                ],
+            },
+            "calc(30px + 12px)" => sum(vec![
+                dim(30.0, sm::LengthUnit::Px),
+                dim(12.0, sm::LengthUnit::Px),
+            ]),
+            "calc(10px + 10px)" => sum(vec![
+                dim(10.0, sm::LengthUnit::Px),
+                dim(10.0, sm::LengthUnit::Px),
+            ]),
+            _ => {
+                return sm::StyleValue::Unresolved {
+                    reason: sm::PENDING_CSS_CALCULATION.into(),
+                    text: text.into(),
+                    refinement: None,
+                };
+            }
+        };
+        math_expression(node)
     }
 
     #[test]
