@@ -2653,8 +2653,11 @@ impl<'a> Context<'a> {
             out.extend(LEGACY_BOX_ITEM_LONGHANDS.map(str::to_owned));
         }
         // A name only selects queries. Inline containment still affects layout.
+        // On a decided query container the fixed-point machinery already accounts
+        // for every rule the name can select, so the name itself stays inert there too.
         if non_query_container_type(entry.element)
             || self.container_name_cannot_select_query(entry.element)
+            || self.query_containers.contains(id)
         {
             out.insert("container-name".to_owned());
         }
@@ -6325,6 +6328,10 @@ mod tests {
             marker_content_possible: false,
             placeholder_metrics_unknown: false,
             animation_effects: BTreeMap::new(),
+            quote_content_elements: BTreeSet::new(),
+            quote_content_unknown: false,
+            quote_content_subtree: BTreeMap::new(),
+            container_query_names: None,
             size_containment_excluded: false,
             query_containers: BTreeSet::new(),
             local_proofs: BTreeMap::new(),

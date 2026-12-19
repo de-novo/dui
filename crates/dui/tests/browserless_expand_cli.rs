@@ -8381,9 +8381,11 @@ fn quote_keyword_content_keeps_quotes_layout_unknown() {
 
 #[test]
 fn named_container_query_use_keeps_container_name_layout_unknown() {
+    // The name selects a layout-affecting query whose shrink-to-fit container inline
+    // size the fixed point cannot decide, so the name is not evidence of an inert cascade.
     let (_directory, _response, report) = execute_probe_fixture(
-        ".probe{container-type:inline-size;container-name:panel;width:20px;height:10px}@container panel (width > 0px){.missing{width:1px}}",
-        "",
+        ".probe{display:inline-block;container-type:inline-size;container-name:panel;height:10px}@container panel (width > 0px){.inner{width:1px}}",
+        "const inner = document.createElement('span'); inner.className = 'inner'; inner.textContent = 'x'; probe.appendChild(inner);",
     );
     assert_eq!(
         report["measurementReads"]["nonFiniteAnswers"]["count"], 1,
@@ -8395,6 +8397,21 @@ fn named_container_query_use_keeps_container_name_layout_unknown() {
             .contains("unmodeled property container-name may affect layout"),
         "{}",
         final_layout_evidence(&report)
+    );
+}
+
+/// The same used name on a decided query container is inert evidence: the container
+/// fixed point already accounts for every rule the name can select.
+#[test]
+fn named_container_query_on_a_decided_container_does_not_block_layout_reads() {
+    let (_directory, _response, report) = execute_probe_fixture(
+        ".probe{container-type:inline-size;container-name:panel;width:20px;height:10px}@container panel (width > 0px){.missing{width:1px}}",
+        "",
+    );
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
     );
 }
 
