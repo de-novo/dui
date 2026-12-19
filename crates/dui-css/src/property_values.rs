@@ -118,8 +118,8 @@ pub fn inherited(name: &str) -> Option<bool> {
     }
     let mut inherited = None;
     for longhand in &facts.longhands {
-        let longhand_inherited = direct_facts(longhand)
-            .and_then(|facts| direct_inherited(&facts.inherited))?;
+        let longhand_inherited =
+            direct_facts(longhand).and_then(|facts| direct_inherited(&facts.inherited))?;
         match (inherited, longhand_inherited) {
             (None, value) => inherited = Some(value),
             (Some(value), next) if value == next => {}
@@ -136,25 +136,29 @@ mod tests {
 
     #[test]
     fn embedded_table_covers_model_inputs_with_spec_citations() {
-        let parsed: Value = serde_json::from_str(CSS_PROPERTY_VALUES_JSON)
-            .expect("valid css property values JSON");
+        let parsed: Value =
+            serde_json::from_str(CSS_PROPERTY_VALUES_JSON).expect("valid css property values JSON");
         assert_eq!(parsed["version"].as_u64(), Some(1));
-        let properties = parsed["properties"]
-            .as_object()
-            .expect("properties object");
+        let properties = parsed["properties"].as_object().expect("properties object");
         assert_eq!(properties.len(), table().properties.len());
         assert!(properties.len() > 700);
         for (name, entry) in properties {
             assert!(
-                entry["href"].as_str().is_some_and(|href| href.starts_with("https://")),
+                entry["href"]
+                    .as_str()
+                    .is_some_and(|href| href.starts_with("https://")),
                 "{name} needs a spec citation"
             );
             assert!(
-                entry["initial"].as_str().is_some_and(|initial| !initial.trim().is_empty()),
+                entry["initial"]
+                    .as_str()
+                    .is_some_and(|initial| !initial.trim().is_empty()),
                 "{name} needs initial-value text"
             );
             assert!(
-                entry["inherited"].as_str().is_some_and(|inherited| !inherited.trim().is_empty()),
+                entry["inherited"]
+                    .as_str()
+                    .is_some_and(|inherited| !inherited.trim().is_empty()),
                 "{name} needs inheritance text"
             );
         }
@@ -172,7 +176,10 @@ mod tests {
 
     #[test]
     fn legacy_aliases_and_shorthand_longhands_use_spec_facts() {
-        assert_eq!(initial_value_text("word-wrap"), initial_value_text("overflow-wrap"));
+        assert_eq!(
+            initial_value_text("word-wrap"),
+            initial_value_text("overflow-wrap")
+        );
         assert_eq!(inherited("word-wrap"), inherited("overflow-wrap"));
         assert_eq!(inherited("white-space"), Some(true));
         assert_eq!(

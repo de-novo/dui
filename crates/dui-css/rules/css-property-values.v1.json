@@ -1228,6 +1228,11 @@
       "inherited": "no",
       "href": "https://drafts.csswg.org/css-multicol-2/#propdef-column-span"
     },
+    "column-width": {
+      "initial": "auto",
+      "inherited": "no",
+      "href": "https://drafts.csswg.org/css-multicol-2/#propdef-column-width"
+    },
     "column-wrap": {
       "initial": "auto",
       "inherited": "no",
