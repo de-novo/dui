@@ -3,7 +3,7 @@
 // the HTML in the reference browser separately; nothing here launches a browser.
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 
 type Json = Record<string, any>;
 
