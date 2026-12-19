@@ -2360,34 +2360,27 @@ fn marker_style_px(
 }
 
 fn list_marker_text_style(
-    family: &sm::StyleValue,
-    size: &sm::StyleValue,
-    weight: &sm::StyleValue,
-    style: &sm::StyleValue,
-    letter_spacing: &sm::StyleValue,
-    line_height: &sm::StyleValue,
-    white_space: &sm::StyleValue,
-    variant_numeric: &sm::StyleValue,
+    font: &sm::ListMarkerFontResolved,
     env: LayoutEnvironment,
 ) -> Result<TextStyle, String> {
-    let size = marker_style_px(size, env, env.root_font_size, "font-size")?.max(0.1);
-    let weight = match weight {
+    let size = marker_style_px(&font.size, env, env.root_font_size, "font-size")?.max(0.1);
+    let weight = match &font.weight {
         sm::StyleValue::Number { value } if value.is_finite() => *value,
         sm::StyleValue::Keyword { value } if value == "normal" => 400.0,
         sm::StyleValue::Keyword { value } if value == "bold" => 700.0,
         sm::StyleValue::Unresolved { reason, .. } => return Err(reason.clone()),
         _ => return Err("marker font-weight is not a proven numeric weight".to_owned()),
     };
-    let letter_spacing = match letter_spacing {
+    let letter_spacing = match &font.letter_spacing {
         sm::StyleValue::Keyword { value } if value == "normal" => 0.0,
         value => marker_style_px(value, env, size, "letter-spacing")?,
     };
-    let line_height = match line_height {
+    let line_height = match &font.line_height {
         sm::StyleValue::Keyword { value } if value == "normal" => None,
         sm::StyleValue::Number { value } if value.is_finite() => Some(value * size),
         value => Some(marker_style_px(value, env, size, "line-height")?),
     };
-    let variant_numeric = marker_style_keyword(variant_numeric, "font-variant-numeric")?;
+    let variant_numeric = marker_style_keyword(&font.variant_numeric, "font-variant-numeric")?;
     if !matches!(variant_numeric.as_str(), "normal" | "tabular-nums") {
         return Err(format!(
             "marker font-variant-numeric {variant_numeric:?} is unsupported"
@@ -2395,17 +2388,17 @@ fn list_marker_text_style(
     }
     Ok(TextStyle {
         font: TextFont {
-            family: marker_style_keyword(family, "font-family")?,
+            family: marker_style_keyword(&font.family, "font-family")?,
             size,
             weight,
-            italic: marker_style_keyword(style, "font-style")? == "italic",
+            italic: marker_style_keyword(&font.style, "font-style")? == "italic",
             letter_spacing,
             // Absent means the platform default. The UA ::marker value is explicit so
             // a measurer can distinguish proven tabular figures from an assumption.
             variant_numeric: (variant_numeric == "tabular-nums").then_some(variant_numeric.clone()),
         },
         line_height,
-        white_space: marker_style_keyword(white_space, "white-space")?,
+        white_space: marker_style_keyword(&font.white_space, "white-space")?,
         overflow_wrap: "normal".to_owned(),
     })
 }
@@ -2490,17 +2483,7 @@ fn prepare_list_marker(
     if text.chars().any(|ch| matches!(ch, '\n' | '\r')) {
         return Err("list marker forced line breaks are not modeled".to_owned());
     }
-    let text_style = list_marker_text_style(
-        &font.family,
-        &font.size,
-        &font.weight,
-        &font.style,
-        &font.letter_spacing,
-        &font.line_height,
-        &font.white_space,
-        &font.variant_numeric,
-        env,
-    )?;
+    let text_style = list_marker_text_style(font, env)?;
     if !matches!(text_style.white_space.as_str(), "pre" | "nowrap") {
         return Err(format!(
             "list marker white-space {:?} fragmentation is not modeled",
