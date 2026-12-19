@@ -18,6 +18,7 @@ mod expand_font_assets;
 mod expand_image_assets;
 mod expanded_json;
 mod gpui;
+mod graphql_shape;
 mod host;
 mod html_map;
 mod interrupt;

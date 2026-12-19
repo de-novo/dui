@@ -395,6 +395,30 @@ fn main() {
     )
     .expect("copy shared TypeScript compiler discovery adapter");
 
+    let graphql_proof = root.join("adapters/graphql-shape/proof.mts");
+    let esbuild = root.join("node_modules/esbuild/bin/esbuild");
+    println!("cargo:rerun-if-changed={}", graphql_proof.display());
+    println!("cargo:rerun-if-changed={}", esbuild.display());
+    println!(
+        "cargo:rerun-if-changed={}",
+        root.join("node_modules/graphql/LICENSE").display()
+    );
+    let bundled = out_dir.join("graphql-shape-proof.mjs");
+    let status = Command::new(&esbuild)
+        .arg(&graphql_proof)
+        .args(["--bundle", "--platform=node", "--format=esm", "--minify"])
+        .arg(format!("--outfile={}", bundled.display()))
+        .status()
+        .expect("could not bundle the GraphQL shape proof helper");
+    assert!(status.success(), "GraphQL shape proof bundle failed");
+    let license = fs::read_to_string(root.join("node_modules/graphql/LICENSE"))
+        .expect("graphql license text");
+    let mut source = fs::read_to_string(&bundled).expect("bundled GraphQL shape proof");
+    source.push_str("\n/*\n");
+    source.push_str(&license);
+    source.push_str("\n*/\n");
+    fs::write(&bundled, source).expect("write licensed GraphQL shape proof");
+
     // Build and embed the React + @de-novo/canvas viewer (`apps/canvas`).
     let canvas_dir = root.join("apps/canvas");
     let vite_bin = canvas_dir.join("node_modules/vite/bin/vite.js");
