@@ -10600,7 +10600,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "list-style-type"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -10750,7 +10750,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         }
       },
@@ -15556,7 +15556,7 @@
     "chromePropertiesMeasured": 716,
     "inputConverterRegistryEntries": 0,
     "modelProperties": 131,
-    "modelPropertiesWithoutRendererSupport": 3,
+    "modelPropertiesWithoutRendererSupport": 2,
     "renderers": {
       "android": {
         "supported": 211,
@@ -15583,7 +15583,7 @@
         "total": 1357
       },
       "web": {
-        "supported": 2143,
+        "supported": 2147,
         "total": 2301
       }
     },
