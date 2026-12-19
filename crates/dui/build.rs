@@ -384,6 +384,16 @@ fn main() {
         .status()
         .expect("could not run TypeScript");
     assert!(status.success(), "TypeScript adapter build failed");
+    let shared_compiler_discovery = root.join("adapters/typescript-compiler-discovery.mjs");
+    assert!(
+        shared_compiler_discovery.is_file(),
+        "shared TypeScript compiler discovery adapter is required"
+    );
+    fs::copy(
+        shared_compiler_discovery,
+        out_dir.join("typescript-compiler-discovery.mjs"),
+    )
+    .expect("copy shared TypeScript compiler discovery adapter");
 
     let graphql_proof = root.join("adapters/graphql-shape/proof.mts");
     let esbuild = root.join("node_modules/esbuild/bin/esbuild");

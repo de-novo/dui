@@ -8539,7 +8539,7 @@ fn box_resets_preserve_physical_spacing_and_paint_uncertainty() {
         directory.path(),
         r#"
 const sheet = document.createElement('style');
-sheet.textContent = 'html,body{margin:0;padding:0} main{box-sizing:border-box;margin-left:13px;max-width:75px;padding-left:15px;width:150px;height:44px} main{box-sizing:initial;max-width:unset;text-decoration-skip-ink:auto;text-underline-position:under}';
+sheet.textContent = 'html,body{margin:0;padding:0} main{box-sizing:border-box;margin-left:13px;max-width:75px;padding-left:15px;width:150px;height:44px} main{box-sizing:initial;max-width:unset;outline-color:red;outline-offset:1px}';
 document.head.appendChild(sheet);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
@@ -8560,7 +8560,7 @@ root.dataset.probe = [box.x,box.y,box.width,box.height,root.offsetWidth].join(',
     let host = find_element_by_class(&root, "host").expect("host");
     assert_eq!(host["props"]["data-probe"]["value"], "13,0,165,44,165");
     let unmodeled = host["unmodeledStyle"].as_array().expect("paint evidence");
-    for property in ["text-decoration-skip-ink", "text-underline-position"] {
+    for property in ["outline-color", "outline-offset"] {
         assert!(
             unmodeled.iter().any(|s| s["cssProperty"] == property
                 && s["affectsPaint"] == true
@@ -8579,12 +8579,12 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             true,
         ),
         (
-            "main { text-decoration-skip-ink:auto; text-underline-position:under; box-sizing:initial; max-width:unset; padding:initial; margin:unset }",
+            "main { outline-color:red; outline-offset:1px; box-sizing:initial; max-width:unset; padding:initial; margin:unset }",
             "문서 docs",
             true,
         ),
         (
-            "main { text-decoration-skip-ink:none; text-underline-position:auto; word-spacing:4px }",
+            "main { outline-color:red; outline-offset:1px; word-spacing:4px }",
             "two words",
             false,
         ),

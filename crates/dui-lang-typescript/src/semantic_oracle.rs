@@ -21,6 +21,8 @@ use std::{
 };
 
 const SERVICE_SOURCE: &str = include_str!("../../../adapters/typescript/semantic-service.mjs");
+const COMPILER_DISCOVERY_SOURCE: &str =
+    include_str!("../../../adapters/typescript-compiler-discovery.mjs");
 
 /// Concrete TypeScript oracle. `facts` is the legacy scan operation implemented by the
 /// CLI's capture extractor; this adapter implements the semantic-overlay session port.
@@ -160,8 +162,15 @@ impl TypeScriptSemanticSession {
             )));
         }
         let temp = tempfile::tempdir().map_err(|error| error.to_string())?;
-        let script = temp.path().join("semantic-service.mjs");
+        let adapter_dir = temp.path().join("typescript");
+        std::fs::create_dir_all(&adapter_dir).map_err(|error| error.to_string())?;
+        let script = adapter_dir.join("semantic-service.mjs");
         std::fs::write(&script, source).map_err(|error| error.to_string())?;
+        std::fs::write(
+            temp.path().join("typescript-compiler-discovery.mjs"),
+            COMPILER_DISCOVERY_SOURCE,
+        )
+        .map_err(|error| error.to_string())?;
         let mut command = Command::new("node");
         command
             .arg(script)
