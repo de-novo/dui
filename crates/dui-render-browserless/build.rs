@@ -17,6 +17,11 @@ fn main() {
     );
     println!(
         "cargo:rerun-if-changed={}",
+        root.join("adapters/browserless-execute/popover.mjs")
+            .display()
+    );
+    println!(
+        "cargo:rerun-if-changed={}",
         root.join("adapters/browserless-execute/remote-rules.mjs")
             .display()
     );
