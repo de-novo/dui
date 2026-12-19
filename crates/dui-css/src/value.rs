@@ -888,8 +888,9 @@ fn clamp_length(s: &str) -> Option<V> {
 
 pub fn length(s: &str) -> Option<V> {
     let raw = s.trim();
-    if raw.len() >= 6
-        && raw[..6].eq_ignore_ascii_case("clamp(")
+    if raw
+        .get(..6)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("clamp("))
         && let Some(value) = clamp_length(raw)
     {
         return Some(value);
@@ -942,6 +943,7 @@ fn needs_refinement(value: &V) -> bool {
         | V::Tracks { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
+        | V::ClipShape { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => false,
     }
@@ -2043,6 +2045,7 @@ pub fn nonnegative_length(value: &V) -> bool {
         | V::Tracks { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
+        | V::ClipShape { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => false,
     }
@@ -2554,6 +2557,15 @@ pub fn css_ident(raw: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn length_prefix_check_is_safe_on_multibyte_text() {
+        // A value whose sixth byte falls inside a multi-byte code point must not
+        // panic; it is simply not a length.
+        for raw in ["12\u{fe0e}\u{fe0e}", "ab\u{1f642}x", "\u{e9}\u{e9}\u{e9}"] {
+            assert!(length(raw).is_none(), "{raw:?}");
+        }
+    }
 
     #[test]
     fn unequal_gap_decomposes_to_axis_longhands_without_scalar_gap() {

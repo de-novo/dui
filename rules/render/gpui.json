@@ -10380,6 +10380,61 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.clipShape=clipShape",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.clipShape=clipShape:inset",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.clipShape=clipShape:xywh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.clipShape=clipShape:rect",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.clipShape=clipShape:circle",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.clipShape=clipShape:ellipse",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.clipShape=clipShape:polygon",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.clipShape=clipShape:box",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.clipShape=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.clipShape=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.clipShape=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "when.minWidth",
       "status": "unsupported",
       "reason": "not-implemented"

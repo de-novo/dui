@@ -6,6 +6,7 @@
 pub mod animation;
 pub mod candidate;
 pub mod cascade;
+pub mod clip;
 pub mod combine;
 mod declaration;
 pub mod evaluation;

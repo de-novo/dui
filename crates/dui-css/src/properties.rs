@@ -14,6 +14,8 @@ pub const DIRECT: &[(&str, P)] = &[
     ("text-indent", P::TextIndent),
     ("text-wrap-style", P::LineBreakStrategy),
     ("field-sizing", P::FieldSizing),
+    ("clip-path", P::ClipShape),
+    ("clip", P::ClipShape),
     ("translate", P::Transform),
     ("rotate", P::Transform),
     ("scale", P::Transform),

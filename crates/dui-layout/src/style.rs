@@ -418,7 +418,8 @@ pub fn value_length_px(
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::FillLayers { .. } => None,
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::ClipShape { .. } => None,
     }
 }
 
@@ -483,7 +484,8 @@ fn resolve_value(
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::FillLayers { .. } => Ok(Some(value.clone())),
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::ClipShape { .. } => Ok(Some(value.clone())),
     }
 }
 
@@ -692,6 +694,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::TextIndent => "textIndent",
             sm::StyleProperty::LineBreakStrategy => "lineBreakStrategy",
             sm::StyleProperty::FieldSizing => "fieldSizing",
+            sm::StyleProperty::ClipShape => "clipShape",
         }
     }
 }
@@ -739,6 +742,7 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::BorderRadius
         | sm::StyleProperty::Isolation
         | sm::StyleProperty::ColorScheme
+        | sm::StyleProperty::ClipShape
         | sm::StyleProperty::FillLayers
         | sm::StyleProperty::BackgroundClip
         | sm::StyleProperty::Visibility

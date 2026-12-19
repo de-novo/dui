@@ -15,6 +15,7 @@ export type CellValue =
   | { kind: "transforms" }
   | { kind: "transform"; operation: string }
   | { kind: "fillLayers" }
+  | { kind: "clipShape"; shape: string }
   | { kind: "text" }
   | { kind: "inherit" }
   | { kind: "token" }
@@ -38,6 +39,7 @@ export type PropertyAcceptance = {
   tracks: boolean;
   transforms: boolean;
   fillLayers: boolean;
+  clipShape: boolean;
   unresolved: boolean;
   inherit: boolean;
 };
@@ -121,6 +123,21 @@ export function deriveAcceptance(): {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#112233" } }],
     });
+    push(property, "clipShape", {
+      kind: "clipShape",
+      clips: [
+        {
+          shape: {
+            inset: {
+              top: { value: 4, unit: "px" },
+              right: { value: 4, unit: "px" },
+              bottom: { value: 4, unit: "px" },
+              left: { value: 4, unit: "px" },
+            },
+          },
+        },
+      ],
+    });
     push(property, "unresolved", { kind: "unresolved", text: "probe", reason: "probe" });
     push(property, "inherit", { kind: "keyword", value: "inherit" });
     push(property, "freeText", { kind: "keyword", value: "zz-free-text-probe" });
@@ -141,6 +158,7 @@ export function deriveAcceptance(): {
       tracks: false,
       transforms: false,
       fillLayers: false,
+      clipShape: false,
       unresolved: false,
       inherit: false,
     });
@@ -156,6 +174,7 @@ export function deriveAcceptance(): {
     else if (key.probe === "tracks") entry.tracks = true;
     else if (key.probe === "transforms") entry.transforms = true;
     else if (key.probe === "fillLayers") entry.fillLayers = true;
+    else if (key.probe === "clipShape") entry.clipShape = true;
     else if (key.probe === "unresolved") entry.unresolved = true;
     else if (key.probe === "inherit") entry.inherit = true;
     else if (key.probe === "freeText") entry.freeText = true;
@@ -198,6 +217,12 @@ export function deriveCells(): {
       }
     }
     if (accepted.fillLayers) style(property, { kind: "fillLayers" }, "fillLayers");
+    if (accepted.clipShape) {
+      style(property, { kind: "clipShape", shape: "insetRound" }, "clipShape");
+      for (const shape of ["inset", "xywh", "rect", "circle", "ellipse", "polygon", "box"]) {
+        style(property, { kind: "clipShape", shape }, `clipShape:${shape}`);
+      }
+    }
     if (accepted.freeText) style(property, { kind: "text" }, "text");
     if (!accepted.freeText) {
       const keywords =
