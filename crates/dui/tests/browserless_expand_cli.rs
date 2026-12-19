@@ -1254,6 +1254,12 @@ span.inert = true;
 span.innerText = 'implemented';
 span.accessKey = 'k';
 span.title = 'reflected';
+const observer = new IntersectionObserver(() => {}, { root: span, threshold: 0.5 });
+observer.observe(span);
+const echo = document.createElement('output');
+echo.id = 'accessor-echo';
+echo.textContent = `inert=${span.inert} root=${observer.root === span} margin=${observer.rootMargin} len=${observer.thresholds.length}`;
+main.appendChild(echo);
 "#,
     );
     let out = directory.path().join("out.json");
@@ -1298,6 +1304,23 @@ span.title = 'reflected';
         expanded_text(&model["components"][0]["root"]).contains("implemented"),
         "the implemented innerText setter still applies"
     );
+    let echo = expanded_element_text(&model["components"][0]["root"], "accessor-echo")
+        .map(expanded_text)
+        .expect("accessor echo element");
+    assert_eq!(
+        echo, "inert=true root=true margin=0px len=1",
+        "accessor writes keep their pre-probe expando semantics and runtime implementations are undisturbed"
+    );
+    for forbidden in [
+        "IntersectionObserver.root",
+        "IntersectionObserver.rootMargin",
+        "IntersectionObserver.thresholds",
+    ] {
+        assert!(
+            !missing.contains(&forbidden),
+            "{forbidden} is established by the runtime implementation, not by application code: {missing:?}"
+        );
+    }
 }
 
 #[test]

@@ -210,7 +210,7 @@ class Scanner {
 }
 
 function attributeMember(member: string): { name: string; readonly: boolean } | null {
-  const tokens = member.match(/[A-Za-z_][A-Za-z0-9_-]*/g) ?? [];
+  const tokens: string[] = member.match(/[A-Za-z_][A-Za-z0-9_-]*/g) ?? [];
   const keywordIndex = tokens.indexOf("attribute");
   if (keywordIndex < 0) return null;
   // An operation's parameters come after parentheses; the keyword before any
@@ -265,7 +265,7 @@ function parseIdl(text: string, index: IdlIndex, includes: [string, string][]): 
     } else if (keyword === "interface") {
       parseInterfaceHead(scanner, index, true);
     } else if (keyword === "callback") {
-      if (scanner.tryWord("interface")) parseInterfaceHead(scanner, index, includes, true);
+      if (scanner.tryWord("interface")) parseInterfaceHead(scanner, index, true);
       else scanner.skipDefinitionBody();
     } else if (keyword === "dictionary" || keyword === "enum" || keyword === "typedef" || keyword === "namespace") {
       scanner.skipDefinitionBody();

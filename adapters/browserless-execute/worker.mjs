@@ -703,14 +703,33 @@ function installMissingBrowserApiProbes() {
 // value, because the runtime cannot honor the accessor's behavior. Where the
 // runtime has a real implementation anywhere on the prototype chain, the
 // closer implementation always wins and no probe is installed.
+// The probe is observation-only: the write must behave exactly as it would
+// have without the probe, so the value becomes an ordinary own data property
+// that shadows the probe accessor on this instance from then on. One recording
+// per instance is enough because missingBrowserApis is a name set.
+function recordAccessorWrite(receiver, interfaceName, name, value) {
+  Object.defineProperty(receiver, name, {
+    configurable: true,
+    enumerable: true,
+    writable: true,
+    value,
+  });
+  recordMissingBrowserApi(`${interfaceName}.${name}`);
+}
+
 function installMissingAccessorProbes() {
   for (const [interfaceName, facts] of Object.entries(webidlAccessorCatalog.interfaces)) {
     const prototype = window[interfaceName]?.prototype;
     if (!prototype || typeof prototype !== 'object') continue;
-    const members = [
-      ...(facts.attributes ?? []).map((name) => [name, false]),
-      ...(facts.readonlyAttributes ?? []).map((name) => [name, true]),
-    ];
+    // Only readwrite attributes are probed. A write to a readwrite accessor the
+    // runtime lacks is how application code depends on the missing feature.
+    // Readonly attributes are excluded on purpose: in the reference browser
+    // their writes never take effect, and inside this runtime their values are
+    // established by the platform implementations themselves — constructor
+    // instance state, conditionally installed secure-context members — so
+    // intercepting them would both corrupt the implementations and report
+    // evidence no application write produced.
+    const members = (facts.attributes ?? []).map((name) => [name, false]);
     for (const [name, readonly] of members) {
       try {
         let owner;
@@ -735,8 +754,8 @@ function installMissingAccessorProbes() {
             configurable: true,
             enumerable: descriptor.enumerable ?? false,
             get: descriptor.get,
-            set() {
-              recordMissingBrowserApi(`${interfaceName}.${name}`);
+            set(value) {
+              recordAccessorWrite(this, interfaceName, name, value);
             },
           });
           continue;
@@ -744,8 +763,8 @@ function installMissingAccessorProbes() {
         Object.defineProperty(prototype, name, {
           configurable: true,
           enumerable: false,
-          set() {
-            recordMissingBrowserApi(`${interfaceName}.${name}`);
+          set(value) {
+            recordAccessorWrite(this, interfaceName, name, value);
           },
         });
       } catch (error) {

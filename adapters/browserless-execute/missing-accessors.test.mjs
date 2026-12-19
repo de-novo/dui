@@ -105,3 +105,38 @@ test('a missing accessor write records once even across interfaces sharing it', 
   const count = output.missingBrowserApis.filter((name) => name === 'HTMLElement.inert').length;
   assert.equal(count, 1, JSON.stringify(output.missingBrowserApis));
 });
+
+test('runtime implementations establishing readonly state are undisturbed and unrecorded', () => {
+  const output = runWorker(`
+    const span = document.createElement('span');
+    document.body.appendChild(span);
+    const observer = new IntersectionObserver(() => {}, { root: span, threshold: 0.5 });
+    observer.observe(span);
+    const out = document.createElement('output');
+    out.id = 'io-result';
+    out.textContent = (observer.root === span) + ':' + observer.rootMargin + ':' + observer.thresholds.length;
+    document.body.appendChild(out);
+  `);
+  assert.equal(output.settled, true);
+  assert.match(output.html, /<output id="io-result">true:0px:1<\/output>/);
+  for (const forbidden of ['IntersectionObserver.root', 'IntersectionObserver.rootMargin', 'IntersectionObserver.thresholds']) {
+    assert.ok(!output.missingBrowserApis.includes(forbidden),
+      `${forbidden} is the runtime's own implementation state: ${JSON.stringify(output.missingBrowserApis)}`);
+  }
+});
+
+test('a recorded write keeps the expando semantics it had before the probe', () => {
+  const output = runWorker(`
+    const span = document.createElement('span');
+    document.body.appendChild(span);
+    span.inert = true;
+    span.inert = false;
+    const out = document.createElement('output');
+    out.id = 'write-result';
+    out.textContent = String(span.inert) + ':' + Object.prototype.hasOwnProperty.call(span, 'inert');
+    document.body.appendChild(out);
+  `);
+  assert.match(output.html, /<output id="write-result">false:true<\/output>/);
+  const count = output.missingBrowserApis.filter((name) => name === 'HTMLElement.inert').length;
+  assert.equal(count, 1, JSON.stringify(output.missingBrowserApis));
+});
