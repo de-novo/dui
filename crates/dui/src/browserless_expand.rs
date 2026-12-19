@@ -7,7 +7,7 @@
 pub(crate) mod build_evidence;
 mod remote_fonts;
 mod runtime_fonts;
-use crate::{failure, session_state};
+use crate::{failure, graphql_shape, session_state};
 use dui_core::source_model::{self as sm, Node, SourceModel};
 use dui_layout::{BoxNode, LayoutInput, layout_model_with_inline_containment};
 use dui_ports::{BrowserlessExecutionJob, BrowserlessServerRenderJob};
@@ -5973,6 +5973,108 @@ fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
     Some((reason, evidence))
 }
 
+/// Method and deterministic resource key of one pending ledger entry: path plus query for a
+/// same-origin request and the absolute URL for a cross-origin request.
+fn pending_entry_method_key(
+    base: &url::Url,
+    entry: &Value,
+) -> Option<(String, String, String, bool)> {
+    let raw_url = entry.get("url").and_then(Value::as_str)?;
+    let mut url = base
+        .join(raw_url)
+        .or_else(|_| url::Url::parse(raw_url))
+        .ok()?;
+    url.set_fragment(None);
+    let same_origin = url.origin() == base.origin();
+    let absolute_url = url.to_string();
+    let key = if same_origin {
+        let mut key = url.path().to_owned();
+        if let Some(query) = url.query() {
+            key.push('?');
+            key.push_str(query);
+        }
+        key
+    } else {
+        absolute_url.clone()
+    };
+    let method = entry
+        .get("method")
+        .and_then(Value::as_str)
+        .or_else(|| {
+            entry
+                .get("init")
+                .and_then(|init| init.get("method"))
+                .and_then(Value::as_str)
+        })
+        .unwrap_or("GET")
+        .to_ascii_uppercase();
+    Some((method, key, absolute_url, same_origin))
+}
+
+/// Response mocks derivable for the requests one execution output leaves pending, plus the
+/// per-request unproven reasons. No pending requests means no derivation work at all.
+fn derived_response_mocks_for(
+    model: &SourceModel,
+    project_root: &Path,
+    base_url: &str,
+    output: &Value,
+) -> (BTreeMap<String, Value>, Vec<String>) {
+    let observed = observed_pending_requests(output, base_url);
+    if observed.is_empty() {
+        return (BTreeMap::new(), Vec::new());
+    }
+    let graphql_proofs = graphql_shape::prove_graphql_response_shapes(project_root, &observed);
+    let (resources, _provenance, unresolved) =
+        session_state::derive_response_mocks(model, &observed, &graphql_proofs);
+    (resources, unresolved)
+}
+
+/// Label pending fetch/XHR entries whose shape proof was evaluated and failed. A request the
+/// derivation could prove is never labelled unproven; an unevaluated request keeps the
+/// executor's own reason.
+fn annotate_unproven_pending_requests(output: &mut Value, base_url: &str, unresolved: &[String]) {
+    let Some(base) = url::Url::parse(base_url).ok() else {
+        return;
+    };
+    let Some(entries) = output
+        .get_mut("network")
+        .and_then(|network| network.get_mut("pending"))
+        .and_then(Value::as_array_mut)
+    else {
+        return;
+    };
+    for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
+        let kind = entry.get("type").and_then(Value::as_str).unwrap_or("fetch");
+        if !matches!(kind, "fetch" | "XMLHttpRequest") {
+            continue;
+        }
+        if entry.get("reason").and_then(Value::as_str) == Some("response-shape-unproven") {
+            continue;
+        }
+        let entry_value = Value::Object(entry.clone());
+        let Some((method, key, _, _)) = pending_entry_method_key(&base, &entry_value) else {
+            continue;
+        };
+        let prefix = format!("{method} {key}: response-shape-unproven: ");
+        let Some(verdict) = unresolved
+            .iter()
+            .find_map(|reason| reason.strip_prefix(&prefix))
+        else {
+            continue;
+        };
+        let mut detail = verdict.to_owned();
+        let original = entry
+            .get("reason")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if !original.is_empty() {
+            detail.push_str(&format!("; executor detail: {original}"));
+        }
+        entry.insert("reason".into(), json!("response-shape-unproven"));
+        entry.insert("detail".into(), json!(detail));
+    }
+}
+
 fn execute_probe_detailed(
     context: &ProbeContext,
     model: &SourceModel,
@@ -6406,6 +6508,60 @@ fn mocked_execution_values(material: &Map<String, Value>, provenance: &Value) ->
     out
 }
 
+fn graphql_get_operation(
+    url: &url::Url,
+    method: &str,
+) -> (
+    Option<session_state::ObservedGraphqlRequest>,
+    Option<String>,
+) {
+    if method != "GET" {
+        return (None, None);
+    }
+    let mut parameters = BTreeMap::<String, Vec<String>>::new();
+    for (name, value) in url.query_pairs() {
+        parameters
+            .entry(name.into_owned())
+            .or_default()
+            .push(value.into_owned());
+    }
+    let Some(queries) = parameters.get("query") else {
+        return (None, None);
+    };
+    for name in ["query", "operationName", "variables", "extensions"] {
+        if parameters.get(name).is_some_and(|values| values.len() != 1) {
+            return (None, Some(format!("duplicate-{name}-parameter")));
+        }
+    }
+    let query = queries.first().cloned().unwrap_or_default();
+    let operation_name = parameters
+        .get("operationName")
+        .and_then(|values| values.first())
+        .filter(|value| !value.is_empty())
+        .cloned();
+    for name in ["variables", "extensions"] {
+        let Some(encoded) = parameters.get(name).and_then(|values| values.first()) else {
+            continue;
+        };
+        if encoded.is_empty() {
+            continue;
+        }
+        let Ok(value) = serde_json::from_str::<Value>(encoded) else {
+            return (None, Some(format!("{name}-not-json")));
+        };
+        if !value.is_object() {
+            return (None, Some(format!("{name}-not-an-object")));
+        }
+    }
+    (
+        Some(session_state::ObservedGraphqlRequest {
+            query,
+            operation_name,
+        }),
+        None,
+    )
+}
+
 fn observed_pending_requests(
     output: &Value,
     base_url: &str,
@@ -6428,17 +6584,22 @@ fn observed_pending_requests(
         let Some(raw_url) = entry.get("url").and_then(Value::as_str) else {
             continue;
         };
-        let Ok(url) = base.join(raw_url).or_else(|_| url::Url::parse(raw_url)) else {
+        let Ok(mut url) = base.join(raw_url).or_else(|_| url::Url::parse(raw_url)) else {
             continue;
         };
-        if url.origin() != base.origin() {
-            continue;
-        }
-        let mut key = url.path().to_owned();
-        if let Some(query) = url.query() {
-            key.push('?');
-            key.push_str(query);
-        }
+        url.set_fragment(None);
+        let same_origin = url.origin() == base.origin();
+        let absolute_url = url.to_string();
+        let key = if same_origin {
+            let mut key = url.path().to_owned();
+            if let Some(query) = url.query() {
+                key.push('?');
+                key.push_str(query);
+            }
+            key
+        } else {
+            absolute_url.clone()
+        };
         let method = entry
             .get("method")
             .and_then(Value::as_str)
@@ -6450,7 +6611,42 @@ fn observed_pending_requests(
             })
             .unwrap_or("GET")
             .to_ascii_uppercase();
-        out.push(session_state::ObservedRequest { method, url: key });
+        let graphql = entry
+            .get("graphql")
+            .and_then(Value::as_object)
+            .and_then(|graphql| {
+                let query = graphql.get("query")?.as_str()?.to_owned();
+                let operation_name = match graphql.get("operationName") {
+                    None | Some(Value::Null) => None,
+                    Some(value) => Some(value.as_str().map(str::to_owned)?),
+                };
+                Some(session_state::ObservedGraphqlRequest {
+                    query,
+                    operation_name,
+                })
+            });
+        let mut graphql_body = entry
+            .get("graphqlBody")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let mut graphql = graphql;
+        if graphql.is_none() {
+            let (url_graphql, url_evidence) = graphql_get_operation(&url, &method);
+            if url_graphql.is_some() {
+                graphql = url_graphql;
+            }
+            if graphql_body.is_none() {
+                graphql_body = url_evidence;
+            }
+        }
+        out.push(session_state::ObservedRequest {
+            method,
+            url: key,
+            absolute_url,
+            same_origin,
+            graphql,
+            graphql_body,
+        });
     }
     out.sort();
     out.dedup();
@@ -6694,7 +6890,7 @@ fn session_execution_materials_for(
     model: &SourceModel,
     context: &ProbeContext,
     default_output: &Value,
-) -> Vec<SessionExecutionCandidate> {
+) -> (Vec<SessionExecutionCandidate>, Vec<String>) {
     let mut out = declared_session_candidates(inputs, false);
     if let Some((name, material, provenance)) = manifest_execution_material(&context.app_root) {
         let key_sources = execution_key_sources(&material, "declared");
@@ -6710,8 +6906,10 @@ fn session_execution_materials_for(
     }
 
     let observed_requests = observed_pending_requests(default_output, &context.base_url);
+    let graphql_proofs =
+        graphql_shape::prove_graphql_response_shapes(&context.project_root, &observed_requests);
     let (derived_resources, derived_resource_provenance, unresolved_requests) =
-        session_state::derive_response_mocks(model, &observed_requests);
+        session_state::derive_response_mocks(model, &observed_requests, &graphql_proofs);
     let derived_storage = session_state::derive_storage_session(model);
     if !derived_resources.is_empty() {
         for candidate in &mut out {
@@ -6829,7 +7027,7 @@ fn session_execution_materials_for(
             }
         }
     }
-    out
+    (out, unresolved_requests)
 }
 
 fn context_with_execution(context: &ProbeContext, material: &Map<String, Value>) -> ProbeContext {
@@ -7072,7 +7270,7 @@ fn session_retry(
     if !redirected && !reason.starts_with("execution-proof-missing") {
         return Err(reason.to_owned());
     }
-    let candidates = if redirected {
+    let (candidates, unproven_requests) = if redirected {
         let candidate = match redirected_fixture(inputs, model, component, context, output) {
             RedirectedFixtureSelection::One(candidate) => Some(candidate),
             RedirectedFixtureSelection::None => {
@@ -7083,13 +7281,18 @@ fn session_retry(
         let Some(candidate) = candidate else {
             return Err(reason.to_owned());
         };
-        vec![candidate]
+        (vec![candidate], Vec::new())
     } else {
         session_execution_materials_for(inputs, model, context, output)
     };
     if candidates.is_empty() {
+        let detail = if unproven_requests.is_empty() {
+            "no declared or derivable storage, cookie, or typed response material".to_owned()
+        } else {
+            unproven_requests.join(" | ")
+        };
         return Err(format!(
-            "{reason}; authenticated-session-unresolved: no declared or derivable storage, cookie, or typed response material"
+            "{reason}; authenticated-session-unresolved: {detail}"
         ));
     }
     let mut unresolved = Vec::new();
@@ -7185,9 +7388,15 @@ fn session_retry(
         }
         unresolved.push(format!("{name}: {last_failure}"));
     }
+    let mut detail = unresolved.join(" | ");
+    if !unproven_requests.is_empty() {
+        if !detail.is_empty() {
+            detail.push_str(" | ");
+        }
+        detail.push_str(&unproven_requests.join(" | "));
+    }
     Err(format!(
-        "{reason}; authenticated-session-unresolved: {}",
-        unresolved.join(" | ")
+        "{reason}; authenticated-session-unresolved: {detail}"
     ))
 }
 
@@ -7621,6 +7830,42 @@ fn live_rectangles_confirmed(output: &Value, sites: &BTreeSet<String>) -> bool {
         })
 }
 
+/// Merge newly proven mock responses into the worker resources a re-execution reads.
+/// Existing entries, declared or injected, always win; injection is monotonic.
+fn context_with_response_mocks(
+    context: &ProbeContext,
+    resources: &BTreeMap<String, Value>,
+) -> ProbeContext {
+    let mut next = context.clone();
+    let environment = next.state["environment"]
+        .as_object_mut()
+        .expect("worker environment");
+    let existing = environment
+        .entry("resources")
+        .or_insert_with(|| json!({}))
+        .as_object_mut()
+        .expect("worker resources object");
+    for (key, entry) in resources {
+        existing.entry(key.clone()).or_insert_with(|| entry.clone());
+    }
+    next
+}
+
+fn response_mocks_absent_from_state(
+    context: &ProbeContext,
+    resources: &BTreeMap<String, Value>,
+) -> BTreeMap<String, Value> {
+    let declared = context
+        .state
+        .pointer("/environment/resources")
+        .and_then(Value::as_object);
+    resources
+        .iter()
+        .filter(|(key, _)| !declared.is_some_and(|entries| entries.contains_key(*key)))
+        .map(|(key, entry)| (key.clone(), entry.clone()))
+        .collect()
+}
+
 fn execute_context_with_runtime_resources(
     context: &ProbeContext,
     model: &SourceModel,
@@ -7642,6 +7887,15 @@ fn execute_context_with_runtime_resources(
             detect_hash_routing,
         )
         .or_else(|mut failure| {
+            if let Some(failure_output) = failure.output.as_mut() {
+                let (_, unproven) = derived_response_mocks_for(
+                    model,
+                    &active.project_root,
+                    &active.base_url,
+                    failure_output,
+                );
+                annotate_unproven_pending_requests(failure_output, &active.base_url, &unproven);
+            }
             if round == 0
                 && context.static_document
                 && !failure.module_error
@@ -7656,11 +7910,18 @@ fn execute_context_with_runtime_resources(
             && active.base_url != context.base_url
             && hash_route_url(&context.base_url).as_ref() == Some(&active.base_url);
         rounds.push(runtime_round_evidence(&output, round, automatic_hash));
+        // Server data is always a mocked state: every pending request this output leaves
+        // behind is evaluated, answered with the proven mock in a following round when its
+        // shape is proven, and otherwise labelled response-shape-unproven with its detail.
+        let (mock_resources, unproven) =
+            derived_response_mocks_for(model, &active.project_root, &active.base_url, &output);
+        annotate_unproven_pending_requests(&mut output, &active.base_url, &unproven);
         if round + 1 == RUNTIME_RESOURCE_MAX_ROUNDS || active.state.get("_duiAssetPrefix").is_some()
         {
             attach_runtime_round_evidence(&mut output, &rounds);
             return Ok((active, output, converted));
         }
+        let new_mocks = response_mocks_absent_from_state(&active, &mock_resources);
         let intake = crate::remote_resources::read_runtime_resources(
             &output,
             &active.base_url,
@@ -7668,7 +7929,7 @@ fn execute_context_with_runtime_resources(
             active.remote_records.as_ref(),
             active.initial_remote_records.as_ref(),
         );
-        if intake.worker.is_empty() && intake.font_worker.is_empty() {
+        if intake.worker.is_empty() && intake.font_worker.is_empty() && new_mocks.is_empty() {
             if !intake.records.is_empty() || !intake.unavailable.is_empty() {
                 active = context_with_runtime_resource_intake(&active, intake);
                 if let Some(document) = converted.executed_document.as_mut() {
@@ -7681,6 +7942,9 @@ fn execute_context_with_runtime_resources(
             }
             attach_runtime_round_evidence(&mut output, &rounds);
             return Ok((active, output, converted));
+        }
+        if !new_mocks.is_empty() {
+            active = context_with_response_mocks(&active, &new_mocks);
         }
         active = context_with_runtime_resource_intake(&active, intake);
         // A missing response can send a path router to a temporary hash
