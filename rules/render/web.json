@@ -15633,21 +15633,21 @@
     {
       "cell": "style.listStyleType=text",
       "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for listStyleType",
+      "mapping": "adapter draws the expanded marker content and counter identity as a ::marker; cyclic symbolic identities use the browser's UA-chosen symbolic geometry rather than the source declaration",
       "fixture": "adapters/render-web/fixtures/cells/style.listStyleType--text.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleType=text"
     },
     {
       "cell": "style.listStyleType=inherit",
       "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for listStyleType",
+      "mapping": "adapter draws the expanded marker content and counter identity as a ::marker; cyclic symbolic identities use the browser's UA-chosen symbolic geometry rather than the source declaration",
       "fixture": "adapters/render-web/fixtures/cells/style.listStyleType--inherit.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleType=inherit"
     },
     {
       "cell": "style.listStyleType=token",
       "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for listStyleType",
+      "mapping": "adapter draws the expanded marker content and counter identity as a ::marker; cyclic symbolic identities use the browser's UA-chosen symbolic geometry rather than the source declaration",
       "fixture": "adapters/render-web/fixtures/cells/style.listStyleType--token.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleType=token"
     },
@@ -15684,23 +15684,31 @@
     },
     {
       "cell": "style.listStylePosition=inside",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter positions the expanded ::marker inside or outside from marker evidence rather than passing through the source declaration",
+      "fixture": "adapters/render-web/fixtures/cells/style.listStylePosition--inside.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStylePosition=inside"
     },
     {
       "cell": "style.listStylePosition=outside",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter positions the expanded ::marker inside or outside from marker evidence rather than passing through the source declaration",
+      "fixture": "adapters/render-web/fixtures/cells/style.listStylePosition--outside.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStylePosition=outside"
     },
     {
       "cell": "style.listStylePosition=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter positions the expanded ::marker inside or outside from marker evidence rather than passing through the source declaration",
+      "fixture": "adapters/render-web/fixtures/cells/style.listStylePosition--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStylePosition=inherit"
     },
     {
       "cell": "style.listStylePosition=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter positions the expanded ::marker inside or outside from marker evidence rather than passing through the source declaration",
+      "fixture": "adapters/render-web/fixtures/cells/style.listStylePosition--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStylePosition=token"
     },
     {
       "cell": "style.listStylePosition=unresolved",

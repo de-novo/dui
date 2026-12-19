@@ -791,6 +791,9 @@ export function referenceCssFor(
     case "listStyleType":
       pushKeyword(css, "list-style-type", value);
       break;
+    case "listStylePosition":
+      pushKeyword(css, "list-style-position", value);
+      break;
     case "textIndent":
       push(css, "text-indent", scalar);
       break;
@@ -842,6 +845,7 @@ const INHERITED_PROPERTIES = new Set([
   "letterSpacing",
   "lineHeight",
   "listStyleType",
+  "listStylePosition",
   "blockEllipsis",
   "overflowWrap",
   "textAlign",
@@ -1066,6 +1070,100 @@ export function sceneHtml(scene: SceneNode, tokens: Json[], view: View): string 
   );
 }
 
+function collectModelElements(node: Json, out: Map<string, Json>): void {
+  if (node?.kind === "element" && typeof node.id === "string") out.set(node.id, node);
+  for (const child of node?.children ?? []) collectModelElements(child, out);
+  if (node?.kind === "element" && node.generatedText) {
+    for (const child of node.generatedText.before?.children ?? []) collectModelElements(child, out);
+    for (const child of node.generatedText.after?.children ?? []) collectModelElements(child, out);
+  }
+}
+
+function alphabeticMarker(value: number): string | undefined {
+  if (value <= 0) return undefined;
+  let remaining = value;
+  let out = "";
+  while (remaining > 0) {
+    remaining -= 1;
+    out = String.fromCharCode(97 + (remaining % 26)) + out;
+    remaining = Math.floor(remaining / 26);
+  }
+  return out;
+}
+
+function predefinedMarkerText(style: string, ordinal: number): string | undefined {
+  if (style === "disc") return "\u2022 ";
+  if (style === "circle") return "\u25e6 ";
+  if (style === "square") return "\u25aa ";
+  if (style === "decimal") return `${ordinal}. `;
+  if (style === "lower-alpha" || style === "lower-latin") {
+    const alpha = alphabeticMarker(ordinal);
+    return alpha ? `${alpha}. ` : `${ordinal}. `;
+  }
+  return undefined;
+}
+
+function markerKeyword(value: Json | undefined): string | undefined {
+  return value?.kind === "keyword" && typeof value.value === "string" ? value.value : undefined;
+}
+
+function markerFont(values: Record<string, Json>): Json {
+  const family = values.fontFamily;
+  const size = values.fontSize;
+  if (!family || !size) {
+    return { kind: "unresolved", reason: "marker font evidence is missing" };
+  }
+  return {
+    kind: "resolved",
+    family,
+    size,
+    weight: values.fontWeight ?? keyword("normal"),
+    style: values.fontStyle ?? keyword("normal"),
+    letterSpacing: values.letterSpacing ?? keyword("normal"),
+    lineHeight: values.lineHeight ?? keyword("normal"),
+    whiteSpace: keyword("pre"),
+    textTransform: keyword("none"),
+    variantNumeric: keyword("tabular-nums"),
+  };
+}
+
+function annotateSceneListMarkers(model: Json, scene: SceneNode, tokens: Map<string, Json>): void {
+  const elements = new Map<string, Json>();
+  for (const component of model.components ?? []) collectModelElements(component.root, elements);
+  const visit = (node: SceneNode, parentValues: Record<string, Json>, ordinal: number): void => {
+    const values = nodeValues(node, parentValues, tokens);
+    if (referenceTag(node) === "li") {
+      const element = elements.get(node.id);
+      const type = markerKeyword(values.listStyleType) ?? "disc";
+      const text = predefinedMarkerText(type, ordinal);
+      const content: Json = !text
+        ? type === "none"
+          ? { kind: "none" }
+          : {
+              kind: "unresolved",
+              reason: `list counter style ${type} is not a supported predefined counter style`,
+            }
+        : { kind: "text", text, counterStyle: type };
+      if (element) {
+        element.marker = {
+          position: {
+            kind: markerKeyword(values.listStylePosition) === "inside" ? "inside" : "outside",
+          },
+          content,
+          font: markerFont(values),
+          location: LOCATION,
+        };
+      }
+    }
+    let childOrdinal = 0;
+    for (const child of node.children ?? []) {
+      childOrdinal += referenceTag(child) === "li" ? 1 : 0;
+      visit(child, values, childOrdinal);
+    }
+  };
+  visit(scene, {}, 0);
+}
+
 export type PreparedScene = {
   scene: SceneNode;
   tokens: Json[];
@@ -1095,6 +1193,7 @@ export function sceneArtifacts(
 } {
   const tokens = new Map(prepared.tokens.map((token) => [token.id, token] as const));
   const model = baseModel(prepared.scene, prepared.tokens);
+  annotateSceneListMarkers(model, prepared.scene, tokens);
   const referenceHtml = referenceHtmlNode(prepared.scene, {}, tokens, view);
   const baselineScene = clone(prepared.scene);
   const target = findTarget(baselineScene);
@@ -1557,6 +1656,7 @@ export function listScene(targetStyle: SceneDecl[] = []): SceneNode {
       decl("width", length(160)),
       decl("height", length(100)),
       decl("fontSize", length(20)),
+      decl("fontFamily", keyword("serif")),
       decl("color", color("#111111")),
     ],
     children: [

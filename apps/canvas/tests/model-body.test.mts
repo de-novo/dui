@@ -986,13 +986,13 @@ test("inherited document declarations stay inside the preview style element", ()
   const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page"));
   for (const output of [result.markup, result.html]) {
     assert.match(output, /direction:rtl/);
-    assert.match(output, /caption-side:bottom;list-style-type:none/);
+    assert.match(output, /caption-side:bottom/);
     assert.doesNotMatch(output, /escaped/);
   }
-  assert.equal(result.unresolved.length, 1);
+  assert.equal(result.unresolved.length, 0);
 });
 
-test("modeled flow, alignment and paint reach both documents without adding list markers", () => {
+test("modeled flow, alignment and paint reach both documents without raw list-style passthrough", () => {
   const keyword = (property: string, value: string) => ({
     property,
     value: { kind: "keyword" as const, value },
@@ -1046,7 +1046,6 @@ test("modeled flow, alignment and paint reach both documents without adding list
       output.match(new RegExp('data-model-node="' + id + '"[^>]*'))?.[0] ?? "";
     const list = declarations("navigation");
     for (const css of [
-      "list-style-type:none",
       "direction:rtl",
       "justify-items:end",
       "align-content:space-between",
@@ -1055,18 +1054,119 @@ test("modeled flow, alignment and paint reach both documents without adding list
       "aspect-ratio:2",
     ])
       assert.ok(list.includes(css), css);
-    for (const css of [
-      "float:right",
-      "clear:both",
-      "justify-self:start",
-      "align-self:center",
-      "list-style-type:square",
-    ])
+    for (const css of ["float:right", "clear:both", "justify-self:start", "align-self:center"])
       assert.ok(declarations("item").includes(css), css);
     assert.match(declarations("button"), /appearance:none/);
+    assert.doesNotMatch(declarations("item"), /list-style-type:/);
     assert.doesNotMatch(declarations("button"), /list-style-type:/);
   }
   assert.equal(result.unresolved.length, 1);
+  assert.ok(
+    result.unresolved.some((text) => text.includes("list marker evidence is missing")),
+    JSON.stringify(result.unresolved),
+  );
+});
+
+test("list markers draw from expanded marker evidence or report unsupported input", () => {
+  const keyword = (value: string) => ({ kind: "keyword" as const, value });
+  const length = (value: number) => ({ kind: "length" as const, value, unit: "px" as const });
+  const font = {
+    kind: "resolved" as const,
+    family: keyword("Arial, sans-serif"),
+    size: length(24),
+    weight: { kind: "number" as const, value: 700 },
+    style: keyword("normal"),
+    letterSpacing: keyword("normal"),
+    lineHeight: keyword("normal"),
+    whiteSpace: keyword("pre"),
+    textTransform: keyword("none"),
+    variantNumeric: keyword("tabular-nums"),
+  };
+  const marker = (content: Record<string, unknown>, overrides: Record<string, unknown> = {}) => ({
+    position: { kind: "outside" },
+    content,
+    font,
+    color: { kind: "color", value: "#ff0000" },
+    ...overrides,
+  });
+  const item = (id: string, extra: Record<string, unknown>) => ({
+    id,
+    kind: "element" as const,
+    tag: "li",
+    style: [
+      {
+        property: "listStyleType",
+        value: keyword("lower-alpha"),
+        from: { text: "list-style-type:lower-alpha" },
+      },
+    ],
+    ...extra,
+  });
+  const model = modelWithRoot({
+    id: "list",
+    kind: "element",
+    tag: "ol",
+    children: [
+      item("proven", {
+        marker: marker({ kind: "text", text: "a. ", counterStyle: "lower-alpha" }),
+      }),
+      item("symbolic", {
+        marker: marker({ kind: "text", text: "\u2022 ", counterStyle: "disc" }),
+      }),
+      item("unresolved-font", {
+        marker: marker(
+          { kind: "text", text: "b. ", counterStyle: "lower-alpha" },
+          { font: { kind: "unresolved", reason: "marker font test evidence is missing" } },
+        ),
+      }),
+      item("image", {
+        marker: marker({
+          kind: "image",
+          image: { kind: "image", paint: { kind: "solid", color: "#000000" } },
+        }),
+      }),
+      item("none", {
+        marker: marker({ kind: "none" }),
+      }),
+      item("legacy", {}),
+    ],
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page"));
+  for (const output of [result.markup, result.html]) {
+    assert.match(
+      output,
+      /\[data-dui-marker-content\]::marker\{content:attr\(data-dui-marker-content\)\}/,
+    );
+    const declarations = (id: string) =>
+      output.match(new RegExp('data-model-node="' + id + '"[^>]*'))?.[0] ?? "";
+    const proven = declarations("proven");
+    assert.match(proven, /data-dui-marker-content="a\. "/);
+    assert.match(proven, /data-dui-marker-font="resolved"/);
+    assert.match(proven, /list-style-type:none/);
+    assert.match(proven, /list-style-position:outside/);
+    assert.match(proven, /--dui-marker-font-family:Arial, sans-serif/);
+    assert.match(proven, /--dui-marker-font-size:24px/);
+    assert.match(proven, /--dui-marker-font-weight:700/);
+    assert.match(proven, /--dui-marker-color:#ff0000/);
+    assert.doesNotMatch(proven, /list-style-type:lower-alpha/);
+    const symbolic = declarations("symbolic");
+    assert.match(symbolic, /list-style-type:disc/);
+    assert.doesNotMatch(symbolic, /data-dui-marker-content/);
+    for (const id of ["unresolved-font", "image", "none", "legacy"])
+      assert.doesNotMatch(declarations(id), new RegExp("data-dui-marker-content"), id);
+  }
+  assert.ok(
+    result.unresolved.some((text) => text.includes("marker font test evidence is missing")),
+    JSON.stringify(result.unresolved),
+  );
+  assert.ok(
+    result.unresolved.some((text) => text.includes("list marker images are unsupported")),
+    JSON.stringify(result.unresolved),
+  );
+  assert.ok(
+    result.unresolved.some((text) => text.includes("list marker evidence is missing")),
+    JSON.stringify(result.unresolved),
+  );
 });
 
 test("word-break reaches both canvas documents without inventing an unresolved value", () => {

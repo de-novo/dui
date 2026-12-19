@@ -3885,6 +3885,25 @@ async function main(): Promise<void> {
     assert.equal(visCheck.tabSize, "4");
     await cdp.closePage(visPage.page);
 
+    const listMarkerFont = {
+      kind: "resolved",
+      family: { kind: "keyword", value: "serif" },
+      size: { kind: "length", value: 16, unit: "px" },
+      weight: { kind: "keyword", value: "normal" },
+      style: { kind: "keyword", value: "normal" },
+      letterSpacing: { kind: "keyword", value: "normal" },
+      lineHeight: { kind: "keyword", value: "normal" },
+      whiteSpace: { kind: "keyword", value: "pre" },
+      textTransform: { kind: "keyword", value: "none" },
+      variantNumeric: { kind: "keyword", value: "tabular-nums" },
+    };
+    const listMarker = (content: Json) => ({
+      position: { kind: "outside" },
+      content,
+      font: listMarkerFont,
+      location,
+    });
+    const squareMarker = listMarker({ kind: "text", text: "\u25aa ", counterStyle: "square" });
     const listStyleModel: Json = {
       schemaVersion: 1,
       extractor: { name: "render-web-test", version: "0" },
@@ -3904,6 +3923,7 @@ async function main(): Promise<void> {
                 kind: "element",
                 id: "list-inherited",
                 tag: "li",
+                marker: squareMarker,
                 children: [text("list-inherited-text", "inherited")],
                 location,
               },
@@ -3911,6 +3931,7 @@ async function main(): Promise<void> {
                 kind: "element",
                 id: "list-none",
                 tag: "li",
+                marker: listMarker({ kind: "none" }),
                 style: [declaration("listStyleType", { kind: "keyword", value: "none" })],
                 children: [text("list-none-text", "none")],
                 location,
@@ -3919,6 +3940,7 @@ async function main(): Promise<void> {
                 kind: "element",
                 id: "list-explicit-inherit",
                 tag: "li",
+                marker: squareMarker,
                 style: [declaration("listStyleType", { kind: "keyword", value: "inherit" })],
                 children: [text("list-explicit-inherit-text", "explicit")],
                 location,
@@ -3927,6 +3949,10 @@ async function main(): Promise<void> {
                 kind: "element",
                 id: "list-unresolved",
                 tag: "li",
+                marker: listMarker({
+                  kind: "unresolved",
+                  reason: "Cannot prove list-style-type",
+                }),
                 style: [
                   declaration("listStyleType", {
                     kind: "unresolved",
@@ -3959,6 +3985,7 @@ async function main(): Promise<void> {
           explicit: getComputedStyle(explicit).listStyleType,
           unresClass: unres.className,
           unresDataset: unres.dataset.duiUnresolved ?? '',
+          unresContent: unres.getAttribute('data-dui-marker-content'),
         };
       })()`,
     )) as Json;
@@ -3966,7 +3993,9 @@ async function main(): Promise<void> {
     assert.equal(listCheck.none, "none");
     assert.equal(listCheck.explicit, "square");
     assert.match(String(listCheck.unresClass), /dui-unresolved/);
-    assert.match(String(listCheck.unresDataset), /listStyleType/);
+    assert.match(String(listCheck.unresDataset), /listMarker/);
+    assert.doesNotMatch(String(listCheck.unresDataset), /listStyleType/);
+    assert.equal(listCheck.unresContent, null);
     await cdp.closePage(listPage.page);
 
     const relativeFontModel: Json = {

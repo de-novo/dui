@@ -61,7 +61,6 @@ export const directCss: Record<string, string> = {
   textDecorationLine: "text-decoration-line",
   borderCollapse: "border-collapse",
   captionSide: "caption-side",
-  listStyleType: "list-style-type",
   writingDirection: "direction",
   verticalAlign: "vertical-align",
   textTransform: "text-transform",
