@@ -105,6 +105,9 @@ pub struct CompilerExternalSymbol {
 /// Compiler-verified syntax and module-resolution facts for one source file.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CompilerFileFacts {
+    /// Project-relative source file for program-wide inspection results. Single-file
+    /// inspection requests already carry their path in the request, so this is optional.
+    pub file: Option<PathBuf>,
     pub session_reads: Vec<dui_core::source_model::SessionRead>,
     pub session_writes: Vec<dui_core::source_model::SessionWrite>,
     pub fetch_reads: Vec<dui_core::source_model::FetchRead>,
@@ -149,6 +152,20 @@ pub trait TypeOracleSession: Send {
         invalidate_all: bool,
     ) -> Result<Vec<CompilerFileFacts>, String> {
         let _ = (requests, changed_files, invalidate_all);
+        Ok(Vec::new())
+    }
+
+    /// Inspect every TypeScript source file included in the official compiler program
+    /// opened from this session's tsconfig. Implementations must not parse non-TypeScript
+    /// component markup or substitute ambient declarations; the compiler program resolves
+    /// both. Facts carry their project-relative `file` because there is no request row to
+    /// correlate them with.
+    fn inspect_program_files(
+        &mut self,
+        changed_files: &[PathBuf],
+        invalidate_all: bool,
+    ) -> Result<Vec<CompilerFileFacts>, String> {
+        let _ = (changed_files, invalidate_all);
         Ok(Vec::new())
     }
 

@@ -12,6 +12,7 @@ mod declaration;
 pub mod evaluation;
 pub mod fill;
 pub mod fonts;
+pub mod grammar;
 pub mod math;
 pub mod properties;
 pub mod property_effects;
@@ -19,15 +20,16 @@ pub mod property_values;
 mod source;
 pub mod supports;
 pub mod syntax;
+pub mod system_colors;
 pub mod ua;
 pub mod value;
 
 pub use candidate::{intern_candidate_set, temporary_candidate_set_id};
 pub use cascade::{
-    CascadeTable, IndependentStylesheet, container_name_idents, css_property, expand_declaration,
-    parse_concatenated_file, parse_file, parse_independent_files, parse_selector,
-    rule_targets_pseudo_element, selector_subject_is_pseudo_element, split_declarations,
-    split_selector_list, typed_value,
+    CascadeTable, INVALID_CSS_DECLARATION_CODE, IndependentStylesheet, container_name_idents,
+    css_property, expand_declaration, invalid_css_declaration_diagnostic, parse_concatenated_file,
+    parse_file, parse_independent_files, parse_selector, rule_targets_pseudo_element,
+    selector_subject_is_pseudo_element, split_declarations, split_selector_list, typed_value,
 };
 pub use combine::{
     BuiltCssSegment, CombinedCssSource, StylesheetSource, combine_sources,

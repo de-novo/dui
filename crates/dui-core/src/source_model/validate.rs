@@ -3169,6 +3169,7 @@ impl FeatureScan {
                 | P::TextIndent
                 | P::LineBreakStrategy
                 | P::FieldSizing
+                | P::Zoom
                 | P::ClipShape
                 | P::TableLayout
                 | P::BorderSpacing
@@ -3882,9 +3883,12 @@ impl FeatureScan {
 /// Which values a property takes. Unresolved values are accepted everywhere.
 pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
     use StyleProperty as P;
-    const SIZE: &[&str] = &["auto", "fill", "fit"];
+    // CSS Sizing 3 §4.1: `max-content` and `min-content` are the intrinsic
+    // size constraints; like `fit` (fit-content) they size the box from its
+    // content rather than the containing block.
+    const SIZE: &[&str] = &["auto", "fill", "fit", "max-content", "min-content"];
     // CSS Box Sizing: `none` is the initial value of the maximum sizes and means no limit.
-    const MAX_SIZE: &[&str] = &["auto", "fill", "fit", "none"];
+    const MAX_SIZE: &[&str] = &["auto", "fill", "fit", "max-content", "min-content", "none"];
     match property {
         P::GridTemplateColumns | P::GridTemplateRows | P::GridAutoColumns | P::GridAutoRows => {
             return matches!(
@@ -4048,6 +4052,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::TextIndent => (true, false, false, Some(&[])),
         P::LineBreakStrategy => (false, false, false, Some(&["greedy", "balance", "pretty"])),
         P::FieldSizing => (false, false, false, Some(&["fixed", "content"])),
+        P::Zoom => (false, true, false, Some(&[])),
         // CSS Lists 3: counter-style names are open-ended custom idents, so the keyword
         // set cannot be closed; `none` is the layout-relevant absence of a marker.
         P::ListStyleType => (false, false, false, None),
@@ -4388,6 +4393,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 && (!matches!(property, P::Order | P::ZIndex) || value.fract() == 0.0)
                 && (!matches!(property, P::AspectRatio) || (value.is_finite() && *value > 0.0))
                 && (!matches!(property, P::TabSize) || (value.is_finite() && *value >= 0.0))
+                && (!matches!(property, P::Zoom) || (value.is_finite() && *value >= 0.0))
                 && (!matches!(property, P::ColumnCount | P::MaxLines)
                     || (value.is_finite() && *value >= 1.0 && value.fract() == 0.0))
         }
@@ -4454,5 +4460,27 @@ fn binding_names(pattern: &super::BindingPattern) -> Vec<&str> {
             .chain(rest.iter().map(String::as_str))
             .collect(),
         super::BindingPattern::Default { pattern, .. } => binding_names(pattern),
+    }
+}
+
+#[cfg(test)]
+mod zoom_acceptance_tests {
+    use super::*;
+
+    #[test]
+    fn zoom_accepts_only_nonnegative_finite_numbers_or_inherit() {
+        for value in [0.0, 0.5, 1.0, 2.0] {
+            assert!(accepts(StyleProperty::Zoom, &StyleValue::Number { value }));
+        }
+        assert!(!accepts(
+            StyleProperty::Zoom,
+            &StyleValue::Number { value: -0.5 }
+        ));
+        assert!(accepts(
+            StyleProperty::Zoom,
+            &StyleValue::Keyword {
+                value: "inherit".to_owned()
+            }
+        ));
     }
 }

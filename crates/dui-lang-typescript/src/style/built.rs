@@ -650,11 +650,14 @@ impl<'a> Sheet<'a> {
             )
             .collect();
         let cascade = super::cascade::parse_independent_files(&cascade_inputs);
+        // Parse-time drops are correct per CSS Syntax but never silent: carry each one
+        // as a model diagnostic so the expansion output records the evidence.
+        let parse_drops = cascade.drops.clone();
         let mut sheet = Self {
             cascade_rules: index_cascade_rules(&cascade.model.rules),
             cascade,
             complete_bundle: require_bundle,
-            diagnostics: vec![],
+            diagnostics: parse_drops,
             unparseable_stylesheets: vec![],
             display_classes: if require_bundle {
                 files

@@ -33,6 +33,7 @@ fn empty_table(limit: &str) -> CascadeTable {
             unknown_sheets: Vec::new(),
         },
         ids: Default::default(),
+        drops: Vec::new(),
     }
 }
 

@@ -1099,11 +1099,11 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=auto"
     },
     {
-      "cell": "style.flexBasis=content",
+      "cell": "style.flexBasis=max-content",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
-      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--content.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=content"
+      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--max-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=max-content"
     },
     {
       "cell": "style.flexBasis=min-content",
@@ -1113,11 +1113,11 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=min-content"
     },
     {
-      "cell": "style.flexBasis=max-content",
+      "cell": "style.flexBasis=content",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
-      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--max-content.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=max-content"
+      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=content"
     },
     {
       "cell": "style.flexBasis=fit-content",
@@ -4367,6 +4367,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.width=fit"
     },
     {
+      "cell": "style.width=max-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
+      "fixture": "adapters/render-web/fixtures/cells/style.width--max-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.width=max-content"
+    },
+    {
+      "cell": "style.width=min-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
+      "fixture": "adapters/render-web/fixtures/cells/style.width--min-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.width=min-content"
+    },
+    {
       "cell": "style.width=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
@@ -4618,6 +4632,20 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
       "fixture": "adapters/render-web/fixtures/cells/style.height--fit.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.height=fit"
+    },
+    {
+      "cell": "style.height=max-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
+      "fixture": "adapters/render-web/fixtures/cells/style.height--max-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.height=max-content"
+    },
+    {
+      "cell": "style.height=min-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
+      "fixture": "adapters/render-web/fixtures/cells/style.height--min-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.height=min-content"
     },
     {
       "cell": "style.height=inherit",
@@ -4873,6 +4901,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=fit"
     },
     {
+      "cell": "style.minWidth=max-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.minWidth--max-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=max-content"
+    },
+    {
+      "cell": "style.minWidth=min-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.minWidth--min-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=min-content"
+    },
+    {
       "cell": "style.minWidth=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
@@ -5124,6 +5166,20 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
       "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--fit.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=fit"
+    },
+    {
+      "cell": "style.maxWidth=max-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--max-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=max-content"
+    },
+    {
+      "cell": "style.maxWidth=min-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--min-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=min-content"
     },
     {
       "cell": "style.maxWidth=none",
@@ -5386,6 +5442,20 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=fit"
     },
     {
+      "cell": "style.minHeight=max-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.minHeight--max-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=max-content"
+    },
+    {
+      "cell": "style.minHeight=min-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.minHeight--min-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=min-content"
+    },
+    {
       "cell": "style.minHeight=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
@@ -5637,6 +5707,20 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
       "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--fit.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=fit"
+    },
+    {
+      "cell": "style.maxHeight=max-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--max-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=max-content"
+    },
+    {
+      "cell": "style.maxHeight=min-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--min-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=min-content"
     },
     {
       "cell": "style.maxHeight=none",
@@ -16136,6 +16220,35 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.fieldSizing--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.fieldSizing=unresolved"
+    },
+    {
+      "cell": "style.zoom=number",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for zoom",
+      "fixture": "adapters/render-web/fixtures/cells/style.zoom--number.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.zoom=number"
+    },
+    {
+      "cell": "style.zoom=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for zoom",
+      "fixture": "adapters/render-web/fixtures/cells/style.zoom--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.zoom=inherit"
+    },
+    {
+      "cell": "style.zoom=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for zoom",
+      "fixture": "adapters/render-web/fixtures/cells/style.zoom--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.zoom=token"
+    },
+    {
+      "cell": "style.zoom=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.zoom--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.zoom=unresolved"
     },
     {
       "cell": "style.clipShape=clipShape",

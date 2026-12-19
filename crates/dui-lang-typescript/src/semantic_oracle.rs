@@ -1,8 +1,9 @@
 //! Official TypeScript 7 semantic-overlay oracle.
 //!
 //! The Rust side is only process lifecycle and JSON-lines plumbing. Every type answer is
-//! produced by the target project's installed `typescript` 7.x package through
-//! `typescript/unstable/*`; unsupported or failing installations produce no evidence.
+//! produced by the target project's installed `typescript` 7.x package through the
+//! `sync`/`ast` subpath declared by that package (`unstable/sync` and `unstable/ast`
+//! on 7.0); unsupported or failing installations produce no evidence.
 use dui_ports::{
     CompilerDefaultExport, CompilerDiagnostic, CompilerExternalSymbol, CompilerFileFacts,
     CompilerFileRequest, CompilerModuleResolution, CompilerTextRange, Reply, TypeOracle,
@@ -24,6 +25,36 @@ const SERVICE_SOURCE: &str = include_str!("../../../adapters/typescript/semantic
 /// Concrete TypeScript oracle. `facts` is the legacy scan operation implemented by the
 /// CLI's capture extractor; this adapter implements the semantic-overlay session port.
 pub struct TypeScriptSemanticOracle;
+
+/// Detailed startup evidence for callers that must report why compiler facts are absent.
+pub struct TypeScriptSemanticServiceStart {
+    pub service: Option<Box<dyn TypeOracleSession>>,
+    pub unavailable_reason: Option<String>,
+}
+
+impl TypeScriptSemanticOracle {
+    pub fn type_service_detailed(
+        &self,
+        project: &Path,
+        tsconfig: &Path,
+        memory_cap_bytes: u64,
+        timeout: Duration,
+    ) -> Result<TypeScriptSemanticServiceStart, String> {
+        TypeScriptSemanticSession::start_detailed(
+            project,
+            tsconfig,
+            memory_cap_bytes,
+            timeout,
+            SERVICE_SOURCE,
+        )
+        .map(|start| TypeScriptSemanticServiceStart {
+            service: start
+                .service
+                .map(|service| Box::new(service) as Box<dyn TypeOracleSession>),
+            unavailable_reason: start.unavailable_reason,
+        })
+    }
+}
 
 impl TypeOracle for TypeScriptSemanticOracle {
     fn facts(&self, _project: &Path, _spec: &Path) -> Reply {
@@ -63,6 +94,27 @@ struct TypeScriptSemanticSession {
     _temp: tempfile::TempDir,
 }
 
+struct SemanticSessionStart {
+    service: Option<TypeScriptSemanticSession>,
+    unavailable_reason: Option<String>,
+}
+
+impl SemanticSessionStart {
+    fn ready(service: TypeScriptSemanticSession) -> Self {
+        Self {
+            service: Some(service),
+            unavailable_reason: None,
+        }
+    }
+
+    fn unavailable(reason: String) -> Self {
+        Self {
+            service: None,
+            unavailable_reason: Some(reason),
+        }
+    }
+}
+
 fn compiler_go_memory_limit(memory_cap_bytes: u64) -> Option<String> {
     if std::env::var_os("GOMEMLIMIT").is_some() || memory_cap_bytes >= (u64::MAX / 2) {
         return None;
@@ -79,8 +131,22 @@ impl TypeScriptSemanticSession {
         timeout: Duration,
         source: &str,
     ) -> Result<Option<Self>, String> {
+        Self::start_detailed(project, tsconfig, memory_cap_bytes, timeout, source)
+            .map(|start| start.service)
+    }
+
+    fn start_detailed(
+        project: &Path,
+        tsconfig: &Path,
+        memory_cap_bytes: u64,
+        timeout: Duration,
+        source: &str,
+    ) -> Result<SemanticSessionStart, String> {
         if !project.is_dir() {
-            return Ok(None);
+            return Ok(SemanticSessionStart::unavailable(format!(
+                "project directory {} does not exist",
+                project.display()
+            )));
         }
         let tsconfig = if tsconfig.is_absolute() {
             tsconfig.to_path_buf()
@@ -88,7 +154,10 @@ impl TypeScriptSemanticSession {
             project.join(tsconfig)
         };
         if !tsconfig.is_file() {
-            return Ok(None);
+            return Ok(SemanticSessionStart::unavailable(format!(
+                "tsconfig {} does not exist",
+                tsconfig.display()
+            )));
         }
         let temp = tempfile::tempdir().map_err(|error| error.to_string())?;
         let script = temp.path().join("semantic-service.mjs");
@@ -106,7 +175,11 @@ impl TypeScriptSemanticSession {
         }
         let mut child = match command.spawn() {
             Ok(child) => child,
-            Err(_) => return Ok(None),
+            Err(error) => {
+                return Ok(SemanticSessionStart::unavailable(format!(
+                    "compiler service process did not start: {error}"
+                )));
+            }
         };
         let Some(stdin) = child.stdin.take() else {
             let _ = child.kill();
@@ -139,20 +212,24 @@ impl TypeScriptSemanticSession {
             _temp: temp,
         };
         match service.receive_startup() {
-            Ok(true) => {
-                if service.begin_warmup().is_err() {
+            Ok((true, _)) => {
+                if let Err(error) = service.begin_warmup() {
                     service.stop();
-                    return Ok(None);
+                    return Ok(SemanticSessionStart::unavailable(format!(
+                        "compiler service warmup failed: {error}"
+                    )));
                 }
-                Ok(Some(service))
+                Ok(SemanticSessionStart::ready(service))
             }
-            Ok(false) => {
+            Ok((false, reason)) => {
                 service.stop();
-                Ok(None)
+                Ok(SemanticSessionStart::unavailable(reason.unwrap_or_else(
+                    || "compiler service did not report ready".into(),
+                )))
             }
-            Err(_) => {
+            Err(error) => {
                 service.stop();
-                Ok(None)
+                Ok(SemanticSessionStart::unavailable(error))
             }
         }
     }
@@ -170,14 +247,26 @@ impl TypeScriptSemanticSession {
         .map(|_| ())
     }
 
-    fn receive_startup(&mut self) -> Result<bool, String> {
+    fn receive_startup(&mut self) -> Result<(bool, Option<String>), String> {
         let line = self
             .responses
             .recv_timeout(self.timeout)
             .map_err(|_| "compiler service startup timed out".to_owned())?
             .map_err(|error| error.to_string())?;
         let value: Value = serde_json::from_str(&line).map_err(|error| error.to_string())?;
-        Ok(value.get("status").and_then(Value::as_str) == Some("ready"))
+        let ready = value.get("status").and_then(Value::as_str) == Some("ready");
+        let reason = if ready {
+            None
+        } else {
+            Some(
+                value
+                    .get("reason")
+                    .and_then(Value::as_str)
+                    .unwrap_or("compiler service did not report ready")
+                    .to_owned(),
+            )
+        };
+        Ok((ready, reason))
     }
 
     fn stop(&mut self) {
@@ -344,6 +433,11 @@ fn normalize_type_query_response(response: &mut Value) {
 }
 
 fn parse_compiler_file_facts(value: &Value) -> CompilerFileFacts {
+    let file = value
+        .get("file")
+        .and_then(Value::as_str)
+        .filter(|file| !file.is_empty())
+        .map(PathBuf::from);
     let in_program = value
         .get("inProgram")
         .and_then(Value::as_bool)
@@ -480,6 +574,7 @@ fn parse_compiler_file_facts(value: &Value) -> CompilerFileFacts {
         }
     }
     CompilerFileFacts {
+        file,
         session_reads,
         session_writes,
         fetch_reads,
@@ -554,6 +649,22 @@ impl TypeOracleSession for TypeScriptSemanticSession {
         }))?;
         let Some(rows) = response.get("files").and_then(Value::as_array) else {
             return Err("compiler inspectFiles response missing files".into());
+        };
+        Ok(rows.iter().map(parse_compiler_file_facts).collect())
+    }
+
+    fn inspect_program_files(
+        &mut self,
+        changed_files: &[PathBuf],
+        invalidate_all: bool,
+    ) -> Result<Vec<CompilerFileFacts>, String> {
+        let response = self.request(json!({
+            "op": "inspectProgramFiles",
+            "fileChanges": changed_files.iter().map(|file| file.to_string_lossy()).collect::<Vec<_>>(),
+            "invalidateAll": invalidate_all,
+        }))?;
+        let Some(rows) = response.get("files").and_then(Value::as_array) else {
+            return Err("compiler inspectProgramFiles response missing files".into());
         };
         Ok(rows.iter().map(parse_compiler_file_facts).collect())
     }
