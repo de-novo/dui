@@ -9070,6 +9070,67 @@ fn container_query_uncertain_nearest_container_blocks_an_outer_match() {
 }
 
 #[test]
+fn container_query_svg_child_boxes_cannot_supply_width_evidence() {
+    let mut queried = width_rule(
+        "r-queried",
+        json!({"compounds":[class(&["card"])]}),
+        4,
+        42.0,
+    );
+    queried["containers"] =
+        json!([{"query":"(min-width: 150px)","minWidth":{"value":150.0,"unit":"px"}}]);
+    let mut rules = vec![
+        width_rule(
+            "r-width",
+            json!({"compounds":[class(&["container"])]}),
+            1,
+            200.0,
+        ),
+        rule(
+            "r-display",
+            ".container",
+            json!({"compounds":[class(&["container"])]}),
+            [0, 1, 0],
+            None,
+            2,
+            false,
+            "display",
+            vec![json!({"cssProperty":"display","value":{"kind":"keyword","value":"block"}})],
+            json!(null),
+        ),
+        rule(
+            "r-type",
+            ".container",
+            json!({"compounds":[class(&["container"])]}),
+            [0, 1, 0],
+            None,
+            3,
+            false,
+            "container-type",
+            vec![
+                json!({"cssProperty":"container-type","value":{"kind":"keyword","value":"inline-size"}}),
+            ],
+            json!(null),
+        ),
+        queried,
+    ];
+    rules.sort_by_key(|rule| rule["id"].as_str().map(str::to_owned));
+    let target_decl = declaration("width", "width");
+    let card = element("card@0", "div", "card", vec![], vec![target_decl]);
+    let group = element("g@0", "g", "container", vec![card], vec![]);
+    let svg = element("svg@0", "svg", "", vec![group], vec![]);
+    let root = element("root@0", "section", "shell", vec![svg], vec![]);
+    let mut source = model(root, rules, vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let card = nested_target(&expanded.model, &[0, 0, 0]);
+    assert!(
+        !matches!(width(&card), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "an SVG child box has no CSS layout principal box whose width can prove the query: {card:#?}"
+    );
+}
+
+#[test]
 fn container_query_container_without_size_containment_stays_unknown() {
     for (display, expected_reason, uncertain_display) in [
         (Some("contents"), "no principal box", false),

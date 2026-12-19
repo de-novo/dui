@@ -5127,7 +5127,7 @@ fn container_condition_state(
                     value: sm::StyleValue::Keyword { value },
                     ..
                 } if !display_supports_inline_size_containment_proof(&value)
-                    || tree.element(container).tag == "svg" =>
+                    || tree.element(container).svg_namespace =>
                 {
                     return ContainerConditionEvidence::new(
                         Tri::Maybe,
