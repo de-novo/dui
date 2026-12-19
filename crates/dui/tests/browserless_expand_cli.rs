@@ -47,20 +47,30 @@ fn write_static_fixture(root: &Path, script: &str, script_tag: &str) {
 }
 
 fn write_static_heading_fixture(root: &Path, script: &str, script_tag: &str, headings: &str) {
+    write_static_heading_fixture_with_head(root, script, script_tag, headings, "");
+}
+
+fn write_static_heading_fixture_with_head(
+    root: &Path,
+    script: &str,
+    script_tag: &str,
+    headings: &str,
+    head_extra: &str,
+) {
     let project = root.join("static-project");
     fs::create_dir_all(&project).expect("static project");
     fs::write(project.join("site.js"), script).expect("document script");
     fs::write(
         project.join("index.html"),
         format!(
-            r#"<!doctype html><html lang="en"><head><title>Static fixture</title></head><body><main><a href="./examples.html">Examples</a><button id="tab" aria-selected="false" style="margin-top: 10px">Static</button></main>{script_tag}</body></html>"#
+            r#"<!doctype html><html lang="en"><head><title>Static fixture</title>{head_extra}</head><body><main><a href="./examples.html">Examples</a><button id="tab" aria-selected="false" style="margin-top: 10px">Static</button></main>{script_tag}</body></html>"#
         ),
     )
     .expect("static document");
     fs::write(
         project.join("examples.html"),
         format!(
-            r#"<!doctype html><html lang="en"><head><title>Examples fixture</title></head><body><main>{headings}<button id="tab" aria-selected="false" style="margin-top: 10px">Static</button></main>{script_tag}</body></html>"#
+            r#"<!doctype html><html lang="en"><head><title>Examples fixture</title>{head_extra}</head><body><main>{headings}<button id="tab" aria-selected="false" style="margin-top: 10px">Static</button></main>{script_tag}</body></html>"#
         ),
     )
     .expect("examples document");
@@ -1616,6 +1626,13 @@ fn static_document_reinsertions_keep_identity_and_clones_never_inherit_it() {
             0,
         ),
         (
+            "const s=document.createElement('span');s.className='badge';document.querySelector('#tab').append(s);setTimeout(()=>{const b=document.querySelector('#tab');const w=document.createElement('div');w.className='wrap';b.parentElement.insertBefore(w,b);w.append(b);},0);",
+            "executed",
+            1,
+            2,
+            0,
+        ),
+        (
             "const b = document.querySelector('#tab'); b.replaceWith(b.cloneNode(true));",
             "execution-failed",
             0,
@@ -2604,6 +2621,179 @@ fn static_document_retries_script_failures_only_with_live_finite_rectangles() {
             );
             assert!(!retry.to_string().contains("unrelated"));
         }
+    }
+}
+
+#[test]
+fn static_document_standard_additive_mutations_keep_execution_proof() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_static_heading_fixture_with_head(
+        dir.path(),
+        r#"const progressContainer = document.createElement('div');
+progressContainer.className = 'progress-container';
+const progressBar = document.createElement('div');
+progressBar.className = 'progress-bar';
+progressBar.id = 'progress-value';
+progressContainer.appendChild(progressBar);
+document.body.appendChild(progressContainer);
+
+for (const heading of document.querySelectorAll('#article h2')) {
+  heading.classList.add('group');
+  const link = document.createElement('a');
+  link.className = 'heading-link';
+  link.href = `#${heading.id}`;
+  const span = document.createElement('span');
+  span.ariaHidden = 'true';
+  span.textContent = '#';
+  link.appendChild(span);
+  heading.appendChild(link);
+}
+
+for (const codeBlock of document.querySelectorAll('pre')) {
+  const copyButton = document.createElement('button');
+  copyButton.className = 'copy-code';
+  copyButton.innerHTML = 'Copy';
+  codeBlock.setAttribute('tabindex', '0');
+  codeBlock.appendChild(copyButton);
+
+  const wrapper = document.createElement('div');
+  wrapper.style.position = 'relative';
+  codeBlock.parentNode.insertBefore(wrapper, codeBlock);
+  wrapper.appendChild(codeBlock);
+}
+
+document.documentElement.setAttribute('data-theme', 'light');
+document.documentElement.classList.toggle('dark', false);
+document.querySelector("meta[name='theme-color']")?.setAttribute('content', 'rgb(255, 255, 255)');"#,
+        r#"<article id="article"><h1>Generated post</h1><h2 id="section-1">Section 1</h2><p>Copied text 1.</p><pre><code><span>const one = 1;</span></code></pre><h2 id="section-2">Section 2</h2><p>Copied text 2.</p><pre><code><span>const two = 2;</span></code></pre></article><script src="./site.js"></script>"#,
+        "<h1>Example page</h1>",
+        r#"<meta name="theme-color" content="white">"#,
+    );
+    let out = dir.path().join("out.json");
+    let report = dir.path().join("report.json");
+    let (response, stderr) = run_static_expand(
+        dir.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("report"),
+        ],
+    );
+    let raw = read_expanded(&report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr} {}",
+        raw["documentScripts"]
+    );
+    let counts = &raw["documentScripts"];
+    assert_eq!(counts["unprovenMutationCount"], 0, "{counts}");
+    assert_eq!(counts["connectedGeneratedCount"], 10, "{counts}");
+    assert_eq!(counts["runtimeContainerCount"], 10, "{counts}");
+    assert_eq!(counts["addedElementCount"], 16, "{counts}");
+    assert_eq!(counts["reinsertedElementCount"], 6, "{counts}");
+    assert_eq!(counts["removedElementCount"], 8, "{counts}");
+    assert_eq!(counts["detachedShippedElementCount"], 0, "{counts}");
+    assert_eq!(counts["reinsertedGeneratedElementCount"], 0, "{counts}");
+
+    let site_out = dir.path().join("site-out.json");
+    let site_report = dir.path().join("site-report.json");
+    let (site_response, site_stderr) = run_static_expand_component(
+        dir.path(),
+        "index.html#document",
+        &site_out,
+        &[
+            "--execute",
+            "--execute-root",
+            dir.path().join("static-project").to_str().expect("project"),
+            "--execute-site-prefix",
+            "/site/v2/",
+            "--execution-report",
+            site_report.to_str().expect("site report"),
+        ],
+    );
+    let site_raw = read_expanded(&site_report);
+    assert_eq!(
+        site_response["execution"]["status"], "executed",
+        "{site_response} {site_stderr} {}",
+        site_raw["documentScripts"]
+    );
+    assert_eq!(
+        site_raw["routing"]["documentBinding"]["retainedBody"], true,
+        "{site_raw}"
+    );
+
+    let root = expanded_root(&out, "index.html#document");
+    let progress = expanded_element_by_id(&root, "progress-value").expect("progress");
+    assert_eq!(progress["tag"], "div");
+    assert_eq!(expanded_text(progress), "");
+    let article = expanded_element_by_id(&root, "article").expect("article");
+    let links: Vec<&Value> = article["children"]
+        .as_array()
+        .expect("article children")
+        .iter()
+        .filter_map(|child| {
+            if child["tag"] == "h2" {
+                child["children"]
+                    .as_array()?
+                    .iter()
+                    .find(|n| n["tag"] == "a")
+            } else {
+                None
+            }
+        })
+        .collect();
+    assert_eq!(links.len(), 2, "{article}");
+    assert!(links.iter().all(|link| expanded_text(link) == "#"));
+    let buttons = collect_elements_by_tag(&root, "button");
+    assert!(
+        buttons.iter().any(|button| expanded_text(button) == "Copy"),
+        "{root}"
+    );
+    let pres = collect_elements_by_tag(&root, "pre");
+    assert_eq!(pres.len(), 2, "{root}");
+    assert!(
+        pres.iter()
+            .all(|pre| pre["props"]["tabindex"]["value"] == "0"),
+        "{pres:?}"
+    );
+}
+
+#[test]
+fn static_document_additive_mutations_still_reject_replacement_unknown_provenance_and_resources() {
+    for (name, extra) in [
+        (
+            "replacement",
+            "const first=document.querySelector('pre');first.replaceWith(first.cloneNode(true));",
+        ),
+        (
+            "unknown provenance",
+            "const foreign=document.createElement('div');foreign.innerHTML='<span>unproven</span>';document.body.append(foreign);",
+        ),
+        (
+            "unresolved resource",
+            "fetch('/missing-resource').catch(()=>{})",
+        ),
+    ] {
+        let dir = tempfile::tempdir().expect("dir");
+        let script = format!(
+            "const wrapper=document.createElement('div');const codeBlock=document.querySelector('pre');codeBlock.parentNode.insertBefore(wrapper,codeBlock);wrapper.appendChild(codeBlock);{extra}"
+        );
+        write_static_fixture(
+            dir.path(),
+            &script,
+            r#"<article id="article"><h1>Generated post</h1><pre><code>const one = 1;</code></pre></article><script src="./site.js"></script>"#,
+        );
+        let (response, stderr) =
+            run_static_expand(dir.path(), &dir.path().join("out.json"), &["--execute"]);
+        assert_eq!(
+            response["execution"]["status"], "execution-failed",
+            "{name}: {response} {stderr}"
+        );
+        assert_eq!(
+            response["execution"]["fallback"], "static-labelled",
+            "{name}"
+        );
     }
 }
 
@@ -9362,6 +9552,22 @@ setInterval(() => {
 
 fn expanded_model(path: &Path) -> Value {
     serde_json::from_slice(&fs::read(path).expect("expanded output")).expect("expanded json")
+}
+
+fn collect_elements_by_tag<'a>(node: &'a Value, tag: &str) -> Vec<&'a Value> {
+    let mut out = Vec::new();
+    if node.get("tag").and_then(Value::as_str) == Some(tag) {
+        out.push(node);
+    }
+    for child in node
+        .get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        out.extend(collect_elements_by_tag(child, tag));
+    }
+    out
 }
 
 fn expanded_element_by_id<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {

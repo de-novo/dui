@@ -2301,7 +2301,10 @@ fn validate_static_document_execution(
                 .get("initialShellMarkupReplaced")
                 .and_then(Value::as_bool)
                 != Some(false)
-                || count("removedElementCount")? != json_u64(scripts.get("runtimeIconCount"))
+                || count("detachedShippedElementCount")?
+                    != json_u64(scripts.get("runtimeIconCount"))
+                || detached != 0
+                || count("reinsertedGeneratedElementCount")? != 0
                 || (json_u64(scripts.get("runtimeIconCount")) > 0 && moved != 0)
                 || execution["settled"] != true
             {
@@ -2925,6 +2928,108 @@ fn directly_created(node: &Value) -> bool {
         && node["provenance"]["label"] == "runtime-created"
 }
 
+fn runtime_additive_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "a" | "abbr"
+            | "article"
+            | "aside"
+            | "b"
+            | "bdi"
+            | "bdo"
+            | "blockquote"
+            | "br"
+            | "button"
+            | "cite"
+            | "code"
+            | "data"
+            | "dd"
+            | "del"
+            | "dfn"
+            | "div"
+            | "dl"
+            | "dt"
+            | "em"
+            | "figcaption"
+            | "figure"
+            | "footer"
+            | "h1"
+            | "h2"
+            | "h3"
+            | "h4"
+            | "h5"
+            | "h6"
+            | "header"
+            | "hr"
+            | "i"
+            | "ins"
+            | "kbd"
+            | "li"
+            | "main"
+            | "mark"
+            | "nav"
+            | "ol"
+            | "output"
+            | "p"
+            | "pre"
+            | "q"
+            | "rp"
+            | "rt"
+            | "ruby"
+            | "s"
+            | "samp"
+            | "section"
+            | "small"
+            | "span"
+            | "strong"
+            | "sub"
+            | "sup"
+            | "time"
+            | "u"
+            | "ul"
+            | "var"
+            | "wbr"
+    )
+}
+
+fn runtime_interactive_tag(tag: &str) -> bool {
+    matches!(tag, "a" | "button")
+}
+
+fn runtime_additive_attributes(node: &Value, tag: &str) -> bool {
+    node["attributes"].as_object().is_some_and(|attrs| {
+        attrs.iter().all(|(name, value)| {
+            value.is_string()
+                && (matches!(name.as_str(), "class" | "id" | "style")
+                    || name.starts_with("aria-")
+                    || (name == "href" && tag == "a")
+                    || (name == "type"
+                        && tag == "button"
+                        && value
+                            .as_str()
+                            .is_some_and(|text| text.eq_ignore_ascii_case("button"))))
+        })
+    })
+}
+
+fn runtime_direct_text(node: &Value) -> bool {
+    node["children"].as_array().is_some_and(|children| {
+        children.iter().any(|child| {
+            child["kind"] == "text"
+                && child["value"]
+                    .as_str()
+                    .is_some_and(|text| !text.trim().is_empty())
+        })
+    })
+}
+
+fn runtime_additive_fragment_anchor(node: &Value) -> bool {
+    node["attributes"]["href"]
+        .as_str()
+        .and_then(|href| href.strip_prefix('#'))
+        .is_some_and(|fragment| !fragment.trim().is_empty())
+}
+
 // A complete, additive subtree can have a runtime location only. Validate
 // every child here so no nested node can claim a shipped source via a path.
 fn runtime_accessibility_group(node: &Value, current: &str, parent: Option<&str>) -> Option<u64> {
@@ -3117,31 +3222,108 @@ fn runtime_annotation<'a>(
     .then_some(1)
 }
 
-fn runtime_container_nodes<'a>(
+fn runtime_additive_node<'a>(
+    node: &'a Value,
+    expected_path: &str,
+    owner: &str,
+    paths: &mut std::collections::BTreeSet<&'a str>,
+    remaining: &mut Vec<(&'a Value, Option<&'a str>)>,
+    interactive_context: bool,
+) -> Option<u64> {
+    let tag = node["tag"].as_str()?;
+    let provenance = &node["provenance"];
+    let path = node["xpath"].as_str()?;
+    if node["kind"] != "element"
+        || !runtime_additive_tag(tag)
+        || !directly_created(node)
+        || provenance["runtimeOwner"].as_str()? != owner
+        || !runtime_additive_attributes(node, tag)
+        || (tag == "a" && !runtime_additive_fragment_anchor(node))
+        || (runtime_interactive_tag(tag) && interactive_context)
+        || path != expected_path
+        || !paths.insert(path)
+    {
+        return None;
+    }
+    let interactive = interactive_context || runtime_interactive_tag(tag);
+    if runtime_direct_text(node) && !interactive {
+        return None;
+    }
+    let mut count = 1;
+    let mut ordinals = std::collections::BTreeMap::<&str, usize>::new();
+    for child in node["children"].as_array()? {
+        if child["kind"] == "text" {
+            child["value"].as_str()?;
+            continue;
+        }
+        if child["kind"] != "element" {
+            return None;
+        }
+        let child_tag = child["tag"].as_str()?;
+        let index = ordinals.entry(child_tag).or_default();
+        *index += 1;
+        let child_path = child["xpath"].as_str()?;
+        if child_path != format!("{path}/{child_tag}[{index}]") {
+            return None;
+        }
+        if let Some(original) = child["shippedXpath"].as_str() {
+            if interactive {
+                return None;
+            }
+            remaining.push((child, Some(original)));
+            continue;
+        }
+        if child["provenance"].get("runtimeOwner").is_none() {
+            return None;
+        }
+        count += runtime_additive_node(child, child_path, owner, paths, remaining, interactive)?;
+    }
+    Some(count)
+}
+
+fn runtime_generic_container<'a>(
+    container: &'a Value,
+    owner: &str,
+    paths: &mut std::collections::BTreeSet<&'a str>,
+    remaining: &mut Vec<(&'a Value, Option<&'a str>)>,
+) -> Option<u64> {
+    if !(owner == "/html[1]/body[1]" || owner.starts_with("/html[1]/body[1]/"))
+        || container["attributes"].get("is").is_some()
+    {
+        return None;
+    }
+    let interactive_context = matches!(container["tag"].as_str()?, "a" | "button" | "label");
+    let prefix = container["xpath"].as_str()?;
+    let mut ordinals = std::collections::BTreeMap::<&str, usize>::new();
+    let mut count = 0;
+    for child in container["children"].as_array()? {
+        if child["kind"] != "element" {
+            continue;
+        }
+        let tag = child["tag"].as_str()?;
+        let index = ordinals.entry(tag).or_default();
+        *index += 1;
+        if child["provenance"].get("runtimeOwner").is_none() {
+            continue;
+        }
+        let expected = format!("{prefix}/{tag}[{index}]");
+        count += runtime_additive_node(
+            child,
+            &expected,
+            owner,
+            paths,
+            remaining,
+            interactive_context,
+        )?;
+    }
+    Some(count)
+}
+
+fn runtime_fragment_container_nodes<'a>(
     container: &'a Value,
     owner: &str,
     paths: &mut std::collections::BTreeSet<&'a str>,
 ) -> Option<u64> {
-    if !owner.starts_with("/html[1]/body[1]/") || container["attributes"].get("is").is_some() {
-        return None;
-    }
-    if container["children"]
-        .as_array()?
-        .iter()
-        .any(|node| node["provenance"].get("runtimeAnnotation").is_some())
-    {
-        return runtime_annotation(container, owner, paths);
-    }
-    if !matches!(
-        container["tag"].as_str()?,
-        "div" | "span" | "main" | "section" | "article" | "aside" | "header" | "footer" | "output"
-    ) {
-        return None;
-    }
-    let fragment = container["children"]
-        .as_array()?
-        .iter()
-        .any(|child| child["provenance"]["mechanism"] == "innerHTML");
     let mut pending = vec![container];
     let mut count = 0;
     while let Some(parent) = pending.pop() {
@@ -3155,9 +3337,6 @@ fn runtime_container_nodes<'a>(
             let tag = node["tag"].as_str()?;
             let index = ordinals.entry(tag).or_default();
             *index += 1;
-            if !fragment && node["provenance"].get("runtimeOwner").is_none() {
-                continue;
-            }
             let provenance = &node["provenance"];
             let path = node["xpath"].as_str()?;
             if node["kind"] != "element"
@@ -3177,46 +3356,76 @@ fn runtime_container_nodes<'a>(
             {
                 return None;
             }
-            if fragment {
-                if provenance["mechanism"] != "innerHTML"
-                    || !matches!(
-                        tag,
-                        "div"
-                            | "p"
-                            | "span"
-                            | "code"
-                            | "strong"
-                            | "em"
-                            | "b"
-                            | "i"
-                            | "small"
-                            | "br"
-                            | "pre"
-                            | "ul"
-                            | "ol"
-                            | "li"
-                            | "mark"
-                            | "s"
-                            | "sub"
-                            | "sup"
-                    )
-                {
-                    return None;
-                }
-                pending.push(node);
-            } else if !directly_created(node)
-                || !matches!(tag, "div" | "span")
-                || !node["children"].as_array()?.is_empty()
-                || !attrs
-                    .values()
-                    .any(|v| v.as_str().is_some_and(|s| !s.trim().is_empty()))
+            if provenance["mechanism"] != "innerHTML"
+                || !matches!(
+                    tag,
+                    "div"
+                        | "p"
+                        | "span"
+                        | "code"
+                        | "strong"
+                        | "em"
+                        | "b"
+                        | "i"
+                        | "small"
+                        | "br"
+                        | "pre"
+                        | "ul"
+                        | "ol"
+                        | "li"
+                        | "mark"
+                        | "s"
+                        | "sub"
+                        | "sup"
+                )
             {
                 return None;
             }
+            pending.push(node);
             count += 1;
         }
     }
     Some(count)
+}
+
+fn runtime_container_nodes<'a>(
+    container: &'a Value,
+    owner: &str,
+    paths: &mut std::collections::BTreeSet<&'a str>,
+    remaining: &mut Vec<(&'a Value, Option<&'a str>)>,
+) -> Option<u64> {
+    if !owner.starts_with("/html[1]/body[1]") || container["attributes"].get("is").is_some() {
+        return None;
+    }
+    if container["children"]
+        .as_array()?
+        .iter()
+        .any(|node| node["provenance"].get("runtimeAnnotation").is_some())
+    {
+        return runtime_annotation(container, owner, paths);
+    }
+    if container["children"]
+        .as_array()?
+        .iter()
+        .any(|child| child["provenance"]["mechanism"] == "innerHTML")
+    {
+        if !matches!(
+            container["tag"].as_str()?,
+            "div"
+                | "span"
+                | "main"
+                | "section"
+                | "article"
+                | "aside"
+                | "header"
+                | "footer"
+                | "output"
+        ) {
+            return None;
+        }
+        return runtime_fragment_container_nodes(container, owner, paths);
+    }
+    runtime_generic_container(container, owner, paths, remaining)
 }
 
 // The observer attests to an empty placeholder removed at the same child
@@ -3394,8 +3603,9 @@ fn shipped_paths(
         if let Some(children) = node["children"].as_array() {
             let has_owner = |child: &Value| child["provenance"].get("runtimeOwner").is_some();
             if children.iter().any(has_owner) {
-                additions += runtime_container_nodes(node, original, &mut current_paths)
-                    .ok_or("execution-proof-missing: invalid runtime container subtree")?;
+                additions +=
+                    runtime_container_nodes(node, original, &mut current_paths, &mut remaining)
+                        .ok_or("execution-proof-missing: invalid runtime container subtree")?;
             }
             let mut ordinal = 0;
             for child in children {
