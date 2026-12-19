@@ -5940,7 +5940,69 @@ fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
     Some((reason, evidence))
 }
 
-fn annotate_unproven_pending_requests(output: &mut Value) {
+/// Method and deterministic resource key of one pending ledger entry: path plus query for a
+/// same-origin request and the absolute URL for a cross-origin request.
+fn pending_entry_method_key(
+    base: &url::Url,
+    entry: &Value,
+) -> Option<(String, String, String, bool)> {
+    let raw_url = entry.get("url").and_then(Value::as_str)?;
+    let mut url = base
+        .join(raw_url)
+        .or_else(|_| url::Url::parse(raw_url))
+        .ok()?;
+    url.set_fragment(None);
+    let same_origin = url.origin() == base.origin();
+    let absolute_url = url.to_string();
+    let key = if same_origin {
+        let mut key = url.path().to_owned();
+        if let Some(query) = url.query() {
+            key.push('?');
+            key.push_str(query);
+        }
+        key
+    } else {
+        absolute_url.clone()
+    };
+    let method = entry
+        .get("method")
+        .and_then(Value::as_str)
+        .or_else(|| {
+            entry
+                .get("init")
+                .and_then(|init| init.get("method"))
+                .and_then(Value::as_str)
+        })
+        .unwrap_or("GET")
+        .to_ascii_uppercase();
+    Some((method, key, absolute_url, same_origin))
+}
+
+/// Response mocks derivable for the requests one execution output leaves pending, plus the
+/// per-request unproven reasons. No pending requests means no derivation work at all.
+fn derived_response_mocks_for(
+    model: &SourceModel,
+    project_root: &Path,
+    base_url: &str,
+    output: &Value,
+) -> (BTreeMap<String, Value>, Vec<String>) {
+    let observed = observed_pending_requests(output, base_url);
+    if observed.is_empty() {
+        return (BTreeMap::new(), Vec::new());
+    }
+    let graphql_proofs = graphql_shape::prove_graphql_response_shapes(project_root, &observed);
+    let (resources, _provenance, unresolved) =
+        session_state::derive_response_mocks(model, &observed, &graphql_proofs);
+    (resources, unresolved)
+}
+
+/// Label pending fetch/XHR entries whose shape proof was evaluated and failed. A request the
+/// derivation could prove is never labelled unproven; an unevaluated request keeps the
+/// executor's own reason.
+fn annotate_unproven_pending_requests(output: &mut Value, base_url: &str, unresolved: &[String]) {
+    let Some(base) = url::Url::parse(base_url).ok() else {
+        return;
+    };
     let Some(entries) = output
         .get_mut("network")
         .and_then(|network| network.get_mut("pending"))
@@ -5953,19 +6015,25 @@ fn annotate_unproven_pending_requests(output: &mut Value) {
         if !matches!(kind, "fetch" | "XMLHttpRequest") {
             continue;
         }
+        if entry.get("reason").and_then(Value::as_str) == Some("response-shape-unproven") {
+            continue;
+        }
+        let entry_value = Value::Object(entry.clone());
+        let Some((method, key, _, _)) = pending_entry_method_key(&base, &entry_value) else {
+            continue;
+        };
+        let prefix = format!("{method} {key}: response-shape-unproven: ");
+        let Some(verdict) = unresolved
+            .iter()
+            .find_map(|reason| reason.strip_prefix(&prefix))
+        else {
+            continue;
+        };
+        let mut detail = verdict.to_owned();
         let original = entry
             .get("reason")
             .and_then(Value::as_str)
             .unwrap_or_default();
-        if original == "response-shape-unproven" {
-            continue;
-        }
-        let mut detail = "no deterministic response-body shape proof".to_owned();
-        if let Some(evidence) = entry.get("graphqlBody").and_then(Value::as_str) {
-            detail.push_str(&format!(
-                "; GraphQL operation document evidence: {evidence}"
-            ));
-        }
         if !original.is_empty() {
             detail.push_str(&format!("; executor detail: {original}"));
         }
@@ -6015,7 +6083,6 @@ fn execute_probe_detailed(
                     module_error,
                 }
             })?;
-    annotate_unproven_pending_requests(&mut execution.output);
     let reads = execution
         .output
         .as_object_mut()
@@ -7730,6 +7797,42 @@ fn live_rectangles_confirmed(output: &Value, sites: &BTreeSet<String>) -> bool {
         })
 }
 
+/// Merge newly proven mock responses into the worker resources a re-execution reads.
+/// Existing entries, declared or injected, always win; injection is monotonic.
+fn context_with_response_mocks(
+    context: &ProbeContext,
+    resources: &BTreeMap<String, Value>,
+) -> ProbeContext {
+    let mut next = context.clone();
+    let environment = next.state["environment"]
+        .as_object_mut()
+        .expect("worker environment");
+    let existing = environment
+        .entry("resources")
+        .or_insert_with(|| json!({}))
+        .as_object_mut()
+        .expect("worker resources object");
+    for (key, entry) in resources {
+        existing.entry(key.clone()).or_insert_with(|| entry.clone());
+    }
+    next
+}
+
+fn response_mocks_absent_from_state(
+    context: &ProbeContext,
+    resources: &BTreeMap<String, Value>,
+) -> BTreeMap<String, Value> {
+    let declared = context
+        .state
+        .pointer("/environment/resources")
+        .and_then(Value::as_object);
+    resources
+        .iter()
+        .filter(|(key, _)| !declared.is_some_and(|entries| entries.contains_key(*key)))
+        .map(|(key, entry)| (key.clone(), entry.clone()))
+        .collect()
+}
+
 fn execute_context_with_runtime_resources(
     context: &ProbeContext,
     model: &SourceModel,
@@ -7751,6 +7854,15 @@ fn execute_context_with_runtime_resources(
             detect_hash_routing,
         )
         .or_else(|mut failure| {
+            if let Some(failure_output) = failure.output.as_mut() {
+                let (_, unproven) = derived_response_mocks_for(
+                    model,
+                    &active.project_root,
+                    &active.base_url,
+                    failure_output,
+                );
+                annotate_unproven_pending_requests(failure_output, &active.base_url, &unproven);
+            }
             if round == 0
                 && context.static_document
                 && !failure.module_error
@@ -7765,11 +7877,18 @@ fn execute_context_with_runtime_resources(
             && active.base_url != context.base_url
             && hash_route_url(&context.base_url).as_ref() == Some(&active.base_url);
         rounds.push(runtime_round_evidence(&output, round, automatic_hash));
+        // Server data is always a mocked state: every pending request this output leaves
+        // behind is evaluated, answered with the proven mock in a following round when its
+        // shape is proven, and otherwise labelled response-shape-unproven with its detail.
+        let (mock_resources, unproven) =
+            derived_response_mocks_for(model, &active.project_root, &active.base_url, &output);
+        annotate_unproven_pending_requests(&mut output, &active.base_url, &unproven);
         if round + 1 == RUNTIME_RESOURCE_MAX_ROUNDS || active.state.get("_duiAssetPrefix").is_some()
         {
             attach_runtime_round_evidence(&mut output, &rounds);
             return Ok((active, output, converted));
         }
+        let new_mocks = response_mocks_absent_from_state(&active, &mock_resources);
         let intake = crate::remote_resources::read_runtime_resources(
             &output,
             &active.base_url,
@@ -7777,7 +7896,7 @@ fn execute_context_with_runtime_resources(
             active.remote_records.as_ref(),
             active.initial_remote_records.as_ref(),
         );
-        if intake.worker.is_empty() && intake.font_worker.is_empty() {
+        if intake.worker.is_empty() && intake.font_worker.is_empty() && new_mocks.is_empty() {
             if !intake.records.is_empty() || !intake.unavailable.is_empty() {
                 active = context_with_runtime_resource_intake(&active, intake);
                 if let Some(document) = converted.executed_document.as_mut() {
@@ -7790,6 +7909,9 @@ fn execute_context_with_runtime_resources(
             }
             attach_runtime_round_evidence(&mut output, &rounds);
             return Ok((active, output, converted));
+        }
+        if !new_mocks.is_empty() {
+            active = context_with_response_mocks(&active, &new_mocks);
         }
         active = context_with_runtime_resource_intake(&active, intake);
         // A missing response can send a path router to a temporary hash
