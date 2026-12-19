@@ -12765,6 +12765,63 @@ if (!session) {
 }
 
 #[test]
+fn redirected_existing_storage_value_is_never_replaced() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let script = r#"
+window.addEventListener('popstate', () => {});
+const session = localStorage.getItem('runtime-session-key');
+if (!session) {
+  history.replaceState({}, '', '/login');
+}
+const host = document.querySelector('app-root');
+const view = document.createElement('main');
+if (window.location.pathname === '/login') {
+  view.textContent = 'Sign in';
+} else {
+  view.id = 'protected-view';
+  view.textContent = 'Protected screen';
+}
+host.replaceChildren(view);
+"#;
+    write_redirect_route_fixture(directory.path(), script);
+    let inputs_path = directory.path().join("inputs.json");
+    let inputs_json = serde_json::json!({
+        "defaultState":"default",
+        "states":{
+            "default":{
+                "execution":{"storage":{"runtime-session-key":""}}
+            }
+        }
+    });
+    fs::write(&inputs_path, inputs_json.to_string()).expect("inputs");
+    let out = directory.path().join("existing-value-redirect.json");
+    let report_path = directory.path().join("existing-value-redirect-report.json");
+    let (response, stderr) = run_expand_component(
+        &directory.path().join("model/source-model.json"),
+        "src/app/protected.component.ts#ProtectedComponent",
+        &out,
+        &[
+            "--execute",
+            "--inputs",
+            inputs_path.to_str().expect("inputs path"),
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.starts_with("execution-route-mismatch")),
+        "{response}"
+    );
+}
+
+#[test]
 fn redirected_ambiguous_fixtures_block_seed_recovery() {
     let directory = tempfile::tempdir().expect("tempdir");
     let script = r#"
