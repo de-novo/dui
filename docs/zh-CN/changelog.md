@@ -5,8 +5,10 @@
 本文件记录项目的所有重要变更。
 格式基于 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)，版本遵循 [Semantic Versioning](https://semver.org/spec/v2.0.0.html)。
 
-## [Unreleased]
+## [Unreleased] — v0.2.1
 
+- 编译器预言机现已支持 TypeScript 7.1 稳定 API 子路径，修复了 `dui` 在 TypeScript 7.1 及以上项目中的运行问题（[#1590](https://github.com/de-novo/dui/pull/1590)）。
+- 新增由编译器证明的框架会话存储事实提取（[#1587](https://github.com/de-novo/dui/pull/1587)）以及此前未建模 CSS 属性的联合样式概念（[#1567](https://github.com/de-novo/dui/pull/1567)）。
 - 无浏览器执行现在可以在行内尺寸包含下单独确定固定弹性项的尺寸，位置和滚动范围仍未验证。
 - 无浏览器执行会暂缓无法证明尺寸的通知，保留屏幕未验证标记，并记录非有限尺寸写入自定义属性的时间顺序。
 - 布局反馈现在会区分待执行的观察器回调和当前几何信息，跟踪移动的读取目标，并按原因归类阻碍测量的盒子。
