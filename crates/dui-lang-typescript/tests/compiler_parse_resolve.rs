@@ -4,7 +4,7 @@ use dui_core::source_model as m;
 use dui_lang_typescript::{
     extract, extract_with_oracle, semantic_oracle::TypeScriptSemanticOracle,
 };
-use dui_ports::{TypeOracle, TypeOracleSession};
+use dui_ports::{CompilerModuleResolution, TypeOracle, TypeOracleSession};
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -859,5 +859,275 @@ fn typescript7_file_changes_refresh_the_snapshot_program() {
         second["inputTypes"][0]["type"].as_str(),
         Some("number"),
         "the file change must refresh the installed TypeScript 7 snapshot program: {second:?}"
+    );
+}
+
+#[test]
+fn compiler_program_scan_uses_extended_tsconfig_sources_and_ambient_types() {
+    let Some(workspace) = node_and_ts7_available() else {
+        return;
+    };
+    let project = temp_project_in_workspace(&workspace);
+    write_file(
+        project.path(),
+        "tsconfig.json",
+        r#"{"extends":"./generated/tsconfig.base.json"}"#,
+    );
+    write_file(
+        project.path(),
+        "generated/tsconfig.base.json",
+        r#"{
+  "compilerOptions": {
+    "target":"ES2022",
+    "lib":["ES2022","DOM"],
+    "module":"ESNext",
+    "moduleResolution":"Bundler",
+    "strict":true,
+    "paths":{"$lib/*":["../src/lib/*"]}
+  },
+  "include":["./ambient.d.ts","../src/**/*.ts","../src/**/*.svelte.ts"],
+  "exclude":["../src/excluded.ts"]
+}"#,
+    );
+    write_file(
+        project.path(),
+        "generated/ambient.d.ts",
+        "declare function $state<T>(initial: T): T;\n",
+    );
+    write_file(
+        project.path(),
+        "src/lib/session-config.ts",
+        r#"export const sessionConfig = { access: { key: "checked:session" } } as const;
+"#,
+    );
+    write_file(
+        project.path(),
+        "src/lib/auth.svelte.ts",
+        r#"import { sessionConfig } from "$lib/session-config";
+export interface SessionUser { id: string; name: string; nick?: string }
+const SESSION_KEY = sessionConfig.access.key;
+const currentUser = $state<SessionUser>({ id: "", name: "" });
+export function writeSession() {
+  localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+}
+function isSessionUser(value: unknown): value is SessionUser {
+  return typeof value === "object" && value !== null
+    && typeof (value as SessionUser).id === "string"
+    && typeof (value as SessionUser).name === "string";
+}
+export function readSession() {
+  const parsed = JSON.parse(localStorage.getItem(SESSION_KEY));
+  if (!isSessionUser(parsed)) return null;
+  return parsed;
+}
+"#,
+    );
+    write_file(
+        project.path(),
+        "src/excluded.ts",
+        r#"export function excludedWrite(value: { id: string }) {
+  localStorage.setItem("excluded:session", JSON.stringify(value));
+}
+"#,
+    );
+
+    let mut oracle = start_oracle(project.path());
+    let rows = oracle
+        .inspect_program_files(&[], false)
+        .expect("program inspection");
+    let files = rows
+        .iter()
+        .filter_map(|row| row.file.as_deref())
+        .map(|file| file.to_string_lossy().replace('\\', "/"))
+        .collect::<std::collections::BTreeSet<_>>();
+    assert!(
+        files.contains("src/lib/auth.svelte.ts"),
+        "tsconfig program source is inspected: {files:?}"
+    );
+    assert!(
+        files.contains("src/lib/session-config.ts"),
+        "path-alias dependency is in the same official program: {files:?}"
+    );
+    assert!(
+        !files.contains("src/excluded.ts"),
+        "files excluded by the extended tsconfig are not scanned: {files:?}"
+    );
+    assert!(
+        !files.contains("generated/ambient.d.ts"),
+        "ambient declarations resolve types but are not source facts: {files:?}"
+    );
+
+    let auth = rows
+        .iter()
+        .find(|row| {
+            row.file
+                .as_deref()
+                .is_some_and(|file| file == Path::new("src/lib/auth.svelte.ts"))
+        })
+        .unwrap_or_else(|| panic!("auth program row: {rows:?}"));
+    let resolution = auth
+        .resolutions
+        .get("$lib/session-config")
+        .unwrap_or_else(|| panic!("path-alias resolution: {:?}", auth.resolutions));
+    assert!(
+        matches!(
+            resolution,
+            CompilerModuleResolution::File {
+                path,
+                is_external_library: false,
+                ..
+            } if path.ends_with("src/lib/session-config.ts")
+        ),
+        "official compiler resolves the path alias into the project: {resolution:?}"
+    );
+    let write = auth
+        .session_writes
+        .iter()
+        .find(|write| write.key == "checked:session")
+        .unwrap_or_else(|| panic!("literal-typed writer key: {:?}", auth.session_writes));
+    assert_eq!(write.value_shape["kind"], "object", "{write:?}");
+    for field in ["id", "name", "nick"] {
+        assert!(
+            write.value_shape["fields"]
+                .as_array()
+                .expect("writer fields")
+                .iter()
+                .any(|entry| entry["name"] == field),
+            "ambient $state type supplies writer field {field}: {write:?}"
+        );
+    }
+    let read = auth
+        .session_reads
+        .iter()
+        .find(|read| read.key.as_deref() == Some("checked:session"))
+        .unwrap_or_else(|| panic!("literal-typed reader key: {:?}", auth.session_reads));
+    assert_eq!(
+        read.consumer_shape.as_ref().expect("reader shape")["kind"],
+        "object"
+    );
+    assert_eq!(
+        read.consumer_shape_proof
+            .as_ref()
+            .expect("reader proof")
+            .kind,
+        m::SessionShapeProofKind::TypeGuard
+    );
+}
+
+#[test]
+fn compiler_literal_key_types_are_single_literals_not_unions_or_wide_strings() {
+    let Some(workspace) = node_and_ts7_available() else {
+        return;
+    };
+    let project = temp_project_in_workspace(&workspace);
+    write_file(
+        project.path(),
+        "tsconfig.json",
+        r#"{"compilerOptions":{"target":"ES2022","lib":["ES2022","DOM"],"module":"ESNext","moduleResolution":"Bundler","strict":true},"include":["src/**/*.ts"]}"#,
+    );
+    write_file(
+        project.path(),
+        "src/config.ts",
+        r#"export const config = { auth: { sessionKey: "checked:session" } } as const;
+export const unionConfig = Math.random() > 0.5
+  ? { key: "checked:union-a" } as const
+  : { key: "checked:union-b" } as const;
+export const wideConfig: { auth: { sessionKey: string } } = {
+  auth: { sessionKey: "checked:wide" },
+};
+"#,
+    );
+    write_file(
+        project.path(),
+        "src/writer.ts",
+        r#"import { config, unionConfig, wideConfig } from "./config";
+const CHECKED = config.auth.sessionKey;
+const UNION = unionConfig.key;
+const WIDE = wideConfig.auth.sessionKey;
+export function writes(value: { id: string }) {
+  localStorage.setItem(CHECKED, JSON.stringify(value));
+  localStorage.setItem(config.auth.sessionKey, JSON.stringify(value));
+  localStorage.setItem(UNION, JSON.stringify(value));
+  localStorage.setItem(WIDE, JSON.stringify(value));
+  localStorage.getItem(CHECKED);
+  localStorage.getItem(UNION);
+  localStorage.getItem(WIDE);
+}
+"#,
+    );
+
+    let mut oracle = start_oracle(project.path());
+    let rows = oracle
+        .inspect_program_files(&[], false)
+        .expect("program inspection");
+    let writer = rows
+        .iter()
+        .find(|row| {
+            row.file
+                .as_deref()
+                .is_some_and(|file| file == Path::new("src/writer.ts"))
+        })
+        .unwrap_or_else(|| panic!("writer row: {rows:?}"));
+    assert_eq!(
+        writer.session_writes.len(),
+        2,
+        "{:?}",
+        writer.session_writes
+    );
+    assert!(
+        writer
+            .session_writes
+            .iter()
+            .all(|write| write.key == "checked:session"),
+        "constant and direct property access both prove the same single literal: {:?}",
+        writer.session_writes
+    );
+    let read_keys = writer
+        .session_reads
+        .iter()
+        .filter_map(|read| read.key.as_deref())
+        .collect::<Vec<_>>();
+    assert_eq!(read_keys, ["checked:session"], "{:?}", writer.session_reads);
+    assert!(
+        writer
+            .session_reads
+            .iter()
+            .filter(|read| read.key.is_none())
+            .count()
+            == 2,
+        "union and widened key expressions stay unresolved: {:?}",
+        writer.session_reads
+    );
+}
+
+#[test]
+fn compiler_service_start_reports_why_project_typescript_is_unusable() {
+    let Some(workspace) = node_and_ts7_available() else {
+        return;
+    };
+    let project = temp_project_in_workspace(&workspace);
+    write_file(
+        project.path(),
+        "tsconfig.json",
+        r#"{"compilerOptions":{"strict":true},"include":["src/**/*.ts"]}"#,
+    );
+    write_file(
+        project.path(),
+        "node_modules/typescript/package.json",
+        r#"{"name":"typescript","version":"6.0.0"}"#,
+    );
+    let start = TypeScriptSemanticOracle
+        .type_service_detailed(
+            project.path(),
+            Path::new("tsconfig.json"),
+            512 * 1024 * 1024,
+            Duration::from_secs(15),
+        )
+        .expect("detailed compiler service start");
+    assert!(start.service.is_none());
+    let reason = start.unavailable_reason.expect("unavailable reason");
+    assert!(
+        reason.contains("official stable TypeScript 7.x") && reason.contains("6.0.0"),
+        "{reason}"
     );
 }

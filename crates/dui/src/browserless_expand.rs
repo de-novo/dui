@@ -966,10 +966,6 @@ fn classify_static_document(
     {
         return DocumentClassification::ClientApplication;
     }
-    if deferred_scripts > 0 && module_scripts > 0 {
-        blockers.insert("script-order");
-        unsupported.push("mixed module and deferred classic order is unproven".to_owned());
-    }
     if !unsupported.is_empty() {
         return DocumentClassification::UnsupportedStaticDocument(
             format!(
@@ -1701,6 +1697,15 @@ fn convert_node(
                             literal(Value::String(context_type.to_owned())),
                         );
                     }
+                    if let Some(frame_unavailable) = canvas
+                        .and_then(|entry| entry.get("frameUnavailable"))
+                        .and_then(Value::as_str)
+                    {
+                        props.insert(
+                            "data-dui-canvas-frame-unavailable".into(),
+                            literal(Value::String(frame_unavailable.to_owned())),
+                        );
+                    }
                     if let Some(total_calls) = canvas
                         .and_then(|entry| entry.get("calls"))
                         .and_then(|calls| calls.get("total"))
@@ -2301,6 +2306,27 @@ fn validate_static_document_execution(
         return Err(
             "execution-failed: a static document script reported a runtime error".to_owned(),
         );
+    }
+    // The worker runs one document lifecycle in HTML Standard order. Without
+    // that evidence the events a script observed cannot be audited.
+    let lifecycle_invalid =
+        || "execution-output-invalid: missing or incomplete document lifecycle evidence".to_owned();
+    let lifecycle = execution
+        .get("lifecycle")
+        .and_then(Value::as_object)
+        .ok_or_else(lifecycle_invalid)?;
+    if lifecycle.get("phases") != Some(&json!(["loading", "interactive", "complete"])) {
+        return Err(lifecycle_invalid());
+    }
+    let expected_events = json!([
+        {"type":"readystatechange","target":"document","readyState":"interactive"},
+        {"type":"DOMContentLoaded","target":"document","readyState":"interactive"},
+        {"type":"readystatechange","target":"document","readyState":"complete"},
+        {"type":"load","target":"window","readyState":"complete"},
+        {"type":"pageshow","target":"window","readyState":"complete","persisted":false},
+    ]);
+    if lifecycle.get("events") != Some(&expected_events) {
+        return Err(lifecycle_invalid());
     }
     // A move preserves object identity. Auxiliary nodes must have been
     // accounted for at the mutation checkpoint and in the selected tree.

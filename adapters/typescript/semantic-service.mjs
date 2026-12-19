@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, statSync, writeSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import readline from "node:readline";
 
@@ -1783,6 +1783,53 @@ function resolveFileJsxSymbols(fileProject, sf, bytesAt, symbolCache, specCache)
   return jsxSymbols;
 }
 
+function moduleResolutionsForFile(fileProject, sf) {
+  const imports = sf.imports ?? [];
+  const symbols =
+    imports.length > 0 && typeof fileProject.checker?.getSymbolAtLocation === "function"
+      ? fileProject.checker.getSymbolAtLocation(imports)
+      : [];
+  const resolutions = {};
+  for (let index = 0; index < imports.length; index += 1) {
+    const imp = imports[index];
+    const spec = imp?.text;
+    if (typeof spec !== "string" || !spec) continue;
+    const sym = symbols[index];
+    const decl = sym?.valueDeclaration ?? sym?.declarations?.[0];
+    let entry;
+    if (decl && SyntaxKind && decl.kind === SyntaxKind.SourceFile) {
+      const resolvedSf = fileProject.program.getSourceFile(decl.path);
+      const resolvedPath =
+        resolvedSf?.fileName ?? lookupProgramFileName(fileProject.program, decl.path) ?? decl.path;
+      const isDeclaration =
+        typeof resolvedSf?.isDeclarationFile === "boolean"
+          ? resolvedSf.isDeclarationFile
+          : /\.(d\.mts|d\.cts|d\.ts)$/i.test(resolvedPath);
+      const isExternalLibrary = resolvedSf
+        ? Boolean(fileProject.program.isSourceFileFromExternalLibrary?.(resolvedSf))
+        : resolvedPath.includes("/node_modules/") || resolvedPath.includes("\\node_modules\\");
+      entry = {
+        status: "file",
+        path: resolvedPath,
+        isDeclaration,
+        isExternalLibrary,
+      };
+    } else if (decl && SyntaxKind && decl.kind === SyntaxKind.ModuleDeclaration) {
+      entry = { status: "ambient" };
+    } else {
+      entry = {
+        status: "unresolved",
+        matchesPaths: matchesCompilerPaths(fileProject.compilerOptions, spec),
+      };
+    }
+    const existing = resolutions[spec];
+    if (!existing || resolutionPriority(entry.status) > resolutionPriority(existing.status)) {
+      resolutions[spec] = entry;
+    }
+  }
+  return resolutions;
+}
+
 function inspectFiles(request) {
   const open = openProject(
     Array.isArray(request.fileChanges)
@@ -1877,49 +1924,7 @@ function inspectFiles(request) {
         ? findTypeOnlyRegions(sf, bytesAt, item.errorRanges)
         : [];
 
-    const imports = sf.imports ?? [];
-    const symbols =
-      imports.length > 0 && typeof fileProject.checker?.getSymbolAtLocation === "function"
-        ? fileProject.checker.getSymbolAtLocation(imports)
-        : [];
-    const resolutions = {};
-    for (let index = 0; index < imports.length; index += 1) {
-      const imp = imports[index];
-      const spec = imp?.text;
-      if (typeof spec !== "string" || !spec) continue;
-      const sym = symbols[index];
-      const decl = sym?.valueDeclaration ?? sym?.declarations?.[0];
-      let entry;
-      if (decl && SyntaxKind && decl.kind === SyntaxKind.SourceFile) {
-        const resolvedSf = fileProject.program.getSourceFile(decl.path);
-        const resolvedPath =
-          resolvedSf?.fileName ?? lookupProgramFileName(fileProject.program, decl.path) ?? decl.path;
-        const isDeclaration =
-          typeof resolvedSf?.isDeclarationFile === "boolean"
-            ? resolvedSf.isDeclarationFile
-            : /\.(d\.mts|d\.cts|d\.ts)$/i.test(resolvedPath);
-        const isExternalLibrary = resolvedSf
-          ? Boolean(fileProject.program.isSourceFileFromExternalLibrary?.(resolvedSf))
-          : resolvedPath.includes("/node_modules/") || resolvedPath.includes("\\node_modules\\");
-        entry = {
-          status: "file",
-          path: resolvedPath,
-          isDeclaration,
-          isExternalLibrary,
-        };
-      } else if (decl && SyntaxKind && decl.kind === SyntaxKind.ModuleDeclaration) {
-        entry = { status: "ambient" };
-      } else {
-        entry = {
-          status: "unresolved",
-          matchesPaths: matchesCompilerPaths(fileProject.compilerOptions, spec),
-        };
-      }
-      const existing = resolutions[spec];
-      if (!existing || resolutionPriority(entry.status) > resolutionPriority(existing.status)) {
-        resolutions[spec] = entry;
-      }
-    }
+    const resolutions = moduleResolutionsForFile(fileProject, sf);
 
     const defaultExport = defaultExportResolution(fileProject, sf);
     const browserFacts = browserFactsForFile(sf, item.rawFile, fileProject.program, fileProject.checker);
@@ -1942,6 +1947,74 @@ function inspectFiles(request) {
     });
   }
   return results;
+}
+
+function projectRelativeFile(filePath) {
+  if (typeof filePath !== "string" || !filePath) return undefined;
+  const relativePath = relative(root, filePath);
+  if (!relativePath || relativePath.startsWith("..") || isAbsolute(relativePath)) return undefined;
+  return relativePath.replaceAll("\\", "/");
+}
+
+function programTypeScriptSource(open, name) {
+  let sf;
+  try {
+    sf = open.program.getSourceFile(name);
+  } catch {
+    return undefined;
+  }
+  const filePath = typeof sf?.fileName === "string" ? sf.fileName : typeof name === "string" ? name : undefined;
+  if (!filePath || sf?.isDeclarationFile || !/\.[cm]?tsx?$/i.test(filePath)) return undefined;
+  if (isNodeModulesPath(filePath)) return undefined;
+  let metadata;
+  try {
+    metadata =
+      typeof open.program.getSourceFileMetadata === "function"
+        ? open.program.getSourceFileMetadata(filePath)
+        : undefined;
+  } catch {
+    metadata = undefined;
+  }
+  if (metadata?.isDefaultLibrary || metadata?.isFromExternalLibrary) return undefined;
+  try {
+    if (sf && open.program.isSourceFileFromExternalLibrary?.(sf)) return undefined;
+  } catch {
+    return undefined;
+  }
+  const relativeFile = projectRelativeFile(filePath);
+  if (!relativeFile) return undefined;
+  return { sf, filePath, relativeFile };
+}
+
+// Inspect the TypeScript source files selected by the project's own tsconfig program.
+// Declaration files, default libraries, external packages and non-TypeScript component
+// markup are not sources; framework ambient declarations still participate through the
+// program's normal type resolution.
+function inspectProgramFiles(request) {
+  const open = openProject(
+    Array.isArray(request.fileChanges)
+      ? request.fileChanges.map((file) => resolve(root, file))
+      : [],
+    request.invalidateAll === true,
+  );
+  const rows = [];
+  const seen = new Set();
+  for (const name of open.program.getSourceFileNames?.() ?? []) {
+    const item = programTypeScriptSource(open, name);
+    if (!item || seen.has(item.relativeFile)) continue;
+    seen.add(item.relativeFile);
+    const browserFacts = browserFactsForFile(item.sf, item.relativeFile, open.program, open.checker);
+    rows.push({
+      file: item.relativeFile,
+      inProgram: true,
+      resolutions: moduleResolutionsForFile(open, item.sf),
+      sessionReads: browserFacts.sessionReads,
+      sessionWrites: browserFacts.sessionWrites,
+      fetchReads: browserFacts.fetchReads,
+    });
+  }
+  rows.sort((left, right) => left.file.localeCompare(right.file));
+  return rows;
 }
 
 function health() {
@@ -1981,6 +2054,18 @@ lines.on("line", (line) => {
     if (request.op === "inspectFiles") {
       if (unavailable) throw Error(unavailable);
       const files = inspectFiles(request);
+      send({
+        id,
+        status: "ok",
+        compiler: version,
+        files,
+        memoryBytes: memoryBytes(),
+      });
+      return;
+    }
+    if (request.op === "inspectProgramFiles") {
+      if (unavailable) throw Error(unavailable);
+      const files = inspectProgramFiles(request);
       send({
         id,
         status: "ok",

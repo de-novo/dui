@@ -1,0 +1,88 @@
+{
+  "fixture": "mixed-defer-module-order",
+  "observations": 5,
+  "events": [
+    {
+      "type": "script",
+      "source": "harness",
+      "readyState": "loading"
+    },
+    {
+      "type": "script",
+      "source": "sync-external",
+      "readyState": "loading"
+    },
+    {
+      "type": "script-load",
+      "source": "sync-external",
+      "readyState": "loading"
+    },
+    {
+      "type": "script",
+      "source": "sync-inline",
+      "readyState": "loading"
+    },
+    {
+      "type": "readystatechange",
+      "source": "document",
+      "readyState": "interactive"
+    },
+    {
+      "type": "script",
+      "source": "first-defer",
+      "readyState": "interactive"
+    },
+    {
+      "type": "script-load",
+      "source": "first-defer",
+      "readyState": "interactive"
+    },
+    {
+      "type": "script",
+      "source": "second-module",
+      "readyState": "interactive"
+    },
+    {
+      "type": "script",
+      "source": "inline-module-middle",
+      "readyState": "interactive"
+    },
+    {
+      "type": "script",
+      "source": "third-defer",
+      "readyState": "interactive"
+    },
+    {
+      "type": "script-load",
+      "source": "third-defer",
+      "readyState": "interactive"
+    },
+    {
+      "type": "script",
+      "source": "fourth-module",
+      "readyState": "interactive"
+    },
+    {
+      "type": "DOMContentLoaded",
+      "source": "document",
+      "readyState": "interactive"
+    },
+    {
+      "type": "readystatechange",
+      "source": "document",
+      "readyState": "complete"
+    },
+    {
+      "type": "load",
+      "source": "window",
+      "readyState": "complete"
+    },
+    {
+      "type": "pageshow",
+      "source": "window",
+      "readyState": "complete",
+      "persisted": false
+    }
+  ],
+  "targetAttributesSuffix": ""
+}
