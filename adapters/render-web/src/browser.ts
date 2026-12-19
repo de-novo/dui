@@ -1612,6 +1612,37 @@ const VECTOR_PAINT_CSS_PROPERTIES = new Set([
   "stroke-opacity",
 ]);
 
+const VECTOR_PAINT_MODEL_PROPERTIES = new Map([
+  ["fill", "fillPaint"],
+  ["fill-opacity", "fillOpacity"],
+  ["stroke", "strokePaint"],
+  ["stroke-width", "strokeWidth"],
+  ["stroke-linecap", "strokeLineCap"],
+  ["stroke-linejoin", "strokeLineJoin"],
+  ["stroke-miterlimit", "strokeMiterlimit"],
+  ["stroke-dasharray", "strokeDashArray"],
+  ["stroke-dashoffset", "strokeDashOffset"],
+  ["stroke-opacity", "strokeOpacity"],
+]);
+
+// The model knows one element's paint cascade for one property when a typed
+// declaration, an unmodeled winner or an unresolved winner names it. Only then may a
+// raw source attribute or inline-style entry for that property be dropped: it is input
+// to the cascade the model already decided, and copying it could paint a cascade loser
+// or a value the cascade deliberately left unresolved. Without any evidence for the
+// property the model is silent about it, and the validated copy is the only paint fact
+// the element has; dropping it would erase paint nobody contradicted.
+function vectorPaintEvidence(node: Json, cssProperty: string): boolean {
+  const property = VECTOR_PAINT_MODEL_PROPERTIES.get(cssProperty);
+  if (!property) return false;
+  for (const declaration of (node.style ?? []) as Json[])
+    if (declaration?.property === property) return true;
+  for (const key of ["unmodeledStyle", "unresolvedStyle"] as const)
+    for (const entry of (node[key] ?? []) as Json[])
+      if (String(entry?.cssProperty ?? "").toLowerCase() === cssProperty) return true;
+  return false;
+}
+
 function paintCss(
   value: Json | undefined,
   input: Required<RenderInput>,
@@ -2873,10 +2904,13 @@ function applyInlineStyleProp(element: HTMLElement, node: Json, scope: RenderSco
   for (const [name, entry] of evaluatedInlineStyle(node, scope)) {
     const css = inlineStyleCss(name, entry);
     // The inline style object is input to the same cascade the model already decided;
-    // copying a vector paint entry raw would paint over or under the proven winner.
+    // copying a vector paint entry raw would paint over or under the proven winner when
+    // the model carries evidence for the property, and is the only paint fact when it
+    // does not.
     if (
       css !== undefined &&
-      VECTOR_PAINT_CSS_PROPERTIES.has(reactStylePropertyName(name).toLowerCase())
+      VECTOR_PAINT_CSS_PROPERTIES.has(reactStylePropertyName(name).toLowerCase()) &&
+      vectorPaintEvidence(node, reactStylePropertyName(name).toLowerCase())
     )
       continue;
     if (css !== undefined) element.style.setProperty(reactStylePropertyName(name), css);
@@ -2928,12 +2962,14 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
     if (value === undefined || value === null) continue;
     const attributeName = domAttributeName(element, name);
     // Vector paint presentation attributes are author-level specificity-zero cascade
-    // inputs, not paint facts. The model winner is written as an inline style, so the
-    // raw attribute must not survive here: it could paint a cascade loser or an
-    // unproven value the model deliberately left unresolved.
+    // inputs, not paint facts. When the model carries evidence for the attribute's
+    // property, the raw attribute must not survive here: it could paint a cascade loser
+    // or an unproven value the model deliberately left unresolved. Without evidence the
+    // attribute is the only paint fact and copies as before.
     if (
       element instanceof SVGElement &&
-      VECTOR_PAINT_CSS_PROPERTIES.has(attributeName.toLowerCase())
+      VECTOR_PAINT_CSS_PROPERTIES.has(attributeName.toLowerCase()) &&
+      vectorPaintEvidence(node, attributeName.toLowerCase())
     )
       continue;
     if (

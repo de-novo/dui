@@ -614,17 +614,17 @@ const vectorPaintAttributes = new Set([
   "stroke-opacity",
 ]);
 
-const vectorPaintModelProperties = new Set([
-  "fillPaint",
-  "fillOpacity",
-  "strokePaint",
-  "strokeWidth",
-  "strokeLineCap",
-  "strokeLineJoin",
-  "strokeMiterlimit",
-  "strokeDashArray",
-  "strokeDashOffset",
-  "strokeOpacity",
+const vectorPaintModelProperties = new Map([
+  ["fill", "fillPaint"],
+  ["fill-opacity", "fillOpacity"],
+  ["stroke", "strokePaint"],
+  ["stroke-width", "strokeWidth"],
+  ["stroke-linecap", "strokeLineCap"],
+  ["stroke-linejoin", "strokeLineJoin"],
+  ["stroke-miterlimit", "strokeMiterlimit"],
+  ["stroke-dasharray", "strokeDashArray"],
+  ["stroke-dashoffset", "strokeDashOffset"],
+  ["stroke-opacity", "strokeOpacity"],
 ]);
 
 function transformCss(
@@ -2277,22 +2277,28 @@ function prepareDrawing(
 
     function applySvgGeometry(el: SVGElement, node: Node, writes: readonly SvgPropWrite[]) {
       // A paint attribute is a specificity-zero cascade input, not a paint fact. When the
-      // model carries any vector paint evidence for this element — a typed winner, an
-      // unresolved winner, or unmodeled evidence — the attribute must not be copied raw:
-      // it could paint a cascade loser or a value the cascade deliberately left
-      // unresolved. Without any evidence the card is source-backed and the validated
-      // literal copy is the honest approximation svgGeometry exists for.
-      const modeled =
-        (node.style ?? []).some((d) => vectorPaintModelProperties.has(d.property)) ||
-        (node.unresolvedStyle ?? []).some((entry) =>
-          vectorPaintAttributes.has(String(entry.cssProperty ?? "").toLowerCase()),
+      // model carries evidence for the attribute's own property — a typed winner or an
+      // unresolved winner — the attribute must not be copied raw: it could paint a
+      // cascade loser or a value the cascade deliberately left unresolved. Without
+      // evidence for that property the model is silent about it, the card is
+      // source-backed, and the validated literal copy is the honest approximation
+      // svgGeometry exists for.
+      const evidence = (cssProperty: string) => {
+        const property = vectorPaintModelProperties.get(cssProperty);
+        if (!property) return false;
+        return (
+          (node.style ?? []).some((d) => d.property === property) ||
+          (node.unresolvedStyle ?? []).some(
+            (entry) => String(entry.cssProperty ?? "").toLowerCase() === cssProperty,
+          )
         );
-      const filtered = modeled
-        ? writes.filter((write) => {
-            const canonical = write.name.toLowerCase().replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-            return !vectorPaintAttributes.has(canonical) && !vectorPaintAttributes.has(write.name.toLowerCase());
-          })
-        : writes;
+      };
+      const filtered = writes.filter((write) => {
+        const canonical = write.name
+          .replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+          .toLowerCase();
+        return !vectorPaintAttributes.has(canonical) || !evidence(canonical);
+      });
       const folded = foldSvgAttributes(filtered.filter((write) => write.name !== "children"));
       for (const name of folded.unknown) note(node, name);
       for (const attr of folded.apply) el.setAttribute(attr.name, attr.value);
