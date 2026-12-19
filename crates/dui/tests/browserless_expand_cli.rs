@@ -5430,6 +5430,49 @@ root.dataset.values = values.join(',');
 }
 
 #[test]
+fn atomic_inline_child_rectangles_are_proven_to_layout_reads() {
+    let html = r#"<!doctype html><html><head><style>body{margin:0}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const root = document.querySelector('main');
+const line = document.createElement('div');
+const parent = document.createElement('div');
+parent.style.cssText = 'display:inline-flex;height:36px;padding:3px;box-sizing:border-box';
+const probe = document.createElement('button');
+probe.style.cssText = 'display:inline-flex;flex-grow:1;flex-basis:0%;height:29px;box-sizing:border-box';
+probe.textContent = 'A';
+parent.append(probe);
+line.append(parent, document.createTextNode('next'));
+root.append(line);
+const rect = probe.getBoundingClientRect();
+const parentRect = parent.getBoundingClientRect();
+root.dataset.atomicRead = [rect.height, rect.y - parentRect.y].join(',');
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    assert!(document.contains("data-atomic-read=\"29,3\""), "{document}");
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
 fn sibling_reads_share_one_synchronous_layout_and_invalidate_after_changes() {
     let html = r#"<!doctype html><html><head><style>body{margin:0}div{height:20px}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
     let script = r#"
@@ -6295,6 +6338,140 @@ inline.setAttribute('data-metrics', [inline.offsetHeight, inline.offsetWidth].jo
                     }))),
         "{report}"
     );
+}
+
+#[test]
+fn textarea_rows_inside_atomic_inline_flex_keep_only_height_proven() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '.atomic { display: inline-flex; align-items: flex-start; margin: 0; } .control { appearance: auto; font-size: 10px; line-height: normal; padding: 8px; border: 1px solid; margin: 0; box-sizing: content-box; aspect-ratio: auto; }';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const atomic = document.createElement('div');
+atomic.className = 'atomic';
+const field = document.createElement('textarea');
+field.className = 'control';
+field.setAttribute('rows', '2');
+atomic.appendChild(field);
+root.appendChild(atomic);
+document.body.appendChild(root);
+field.setAttribute('data-metrics', [field.offsetHeight, field.offsetWidth, field.getBoundingClientRect().width, atomic.offsetWidth, atomic.getBoundingClientRect().width].join(','));
+"#,
+    );
+    let out = directory.path().join("atomic-control-height.json");
+    let report = directory.path().join("atomic-control-height-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    let by_api_and_xpath = |api: &str, suffix: &str| {
+        reads
+            .iter()
+            .find(|read| {
+                read["api"] == api
+                    && read["xpath"]
+                        .as_str()
+                        .is_some_and(|xpath| xpath.ends_with(suffix))
+            })
+            .unwrap_or_else(|| panic!("missing {api} for {suffix}: {reads:?}"))
+    };
+    let height = by_api_and_xpath("offsetHeight", "textarea[1]");
+    assert_eq!(height["status"], "known", "{reads:?}");
+    assert_eq!(height["answer"], 42, "{reads:?}");
+    for (api, suffix) in [
+        ("offsetWidth", "textarea[1]"),
+        ("getBoundingClientRect", "textarea[1]"),
+        ("offsetWidth", "div[1]"),
+        ("getBoundingClientRect", "div[1]"),
+    ] {
+        assert_eq!(
+            by_api_and_xpath(api, suffix)["status"],
+            "unknown",
+            "{api} {suffix}: {reads:?}"
+        );
+    }
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let field = find_element_by_class(&root, "control").expect("control");
+    assert_eq!(
+        field["props"]["data-metrics"]["value"], "42,NaN,NaN,NaN,NaN",
+        "{field}"
+    );
+    let rounds = report["layoutBridge"]["rounds"]
+        .as_array()
+        .expect("layout rounds");
+    assert!(
+        rounds
+            .iter()
+            .any(|round| round["unresolvedMeasurementEvidence"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|row| row["reasons"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|reason| {
+                        reason.as_str().is_some_and(|text| {
+                            text.contains("control-average-char-width-unproven")
+                        })
+                    }))),
+        "{report}"
+    );
+}
+
+#[test]
+fn stretched_flex_item_supplies_atomic_inline_percentage_height() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = 'body { margin: 0; font-family: monospace; font-size: 16px; line-height: 24px; } .row { display: flex; margin: 0; } .item { padding: 4px 0; margin: 0; } .rule { display: inline-block; width: 1px; height: 100%; min-height: 1em; margin: 0 8px; } .sibling { width: 20px; height: 40px; }';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const row = document.createElement('div');
+row.className = 'row';
+const item = document.createElement('section');
+item.className = 'item';
+const rule = document.createElement('span');
+rule.className = 'rule';
+item.appendChild(rule);
+const sibling = document.createElement('aside');
+sibling.className = 'sibling';
+row.append(item, sibling);
+root.appendChild(row);
+document.body.appendChild(root);
+rule.setAttribute('data-metrics', [item.offsetHeight, rule.offsetHeight, rule.getBoundingClientRect().height].join(','));
+"#,
+    );
+    let out = directory.path().join("atomic-percentage-height.json");
+    let report = directory
+        .path()
+        .join("atomic-percentage-height-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&report);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let rule = find_element_by_class(&root, "rule").expect("rule");
+    assert_eq!(rule["props"]["data-metrics"]["value"], "40,32,32", "{rule}");
 }
 
 #[test]
@@ -14173,6 +14350,11 @@ fn browserless_expand_cli_models_visibility_and_records_unmodeled_winners() {
 fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     let sha256 = format!("{:x}", Sha256::digest(body));
+    // A font fetch is CORS-mode, so a font URL seeds the response to a request carrying
+    // the document origin; offline replay finds it under the CORS cache key.
+    let font_url = [".ttf", ".otf", ".woff", ".woff2"]
+        .iter()
+        .any(|ext| url.ends_with(ext));
     dui_built_css::remote::store(
         cache,
         &dui_built_css::remote::RemoteResource {
@@ -14181,6 +14363,7 @@ fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -
             status: 200,
             content_type: Some(content_type.to_owned()),
             access_control_allow_origin: Some("*".to_owned()),
+            request_origin: font_url.then(|| dui_built_css::remote::DOCUMENT_ORIGIN.to_owned()),
             sha256: sha256.clone(),
             bytes: body.to_vec(),
             fetched_at: "2026-12-08T00:00:00Z".to_owned(),
@@ -14189,6 +14372,35 @@ fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -
     )
     .expect("seed remote cache");
     sha256
+}
+
+fn generated_sfnt(advance: u16) -> Vec<u8> {
+    let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 1, 0, 0, 0, 12, 0, 0, 1, 6, 0, 0];
+    cmap.extend((0..256).map(|v| u8::from((32..127).contains(&v))));
+    let [high, low] = advance.to_be_bytes();
+    let mut head = vec![0; 54];
+    head[18..20].copy_from_slice(&1000u16.to_be_bytes());
+    let mut hhea = vec![0; 36];
+    hhea[35] = 2;
+    let tables = [
+        (b"cmap", cmap),
+        (b"head", head),
+        (b"hhea", hhea),
+        (b"hmtx", vec![0, 0, 0, 0, high, low, 0, 0]),
+        (b"maxp", vec![0, 0, 80, 0, 0, 2]),
+    ];
+    let mut data = vec![0; 12 + 16 * tables.len()];
+    data[1] = 1;
+    data[5] = tables.len() as u8;
+    for (i, (tag, table)) in tables.into_iter().enumerate() {
+        let start = 12 + 16 * i;
+        let offset = data.len() as u32;
+        data[start..start + 4].copy_from_slice(tag);
+        data[start + 8..start + 12].copy_from_slice(&offset.to_be_bytes());
+        data[start + 12..start + 16].copy_from_slice(&(table.len() as u32).to_be_bytes());
+        data.extend(table);
+    }
+    data
 }
 
 /// `dui expand --execute --offline` with `DUI_REMOTE_CACHE` pointing at `cache`: remote
@@ -14226,6 +14438,8 @@ fn run_expand_offline(root: &Path, out: &Path, cache: &Path, extra: &[&str]) -> 
 
 const REMOTE_SHEET: &str = "https://styles.example.test/remote.css";
 const REMOTE_FONT: &str = "https://styles.example.test/files/remote.woff2";
+const LINKED_REMOTE_FONT: &str = "https://cdn.example.test/fonts/linked.ttf";
+const INLINE_REMOTE_FONT: &str = "https://cdn.example.test/fonts/inline.ttf";
 
 fn write_remote_stylesheet_fixture(root: &Path) {
     write_fixture(root, &runtime_target_script(""));
@@ -14455,6 +14669,193 @@ fn offline_remote_stylesheet_without_a_cache_entry_stays_unknown_with_its_reason
             .contains("offline"),
         "the unknown sheet keeps the offline reason: {}",
         model["builtCssCascade"]["unknownSheets"]
+    );
+}
+
+#[test]
+fn same_origin_and_inline_remote_fonts_replay_bind_and_measure_offline() {
+    use sha2::{Digest, Sha256};
+    let directory = tempfile::tempdir().expect("tempdir");
+    let root = directory.path();
+    let linked_css = format!(
+        "@font-face{{font-family:\"Linked Remote\";src:url(\"{LINKED_REMOTE_FONT}\") format(\"truetype\")}}\n.linked-remote{{font-family:\"Linked Remote\",sans-serif;font-size:10px}}"
+    );
+    let inline_css = format!(
+        "@font-face{{font-family:\"Inline Remote\";src:url(\"{INLINE_REMOTE_FONT}\") format(\"truetype\")}}\n.inline-remote{{font-family:\"Inline Remote\",sans-serif;font-size:10px}}"
+    );
+    write_fixture(
+        root,
+        &runtime_style_script(
+            r#"
+const target = document.createElement('div');
+const linked = document.createElement('span');
+linked.setAttribute('class', 'linked-remote');
+linked.textContent = 'linked remote text';
+const inline = document.createElement('span');
+inline.setAttribute('class', 'inline-remote');
+inline.textContent = 'inline remote text';
+target.appendChild(linked);
+target.appendChild(inline);
+window.__duiTarget = target;
+"#,
+        ),
+    );
+    fs::write(root.join("project/dist/assets/linked.css"), &linked_css).expect("linked css");
+    insert_head_fixture_markup(
+        root,
+        &format!(
+            "<link rel=\"stylesheet\" href=\"/assets/linked.css\"><style>{inline_css}</style>"
+        ),
+    );
+
+    let cache = root.join("remote-cache");
+    let linked_font = generated_sfnt(300);
+    let inline_font = generated_sfnt(400);
+    let linked_sha = seed_remote_cache(&cache, LINKED_REMOTE_FONT, "font/ttf", &linked_font);
+    let inline_sha = seed_remote_cache(&cache, INLINE_REMOTE_FONT, "font/ttf", &inline_font);
+    let linked_sheet_sha = format!("{:x}", Sha256::digest(linked_css.as_bytes()));
+    let inline_sheet_sha = format!("{:x}", Sha256::digest(inline_css.as_bytes()));
+    let model_path = root.join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("source model")).expect("model json");
+    let location =
+        serde_json::json!({"file":"src/routes/login.tsx","line":1,"column":1,"start":0,"end":1});
+    let face = |family: &str,
+                url: &str,
+                stylesheet: &str,
+                stylesheet_sha: &str,
+                sha256: &str,
+                bytes: usize| {
+        serde_json::json!({
+            "id": format!("{stylesheet}#font-face-0"),
+            "family": family,
+            "stylesheet": stylesheet,
+            "stylesheetSha256": stylesheet_sha,
+            "sources": [{
+                "kind":"external",
+                "url": url,
+                "format":"truetype",
+                "asset": format!("asset-{sha256}.ttf"),
+                "sha256": sha256,
+                "bytes": bytes,
+                "retrievedUrl": url
+            }],
+            "origin":"syntax",
+            "location": location,
+        })
+    };
+    model["documentStyle"] = serde_json::json!({
+        "fontFaces": [
+            face(
+                "Linked Remote",
+                LINKED_REMOTE_FONT,
+                "dist/assets/linked.css",
+                &linked_sheet_sha,
+                &linked_sha,
+                linked_font.len(),
+            ),
+            face(
+                "Inline Remote",
+                INLINE_REMOTE_FONT,
+                "inline",
+                &inline_sheet_sha,
+                &inline_sha,
+                inline_font.len(),
+            ),
+        ]
+    });
+    fs::write(&model_path, serde_json::to_vec(&model).expect("model json"))
+        .expect("source model with font faces");
+
+    let out = root.join("same-output/expanded.json");
+    let (response, stderr) = run_expand_offline(root, &out, &cache, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let expanded = read_expanded(&out);
+    let resources = expanded["executedDocument"]["remoteResources"]
+        .as_array()
+        .expect("remote resources");
+    for (url, sha) in [
+        (LINKED_REMOTE_FONT, &linked_sha),
+        (INLINE_REMOTE_FONT, &inline_sha),
+    ] {
+        assert!(
+            resources.iter().any(|resource| {
+                resource["kind"] == "font"
+                    && resource["url"] == url
+                    && resource["sha256"] == sha.as_str()
+                    && resource["finalUrl"] == url
+            }),
+            "missing provenance for {url}: {resources:?}"
+        );
+    }
+    assert!(
+        diagnostics_with_code(&expanded, "remote-resource-unavailable").is_empty(),
+        "{}",
+        expanded["diagnostics"]
+    );
+    for (family, sha, bytes) in [
+        ("Linked Remote", &linked_sha, linked_font.len()),
+        ("Inline Remote", &inline_sha, inline_font.len()),
+    ] {
+        let face = expanded["documentStyle"]["fontFaces"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|face| face["family"] == family)
+            .expect("font face");
+        assert_eq!(face["screenEvidence"]["status"], "applies", "{face}");
+        assert_eq!(face["sources"][0]["sha256"], sha.as_str(), "{face}");
+        assert_eq!(face["sources"][0]["bytes"], bytes as u64, "{face}");
+        assert_eq!(
+            face["sources"][0]["retrievedUrl"],
+            face["sources"][0]["url"]
+        );
+        let asset = face["sources"][0]["asset"].as_str().expect("asset");
+        let expected: &[u8] = if family == "Linked Remote" {
+            &linked_font
+        } else {
+            &inline_font
+        };
+        assert_eq!(
+            fs::read(out.parent().expect("output directory").join(asset))
+                .expect("materialized font")
+                .as_slice(),
+            expected
+        );
+    }
+
+    let tree = root.join("same-output/tree.json");
+    let layout = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .env("DUI_REMOTE_CACHE", &cache)
+        .arg("layout-boxes")
+        .arg(&out)
+        .arg("--component")
+        .arg("src/routes/login.tsx#LoginCard")
+        .arg("--tree-out")
+        .arg(&tree)
+        .output()
+        .expect("layout boxes runs");
+    assert!(
+        layout.status.success(),
+        "layout failed: {}",
+        String::from_utf8_lossy(&layout.stderr)
+    );
+    let layout: Value = serde_json::from_slice(&layout.stdout).expect("layout json");
+    assert!(
+        layout["fontAdvances"]["archivedRuns"]
+            .as_u64()
+            .is_some_and(|count| count > 0),
+        "{layout}"
+    );
+    assert!(
+        layout["fontAdvances"]["estimatedByReason"]
+            .get("unavailable-asset")
+            .is_none(),
+        "{layout}"
     );
 }
 

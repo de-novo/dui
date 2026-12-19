@@ -162,7 +162,10 @@ pub enum RemoteResourceKind {
 /// One remote response with its provenance. `sha256` addresses the exact bytes dui read;
 /// `asset` names the content-addressed copy published beside the model
 /// (`remote-<sha256>`). `fetchedAt` is the time of the network fetch that produced the
-/// cached copy, so replaying the cache reproduces the same record.
+/// cached copy, so replaying the cache reproduces the same record. `requestOrigin` is the
+/// origin the request carried in its `Origin` header: present exactly for CORS-mode
+/// fetches (font files, after the CSS Fonts font fetching requirements), absent for
+/// `no-cors` fetches (stylesheets, images), because servers may vary their response on it.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RemoteResource {
@@ -173,6 +176,8 @@ pub struct RemoteResource {
     pub content_type: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub access_control_allow_origin: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request_origin: Option<String>,
     pub sha256: String,
     pub bytes: u64,
     pub fetched_at: String,
