@@ -10392,12 +10392,13 @@ function accountedHelper(element, mutation) {
     !element.hasAttribute('is');
 }
 function recordDocumentInsertion(element, recordRoot = false) {
-  documentScriptMutations.addedElementCount += 1;
   if (shippedPaths.has(element)) {
+    documentScriptMutations.addedElementCount += 1;
     documentScriptMutations.reinsertedElementCount += 1;
     return;
   }
   const firstInsertion = !generatedInsertions.has(element);
+  if (firstInsertion || recordRoot) documentScriptMutations.addedElementCount += 1;
   if (firstInsertion) {
     generatedInsertions.add(element);
     distinctGeneratedCount += 1;

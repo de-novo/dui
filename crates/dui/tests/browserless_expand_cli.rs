@@ -1626,6 +1626,13 @@ fn static_document_reinsertions_keep_identity_and_clones_never_inherit_it() {
             0,
         ),
         (
+            "const s=document.createElement('span');s.className='badge';document.querySelector('#tab').append(s);setTimeout(()=>{const b=document.querySelector('#tab');const w=document.createElement('div');w.className='wrap';b.parentElement.insertBefore(w,b);w.append(b);},0);",
+            "executed",
+            1,
+            2,
+            0,
+        ),
+        (
             "const b = document.querySelector('#tab'); b.replaceWith(b.cloneNode(true));",
             "execution-failed",
             0,
