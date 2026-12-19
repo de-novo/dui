@@ -588,9 +588,12 @@ fn unresolved_style_may_affect_layout(
 /// A property whose layout effect the spec table limits to a rendering condition
 /// (`layoutDependsOn`) does not count when the layout bridge rules that condition out:
 /// `dui-layout` lays out with zero-thickness (overlay) scrollbars and performs no text
-/// inflation, as the reference engine does, and it measures text advances with an
-/// approximate measurer that applies no font features at all, so font-shaping properties
-/// change nothing it computes beyond that stated approximation.
+/// inflation, as the reference engine does. Font-shaping inputs are modeled now: their
+/// resolved union reaches the measurer as `fontFeatures`/`fontVariationAxes`, so exact
+/// measurement applies them and unresolved union values degrade geometry through the
+/// generic rule above. Unmodeled font-shaping evidence survives only in artifacts that
+/// predate the union model; measurement of those artifacts never receives the inputs,
+/// so the leftover entries cannot change anything the layout computes.
 fn own_geometry_unknowns(
     element: &sm::Element,
     node: Option<&BoxNode>,

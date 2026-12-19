@@ -108,6 +108,16 @@ pub fn model_properties_for_css_property(css_property: &str) -> Vec<sm::StylePro
     cascade::model_properties_for_css_property(css_property)
 }
 
+/// Model properties one CSS spelling feeds through the font-shaping union resolution
+/// of CSS Fonts 4 §6–7, for support reporting. The resolution composes the union maps
+/// outside the cascade winner registry, so these spellings do not appear in
+/// [`model_properties_for_css_property`].
+pub fn font_shaping_model_properties_for_css_property(
+    css_property: &str,
+) -> Vec<sm::StyleProperty> {
+    cascade::font_shaping_model_properties_for_css_property(css_property)
+}
+
 /// Whether built-CSS expansion consumes one CSS property spelling, either through a
 /// direct model mapping or through a registered logical/shorthand decomposition.
 pub fn is_handled_css_property(css_property: &str) -> bool {

@@ -18633,6 +18633,31 @@ fn handled_font_input_key(key: &str) -> bool {
     key == "font-variant" || FONT_SHAPING_INPUT_PROPERTIES.contains(&key)
 }
 
+/// Model properties one CSS spelling feeds through the font-shaping union resolution
+/// of CSS Fonts 4 §6–7. This is evidence-only query data for support reporting: the
+/// resolution pass composes the union maps from these inputs, but the cascade winner
+/// machinery must not project them, so they stay out of the cascade mapping registry.
+pub(crate) fn font_shaping_model_properties_for_css_property(
+    css_property: &str,
+) -> Vec<sm::StyleProperty> {
+    use sm::StyleProperty as P;
+    let key = match normalize_font_input_key(css_property) {
+        Some(key) => key,
+        None => return Vec::new(),
+    };
+    match key.as_str() {
+        "font-feature-settings" | "font-kerning" | "font-variant" | "font-variant-ligatures"
+        | "font-variant-position" | "font-variant-caps" | "font-variant-numeric"
+        | "font-variant-alternates" | "font-variant-east-asian" | "font-variant-emoji" => {
+            vec![P::FontFeatures]
+        }
+        "font-variation-settings" | "font-optical-sizing" | "font-width" => {
+            vec![P::FontVariationAxes]
+        }
+        _ => Vec::new(),
+    }
+}
+
 fn font_input_key_from_text(text: &str) -> Option<String> {
     let (key, _) = text.split_once(':')?;
     normalize_font_input_key(key).filter(|key| handled_font_input_key(key))
