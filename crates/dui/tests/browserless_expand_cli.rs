@@ -14758,6 +14758,64 @@ fn graphql_xhr_post_cross_origin_gets_schema_proven_mock() {
     assert!(expanded.contains("mock value"), "{expanded}");
 }
 
+fn graphql_fetch_script(query: &str) -> String {
+    let query_js = serde_json::to_string(query).expect("query json");
+    format!(
+        r#"
+const root = document.getElementById('root');
+const loading = document.createElement('p');
+loading.textContent = 'Loading session';
+root.replaceChildren(loading);
+const query = {query_js};
+fetch('https://backend.example.test/graphql', {{
+  method: 'POST',
+  credentials: 'include',
+  headers: {{ 'content-type': 'application/json' }},
+  body: JSON.stringify({{ query, operationName: 'GetSession', variables: {{ id: '1' }} }}),
+}}).then((response) => response.json()).then((result) => {{
+  const session = result?.data?.session;
+  if (!session?.user?.id) return;
+  const main = document.createElement('main');
+  main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+  main.textContent = session.user.id;
+  root.replaceChildren(main);
+}}, () => {{}});
+"#
+    )
+}
+
+#[test]
+fn graphql_fetch_post_cross_origin_gets_schema_proven_mock() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &graphql_fetch_script(GRAPHQL_QUERY));
+    write_graphql_schema_artifacts(&directory.path().join("project"), GRAPHQL_SCHEMA_SDL);
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([]),
+        serde_json::json!([]),
+    );
+    let out = directory.path().join("graphql-fetch.json");
+    let report_path = directory.path().join("graphql-fetch-report.json");
+    let (response, stderr) = run_session_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    let answered = report["network"]["answered"].as_array().expect("answered");
+    assert!(
+        answered.iter().any(|entry| {
+            entry["url"].as_str() == Some("https://backend.example.test/graphql")
+                && entry["type"].as_str() == Some("fetch")
+                && entry["provenance"]
+                    .as_str()
+                    .is_some_and(|text| text.starts_with("mock: GraphQL operation response shape"))
+        }),
+        "{report}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(expanded.contains("mock value"), "{expanded}");
+}
+
 fn graphql_get_xhr_script(query: &str) -> String {
     let query_js = serde_json::to_string(query).expect("query json");
     format!(

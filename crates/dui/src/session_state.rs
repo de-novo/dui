@@ -621,7 +621,6 @@ pub fn derive_response_mocks(
             .filter(|(_, request)| {
                 request.url == key && request.method.eq_ignore_ascii_case(&method)
             })
-            .map(|(index, request)| (index, request))
             .collect::<Vec<_>>();
         let mut distinct = Vec::<CompilerProof>::new();
         for proof in group.proofs {
