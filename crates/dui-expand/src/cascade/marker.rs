@@ -247,25 +247,25 @@ fn counter_property(
             unknown: None,
         };
     };
-    if snapshot
-        .unresolved_style
-        .iter()
-        .any(|entry| entry.css_property.as_deref() == Some(css_property))
-    {
-        return CounterProperty {
-            present: true,
-            atom: None,
-            unknown: Some(format!(
-                "the winning {css_property} declaration is not proven"
-            )),
-        };
-    }
     let entries: Vec<&sm::UnmodeledStyle> = snapshot
         .unmodeled_style
         .iter()
         .filter(|entry| entry.css_property == css_property)
         .collect();
     if entries.is_empty() {
+        if snapshot
+            .unresolved_style
+            .iter()
+            .any(|entry| entry.css_property.as_deref() == Some(css_property))
+        {
+            return CounterProperty {
+                present: true,
+                atom: None,
+                unknown: Some(format!(
+                    "the winning {css_property} declaration is not proven"
+                )),
+            };
+        }
         return CounterProperty {
             present: false,
             atom: None,
@@ -278,6 +278,26 @@ fn counter_property(
             atom: None,
             unknown: Some(format!(
                 "multiple effective {css_property} declarations are not proven"
+            )),
+        };
+    }
+    // A proven unmodeled winner is also copied into unresolvedStyle as the
+    // generic layout guard "unmodeled property …". That guard is not cascade
+    // uncertainty: the paired unmodeled entry is exactly the winner evidence
+    // this parser needs. Any non-paired unresolved entry remains conservative.
+    let generic_guard = format!("unmodeled property {css_property}");
+    if snapshot.unresolved_style.iter().any(|entry| {
+        entry.css_property.as_deref() == Some(css_property)
+            && !(entry.reason == generic_guard
+                && entry.syntax == entries[0].syntax
+                && entry.text == entries[0].text
+                && entry.location == entries[0].location)
+    }) {
+        return CounterProperty {
+            present: true,
+            atom: None,
+            unknown: Some(format!(
+                "the winning {css_property} declaration is not proven"
             )),
         };
     }
@@ -326,15 +346,41 @@ struct Counter {
     value: i64,
 }
 
+fn previous_sibling(tree: &ElementTree, index: usize) -> Option<usize> {
+    let parent = tree.element(index).parent?;
+    let siblings = &tree.element(parent).children;
+    let position = siblings.iter().position(|sibling| *sibling == index)?;
+    position.checked_sub(1).map(|previous| siblings[previous])
+}
+
+fn is_previous_sibling(tree: &ElementTree, index: usize, candidate: usize) -> bool {
+    if candidate == index || tree.element(index).parent != tree.element(candidate).parent {
+        return false;
+    }
+    let Some(parent) = tree.element(index).parent else {
+        return false;
+    };
+    let siblings = &tree.element(parent).children;
+    let Some(position) = siblings.iter().position(|sibling| *sibling == index) else {
+        return false;
+    };
+    siblings
+        .iter()
+        .position(|sibling| *sibling == candidate)
+        .is_some_and(|candidate_position| candidate_position < position)
+}
+
+/// CSS Lists 3 §4.4.2. Every counter represented here is the one `list-item`
+/// counter name, so the innermost counter is simply the last stack entry.
 fn instantiate_counter(
+    tree: &ElementTree,
     counters: &mut Vec<Counter>,
     element: usize,
-    previous_sibling: Option<usize>,
     reversed: bool,
     value: i64,
 ) {
     if let Some(position) = counters.iter().rposition(|counter| {
-        counter.origin == element || previous_sibling.is_some_and(|index| counter.origin == index)
+        counter.origin == element || is_previous_sibling(tree, element, counter.origin)
     }) {
         counters.remove(position);
     }
@@ -346,22 +392,52 @@ fn instantiate_counter(
 }
 
 fn counter_index_or_insert(
+    tree: &ElementTree,
     counters: &mut Vec<Counter>,
     element: usize,
-    previous_sibling: Option<usize>,
 ) -> usize {
     if let Some(index) = counters.len().checked_sub(1) {
         return index;
     }
-    instantiate_counter(counters, element, previous_sibling, false, 0);
+    instantiate_counter(tree, counters, element, false, 0);
     counters.len() - 1
 }
 
-fn previous_sibling(tree: &ElementTree, index: usize) -> Option<usize> {
-    let parent = tree.element(index).parent?;
-    let siblings = &tree.element(parent).children;
-    let position = siblings.iter().position(|sibling| *sibling == index)?;
-    position.checked_sub(1).map(|previous| siblings[previous])
+/// CSS Lists 3 §4.4.1. Copy the parent's counters, add the preceding sibling's
+/// counter only when the parent copy has no counter of the same name, then take
+/// values from the immediately preceding element in tree order. This module
+/// tracks only `list-item`, so a non-empty stack is already a same-name hit.
+fn inherit_counters(
+    tree: &ElementTree,
+    after: &[Option<Vec<Counter>>],
+    index: usize,
+) -> Vec<Counter> {
+    let Some(parent) = tree.element(index).parent else {
+        return Vec::new();
+    };
+    let mut counters = after[parent].clone().unwrap_or_default();
+    if let Some(sibling) = previous_sibling(tree, index)
+        && let Some(sibling_counters) = after[sibling].as_ref()
+    {
+        for counter in sibling_counters {
+            if counters.is_empty() {
+                counters.push(counter.clone());
+            }
+        }
+    }
+    if let Some(source_index) = index.checked_sub(1)
+        && let Some(value_source) = after[source_index].as_ref()
+    {
+        for source in value_source {
+            if let Some(counter) = counters
+                .iter_mut()
+                .find(|counter| counter.origin == source.origin)
+            {
+                counter.value = source.value;
+            }
+        }
+    }
+    counters
 }
 
 fn attr_integer(record: &ElementRecord, name: &str) -> Result<Option<i64>, String> {
@@ -467,27 +543,7 @@ fn counter_values(
     let (inside_display_none, inside_unknown_display) = ancestor_display_states(tree, &states);
     let mut inherited_unknown: Option<String> = None;
     for index in 0..tree.elements.len() {
-        let previous_sibling = previous_sibling(tree, index);
-        let parent = tree.element(index).parent;
-        let counter_source = previous_sibling
-            .or(parent)
-            .and_then(|source| after[source].as_ref());
-        let value_source = index
-            .checked_sub(1)
-            .and_then(|source| after[source].as_ref());
-        let mut counters = Vec::new();
-        if let Some(value_source) = value_source {
-            for counter in value_source {
-                let retained = counter_source.is_some_and(|source| {
-                    source
-                        .iter()
-                        .any(|candidate| candidate.origin == counter.origin)
-                });
-                if retained {
-                    counters.push(counter.clone());
-                }
-            }
-        }
+        let mut counters = inherit_counters(tree, &after, index);
 
         let record = tree.element(index);
         let snapshot = snapshots[index];
@@ -555,9 +611,9 @@ fn counter_values(
                 };
                 if let Some(initial) = initial {
                     instantiate_counter(
+                        tree,
                         &mut counters,
                         index,
-                        previous_sibling,
                         record.tag == "ol" && reversed,
                         initial,
                     );
@@ -571,34 +627,28 @@ fn counter_values(
                         );
                     }
                 } else {
-                    instantiate_counter(
-                        &mut counters,
-                        index,
-                        previous_sibling,
-                        atom.reversed,
-                        atom.value,
-                    );
+                    instantiate_counter(tree, &mut counters, index, atom.reversed, atom.value);
                 }
             }
 
             if display == DisplayState::ListItem {
                 if let Some(atom) = increment.atom {
-                    let at = counter_index_or_insert(&mut counters, index, previous_sibling);
+                    let at = counter_index_or_insert(tree, &mut counters, index);
                     counters[at].value = counters[at].value.saturating_add(atom.value);
                 } else {
-                    let at = counter_index_or_insert(&mut counters, index, previous_sibling);
+                    let at = counter_index_or_insert(tree, &mut counters, index);
                     let step = if counters[at].reversed { -1 } else { 1 };
                     counters[at].value = counters[at].value.saturating_add(step);
                 }
             } else if let Some(atom) = increment.atom {
-                let at = counter_index_or_insert(&mut counters, index, previous_sibling);
+                let at = counter_index_or_insert(tree, &mut counters, index);
                 counters[at].value = counters[at].value.saturating_add(atom.value);
             }
 
             if !set.present && record.tag == "li" {
                 match attr_integer(record, "value") {
                     Ok(Some(value)) => {
-                        let at = counter_index_or_insert(&mut counters, index, previous_sibling);
+                        let at = counter_index_or_insert(tree, &mut counters, index);
                         counters[at].value = value;
                     }
                     Ok(None) => {}
@@ -609,7 +659,7 @@ fn counter_values(
                     }
                 }
             } else if let Some(atom) = set.atom {
-                let at = counter_index_or_insert(&mut counters, index, previous_sibling);
+                let at = counter_index_or_insert(tree, &mut counters, index);
                 counters[at].value = atom.value;
             }
         }
@@ -1683,27 +1733,34 @@ fn type_content(
             // Counter Styles 3 §2: names defined by the specification are ASCII
             // lowercased on parse wherever they are used as counter styles.
             let predefined_name = value.to_ascii_lowercase();
-            if let Some(text) =
-                predefined_counter_text(&predefined_name, counter.as_ref().copied().unwrap_or(1))
-                && counter.is_ok()
-            {
+            let Some(style) = predefined_counter_style(&predefined_name) else {
+                return sm::ListMarkerContent::Unresolved {
+                    reason: format!(
+                        "list counter style {value} is not a supported predefined counter style"
+                    ),
+                };
+            };
+            if matches!(style.system, CounterSystem::Cyclic { .. }) {
+                // Cyclic symbols have one representation for every counter value,
+                // so numeric counter evidence cannot affect the generated text.
                 sm::ListMarkerContent::Text {
-                    text,
+                    text: predefined_counter_text(&predefined_name, 0)
+                        .expect("cyclic predefined counter styles have a representation"),
                     counter_style: Some(predefined_name),
                 }
-            } else if predefined_counter_text(&predefined_name, 1).is_some() {
+            } else if let Ok(value) = counter.as_ref() {
+                sm::ListMarkerContent::Text {
+                    text: predefined_counter_text(&predefined_name, *value)
+                        .expect("predefined counter styles fall back to decimal"),
+                    counter_style: Some(predefined_name),
+                }
+            } else {
                 sm::ListMarkerContent::Unresolved {
                     reason: counter
                         .as_ref()
                         .err()
                         .cloned()
                         .unwrap_or_else(|| "the list-item counter is not proven".to_owned()),
-                }
-            } else {
-                sm::ListMarkerContent::Unresolved {
-                    reason: format!(
-                        "list counter style {value} is not a supported predefined counter style"
-                    ),
                 }
             }
         }

@@ -12330,6 +12330,143 @@ fn reversed_lists_and_li_values_drive_list_item_counters() {
 }
 
 #[test]
+fn list_item_counter_reset_on_a_list_item_does_not_replace_the_ancestor_counter() {
+    let first = element("first@0", "li", "item", vec![], vec![]);
+    let reset = element("reset@0", "li", "item reset", vec![], vec![]);
+    let third = element("third@0", "li", "item", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![first, reset, third]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .reset { counter-reset: list-item 5; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 3, "{markers:#?}");
+    for (index, text) in ["1. ", "6. ", "2. "].into_iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn list_item_counter_reset_replaces_counters_from_any_previous_sibling() {
+    let first = element("first@0", "li", "item", vec![], vec![]);
+    let reset_a = element("reset-a@0", "li", "item reset-a", vec![], vec![]);
+    let middle = element("middle@0", "li", "item", vec![], vec![]);
+    let reset_b = element("reset-b@0", "li", "item reset-b", vec![], vec![]);
+    let last = element("last@0", "li", "item", vec![], vec![]);
+    let group = element(
+        "group@0",
+        "div",
+        "group",
+        vec![first, reset_a, middle, reset_b, last],
+        vec![],
+    );
+    let root = element("root@0", "main", "root", vec![group], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .item { list-style-type: decimal; }\n\
+         .reset-a { counter-reset: list-item 5; }\n\
+         .reset-b { counter-reset: list-item 10; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 5, "{markers:#?}");
+    for (index, text) in ["1. ", "6. ", "7. ", "11. ", "12. "]
+        .into_iter()
+        .enumerate()
+    {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn symbolic_marker_text_does_not_depend_on_the_numeric_counter() {
+    let item = element("item@0", "li", "bullet", vec![], vec![]);
+    let list = element_with_props(
+        "list@0",
+        "ol",
+        json!({"start":{"kind":"literal","value":"not-an-integer"}}),
+        vec![item],
+    );
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .bullet { list-style-type: disc; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 1, "{markers:#?}");
+    assert_eq!(
+        markers[0].content,
+        sm::ListMarkerContent::Text {
+            text: "\u{2022} ".into(),
+            counter_style: Some("disc".into()),
+        }
+    );
+}
+
+#[test]
+fn explicit_counter_increment_and_set_drive_list_item_counters() {
+    let step_items: Vec<_> = (0..3)
+        .map(|index| element(&format!("step{index}@0"), "li", "step", vec![], vec![]))
+        .collect();
+    let set_items: Vec<_> = (0..3)
+        .map(|index| {
+            element(
+                &format!("set{index}@0"),
+                "li",
+                if index == 1 { "set-value" } else { "plain-set" },
+                vec![],
+                vec![],
+            )
+        })
+        .collect();
+    let step_list = element_with_props("step-list@0", "ol", json!({}), step_items);
+    let set_list = element_with_props("set-list@0", "ol", json!({}), set_items);
+    let root = element("root@0", "main", "root", vec![step_list, set_list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .step { counter-increment: list-item 2; }\n\
+         .set-value { counter-set: list-item 10; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 6, "{markers:#?}");
+    for (index, text) in ["2. ", "4. ", "6. ", "1. ", "10. ", "11. "]
+        .into_iter()
+        .enumerate()
+    {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
 fn display_none_descendants_do_not_drive_list_item_counters() {
     let first = element("first@0", "li", "visible", vec![], vec![]);
     let hidden_item = element("hidden-item@0", "div", "hidden-item", vec![], vec![]);
