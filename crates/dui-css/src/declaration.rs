@@ -478,6 +478,65 @@ fn list_style_image_value(raw: &str) -> V {
     }
 }
 
+/// CSS Viewport 1 §zoom. Percentages compute to the equivalent number, the
+/// web-compatibility zero computes as one, and `normal` computes to one under the
+/// CSSWG resolution. `reset` is not part of the standardized property and is not
+/// supported by current engines.
+fn zoom_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let trimmed = raw.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    if lower == "normal" {
+        return V::Number { value: 1.0 };
+    }
+    if lower == "reset" {
+        return V::Unresolved {
+            text: raw.into(),
+            reason: "zoom reset is not part of the standardized CSS zoom property".into(),
+            refinement: None,
+        };
+    }
+    let factor = if trimmed.starts_with("calc(")
+        || trimmed.starts_with("min(")
+        || trimmed.starts_with("max(")
+        || trimmed.starts_with("clamp(")
+    {
+        match crate::evaluation::calc_value(trimmed, &std::collections::BTreeMap::new()) {
+            Some(crate::evaluation::CalcValue::Number(value)) => Some(value),
+            Some(crate::evaluation::CalcValue::Length(length))
+                if length.unit == m::LengthUnit::Percent =>
+            {
+                Some(length.value / 100.0)
+            }
+            Some(crate::evaluation::CalcValue::Length(_)) | None => None,
+        }
+    } else if let Some(percent) = trimmed.strip_suffix('%') {
+        percent
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .map(|value| value / 100.0)
+    } else {
+        trimmed.parse::<f64>().ok()
+    };
+    match factor {
+        Some(value) if value.is_finite() && value > 0.0 => V::Number { value },
+        Some(0.0) => V::Number { value: 1.0 },
+        Some(value) if value.is_finite() && value < 0.0 => V::Unresolved {
+            text: raw.into(),
+            reason: "Negative zoom factors are illegal".into(),
+            refinement: None,
+        },
+        _ => V::Unresolved {
+            text: raw.into(),
+            reason: "Unsupported zoom value".into(),
+            refinement: None,
+        },
+    }
+}
+
 fn keyword_value(raw: &str, values: &[(&str, &str)]) -> Option<V> {
     if let Some(keyword) = css_wide_keyword(raw) {
         return Some(V::Keyword { value: keyword });
@@ -660,6 +719,7 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 vec![P::FieldSizing],
                 keyword_value(raw, &[("fixed", "fixed"), ("content", "content")]),
             ),
+            "zoom" => (vec![P::Zoom], Some(zoom_value(raw))),
             "appearance" | "-webkit-appearance" => (
                 vec![P::Appearance],
                 matches!(raw, "none" | "auto" | "textfield" | "menulist" | "button")
@@ -1135,6 +1195,53 @@ mod tests {
                 matches!(value, V::Unresolved { .. }),
                 "{invalid}: {value:?}"
             );
+        }
+    }
+
+    #[test]
+    fn zoom_parses_numbers_percentages_calc_and_legacy_normal() {
+        for (raw, expected) in [
+            ("2", 2.0),
+            ("50%", 0.5),
+            ("150%", 1.5),
+            ("calc(1 - 0.5)", 0.5),
+            ("calc(100% - 50%)", 0.5),
+            ("calc(50% * 2)", 1.0),
+            ("normal", 1.0),
+            ("0", 1.0),
+            ("0%", 1.0),
+            ("-0", 1.0),
+            ("-0%", 1.0),
+        ] {
+            let Some((props, V::Number { value })) = declaration("zoom", raw) else {
+                panic!("zoom must parse as a number: {raw}");
+            };
+            assert_eq!(props, vec![P::Zoom]);
+            assert!((value - expected).abs() < 0.000001, "{raw}: {value}");
+        }
+        let Some((_, V::Keyword { value })) = declaration("zoom", "inherit") else {
+            panic!("zoom CSS-wide keyword must parse");
+        };
+        assert_eq!(value, "inherit");
+    }
+
+    #[test]
+    fn zoom_leaves_reset_negative_and_non_numeric_values_unresolved() {
+        for (raw, reason) in [
+            ("reset", "standardized"),
+            ("-1", "Negative"),
+            ("calc(1px)", "Unsupported"),
+            ("auto", "Unsupported"),
+            ("", "Unsupported"),
+        ] {
+            let Some((props, value)) = declaration("zoom", raw) else {
+                panic!("zoom must keep a declaration: {raw}");
+            };
+            assert_eq!(props, vec![P::Zoom]);
+            let V::Unresolved { reason: actual, .. } = value else {
+                panic!("{raw}: expected unresolved, got {value:?}");
+            };
+            assert!(actual.contains(reason), "{raw}: {actual}");
         }
     }
 

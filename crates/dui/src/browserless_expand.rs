@@ -7,9 +7,9 @@
 pub(crate) mod build_evidence;
 mod remote_fonts;
 mod runtime_fonts;
-use crate::{failure, session_state};
+use crate::{failure, graphql_shape, session_state};
 use dui_core::source_model::{self as sm, Node, SourceModel};
-use dui_layout::{BoxNode, LayoutInput, layout_model_with_inline_containment};
+use dui_layout::{BoxNode, LayoutFacts, LayoutInput, layout_model_with_inline_containment};
 use dui_ports::{BrowserlessExecutionJob, BrowserlessServerRenderJob};
 use serde_json::{Map, Number, Value, json};
 use sha2::{Digest, Sha256};
@@ -5973,6 +5973,108 @@ fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
     Some((reason, evidence))
 }
 
+/// Method and deterministic resource key of one pending ledger entry: path plus query for a
+/// same-origin request and the absolute URL for a cross-origin request.
+fn pending_entry_method_key(
+    base: &url::Url,
+    entry: &Value,
+) -> Option<(String, String, String, bool)> {
+    let raw_url = entry.get("url").and_then(Value::as_str)?;
+    let mut url = base
+        .join(raw_url)
+        .or_else(|_| url::Url::parse(raw_url))
+        .ok()?;
+    url.set_fragment(None);
+    let same_origin = url.origin() == base.origin();
+    let absolute_url = url.to_string();
+    let key = if same_origin {
+        let mut key = url.path().to_owned();
+        if let Some(query) = url.query() {
+            key.push('?');
+            key.push_str(query);
+        }
+        key
+    } else {
+        absolute_url.clone()
+    };
+    let method = entry
+        .get("method")
+        .and_then(Value::as_str)
+        .or_else(|| {
+            entry
+                .get("init")
+                .and_then(|init| init.get("method"))
+                .and_then(Value::as_str)
+        })
+        .unwrap_or("GET")
+        .to_ascii_uppercase();
+    Some((method, key, absolute_url, same_origin))
+}
+
+/// Response mocks derivable for the requests one execution output leaves pending, plus the
+/// per-request unproven reasons. No pending requests means no derivation work at all.
+fn derived_response_mocks_for(
+    model: &SourceModel,
+    project_root: &Path,
+    base_url: &str,
+    output: &Value,
+) -> (BTreeMap<String, Value>, Vec<String>) {
+    let observed = observed_pending_requests(output, base_url);
+    if observed.is_empty() {
+        return (BTreeMap::new(), Vec::new());
+    }
+    let graphql_proofs = graphql_shape::prove_graphql_response_shapes(project_root, &observed);
+    let (resources, _provenance, unresolved) =
+        session_state::derive_response_mocks(model, &observed, &graphql_proofs);
+    (resources, unresolved)
+}
+
+/// Label pending fetch/XHR entries whose shape proof was evaluated and failed. A request the
+/// derivation could prove is never labelled unproven; an unevaluated request keeps the
+/// executor's own reason.
+fn annotate_unproven_pending_requests(output: &mut Value, base_url: &str, unresolved: &[String]) {
+    let Some(base) = url::Url::parse(base_url).ok() else {
+        return;
+    };
+    let Some(entries) = output
+        .get_mut("network")
+        .and_then(|network| network.get_mut("pending"))
+        .and_then(Value::as_array_mut)
+    else {
+        return;
+    };
+    for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
+        let kind = entry.get("type").and_then(Value::as_str).unwrap_or("fetch");
+        if !matches!(kind, "fetch" | "XMLHttpRequest") {
+            continue;
+        }
+        if entry.get("reason").and_then(Value::as_str) == Some("response-shape-unproven") {
+            continue;
+        }
+        let entry_value = Value::Object(entry.clone());
+        let Some((method, key, _, _)) = pending_entry_method_key(&base, &entry_value) else {
+            continue;
+        };
+        let prefix = format!("{method} {key}: response-shape-unproven: ");
+        let Some(verdict) = unresolved
+            .iter()
+            .find_map(|reason| reason.strip_prefix(&prefix))
+        else {
+            continue;
+        };
+        let mut detail = verdict.to_owned();
+        let original = entry
+            .get("reason")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if !original.is_empty() {
+            detail.push_str(&format!("; executor detail: {original}"));
+        }
+        entry.insert("reason".into(), json!("response-shape-unproven"));
+        entry.insert("detail".into(), json!(detail));
+    }
+}
+
 fn execute_probe_detailed(
     context: &ProbeContext,
     model: &SourceModel,
@@ -6406,6 +6508,60 @@ fn mocked_execution_values(material: &Map<String, Value>, provenance: &Value) ->
     out
 }
 
+fn graphql_get_operation(
+    url: &url::Url,
+    method: &str,
+) -> (
+    Option<session_state::ObservedGraphqlRequest>,
+    Option<String>,
+) {
+    if method != "GET" {
+        return (None, None);
+    }
+    let mut parameters = BTreeMap::<String, Vec<String>>::new();
+    for (name, value) in url.query_pairs() {
+        parameters
+            .entry(name.into_owned())
+            .or_default()
+            .push(value.into_owned());
+    }
+    let Some(queries) = parameters.get("query") else {
+        return (None, None);
+    };
+    for name in ["query", "operationName", "variables", "extensions"] {
+        if parameters.get(name).is_some_and(|values| values.len() != 1) {
+            return (None, Some(format!("duplicate-{name}-parameter")));
+        }
+    }
+    let query = queries.first().cloned().unwrap_or_default();
+    let operation_name = parameters
+        .get("operationName")
+        .and_then(|values| values.first())
+        .filter(|value| !value.is_empty())
+        .cloned();
+    for name in ["variables", "extensions"] {
+        let Some(encoded) = parameters.get(name).and_then(|values| values.first()) else {
+            continue;
+        };
+        if encoded.is_empty() {
+            continue;
+        }
+        let Ok(value) = serde_json::from_str::<Value>(encoded) else {
+            return (None, Some(format!("{name}-not-json")));
+        };
+        if !value.is_object() {
+            return (None, Some(format!("{name}-not-an-object")));
+        }
+    }
+    (
+        Some(session_state::ObservedGraphqlRequest {
+            query,
+            operation_name,
+        }),
+        None,
+    )
+}
+
 fn observed_pending_requests(
     output: &Value,
     base_url: &str,
@@ -6428,17 +6584,22 @@ fn observed_pending_requests(
         let Some(raw_url) = entry.get("url").and_then(Value::as_str) else {
             continue;
         };
-        let Ok(url) = base.join(raw_url).or_else(|_| url::Url::parse(raw_url)) else {
+        let Ok(mut url) = base.join(raw_url).or_else(|_| url::Url::parse(raw_url)) else {
             continue;
         };
-        if url.origin() != base.origin() {
-            continue;
-        }
-        let mut key = url.path().to_owned();
-        if let Some(query) = url.query() {
-            key.push('?');
-            key.push_str(query);
-        }
+        url.set_fragment(None);
+        let same_origin = url.origin() == base.origin();
+        let absolute_url = url.to_string();
+        let key = if same_origin {
+            let mut key = url.path().to_owned();
+            if let Some(query) = url.query() {
+                key.push('?');
+                key.push_str(query);
+            }
+            key
+        } else {
+            absolute_url.clone()
+        };
         let method = entry
             .get("method")
             .and_then(Value::as_str)
@@ -6450,7 +6611,42 @@ fn observed_pending_requests(
             })
             .unwrap_or("GET")
             .to_ascii_uppercase();
-        out.push(session_state::ObservedRequest { method, url: key });
+        let graphql = entry
+            .get("graphql")
+            .and_then(Value::as_object)
+            .and_then(|graphql| {
+                let query = graphql.get("query")?.as_str()?.to_owned();
+                let operation_name = match graphql.get("operationName") {
+                    None | Some(Value::Null) => None,
+                    Some(value) => Some(value.as_str().map(str::to_owned)?),
+                };
+                Some(session_state::ObservedGraphqlRequest {
+                    query,
+                    operation_name,
+                })
+            });
+        let mut graphql_body = entry
+            .get("graphqlBody")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let mut graphql = graphql;
+        if graphql.is_none() {
+            let (url_graphql, url_evidence) = graphql_get_operation(&url, &method);
+            if url_graphql.is_some() {
+                graphql = url_graphql;
+            }
+            if graphql_body.is_none() {
+                graphql_body = url_evidence;
+            }
+        }
+        out.push(session_state::ObservedRequest {
+            method,
+            url: key,
+            absolute_url,
+            same_origin,
+            graphql,
+            graphql_body,
+        });
     }
     out.sort();
     out.dedup();
@@ -6694,7 +6890,7 @@ fn session_execution_materials_for(
     model: &SourceModel,
     context: &ProbeContext,
     default_output: &Value,
-) -> Vec<SessionExecutionCandidate> {
+) -> (Vec<SessionExecutionCandidate>, Vec<String>) {
     let mut out = declared_session_candidates(inputs, false);
     if let Some((name, material, provenance)) = manifest_execution_material(&context.app_root) {
         let key_sources = execution_key_sources(&material, "declared");
@@ -6710,8 +6906,10 @@ fn session_execution_materials_for(
     }
 
     let observed_requests = observed_pending_requests(default_output, &context.base_url);
+    let graphql_proofs =
+        graphql_shape::prove_graphql_response_shapes(&context.project_root, &observed_requests);
     let (derived_resources, derived_resource_provenance, unresolved_requests) =
-        session_state::derive_response_mocks(model, &observed_requests);
+        session_state::derive_response_mocks(model, &observed_requests, &graphql_proofs);
     let derived_storage = session_state::derive_storage_session(model);
     if !derived_resources.is_empty() {
         for candidate in &mut out {
@@ -6829,7 +7027,7 @@ fn session_execution_materials_for(
             }
         }
     }
-    out
+    (out, unresolved_requests)
 }
 
 fn context_with_execution(context: &ProbeContext, material: &Map<String, Value>) -> ProbeContext {
@@ -7072,7 +7270,7 @@ fn session_retry(
     if !redirected && !reason.starts_with("execution-proof-missing") {
         return Err(reason.to_owned());
     }
-    let candidates = if redirected {
+    let (candidates, unproven_requests) = if redirected {
         let candidate = match redirected_fixture(inputs, model, component, context, output) {
             RedirectedFixtureSelection::One(candidate) => Some(candidate),
             RedirectedFixtureSelection::None => {
@@ -7083,13 +7281,18 @@ fn session_retry(
         let Some(candidate) = candidate else {
             return Err(reason.to_owned());
         };
-        vec![candidate]
+        (vec![candidate], Vec::new())
     } else {
         session_execution_materials_for(inputs, model, context, output)
     };
     if candidates.is_empty() {
+        let detail = if unproven_requests.is_empty() {
+            "no declared or derivable storage, cookie, or typed response material".to_owned()
+        } else {
+            unproven_requests.join(" | ")
+        };
         return Err(format!(
-            "{reason}; authenticated-session-unresolved: no declared or derivable storage, cookie, or typed response material"
+            "{reason}; authenticated-session-unresolved: {detail}"
         ));
     }
     let mut unresolved = Vec::new();
@@ -7185,9 +7388,15 @@ fn session_retry(
         }
         unresolved.push(format!("{name}: {last_failure}"));
     }
+    let mut detail = unresolved.join(" | ");
+    if !unproven_requests.is_empty() {
+        if !detail.is_empty() {
+            detail.push_str(" | ");
+        }
+        detail.push_str(&unproven_requests.join(" | "));
+    }
     Err(format!(
-        "{reason}; authenticated-session-unresolved: {}",
-        unresolved.join(" | ")
+        "{reason}; authenticated-session-unresolved: {detail}"
     ))
 }
 
@@ -7621,6 +7830,42 @@ fn live_rectangles_confirmed(output: &Value, sites: &BTreeSet<String>) -> bool {
         })
 }
 
+/// Merge newly proven mock responses into the worker resources a re-execution reads.
+/// Existing entries, declared or injected, always win; injection is monotonic.
+fn context_with_response_mocks(
+    context: &ProbeContext,
+    resources: &BTreeMap<String, Value>,
+) -> ProbeContext {
+    let mut next = context.clone();
+    let environment = next.state["environment"]
+        .as_object_mut()
+        .expect("worker environment");
+    let existing = environment
+        .entry("resources")
+        .or_insert_with(|| json!({}))
+        .as_object_mut()
+        .expect("worker resources object");
+    for (key, entry) in resources {
+        existing.entry(key.clone()).or_insert_with(|| entry.clone());
+    }
+    next
+}
+
+fn response_mocks_absent_from_state(
+    context: &ProbeContext,
+    resources: &BTreeMap<String, Value>,
+) -> BTreeMap<String, Value> {
+    let declared = context
+        .state
+        .pointer("/environment/resources")
+        .and_then(Value::as_object);
+    resources
+        .iter()
+        .filter(|(key, _)| !declared.is_some_and(|entries| entries.contains_key(*key)))
+        .map(|(key, entry)| (key.clone(), entry.clone()))
+        .collect()
+}
+
 fn execute_context_with_runtime_resources(
     context: &ProbeContext,
     model: &SourceModel,
@@ -7642,6 +7887,15 @@ fn execute_context_with_runtime_resources(
             detect_hash_routing,
         )
         .or_else(|mut failure| {
+            if let Some(failure_output) = failure.output.as_mut() {
+                let (_, unproven) = derived_response_mocks_for(
+                    model,
+                    &active.project_root,
+                    &active.base_url,
+                    failure_output,
+                );
+                annotate_unproven_pending_requests(failure_output, &active.base_url, &unproven);
+            }
             if round == 0
                 && context.static_document
                 && !failure.module_error
@@ -7656,11 +7910,18 @@ fn execute_context_with_runtime_resources(
             && active.base_url != context.base_url
             && hash_route_url(&context.base_url).as_ref() == Some(&active.base_url);
         rounds.push(runtime_round_evidence(&output, round, automatic_hash));
+        // Server data is always a mocked state: every pending request this output leaves
+        // behind is evaluated, answered with the proven mock in a following round when its
+        // shape is proven, and otherwise labelled response-shape-unproven with its detail.
+        let (mock_resources, unproven) =
+            derived_response_mocks_for(model, &active.project_root, &active.base_url, &output);
+        annotate_unproven_pending_requests(&mut output, &active.base_url, &unproven);
         if round + 1 == RUNTIME_RESOURCE_MAX_ROUNDS || active.state.get("_duiAssetPrefix").is_some()
         {
             attach_runtime_round_evidence(&mut output, &rounds);
             return Ok((active, output, converted));
         }
+        let new_mocks = response_mocks_absent_from_state(&active, &mock_resources);
         let intake = crate::remote_resources::read_runtime_resources(
             &output,
             &active.base_url,
@@ -7668,7 +7929,7 @@ fn execute_context_with_runtime_resources(
             active.remote_records.as_ref(),
             active.initial_remote_records.as_ref(),
         );
-        if intake.worker.is_empty() && intake.font_worker.is_empty() {
+        if intake.worker.is_empty() && intake.font_worker.is_empty() && new_mocks.is_empty() {
             if !intake.records.is_empty() || !intake.unavailable.is_empty() {
                 active = context_with_runtime_resource_intake(&active, intake);
                 if let Some(document) = converted.executed_document.as_mut() {
@@ -7681,6 +7942,9 @@ fn execute_context_with_runtime_resources(
             }
             attach_runtime_round_evidence(&mut output, &rounds);
             return Ok((active, output, converted));
+        }
+        if !new_mocks.is_empty() {
+            active = context_with_response_mocks(&active, &new_mocks);
         }
         active = context_with_runtime_resource_intake(&active, intake);
         // A missing response can send a path router to a temporary hash
@@ -7887,6 +8151,7 @@ fn transform_length_px(
     viewport_width: f64,
     viewport_height: f64,
     root_font_size: f64,
+    zoom: f64,
 ) -> Option<f64> {
     let value = match length.unit {
         sm::LengthUnit::Px | sm::LengthUnit::Dp => length.value,
@@ -7915,7 +8180,14 @@ fn transform_length_px(
         | sm::LengthUnit::Lh
         | sm::LengthUnit::Rlh => return None,
     };
-    value.is_finite().then_some(value)
+    (value.is_finite() && zoom.is_finite() && zoom > 0.0).then_some(
+        value
+            * if length.unit == sm::LengthUnit::Percent {
+                1.0
+            } else {
+                zoom
+            },
+    )
 }
 
 fn element_style_value(
@@ -7930,7 +8202,12 @@ fn element_style_value(
         .map(|declaration| &declaration.value)
 }
 
-fn element_translation(element: Option<&sm::Element>, width: f64, height: f64) -> (f64, f64) {
+fn element_translation(
+    element: Option<&sm::Element>,
+    width: f64,
+    height: f64,
+    zoom: f64,
+) -> (f64, f64) {
     let mut out = (0.0, 0.0);
     let Some(sm::StyleValue::Transforms { operations }) =
         element_style_value(element, sm::StyleProperty::Transform)
@@ -7939,8 +8216,8 @@ fn element_translation(element: Option<&sm::Element>, width: f64, height: f64) -
     };
     for operation in operations {
         if let sm::TransformOperation::Translate(translate) = operation {
-            let x = transform_length_px(&translate.translate.x, width, 0.0, 0.0, 16.0);
-            let y = transform_length_px(&translate.translate.y, height, 0.0, 0.0, 16.0);
+            let x = transform_length_px(&translate.translate.x, width, 0.0, 0.0, 16.0, zoom);
+            let y = transform_length_px(&translate.translate.y, height, 0.0, 0.0, 16.0, zoom);
             if let (Some(x), Some(y)) = (x, y) {
                 out = (x, y);
             }
@@ -7956,6 +8233,7 @@ fn origin_length(
     viewport_width: f64,
     viewport_height: f64,
     root_font_size: f64,
+    zoom: f64,
 ) -> Option<f64> {
     match element_style_value(element, property) {
         None => Some(reference / 2.0),
@@ -7968,6 +8246,7 @@ fn origin_length(
             viewport_width,
             viewport_height,
             root_font_size,
+            zoom,
         ),
         Some(_) => None,
     }
@@ -7980,6 +8259,7 @@ fn element_transform_matrix(
     viewport_width: f64,
     viewport_height: f64,
     root_font_size: f64,
+    zoom: f64,
 ) -> Option<Affine> {
     let mut matrix = Affine::identity();
     match element_style_value(element, sm::StyleProperty::Transform) {
@@ -7994,6 +8274,7 @@ fn element_transform_matrix(
                             viewport_width,
                             viewport_height,
                             root_font_size,
+                            zoom,
                         )?;
                         let y = transform_length_px(
                             &translate.translate.y,
@@ -8001,6 +8282,7 @@ fn element_transform_matrix(
                             viewport_width,
                             viewport_height,
                             root_font_size,
+                            zoom,
                         )?;
                         Affine::translate(x, y)
                     }
@@ -8038,6 +8320,7 @@ fn element_transform_matrix(
         viewport_width,
         viewport_height,
         root_font_size,
+        zoom,
     )?;
     let origin_y = origin_length(
         element,
@@ -8046,6 +8329,7 @@ fn element_transform_matrix(
         viewport_width,
         viewport_height,
         root_font_size,
+        zoom,
     )?;
     Some(
         Affine::translate(origin_x, origin_y)
@@ -8071,6 +8355,7 @@ fn collect_visual_rects(
     node: &BoxNode,
     parent: Option<(&BoxNode, Option<Affine>)>,
     elements: &std::collections::BTreeMap<String, &sm::Element>,
+    facts: &LayoutFacts,
     animation_visual_unknown: &std::collections::BTreeSet<String>,
     viewport_width: f64,
     viewport_height: f64,
@@ -8078,7 +8363,12 @@ fn collect_visual_rects(
     out: &mut std::collections::BTreeMap<String, Option<VisualRect>>,
 ) {
     let element = elements.get(&node.id).copied();
-    let (translate_x, translate_y) = element_translation(element, node.width, node.height);
+    let zoom = facts
+        .get(&node.id)
+        .and_then(|fact| fact.effective_zoom)
+        .filter(|zoom| zoom.is_finite() && *zoom > 0.0)
+        .unwrap_or(1.0);
+    let (translate_x, translate_y) = element_translation(element, node.width, node.height, zoom);
     let (relative_x, relative_y, parent_world) = if let Some((parent, world)) = parent {
         (
             node.x - parent.x - translate_x,
@@ -8104,6 +8394,7 @@ fn collect_visual_rects(
                 viewport_width,
                 viewport_height,
                 root_font_size,
+                zoom,
             )
         }
     });
@@ -8149,6 +8440,7 @@ fn collect_visual_rects(
             child,
             Some((node, world)),
             elements,
+            facts,
             animation_visual_unknown,
             viewport_width,
             viewport_height,
@@ -8172,18 +8464,24 @@ fn has_unresolved_canvas_size(unresolved: &[String]) -> bool {
 fn collect_canvas_laid_out_sizes(
     node: &BoxNode,
     xpaths: &std::collections::BTreeMap<String, String>,
-    out: &mut std::collections::BTreeMap<String, (f64, f64)>,
+    facts: &LayoutFacts,
+    out: &mut std::collections::BTreeMap<String, (f64, f64, f64)>,
 ) {
     if node.tag.as_deref() == Some("canvas")
         && let Some(xpath) = xpaths.get(&node.id)
         && finite_box(node)
         && !has_unresolved_canvas_size(&node.unresolved)
     {
+        let zoom = facts
+            .get(&node.id)
+            .and_then(|fact| fact.effective_zoom)
+            .filter(|zoom| zoom.is_finite() && *zoom > 0.0)
+            .unwrap_or(1.0);
         out.entry(xpath.clone())
-            .or_insert((node.width, node.height));
+            .or_insert((node.width, node.height, zoom));
     }
     for child in &node.children {
-        collect_canvas_laid_out_sizes(child, xpaths, out);
+        collect_canvas_laid_out_sizes(child, xpaths, facts, out);
     }
 }
 
@@ -8231,7 +8529,7 @@ fn preview_grid_slots(node: &mut sm::Node, diagnostics: &mut Vec<sm::Diagnostic>
 
 fn stamp_canvas_laid_out_size_on_node(
     node: &mut sm::Node,
-    sizes: &std::collections::BTreeMap<String, (f64, f64)>,
+    sizes: &std::collections::BTreeMap<String, (f64, f64, f64)>,
 ) {
     if let sm::Node::Element(element) = node
         && element.tag == "canvas"
@@ -8239,18 +8537,21 @@ fn stamp_canvas_laid_out_size_on_node(
             .props
             .get("data-dui-execution-xpath")
             .and_then(literal_string)
-        && let Some((width, height)) = sizes.get(xpath)
+        && let Some((width, height, zoom)) = sizes.get(xpath)
     {
+        // The execution report records the scaled layout box. These attributes feed a
+        // CSS length back to a renderer that also applies native zoom, so convert them
+        // to the unscaled coordinate space (CSS Viewport 1 §zoom).
         element.props.insert(
             "data-dui-canvas-width".to_owned(),
             sm::Expr::Literal {
-                value: Value::String(format_canvas_dimension(*width)),
+                value: Value::String(format_canvas_dimension(*width / *zoom)),
             },
         );
         element.props.insert(
             "data-dui-canvas-height".to_owned(),
             sm::Expr::Literal {
-                value: Value::String(format_canvas_dimension(*height)),
+                value: Value::String(format_canvas_dimension(*height / *zoom)),
             },
         );
     }
@@ -8262,7 +8563,7 @@ fn stamp_canvas_laid_out_size_on_node(
 fn attach_canvas_layout_evidence(
     execution_output: &mut Value,
     expanded: Option<&mut dui_expand::ExpandedModel>,
-    canvas_sizes: &std::collections::BTreeMap<String, (f64, f64)>,
+    canvas_sizes: &std::collections::BTreeMap<String, (f64, f64, f64)>,
 ) {
     let mut diagnostics = Vec::new();
     if let Some(canvases) = execution_output
@@ -8299,7 +8600,7 @@ fn attach_canvas_layout_evidence(
                 })
                 .unwrap_or_default();
             let size_label = if let Some(xpath_text) = xpath.as_deref() {
-                if let Some((width, height)) = canvas_sizes.get(xpath_text) {
+                if let Some((width, height, _)) = canvas_sizes.get(xpath_text) {
                     object.insert(
                         "laidOutSize".to_owned(),
                         json!({"width": *width, "height": *height}),
@@ -8521,6 +8822,9 @@ fn probe_rectangles(
         || [html,body,element].iter().any(|e| element_style_value(Some(e),P::Transform).is_some()
             || matches!(element_style_value(Some(e),P::Display),Some(sm::StyleValue::Keyword{value}) if value == "none"))
         || [html,body].iter().any(|e| matches!(element_style_value(Some(e),P::Position),Some(sm::StyleValue::Keyword{value}) if value != "static"))
+        // This narrow text probe resolves only one absolute text leaf. Zoomed
+        // ancestors need the full layout proof, including their effective factor.
+        || [html,body,element].iter().any(|e| element_style_value(Some(e),P::Zoom).is_some())
     { return None; }
     let x = px(P::Left)?;
     let y = px(P::Top)?;
@@ -8564,6 +8868,7 @@ fn layout_proven_container_sizes(
         height,
         root_font_size,
         font_scale: None,
+        zoom: None,
         color_scheme: None,
     };
     let mut measurer = crate::archive_text::ArchiveText::new(model, fonts);
@@ -8721,13 +9026,14 @@ fn measurement_feedback(
     height: f64,
     root_font_size: Option<f64>,
     cascade_report: Option<&dui_expand::BuiltCssCascadeReport>,
-) -> Result<(Value, std::collections::BTreeMap<String, (f64, f64)>), String> {
+) -> Result<(Value, std::collections::BTreeMap<String, (f64, f64, f64)>), String> {
     let input = LayoutInput {
         component: component.to_owned(),
         width,
         height,
         root_font_size,
         font_scale: None,
+        zoom: None,
         color_scheme: None,
     };
     let mut measurer = crate::archive_text::ArchiveText::new(model, fonts);
@@ -8783,6 +9089,7 @@ fn measurement_feedback(
         &tree.root,
         None,
         &elements,
+        &facts,
         &animation_visual_unknown,
         width,
         height,
@@ -8826,7 +9133,7 @@ fn measurement_feedback(
             .collect(),
     );
     let mut canvas_sizes = std::collections::BTreeMap::new();
-    collect_canvas_laid_out_sizes(&tree.root, &xpaths, &mut canvas_sizes);
+    collect_canvas_laid_out_sizes(&tree.root, &xpaths, &facts, &mut canvas_sizes);
     let size_only = boxes
         .values()
         .filter(|entry| entry["sizeOnly"] == true)
@@ -11216,6 +11523,35 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn transform_lengths_scale_non_percentage_units_by_effective_zoom() {
+        let px = sm::Length {
+            value: 10.0,
+            unit: sm::LengthUnit::Px,
+        };
+        assert_eq!(
+            transform_length_px(&px, 40.0, 0.0, 0.0, 16.0, 2.0),
+            Some(20.0)
+        );
+        let percent = sm::Length {
+            value: 50.0,
+            unit: sm::LengthUnit::Percent,
+        };
+        assert_eq!(
+            transform_length_px(&percent, 40.0, 0.0, 0.0, 16.0, 2.0),
+            Some(20.0)
+        );
+        let rem = sm::Length {
+            value: 1.0,
+            unit: sm::LengthUnit::Rem,
+        };
+        assert_eq!(
+            transform_length_px(&rem, 40.0, 0.0, 0.0, 16.0, 2.0),
+            Some(32.0)
+        );
+        assert_eq!(transform_length_px(&px, 40.0, 0.0, 0.0, 16.0, 0.0), None);
+    }
 
     #[test]
     fn invalid_time_evidence_cannot_become_a_partial_offer() {
