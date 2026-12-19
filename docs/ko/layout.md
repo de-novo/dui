@@ -1,4 +1,5 @@
 # 공유 레이아웃 엔진
+> 2026-12-20: 영어판에 텍스트 장식의 paint-only 기하 규칙(장식 잉크는 크기·위치·줄바꿈·baseline·scrollable overflow에 영향을 주지 않고, propagation은 일반 상속이 아님)이 추가되었다(#1580). 이 번역은 아직 반영하지 않았다.
 
 > 2026-12-19: 영어판 업데이트: CSS 수학 함수 `calc()`/`min()`/`max()`/`clamp()`(임의 중첩)가 소스 모델의 타입화된 `lengthExpression` 트리로 레이아웃에 도달하며 텍스트를 다시 파싱하지 않고 뷰포트, 폰트 메트릭, 컨테이너 쿼리와 퍼센트 기준으로 평가된다(#1565). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 컨테이너 쿼리 width 조건의 expand→layout bounded fixed point, layout이 증명한 content-box inline size 입력, 그리고 measurement-read guard를 미결정 규칙으로 좁히는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.

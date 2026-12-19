@@ -2630,6 +2630,13 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             | "zoom"
             | "clip-path"
             | "clip"
+            | "text-decoration-line"
+            | "text-decoration-color"
+            | "text-decoration-style"
+            | "text-decoration-thickness"
+            | "text-underline-offset"
+            | "text-underline-position"
+            | "text-decoration-skip-ink"
             | "border-spacing"
     ) && let Some((_, value)) = declaration(css_property, raw)
     {
@@ -3155,7 +3162,7 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
 
 fn color_like(word: &str) -> bool {
     let lower = word.trim().to_ascii_lowercase();
-    if lower == "currentcolor" {
+    if lower == "currentcolor" || crate::value::system_color_keyword(word).is_some() {
         return true;
     }
     if crate::value::color(word).is_some() {
@@ -3173,6 +3180,8 @@ fn color_like(word: &str) -> bool {
         "oklch(",
         "color(",
         "color-mix(",
+        "contrast-color(",
+        "device-cmyk(",
         "light-dark(",
     ] {
         if lower.starts_with(prefix) && lower.ends_with(')') && lower.len() > prefix.len() {
@@ -3481,9 +3490,22 @@ pub fn parse_list_style(raw: &str) -> Option<Vec<(&'static str, String)>> {
     ])
 }
 
+fn text_decoration_thickness_token(word: &str) -> bool {
+    let lower = word.to_ascii_lowercase();
+    lower == "auto"
+        || lower == "from-font"
+        || lower == "hairline"
+        || crate::value::border_width_keyword_px(&lower).is_some()
+        || crate::value::length(word).is_some()
+        || lower.starts_with("calc(")
+        || lower.starts_with("min(")
+        || lower.starts_with("max(")
+        || lower.starts_with("clamp(")
+}
+
 fn parse_text_decoration(raw: &str) -> Option<Vec<(&'static str, String)>> {
     let words = css_words(raw.trim());
-    if words.is_empty() || words.len() > 4 {
+    if words.is_empty() || words.len() > 7 {
         return None;
     }
     if words.len() == 1 && words[0].eq_ignore_ascii_case("none") {
@@ -3500,11 +3522,20 @@ fn parse_text_decoration(raw: &str) -> Option<Vec<(&'static str, String)>> {
     let mut thickness = None;
     for word in words {
         let lower = word.to_ascii_lowercase();
-        if matches!(
+        if matches!(lower.as_str(), "spelling-error" | "grammar-error") {
+            if !line.is_empty() {
+                return None;
+            }
+            line.push(lower);
+        } else if matches!(
             lower.as_str(),
             "underline" | "overline" | "line-through" | "blink"
         ) {
-            if line.contains(&lower) {
+            if line
+                .iter()
+                .any(|part| matches!(part.as_str(), "spelling-error" | "grammar-error"))
+                || line.contains(&lower)
+            {
                 return None;
             }
             line.push(lower);
@@ -3519,7 +3550,7 @@ fn parse_text_decoration(raw: &str) -> Option<Vec<(&'static str, String)>> {
             if color.replace(word).is_some() {
                 return None;
             }
-        } else if lower == "auto" || lower == "from-font" || crate::value::length(word).is_some() {
+        } else if text_decoration_thickness_token(word) {
             if thickness.replace(word).is_some() {
                 return None;
             }
@@ -3527,11 +3558,23 @@ fn parse_text_decoration(raw: &str) -> Option<Vec<(&'static str, String)>> {
             return None;
         }
     }
-    if line.is_empty() {
+    if line.len() != 1
+        && line
+            .iter()
+            .any(|part| matches!(part.as_str(), "spelling-error" | "grammar-error"))
+    {
         return None;
     }
-    let line_value = if line.len() == 1 {
-        line[0].clone()
+    if line.len() != 1 {
+        line.sort_by_key(|part| {
+            ["underline", "overline", "line-through", "blink"]
+                .iter()
+                .position(|keyword| keyword == part)
+                .unwrap_or(usize::MAX)
+        });
+    }
+    let line_value = if line.is_empty() {
+        "none".to_owned()
     } else {
         line.join(" ")
     };
@@ -4731,6 +4774,12 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::LineHeight => "line-height",
         P::LetterSpacing => "letter-spacing",
         P::TextDecorationLine => "text-decoration-line",
+        P::TextDecorationColor => "text-decoration-color",
+        P::TextDecorationStyle => "text-decoration-style",
+        P::TextDecorationThickness => "text-decoration-thickness",
+        P::TextUnderlineOffset => "text-underline-offset",
+        P::TextUnderlinePosition => "text-underline-position",
+        P::TextDecorationSkipInk => "text-decoration-skip-ink",
         P::Width => "width",
         P::Height => "height",
         P::MinWidth => "min-width",
@@ -5978,6 +6027,196 @@ mod tests {
             m::StyleValue::Keyword {
                 value: "dotted".into()
             }
+        );
+
+        let full = expand_declaration(
+            "text-decoration",
+            "overline underline #0080ff wavy 0.125em",
+            false,
+            source("text-decoration:overline underline #0080ff wavy 0.125em;"),
+        );
+        assert_eq!(
+            value(&full, "text-decoration-line"),
+            m::StyleValue::Keyword {
+                value: "underline overline".into()
+            }
+        );
+        assert_eq!(
+            value(&full, "text-decoration-style"),
+            m::StyleValue::Keyword {
+                value: "wavy".into()
+            }
+        );
+        assert_eq!(
+            value(&full, "text-decoration-color"),
+            m::StyleValue::Color {
+                value: "#0080ff".into(),
+                css: None,
+            }
+        );
+        assert!(matches!(
+            value(&full, "text-decoration-thickness"),
+            m::StyleValue::Length { value, unit: m::LengthUnit::Em } if value == 0.125
+        ));
+        let omitted = expand_declaration(
+            "text-decoration",
+            "underline",
+            false,
+            source("text-decoration:underline;"),
+        );
+        assert!(matches!(
+            value(&omitted, "text-decoration-thickness"),
+            m::StyleValue::Unresolved { reason, refinement: Some(_), .. }
+                if reason.contains("font metrics")
+        ));
+
+        let system = expand_declaration(
+            "text-decoration",
+            "underline CanvasText",
+            false,
+            source("text-decoration:underline CanvasText;"),
+        );
+        assert_eq!(
+            value(&system, "text-decoration-color"),
+            m::StyleValue::Keyword {
+                value: "canvastext".into()
+            }
+        );
+
+        let without_line = expand_declaration(
+            "text-decoration",
+            "wavy #0080ff 2px",
+            false,
+            source("text-decoration:wavy #0080ff 2px;"),
+        );
+        assert_eq!(
+            value(&without_line, "text-decoration-line"),
+            m::StyleValue::Keyword {
+                value: "none".into()
+            }
+        );
+        assert_eq!(
+            value(&without_line, "text-decoration-style"),
+            m::StyleValue::Keyword {
+                value: "wavy".into()
+            }
+        );
+        assert_eq!(
+            value(&without_line, "text-decoration-color"),
+            m::StyleValue::Color {
+                value: "#0080ff".into(),
+                css: None,
+            }
+        );
+        assert!(matches!(
+            value(&without_line, "text-decoration-thickness"),
+            m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
+        ));
+
+        let all_lines = expand_declaration(
+            "text-decoration",
+            "line-through overline underline blink wavy #0080ff 2px",
+            false,
+            source("text-decoration:line-through overline underline blink wavy #0080ff 2px;"),
+        );
+        assert!(
+            matches!(
+                value(&all_lines, "text-decoration-line"),
+                m::StyleValue::Unresolved { ref reason, .. } if reason.contains("blink")
+            ),
+            "{:?}",
+            value(&all_lines, "text-decoration-line")
+        );
+        assert_eq!(
+            value(&all_lines, "text-decoration-style"),
+            m::StyleValue::Keyword {
+                value: "wavy".into()
+            }
+        );
+        assert!(matches!(
+            value(&all_lines, "text-decoration-thickness"),
+            m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
+        ));
+
+        let calculated = expand_declaration(
+            "text-decoration",
+            "underline clamp(1px, calc(1px + 1px), 3px)",
+            false,
+            source("text-decoration:underline clamp(1px, calc(1px + 1px), 3px);"),
+        );
+        assert!(matches!(
+            value(&calculated, "text-decoration-thickness"),
+            m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
+        ));
+
+        let negative = expand_declaration(
+            "text-decoration",
+            "underline -10px",
+            false,
+            source("text-decoration:underline -10px;"),
+        );
+        assert!(matches!(
+            value(&negative, "text-decoration-thickness"),
+            m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == -10.0
+        ));
+
+        let hairline = expand_declaration(
+            "text-decoration",
+            "underline wavy hairline #0080ff",
+            false,
+            source("text-decoration:underline wavy hairline #0080ff;"),
+        );
+        assert_eq!(
+            value(&hairline, "text-decoration-line"),
+            m::StyleValue::Keyword {
+                value: "underline".into()
+            }
+        );
+        assert_eq!(
+            value(&hairline, "text-decoration-style"),
+            m::StyleValue::Keyword {
+                value: "wavy".into()
+            }
+        );
+        assert!(
+            matches!(
+                value(&hairline, "text-decoration-thickness"),
+                m::StyleValue::Unresolved { ref reason, .. } if reason.contains("device-pixel")
+            ),
+            "{:?}",
+            value(&hairline, "text-decoration-thickness")
+        );
+        assert_eq!(
+            value(&hairline, "text-decoration-color"),
+            m::StyleValue::Color {
+                value: "#0080ff".into(),
+                css: None,
+            }
+        );
+
+        let device_cmyk = expand_declaration(
+            "text-decoration",
+            "underline device-cmyk(0% 0% 0% 100%) 2px",
+            false,
+            source("text-decoration:underline device-cmyk(0% 0% 0% 100%) 2px;"),
+        );
+        assert_eq!(
+            value(&device_cmyk, "text-decoration-line"),
+            m::StyleValue::Keyword {
+                value: "underline".into()
+            }
+        );
+        assert!(matches!(
+            value(&device_cmyk, "text-decoration-thickness"),
+            m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
+        ));
+        assert!(
+            matches!(
+                value(&device_cmyk, "text-decoration-color"),
+                m::StyleValue::Unresolved { ref reason, .. } if reason.contains("Unsupported text-decoration-color")
+            ),
+            "{:?}",
+            value(&device_cmyk, "text-decoration-color")
         );
     }
 

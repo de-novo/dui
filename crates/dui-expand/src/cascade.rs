@@ -765,7 +765,12 @@ fn svg_presentation_attribute_applies(tag: &str, attr: &str, property: &str) -> 
 fn presentation_longhands(css_property: &str) -> Vec<&str> {
     match css_property {
         "overflow" => vec!["overflow-x", "overflow-y"],
-        "text-decoration" => vec!["text-decoration-line"],
+        "text-decoration" => vec![
+            "text-decoration-line",
+            "text-decoration-style",
+            "text-decoration-color",
+            "text-decoration-thickness",
+        ],
         other => vec![other],
     }
 }
@@ -9251,6 +9256,12 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::LineHeight => "line-height",
         P::LetterSpacing => "letter-spacing",
         P::TextDecorationLine => "text-decoration-line",
+        P::TextDecorationColor => "text-decoration-color",
+        P::TextDecorationStyle => "text-decoration-style",
+        P::TextDecorationThickness => "text-decoration-thickness",
+        P::TextUnderlineOffset => "text-underline-offset",
+        P::TextUnderlinePosition => "text-underline-position",
+        P::TextDecorationSkipInk => "text-decoration-skip-ink",
         P::Width => "width",
         P::Height => "height",
         P::MinWidth => "min-width",
@@ -9382,6 +9393,12 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "line-height" => P::LineHeight,
         "letter-spacing" => P::LetterSpacing,
         "text-decoration-line" => P::TextDecorationLine,
+        "text-decoration-color" => P::TextDecorationColor,
+        "text-decoration-style" => P::TextDecorationStyle,
+        "text-decoration-thickness" => P::TextDecorationThickness,
+        "text-underline-offset" => P::TextUnderlineOffset,
+        "text-underline-position" => P::TextUnderlinePosition,
+        "text-decoration-skip-ink" => P::TextDecorationSkipInk,
         "width" => P::Width,
         "height" => P::Height,
         "min-width" => P::MinWidth,
@@ -9751,6 +9768,7 @@ fn resolve_system_color(
             | P::BorderLeftColor
             | P::DotColor
             | P::ShadowColor
+            | P::TextDecorationColor
     ) {
         return decision;
     }
@@ -9809,6 +9827,7 @@ fn resolve_current_color(
             | P::BorderLeftColor
             | P::DotColor
             | P::ShadowColor
+            | P::TextDecorationColor
     ) {
         return decision;
     }
@@ -10628,15 +10647,25 @@ fn css_initial_value(css_property: &str, keyword: &str) -> Result<sm::StyleValue
         ));
     }
     Ok(match value {
-        sm::StyleValue::Unresolved { text, .. } => {
+        sm::StyleValue::Unresolved {
+            text,
+            reason,
+            refinement,
+        } => {
             // A bare identifier in a property grammar is always that property's keyword.
             // When the extraction-time parser only accepts a narrower keyword subset, the
             // spec initial is still the keyword itself; the union-model vocabulary gate
             // downstream decides whether the model can express it and names the value
-            // class precisely when it cannot. Composite initial values are never bare
-            // identifiers, so they keep the decomposition reason.
-            if css_ident(initial) {
+            // class precisely when it cannot. A parser that already proved a partial
+            // refinement keeps that evidence instead of degrading it to either form.
+            if css_ident(initial) && refinement.is_none() {
                 sm::StyleValue::Keyword { value: lower }
+            } else if refinement.is_some() {
+                sm::StyleValue::Unresolved {
+                    text,
+                    reason,
+                    refinement,
+                }
             } else {
                 sm::StyleValue::Unresolved {
                     text,
@@ -14471,7 +14500,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 21] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 24] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -14493,6 +14522,9 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 21] = [
     sm::StyleProperty::ListStyleType,
     sm::StyleProperty::ListStyleImage,
     sm::StyleProperty::ListStylePosition,
+    sm::StyleProperty::TextUnderlineOffset,
+    sm::StyleProperty::TextUnderlinePosition,
+    sm::StyleProperty::TextDecorationSkipInk,
 ];
 
 /// Units whose computed value depends on the element's own font metrics. A declared value in
@@ -15518,6 +15550,7 @@ fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::LetterSpacing
             | sm::StyleProperty::TabSize
             | sm::StyleProperty::TextIndent
+            | sm::StyleProperty::TextUnderlineOffset
             // CSS 2.1 §17.6.1: the computed value is two absolute lengths.
             | sm::StyleProperty::BorderSpacing
     )
@@ -15916,10 +15949,11 @@ fn compute_font_size_inherited(
     }
 }
 
-/// CSS Text 3 §8.1: a text-indent percentage is itself the computed value, while
-/// font-relative lengths become absolute on the element that declares them. Keep the
-/// percentage symbolic for layout and resolve only the compounding length components.
+/// Text-indent percentages keep their layout basis, and underline-offset percentages stay
+/// relative to the inheriting element's font size. Font-relative length components become
+/// absolute on the element that declares them while the percentage itself stays symbolic.
 fn compute_text_indent_inherited(
+    property: sm::StyleProperty,
     value: &sm::StyleValue,
     from: &sm::StyleSource,
     reference_font_size: Option<FontSizeState>,
@@ -15943,7 +15977,7 @@ fn compute_text_indent_inherited(
         }
         match resolve_inherited_length_px(
             length,
-            sm::StyleProperty::TextIndent,
+            property,
             reference_font_size,
             root_font_size,
             viewport,
@@ -15975,6 +16009,7 @@ fn compute_text_indent_inherited(
     match value {
         sm::StyleValue::Token { resolved, .. } => match resolved.as_deref() {
             Some(inner) => compute_text_indent_inherited(
+                property,
                 inner,
                 from,
                 reference_font_size,
@@ -16061,8 +16096,12 @@ fn compute_inherited_value(
     minimums: Option<sm::FontSizeMinimums>,
     depth: usize,
 ) -> (sm::StyleValue, Option<f64>) {
-    if property == sm::StyleProperty::TextIndent {
+    if matches!(
+        property,
+        sm::StyleProperty::TextIndent | sm::StyleProperty::TextUnderlineOffset
+    ) {
         return compute_text_indent_inherited(
+            property,
             value,
             from,
             reference_font_size,
@@ -16301,7 +16340,10 @@ fn value_compounds_on_inheritance(
         // An unbounded token chain proves nothing about its unit.
         return true;
     }
-    if !inherits_font_relative_length(property) && !is_box_length(property) {
+    if property != sm::StyleProperty::TextDecorationThickness
+        && !inherits_font_relative_length(property)
+        && !is_box_length(property)
+    {
         return false;
     }
     // Percentages on box dimensions and spacing stay percentages at computed-value
@@ -16309,7 +16351,10 @@ fn value_compounds_on_inheritance(
     let compounds = |unit| {
         length_unit_compounds_on_inheritance(unit)
             && (unit != sm::LengthUnit::Percent
-                || (!is_box_length(property) && property != sm::StyleProperty::TextIndent))
+                || (!is_box_length(property)
+                    && property != sm::StyleProperty::TextIndent
+                    && property != sm::StyleProperty::TextDecorationThickness
+                    && property != sm::StyleProperty::TextUnderlineOffset))
     };
     match value {
         sm::StyleValue::Token { resolved, .. } => resolved
@@ -16425,6 +16470,9 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::ListStyleType => "list-style-type",
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",
+        P::TextUnderlineOffset => "text-underline-offset",
+        P::TextUnderlinePosition => "text-underline-position",
+        P::TextDecorationSkipInk => "text-decoration-skip-ink",
         _ => return None,
     })
 }
@@ -16525,7 +16573,14 @@ fn inherited_context(
         if let Some(css_property) = inherited_property_css(property)
             && !matches!(
                 css_property,
-                "visibility" | "tab-size" | "word-break" | "text-indent" | "text-wrap-style"
+                "visibility"
+                    | "tab-size"
+                    | "word-break"
+                    | "text-indent"
+                    | "text-wrap-style"
+                    | "text-underline-offset"
+                    | "text-underline-position"
+                    | "text-decoration-skip-ink"
             )
         {
             let initial = if property == sm::StyleProperty::FontSize {
@@ -18134,9 +18189,9 @@ fn proven_parent_style_value(
     if !accepts_style_value(property, &winner_value) {
         return None;
     }
-    // Freeze an em box length at the parent's font size. Reusing the
-    // declaration would scale it again when the child changes font size.
-    if is_box_length(property)
+    // Freeze an em length that must be fixed before inheritance at the parent's
+    // font size. Reusing the declaration would scale it again when the child changes font size.
+    if (is_box_length(property) || property == sm::StyleProperty::TextDecorationThickness)
         && let sm::StyleValue::Length {
             value,
             unit: sm::LengthUnit::Em,

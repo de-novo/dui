@@ -4,6 +4,7 @@ export type SceneDecl = {
   property: string;
   value: Json;
   when?: Json;
+  source?: string;
 };
 
 export type SceneNode = {
@@ -652,8 +653,29 @@ export function referenceCssFor(
     case "textAlign":
       pushKeyword(css, "text-align", value);
       break;
+    case "textDecoration":
+      pushKeyword(css, "text-decoration", value);
+      break;
     case "textDecorationLine":
       pushKeyword(css, "text-decoration-line", value);
+      break;
+    case "textDecorationColor":
+      pushColor(css, "text-decoration-color", value);
+      break;
+    case "textDecorationStyle":
+      pushKeyword(css, "text-decoration-style", value);
+      break;
+    case "textDecorationThickness":
+      pushLength(css, "text-decoration-thickness", property, value, view);
+      break;
+    case "textUnderlineOffset":
+      pushLength(css, "text-underline-offset", property, value, view);
+      break;
+    case "textUnderlinePosition":
+      pushKeyword(css, "text-underline-position", value);
+      break;
+    case "textDecorationSkipInk":
+      pushKeyword(css, "text-decoration-skip-ink", value);
       break;
     case "borderCollapse":
       pushKeyword(css, "border-collapse", value);
@@ -912,6 +934,9 @@ const INHERITED_PROPERTIES = new Set([
   "textTransform",
   "tabSize",
   "textIndent",
+  "textUnderlineOffset",
+  "textUnderlinePosition",
+  "textDecorationSkipInk",
   "lineBreakStrategy",
   "visibility",
   "whiteSpace",
@@ -974,7 +999,7 @@ function modelNode(node: SceneNode): Json {
       property: entry.property,
       value: entry.value,
       ...(entry.when ? { when: entry.when } : {}),
-      from: styleSource(`${entry.property}: fixture`),
+      from: styleSource(entry.source ?? `${entry.property}: fixture`),
     }));
   }
   if (children.length) out.children = children;

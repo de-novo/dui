@@ -887,6 +887,37 @@ fn expand_command_with_os_language(
     }
 }
 
+// Run the shared JavaScript compiler discovery so `check-ts` and every adapter
+// resolve the project's official TypeScript compiler through one implementation.
+fn discover_project_typescript_compiler(root: &Path) -> Result<Value, (u8, Value)> {
+    let unsupported = |reason: &str| (4, json!({"status":"unsupported","reason":reason}));
+    let temp = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
+    fs::write(
+        temp.path().join("typescript-compiler-discovery.mjs"),
+        include_str!("../../../adapters/typescript-compiler-discovery.mjs"),
+    )
+    .and_then(|_| {
+        fs::write(
+            temp.path().join("discover-typescript-compiler.mjs"),
+            include_str!("../../../adapters/discover-typescript-compiler.mjs"),
+        )
+    })
+    .map_err(|e| failure(3, &e.to_string()))?;
+    let output = Command::new("node")
+        .arg(temp.path().join("discover-typescript-compiler.mjs"))
+        .arg(root)
+        .arg("--allow-typescript6")
+        .output()
+        .map_err(|_| unsupported("Node 22+ required for TypeScript compiler discovery"))?;
+    if !output.status.success() {
+        return Err(unsupported(
+            "Node 22+ required for TypeScript compiler discovery",
+        ));
+    }
+    serde_json::from_slice(&output.stdout)
+        .map_err(|e| failure(3, &format!("invalid compiler discovery result: {e}")))
+}
+
 fn scan(root: &Path) -> Reply {
     if !root.is_dir() {
         return Err(failure(2, "project directory does not exist"));
@@ -894,16 +925,29 @@ fn scan(root: &Path) -> Reply {
     let root = root
         .canonicalize()
         .map_err(|_| failure(3, "cannot resolve project"))?;
-    let package = root
-        .ancestors()
-        .map(|dir| dir.join("node_modules/typescript"))
-        .find(|p| p.join("package.json").is_file())
-        .unwrap_or_else(|| root.join("node_modules/typescript"));
+    let discovery = discover_project_typescript_compiler(&root)?;
     let unsupported = |reason: &str| (4, json!({"status":"unsupported","reason":reason}));
-    let manifest = fs::read(package.join("package.json"))
-        .map_err(|_| unsupported("typescript package unavailable"))?;
-    let metadata: Value =
-        serde_json::from_slice(&manifest).map_err(|_| failure(3, "invalid compiler manifest"))?;
+    let compiler = match discovery["status"].as_str() {
+        Some("selected") => discovery["compiler"].clone(),
+        Some("ambiguous") => {
+            return Err(unsupported(discovery["reason"].as_str().unwrap_or(
+                "project has multiple official stable TypeScript 7.x compiler candidates",
+            )));
+        }
+        _ => {
+            return Err(unsupported(discovery["reason"].as_str().unwrap_or(
+                "project requires official stable TypeScript 6.x or 7.x",
+            )));
+        }
+    };
+    let package = compiler["directory"]
+        .as_str()
+        .map(std::path::PathBuf::from)
+        .ok_or_else(|| unsupported("typescript package unavailable"))?;
+    let metadata = compiler["manifest"].clone();
+    if metadata.is_null() {
+        return Err(unsupported("typescript package unavailable"));
+    }
     let official_alias = metadata["name"] == "@typescript/typescript6"
         && metadata["version"]
             .as_str()
@@ -961,7 +1005,11 @@ fn scan(root: &Path) -> Reply {
             json!({"status":"unsupported","reason":"project requires official stable TypeScript 6.x or 7.x","observed":version}),
         ));
     }
-    Ok(json!({"status":"ok","checked":"typescript","version":version}))
+    let mut result = json!({"status":"ok","checked":"typescript","version":version});
+    if compiler["provenance"].is_object() {
+        result["compilerProvenance"] = compiler["provenance"].clone();
+    }
+    Ok(result)
 }
 
 fn is_supported_ts(version: &str) -> bool {

@@ -19,21 +19,21 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 134
+- Model properties: 140
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 502
+- Measured Chrome CSS properties with no model mapping: 496
 - Model properties with zero supported renderer cells anywhere: 3
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
-| `android` | 211/1428 |
-| `gpui` | 368/1942 |
-| `gtk` | 448/1411 |
-| `ios` | 3/1357 |
-| `macos-appkit` | 549/1357 |
-| `macos-swiftui` | 549/1357 |
-| `web` | 2165/2326 |
+| `android` | 211/1521 |
+| `gpui` | 368/2035 |
+| `gtk` | 448/1504 |
+| `ios` | 3/1450 |
+| `macos-appkit` | 549/1450 |
+| `macos-swiftui` | 549/1450 |
+| `web` | 2252/2421 |
 
 ## Table 1: model style properties
 
@@ -173,6 +173,12 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 | `zoom` | `all`, `zoom` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
 | `clipShape` | `all`, `clip`, `clip-path` | conservative, paint | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 9/11 | no |
+| `textDecorationColor` | `all`, `text-decoration`, `text-decoration-color` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
+| `textDecorationStyle` | `all`, `text-decoration`, `text-decoration-style` | conservative, paint | no | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | yes |
+| `textDecorationThickness` | `all`, `text-decoration`, `text-decoration-thickness` | conservative, paint | no | no | 0/33 | 0/33 | 0/33 | 0/33 | 0/33 | 0/33 | 32/35 | yes |
+| `textUnderlineOffset` | `all`, `text-underline-offset` | conservative, paint | no | yes | 0/34 | 0/34 | 0/34 | 0/34 | 0/34 | 0/34 | 33/34 | yes |
+| `textUnderlinePosition` | `all`, `text-underline-position` | conservative, paint | no | yes | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | yes |
+| `textDecorationSkipInk` | `all`, `text-decoration-skip-ink` | conservative, paint | no | yes | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | yes |
 | `tableLayout` | `all`, `table-layout` | conservative, table | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
 | `borderSpacing` | `all`, `border-spacing` | conservative, table | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | no |
 
@@ -625,11 +631,7 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-box-edge` | conservative |
 | `text-box-trim` | conservative |
 | `text-combine-upright` | conservative |
-| `text-decoration-color` | paint |
 | `text-decoration-inset` | conservative |
-| `text-decoration-skip-ink` | paint |
-| `text-decoration-style` | paint |
-| `text-decoration-thickness` | paint |
 | `text-emphasis` | conservative |
 | `text-emphasis-color` | conservative |
 | `text-emphasis-position` | conservative |
@@ -642,8 +644,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-shadow` | paint |
 | `text-size-adjust` | text-inflation |
 | `text-spacing-trim` | conservative |
-| `text-underline-offset` | paint |
-| `text-underline-position` | paint |
 | `text-wrap-mode` | conservative |
 | `timeline-scope` | conservative |
 | `timeline-trigger` | conservative |
@@ -691,6 +691,9 @@ These are the non-`style.*` cells present in the renderer matrices. The machine-
 
 | Cell | android | gpui | gtk | ios | macos-appkit | macos-swiftui | web |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| `input.text-decoration=full` | — | — | — | — | — | — | supported |
+| `input.text-decoration=line-only` | — | — | — | — | — | — | supported |
+| `input.text-decoration=none` | — | — | — | — | — | — | supported |
 | `motion.easing.cubicBezier` | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported | supported |
 | `motion.easing.ease` | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported | supported |
 | `motion.easing.ease-in` | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported | supported |
