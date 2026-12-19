@@ -971,6 +971,48 @@ impl<'a> Check<'a> {
                     self.fill_layer(&format!("{pointer}/layers/{index}"), layer);
                 }
             }
+            StyleValue::Image {
+                paint,
+                intrinsic_width,
+                intrinsic_height,
+                intrinsic_ratio,
+            } => {
+                if matches!(paint, super::FillPaint::Solid { .. }) {
+                    self.error(format!("{pointer}/paint"), "must be an image paint");
+                }
+                self.fill_layer(
+                    &format!("{pointer}/paint"),
+                    &super::FillLayer {
+                        paint: paint.clone(),
+                        size: None,
+                        position: None,
+                        repeat: None,
+                        clip: None,
+                        origin: None,
+                    },
+                );
+                for (name, value) in [
+                    ("intrinsicWidth", intrinsic_width),
+                    ("intrinsicHeight", intrinsic_height),
+                ] {
+                    if let Some(value) = value
+                        && (!value.is_finite() || *value < 0.0)
+                    {
+                        self.error(
+                            format!("{pointer}/{name}"),
+                            "must be a finite non-negative number",
+                        );
+                    }
+                }
+                if let Some(ratio) = intrinsic_ratio
+                    && (!ratio.is_finite() || *ratio <= 0.0)
+                {
+                    self.error(
+                        format!("{pointer}/intrinsicRatio"),
+                        "must be a finite positive number",
+                    );
+                }
+            }
             StyleValue::ClipShape { clips } => {
                 if clips.is_empty() {
                     self.error(
@@ -2534,6 +2576,7 @@ impl<'a> Check<'a> {
             | StyleValue::Tracks { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
+            | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
@@ -2671,6 +2714,7 @@ impl<'a> Check<'a> {
             | StyleValue::Tracks { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
+            | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
@@ -2780,6 +2824,7 @@ impl<'a> Check<'a> {
             | StyleValue::Tracks { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
+            | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
         };
@@ -3245,6 +3290,7 @@ impl FeatureScan {
                 }
             }
             StyleValue::FillLayers { .. } => {}
+            StyleValue::Image { .. } => {}
             StyleValue::ClipShape { clips } => {
                 for (index, clip) in clips.iter().enumerate() {
                     self.clip_shape_clip(&format!("{pointer}/clips/{index}"), clip);
@@ -3728,6 +3774,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::FillLayers { .. } | StyleValue::Unresolved { .. }
             );
         }
+        P::ListStyleImage => {
+            return match value {
+                StyleValue::Image { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                _ => false,
+            };
+        }
         P::ClipShape => {
             return matches!(
                 value,
@@ -3759,6 +3812,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
+                | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -3778,6 +3832,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
+                | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -3795,6 +3850,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
+                | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -3814,6 +3870,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 "inline",
                 "inline-block",
                 "inline-grid",
+                "flow-root",
                 "contents",
                 "table",
                 "table-cell",
@@ -3851,6 +3908,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         // CSS Lists 3: counter-style names are open-ended custom idents, so the keyword
         // set cannot be closed; `none` is the layout-relevant absence of a marker.
         P::ListStyleType => (false, false, false, None),
+        P::ListStylePosition => (false, false, false, Some(&["inside", "outside"])),
+        P::ListStyleImage => unreachable!("image values return before the scalar table"),
         P::GridColumnMinimum => (true, false, false, Some(&["single"])),
         P::ColumnCount => (false, true, false, Some(&["auto"])),
         P::ColumnWidth => (true, false, false, Some(&["auto"])),
@@ -4189,6 +4248,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         StyleValue::Tracks { .. }
         | StyleValue::Transforms { .. }
         | StyleValue::FillLayers { .. }
+        | StyleValue::Image { .. }
         | StyleValue::ClipShape { .. }
         | StyleValue::Token { .. } => false,
     }

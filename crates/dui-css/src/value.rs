@@ -922,6 +922,7 @@ fn needs_refinement(value: &V) -> bool {
         | V::Tracks { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
+        | V::Image { .. }
         | V::ClipShape { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => false,
@@ -2023,6 +2024,7 @@ pub fn nonnegative_length(value: &V) -> bool {
         | V::Tracks { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
+        | V::Image { .. }
         | V::ClipShape { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => false,
