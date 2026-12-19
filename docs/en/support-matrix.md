@@ -19,21 +19,21 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 131
+- Model properties: 132
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 505
+- Measured Chrome CSS properties with no model mapping: 504
 - Model properties with zero supported renderer cells anywhere: 3
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1428 |
-| `gpui` | 368/1938 |
+| `gpui` | 368/1942 |
 | `gtk` | 448/1411 |
 | `ios` | 3/1357 |
 | `macos-appkit` | 549/1357 |
 | `macos-swiftui` | 549/1357 |
-| `web` | 2155/2313 |
+| `web` | 2158/2317 |
 
 ## Table 1: model style properties
 
@@ -171,6 +171,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `textIndent` | `all`, `text-indent` | conservative, text-layout | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
 | `lineBreakStrategy` | `all`, `text-wrap`, `text-wrap-style` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
+| `zoom` | `all`, `zoom` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
 | `clipShape` | `all`, `clip`, `clip-path` | conservative, paint | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 9/11 | no |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
@@ -683,7 +684,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `writing-mode` | conservative |
 | `x` | conservative |
 | `y` | conservative |
-| `zoom` | conservative |
 
 ## Non-style renderer cells
 
