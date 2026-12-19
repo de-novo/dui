@@ -678,6 +678,14 @@ export function writeReplacer(user: User) {
 export function writeInert(user: User) {
   localStorage.setItem("inert-write", JSON.stringify(user, null, 2));
 }
+export function writeShadowedStorage(localStorage: { setItem(key: string, value: string): void }, user: User) {
+  localStorage.setItem("shadow-write", JSON.stringify(user));
+}
+export function writeShadowedJson(user: User) {
+  const serializer = { stringify: (value: unknown) => String(value) };
+  const JSON = serializer;
+  localStorage.setItem("shadow-json-write", JSON.stringify(user));
+}
 "#,
     );
     write_file(
@@ -754,6 +762,12 @@ export default function App() {
         .find(|write| write["key"] == "inert-write")
         .unwrap_or_else(|| panic!("an inert null replacer keeps the shape proof: {writes:?}"));
     assert_eq!(inert["valueShape"]["kind"], "object", "{inert}");
+    for key in ["shadow-write", "shadow-json-write"] {
+        assert!(
+            writes.iter().all(|write| write["key"] != key),
+            "userland shadows produce no writer proof for {key}: {writes:?}"
+        );
+    }
 
     let reads = json["sessionReads"].as_array().expect("session reads");
     let read = reads
