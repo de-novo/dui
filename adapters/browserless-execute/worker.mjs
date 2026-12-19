@@ -3718,16 +3718,24 @@ define('IntersectionObserver', LayoutIntersectionObserver);
 if (!window.MutationObserver) missingBrowserApis.push('MutationObserver');
 
 const imageStates = new WeakMap();
+const trackedImages = new Set();
 const imageNetworkLedger = new Set();
 function imageEvidenceState(element) {
   return imageStates.get(element) ?? { status: 'pending', intersection: 'unknown', reason: 'not-requested' };
 }
+function resolvedImageUrl(src) {
+  if (!src) return undefined;
+  const documentBase = window.document?.baseURI || baseUrl;
+  try { return new URL(src, documentBase).href; } catch { return undefined; }
+}
 // The URL a loaded image was fetched from, resolved against the document base URL (which
 // honours `<base href>`) as a browser resolves `src`.
 function loadedImageUrl(state) {
-  if (state.status !== 'loaded' || !state.src) return undefined;
-  const documentBase = window.document?.baseURI || baseUrl;
-  try { return new URL(state.src, documentBase).href; } catch { return undefined; }
+  if (state.status !== 'loaded') return undefined;
+  return state.currentSrc || resolvedImageUrl(state.src);
+}
+function imageComplete(state) {
+  return (!state.src && !state.srcset) || state.status === 'loaded' || state.status === 'failed';
 }
 function serializedImageEvidence(element) {
   const state = imageEvidenceState(element);
@@ -3740,6 +3748,9 @@ function serializedImageEvidence(element) {
     status: state.status,
     intersection: state.intersection,
     reason: state.reason,
+    connected: element.isConnected,
+    complete: imageComplete(state),
+    currentSrc: state.currentSrc ?? '',
     naturalWidth: state.status === 'loaded' ? state.width : 0,
     naturalHeight: state.status === 'loaded' ? state.height : 0,
   };
@@ -3749,6 +3760,289 @@ function noteImageNetwork(status, url, extra = {}) {
   if (imageNetworkLedger.has(key)) return;
   imageNetworkLedger.add(key);
   network[status].push({ url, type: 'img', ...extra });
+}
+
+function asciiWhitespace(character) {
+  return character === ' ' || character === '\t' || character === '\n' || character === '\f' || character === '\r';
+}
+function parseSrcsetAttribute(input) {
+  const candidates = [];
+  let position = 0;
+  const atEnd = () => position >= input.length;
+  const current = () => input[position];
+  while (true) {
+    while (!atEnd() && (asciiWhitespace(current()) || current() === ',')) position += 1;
+    if (atEnd()) return candidates;
+    let url = '';
+    while (!atEnd() && !asciiWhitespace(current())) {
+      url += current();
+      position += 1;
+    }
+    const descriptors = [];
+    if (url.endsWith(',')) {
+      url = url.replace(/,+$/, '');
+    } else {
+      while (!atEnd() && asciiWhitespace(current())) position += 1;
+      let descriptor = '';
+      let mode = 'in-descriptor';
+      let done = false;
+      while (!done) {
+        const eof = atEnd();
+        const character = eof ? null : current();
+        if (mode === 'in-descriptor') {
+          if (!eof && asciiWhitespace(character)) {
+            if (descriptor) {
+              descriptors.push(descriptor);
+              descriptor = '';
+            }
+            mode = 'after-descriptor';
+            position += 1;
+          } else if (character === ',') {
+            position += 1;
+            if (descriptor) descriptors.push(descriptor);
+            done = true;
+          } else if (character === '(') {
+            descriptor += character;
+            mode = 'in-parens';
+            position += 1;
+          } else if (eof) {
+            if (descriptor) descriptors.push(descriptor);
+            done = true;
+          } else {
+            descriptor += character;
+            position += 1;
+          }
+        } else if (mode === 'in-parens') {
+          if (character === ')') {
+            descriptor += character;
+            mode = 'in-descriptor';
+            position += 1;
+          } else if (eof) {
+            descriptors.push(descriptor);
+            done = true;
+          } else {
+            descriptor += character;
+            position += 1;
+          }
+        } else if (!eof && asciiWhitespace(character)) {
+          position += 1;
+        } else if (eof) {
+          done = true;
+        } else {
+          mode = 'in-descriptor';
+        }
+      }
+    }
+    let error = false;
+    let width = null;
+    let density = null;
+    let futureHeight = null;
+    for (const item of descriptors) {
+      const widthMatch = /^([0-9]+)w$/.exec(item);
+      const densityMatch = /^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)x$/.exec(item);
+      const heightMatch = /^([0-9]+)h$/.exec(item);
+      if (widthMatch) {
+        if (width !== null || density !== null) error = true;
+        width = Number(widthMatch[1]);
+        if (width === 0) error = true;
+      } else if (densityMatch) {
+        if (width !== null || density !== null || futureHeight !== null) error = true;
+        density = Number(densityMatch[1]);
+        if (density < 0) error = true;
+      } else if (heightMatch) {
+        if (futureHeight !== null || density !== null) error = true;
+        futureHeight = Number(heightMatch[1]);
+        if (futureHeight === 0) error = true;
+      } else {
+        error = true;
+      }
+    }
+    if (futureHeight !== null && width === null) error = true;
+    if (!error) candidates.push({ url, width, density });
+  }
+}
+function splitCssCommaList(input) {
+  const parts = [];
+  let depth = 0;
+  let quote = null;
+  let escaped = false;
+  let start = 0;
+  for (let index = 0; index < input.length; index += 1) {
+    const character = input[index];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === quote) quote = null;
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+    } else if (character === '(') {
+      depth += 1;
+    } else if (character === ')') {
+      depth = Math.max(0, depth - 1);
+    } else if (character === ',' && depth === 0) {
+      parts.push(input.slice(start, index));
+      start = index + 1;
+    }
+  }
+  parts.push(input.slice(start));
+  return parts;
+}
+function finalCssComponent(input) {
+  let depth = 0;
+  let quote = null;
+  let escaped = false;
+  let start = null;
+  let finalStart = null;
+  for (let index = 0; index < input.length; index += 1) {
+    const character = input[index];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === quote) quote = null;
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+    } else if (character === '(') {
+      depth += 1;
+    } else if (character === ')') {
+      depth = Math.max(0, depth - 1);
+    }
+    if (depth === 0 && asciiWhitespace(character)) {
+      start = null;
+    } else if (start === null) {
+      start = index;
+      finalStart = index;
+    }
+  }
+  if (finalStart === null) return null;
+  return { value: input.slice(finalStart).trim(), media: input.slice(0, finalStart).trim() };
+}
+const cssLengthUnits = new Set([
+  'px', 'cm', 'mm', 'q', 'in', 'pt', 'pc',
+  'cap', 'ch', 'em', 'ex', 'ic', 'lh', 'rem', 'rlh',
+  'vw', 'vh', 'vi', 'vb', 'vmin', 'vmax',
+  'svw', 'svh', 'svi', 'svb', 'svmin', 'svmax',
+  'lvw', 'lvh', 'lvi', 'lvb', 'lvmin', 'lvmax',
+  'dvw', 'dvh', 'dvi', 'dvb', 'dvmin', 'dvmax',
+  'cqw', 'cqh', 'cqi', 'cqb', 'cqmin', 'cqmax',
+]);
+function resolveSimpleLength(text) {
+  const match = /^([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)([a-zA-Z]+)?$/.exec(text.trim());
+  if (!match) {
+    return /^(?:calc|min|max|clamp|round|mod|rem)\([\s\S]*\)$/i.test(text.trim())
+      ? { status: 'unknown' }
+      : { status: 'invalid' };
+  }
+  const value = Number(match[1]);
+  const unit = (match[2] ?? '').toLowerCase();
+  if (!Number.isFinite(value) || value < 0) return { status: 'invalid' };
+  if (!unit) return value === 0 ? { status: 'known', value: 0 } : { status: 'invalid' };
+  if (!cssLengthUnits.has(unit)) return { status: 'invalid' };
+  const absolute = {
+    px: 1,
+    in: 96,
+    cm: 96 / 2.54,
+    mm: 96 / 25.4,
+    q: 96 / 101.6,
+    pt: 96 / 72,
+    pc: 16,
+  }[unit];
+  if (absolute) return { status: 'known', value: value * absolute };
+  if (unit === 'vw') return { status: 'known', value: value * width / 100 };
+  if (unit === 'vh') return { status: 'known', value: value * height / 100 };
+  if (unit === 'vmin') return { status: 'known', value: value * Math.min(width, height) / 100 };
+  if (unit === 'vmax') return { status: 'known', value: value * Math.max(width, height) / 100 };
+  return { status: 'unknown' };
+}
+function evaluateSimpleMediaCondition(condition) {
+  let text = condition.trim();
+  let negate = false;
+  const notMatch = /^not\b/i.exec(text);
+  if (notMatch) {
+    negate = true;
+    text = text.slice(notMatch[0].length).trimStart();
+  }
+  if (/\bor\b/i.test(text)) return null;
+  let position = 0;
+  let result = true;
+  while (position < text.length) {
+    const rest = text.slice(position);
+    const feature = /^\(\s*((?:min-|max-)?(?:device-)?(?:width|height))\s*:\s*([^()]+?)\s*\)/i.exec(rest);
+    if (!feature) return null;
+    const length = resolveSimpleLength(feature[2]);
+    if (length.status !== 'known') return null;
+    const name = feature[1].toLowerCase();
+    const actual = name.endsWith('width') ? width : height;
+    const expected = length.value;
+    const matches = name.startsWith('min-') ? actual >= expected : name.startsWith('max-') ? actual <= expected : actual === expected;
+    result &&= matches;
+    position += feature[0].length;
+    while (position < text.length && asciiWhitespace(text[position])) position += 1;
+    if (position >= text.length) break;
+    const andMatch = /^and\b/i.exec(text.slice(position));
+    if (!andMatch) return null;
+    position += andMatch[0].length;
+    while (position < text.length && asciiWhitespace(text[position])) position += 1;
+  }
+  return negate ? !result : result;
+}
+function parseSizesForImageSource(sizes, element) {
+  if (sizes === '') return { status: 'known', value: width };
+  const entries = splitCssCommaList(sizes.replace(/\/\*[\s\S]*?\*\//g, ' '));
+  for (const [index, rawEntry] of entries.entries()) {
+    const entry = rawEntry.trim();
+    if (!entry) continue;
+    if (/^auto$/i.test(entry)) {
+      if (index === 0 && !element.isConnected) continue;
+      return { status: 'unknown' };
+    }
+    const final = finalCssComponent(entry);
+    if (!final) continue;
+    const length = resolveSimpleLength(final.value);
+    if (length.status === 'invalid') continue;
+    if (!final.media) return length.status === 'known' ? length : { status: 'unknown' };
+    const mediaMatches = evaluateSimpleMediaCondition(final.media);
+    if (mediaMatches === null) return { status: 'unknown' };
+    if (!mediaMatches) continue;
+    return length.status === 'known' ? length : { status: 'unknown' };
+  }
+  return { status: 'known', value: width };
+}
+function selectImageSource(element, state) {
+  const parent = element.parentElement;
+  if (parent?.localName === 'picture') {
+    for (const child of parent.children) {
+      if (child === element) break;
+      if (child.localName === 'source' && child.hasAttribute('srcset')) return { status: 'unknown' };
+    }
+  }
+  const parsed = state.srcset === '' ? [] : parseSrcsetAttribute(state.srcset);
+  const candidates = parsed.map((candidate) => ({ ...candidate }));
+  const hasDensityOne = candidates.some((candidate) => candidate.density === 1);
+  const hasWidthDescriptor = candidates.some((candidate) => candidate.width !== null);
+  if (state.src !== '' && !hasDensityOne && !hasWidthDescriptor) candidates.push({ url: state.src, width: null, density: null });
+  let sourceSize = null;
+  if (hasWidthDescriptor) {
+    const parsedSize = parseSizesForImageSource(state.sizes, element);
+    if (parsedSize.status !== 'known') return { status: 'unknown' };
+    sourceSize = parsedSize.value;
+  }
+  const normalized = candidates.map((candidate) => ({
+    url: candidate.url,
+    density: candidate.density ?? (candidate.width === null ? 1 : candidate.width / sourceSize),
+  }));
+  if (!normalized.length) return { status: 'missing' };
+  const unique = [];
+  for (const candidate of normalized) {
+    if (!unique.some((existing) => existing.density === candidate.density)) unique.push(candidate);
+  }
+  unique.sort((a, b) => a.density - b.density);
+  const devicePixelRatio = Number.isFinite(window.devicePixelRatio) && window.devicePixelRatio > 0 ? window.devicePixelRatio : 1;
+  const selected = unique.find((candidate) => candidate.density >= devicePixelRatio) ?? unique[unique.length - 1];
+  return { status: 'selected', url: selected.url, density: selected.density };
 }
 function pngImageDimensions(bytes) {
   if (bytes.length < 24 || bytes[0] !== 0x89 || bytes[1] !== 0x50) return null;
@@ -3793,13 +4087,44 @@ function svgImageDimensions(bytes) {
   }
   return null;
 }
+function webpImageDimensions(bytes) {
+  if (bytes.length < 20 || bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP') return null;
+  const end = Math.min(bytes.length, 8 + bytes.readUInt32LE(4));
+  let offset = 12;
+  let bitstreamDimensions = null;
+  while (offset + 8 <= end) {
+    const chunk = bytes.toString('ascii', offset, offset + 4);
+    const size = bytes.readUInt32LE(offset + 4);
+    const payload = offset + 8;
+    if (payload + size > end) return null;
+    if (chunk === 'VP8X' && size >= 10) {
+      const width = (bytes[payload + 4] | (bytes[payload + 5] << 8) | (bytes[payload + 6] << 16)) + 1;
+      const height = (bytes[payload + 7] | (bytes[payload + 8] << 8) | (bytes[payload + 9] << 16)) + 1;
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    if (!bitstreamDimensions && chunk === 'VP8L' && size >= 5 && bytes[payload] === 0x2f) {
+      const bits = bytes.readUInt32LE(payload + 1);
+      bitstreamDimensions = { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
+    }
+    if (!bitstreamDimensions && chunk === 'VP8 ' && size >= 10 &&
+      bytes[payload + 3] === 0x9d && bytes[payload + 4] === 0x01 && bytes[payload + 5] === 0x2a) {
+      bitstreamDimensions = {
+        width: bytes.readUInt16LE(payload + 6) & 0x3fff,
+        height: bytes.readUInt16LE(payload + 8) & 0x3fff,
+      };
+    }
+    offset = payload + size + (size % 2);
+  }
+  return bitstreamDimensions && bitstreamDimensions.width > 0 && bitstreamDimensions.height > 0 ? bitstreamDimensions : null;
+}
 function imageDimensions(bytes, type) {
   if (!bytes?.length) return null;
   if (type?.includes('png')) return pngImageDimensions(bytes);
   if (type?.includes('gif')) return gifImageDimensions(bytes);
   if (type?.includes('jpeg') || type?.includes('jpg')) return jpegImageDimensions(bytes);
   if (type?.includes('svg')) return svgImageDimensions(bytes);
-  return pngImageDimensions(bytes) ?? gifImageDimensions(bytes) ?? jpegImageDimensions(bytes) ?? svgImageDimensions(bytes);
+  if (type?.includes('webp')) return webpImageDimensions(bytes);
+  return pngImageDimensions(bytes) ?? gifImageDimensions(bytes) ?? jpegImageDimensions(bytes) ?? svgImageDimensions(bytes) ?? webpImageDimensions(bytes);
 }
 function imageBytesFromDataUrl(src) {
   if (!src.startsWith('data:image/')) return null;
@@ -3816,20 +4141,64 @@ function imageBytesFromDataUrl(src) {
     return null;
   }
 }
+function imageEncodingError() {
+  try {
+    return new window.DOMException('The image could not be decoded.', 'EncodingError');
+  } catch {
+    const error = new Error('The image could not be decoded.');
+    error.name = 'EncodingError';
+    return error;
+  }
+}
+function rejectImageDecodeWaiters(state) {
+  const waiters = state?.decodeWaiters?.splice(0) ?? [];
+  for (const waiter of waiters) {
+    scheduleVirtual(() => waiter.reject(imageEncodingError()), 0, [], false);
+  }
+}
+function settleImageDecodeWaiters(state, loaded) {
+  const waiters = state.decodeWaiters?.splice(0) ?? [];
+  for (const waiter of waiters) {
+    scheduleVirtual(() => {
+      if (loaded) waiter.resolve();
+      else waiter.reject(imageEncodingError());
+    }, 0, [], false);
+  }
+}
+function decodeImage() {
+  const element = this;
+  return new window.Promise((resolve, reject) => {
+    queueMicrotask(() => {
+      const state = imageStates.get(element);
+      if (!state || (!state.src && !state.srcset) || state.status === 'failed') {
+        scheduleVirtual(() => reject(imageEncodingError()), 0, [], false);
+        return;
+      }
+      if (state.status === 'loaded') {
+        scheduleVirtual(() => resolve(), 0, [], false);
+        return;
+      }
+      state.decodeWaiters.push({ resolve, reject });
+    });
+  });
+}
 function settleImage(element, token, outcome) {
   const state = imageStates.get(element);
   if (!state || state.token !== token) return;
   if (outcome.loaded) {
+    const density = state.density ?? 1;
     state.status = 'loaded';
     state.servedPath = outcome.servedPath;
-    state.width = outcome.dimensions?.width ?? 0;
-    state.height = outcome.dimensions?.height ?? 0;
-    state.reason = outcome.dimensions ? 'loaded' : 'loaded-dimensions-unknown';
+    state.width = outcome.dimensions && density > 0 ? Math.floor(outcome.dimensions.width / density) : 0;
+    state.height = outcome.dimensions && density > 0 ? Math.floor(outcome.dimensions.height / density) : 0;
+    state.reason = outcome.dimensions && density > 0 ? 'loaded' : 'loaded-dimensions-unknown';
     element.dispatchEvent(new window.Event('load'));
+    settleImageDecodeWaiters(state, true);
   } else if (outcome.failed) {
     state.status = 'failed';
     state.reason = outcome.reason ?? 'failed';
     element.dispatchEvent(new window.Event('error'));
+    settleImageDecodeWaiters(state, false);
   }
 }
 function requestImage(element, src, token) {
@@ -3879,73 +4248,193 @@ function requestImage(element, src, token) {
         outcome = { failed: true, reason: decision.reason };
       } else {
         noteImageNetwork('pending', absolute, { source: 'remote-resource', ...fact, reason: decision.reason });
+        const state = imageStates.get(element);
+        if (state?.token === token) state.reason = decision.reason;
         return;
       }
     } else {
+      const reason = ineligible ?? (declaredExact === 'unknown' ? 'declared resource availability is unknown' : 'no recorded remote response');
       noteImageNetwork('pending', absolute ?? src, {
         source: declaredExact === 'unknown' ? 'declared-unknown' : 'unavailable',
         ...fact,
-        reason: ineligible ?? (declaredExact === 'unknown' ? 'declared resource availability is unknown' : 'no recorded remote response'),
+        reason,
       });
+      const state = imageStates.get(element);
+      if (state?.token === token) state.reason = reason;
       return;
     }
   }
   scheduleVirtual(() => settleImage(element, token, outcome), 0, [], false);
 }
-function processImage(element) {
-  if (!element || element.localName !== 'img') return;
-  const src = element.getAttribute('src') ?? '';
-  const srcset = element.getAttribute('srcset') ?? '';
-  const loading = (element.getAttribute('loading') ?? '').toLowerCase();
-  const prior = imageStates.get(element);
-  if (prior?.src === src && prior?.srcset === srcset && prior?.loading === loading) return;
-  const token = (prior?.token ?? 0) + 1;
-  const state = {
-    token,
-    src,
-    srcset,
-    loading,
-    status: 'pending',
-    intersection: loading === 'lazy' ? 'unknown' : 'not-applicable',
-    reason: src ? 'pending' : 'no-src',
-    width: 0,
-    height: 0,
-  };
-  imageStates.set(element, state);
-  if (!src && !srcset) return;
-  if (srcset) {
+function startImageRequest(element, state) {
+  if (state.requestStarted) return;
+  const selection = selectImageSource(element, state);
+  if (selection.status === 'unknown') {
     state.reason = 'srcset-selection-unknown';
     return;
   }
-  if (loading === 'lazy') {
-    const intersection = computeIntersection(element, null, '0px', 'lazy-image');
-    state.intersection = intersection.status;
-    if (intersection.status !== 'intersecting') {
-      state.reason = intersection.status === 'unknown' ? 'intersection-unknown' : 'outside-viewport';
-      return;
-    }
+  state.requestStarted = true;
+  state.lazyWaiting = false;
+  if (selection.status === 'missing') {
+    state.currentSrc = '';
+    scheduleVirtual(() => settleImage(element, state.token, { failed: true, reason: 'no-image-source' }), 0, [], false);
+    return;
   }
-  requestImage(element, src, token);
+  state.density = selection.density;
+  state.currentSrc = resolvedImageUrl(selection.url) ?? '';
+  requestImage(element, selection.url, state.token);
+}
+function reconsiderLazyImage(element) {
+  const state = imageStates.get(element);
+  if (!state?.lazyWaiting) return;
+  if (!element.isConnected) {
+    state.intersection = 'not-intersecting';
+    state.reason = 'not-connected';
+    return;
+  }
+  const intersection = computeIntersection(element, null, '0px', 'lazy-image');
+  state.intersection = intersection.status;
+  if (intersection.status !== 'intersecting') {
+    state.reason = intersection.status === 'unknown' ? 'intersection-unknown' : 'outside-viewport';
+    return;
+  }
+  state.reason = 'pending';
+  startImageRequest(element, state);
+}
+function queueImageUpdate(element, state) {
+  queueMicrotask(() => {
+    const current = imageStates.get(element);
+    if (!current || current.token !== state.token) return;
+    if (state.lazyWaiting) reconsiderLazyImage(element);
+    else startImageRequest(element, state);
+  });
+}
+function imageUpdateInput(element) {
+  return {
+    src: element.getAttribute('src') ?? '',
+    srcset: element.getAttribute('srcset') ?? '',
+    sizes: element.getAttribute('sizes') ?? '',
+    crossorigin: element.getAttribute('crossorigin') ?? '',
+    referrerpolicy: element.getAttribute('referrerpolicy') ?? '',
+    loading: (element.getAttribute('loading') ?? '').toLowerCase(),
+  };
+}
+function sameImageUpdateInput(state, input) {
+  return state.src === input.src && state.srcset === input.srcset && state.sizes === input.sizes &&
+    state.crossorigin === input.crossorigin && state.referrerpolicy === input.referrerpolicy &&
+    state.loading === input.loading;
+}
+function processImage(element) {
+  if (!element || element.localName !== 'img') return;
+  const input = imageUpdateInput(element);
+  const prior = imageStates.get(element);
+  if (prior && sameImageUpdateInput(prior, input)) return;
+  const token = (prior?.token ?? 0) + 1;
+  rejectImageDecodeWaiters(prior);
+  const state = {
+    token,
+    ...input,
+    status: 'pending',
+    intersection: input.loading === 'lazy' ? 'unknown' : 'not-applicable',
+    reason: input.src || input.srcset ? 'pending' : 'no-src',
+    width: 0,
+    height: 0,
+    density: 1,
+    currentSrc: '',
+    requestStarted: false,
+    lazyWaiting: false,
+    decodeWaiters: [],
+  };
+  imageStates.set(element, state);
+  trackedImages.add(element);
+  if (!input.src && !input.srcset) return;
+  if (input.loading === 'lazy') {
+    state.lazyWaiting = true;
+    state.reason = 'lazy-load-pending';
+  }
+  queueImageUpdate(element, state);
+}
+function processInsertedImage(element) {
+  const prior = imageStates.get(element);
+  if (!prior) {
+    processImage(element);
+    return;
+  }
+  if (sameImageUpdateInput(prior, imageUpdateInput(element))) {
+    if (prior.lazyWaiting) reconsiderLazyImage(element);
+    return;
+  }
+  processImage(element);
 }
 if (window.HTMLImageElement) {
   for (const [name, pick] of Object.entries({
-    complete(element, state) { return !state.src || state.status === 'loaded' || state.status === 'failed'; },
+    complete(element, state) { return imageComplete(state); },
     naturalWidth(element, state) { return state.status === 'loaded' ? state.width : 0; },
     naturalHeight(element, state) { return state.status === 'loaded' ? state.height : 0; },
-    currentSrc(element, state) { return state.src ? new URL(state.src, baseUrl).href : ''; },
+    currentSrc(element, state) { return state.currentSrc ?? ''; },
   })) {
     Object.defineProperty(window.HTMLImageElement.prototype, name, {
       configurable: true,
       get() { return pick(this, imageEvidenceState(this)); },
     });
   }
+  if (!Object.getOwnPropertyDescriptor(window.HTMLImageElement.prototype, 'decode')) {
+    Object.defineProperty(window.HTMLImageElement.prototype, 'decode', {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: decodeImage,
+    });
+  }
+  try {
+    const imagePrototype = window.HTMLImageElement.prototype;
+    const patchImageSourceSetter = (name) => {
+      const descriptor = Object.getOwnPropertyDescriptor(imagePrototype, name);
+      if (!descriptor || typeof descriptor.set !== 'function') return;
+      const originalSet = descriptor.set;
+      Object.defineProperty(imagePrototype, name, {
+        ...descriptor,
+        set(value) {
+          const attributeName = name === 'crossOrigin' ? 'crossorigin' : name.toLowerCase();
+          const before = this.getAttribute(attributeName);
+          originalSet.call(this, value);
+          if (this.getAttribute(attributeName) !== before) lastMutationTime = virtualNow;
+          processImage(this);
+        },
+      });
+    };
+    for (const name of ['src', 'srcset', 'sizes', 'crossOrigin']) patchImageSourceSetter(name);
+    const imageAttributeNames = new Set(['src', 'srcset', 'sizes', 'crossorigin', 'referrerpolicy', 'loading']);
+    const patchImageAttributeMethod = (name) => {
+      const descriptor = Object.getOwnPropertyDescriptor(window.Element.prototype, name);
+      if (!descriptor || typeof descriptor.value !== 'function') return;
+      const original = descriptor.value;
+      Object.defineProperty(window.Element.prototype, name, {
+        ...descriptor,
+        value(...args) {
+          const attributeName = String(args[0] ?? '').toLowerCase();
+          const tracked = this.localName === 'img' && imageAttributeNames.has(attributeName);
+          const before = tracked ? this.getAttribute(attributeName) : null;
+          const result = original.apply(this, args);
+          if (tracked) {
+            if (this.getAttribute(attributeName) !== before) lastMutationTime = virtualNow;
+            processImage(this);
+          }
+          return result;
+        },
+      });
+    };
+    for (const name of ['setAttribute', 'removeAttribute', 'toggleAttribute']) patchImageAttributeMethod(name);
+  } catch (error) {
+    missingBrowserApis.push(`image write tracking: ${error instanceof Error ? error.message : String(error)}`);
+  }
   const imageObserver = new window.MutationObserver((records) => {
     for (const record of records) {
       if (record.type === 'attributes' && record.target?.localName === 'img') processImage(record.target);
       for (const node of record.addedNodes ?? []) {
         if (node?.nodeType !== 1) continue;
-        if (node.localName === 'img') processImage(node);
-        if (node.querySelectorAll) for (const image of node.querySelectorAll('img')) processImage(image);
+        if (node.localName === 'img') processInsertedImage(node);
+        if (node.querySelectorAll) for (const image of node.querySelectorAll('img')) processInsertedImage(image);
       }
     }
   });
@@ -3953,7 +4442,7 @@ if (window.HTMLImageElement) {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['src', 'srcset', 'loading'],
+    attributeFilter: ['src', 'srcset', 'sizes', 'crossorigin', 'referrerpolicy', 'loading'],
   });
   for (const image of window.document.querySelectorAll('img')) processImage(image);
 }
@@ -7465,14 +7954,20 @@ function countDocumentElements() {
 }
 function serializeMediaEvidence() {
   const images = [];
+  const seen = new Set();
+  const add = (element) => {
+    if (seen.has(element)) return;
+    seen.add(element);
+    const connected = element.isConnected;
+    const image = serializedImageEvidence(element);
+    if (image) images.push({ xpath: connected ? xpath(element) : null, ...image });
+  };
   const visit = (element) => {
-    if (element.localName === 'img') {
-      const image = serializedImageEvidence(element);
-      if (image) images.push({ xpath: xpath(element), ...image });
-    }
+    if (element.localName === 'img') add(element);
     for (const child of element.children) visit(child);
   };
   for (const child of window.document.documentElement.children) visit(child);
+  for (const element of trackedImages) add(element);
   return { images };
 }
 

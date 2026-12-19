@@ -261,33 +261,38 @@ fn is_heading(tag: &str, role: Option<&str>) -> bool {
     matches!(tag, "h1" | "h2" | "h3" | "h4" | "h5" | "h6") || role == Some("heading")
 }
 
+#[derive(Clone, Copy)]
+struct CollectFrame {
+    depth: usize,
+    heading: bool,
+    opaque: usize,
+    cond_hidden: usize,
+}
+
 fn collect_node(
     node: &Node,
     component: &Component,
     components: &BTreeMap<&str, &Component>,
     env: &Env,
     visiting: &mut BTreeSet<String>,
-    depth: usize,
-    heading: bool,
-    opaque: usize,
-    cond_hidden: usize,
+    frame: CollectFrame,
     out: &mut Vec<Candidate>,
 ) {
-    if depth > 24 {
+    if frame.depth > 24 {
         return;
     }
     match node {
         Node::Text(text) => {
             if let Some(value) = resolve_text(&text.parts, env) {
                 let len = value.chars().count().min(80) as u32;
-                let base = 40 + len + if heading { 120 } else { 0 };
+                let base = 40 + len + if frame.heading { 120 } else { 0 };
                 out.push(Candidate {
                     fact: AssertionFact::Text {
                         text: value,
                         source: AssertionSource::new(&text.location, &component.id, &text.id),
                     },
                     score: base,
-                    penalty: (opaque as u32) * 40 + (cond_hidden as u32) * 2000,
+                    penalty: (frame.opaque as u32) * 40 + (frame.cond_hidden as u32) * 2000,
                 });
             }
         }
@@ -298,8 +303,8 @@ fn collect_node(
             // Opaque library elements are not real DOM nodes: their own attributes prove
             // nothing, but their light-DOM children may still be rendered. Traversal
             // continues with a score penalty; runtime visibility is the empirical gate.
-            let opaque_here = opaque + usize::from(element.module.is_some());
-            let cond_here = cond_hidden + usize::from(conditionally_hidden(element));
+            let opaque_here = frame.opaque + usize::from(element.module.is_some());
+            let cond_here = frame.cond_hidden + usize::from(conditionally_hidden(element));
             if element.module.is_none() {
                 for (name, expr) in &element.props {
                     if let Some(mut candidate) = attribute_assertion(
@@ -310,7 +315,7 @@ fn collect_node(
                         expr,
                         env,
                     ) {
-                        candidate.penalty = (opaque as u32) * 40 + (cond_here as u32) * 2000;
+                        candidate.penalty = (frame.opaque as u32) * 40 + (cond_here as u32) * 2000;
                         out.push(candidate);
                     }
                 }
@@ -319,7 +324,7 @@ fn collect_node(
                 .props
                 .get("role")
                 .and_then(|expr| literal_string(expr, env));
-            let child_heading = heading || is_heading(&element.tag, role.as_deref());
+            let child_heading = frame.heading || is_heading(&element.tag, role.as_deref());
             for child in &element.children {
                 collect_node(
                     child,
@@ -327,10 +332,12 @@ fn collect_node(
                     components,
                     env,
                     visiting,
-                    depth + 1,
-                    child_heading,
-                    opaque_here,
-                    cond_here,
+                    CollectFrame {
+                        depth: frame.depth + 1,
+                        heading: child_heading,
+                        opaque: opaque_here,
+                        cond_hidden: cond_here,
+                    },
                     out,
                 );
             }
@@ -343,10 +350,10 @@ fn collect_node(
                     components,
                     env,
                     visiting,
-                    depth + 1,
-                    heading,
-                    opaque,
-                    cond_hidden,
+                    CollectFrame {
+                        depth: frame.depth + 1,
+                        ..frame
+                    },
                     out,
                 );
             }
@@ -359,10 +366,10 @@ fn collect_node(
                     components,
                     env,
                     visiting,
-                    depth + 1,
-                    heading,
-                    opaque,
-                    cond_hidden,
+                    CollectFrame {
+                        depth: frame.depth + 1,
+                        ..frame
+                    },
                     out,
                 );
             }
@@ -375,10 +382,10 @@ fn collect_node(
                     components,
                     env,
                     visiting,
-                    depth + 1,
-                    heading,
-                    opaque,
-                    cond_hidden,
+                    CollectFrame {
+                        depth: frame.depth + 1,
+                        ..frame
+                    },
                     out,
                 );
             }
@@ -414,10 +421,10 @@ fn collect_node(
                 components,
                 &child_env,
                 visiting,
-                depth + 1,
-                heading,
-                opaque,
-                cond_hidden,
+                CollectFrame {
+                    depth: frame.depth + 1,
+                    ..frame
+                },
                 out,
             );
             let children_rendered = target
@@ -425,7 +432,13 @@ fn collect_node(
                 .iter()
                 .filter(|slot| slot.kind == SlotKind::Prop && matches!(slot.ty, TypeRef::Node))
                 .any(|slot| {
-                    uses_node_slot(&target.root, &slot.id, components, visiting, depth + 1)
+                    uses_node_slot(
+                        &target.root,
+                        &slot.id,
+                        components,
+                        visiting,
+                        frame.depth + 1,
+                    )
                 });
             if children_rendered {
                 for child in &instance.children {
@@ -435,10 +448,10 @@ fn collect_node(
                         components,
                         env,
                         visiting,
-                        depth + 1,
-                        heading,
-                        opaque,
-                        cond_hidden,
+                        CollectFrame {
+                            depth: frame.depth + 1,
+                            ..frame
+                        },
                         out,
                     );
                 }
@@ -474,10 +487,12 @@ fn screen_candidates(
         components,
         &Env::default(),
         &mut BTreeSet::from([component.id.clone()]),
-        0,
-        false,
-        0,
-        0,
+        CollectFrame {
+            depth: 0,
+            heading: false,
+            opaque: 0,
+            cond_hidden: 0,
+        },
         &mut out,
     );
     out.sort_by(|a, b| a.fact.cmp(&b.fact).then(a.score.cmp(&b.score)));
