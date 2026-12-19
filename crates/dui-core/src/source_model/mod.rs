@@ -2442,12 +2442,12 @@ pub enum StyleProperty {
     ClipShape,
     /// Replaced-content fitting inside the element's content box: stretch to fill,
     /// scale by aspect ratio to fit inside or cover, keep the natural size, or scale
-    /// down only when needed (CSS Images 3 §5.5). The same on-screen concept appears
+    /// down only when needed (CSS Images 3 §4.5). The same on-screen concept appears
     /// in native image scale types, content modes and box-fit values. Fitting never
     /// changes the element's layout box.
     ReplacedContentFit,
     /// Replaced-content alignment inside the element's content box after fitting
-    /// (CSS Images 3 §5.6). Percentages resolve against the free space on each axis,
+    /// (CSS Images 3 §4.6). Percentages resolve against the free space on each axis,
     /// so the same value covers native fit alignment and content-mode positions.
     /// Positioning never changes the element's layout box.
     ReplacedContentPosition,
