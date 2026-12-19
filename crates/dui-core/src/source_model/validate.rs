@@ -4244,7 +4244,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::ReplacedContentPosition
         | P::BackgroundClip => {
             unreachable!(
-                "grid, transform, fill and background-clip values return before the scalar table"
+                "grid, transform, fill, clip, position and background-clip values return before the scalar table"
             )
         }
     };

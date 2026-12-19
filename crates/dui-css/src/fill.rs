@@ -550,7 +550,7 @@ pub fn parse_position(raw: &str) -> Option<m::FillPosition> {
     match ws.as_slice() {
         [one] => {
             let one = one.as_str();
-            // CSS Backgrounds 3 §3.6 keeps the historical one-keyword form: a vertical
+            // CSS Backgrounds 3 §2.6 keeps the historical one-keyword form: a vertical
             // keyword supplies the vertical axis and the omitted horizontal axis is center.
             if matches!(one, "top" | "bottom") {
                 Some(m::FillPosition {
