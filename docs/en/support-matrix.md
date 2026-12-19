@@ -19,9 +19,9 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 132
+- Model properties: 134
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 504
+- Measured Chrome CSS properties with no model mapping: 491
 - Model properties with zero supported renderer cells anywhere: 3
 - Native input converter registry entries: 0
 
@@ -33,7 +33,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 3/1357 |
 | `macos-appkit` | 549/1357 |
 | `macos-swiftui` | 549/1357 |
-| `web` | 2158/2317 |
+| `web` | 2164/2325 |
 
 ## Table 1: model style properties
 
@@ -173,6 +173,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 | `zoom` | `all`, `zoom` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
 | `clipShape` | `all`, `clip`, `clip-path` | conservative, paint | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 9/11 | no |
+| `fontFeatures` | `font`, `font-feature-settings`, `font-kerning`, `font-variant`, `font-variant-alternates`, `font-variant-caps`, `font-variant-east-asian`, `font-variant-emoji`, `font-variant-ligatures`, `font-variant-numeric`, `font-variant-position` | conservative, font-shaping | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
+| `fontVariationAxes` | `font`, `font-optical-sizing`, `font-stretch`, `font-variation-settings` | conservative, font-shaping | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | no |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
@@ -434,26 +436,13 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `flex-line-count` | conservative |
 | `flood-color` | conservative |
 | `flood-opacity` | conservative |
-| `font-feature-settings` | font-shaping |
-| `font-kerning` | font-shaping |
 | `font-language-override` | conservative |
-| `font-optical-sizing` | conservative |
 | `font-palette` | conservative |
 | `font-size-adjust` | conservative |
-| `font-stretch` | conservative |
 | `font-synthesis` | conservative |
 | `font-synthesis-small-caps` | conservative |
 | `font-synthesis-style` | conservative |
 | `font-synthesis-weight` | conservative |
-| `font-variant` | conservative |
-| `font-variant-alternates` | conservative |
-| `font-variant-caps` | conservative |
-| `font-variant-east-asian` | conservative |
-| `font-variant-emoji` | conservative |
-| `font-variant-ligatures` | font-shaping |
-| `font-variant-numeric` | font-shaping |
-| `font-variant-position` | conservative |
-| `font-variation-settings` | font-shaping |
 | `forced-color-adjust` | paint |
 | `frame-sizing` | conservative |
 | `grid-template-areas` | conservative |
