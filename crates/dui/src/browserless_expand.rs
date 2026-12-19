@@ -1355,23 +1355,20 @@ fn observed_state_context(
             .get("environment")
             .and_then(Value::as_object)
             .and_then(|environment| environment.get("remoteResources"))
+            && let Some(environment) = target
+                .entry("environment".to_owned())
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
         {
-            target
-                .entry("environment".to_owned())
-                .or_insert_with(|| json!({}))
-                .as_object_mut()
-                .map(|environment| {
-                    environment.insert("remoteResources".into(), remote.clone());
-                });
+            environment.insert("remoteResources".into(), remote.clone());
         }
-        if let Some(language) = forced_language {
-            target
+        if let Some(language) = forced_language
+            && let Some(environment) = target
                 .entry("environment".to_owned())
                 .or_insert_with(|| json!({}))
                 .as_object_mut()
-                .map(|environment| {
-                    environment.insert("language".into(), json!(language));
-                });
+        {
+            environment.insert("language".into(), json!(language));
         }
     }
     context.state = worker_input;
@@ -1380,6 +1377,7 @@ fn observed_state_context(
     context
 }
 
+#[allow(clippy::too_many_arguments)]
 fn execute_observed_state(
     base: &ProbeContext,
     model: &SourceModel,
@@ -1541,6 +1539,7 @@ fn revise_model_for_observed_redirect(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn prove_observed_redirect(
     context: &ProbeContext,
     model: &SourceModel,
