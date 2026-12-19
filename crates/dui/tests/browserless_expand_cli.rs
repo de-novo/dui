@@ -8651,6 +8651,244 @@ if (Number.isFinite(top)) probe.setAttribute('data-top', String(top));
     }
 }
 
+fn execute_probe_fixture(css: &str, extra_js: &str) -> (tempfile::TempDir, Value, Value) {
+    execute_probe_element_fixture("blockquote", css, extra_js)
+}
+
+fn execute_probe_element_fixture(
+    tag: &str,
+    css: &str,
+    extra_js: &str,
+) -> (tempfile::TempDir, Value, Value) {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let script = format!(
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = {css};
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const probe = document.createElement({tag});
+probe.className = 'probe';
+probe.textContent = 'quoted';
+{extra_js}
+root.appendChild(probe);
+document.body.appendChild(root);
+void probe.getBoundingClientRect();
+"#,
+        css = serde_json::json!(css),
+        tag = serde_json::json!(tag),
+        extra_js = extra_js
+    );
+    write_fixture(directory.path(), &script);
+    let out = directory.path().join("expanded.json");
+    let report_path = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report_path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    (directory, response, report_json(&report_path))
+}
+
+fn final_layout_evidence(report: &Value) -> String {
+    report["layoutBridge"]["rounds"]
+        .as_array()
+        .and_then(|rounds| rounds.last())
+        .map(|round| round["unresolvedMeasurementEvidence"].to_string())
+        .unwrap_or_default()
+}
+
+#[test]
+fn spec_inert_container_name_and_quotes_do_not_block_layout_reads() {
+    for (css, extra_js) in [
+        (".probe{container-name:panel;width:20px;height:10px}", ""),
+        (
+            ".probe{container-type:inline-size;container-name:panel;width:20px;height:10px}@container other (width > 0px){.missing{width:1px}}",
+            "",
+        ),
+        (
+            ".probe{container-type:inline-size;container-name:panel;width:20px;height:10px}@container (width > 0px){.missing{width:1px}}",
+            "",
+        ),
+        (".probe{quotes:'“' '”';width:20px;height:10px}", ""),
+        (
+            ".probe{quotes:'“' '”';width:20px;height:10px}.probe::before{content:'open-quote'}",
+            "",
+        ),
+        (
+            ".probe{quotes:'“' '”';width:20px;height:10px}.probe::before{content:contents}",
+            "",
+        ),
+        (
+            ".probe{quotes:'“' '”';width:20px;height:10px}.probe p:first-of-type::before{content:open-quote}",
+            "",
+        ),
+        (
+            ".probe{quotes:'“' '”';width:20px;height:10px}.probe::before{content:open-quote}.probe.off::before{content:none}",
+            "probe.classList.add('off');",
+        ),
+    ] {
+        let (_directory, _response, report) = execute_probe_fixture(css, extra_js);
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+        assert_eq!(
+            report["measurementReads"]["reads"][0]["status"], "known",
+            "{css}: {}",
+            report["measurementReads"]
+        );
+    }
+}
+
+#[test]
+fn user_agent_q_quotes_are_overridable_negative_evidence() {
+    for (css, known) in [
+        (".probe{quotes:'«' '»';width:20px;height:10px}", false),
+        (
+            ".probe{quotes:'«' '»';width:20px;height:10px}.probe::before,.probe::after{content:none}",
+            true,
+        ),
+        (
+            ".probe{quotes:'«' '»';width:20px;height:10px}.probe::before,.probe::after{content:'x'}",
+            true,
+        ),
+    ] {
+        let (_directory, _response, report) = execute_probe_element_fixture("q", css, "");
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"] == 0,
+            known,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+    }
+}
+
+#[test]
+fn display_multikeyword_and_compat_aliases_resolve_to_union_keywords() {
+    for (css, expected) in [
+        (
+            ".probe{display:inline flex;width:20px;height:10px}",
+            "inline-flex",
+        ),
+        (
+            ".probe{display:block flow-root;width:20px;height:10px}",
+            "flow-root",
+        ),
+        (
+            ".probe{display:inline flow-root;width:20px;height:10px}",
+            "inline-block",
+        ),
+        (
+            ".probe{display:-webkit-flex;width:20px;height:10px}",
+            "flex",
+        ),
+    ] {
+        let (directory, _response, report) = execute_probe_fixture(css, "");
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+        let root = expanded_root(
+            &directory.path().join("expanded.json"),
+            "src/routes/login.tsx#LoginCard",
+        );
+        let probe = find_element_by_class(&root, "probe").expect("probe");
+        let display = style_entries(probe, "display");
+        assert_eq!(display.len(), 1, "{css}: {display:?}");
+        assert_eq!(display[0]["value"]["value"], expected, "{css}: {display:?}");
+    }
+}
+
+#[test]
+fn unsupported_display_values_keep_layout_reads_unknown() {
+    for css in [
+        ".probe{display:flex grid;width:20px;height:10px}",
+        ".probe{display:-webkit-box;width:20px;height:10px}",
+    ] {
+        let (_directory, _response, report) = execute_probe_fixture(css, "");
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 1,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+        assert!(
+            final_layout_evidence(&report).contains("display is unresolved"),
+            "{css}: {}",
+            final_layout_evidence(&report)
+        );
+    }
+}
+
+#[test]
+fn quote_keyword_content_keeps_quotes_layout_unknown() {
+    for (css, extra_js) in [
+        (
+            ".probe{quotes:'“' '”';width:20px;height:10px}.probe::before{content:open-quote}",
+            "",
+        ),
+        (
+            ".probe{quotes:'“' '”';width:20px;height:10px}.probe::after{content:'x' no-open-quote}",
+            "",
+        ),
+        (
+            ".probe{quotes:'“' '”';width:20px;height:10px}.probe p:first-of-type::before{content:close-quote}",
+            "const child = document.createElement('p'); child.textContent = 'inner'; probe.appendChild(child);",
+        ),
+    ] {
+        let (_directory, _response, report) = execute_probe_fixture(css, extra_js);
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 1,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+        assert!(
+            final_layout_evidence(&report).contains("unmodeled property quotes may affect layout"),
+            "{css}: {}",
+            final_layout_evidence(&report)
+        );
+    }
+}
+
+#[test]
+fn named_container_query_use_keeps_container_name_layout_unknown() {
+    // The name selects a layout-affecting query whose shrink-to-fit container inline
+    // size the fixed point cannot decide, so the name is not evidence of an inert cascade.
+    let (_directory, _response, report) = execute_probe_fixture(
+        ".probe{display:inline-block;container-type:inline-size;container-name:panel;height:10px}@container panel (width > 0px){.inner{width:1px}}",
+        "const inner = document.createElement('span'); inner.className = 'inner'; inner.textContent = 'x'; probe.appendChild(inner);",
+    );
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 1,
+        "{}",
+        report["measurementReads"]
+    );
+    assert!(
+        final_layout_evidence(&report)
+            .contains("unmodeled property container-name may affect layout"),
+        "{}",
+        final_layout_evidence(&report)
+    );
+}
+
+/// The same used name on a decided query container is inert evidence: the container
+/// fixed point already accounts for every rule the name can select.
+#[test]
+fn named_container_query_on_a_decided_container_does_not_block_layout_reads() {
+    let (_directory, _response, report) = execute_probe_fixture(
+        ".probe{container-type:inline-size;container-name:panel;width:20px;height:10px}@container panel (width > 0px){.missing{width:1px}}",
+        "",
+    );
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        report["measurementReads"]
+    );
+}
+
 /// Only the proven no-marker case is excluded. A list that can generate a marker remains
 /// layout unknown until marker layout is modeled.
 #[test]
@@ -8694,6 +8932,151 @@ if (top === top) probe.setAttribute('data-top', String(top));
     );
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(!expanded.contains("data-top"), "{expanded}");
+}
+
+fn execute_list_probe_script(script: &str) -> (tempfile::TempDir, Value, Value) {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), script);
+    let dist = directory.path().join("project/dist");
+    fs::write(dist.join("image.png"), base64_png()).expect("marker image");
+    fs::write(
+        dist.join("small.svg"),
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4"/></svg>"#,
+    )
+    .expect("small svg");
+    fs::write(
+        dist.join("large.svg"),
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64"/></svg>"#,
+    )
+    .expect("large svg");
+    let out = directory.path().join("expanded.json");
+    let report_path = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report_path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    (directory, response, report_json(&report_path))
+}
+
+fn execute_list_probe_fixture(css: &str) -> (tempfile::TempDir, Value, Value) {
+    let script = format!(
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = {css};
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const list = document.createElement('ul');
+list.className = 'list';
+const item = document.createElement('li');
+item.className = 'item';
+item.textContent = 'marker probe';
+list.appendChild(item);
+root.appendChild(list);
+document.body.appendChild(root);
+void item.getBoundingClientRect();
+"#,
+        css = serde_json::json!(css)
+    );
+    execute_list_probe_script(&script)
+}
+
+/// CSS Lists 3 §3.2: a `none` image never generates a marker, and an outside image
+/// marker whose concrete height fits under the first line baseline cannot move the
+/// content or the scrollable overflow area in LTR horizontal flow.
+#[test]
+fn none_and_small_outside_image_markers_do_not_block_layout_reads() {
+    for css in [
+        ".list{list-style:none}",
+        ".list{list-style:none url(image.png)}",
+        ".list{list-style-image:url(image.png);list-style-type:none}",
+        ".list{list-style:none url(small.svg)}",
+        ".list{list-style:none url(image.png)}.item{display:block}",
+    ] {
+        let (directory, _response, report) = execute_list_probe_fixture(css);
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+        let root = expanded_root(
+            &directory.path().join("expanded.json"),
+            "src/routes/login.tsx#LoginCard",
+        );
+        let item = find_element_by_class(&root, "item").expect("list item");
+        let images = style_entries(item, "listStyleImage");
+        assert_eq!(images.len(), 1, "{css}: {images:?}");
+    }
+}
+
+/// Inside markers participate in inline layout, missing or oversized images can push
+/// the first baseline down, `::marker` metric rules defeat the strut proof, and RTL
+/// overflow direction is outside the proven boundary: all stay unknown with a reason.
+#[test]
+fn unproven_image_markers_keep_layout_reads_unknown() {
+    for (css, reason) in [
+        (
+            ".list{list-style:inside none url(image.png)}",
+            "inside marker whose inline geometry is not modeled",
+        ),
+        (
+            ".list{list-style:none url(missing.png)}",
+            "list-style-image marker geometry is not proven",
+        ),
+        (
+            ".list{list-style:none url(large.svg)}",
+            "list-style-image marker geometry is not proven",
+        ),
+        (
+            ".list{list-style:none url(image.png)}.item::marker{font-size:32px}",
+            "list-style-image marker geometry is not proven",
+        ),
+    ] {
+        let (_directory, _response, report) = execute_list_probe_fixture(css);
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 1,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+        assert!(
+            final_layout_evidence(&report).contains(reason),
+            "{css}: {}",
+            final_layout_evidence(&report)
+        );
+    }
+}
+
+/// Chromium forces `li` markers outside a list element to the inside position, which
+/// is unmodeled inline geometry.
+#[test]
+fn image_marker_on_li_without_list_ancestor_stays_unknown() {
+    let (_directory, _response, report) = execute_list_probe_script(
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '.list{list-style:none url(image.png)}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.className = 'list';
+const item = document.createElement('li');
+item.className = 'item';
+item.textContent = 'marker probe';
+root.appendChild(item);
+document.body.appendChild(root);
+void item.getBoundingClientRect();
+"#,
+    );
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 1,
+        "{}",
+        report["measurementReads"]
+    );
+    assert!(
+        final_layout_evidence(&report).contains("forced inside marker"),
+        "{}",
+        final_layout_evidence(&report)
+    );
 }
 
 #[test]
@@ -18886,7 +19269,9 @@ fn animation_geometry_requires_known_paint_only_keyframes() {
                 false,
             ),
             ("pulse 2s", "@keyframes pulse{to{--distance:80px}}", false),
-            ("pulse 2s", "", false),
+            // CSS Animations 1 §4.1: no matching keyframes rule means the animation
+            // does not execute, so a complete cascade has nothing to guard.
+            ("pulse 2s", "", true),
         ] {
             let declaration = format!("animation:{animation};");
             let (sheet_rule, inline_rule) = if inline {
@@ -18982,6 +19367,83 @@ root.dataset.measured=String(row.getBoundingClientRect().width);
                 row["unmodeledStyle"]
             );
         }
+    }
+}
+
+/// Offset widths of an animated row and its sibling, for animation declarations whose
+/// effects the scoping must bound without the broad layout guard. `offsetWidth` is a
+/// layout metric: transform keyframes never change it, layout keyframes always can.
+#[test]
+fn animation_competition_and_missing_keyframes_scope_by_spec_rules() {
+    for (css, expected) in [
+        // The shorthand resets every lane at its own cascade position and the longhand
+        // restates the same name, so either ordering animates transform keyframes only.
+        (
+            ".row{width:73px;height:10px;animation:spin 1s infinite;animation-name:spin} .after{width:29px;height:10px} @keyframes spin{to{transform:rotate(360deg)}}",
+            "73,29",
+        ),
+        // A timing-only override agrees on the keyframes under every ordering.
+        (
+            ".row{width:73px;height:10px;animation:spin 1s infinite;animation-duration:2s} .after{width:29px;height:10px} @keyframes spin{to{transform:rotate(360deg)}}",
+            "73,29",
+        ),
+        // The name override disagrees across orderings and one side animates width.
+        (
+            ".row{width:73px;height:10px;animation:spin 1s infinite;animation-name:grow} .after{width:29px;height:10px} @keyframes spin{to{transform:rotate(360deg)}} @keyframes grow{to{width:150px}}",
+            "NaN,NaN",
+        ),
+        // The timing-function lane never changes which properties keyframes can reach.
+        (
+            ".row{width:73px;height:10px;animation:spin 1s infinite;animation-timing-function:ease-in} .after{width:29px;height:10px} @keyframes spin{to{transform:rotate(360deg)}}",
+            "73,29",
+        ),
+        // Vendor-prefixed aliases of one declaration are the same animation either way.
+        (
+            ".row{width:73px;height:10px;-webkit-animation:spin 1s infinite;animation:spin 1s infinite} .after{width:29px;height:10px} @keyframes spin{to{transform:rotate(360deg)}}",
+            "73,29",
+        ),
+        // Distinct prefixed values cannot be ordered locally, and one animates width.
+        (
+            ".row{width:73px;height:10px;-webkit-animation:spin 1s infinite;animation:grow 1s infinite} .after{width:29px;height:10px} @keyframes spin{to{transform:rotate(360deg)}} @keyframes grow{to{width:150px}}",
+            "NaN,NaN",
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style=document.createElement('style');
+style.textContent='{}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('div');
+row.className='row';
+const after=document.createElement('div');
+after.className='after';
+root.appendChild(row);
+root.appendChild(after);
+document.body.appendChild(root);
+root.dataset.measured=[row.offsetWidth,after.offsetWidth].join(',');
+"#,
+                css
+            ),
+        );
+        let out = directory.path().join("out.json");
+        let report = directory.path().join("report.json");
+        let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(result["execution"]["status"], "executed", "{err}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        let row = find_element_by_class(&root, "row").expect("row");
+        assert_eq!(
+            main["props"]["data-measured"]["value"],
+            expected,
+            "{css}: {} {}",
+            report_json(&report)["measurementReads"],
+            row["unmodeledStyle"]
+        );
     }
 }
 
