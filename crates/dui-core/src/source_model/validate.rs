@@ -3108,6 +3108,8 @@ impl FeatureScan {
                 | P::LineBreakStrategy
                 | P::FieldSizing
                 | P::ClipShape
+                | P::ReplacedContentFit
+                | P::ReplacedContentPosition
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }

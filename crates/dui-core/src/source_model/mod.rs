@@ -3171,6 +3171,8 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::LineBreakStrategy),
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::StyleProperty(StyleProperty::ClipShape),
+            ReaderFeature::StyleProperty(StyleProperty::ReplacedContentFit),
+            ReaderFeature::StyleProperty(StyleProperty::ReplacedContentPosition),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

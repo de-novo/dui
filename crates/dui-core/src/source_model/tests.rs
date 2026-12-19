@@ -500,6 +500,43 @@ fn word_break_requires_an_aware_reader_and_its_own_keywords() {
 }
 
 #[test]
+fn replaced_content_properties_require_aware_readers() {
+    let mut doc = reference();
+    for (property, value, feature) in [
+        (
+            "replacedContentFit",
+            json!({"kind":"keyword", "value":"cover"}),
+            ReaderFeature::StyleProperty(StyleProperty::ReplacedContentFit),
+        ),
+        (
+            "replacedContentPosition",
+            json!({
+                "kind":"position",
+                "x":{"alignment":1.0,"offset":{"value":-10.0,"unit":"px"}},
+                "y":{"alignment":0.5}
+            }),
+            ReaderFeature::StyleProperty(StyleProperty::ReplacedContentPosition),
+        ),
+    ] {
+        let style = &mut doc["components"][0]["root"]["style"][0];
+        style["property"] = json!(property);
+        style["value"] = value;
+        let serialized = doc.to_string();
+        let model = SourceModel::from_json(&serialized).expect("current reader");
+        assert!(model.required_features().contains(&feature));
+        let errors =
+            SourceModel::from_json_with_capabilities(&serialized, &ReaderCapabilities::base())
+                .expect_err("strict base reader");
+        assert!(
+            errors
+                .iter()
+                .any(|error| error.message.contains("ReplacedContent")),
+            "missing replaced-content feature error: {errors:?}"
+        );
+    }
+}
+
+#[test]
 fn strict_base_reader_rejects_additive_features_cleanly() {
     let text = additive_v1_document().to_string();
     let errors = SourceModel::from_json_with_capabilities(&text, &ReaderCapabilities::base())
