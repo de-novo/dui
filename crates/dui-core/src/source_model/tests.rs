@@ -351,12 +351,20 @@ fn schema_lists_every_serialized_style_property_and_evidence_field() {
     ))
     .expect_err("unknown field")
     .0;
+    let unresolved_fields = UnresolvedStyle::deserialize(MapDeserializer::<_, Names>::new(
+        [("__probe__", "")].into_iter(),
+    ))
+    .expect_err("unknown unresolved field")
+    .0;
     let names = definitions["styleProperty"]["enum"]
         .as_array()
         .expect("style enum");
     let keys = definitions["unmodeledStyle"]["properties"]
         .as_object()
         .expect("evidence fields");
+    let unresolved_keys = definitions["unresolvedStyle"]["properties"]
+        .as_object()
+        .expect("unresolved evidence fields");
     assert_eq!(
         properties.iter().copied().collect::<BTreeSet<_>>(),
         names
@@ -367,6 +375,13 @@ fn schema_lists_every_serialized_style_property_and_evidence_field() {
     assert_eq!(
         fields.iter().copied().collect::<BTreeSet<_>>(),
         keys.keys().map(String::as_str).collect::<BTreeSet<_>>()
+    );
+    assert_eq!(
+        unresolved_fields.iter().copied().collect::<BTreeSet<_>>(),
+        unresolved_keys
+            .keys()
+            .map(String::as_str)
+            .collect::<BTreeSet<_>>()
     );
 }
 

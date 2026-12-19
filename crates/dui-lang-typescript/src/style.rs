@@ -399,6 +399,7 @@ pub(crate) fn value_attribute(
             }
         } else {
             element.unresolved_style.push(m::UnresolvedStyle {
+                css_property: None,
                 syntax,
                 text: text.into(),
                 reason: unresolved_reason.into(),

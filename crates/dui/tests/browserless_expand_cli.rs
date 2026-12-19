@@ -7188,6 +7188,112 @@ for (const probe of root.children) {
     );
 }
 
+/// An undecided unmodeled declaration whose layout effect the spec-derived table
+/// rules out stays visible as evidence without making the box unproven.
+#[test]
+fn undecided_scrollbar_evidence_keeps_layout_reads_proven() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '@supports (scrollbar-width: thin){*{scrollbar-width:thin}} .probe{width:40px;height:10px}';
+document.head.appendChild(sheet);
+const probe = document.createElement('main');
+probe.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+probe.className = 'probe';
+document.body.appendChild(probe);
+const width = probe.offsetWidth;
+if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
+"#,
+    );
+    let out = directory.path().join("undecided-scrollbar.json");
+    let report = directory.path().join("undecided-scrollbar-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    assert_eq!(
+        evidence["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        evidence["measurementReads"]
+    );
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let read = &evidence["measurementReads"]["reads"][0];
+    assert_eq!(read["api"], "offsetWidth");
+    assert_eq!(read["status"], "known", "{read}");
+    assert_eq!(read["answer"], 40.0, "{read}");
+
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert_eq!(probe["props"]["data-width"]["value"], "40", "{probe}");
+    let entries: Vec<&Value> = probe["unresolvedStyle"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["cssProperty"] == "scrollbar-width")
+        .collect();
+    assert_eq!(entries.len(), 1, "{probe}");
+    assert!(
+        entries[0]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("@supports")),
+        "{entries:?}"
+    );
+}
+
+/// The same undecided cascade evidence still blocks a read when the spec-derived
+/// table does not rule out the unmodeled property's layout effect.
+#[test]
+fn undecided_layout_affecting_unmodeled_evidence_still_blocks_layout_reads() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '@supports (scrollbar-width: thin){.probe{line-break:strict}} .probe{width:40px;height:10px}';
+document.head.appendChild(sheet);
+const probe = document.createElement('main');
+probe.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+probe.className = 'probe';
+document.body.appendChild(probe);
+const width = probe.offsetWidth;
+if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
+"#,
+    );
+    let out = directory.path().join("undecided-layout.json");
+    let report = directory.path().join("undecided-layout-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    let read = &evidence["measurementReads"]["reads"][0];
+    assert_eq!(read["api"], "offsetWidth");
+    assert_eq!(read["status"], "unknown", "{read}");
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{response}"
+    );
+
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert!(probe["props"]["data-width"].is_null(), "{probe}");
+    let entries: Vec<&Value> = probe["unresolvedStyle"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["cssProperty"] == "line-break")
+        .collect();
+    assert_eq!(entries.len(), 1, "{probe}");
+    assert!(
+        entries[0]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("@supports")),
+        "{entries:?}"
+    );
+}
+
 /// Values that merely look close to the spec initial value still guard. So do a
 /// non-initial inherited value on an ancestor and every CSS-wide or substituted form.
 #[test]

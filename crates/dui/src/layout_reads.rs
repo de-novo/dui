@@ -601,12 +601,14 @@ fn own_geometry_unknowns(
             }
         }
     }
-    let affects_layout = |css_property: &str| {
+    let table_layout_effect = |css_property: &str| {
         let effect = dui_css::property_effects::classify(css_property);
         effect.affects_layout
             && (scroll_container || !effect.scroll_container_only)
             && effect.layout_depends_on.is_none()
-            && !ignored_unmodeled.contains(css_property)
+    };
+    let affects_layout = |css_property: &str| {
+        table_layout_effect(css_property) && !ignored_unmodeled.contains(css_property)
     };
     // `container-type` is modeled now, but size containment is still not a layout feature
     // the solver applies. Give the same conservative evidence the unmodeled winner carried,
@@ -665,7 +667,11 @@ fn own_geometry_unknowns(
                 && !affects_layout(&unmodeled.css_property)
         });
         let grid_no_effect = empty_independent_grid && grid_template_declaration(&unresolved.text);
-        if !paint_only && !grid_no_effect {
+        let table_effect_inert = unresolved
+            .css_property
+            .as_deref()
+            .is_some_and(|css_property| !table_layout_effect(css_property));
+        if !paint_only && !table_effect_inert && !grid_no_effect {
             out.push((None, unresolved.reason.clone()));
         }
     }
@@ -6936,6 +6942,7 @@ mod tests {
                 location: location(),
             });
             svg.unresolved_style.push(sm::UnresolvedStyle {
+                css_property: Some(property.to_owned()),
                 syntax: sm::StyleSyntax::Inline,
                 text,
                 reason: format!("unmodeled property {property}"),
@@ -7009,6 +7016,7 @@ mod tests {
                 location: location(),
             });
             svg.unresolved_style.push(sm::UnresolvedStyle {
+                css_property: Some(property.to_owned()),
                 syntax: sm::StyleSyntax::Stylesheet,
                 text,
                 reason: format!("unmodeled property {property}"),
@@ -7078,6 +7086,7 @@ mod tests {
                 location: location(),
             });
             element.unresolved_style.push(sm::UnresolvedStyle {
+                css_property: Some((*name).to_owned()),
                 syntax: sm::StyleSyntax::Stylesheet,
                 text,
                 reason: format!("unmodeled property {name}"),

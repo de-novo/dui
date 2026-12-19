@@ -2199,6 +2199,8 @@ pub enum StyleSyntax {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct UnresolvedStyle {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub css_property: Option<String>,
     pub syntax: StyleSyntax,
     pub text: String,
     pub reason: String,

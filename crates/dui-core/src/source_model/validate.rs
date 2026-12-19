@@ -1549,6 +1549,9 @@ impl<'a> Check<'a> {
                 }
                 for (index, style) in element.unresolved_style.iter().enumerate() {
                     let style_pointer = format!("{pointer}/unresolvedStyle/{index}");
+                    if let Some(css_property) = &style.css_property {
+                        self.non_empty(format!("{style_pointer}/cssProperty"), css_property);
+                    }
                     self.non_empty(format!("{style_pointer}/text"), &style.text);
                     self.non_empty(format!("{style_pointer}/reason"), &style.reason);
                     self.location(&format!("{style_pointer}/location"), &style.location);

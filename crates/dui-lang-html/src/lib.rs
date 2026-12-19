@@ -442,6 +442,7 @@ fn inline_style_declarations(
         }
         let Some((name, value)) = piece.split_once(':') else {
             unsupported.push(m::UnresolvedStyle {
+                css_property: None,
                 syntax: m::StyleSyntax::Inline,
                 text: format!("{piece};"),
                 reason: "Malformed inline CSS declaration".into(),
@@ -538,6 +539,7 @@ fn inline_style_declarations(
             });
             if effect.degrades() {
                 unsupported.push(m::UnresolvedStyle {
+                    css_property: Some(name.clone()),
                     syntax: m::StyleSyntax::Inline,
                     text,
                     reason: format!("unmodeled property {name}"),

@@ -12336,6 +12336,7 @@ fn collect_unmodeled_decisions(
                             )
                         });
                     unresolved.push(sm::UnresolvedStyle {
+                        css_property: Some(css_property.clone()),
                         syntax,
                         text,
                         reason,
@@ -12399,6 +12400,7 @@ fn apply_unmodeled_decisions(
                 if entry.affects_paint || entry.affects_layout {
                     element_degraded = true;
                     element.unresolved_style.push(sm::UnresolvedStyle {
+                        css_property: Some(entry.css_property.clone()),
                         syntax: entry.syntax,
                         text: entry.text.clone(),
                         reason: format!("unmodeled property {}", entry.css_property),
@@ -12410,7 +12412,8 @@ fn apply_unmodeled_decisions(
         if let Some(entries) = unresolved_decisions.get(&element.id) {
             for entry in entries {
                 if element.unresolved_style.iter().any(|existing| {
-                    existing.syntax == entry.syntax
+                    existing.css_property == entry.css_property
+                        && existing.syntax == entry.syntax
                         && existing.text == entry.text
                         && existing.location == entry.location
                 }) {

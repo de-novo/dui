@@ -3811,6 +3811,7 @@ impl Context<'_> {
             "Unsupported style syntax"
         };
         el.unresolved_style.push(m::UnresolvedStyle {
+            css_property: None,
             syntax: m::StyleSyntax::Class,
             text: text.into(),
             reason: reason.into(),

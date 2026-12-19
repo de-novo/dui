@@ -5895,6 +5895,7 @@ impl<'a> Expander<'a> {
                         }
                         if effect.degrades() {
                             unresolved.push(sm::UnresolvedStyle {
+                                css_property: Some(css_key.clone()),
                                 syntax: sm::StyleSyntax::Inline,
                                 text,
                                 reason: format!("unmodeled property {css_key}"),
@@ -6059,6 +6060,7 @@ impl<'a> Expander<'a> {
                     }
                     if element.module.is_none() {
                         element.unresolved_style.push(sm::UnresolvedStyle {
+                            css_property: None,
                             syntax: sm::StyleSyntax::Class,
                             text: "useRender merged className".into(),
                             reason: "Delegated classes were not part of the source element cascade"
@@ -6069,6 +6071,7 @@ impl<'a> Expander<'a> {
                 }
                 if class_unproven {
                     element.unresolved_style.push(sm::UnresolvedStyle {
+                        css_property: None,
                         syntax: sm::StyleSyntax::Class,
                         text: "useRender delegated className".into(),
                         reason: "Delegated className expression could not be proven".into(),
