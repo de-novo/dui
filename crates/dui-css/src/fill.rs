@@ -14,6 +14,7 @@ fn fill_length(raw: &str) -> Option<m::Length> {
         | V::Tracks { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
+        | V::ClipShape { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => None,
     }

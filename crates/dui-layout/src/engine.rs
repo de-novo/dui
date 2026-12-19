@@ -250,7 +250,8 @@ impl TextIndent {
             | sm::StyleValue::Keyword { .. }
             | sm::StyleValue::Tracks { .. }
             | sm::StyleValue::Transforms { .. }
-            | sm::StyleValue::FillLayers { .. } => None,
+            | sm::StyleValue::FillLayers { .. }
+            | sm::StyleValue::ClipShape { .. } => None,
         }
     }
 
@@ -276,7 +277,8 @@ impl TextIndent {
             | sm::StyleValue::Keyword { .. }
             | sm::StyleValue::Tracks { .. }
             | sm::StyleValue::Transforms { .. }
-            | sm::StyleValue::FillLayers { .. } => false,
+            | sm::StyleValue::FillLayers { .. }
+            | sm::StyleValue::ClipShape { .. } => false,
         }
     }
 
@@ -1933,10 +1935,135 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
                 sm::TransformOperation::Scale(_) | sm::TransformOperation::Rotate(_) => false,
             })
         }
+        sm::StyleValue::ClipShape { clips } => clips
+            .iter()
+            .any(|clip| clip_has_unknown_font_metric(clip, font)),
         sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Number { .. } => false,
+    }
+}
+
+fn clip_length_metric_unknown(length: &sm::Length, font: FontUnitMetrics) -> bool {
+    length_metric_unknown(length, font)
+}
+
+fn clip_center_has_unknown_font_metric(
+    center: &sm::ClipShapeCenter,
+    font: FontUnitMetrics,
+) -> bool {
+    [&center.x, &center.y].into_iter().any(|axis| {
+        axis.offset
+            .as_ref()
+            .is_some_and(|offset| clip_length_metric_unknown(offset, font))
+    })
+}
+
+fn clip_corners_has_unknown_font_metric(
+    corners: &sm::ClipShapeCorners,
+    font: FontUnitMetrics,
+) -> bool {
+    [
+        &corners.top_left,
+        &corners.top_right,
+        &corners.bottom_right,
+        &corners.bottom_left,
+    ]
+    .into_iter()
+    .any(|corner| {
+        clip_length_metric_unknown(&corner.x, font) || clip_length_metric_unknown(&corner.y, font)
+    })
+}
+
+fn clip_radius_has_unknown_font_metric(
+    radius: &sm::ClipShapeRadius,
+    font: FontUnitMetrics,
+) -> bool {
+    match radius {
+        sm::ClipShapeRadius::Length(length) => clip_length_metric_unknown(length, font),
+        sm::ClipShapeRadius::Extent(_) => false,
+    }
+}
+
+fn clip_has_unknown_font_metric(clip: &sm::ClipShapeClip, font: FontUnitMetrics) -> bool {
+    match &clip.shape {
+        sm::ClipShape::Inset(inset) => {
+            [
+                &inset.inset.top,
+                &inset.inset.right,
+                &inset.inset.bottom,
+                &inset.inset.left,
+            ]
+            .into_iter()
+            .any(|length| clip_length_metric_unknown(length, font))
+                || inset.inset.round.as_ref().is_some_and(|round| {
+                    clip_corners_has_unknown_font_metric(round, font)
+                })
+        }
+        sm::ClipShape::Xywh(xywh) => {
+            [
+                &xywh.xywh.x,
+                &xywh.xywh.y,
+                &xywh.xywh.width,
+                &xywh.xywh.height,
+            ]
+            .into_iter()
+            .any(|length| clip_length_metric_unknown(length, font))
+                || xywh.xywh.round.as_ref().is_some_and(|round| {
+                    clip_corners_has_unknown_font_metric(round, font)
+                })
+        }
+        sm::ClipShape::Rect(rect) => {
+            [
+                &rect.rect.top,
+                &rect.rect.right,
+                &rect.rect.bottom,
+                &rect.rect.left,
+            ]
+            .into_iter()
+            .any(|edge| {
+                matches!(edge, sm::ClipShapeRectEdge::Length(length) if clip_length_metric_unknown(length, font))
+            })
+                || rect.rect.round.as_ref().is_some_and(|round| {
+                    clip_corners_has_unknown_font_metric(round, font)
+                })
+        }
+        sm::ClipShape::Circle(circle) => {
+            circle
+                .circle
+                .radius
+                .as_ref()
+                .is_some_and(|radius| clip_radius_has_unknown_font_metric(radius, font))
+                || circle.circle.center.as_ref().is_some_and(|center| {
+                    clip_center_has_unknown_font_metric(center, font)
+                })
+        }
+        sm::ClipShape::Ellipse(ellipse) => {
+            [&ellipse.ellipse.radius_x, &ellipse.ellipse.radius_y]
+                .into_iter()
+                .flatten()
+                .any(|radius| clip_radius_has_unknown_font_metric(radius, font))
+                || ellipse.ellipse.center.as_ref().is_some_and(|center| {
+                    clip_center_has_unknown_font_metric(center, font)
+                })
+        }
+        sm::ClipShape::Polygon(polygon) => {
+            polygon
+                .polygon
+                .points
+                .iter()
+                .any(|point| {
+                    clip_length_metric_unknown(&point.x, font)
+                        || clip_length_metric_unknown(&point.y, font)
+                })
+                || polygon
+                    .polygon
+                    .round
+                    .as_ref()
+                    .is_some_and(|round| clip_length_metric_unknown(round, font))
+        }
+        sm::ClipShape::Box(_) => false,
     }
 }
 
@@ -1998,7 +2125,9 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
         sm::StyleValue::Unresolved { refinement, .. } => refinement
             .as_deref()
             .and_then(|value| unknown_unit_name(value, font)),
-        sm::StyleValue::Tracks { .. } | sm::StyleValue::Transforms { .. } => {
+        sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::ClipShape { .. } => {
             // Compound values are rejected as a whole; the exact unit is useful but not
             // essential evidence, so use the generic font-relative label here.
             value_has_unknown_font_metric(value, font).then_some("font-relative")
@@ -2128,7 +2257,8 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::FillLayers { .. } => false,
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::ClipShape { .. } => false,
     }
 }
 
@@ -11274,7 +11404,8 @@ fn resolve_container_value(
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::FillLayers { .. } => None,
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::ClipShape { .. } => None,
     }
 }
 
