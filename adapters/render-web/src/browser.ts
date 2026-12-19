@@ -1703,10 +1703,19 @@ function applyReplacedContentFit(
   if (!REPLACED_ELEMENT_TAGS.has(tag)) return;
   const fitValue = values.replacedContentFit;
   const positionValue = values.replacedContentPosition;
+  const fitDeclared = (node.style ?? []).some(
+    (declaration: Json) =>
+      declaration.property === "replacedContentFit" &&
+      conditionActive(declaration.when, element, scope),
+  );
   const fit = keywordCss(fitValue);
-  if (!fit && !positionValue) return;
-  const effectiveFit = fit || "fill";
-  if (!["fill", "contain", "cover", "none", "scale-down"].includes(effectiveFit)) return;
+  if (!fitDeclared && !positionValue) return;
+  // Positioning depends on the concrete object size chosen by the fit. When a declared
+  // fit itself is unresolved or outside the closed vocabulary, do not fall back to the
+  // initial fill silently and paint half of the dependent placement.
+  if (fitDeclared && (!fit || !["fill", "contain", "cover", "none", "scale-down"].includes(fit)))
+    return;
+  const effectiveFit = fit ?? "fill";
   if (effectiveFit !== "fill" && !provenReplacedNaturalDimensions(node, scope)) {
     unresolved.push({
       property: "replacedContentFit",

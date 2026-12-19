@@ -3843,6 +3843,33 @@ async function main(): Promise<void> {
                 children: [],
                 location,
               },
+              {
+                kind: "element",
+                id: "fit-evidence-unresolved-fit",
+                tag: "img",
+                props: {
+                  assetSrc: { kind: "literal", value: lazyAsset },
+                  alt: { kind: "literal", value: "" },
+                  intrinsicWidth: { kind: "literal", value: 1 },
+                  intrinsicHeight: { kind: "literal", value: 1 },
+                },
+                style: [
+                  declaration("width", { kind: "length", unit: "px", value: 40 }),
+                  declaration("height", { kind: "length", unit: "px", value: 20 }),
+                  declaration("replacedContentFit", {
+                    kind: "unresolved",
+                    text: "var(--fit)",
+                    reason: "Cannot prove the winning built CSS cascade",
+                  }),
+                  declaration("replacedContentPosition", {
+                    kind: "position",
+                    x: { alignment: 0.25 },
+                    y: { alignment: 0.75 },
+                  }),
+                ],
+                children: [],
+                location,
+              },
             ],
             location,
           },
@@ -3870,6 +3897,7 @@ async function main(): Promise<void> {
           known: read('fit-evidence-known'),
           unknown: read('fit-evidence-unknown'),
           zeroCanvas: read('fit-evidence-zero-canvas'),
+          unresolvedFit: read('fit-evidence-unresolved-fit'),
         };
       })()`,
     )) as Json;
@@ -3889,6 +3917,13 @@ async function main(): Promise<void> {
     assert.equal(fitEvidence.zeroCanvas.position, "", JSON.stringify(fitEvidence));
     assert.match(
       String(fitEvidence.zeroCanvas.unresolved),
+      /replacedContentFit/,
+      JSON.stringify(fitEvidence),
+    );
+    assert.equal(fitEvidence.unresolvedFit.fit, "", JSON.stringify(fitEvidence));
+    assert.equal(fitEvidence.unresolvedFit.position, "", JSON.stringify(fitEvidence));
+    assert.match(
+      String(fitEvidence.unresolvedFit.unresolved),
       /replacedContentFit/,
       JSON.stringify(fitEvidence),
     );
