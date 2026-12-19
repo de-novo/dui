@@ -2289,7 +2289,7 @@ fn parse_compound(text: &str) -> (m::CssSelectorCompound, BTreeSet<String>, bool
             if name == "has" {
                 limits.insert(":has()".into());
             }
-            if element {
+            if element && !supported_pseudo_element_name(&name) {
                 limits.insert(format!("pseudo-element::{name}"));
             }
             out.pseudo_classes.push(m::CssPseudoClass {
@@ -2419,6 +2419,16 @@ pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<
     (ast, weight, limits)
 }
 
+/// Standard pseudo-element names the selector machinery recognizes as pseudo-element
+/// subjects. Their rules never participate in element-property candidate sets; unknown
+/// pseudo-element names stay explicit match limits rather than being silently recognized.
+fn supported_pseudo_element_name(name: &str) -> bool {
+    matches!(
+        name,
+        "before" | "after" | "first-line" | "first-letter" | "selection" | "backdrop"
+    )
+}
+
 /// Returns whether the rightmost subject compound is explicitly a pseudo-element.
 /// Pseudo-element boxes are not the originating element's own box, so these rules must
 /// not participate in element-property candidate sets. Legacy single-colon spellings of
@@ -2426,13 +2436,10 @@ pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<
 /// conservative element candidates rather than being silently dropped.
 pub fn selector_subject_is_pseudo_element(ast: &m::CssSelectorAst) -> bool {
     ast.compounds.last().is_some_and(|compound| {
-        compound.pseudo_classes.iter().any(|pseudo| {
-            pseudo.element
-                || matches!(
-                    pseudo.name.as_str(),
-                    "before" | "after" | "first-line" | "first-letter" | "selection"
-                )
-        })
+        compound
+            .pseudo_classes
+            .iter()
+            .any(|pseudo| pseudo.element || supported_pseudo_element_name(&pseudo.name))
     })
 }
 
@@ -4935,6 +4942,8 @@ mod tests {
         assert_eq!(parse_selector(":where(#a.b) p").1, [0, 0, 1]);
         assert_eq!(parse_selector(":is(#a, .b) p").1, [1, 0, 1]);
         assert_eq!(parse_selector("li:not(.x)::before").1, [0, 1, 2]);
+        let (_, _, limits) = parse_selector(":popover-open::backdrop");
+        assert!(limits.is_empty(), "{limits:?}");
         let (_, _, limits) = parse_selector(".a:has(+ .b)");
         assert!(limits.contains(":has()"));
     }

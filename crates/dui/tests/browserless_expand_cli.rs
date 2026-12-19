@@ -13124,6 +13124,214 @@ host.replaceChildren(view);
     assert!(!expanded.contains("Sign in"), "{expanded}");
 }
 
+fn writer_shape_value() -> Value {
+    serde_json::json!({"kind":"object","fields":[
+        {"name":"id","shape":{"kind":"string"}},
+        {"name":"name","shape":{"kind":"string"}},
+        {"name":"nick","optional":true,"shape":{"kind":"union","members":[
+            {"kind":"string"},
+            {"kind":"unknown","text":"undefined"}
+        ]}}
+    ]})
+}
+
+fn compiler_session_write(key: &str, shape: Value) -> Value {
+    serde_json::json!({
+        "id":"src/writer.ts#session-write.30",
+        "mechanism":"localStorage",
+        "key":key,
+        "valueShape":shape,
+        "origin":"compiler",
+        "location":{"file":"src/writer.ts","line":4,"column":3,"start":30,"end":70},
+    })
+}
+
+fn patch_session_writes(root: &Path, session_writes: Value) {
+    let path = root.join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&path).expect("model bytes")).expect("model");
+    model["sessionWrites"] = session_writes;
+    fs::write(&path, serde_json::to_vec(&model).expect("model json")).expect("write model");
+}
+
+fn guarded_session_script(extra_check: &str) -> String {
+    format!(
+        r#"
+window.addEventListener('popstate', () => {{}});
+let session = null;
+try {{ session = JSON.parse(localStorage.getItem('session') ?? 'null'); }} catch {{ session = null; }}
+function isUser(value) {{
+  return typeof value === 'object' && value !== null
+    && typeof value.id === 'string'
+    && typeof value.name === 'string';
+}}
+const passes = isUser(session) && ({extra_check});
+if (!passes) {{
+  history.replaceState({{}}, '', '/login');
+}}
+const host = document.querySelector('app-root');
+const view = document.createElement('main');
+if (window.location.pathname === '/login') {{
+  view.textContent = 'Sign in';
+}} else if (window.location.pathname === '/protected' && passes) {{
+  view.id = 'protected-view';
+  view.textContent = `Protected ${{session.id}}`;
+}} else {{
+  view.textContent = 'Other route';
+}}
+host.replaceChildren(view);
+"#
+    )
+}
+
+fn type_guarded_read(key: Value, shape: Value) -> Value {
+    let mut read = compiler_session_read(key, shape);
+    read["consumerShapeProof"] = serde_json::json!({
+        "kind":"typeGuard",
+        "location":{"file":"src/reader.ts","line":8,"column":9,"start":80,"end":96},
+    });
+    read
+}
+
+#[test]
+fn redirected_route_recovers_with_writer_shape_seed() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_redirect_route_fixture(directory.path(), &guarded_session_script("true"));
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([compiler_session_read(
+            serde_json::json!("session"),
+            serde_json::json!({"kind":"string"})
+        )]),
+        serde_json::json!([]),
+    );
+    patch_session_writes(
+        directory.path(),
+        serde_json::json!([compiler_session_write("session", writer_shape_value())]),
+    );
+    let out = directory.path().join("writer-redirect.json");
+    let report_path = directory.path().join("writer-redirect-report.json");
+    let (response, stderr) = run_redirect_route_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    let session = &report["authenticatedSession"];
+    assert_eq!(session["redirectRecovery"], true, "{session}");
+    let provenance = session["provenance"]["storage"]["session"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(provenance.starts_with("mock: "), "{session}");
+    assert!(provenance.contains("writer"), "{session}");
+    assert!(provenance.contains("src/writer.ts:4"), "{session}");
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(expanded.contains("Protected mock id"), "{expanded}");
+    assert!(!expanded.contains("Sign in"), "{expanded}");
+}
+
+#[test]
+fn redirected_route_recovers_with_type_guard_reader_seed() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_redirect_route_fixture(directory.path(), &guarded_session_script("true"));
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([type_guarded_read(
+            serde_json::json!("session"),
+            writer_shape_value()
+        )]),
+        serde_json::json!([]),
+    );
+    let out = directory.path().join("guard-redirect.json");
+    let report_path = directory.path().join("guard-redirect-report.json");
+    let (response, stderr) = run_redirect_route_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    let session = &report["authenticatedSession"];
+    assert_eq!(session["redirectRecovery"], true, "{session}");
+    let provenance = session["provenance"]["storage"]["session"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(provenance.starts_with("mock: "), "{session}");
+    assert!(provenance.contains("type guard"), "{session}");
+    assert!(provenance.contains("src/reader.ts:8"), "{session}");
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(expanded.contains("Protected mock id"), "{expanded}");
+    assert!(!expanded.contains("Sign in"), "{expanded}");
+}
+
+#[test]
+fn unproven_session_key_stays_opaque_and_route_stays_failed() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_redirect_route_fixture(directory.path(), &guarded_session_script("true"));
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([compiler_session_read(
+            serde_json::json!("session"),
+            serde_json::json!({"kind":"string"})
+        )]),
+        serde_json::json!([]),
+    );
+    let out = directory.path().join("opaque-redirect.json");
+    let report_path = directory.path().join("opaque-redirect-report.json");
+    let (response, stderr) = run_redirect_route_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+    let reason = response["execution"]["reason"].as_str().unwrap_or_default();
+    assert!(reason.contains("execution-route-mismatch"), "{response}");
+    // The opaque seed candidate was built and tried; failure is reported with its
+    // reason instead of inventing a structured value for the unproven key.
+    assert!(
+        reason.contains("authenticated-session-unresolved: mock:authenticated-session:"),
+        "{response}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(!expanded.contains("Protected mock"), "{expanded}");
+}
+
+#[test]
+fn structured_seed_that_fails_runtime_check_stays_failed() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_redirect_route_fixture(
+        directory.path(),
+        &guarded_session_script("session.id.startsWith('user-')"),
+    );
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([type_guarded_read(
+            serde_json::json!("session"),
+            writer_shape_value()
+        )]),
+        serde_json::json!([]),
+    );
+    patch_session_writes(
+        directory.path(),
+        serde_json::json!([compiler_session_write("session", writer_shape_value())]),
+    );
+    let out = directory.path().join("failing-redirect.json");
+    let report_path = directory.path().join("failing-redirect-report.json");
+    let (response, stderr) = run_redirect_route_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+    let reason = response["execution"]["reason"].as_str().unwrap_or_default();
+    assert!(reason.contains("execution-route-mismatch"), "{response}");
+    // The canonical structured seed was applied and the application's own runtime
+    // check still rejected it: the route stays failed with its reason, never guessed.
+    assert!(
+        reason.contains("authenticated-session-unresolved: mock:authenticated-session:"),
+        "{response}"
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(!expanded.contains("Protected mock"), "{expanded}");
+}
+
 #[test]
 fn redirected_route_requiring_non_storage_input_stays_unresolved() {
     let directory = tempfile::tempdir().expect("tempdir");
@@ -14940,7 +15148,7 @@ fn find_expanded_element<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
 }
 
 #[test]
-fn canvas_frame_requires_complete_bounded_evidence_at_the_checkpoint() {
+fn canvas_frame_records_by_default_and_requires_complete_bounded_evidence_at_the_checkpoint() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
         directory.path(),
@@ -14995,9 +15203,9 @@ extra.fillRect(1,2,3,4);
 "#,
     );
     let out = directory.path().join("frame.json");
-    for enabled in [false, true, false] {
+    for virtual_clock in [false, true, false] {
         let mut args = vec!["--execute"];
-        if enabled {
+        if virtual_clock {
             args.extend(["--execute-canvas-frame", "--execute-virtual-clock"]);
         }
         let (response, stderr) = run_expand(directory.path(), &out, &args);
@@ -15015,7 +15223,7 @@ extra.fillRect(1,2,3,4);
         let props = |id: &str| &find_expanded_element(root, id).expect("canvas")["props"];
         assert_eq!(
             props("chart")["data-elapsed"]["value"],
-            if enabled { "16" } else { "0" }
+            if virtual_clock { "16" } else { "0" }
         );
         for id in ["old-path", "image", "read", "large", "attribute", "extra"] {
             assert_eq!(
@@ -15024,10 +15232,6 @@ extra.fillRect(1,2,3,4);
                 "{id}"
             );
             assert!(props(id).get("data-dui-canvas-frame").is_none());
-        }
-        if !enabled {
-            assert!(props("chart").get("data-dui-canvas-frame").is_none());
-            continue;
         }
         let frame = |id: &str| &props(id)["data-dui-canvas-frame"]["value"];
         assert_eq!(
@@ -15064,6 +15268,75 @@ extra.fillRect(1,2,3,4);
             frame("reset")["commands"],
             serde_json::json!([["fillRect", 7.0, 8.0, 9.0, 10.0]])
         );
+    }
+}
+
+#[test]
+fn canvas_frame_belongs_to_the_selected_time_checkpoint() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const canvas = document.createElement('canvas');
+canvas.id = 'time-canvas';
+main.appendChild(canvas);
+document.getElementById('root').appendChild(main);
+const ctx = canvas.getContext('2d');
+ctx.fillStyle = '#c00000';
+ctx.fillRect(0, 0, 20, 20);
+setTimeout(() => {
+  ctx.fillStyle = '#0000c0';
+  ctx.clearRect(0, 0, 300, 150);
+  ctx.fillRect(40, 40, 20, 20);
+}, 3000);
+"#,
+    );
+    for (time_ms, color, x) in [("500", "#c00000", 0.0), ("3000", "#0000c0", 40.0)] {
+        let out = directory.path().join(format!("time-{time_ms}.json"));
+        let report = directory.path().join(format!("time-{time_ms}-report.json"));
+        let report_arg = report.to_string_lossy().into_owned();
+        let (response, stderr) = run_expand(
+            directory.path(),
+            &out,
+            &[
+                "--execute",
+                "--execute-time-ms",
+                time_ms,
+                "--execution-report",
+                &report_arg,
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let model: Value = serde_json::from_slice(&fs::read(&out).expect("read")).expect("model");
+        let root = &model["components"]
+            .as_array()
+            .expect("components")
+            .iter()
+            .find(|item| item["id"] == "src/routes/login.tsx#LoginCard")
+            .expect("component")["root"];
+        let canvas = find_expanded_element(root, "time-canvas").expect("canvas");
+        let frame = &canvas["props"]["data-dui-canvas-frame"]["value"];
+        assert_eq!(
+            frame["commands"],
+            serde_json::json!([
+                ["set", "fillStyle", color],
+                ["fillRect", x, if x == 0.0 { 0.0 } else { 40.0 }, 20.0, 20.0]
+            ]),
+            "time {time_ms}: {}",
+            serde_json::to_string_pretty(frame).unwrap_or_default()
+        );
+        let report: Value =
+            serde_json::from_slice(&fs::read(&report).expect("report")).expect("report json");
+        let report_commands = report["canvases"][0]["frame"]["commands"]
+            .as_array()
+            .expect("report commands");
+        assert_eq!(report_commands[0][2], color);
+        assert_eq!(report_commands[1][1].as_f64(), Some(x));
     }
 }
 
@@ -20199,11 +20472,7 @@ invalid.fillRect(1,2,3,4);
 "#,
     );
     let out = directory.path().join("paint.json");
-    let (response, stderr) = run_expand(
-        directory.path(),
-        &out,
-        &["--execute", "--execute-canvas-frame"],
-    );
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
     assert_eq!(
         response["execution"]["status"], "executed",
         "{stderr} {response}"
