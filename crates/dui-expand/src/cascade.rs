@@ -18112,8 +18112,7 @@ fn resolve_font_input_local(
         };
     }
     let mut contributions = font_inline_contributions(evidence, css_property);
-    contributions
-        .sort_by(|left, right| (left.important, left.order).cmp(&(right.important, right.order)));
+    contributions.sort_by_key(|contribution| (contribution.important, contribution.order));
     let Some(inline) = contributions.pop() else {
         return font_input_local_from_decision(css_property, stylesheet);
     };
@@ -18213,12 +18212,12 @@ fn compute_font_input_states(
     states
 }
 
-fn effective_style_declaration<'a>(
-    element: &'a sm::Element,
+fn effective_style_declaration(
+    element: &sm::Element,
     property: sm::StyleProperty,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-) -> Result<Option<&'a sm::StyleDeclaration>, String> {
+) -> Result<Option<&sm::StyleDeclaration>, String> {
     for declaration in element.style.iter().rev() {
         if declaration.property != property {
             continue;
@@ -18292,17 +18291,28 @@ struct FontScalarInheritance {
     letter_spacing_nonzero: FontScalar<bool>,
 }
 
+/// Environment inputs condition evaluation threads through font-scalar resolution.
+#[derive(Clone, Copy)]
+struct FontScalarEnv {
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+}
+
 fn update_font_scalar<T: Clone>(
     element: &sm::Element,
     property: sm::StyleProperty,
     css_property: &str,
     inherited: &FontScalar<T>,
     initial: &FontScalar<T>,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    environment: FontScalarEnv,
     parse: impl Fn(&sm::StyleDeclaration) -> Result<T, String>,
 ) -> FontScalar<T> {
-    let declaration = match effective_style_declaration(element, property, viewport, color_scheme) {
+    let declaration = match effective_style_declaration(
+        element,
+        property,
+        environment.viewport,
+        environment.color_scheme,
+    ) {
         Ok(Some(declaration)) => declaration,
         Ok(None) => return inherited.clone(),
         Err(reason) => {
@@ -18352,8 +18362,7 @@ fn font_scalar_inheritance_update(
     element: &sm::Element,
     inherited: &FontScalarInheritance,
     initial: &FontScalarInheritance,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    environment: FontScalarEnv,
 ) -> FontScalarInheritance {
     FontScalarInheritance {
         weight: update_font_scalar(
@@ -18362,8 +18371,7 @@ fn font_scalar_inheritance_update(
             "font-weight",
             &inherited.weight,
             &initial.weight,
-            viewport,
-            color_scheme,
+            environment,
             |declaration| match &declaration.value {
                 sm::StyleValue::Number { value } if value.is_finite() => Ok(*value),
                 sm::StyleValue::Keyword { value } if value == "normal" => Ok(400.0),
@@ -18377,8 +18385,7 @@ fn font_scalar_inheritance_update(
             "font-size",
             &inherited.font_size_px,
             &initial.font_size_px,
-            viewport,
-            color_scheme,
+            environment,
             |declaration| {
                 if let Some(evidence) = &declaration.font_size_evidence
                     && evidence.computed_px.is_finite()
@@ -18407,8 +18414,7 @@ fn font_scalar_inheritance_update(
             "font-style",
             &inherited.italic,
             &initial.italic,
-            viewport,
-            color_scheme,
+            environment,
             |declaration| match &declaration.value {
                 sm::StyleValue::Keyword { value } if value == "normal" => Ok(false),
                 sm::StyleValue::Keyword { value } if value == "italic" => Ok(true),
@@ -18423,8 +18429,7 @@ fn font_scalar_inheritance_update(
             "letter-spacing",
             &inherited.letter_spacing_nonzero,
             &initial.letter_spacing_nonzero,
-            viewport,
-            color_scheme,
+            environment,
             |declaration| match &declaration.value {
                 sm::StyleValue::Keyword { value } if value == "normal" => Ok(false),
                 sm::StyleValue::Length { value, .. } if value.is_finite() => Ok(*value != 0.0),
@@ -18924,36 +18929,38 @@ fn apply_font_shaping_resolution_node(
             element,
             inherited_scalars,
             initial_scalars,
-            viewport,
-            color_scheme,
+            FontScalarEnv {
+                viewport,
+                color_scheme,
+            },
         ));
     }
     let child_scalars = element_scalars.as_ref().unwrap_or(inherited_scalars);
-    if let sm::Node::Element(element) = node {
-        if let Some(element_index) = tree.by_id.get(&element.id).copied() {
-            let features = compose_font_features(element, states, element_index, child_scalars);
-            let axes = compose_font_variation_axes(element, states, element_index, child_scalars);
-            element.style.retain(|declaration| {
-                !matches!(
-                    declaration.property,
-                    sm::StyleProperty::FontFeatures | sm::StyleProperty::FontVariationAxes
-                )
-            });
-            clean_font_shaping_extraction_evidence(element);
-            if let Some((value, from)) = features {
-                element.style.push(font_style_declaration(
-                    sm::StyleProperty::FontFeatures,
-                    value,
-                    from,
-                ));
-            }
-            if let Some((value, from)) = axes {
-                element.style.push(font_style_declaration(
-                    sm::StyleProperty::FontVariationAxes,
-                    value,
-                    from,
-                ));
-            }
+    if let sm::Node::Element(element) = node
+        && let Some(element_index) = tree.by_id.get(&element.id).copied()
+    {
+        let features = compose_font_features(element, states, element_index, child_scalars);
+        let axes = compose_font_variation_axes(element, states, element_index, child_scalars);
+        element.style.retain(|declaration| {
+            !matches!(
+                declaration.property,
+                sm::StyleProperty::FontFeatures | sm::StyleProperty::FontVariationAxes
+            )
+        });
+        clean_font_shaping_extraction_evidence(element);
+        if let Some((value, from)) = features {
+            element.style.push(font_style_declaration(
+                sm::StyleProperty::FontFeatures,
+                value,
+                from,
+            ));
+        }
+        if let Some((value, from)) = axes {
+            element.style.push(font_style_declaration(
+                sm::StyleProperty::FontVariationAxes,
+                value,
+                from,
+            ));
         }
     }
     for child in node.children_mut() {
