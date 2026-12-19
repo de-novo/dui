@@ -32,7 +32,7 @@ enum Cv {
         unit: String,
     },
     Str,
-    Hash,
+    Hash(String),
     Url,
     Delim(char),
 }
@@ -141,7 +141,7 @@ fn tokenize_block(chars: &[char], pos: &mut usize, close: Option<char>) -> Optio
             if *pos == start {
                 out.push(Cv::Delim('#'));
             } else {
-                out.push(Cv::Hash);
+                out.push(Cv::Hash(chars[start..*pos].iter().collect()));
             }
             continue;
         }
@@ -603,10 +603,6 @@ impl GrammarScanner {
                         }
                     };
                     self.pos = end + 1;
-                } else if self.chars.get(self.pos) == Some(&'?') {
-                    self.pos += 1;
-                    min = 0;
-                    max = Some(1);
                 }
             }
             node = Node::Repeat {
@@ -678,6 +674,19 @@ fn parsed_grammar(text: &str) -> Option<Rc<Node>> {
         cache.borrow_mut().insert(text.to_owned(), parsed.clone());
     });
     parsed
+}
+
+/// Productions whose machine-readable extraction is incomplete even though the
+/// specification prose defines them. CSS Masking 1 Appendix A defines the four
+/// deprecated `clip` rect sides as `<length> | auto`; the function grammar refers
+/// to `<top>`, `<right>`, `<bottom>` and `<left>` without extractable productions.
+/// These names are not used by any other extracted production.
+fn prose_completed_type_grammar(name: &str) -> Option<&'static str> {
+    match name {
+        // <https://drafts.csswg.org/css-masking-1/#funcdef-clip-rect>
+        "top" | "right" | "bottom" | "left" => Some("<length> | auto"),
+        _ => None,
+    }
 }
 
 // ---- matcher ----
@@ -1159,7 +1168,7 @@ impl<'a> Matcher<'a> {
                 }
             }
             "hash-token" => {
-                if matches!(token, Some(Cv::Hash)) {
+                if matches!(token, Some(Cv::Hash(_))) {
                     out.insert(pos + 1);
                 }
             }
@@ -1169,7 +1178,12 @@ impl<'a> Matcher<'a> {
                 }
             }
             "hex-color" => {
-                if matches!(token, Some(Cv::Hash)) {
+                // CSS Color 4 §5.2: exactly three, four, six or eight ASCII hex
+                // digits. A hash token with any other text is not a color.
+                if matches!(token, Some(Cv::Hash(text))
+                    if matches!(text.chars().count(), 3 | 4 | 6 | 8)
+                        && text.chars().all(|c| c.is_ascii_hexdigit()))
+                {
                     out.insert(pos + 1);
                 }
             }
@@ -1274,6 +1288,14 @@ impl<'a> Matcher<'a> {
             }
             return self.unknown_type_match(pos);
         }
+        if let Some(syntax) = prose_completed_type_grammar(name)
+            && let Some(grammar) = parsed_grammar(syntax)
+        {
+            self.depth.set(self.depth.get() + 1);
+            let ends = self.match_node(&grammar, pos);
+            self.depth.set(self.depth.get() - 1);
+            return ends;
+        }
         self.unknown_type_match(pos)
     }
 
@@ -1311,6 +1333,22 @@ fn contains_var_like(tokens: &[Cv]) -> bool {
             matches!(name.to_ascii_lowercase().as_str(), "var" | "env" | "attr")
                 || contains_var_like(args)
         }
+        _ => false,
+    })
+}
+
+/// Whether the value contains an identifier or function name in the vendor-extension
+/// namespace. Standard grammars cannot disprove vendor extensions: engines may accept
+/// them even when no standard production names them, so an otherwise failing match is
+/// unknown rather than invalid. Custom properties and dashed idents (`--*`) are author
+/// names, not vendor extensions.
+fn contains_vendor_prefixed_ident(tokens: &[Cv]) -> bool {
+    fn prefixed(text: &str) -> bool {
+        text.len() > 1 && text.starts_with('-') && !text.starts_with("--")
+    }
+    tokens.iter().any(|token| match token {
+        Cv::Ident(text) => prefixed(text),
+        Cv::Function { name, args } => prefixed(name) || contains_vendor_prefixed_ident(args),
         _ => false,
     })
 }
@@ -1395,12 +1433,65 @@ fn legacy_keyword_overlay(css_property: &str) -> Option<&'static str> {
 /// `mask-composite` grammar rejects), so an alias-derived grammar cannot prove a
 /// declaration invalid.
 fn overlaid_property_grammar(css_property: &str) -> Option<std::borrow::Cow<'static, str>> {
-    let syntax = property_values::direct_property_grammar(css_property)?;
-    if let Some(extra) = legacy_keyword_overlay(css_property) {
-        Some(std::borrow::Cow::Owned(format!("{syntax} | {extra}")))
+    let extracted = property_values::direct_property_grammar(css_property)?;
+    // SVG 2 §13.2 defines the paint grammar used by its fill and stroke properties:
+    // <https://www.w3.org/TR/SVG/latest/painting.html#SpecifyingPaint>. The extracted
+    // `<paint>` type instead comes from the incomplete CSS Fill and Stroke draft
+    // (`none | <image> | <svg-paint>`), whose own text says the SVG2 paint section still
+    // needs to be incorporated. Composing those two different definitions would reject
+    // the solid-color and paint-server forms SVG 2 assigns to these properties, so use
+    // the grammar from the same specification as the property definition.
+    let svg2_paint = "none | <color> | <url> [none | <color>]? | context-fill | context-stroke";
+    let base = if matches!(css_property, "fill" | "stroke") && extracted == "<paint>" {
+        std::borrow::Cow::Borrowed(svg2_paint)
     } else {
-        Some(std::borrow::Cow::Borrowed(syntax))
+        std::borrow::Cow::Borrowed(extracted)
+    };
+    if let Some(extra) = legacy_keyword_overlay(css_property) {
+        Some(std::borrow::Cow::Owned(format!("{base} | {extra}")))
+    } else {
+        Some(base)
     }
+}
+
+/// Match a complete value against one grammar text in strict mode. This helper is only
+/// for prose- or engine-accepted alternatives whose status is intrinsically unproven;
+/// a match never upgrades a value to Valid.
+fn strict_grammar_matches(grammar_text: &str, tokens: &[Cv]) -> bool {
+    let Some(grammar) = parsed_grammar(grammar_text) else {
+        return false;
+    };
+    let matcher = Matcher {
+        tokens,
+        lenient: false,
+        relative_numbers: false,
+        budget: Rc::new(Cell::new(BUDGET)),
+        depth: Rc::new(Cell::new(0)),
+    };
+    matcher.match_node(&grammar, 0).contains(&tokens.len()) && !matcher.over_budget()
+}
+
+/// Forms a browser may accept even though the machine-readable standard grammar does
+/// not require them. These alternatives only weaken Invalid to Unknown.
+fn unproven_alternative_matches(css_property: &str, tokens: &[Cv]) -> bool {
+    // CSS Masking 1 Appendix A requires comma-separated legacy rect() arguments but
+    // says user agents may also support separation without commas (not a mixture).
+    // Since that support is optional, a space-separated match is not standard-valid,
+    // but the declaration cannot be proven to drop.
+    if css_property == "clip" && strict_grammar_matches("rect( [ <length> | auto ]{4} )", tokens) {
+        return true;
+    }
+    // SVG 2 geometry properties are defined as <length-percentage>, while Blink and
+    // WebKit also accept unitless numbers for this property class (w3c/csswg-drafts
+    // issue 3057, public-svg-issues 2018-08-27). The extension is not standardized,
+    // so it cannot be Valid; because those engines do not drop it, it is not a
+    // browser-independent proof of Invalid either.
+    if matches!(css_property, "cx" | "cy" | "r" | "rx" | "ry" | "x" | "y")
+        && matches!(tokens, [Cv::Number { .. }])
+    {
+        return true;
+    }
+    false
 }
 
 /// Match a declaration value against a property's spec grammar. Custom properties and
@@ -1449,7 +1540,11 @@ pub fn validate_value(css_property: &str, value_text: &str) -> GrammarVerdict {
             return GrammarVerdict::Unknown;
         }
     }
-    GrammarVerdict::Invalid
+    if contains_vendor_prefixed_ident(&tokens) || unproven_alternative_matches(&lower, &tokens) {
+        GrammarVerdict::Unknown
+    } else {
+        GrammarVerdict::Invalid
+    }
 }
 
 /// Whether a browser would drop this declaration at parse time because its value does
@@ -1548,6 +1643,71 @@ mod tests {
             GrammarVerdict::Valid
         );
         assert_eq!(verdict("grid-template-rows", "none"), GrammarVerdict::Valid);
+    }
+
+    #[test]
+    fn comma_list_multiplier_stacks_with_optionality() {
+        // CSS Values 4 §2.3: `#?` optionalizes the whole comma-separated repetition;
+        // it does not reduce that repetition to at most one item.
+        assert_eq!(
+            verdict(
+                "background-image",
+                "linear-gradient(red 0%, blue 50%, red 100%)"
+            ),
+            GrammarVerdict::Valid
+        );
+        assert_eq!(
+            verdict("background-image", "linear-gradient(red, blue, green, red)"),
+            GrammarVerdict::Valid
+        );
+    }
+
+    #[test]
+    fn hex_color_requires_ascii_hex_digits() {
+        // CSS Color 4 §5.2: three, four, six or eight hex digits only.
+        for value in ["#abc", "#abcd", "#a1b2c3", "#a1b2c3d4"] {
+            assert_eq!(verdict("color", value), GrammarVerdict::Valid, "{value}");
+        }
+        for value in ["#óEB83E2", "#ggg", "#ab", "#abcde", "#abcdef0"] {
+            assert_eq!(verdict("color", value), GrammarVerdict::Invalid, "{value}");
+        }
+    }
+
+    #[test]
+    fn svg_paint_and_geometry_parse_classes() {
+        for value in ["#0000", "#2c353c", "#aaa", "#ffffff", "currentColor"] {
+            assert_eq!(verdict("stroke", value), GrammarVerdict::Valid, "{value}");
+        }
+        assert_eq!(
+            verdict("stroke", "url(#paint-server) #123456"),
+            GrammarVerdict::Valid
+        );
+        assert_eq!(verdict("stroke", "context-fill"), GrammarVerdict::Valid);
+        for (property, value) in [("rx", "1"), ("x", "3"), ("y", "4")] {
+            assert_eq!(
+                verdict(property, value),
+                GrammarVerdict::Unknown,
+                "{property}: {value}"
+            );
+        }
+    }
+
+    #[test]
+    fn prose_and_vendor_forms_are_unknown_not_invalid() {
+        for value in ["rect(0 0 0 0)", "rect(0px 0px 0px 0px)"] {
+            assert_eq!(verdict("clip", value), GrammarVerdict::Unknown, "{value}");
+        }
+        for value in ["rect(0, 0, 0, 0)", "rect(auto, 0px, auto, 0px)"] {
+            assert_eq!(verdict("clip", value), GrammarVerdict::Valid, "{value}");
+        }
+        assert_eq!(
+            verdict("outline", "1px auto -webkit-focus-ring-color"),
+            GrammarVerdict::Unknown
+        );
+        assert_eq!(
+            verdict("text-align", "-webkit-match-parent"),
+            GrammarVerdict::Unknown
+        );
     }
 }
 
