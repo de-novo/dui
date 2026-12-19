@@ -8868,6 +8868,16 @@ fn display_revert_substitution_and_escaped_id_selectors_resolve() {
             "flex",
         ),
         (
+            "@layer base,reset;@layer reset{.probe{display:revert-layer;width:20px;height:10px}}@layer base{.probe{display:flex}}",
+            "",
+            "flex",
+        ),
+        (
+            ".probe{display:flex;width:20px;height:10px}.probe{display:flex grid}",
+            "",
+            "flex",
+        ),
+        (
             ".reset *:where(:not(html,iframe,canvas,img,svg,video):not(svg *,symbol *)){display:revert}.probe{width:20px;height:10px}",
             "root.className='reset';",
             "block",
