@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -92,9 +92,13 @@ function runWorker({ files, script = '', body = '', state = null, width = 1024, 
     writeFileSync(statePath, JSON.stringify(state));
     args.push('--state-json', statePath);
   }
-  const run = spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 30_000 });
-  assert.equal(run.status, 0, `worker failed\nstdout:\n${run.stdout}\nstderr:\n${run.stderr}`);
-  return { temp, output: JSON.parse(readFileSync(out, 'utf8')) };
+  try {
+    const run = spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 30_000 });
+    assert.equal(run.status, 0, `worker failed\nstdout:\n${run.stdout}\nstderr:\n${run.stderr}`);
+    return { output: JSON.parse(readFileSync(out, 'utf8')) };
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
 }
 
 test('a detached same-origin image loads and can drive insertion of a visible image', () => {
