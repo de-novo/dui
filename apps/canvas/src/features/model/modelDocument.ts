@@ -115,6 +115,52 @@ type FillLayer = {
   clip?: string;
   origin?: string;
 };
+type ClipShapeRadius = string | ModelLength;
+type ClipShapeCenterAxis = { alignment: number; offset?: ModelLength };
+type ClipShapeCenter = { x: ClipShapeCenterAxis; y: ClipShapeCenterAxis };
+type ClipShapeCorner = { x: ModelLength; y: ModelLength };
+type ClipShapeCorners = {
+  topLeft: ClipShapeCorner;
+  topRight: ClipShapeCorner;
+  bottomRight: ClipShapeCorner;
+  bottomLeft: ClipShapeCorner;
+};
+type ClipShapeShape = {
+  inset?: {
+    top: ModelLength;
+    right: ModelLength;
+    bottom: ModelLength;
+    left: ModelLength;
+    round?: ClipShapeCorners;
+  };
+  xywh?: {
+    x: ModelLength;
+    y: ModelLength;
+    width: ModelLength;
+    height: ModelLength;
+    round?: ClipShapeCorners;
+  };
+  rect?: {
+    top: ModelLength | "auto";
+    right: ModelLength | "auto";
+    bottom: ModelLength | "auto";
+    left: ModelLength | "auto";
+    round?: ClipShapeCorners;
+  };
+  circle?: { radius?: ClipShapeRadius; center?: ClipShapeCenter };
+  ellipse?: {
+    radiusX?: ClipShapeRadius;
+    radiusY?: ClipShapeRadius;
+    center?: ClipShapeCenter;
+  };
+  polygon?: {
+    fillRule?: string;
+    round?: ModelLength;
+    points: { x: ModelLength; y: ModelLength }[];
+  };
+  box?: string;
+};
+type ClipShapeClip = { shape: ClipShapeShape; referenceBox?: string };
 type Value =
   | { kind: "length"; value: number; unit: LengthUnit }
   | {
@@ -129,6 +175,7 @@ type Value =
   | { kind: "tracks"; tracks: GridTrack[] }
   | { kind: "fillLayers"; layers: FillLayer[] }
   | { kind: "transforms"; operations: TransformOperation[] }
+  | { kind: "clipShape"; clips: ClipShapeClip[] }
   | { kind: "token"; token: string; resolved?: Value }
   | { kind: "unresolved"; text: string; reason: string; refinement?: Value };
 type Condition = {
@@ -626,6 +673,141 @@ function fillRepeatCss(repeat: FillRepeat | undefined): string {
 
 function fillBoxCss(box: string | undefined, fallback: string): string {
   return (box ?? fallback).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+function clipBoxCss(box: string): string {
+  return box.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+function clipCornersCss(corners: ClipShapeCorners, env: LengthEnvironment): string | undefined {
+  const names = ["topLeft", "topRight", "bottomRight", "bottomLeft"] as const;
+  const horizontal: string[] = [];
+  const vertical: string[] = [];
+  for (const name of names) {
+    const x = cssLength(corners[name].x, env);
+    const y = cssLength(corners[name].y, env);
+    if (x === undefined || y === undefined) return undefined;
+    horizontal.push(x);
+    vertical.push(y);
+  }
+  return horizontal.join(" ") === vertical.join(" ")
+    ? horizontal.join(" ")
+    : `${horizontal.join(" ")} / ${vertical.join(" ")}`;
+}
+
+function clipRoundCss(
+  round: ClipShapeCorners | undefined,
+  env: LengthEnvironment,
+): string | undefined {
+  if (!round) return "";
+  const corners = clipCornersCss(round, env);
+  return corners === undefined ? undefined : ` round ${corners}`;
+}
+
+function clipRadiusCss(radius: ClipShapeRadius, env: LengthEnvironment): string | undefined {
+  if (typeof radius === "string")
+    return radius.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+  return cssLength(radius, env);
+}
+
+function clipCenterCss(center: ClipShapeCenter, env: LengthEnvironment): string {
+  return `at ${fillAxisCss(center.x, env)} ${fillAxisCss(center.y, env)}`;
+}
+
+// Serialize one neutral clip shape back to the CSS basic-shape grammar it means
+// (CSS Masking 1 §5.1). Percentages stay symbolic: the browser resolves them against
+// the same reference box the model names. Returns undefined when a length cannot be
+// represented, so the caller notes the clip instead of painting the element unclipped.
+function clipShapeShapeCss(shape: ClipShapeShape, env: LengthEnvironment): string | undefined {
+  if (shape.inset) {
+    const edges = [shape.inset.top, shape.inset.right, shape.inset.bottom, shape.inset.left].map(
+      (edge) => cssLength(edge, env),
+    );
+    if (edges.some((edge) => edge === undefined)) return undefined;
+    const round = clipRoundCss(shape.inset.round, env);
+    if (round === undefined) return undefined;
+    return `inset(${edges.join(" ")}${round})`;
+  }
+  if (shape.xywh) {
+    const parts = [shape.xywh.x, shape.xywh.y, shape.xywh.width, shape.xywh.height].map((part) =>
+      cssLength(part, env),
+    );
+    if (parts.some((part) => part === undefined)) return undefined;
+    const round = clipRoundCss(shape.xywh.round, env);
+    if (round === undefined) return undefined;
+    return `xywh(${parts.join(" ")}${round})`;
+  }
+  if (shape.rect) {
+    const parts = [shape.rect.top, shape.rect.right, shape.rect.bottom, shape.rect.left].map(
+      (edge) => (typeof edge === "string" ? edge : cssLength(edge, env)),
+    );
+    if (parts.some((part) => part === undefined)) return undefined;
+    const round = clipRoundCss(shape.rect.round, env);
+    if (round === undefined) return undefined;
+    return `rect(${parts.join(" ")}${round})`;
+  }
+  if (shape.circle) {
+    const radius =
+      shape.circle.radius !== undefined ? clipRadiusCss(shape.circle.radius, env) : undefined;
+    if (shape.circle.radius !== undefined && radius === undefined) return undefined;
+    const center = shape.circle.center ? ` ${clipCenterCss(shape.circle.center, env)}` : "";
+    return `circle(${`${radius ?? ""}${center}`.trim()})`;
+  }
+  if (shape.ellipse) {
+    const radiusX =
+      shape.ellipse.radiusX !== undefined ? clipRadiusCss(shape.ellipse.radiusX, env) : undefined;
+    const radiusY =
+      shape.ellipse.radiusY !== undefined ? clipRadiusCss(shape.ellipse.radiusY, env) : undefined;
+    if (shape.ellipse.radiusX !== undefined && radiusX === undefined) return undefined;
+    if (shape.ellipse.radiusY !== undefined && radiusY === undefined) return undefined;
+    let radii: string | undefined;
+    if (radiusX !== undefined && radiusY !== undefined) radii = `${radiusX} ${radiusY}`;
+    // One radial-size keyword sizes both axes in the source grammar; the CSS ellipse()
+    // function accepts keywords only as a pair, so the single keyword serializes twice.
+    else if (radiusX !== undefined && radiusX.includes("-side")) radii = `${radiusX} ${radiusX}`;
+    else if (radiusY !== undefined && radiusY.includes("-side")) radii = `${radiusY} ${radiusY}`;
+    else if (radiusX !== undefined || radiusY !== undefined) return undefined;
+    const center = shape.ellipse.center ? ` ${clipCenterCss(shape.ellipse.center, env)}` : "";
+    return `ellipse(${`${radii ?? ""}${center}`.trim()})`;
+  }
+  if (shape.polygon) {
+    const points: string[] = [];
+    for (const point of shape.polygon.points ?? []) {
+      const x = cssLength(point.x, env);
+      const y = cssLength(point.y, env);
+      if (x === undefined || y === undefined) return undefined;
+      points.push(`${x} ${y}`);
+    }
+    if (!points.length) return undefined;
+    const round =
+      shape.polygon.round !== undefined ? cssLength(shape.polygon.round, env) : undefined;
+    if (shape.polygon.round !== undefined && round === undefined) return undefined;
+    const prefix = [
+      shape.polygon.fillRule,
+      round !== undefined ? `round ${round}` : undefined,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return `polygon(${prefix ? `${prefix}, ` : ""}${points.join(", ")})`;
+  }
+  if (typeof shape.box === "string") return clipBoxCss(shape.box);
+  return undefined;
+}
+
+// The model's clip list is an intersection; one CSS clip-path value is a single shape.
+// Several entries have no CSS equivalent, so the clip is noted instead of painted wrong.
+function clipShapeCss(
+  value: Extract<Value, { kind: "clipShape" }>,
+  env: LengthEnvironment,
+): string | undefined {
+  const clips = value.clips ?? [];
+  if (clips.length !== 1) return undefined;
+  const clip = clips[0];
+  const css = clipShapeShapeCss(clip.shape ?? {}, env);
+  if (css === undefined) return undefined;
+  if (typeof clip.shape?.box === "string") return css;
+  const box = clip.referenceBox ? clipBoxCss(clip.referenceBox) : undefined;
+  return [css, box].filter(Boolean).join(" ");
 }
 
 function applyFillLayers(
@@ -1706,6 +1888,13 @@ function prepareDrawing(
           hasFillLayers = true;
           const value = typedValue(d.value);
           if (value.kind === "fillLayers") fillLayers = value;
+          else note(n, d.from.text);
+          continue;
+        }
+        if (d.property === "clipShape") {
+          const value = typedValue(d.value);
+          const css = value.kind === "clipShape" ? clipShapeCss(value, env) : undefined;
+          if (css) el.style.clipPath = css;
           else note(n, d.from.text);
           continue;
         }
