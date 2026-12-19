@@ -131,6 +131,39 @@ function clipShapeCellValue(shape: string): Json {
   }
 }
 
+const DECORATION_LENGTH_PROPERTIES = new Set(["textDecorationThickness", "textUnderlineOffset"]);
+
+function decorationLengthExample(unit: string): number {
+  if (unit === "percent") return 10;
+  if (unit === "rem" || unit === "em") return 0.125;
+  if (unit === "pt") return 1.5;
+  if (unit === "sp") return 1.5;
+  if (["ch", "ex", "cap", "ic", "lh", "rlh"].includes(unit)) return 0.2;
+  if (
+    [
+      "vw",
+      "vh",
+      "svw",
+      "svh",
+      "lvw",
+      "lvh",
+      "dvw",
+      "dvh",
+      "vmin",
+      "vmax",
+      "cqw",
+      "cqh",
+      "cqi",
+      "cqb",
+      "cqmin",
+      "cqmax",
+    ].includes(unit)
+  ) {
+    return 0.5;
+  }
+  return 2;
+}
+
 const REPLACED_BOX_WIDTH = 56;
 const REPLACED_BOX_HEIGHT = 40;
 // The image quadrant boundaries are deliberately off-center. Centered boundaries make
@@ -450,8 +483,22 @@ function valueForCell(cell: Cell): Json {
   const value = cell.value;
   if (!value) throw new Error(`not a style cell: ${cell.id}`);
   if (value.kind === "keyword") return keyword(value.keyword);
-  if (value.kind === "length") return length(LENGTH_EXAMPLES[value.unit] ?? 24, value.unit);
+  if (value.kind === "length") {
+    const decoration = DECORATION_LENGTH_PROPERTIES.has(cell.property ?? "");
+    return length(
+      decoration ? decorationLengthExample(value.unit) : (LENGTH_EXAMPLES[value.unit] ?? 24),
+      value.unit,
+    );
+  }
   if (value.kind === "clamp") {
+    if (DECORATION_LENGTH_PROPERTIES.has(cell.property ?? "")) {
+      return {
+        kind: "clamp",
+        min: bareLength(1),
+        preferred: bareLength(2),
+        max: bareLength(4),
+      };
+    }
     return {
       kind: "clamp",
       min: bareLength(12),
@@ -604,6 +651,12 @@ function representativeValue(property: string): Json {
     letterSpacing: length(2),
     textAlign: keyword("end"),
     textDecorationLine: keyword("underline"),
+    textDecorationColor: color("#cc0000"),
+    textDecorationStyle: keyword("double"),
+    textDecorationThickness: length(2),
+    textUnderlineOffset: length(3),
+    textUnderlinePosition: keyword("under"),
+    textDecorationSkipInk: keyword("none"),
     borderCollapse: keyword("collapse"),
     captionSide: keyword("bottom"),
     verticalAlign: keyword("top"),
@@ -830,6 +883,15 @@ const GRID_CHILD = new Set([
 ]);
 const OVERFLOW = new Set(["overflowX", "overflowY"]);
 const POSITION = new Set(["position", "top", "right", "bottom", "left", "zIndex"]);
+const DECORATION_DETAIL_PROPERTIES = new Set([
+  "textDecorationColor",
+  "textDecorationStyle",
+  "textDecorationThickness",
+  "textUnderlineOffset",
+  "textUnderlinePosition",
+  "textDecorationSkipInk",
+]);
+
 const TEXT = new Set([
   "fontFamily",
   "fontSize",
@@ -839,6 +901,12 @@ const TEXT = new Set([
   "letterSpacing",
   "textAlign",
   "textDecorationLine",
+  "textDecorationColor",
+  "textDecorationStyle",
+  "textDecorationThickness",
+  "textUnderlineOffset",
+  "textUnderlinePosition",
+  "textDecorationSkipInk",
   "textTransform",
   "whiteSpace",
   "fontOpticalSize",
@@ -861,6 +929,9 @@ function sceneFor(property: string): SceneNode {
   if (GRID_CHILD.has(property)) return gridScene([], true);
   if (OVERFLOW.has(property)) return overflowScene();
   if (POSITION.has(property)) return positionScene();
+  if (DECORATION_DETAIL_PROPERTIES.has(property)) {
+    return textScene([decl("textDecorationLine", keyword("underline"))]);
+  }
   if (TEXT.has(property)) return textScene();
   if (TABLE.has(property)) return tableScene();
   if (TABLE_CELL.has(property)) return tableScene([], true);

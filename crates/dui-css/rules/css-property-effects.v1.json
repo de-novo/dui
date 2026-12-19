@@ -576,31 +576,31 @@
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "CSS Text Decoration Module Level 3 §2.4 (text-decoration-style): sets the decoration line style; does not affect layout."
+      "spec": "CSS Text Decoration Module Level 3 §2.2 (text-decoration-style): sets the decoration line style; does not affect layout."
     },
     "text-decoration-thickness": {
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "CSS Text Decoration Module Level 4 §2.5 (text-decoration-thickness): sets the painted decoration thickness; decorations do not affect line box layout."
+      "spec": "CSS Text Decoration Module Level 4 §2.4 (text-decoration-thickness): sets the painted decoration thickness; decorations do not affect line box layout."
     },
     "text-decoration-skip-ink": {
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "CSS Text Decoration Module Level 4 §text-decoration-skip-ink controls interruptions in painted decoration lines around glyphs."
+      "spec": "CSS Text Decoration Module Level 4 §2.10.4 (text-decoration-skip-ink): controls interruptions in painted decoration lines around glyphs."
     },
     "text-underline-position": {
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "CSS Text Decoration Module Level 3 §text-underline-position selects the location of underline ink without changing line box metrics."
+      "spec": "CSS Text Decoration Module Level 3 §2.5 (text-underline-position): selects the location of underline ink without changing line box metrics."
     },
     "text-underline-offset": {
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "CSS Text Decoration Module Level 4 §2.6 (text-underline-offset): moves the painted underline; does not affect layout."
+      "spec": "CSS Text Decoration Module Level 4 §2.8 (text-underline-offset): moves the painted underline; does not affect layout."
     },
     "text-shadow": {
       "affectsPaint": true,

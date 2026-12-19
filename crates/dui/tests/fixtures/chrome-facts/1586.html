@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>1586 chrome facts</title>
+<!-- reference viewport: 800x600. Generated synthetic probes for Selectors 4
+     relative selectors in :has(). Reference-browser computed cascade winners
+     are in 1586.chrome.json; dui answers in 1586.dui.json were executed at
+     that size. -->
+<style>
+  body { margin: 0; }
+  section { display: block; }
+  .probe { display: none; width: 10px; }
+
+  #adjacent-hit:has(+ .adjacent-x) .probe,
+  #adjacent-gap:has(+ .adjacent-x) .probe { display: block; width: 17px; }
+  #general-hit:has(~ .general-x) .probe,
+  #general-before:has(~ .general-x) .probe { display: block; width: 17px; }
+
+  #popover-closed-anchor:has(+ .closed-pop:popover-open) .probe,
+  #popover-open-anchor:has(+ .open-pop:popover-open) .probe { display: block; width: 17px; }
+
+  #mixed-adjacent-hit:has(+ .ma-hit > .mb-hit) .probe,
+  #mixed-adjacent-miss:has(+ .ma-miss > .mb-miss) .probe { display: block; width: 17px; }
+  #mixed-general-hit:has(~ .ga-hit .gb-hit) .probe,
+  #mixed-general-miss:has(~ .ga-miss .gb-miss) .probe { display: block; width: 17px; }
+
+  #runtime-open-anchor:has(+ .runtime-x) .probe { display: block; width: 17px; }
+</style>
+</head>
+<body>
+<section><div id="adjacent-hit"><span class="probe" data-probe="adjacent-hit"></span></div><div class="adjacent-x"></div></section>
+<section><div id="adjacent-gap"><span class="probe" data-probe="adjacent-gap"></span></div><div class="spacer"></div><div class="adjacent-x"></div></section>
+
+<section><div id="general-hit"><span class="probe" data-probe="general-hit"></span></div><div class="spacer"></div><div class="general-x"></div></section>
+<section><div class="general-x"></div><div id="general-before"><span class="probe" data-probe="general-before"></span></div></section>
+
+<section><div id="popover-closed-anchor"><span class="probe" data-probe="popover-closed"></span></div><div class="closed-pop" popover>closed</div></section>
+<section><div id="popover-open-anchor"><span class="probe" data-probe="popover-open"></span></div><div class="open-pop" id="open-pop" popover>open</div></section>
+
+<section><div id="mixed-adjacent-hit"><span class="probe" data-probe="mixed-adjacent-hit"></span></div><div class="ma-hit"><div class="mb-hit"></div></div></section>
+<section><div id="mixed-adjacent-miss"><span class="probe" data-probe="mixed-adjacent-miss"></span></div><div class="ma-miss"><div class="other"></div></div></section>
+<section><div id="mixed-general-hit"><span class="probe" data-probe="mixed-general-hit"></span></div><div class="spacer"></div><div class="ga-hit"><div><div class="gb-hit"></div></div></div></section>
+<section><div id="mixed-general-miss"><span class="probe" data-probe="mixed-general-miss"></span></div><div class="ga-miss"><div><div class="other"></div></div></div></section>
+
+<section><div id="runtime-open-anchor"><span class="probe" data-probe="runtime-open"></span></div></section>
+
+<script>
+(function () {
+  var openPopover = document.getElementById('open-pop');
+  if (openPopover && typeof openPopover.showPopover === 'function') {
+    openPopover.showPopover();
+  }
+  var runtimeAnchor = document.getElementById('runtime-open-anchor');
+  if (runtimeAnchor) {
+    var inserted = document.createElement('div');
+    inserted.className = 'runtime-x';
+    runtimeAnchor.parentNode.insertBefore(inserted, runtimeAnchor.nextSibling);
+  }
+  function collect() {
+    var answer = {};
+    var probes = document.querySelectorAll('[data-probe]');
+    for (var i = 0; i < probes.length; i++) {
+      var probe = probes[i];
+      var style = getComputedStyle(probe);
+      answer[probe.getAttribute('data-probe')] = {
+        display: style.display,
+        width: style.width
+      };
+    }
+    answer.openPopoverMatches = openPopover ? openPopover.matches(':popover-open') : false;
+    document.body.dataset.answer = JSON.stringify(answer);
+  }
+  collect();
+})();
+</script>
+</body>
+</html>

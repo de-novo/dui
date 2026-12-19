@@ -20,11 +20,11 @@ export type CellValue =
   | { kind: "text" }
   | { kind: "inherit" }
   | { kind: "token" }
-  | { kind: "unresolved" };
+  | { kind: "unresolved"; text?: string; reason?: string; refinement?: Json };
 
 export type Cell = {
   id: string;
-  group: "style" | "when" | "node" | "role" | "motion.trigger" | "motion.easing";
+  group: "style" | "when" | "node" | "role" | "motion.trigger" | "motion.easing" | "input";
   property?: string;
   value?: CellValue;
   name?: string;
@@ -249,6 +249,25 @@ export function deriveCells(): {
     style(property, { kind: "inherit" }, "inherit");
     style(property, { kind: "token" }, "token");
     if (accepted.unresolved) style(property, { kind: "unresolved" }, "unresolved");
+  }
+  for (const keyword of ["auto", "from-font"]) {
+    cells.push({
+      id: `style.textDecorationThickness=${keyword}`,
+      group: "style",
+      property: "textDecorationThickness",
+      value: {
+        kind: "unresolved",
+        text: keyword,
+        reason:
+          keyword === "auto"
+            ? "text-decoration-thickness auto requires user-agent or font metrics to choose a thickness"
+            : "text-decoration-thickness from-font requires first-available-font underline metrics",
+        refinement: { kind: "keyword", value: keyword },
+      },
+    });
+  }
+  for (const form of ["full", "line-only", "none"]) {
+    cells.push({ id: `input.text-decoration=${form}`, group: "input", name: form });
   }
   for (const condition of ["minWidth", "maxWidth", "interaction", "colorScheme", "expr"]) {
     cells.push({ id: `when.${condition}`, group: "when", name: condition });

@@ -104,6 +104,9 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::BlockEllipsis
             | sm::StyleProperty::TextIndent
             | sm::StyleProperty::LineBreakStrategy
+            | sm::StyleProperty::TextUnderlineOffset
+            | sm::StyleProperty::TextUnderlinePosition
+            | sm::StyleProperty::TextDecorationSkipInk
     )
 }
 
@@ -398,6 +401,12 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::LetterSpacing => "letterSpacing",
             sm::StyleProperty::TextAlign => "textAlign",
             sm::StyleProperty::TextDecorationLine => "textDecorationLine",
+            sm::StyleProperty::TextDecorationColor => "textDecorationColor",
+            sm::StyleProperty::TextDecorationStyle => "textDecorationStyle",
+            sm::StyleProperty::TextDecorationThickness => "textDecorationThickness",
+            sm::StyleProperty::TextUnderlineOffset => "textUnderlineOffset",
+            sm::StyleProperty::TextUnderlinePosition => "textUnderlinePosition",
+            sm::StyleProperty::TextDecorationSkipInk => "textDecorationSkipInk",
             sm::StyleProperty::BorderCollapse => "borderCollapse",
             sm::StyleProperty::CaptionSide => "captionSide",
             sm::StyleProperty::VerticalAlign => "verticalAlign",
@@ -512,6 +521,12 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::BorderLeftColor
         | sm::StyleProperty::Opacity
         | sm::StyleProperty::TextDecorationLine
+        | sm::StyleProperty::TextDecorationColor
+        | sm::StyleProperty::TextDecorationStyle
+        | sm::StyleProperty::TextDecorationThickness
+        | sm::StyleProperty::TextUnderlineOffset
+        | sm::StyleProperty::TextUnderlinePosition
+        | sm::StyleProperty::TextDecorationSkipInk
         | sm::StyleProperty::BackdropBlur
         | sm::StyleProperty::ZIndex
         | sm::StyleProperty::DotRadius
@@ -691,6 +706,22 @@ mod geometry_tests {
     fn paint_only_properties_do_not_affect_geometry() {
         assert!(!property_affects_geometry(sm::StyleProperty::BorderColor));
         assert!(!property_affects_geometry(sm::StyleProperty::Background));
+        for property in [
+            sm::StyleProperty::TextDecorationColor,
+            sm::StyleProperty::TextDecorationStyle,
+            sm::StyleProperty::TextDecorationThickness,
+            sm::StyleProperty::TextUnderlineOffset,
+            sm::StyleProperty::TextUnderlinePosition,
+            sm::StyleProperty::TextDecorationSkipInk,
+        ] {
+            assert!(!property_affects_geometry(property), "{property:?}");
+        }
+        assert!(inherited(sm::StyleProperty::TextUnderlineOffset));
+        assert!(inherited(sm::StyleProperty::TextUnderlinePosition));
+        assert!(inherited(sm::StyleProperty::TextDecorationSkipInk));
+        assert!(!inherited(sm::StyleProperty::TextDecorationColor));
+        assert!(!inherited(sm::StyleProperty::TextDecorationStyle));
+        assert!(!inherited(sm::StyleProperty::TextDecorationThickness));
         assert!(property_affects_geometry(sm::StyleProperty::Display));
         assert!(property_affects_geometry(sm::StyleProperty::BorderTopWidth));
         assert!(property_affects_geometry(sm::StyleProperty::Transform));

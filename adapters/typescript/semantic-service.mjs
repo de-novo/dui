@@ -3,10 +3,14 @@
 // all type answers come from the project's installed TypeScript 7 compiler.
 import { spawnSync } from "node:child_process";
 import { readFileSync, statSync, writeSync } from "node:fs";
-import { createRequire } from "node:module";
-import { isAbsolute, join, relative, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { isAbsolute, relative, resolve } from "node:path";
 import readline from "node:readline";
+import {
+  compilerProvenance,
+  discoverTypeScriptCompiler,
+  importTypeScriptApi,
+  typeScriptApiDisplayName,
+} from "../typescript-compiler-discovery.mjs";
 
 const [rootArgument, tsconfigArgument] = process.argv.slice(2);
 if (!rootArgument) {
@@ -15,7 +19,6 @@ if (!rootArgument) {
 }
 const root = resolve(rootArgument);
 const tsconfig = resolve(root, tsconfigArgument || "tsconfig.json");
-const require = createRequire(join(root, "package.json"));
 const PROTOCOL = 1;
 
 function send(value) {
@@ -32,46 +35,12 @@ function failBoot(reason, extra = {}) {
   });
 }
 
-function typeScriptApiSpecifier(part) {
-  const exportsMap = compilerPackage?.exports;
-  if (!exportsMap || typeof exportsMap !== "object") return null;
-  if (Object.prototype.hasOwnProperty.call(exportsMap, `./${part}`)) return `typescript/${part}`;
-  if (Object.prototype.hasOwnProperty.call(exportsMap, `./unstable/${part}`)) {
-    return `typescript/unstable/${part}`;
-  }
-  return null;
-}
-
-function typeScriptApiDisplayName(part, specifier) {
-  return specifier ?? `typescript/${part} or typescript/unstable/${part}`;
-}
-
 function prototypeMethodPresent(prototype, name) {
   for (let current = prototype; current; current = Object.getPrototypeOf(current)) {
     const descriptor = Object.getOwnPropertyDescriptor(current, name);
     if (descriptor) return typeof descriptor.value === "function" || typeof descriptor.get === "function";
   }
   return false;
-}
-
-async function importProjectExport(part) {
-  const specifier = typeScriptApiSpecifier(part);
-  if (!specifier) return { module: null, specifier: null };
-  try {
-    const resolved = require.resolve(specifier);
-    return { module: await import(pathToFileURL(resolved).href), specifier };
-  } catch {
-    return { module: null, specifier };
-  }
-}
-
-function stableTypeScriptSeven(version) {
-  const parts = typeof version === "string" ? version.split(".") : [];
-  return (
-    parts.length === 3 &&
-    parts[0] === "7" &&
-    parts.slice(1).every((part) => /^(0|[1-9]\d*)$/.test(part))
-  );
 }
 
 let cachedMemory = { value: 0, at: 0 };
@@ -116,18 +85,33 @@ function memoryBytes(force = false) {
   return total;
 }
 
-function packageVersion() {
-  try {
-    return require("typescript/package.json");
-  } catch {
-    return null;
-  }
-}
-
-const compilerPackage = packageVersion();
-const version = compilerPackage?.version;
-const syncExport = await importProjectExport("sync");
-const astExport = await importProjectExport("ast");
+const compilerDiscovery = discoverTypeScriptCompiler(root);
+const compilerSelection = compilerDiscovery.compiler;
+const version = compilerSelection?.version;
+const compilerEvidence = compilerProvenance(compilerSelection);
+const discoveryEvidence = {
+  status: compilerDiscovery.status,
+  reason: compilerDiscovery.reason,
+  diagnostics: compilerDiscovery.diagnostics,
+  candidates: compilerDiscovery.candidates.map((candidate) => ({
+    kind: candidate.kind,
+    specifier: candidate.specifier,
+    dependencySpec: candidate.dependencySpec,
+    dependencyField: candidate.dependencyField,
+    directory: candidate.directory,
+    name: candidate.name,
+    version: candidate.version,
+    status: candidate.status,
+    reason: candidate.reason,
+  })),
+};
+const emptyExport = { module: null, specifier: null };
+const syncExport = compilerSelection
+  ? await importTypeScriptApi(compilerSelection, "sync")
+  : emptyExport;
+const astExport = compilerSelection
+  ? await importTypeScriptApi(compilerSelection, "ast")
+  : emptyExport;
 const sync = syncExport.module;
 const ast = astExport.module;
 const syncExportName = typeScriptApiDisplayName("sync", syncExport.specifier);
@@ -184,8 +168,10 @@ let snapshot = null;
 let project = null;
 let closed = false;
 let unavailable = null;
-if (compilerPackage?.name !== "typescript" || !stableTypeScriptSeven(version)) {
-  unavailable = `project requires official stable TypeScript 7.x; found ${version || "unavailable"}`;
+if (compilerDiscovery.status !== "selected" || !compilerSelection) {
+  unavailable =
+    compilerDiscovery.reason ??
+    `project requires official stable TypeScript 7.x; found ${version || "unavailable"}`;
 } else if (missing.length) {
   unavailable = `installed TypeScript does not expose ${missing.join(", ")}`;
 } else {
@@ -197,13 +183,20 @@ if (compilerPackage?.name !== "typescript" || !stableTypeScriptSeven(version)) {
 }
 
 if (unavailable) {
-  failBoot(unavailable, { compiler: version ?? null, capabilities });
+  failBoot(unavailable, {
+    compiler: version ?? null,
+    capabilities,
+    compilerProvenance: compilerEvidence,
+    compilerDiscovery: discoveryEvidence,
+  });
 } else {
   send({
     status: "ready",
     protocol: PROTOCOL,
     compiler: version,
     capabilities,
+    compilerProvenance: compilerEvidence,
+    compilerDiscovery: discoveryEvidence,
     memoryBytes: memoryBytes(),
   });
 }
@@ -2022,6 +2015,7 @@ function health() {
     ok: !closed && !unavailable,
     compiler: version ?? null,
     capabilities,
+    compilerProvenance: compilerEvidence,
     memoryBytes: memoryBytes(true),
   };
 }
@@ -2058,6 +2052,7 @@ lines.on("line", (line) => {
         id,
         status: "ok",
         compiler: version,
+        compilerProvenance: compilerEvidence,
         files,
         memoryBytes: memoryBytes(),
       });
@@ -2070,6 +2065,7 @@ lines.on("line", (line) => {
         id,
         status: "ok",
         compiler: version,
+        compilerProvenance: compilerEvidence,
         files,
         memoryBytes: memoryBytes(),
       });
@@ -2085,6 +2081,7 @@ lines.on("line", (line) => {
       id,
       status: "ok",
       compiler: version,
+      compilerProvenance: compilerEvidence,
       inputTypes,
       diagnostics: [],
       memoryBytes: memoryBytes(),

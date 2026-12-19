@@ -387,21 +387,32 @@ fn url_with_router(project: &Path, url: &str) -> Reply {
 /// Run the Vite route discovery and return its capture manifest.
 fn vite_discovery(project: &Path) -> Reply {
     let work = tempfile::tempdir().map_err(io)?;
-    let discover = work.path().join("discover.mjs");
+    let vite_dir = work.path().join("vite");
+    fs::create_dir_all(&vite_dir).map_err(io)?;
+    let discover = vite_dir.join("discover.mjs");
     fs::write(
-        work.path().join("module-resolution.mjs"),
-        include_str!(concat!(env!("OUT_DIR"), "/vite/module-resolution.mjs")),
+        work.path().join("typescript-compiler-discovery.mjs"),
+        include_str!(concat!(
+            env!("OUT_DIR"),
+            "/typescript-compiler-discovery.mjs"
+        )),
     )
+    .and_then(|_| {
+        fs::write(
+            vite_dir.join("module-resolution.mjs"),
+            include_str!(concat!(env!("OUT_DIR"), "/vite/module-resolution.mjs")),
+        )
+    })
     .map_err(io)?;
     let adapter = if crate::vue::is_vue_project(project) {
-        crate::vue::write_routes_module(work.path())?;
+        crate::vue::write_routes_module(&vite_dir)?;
         include_str!(concat!(env!("OUT_DIR"), "/vue/discover.mjs"))
     } else {
         include_str!(concat!(env!("OUT_DIR"), "/vite/discover.mjs"))
     };
     fs::write(&discover, adapter).map_err(io)?;
     fs::write(
-        work.path().join("parser.mjs"),
+        vite_dir.join("parser.mjs"),
         include_str!(concat!(env!("OUT_DIR"), "/vite/parser.mjs")),
     )
     .map_err(io)?;

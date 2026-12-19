@@ -2031,13 +2031,17 @@ pub struct BuiltCssMediaCondition {
 }
 
 /// A small data representation of one complex selector. Compounds are in source order;
-/// `combinators[i]` connects `compounds[i]` to `compounds[i + 1]`.
+/// `combinators[i]` connects `compounds[i]` to `compounds[i + 1]`. When the selector
+/// was parsed as a relative selector, `relative_combinator` is the optional leading
+/// combinator; its absence carries the descendant default in that context.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CssSelectorAst {
     pub compounds: Vec<CssSelectorCompound>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub combinators: Vec<CssCombinator>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relative_combinator: Option<CssCombinator>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub parse_error: bool,
 }
@@ -2443,6 +2447,24 @@ pub enum StyleProperty {
     /// concept covers native clipping inputs (rounded-rect bounds clipping, layer masks,
     /// clip shapes). Clipping never changes layout; hit testing is clipped with paint.
     ClipShape,
+    /// CSS Text Decoration text-decoration-color: the color of underline, overline and
+    /// line-through ink originating from this element. Decoration ink is paint-only.
+    TextDecorationColor,
+    /// CSS Text Decoration text-decoration-style: solid, double, dotted, dashed or wavy
+    /// decoration ink. The same on-screen concept covers native underline stroke patterns.
+    TextDecorationStyle,
+    /// CSS Text Decoration text-decoration-thickness: the stroke thickness of decoration
+    /// ink. Font-dependent automatic values stay unresolved until font metrics prove them.
+    TextDecorationThickness,
+    /// CSS Text Decoration text-underline-offset: the outward or inward offset of underline
+    /// ink from its zero position. Decoration ink is paint-only.
+    TextUnderlineOffset,
+    /// CSS Text Decoration text-underline-position: the zero position and horizontal side
+    /// selection for underline ink. Decoration ink is paint-only.
+    TextUnderlinePosition,
+    /// CSS Text Decoration text-decoration-skip-ink: whether underline and overline ink is
+    /// interrupted where it would cross glyph ink. Decoration ink is paint-only.
+    TextDecorationSkipInk,
     /// Replaced-content fitting inside the element's content box: stretch to fill,
     /// scale by aspect ratio to fit inside or cover, keep the natural size, or scale
     /// down only when needed (CSS Images 3 §4.5). The same on-screen concept appears
@@ -3175,6 +3197,12 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::StyleProperty(StyleProperty::Zoom),
             ReaderFeature::StyleProperty(StyleProperty::ClipShape),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationColor),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationStyle),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationThickness),
+            ReaderFeature::StyleProperty(StyleProperty::TextUnderlineOffset),
+            ReaderFeature::StyleProperty(StyleProperty::TextUnderlinePosition),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationSkipInk),
             ReaderFeature::StyleProperty(StyleProperty::ReplacedContentFit),
             ReaderFeature::StyleProperty(StyleProperty::ReplacedContentPosition),
             ReaderFeature::SpLength,

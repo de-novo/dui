@@ -2020,6 +2020,12 @@
         "fieldSizing",
         "zoom",
         "clipShape",
+        "textDecorationColor",
+        "textDecorationStyle",
+        "textDecorationThickness",
+        "textUnderlineOffset",
+        "textUnderlinePosition",
+        "textDecorationSkipInk",
         "replacedContentFit",
         "replacedContentPosition"
       ]
@@ -4028,6 +4034,9 @@
           "items": {
             "$ref": "#/$defs/cssCombinator"
           }
+        },
+        "relativeCombinator": {
+          "$ref": "#/$defs/cssCombinator"
         },
         "parseError": {
           "type": "boolean"

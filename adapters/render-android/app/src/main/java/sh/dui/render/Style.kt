@@ -66,7 +66,8 @@ class StyleResolver(
         val inheritedProperties = setOf(
             "borderCollapse", "color", "fontFamily", "fontSize", "fontStyle", "fontWeight",
             "letterSpacing", "lineHeight", "lineSpacing", "textAlign", "textDecorationLine",
-            "textTransform", "whiteSpace", "writingDirection", "fontOpticalSize",
+            "textTransform", "textUnderlineOffset", "textUnderlinePosition", "textDecorationSkipInk",
+            "whiteSpace", "writingDirection", "fontOpticalSize",
         )
     }
 
@@ -245,6 +246,32 @@ fun applyUserAgentDefaults(input: ResolvedStyle, tag: String?, role: String?): R
     if (role != "link" && tag?.lowercase() != "a") return input
     if (!input.declared.contains("color")) input.values["color"] = StyleValue.ColorVal("#0000ee")
     if (!input.declared.contains("textDecorationLine")) input.values["textDecorationLine"] = StyleValue.KeywordVal("underline")
+    return input
+}
+
+fun annotateDecorationDetailsUnsupported(input: ResolvedStyle): ResolvedStyle {
+    val lines = input.optionalKeyword("textDecorationLine")
+        ?.split(Regex("\\s+"))
+        ?.filter { it.isNotEmpty() }
+        ?.toSet()
+        .orEmpty()
+    val anyLine = lines.any { it == "underline" || it == "overline" || it == "line-through" }
+    val underline = "underline" in lines
+    val underlineOrOverline = underline || "overline" in lines
+    val reasons = listOf(
+        Triple("textDecorationColor", anyLine, "Compose text decoration does not expose a decoration color independent of the text color"),
+        Triple("textDecorationStyle", anyLine, "Compose text decoration exposes line presence, not solid, double, dotted, dashed or wavy stroke pattern selection"),
+        Triple("textDecorationThickness", anyLine, "Compose text decoration does not expose stroke thickness"),
+        Triple("textUnderlineOffset", underline, "Compose text decoration does not expose underline offset"),
+        Triple("textUnderlinePosition", underline, "Compose text decoration does not expose underline position"),
+        Triple("textDecorationSkipInk", underlineOrOverline, "Compose text decoration does not expose skip-ink control"),
+    )
+    for ((property, relevant, reason) in reasons) {
+        if (!relevant || !input.has(property)) continue
+        if (input.issues.none { it.property == property && it.text == property && it.unrenderable }) {
+            input.issues.add(RenderIssue(property, property, reason, true))
+        }
+    }
     return input
 }
 

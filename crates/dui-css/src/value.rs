@@ -810,6 +810,61 @@ fn color_mix(s: &str) -> Option<(AbsoluteColor, String)> {
     Some((mixed, css))
 }
 
+/// The canonical lowercase form of a CSS Color 4 system color keyword: the
+/// §6.2 keywords plus the deprecated §6.3 keywords user agents must keep
+/// supporting. The keyword itself is spec-defined; its used color is
+/// user-agent-defined and therefore resolves later through measured engine
+/// data, never here.
+pub fn system_color_keyword(s: &str) -> Option<String> {
+    let lower = s.trim().to_ascii_lowercase();
+    matches!(
+        lower.as_str(),
+        "canvas"
+            | "canvastext"
+            | "linktext"
+            | "visitedtext"
+            | "activetext"
+            | "buttonface"
+            | "buttontext"
+            | "buttonborder"
+            | "field"
+            | "fieldtext"
+            | "highlight"
+            | "highlighttext"
+            | "selecteditem"
+            | "selecteditemtext"
+            | "mark"
+            | "marktext"
+            | "graytext"
+            | "accentcolor"
+            | "accentcolortext"
+            | "activeborder"
+            | "activecaption"
+            | "appworkspace"
+            | "background"
+            | "buttonhighlight"
+            | "buttonshadow"
+            | "captiontext"
+            | "inactiveborder"
+            | "inactivecaption"
+            | "inactivecaptiontext"
+            | "infobackground"
+            | "infotext"
+            | "menu"
+            | "menutext"
+            | "scrollbar"
+            | "threeddarkshadow"
+            | "threedface"
+            | "threedhighlight"
+            | "threedlightshadow"
+            | "threedshadow"
+            | "window"
+            | "windowframe"
+            | "windowtext"
+    )
+    .then_some(lower)
+}
+
 pub fn color(s: &str) -> Option<V> {
     let s = s.trim();
     let lower = s.to_ascii_lowercase();
