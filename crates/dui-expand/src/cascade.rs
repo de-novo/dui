@@ -18646,9 +18646,16 @@ pub(crate) fn font_shaping_model_properties_for_css_property(
         None => return Vec::new(),
     };
     match key.as_str() {
-        "font-feature-settings" | "font-kerning" | "font-variant" | "font-variant-ligatures"
-        | "font-variant-position" | "font-variant-caps" | "font-variant-numeric"
-        | "font-variant-alternates" | "font-variant-east-asian" | "font-variant-emoji" => {
+        "font-feature-settings"
+        | "font-kerning"
+        | "font-variant"
+        | "font-variant-ligatures"
+        | "font-variant-position"
+        | "font-variant-caps"
+        | "font-variant-numeric"
+        | "font-variant-alternates"
+        | "font-variant-east-asian"
+        | "font-variant-emoji" => {
             vec![P::FontFeatures]
         }
         "font-variation-settings" | "font-optical-sizing" | "font-width" => {

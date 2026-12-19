@@ -1960,6 +1960,20 @@ function prepareDrawing(
           else note(n, d.from.text);
           continue;
         }
+        if (d.property === "fontVariationAxes") {
+          const val = cssValue(d.value, env);
+          if (val && CSS.supports("font-variation-settings", val)) {
+            el.style.fontVariationSettings = val;
+            const axes = typedValue(d.value);
+            const list = axes.kind === "fontVariationAxes" ? axes.axes : [];
+            if (!list.some((axis) => axis.tag === "opsz")) {
+              // Without an opsz entry the model proves optical sizing off; the browser
+              // default would otherwise instantiate opsz at the font size on its own.
+              el.style.fontOpticalSizing = "none";
+            }
+          } else note(n, d.from.text);
+          continue;
+        }
         const key = directCss[d.property];
         const val = cssValue(d.value, env);
         if (
