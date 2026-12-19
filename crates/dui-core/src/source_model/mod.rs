@@ -852,7 +852,12 @@ pub enum ListMarkerPosition {
 /// model's image style value, including whatever intrinsic-resource evidence expansion
 /// proved; missing dimensions are absent, never zeroes.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
 pub enum ListMarkerContent {
     None,
     Text {
@@ -876,7 +881,12 @@ pub enum ListMarkerContent {
 /// values after the user-agent `::marker` rules and applicable author `::marker` rules;
 /// they are not raw declarations for a renderer to cascade again.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
 pub enum ListMarkerFont {
     Resolved {
         family: StyleValue,

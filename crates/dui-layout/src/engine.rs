@@ -2438,6 +2438,18 @@ fn first_font_layout_metrics(
         .unwrap_or(fallback)
 }
 
+fn list_marker_geometry_entry(element: &sm::Element, reason: &str) -> String {
+    let property =
+        element
+            .marker
+            .as_deref()
+            .map_or("listStyleType", |marker| match marker.content {
+                sm::ListMarkerContent::Image { .. } => "listStyleImage",
+                _ => "listStyleType",
+            });
+    format!("{property}: list marker geometry: {reason}")
+}
+
 /// Resolve a modeled marker into a measured atomic text run. Layout uses this run as
 /// first-line input, then moves its fragments into a generated `list-marker` box.
 fn prepare_list_marker(
@@ -8186,7 +8198,7 @@ impl<'a> Builder<'a> {
             Err(reason) => {
                 push_unresolved_once(
                     &mut style.unresolved,
-                    &format!("list marker geometry: {reason}"),
+                    &list_marker_geometry_entry(element, &reason),
                 );
                 None
             }
@@ -8199,7 +8211,7 @@ impl<'a> Builder<'a> {
         {
             push_unresolved_once(
                 &mut style.unresolved,
-                "list marker geometry: outside rtl marker position is not modeled",
+                &list_marker_geometry_entry(element, "outside rtl marker position is not modeled"),
             );
             list_marker = None;
         }
@@ -8539,7 +8551,10 @@ impl<'a> Builder<'a> {
         {
             push_unresolved_once(
                 &mut style.unresolved,
-                "list marker geometry: markers in table or single-atomic-line layout are not modeled",
+                &list_marker_geometry_entry(
+                    element,
+                    "markers in table or single-atomic-line layout are not modeled",
+                ),
             );
             list_marker = None;
         }
@@ -8548,7 +8563,10 @@ impl<'a> Builder<'a> {
         {
             push_unresolved_once(
                 &mut style.unresolved,
-                "list marker geometry: outside alignment to a descendant block's first line is not modeled",
+                &list_marker_geometry_entry(
+                    element,
+                    "outside alignment to a descendant block's first line is not modeled",
+                ),
             );
             list_marker = None;
         }
@@ -9718,7 +9736,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
     if fragments.is_empty() {
         push_unresolved_once(
             &mut out.unresolved,
-            "list marker geometry: marker line box was not laid out",
+            "listStyleType: list marker geometry: marker line box was not laid out",
         );
         return;
     }
@@ -9742,7 +9760,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
     {
         push_unresolved_once(
             &mut out.unresolved,
-            "list marker geometry: fragmented multi-line marker boxes are not modeled",
+            "listStyleType: list marker geometry: fragmented multi-line marker boxes are not modeled",
         );
     }
     fragments.retain(|part| part.fragment.line == first_line);
@@ -9766,7 +9784,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
     if !width.is_finite() || !height.is_finite() {
         push_unresolved_once(
             &mut out.unresolved,
-            "list marker geometry: marker box size is not finite",
+            "listStyleType: list marker geometry: marker box size is not finite",
         );
         return;
     }

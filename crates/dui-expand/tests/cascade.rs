@@ -12157,6 +12157,11 @@ fn list_markers_resolve_html_counters_and_predefined_styles() {
         matches!(first.font, sm::ListMarkerFont::Resolved { .. }),
         "plain HTML list markers need a resolved font: {first:#?}"
     );
+    let serialized = serde_json::to_value(&first).expect("serialize marker");
+    assert!(serialized["content"].get("counterStyle").is_some());
+    assert!(serialized["content"].get("counter_style").is_none());
+    assert!(serialized["font"].get("letterSpacing").is_some());
+    assert!(serialized["font"].get("letter_spacing").is_none());
 
     let second = markers[1].clone();
     assert_eq!(
