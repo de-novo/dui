@@ -10188,8 +10188,9 @@ const originalContent = mappedPath ? documentContent() : null;
 // itself and its contents, independently of the module hydration proof.
 const mountedBody = mappedPath && sitePrefix && documentScriptsMode ? window.document.body : null;
 // Compare original object identities, document order, text and visibility
-// flags. Generated additive nodes are ignored here and proved separately; a
-// wrapper may therefore enclose shipped markup without changing its order.
+// flags on those original nodes. Generated additive nodes are ignored here
+// and proved separately; a wrapper may therefore enclose shipped markup
+// without changing its order.
 // Attribute changes remain subject to the host's static mutation and style checks.
 function mountedBodyNodes(body) {
   const walker = window.document.createTreeWalker(body, 5 /* elements and text */);
@@ -10243,8 +10244,9 @@ function countElements(node) {
   if (node?.nodeType !== 1) return 0;
   return 1 + node.querySelectorAll('*').length;
 }
-// Count insertions just as before, including descendants. Only a reference
-// held since parsing can prove that the inserted element came from the shell.
+// Mutation addition records name only their roots. Account descendants by
+// object identity; only a reference held since parsing can prove that the
+// inserted element came from the shell.
 const generatedInsertions = new WeakSet();
 let distinctGeneratedCount = 0;
 const liveAdditions = new WeakSet();
