@@ -3718,16 +3718,24 @@ define('IntersectionObserver', LayoutIntersectionObserver);
 if (!window.MutationObserver) missingBrowserApis.push('MutationObserver');
 
 const imageStates = new WeakMap();
+const trackedImages = new Set();
 const imageNetworkLedger = new Set();
 function imageEvidenceState(element) {
   return imageStates.get(element) ?? { status: 'pending', intersection: 'unknown', reason: 'not-requested' };
 }
+function resolvedImageUrl(src) {
+  if (!src) return undefined;
+  const documentBase = window.document?.baseURI || baseUrl;
+  try { return new URL(src, documentBase).href; } catch { return undefined; }
+}
 // The URL a loaded image was fetched from, resolved against the document base URL (which
 // honours `<base href>`) as a browser resolves `src`.
 function loadedImageUrl(state) {
-  if (state.status !== 'loaded' || !state.src) return undefined;
-  const documentBase = window.document?.baseURI || baseUrl;
-  try { return new URL(state.src, documentBase).href; } catch { return undefined; }
+  if (state.status !== 'loaded') return undefined;
+  return state.currentSrc || resolvedImageUrl(state.src);
+}
+function imageComplete(state) {
+  return !state.src || state.status === 'loaded' || state.status === 'failed';
 }
 function serializedImageEvidence(element) {
   const state = imageEvidenceState(element);
@@ -3740,6 +3748,9 @@ function serializedImageEvidence(element) {
     status: state.status,
     intersection: state.intersection,
     reason: state.reason,
+    connected: element.isConnected,
+    complete: imageComplete(state),
+    currentSrc: state.currentSrc ?? '',
     naturalWidth: state.status === 'loaded' ? state.width : 0,
     naturalHeight: state.status === 'loaded' ? state.height : 0,
   };
@@ -3793,13 +3804,36 @@ function svgImageDimensions(bytes) {
   }
   return null;
 }
+function webpImageDimensions(bytes) {
+  if (bytes.length < 30 || bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP') return null;
+  const chunk = bytes.toString('ascii', 12, 16);
+  let width = 0;
+  let height = 0;
+  if (chunk === 'VP8X') {
+    width = (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16)) + 1;
+    height = (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16)) + 1;
+  } else if (chunk === 'VP8L') {
+    if (bytes[20] !== 0x2f) return null;
+    const bits = bytes.readUInt32LE(21);
+    width = (bits & 0x3fff) + 1;
+    height = ((bits >>> 14) & 0x3fff) + 1;
+  } else if (chunk === 'VP8 ') {
+    if (bytes[23] !== 0x9d || bytes[24] !== 0x01 || bytes[25] !== 0x2a) return null;
+    width = bytes.readUInt16LE(26) & 0x3fff;
+    height = bytes.readUInt16LE(28) & 0x3fff;
+  } else {
+    return null;
+  }
+  return width > 0 && height > 0 ? { width, height } : null;
+}
 function imageDimensions(bytes, type) {
   if (!bytes?.length) return null;
   if (type?.includes('png')) return pngImageDimensions(bytes);
   if (type?.includes('gif')) return gifImageDimensions(bytes);
   if (type?.includes('jpeg') || type?.includes('jpg')) return jpegImageDimensions(bytes);
   if (type?.includes('svg')) return svgImageDimensions(bytes);
-  return pngImageDimensions(bytes) ?? gifImageDimensions(bytes) ?? jpegImageDimensions(bytes) ?? svgImageDimensions(bytes);
+  if (type?.includes('webp')) return webpImageDimensions(bytes);
+  return pngImageDimensions(bytes) ?? gifImageDimensions(bytes) ?? jpegImageDimensions(bytes) ?? svgImageDimensions(bytes) ?? webpImageDimensions(bytes);
 }
 function imageBytesFromDataUrl(src) {
   if (!src.startsWith('data:image/')) return null;
@@ -3816,6 +3850,47 @@ function imageBytesFromDataUrl(src) {
     return null;
   }
 }
+function imageEncodingError() {
+  try {
+    return new window.DOMException('The image could not be decoded.', 'EncodingError');
+  } catch {
+    const error = new Error('The image could not be decoded.');
+    error.name = 'EncodingError';
+    return error;
+  }
+}
+function rejectImageDecodeWaiters(state) {
+  const waiters = state?.decodeWaiters?.splice(0) ?? [];
+  for (const waiter of waiters) {
+    scheduleVirtual(() => waiter.reject(imageEncodingError()), 0, [], false);
+  }
+}
+function settleImageDecodeWaiters(state, loaded) {
+  const waiters = state.decodeWaiters?.splice(0) ?? [];
+  for (const waiter of waiters) {
+    scheduleVirtual(() => {
+      if (loaded) waiter.resolve();
+      else waiter.reject(imageEncodingError());
+    }, 0, [], false);
+  }
+}
+function decodeImage() {
+  const element = this;
+  return new window.Promise((resolve, reject) => {
+    queueMicrotask(() => {
+      const state = imageStates.get(element);
+      if (!state || (!state.src && !state.srcset) || state.status === 'failed') {
+        scheduleVirtual(() => reject(imageEncodingError()), 0, [], false);
+        return;
+      }
+      if (state.status === 'loaded') {
+        scheduleVirtual(() => resolve(), 0, [], false);
+        return;
+      }
+      state.decodeWaiters.push({ resolve, reject });
+    });
+  });
+}
 function settleImage(element, token, outcome) {
   const state = imageStates.get(element);
   if (!state || state.token !== token) return;
@@ -3826,10 +3901,12 @@ function settleImage(element, token, outcome) {
     state.height = outcome.dimensions?.height ?? 0;
     state.reason = outcome.dimensions ? 'loaded' : 'loaded-dimensions-unknown';
     element.dispatchEvent(new window.Event('load'));
+    settleImageDecodeWaiters(state, true);
   } else if (outcome.failed) {
     state.status = 'failed';
     state.reason = outcome.reason ?? 'failed';
     element.dispatchEvent(new window.Event('error'));
+    settleImageDecodeWaiters(state, false);
   }
 }
 function requestImage(element, src, token) {
@@ -3879,73 +3956,176 @@ function requestImage(element, src, token) {
         outcome = { failed: true, reason: decision.reason };
       } else {
         noteImageNetwork('pending', absolute, { source: 'remote-resource', ...fact, reason: decision.reason });
+        const state = imageStates.get(element);
+        if (state?.token === token) state.reason = decision.reason;
         return;
       }
     } else {
+      const reason = ineligible ?? (declaredExact === 'unknown' ? 'declared resource availability is unknown' : 'no recorded remote response');
       noteImageNetwork('pending', absolute ?? src, {
         source: declaredExact === 'unknown' ? 'declared-unknown' : 'unavailable',
         ...fact,
-        reason: ineligible ?? (declaredExact === 'unknown' ? 'declared resource availability is unknown' : 'no recorded remote response'),
+        reason,
       });
+      const state = imageStates.get(element);
+      if (state?.token === token) state.reason = reason;
       return;
     }
   }
   scheduleVirtual(() => settleImage(element, token, outcome), 0, [], false);
 }
+function startImageRequest(element, state) {
+  if (state.requestStarted) return;
+  state.requestStarted = true;
+  state.lazyWaiting = false;
+  state.currentSrc = resolvedImageUrl(state.src) ?? '';
+  requestImage(element, state.src, state.token);
+}
+function reconsiderLazyImage(element) {
+  const state = imageStates.get(element);
+  if (!state?.lazyWaiting) return;
+  if (!element.isConnected) {
+    state.intersection = 'not-intersecting';
+    state.reason = 'not-connected';
+    return;
+  }
+  const intersection = computeIntersection(element, null, '0px', 'lazy-image');
+  state.intersection = intersection.status;
+  if (intersection.status !== 'intersecting') {
+    state.reason = intersection.status === 'unknown' ? 'intersection-unknown' : 'outside-viewport';
+    return;
+  }
+  state.reason = 'pending';
+  startImageRequest(element, state);
+}
+function queueImageUpdate(element, state) {
+  queueMicrotask(() => {
+    const current = imageStates.get(element);
+    if (!current || current.token !== state.token) return;
+    if (current.lazyWaiting) reconsiderLazyImage(element);
+    else startImageRequest(element, current);
+  });
+}
+function imageUpdateInput(element) {
+  return {
+    src: element.getAttribute('src') ?? '',
+    srcset: element.getAttribute('srcset') ?? '',
+    sizes: element.getAttribute('sizes') ?? '',
+    crossorigin: element.getAttribute('crossorigin') ?? '',
+    referrerpolicy: element.getAttribute('referrerpolicy') ?? '',
+    loading: (element.getAttribute('loading') ?? '').toLowerCase(),
+  };
+}
+function sameImageUpdateInput(state, input) {
+  return state.src === input.src && state.srcset === input.srcset && state.sizes === input.sizes &&
+    state.crossorigin === input.crossorigin && state.referrerpolicy === input.referrerpolicy &&
+    state.loading === input.loading;
+}
 function processImage(element) {
   if (!element || element.localName !== 'img') return;
-  const src = element.getAttribute('src') ?? '';
-  const srcset = element.getAttribute('srcset') ?? '';
-  const loading = (element.getAttribute('loading') ?? '').toLowerCase();
+  const input = imageUpdateInput(element);
   const prior = imageStates.get(element);
-  if (prior?.src === src && prior?.srcset === srcset && prior?.loading === loading) return;
+  if (prior && sameImageUpdateInput(prior, input)) return;
   const token = (prior?.token ?? 0) + 1;
+  rejectImageDecodeWaiters(prior);
   const state = {
     token,
-    src,
-    srcset,
-    loading,
+    ...input,
     status: 'pending',
-    intersection: loading === 'lazy' ? 'unknown' : 'not-applicable',
-    reason: src ? 'pending' : 'no-src',
+    intersection: input.loading === 'lazy' ? 'unknown' : 'not-applicable',
+    reason: input.src ? 'pending' : 'no-src',
     width: 0,
     height: 0,
+    currentSrc: '',
+    requestStarted: false,
+    lazyWaiting: false,
+    decodeWaiters: [],
   };
   imageStates.set(element, state);
-  if (!src && !srcset) return;
-  if (srcset) {
+  trackedImages.add(element);
+  if (!input.src && !input.srcset) return;
+  if (input.srcset) {
     state.reason = 'srcset-selection-unknown';
     return;
   }
-  if (loading === 'lazy') {
-    const intersection = computeIntersection(element, null, '0px', 'lazy-image');
-    state.intersection = intersection.status;
-    if (intersection.status !== 'intersecting') {
-      state.reason = intersection.status === 'unknown' ? 'intersection-unknown' : 'outside-viewport';
-      return;
-    }
+  if (input.loading === 'lazy') {
+    state.lazyWaiting = true;
+    state.reason = 'lazy-load-pending';
   }
-  requestImage(element, src, token);
+  queueImageUpdate(element, state);
+}
+function processInsertedImage(element) {
+  const prior = imageStates.get(element);
+  if (!prior) {
+    processImage(element);
+    return;
+  }
+  if (sameImageUpdateInput(prior, imageUpdateInput(element))) {
+    if (prior.lazyWaiting) reconsiderLazyImage(element);
+    return;
+  }
+  processImage(element);
 }
 if (window.HTMLImageElement) {
   for (const [name, pick] of Object.entries({
-    complete(element, state) { return !state.src || state.status === 'loaded' || state.status === 'failed'; },
+    complete(element, state) { return imageComplete(state); },
     naturalWidth(element, state) { return state.status === 'loaded' ? state.width : 0; },
     naturalHeight(element, state) { return state.status === 'loaded' ? state.height : 0; },
-    currentSrc(element, state) { return state.src ? new URL(state.src, baseUrl).href : ''; },
+    currentSrc(element, state) { return state.currentSrc ?? ''; },
   })) {
     Object.defineProperty(window.HTMLImageElement.prototype, name, {
       configurable: true,
       get() { return pick(this, imageEvidenceState(this)); },
     });
   }
+  if (!Object.getOwnPropertyDescriptor(window.HTMLImageElement.prototype, 'decode')) {
+    Object.defineProperty(window.HTMLImageElement.prototype, 'decode', {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: decodeImage,
+    });
+  }
+  try {
+    const imagePrototype = window.HTMLImageElement.prototype;
+    const patchImageSourceSetter = (name) => {
+      const descriptor = Object.getOwnPropertyDescriptor(imagePrototype, name);
+      if (!descriptor || typeof descriptor.set !== 'function') return;
+      const originalSet = descriptor.set;
+      Object.defineProperty(imagePrototype, name, {
+        ...descriptor,
+        set(value) {
+          originalSet.call(this, value);
+          processImage(this);
+        },
+      });
+    };
+    for (const name of ['src', 'srcset', 'sizes', 'crossOrigin']) patchImageSourceSetter(name);
+    const imageAttributeNames = new Set(['src', 'srcset', 'sizes', 'crossorigin', 'referrerpolicy', 'loading']);
+    const patchImageAttributeMethod = (name) => {
+      const descriptor = Object.getOwnPropertyDescriptor(window.Element.prototype, name);
+      if (!descriptor || typeof descriptor.value !== 'function') return;
+      const original = descriptor.value;
+      Object.defineProperty(window.Element.prototype, name, {
+        ...descriptor,
+        value(...args) {
+          const result = original.apply(this, args);
+          if (this.localName === 'img' && imageAttributeNames.has(String(args[0] ?? '').toLowerCase())) processImage(this);
+          return result;
+        },
+      });
+    };
+    for (const name of ['setAttribute', 'removeAttribute', 'toggleAttribute']) patchImageAttributeMethod(name);
+  } catch (error) {
+    missingBrowserApis.push(`image write tracking: ${error instanceof Error ? error.message : String(error)}`);
+  }
   const imageObserver = new window.MutationObserver((records) => {
     for (const record of records) {
       if (record.type === 'attributes' && record.target?.localName === 'img') processImage(record.target);
       for (const node of record.addedNodes ?? []) {
         if (node?.nodeType !== 1) continue;
-        if (node.localName === 'img') processImage(node);
-        if (node.querySelectorAll) for (const image of node.querySelectorAll('img')) processImage(image);
+        if (node.localName === 'img') processInsertedImage(node);
+        if (node.querySelectorAll) for (const image of node.querySelectorAll('img')) processInsertedImage(image);
       }
     }
   });
@@ -3953,7 +4133,7 @@ if (window.HTMLImageElement) {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['src', 'srcset', 'loading'],
+    attributeFilter: ['src', 'srcset', 'sizes', 'crossorigin', 'referrerpolicy', 'loading'],
   });
   for (const image of window.document.querySelectorAll('img')) processImage(image);
 }
@@ -7465,14 +7645,20 @@ function countDocumentElements() {
 }
 function serializeMediaEvidence() {
   const images = [];
+  const seen = new Set();
+  const add = (element) => {
+    if (seen.has(element)) return;
+    seen.add(element);
+    const connected = element.isConnected;
+    const image = serializedImageEvidence(element);
+    if (image) images.push({ xpath: connected ? xpath(element) : null, ...image });
+  };
   const visit = (element) => {
-    if (element.localName === 'img') {
-      const image = serializedImageEvidence(element);
-      if (image) images.push({ xpath: xpath(element), ...image });
-    }
+    if (element.localName === 'img') add(element);
     for (const child of element.children) visit(child);
   };
   for (const child of window.document.documentElement.children) visit(child);
+  for (const element of trackedImages) add(element);
   return { images };
 }
 

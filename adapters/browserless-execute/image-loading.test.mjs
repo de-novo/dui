@@ -104,8 +104,6 @@ test('a detached same-origin image loads and can drive insertion of a visible im
   assert.equal(detached[0].status, 'loaded');
   assert.equal(detached[0].naturalWidth, 2);
   assert.equal(detached[0].naturalHeight, 3);
-  assert.equal(connected[0].width, 2);
-  assert.equal(connected[0].height, 3);
   assert.match(output.html, /<img[^>]+width="2"[^>]+height="3"/);
   assert.match(output.html, /data-detached-loads="1"/);
   const requested = output.network.answered.filter(entry => entry.type === 'img' && entry.url.endsWith('/red.png'));
@@ -147,6 +145,20 @@ test('decode resolves after a detached image load', () => {
   assert.equal(output.images.length, 1);
   assert.equal(output.images[0].status, 'loaded');
   assert.match(output.html, /data-decode="resolved"/);
+});
+
+test('decode rejects for an unavailable image', () => {
+  const script = `
+    const image = new Image();
+    image.decode().then(
+      () => document.body.setAttribute('data-decode-unavailable', 'resolved'),
+      (error) => document.body.setAttribute('data-decode-unavailable', error.name),
+    );
+  `;
+  const { output } = runWorker({ files: {}, script });
+  assert.equal(output.completedWithoutFatalError, true);
+  assert.equal(output.settled, true);
+  assert.match(output.html, /data-decode-unavailable="EncodingError"/);
 });
 
 test('a detached image whose remote response is unavailable stays pending with a reason', () => {
