@@ -5,7 +5,7 @@ import { JSDOM, requestInterceptor } from 'jsdom';
 import parseDataUrl from 'data-urls';
 import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
 import vm from 'node:vm';
-import { deflateSync } from 'node:zlib';
+import { brotliDecompressSync, deflateSync, inflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { CanvasFrame, observeCanvasCalls, observePaths } from './canvas-frame.mjs';
 import { defaultNow, fixedDate } from './clock.mjs';
@@ -18,6 +18,10 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 // document implementation; its public `compatMode` collapses it to doctype presence.
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 import cssResolver from 'jsdom/lib/jsdom/living/css/resolve.js';
+import cssParseContext from 'jsdom/lib/jsdom/living/css/parse/context.js';
+import cssParser from 'jsdom/lib/jsdom/living/css/parse/parser.js';
+import cssSerialize from 'jsdom/lib/jsdom/living/css/serialize.js';
+import cssValues from 'jsdom/lib/jsdom/living/css/values/value.js';
 import { getDocumentStyleState } from 'jsdom/lib/jsdom/living/css/utils/style.js';
 // The executor's resource loader assigns content types from data, never from code branches.
 import servedContentTypeTable from '../../rules/served-content-types.v1.json' with { type: 'json' };
@@ -936,6 +940,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     },
     storageReads: runtimeStorageReads.map(entry => ({ ...entry })),
     stylesheets: collectStylesheets(),
+    fontFaces: fontFaceEvidence(),
     measurementReadCount,
     measurementReadsTruncated,
     measurementReads: measurementReads.slice(),
@@ -7412,95 +7417,1212 @@ if (secureContext) {
 }
 
 // Standard CSS Font Loading API (FontFace / document.fonts FontFaceSet).
-// Deterministic in-memory set: no live font network fetches or rasterizer.
-if (typeof window.FontFace === 'undefined') {
-  class SandboxFontFace {
-    constructor(family, source, descriptors = {}) {
-      this.family = String(family);
-      this.source = source;
-      this.style = descriptors?.style ?? 'normal';
-      this.weight = descriptors?.weight ?? 'normal';
-      this.stretch = descriptors?.stretch ?? 'normal';
-      this.unicodeRange = descriptors?.unicodeRange ?? 'U+0-10FFFF';
-      this.variant = descriptors?.variant ?? 'normal';
-      this.featureSettings = descriptors?.featureSettings ?? 'normal';
-      this.variationSettings = descriptors?.variationSettings ?? 'normal';
-      this.display = descriptors?.display ?? 'auto';
-      this.status = 'unloaded';
-      this.loaded = window.Promise.resolve(this);
-    }
-    load() {
-      this.status = 'loaded';
-      return this.loaded;
-    }
-  }
-  define('FontFace', SandboxFontFace);
+// The executor has no live network and no platform font catalog. URL-backed
+// loads consume only the deterministic remote-resource input for this execution;
+// buffer-backed loads parse the bytes the caller supplied. A face can therefore
+// remain pending (input for a later execution round) or fail, but it never
+// reports loaded before its bytes were actually read and structurally parsed.
+const FONT_FACE_MAX_BYTES = 4 * 1024 * 1024;
+const FONT_FACE_EVIDENCE_MAX_TOTAL_BYTES = 12 * 1024 * 1024;
+const FONT_FACE_MAX_SOURCES = 16;
+const fontFaceInternals = new WeakMap();
+const fontFaceSetInternals = new WeakMap();
+const runtimeFontFaces = [];
+const allFontFaceSets = new Set();
+const fontNetworkLedger = new Set();
+let fontFaceSequence = 0;
+let fontEnvironmentReady = window.document.readyState !== 'loading';
+let fontParseContext = null;
+
+function fontDomException(message, name) {
+  return new window.DOMException(message, name);
 }
-if (!window.document.fonts) {
-  const FontFaceSetBase = window.EventTarget ?? class {};
-  class SandboxFontFaceSet extends FontFaceSetBase {
-    constructor() {
-      super();
-      this._faces = new Set();
-      this.status = 'loaded';
-      this.onloading = null;
-      this.onloadingdone = null;
-      this.onloadingerror = null;
-      this.ready = window.Promise.resolve(this);
-    }
-    get [Symbol.toStringTag]() {
-      return 'FontFaceSet';
-    }
-    get size() {
-      return this._faces.size;
-    }
-    add(font) {
-      this._faces.add(font);
-      return this;
-    }
-    delete(font) {
-      return this._faces.delete(font);
-    }
-    clear() {
-      this._faces.clear();
-    }
-    has(font) {
-      return this._faces.has(font);
-    }
-    forEach(callback, thisArg) {
-      this._faces.forEach((face) => callback.call(thisArg, face, face, this));
-    }
-    entries() {
-      return this._faces.entries();
-    }
-    keys() {
-      return this._faces.keys();
-    }
-    values() {
-      return this._faces.values();
-    }
-    [Symbol.iterator]() {
-      return this._faces[Symbol.iterator]();
-    }
-    check() {
-      return true;
-    }
-    load() {
-      return window.Promise.resolve([]);
-    }
+function fontSyntaxError(message) {
+  return fontDomException(message, 'SyntaxError');
+}
+function enqueueFontLoadingTask(callback) {
+  enqueueVirtualTask(callback, { delay: 0, kind: 'font-loading' });
+}
+function fontHash(bytes) {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+function copyBufferSource(source) {
+  if (ArrayBuffer.isView(source)) {
+    return Buffer.from(new Uint8Array(source.buffer, source.byteOffset, source.byteLength));
   }
-  define('FontFaceSet', SandboxFontFaceSet);
-  const fontFaceSet = new SandboxFontFaceSet();
+  if (source instanceof ArrayBuffer || Object.prototype.toString.call(source) === '[object ArrayBuffer]') {
+    return Buffer.from(new Uint8Array(source));
+  }
+  return null;
+}
+function fontCssContext() {
+  if (!fontParseContext) fontParseContext = cssParseContext.createVirtualContext(window, '@font-face');
+  return fontParseContext;
+}
+function parseFontGrammar(input, grammar) {
   try {
-    Object.defineProperty(window.document, 'fonts', {
-      configurable: true,
-      enumerable: true,
-      get() {
-        return fontFaceSet;
-      },
-    });
-  } catch { /* document.fonts remains unavailable */ }
+    const parsed = cssParser.parseGrammar(String(input), grammar, fontCssContext());
+    return parsed && !cssValues.isFailure(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
 }
+function serializedCssValue(parsed, fallback) {
+  try {
+    const serialized = cssSerialize.serializeComponentValue(parsed);
+    if (typeof serialized === 'string' && serialized.trim()) return serialized;
+  } catch { /* jsdom's internal AST is heterogeneous; validation already succeeded */ }
+  return String(fallback).trim().replace(/[\t\n\f\r ]+/g, ' ');
+}
+function cssAtomicText(node) {
+  if (!node || typeof node !== 'object') return null;
+  if (typeof node.value === 'string') return node.value;
+  if (typeof node.value === 'number') return String(node.value);
+  return null;
+}
+function cssFamilyName(node) {
+  if (!node || typeof node !== 'object') return null;
+  if (Array.isArray(node)) {
+    const parts = node.map(cssFamilyName).filter((part) => part !== null && part !== '');
+    if (!parts.length) return null;
+    return parts.join(node.separator === ',' ? ', ' : ' ');
+  }
+  if (node.name === 'url') return null;
+  return cssAtomicText(node);
+}
+function cssParseFamilyName(input) {
+  const parsed = parseFontGrammar(input, '<font-family-name>');
+  const family = parsed && cssFamilyName(parsed);
+  if (!family) throw fontSyntaxError(`FontFace family ${String(input)} is not a valid <font-family-name>`);
+  return family;
+}
+function cssParseUnicodeRanges(input) {
+  const parsed = parseFontGrammar(input, '<urange>#');
+  if (!parsed) throw fontSyntaxError(`unicodeRange ${String(input)} is not a valid <urange>#`);
+  const ranges = [];
+  for (const item of Array.isArray(parsed) ? parsed : [parsed]) {
+    if (Number.isInteger(item?.from) && Number.isInteger(item?.to) && item.from <= item.to) ranges.push([item.from, item.to]);
+  }
+  if (!ranges.length) throw fontSyntaxError(`unicodeRange ${String(input)} did not produce a range`);
+  return { serialized: serializedCssValue(parsed, input), ranges };
+}
+function parseFontDescriptorValue(name, input) {
+  const grammars = {
+    style: 'auto | normal | italic | left | right | oblique [ <angle [-90deg,90deg]>{1,2} ]?',
+    weight: '<font-weight-absolute>{1,2} | auto',
+    width: "auto | <'font-width'>{1,2}",
+    variant: 'normal | small-caps',
+    featureSettings: 'normal | <feature-tag-value>#',
+    variationSettings: 'normal | [ <string> <number> ]#',
+    display: 'auto | block | swap | fallback | optional',
+    ascentOverride: '[ normal | <percentage [0,∞]> ]{1,2}',
+    descentOverride: '[ normal | <percentage [0,∞]> ]{1,2}',
+    lineGapOverride: '[ normal | <percentage [0,∞]> ]{1,2}',
+    sizeAdjust: '<percentage [0,∞]>',
+  };
+  const grammar = grammars[name];
+  if (!grammar) throw fontSyntaxError(`FontFace descriptor ${name} is unsupported`);
+  const parsed = parseFontGrammar(input, grammar);
+  if (!parsed) throw fontSyntaxError(`FontFace descriptor ${name} value ${String(input)} is invalid`);
+  return serializedCssValue(parsed, input);
+}
+function numericPair(text, keywords) {
+  const parts = String(text).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 1 && Object.hasOwn(keywords, parts[0].toLowerCase())) {
+    const value = keywords[parts[0].toLowerCase()];
+    return [value, value];
+  }
+  const values = [];
+  for (const part of parts.slice(0, 2)) {
+    const match = /^(-?(?:\d+(?:\.\d+)?|\.\d+))%?$/.exec(part);
+    if (!match) return null;
+    values.push(Number(match[1]));
+  }
+  if (!values.length) return null;
+  if (values.length === 1) values.push(values[0]);
+  return [Math.min(values[0], values[1]), Math.max(values[0], values[1])];
+}
+function fontWeightRange(text) {
+  return numericPair(text, { normal: 400, bold: 700, auto: 400 }) ?? [400, 400];
+}
+function fontWidthRange(text) {
+  return numericPair(text, {
+    normal: 100,
+    auto: 100,
+    'ultra-condensed': 50,
+    'extra-condensed': 62.5,
+    condensed: 75,
+    'semi-condensed': 87.5,
+    'semi-expanded': 112.5,
+    expanded: 125,
+    'extra-expanded': 150,
+    'ultra-expanded': 200,
+  }) ?? [100, 100];
+}
+function fontStyleCapabilities(text) {
+  const normalized = String(text).trim().toLowerCase();
+  if (normalized === 'italic') return { italic: [1, 1], oblique: null };
+  if (normalized.startsWith('oblique')) {
+    const angles = [...normalized.matchAll(/(-?(?:\d+(?:\.\d+)?|\.\d+))deg/g)].map((match) => Number(match[1]));
+    if (!angles.length) angles.push(20);
+    if (angles.length === 1) angles.push(angles[0]);
+    return { italic: null, oblique: [Math.min(angles[0], angles[1]), Math.max(angles[0], angles[1])] };
+  }
+  return { italic: [0, 0], oblique: [0, 0] };
+}
+function recomputeFontFaceMatching(internal) {
+  internal.matchWeight = fontWeightRange(internal.weight);
+  internal.matchWidth = fontWidthRange(internal.width);
+  internal.matchStyle = fontStyleCapabilities(internal.style);
+  const unicode = cssParseUnicodeRanges(internal.unicodeRange);
+  internal.unicodeRange = unicode.serialized;
+  internal.matchUnicodeRanges = unicode.ranges;
+}
+function fontCaseless(family) {
+  // CSS localized family matching is Unicode default caseless matching without
+  // normalization or language tailoring. ECMAScript has no full casefold
+  // operation; per-code-point lowercase is the closest deterministic primitive
+  // and intentionally does not normalize compatibility sequences.
+  return Array.from(family).map((character) => character.toLowerCase()).join('');
+}
+function parseFontSrcList(input) {
+  const parsed = parseFontGrammar(input, '<font-src-list>');
+  if (!parsed) throw fontSyntaxError('FontFace source is not a valid <font-src-list>');
+  const entries = Array.isArray(parsed) ? parsed : [parsed];
+  const meaningful = (node) => node && typeof node === 'object' &&
+    (Array.isArray(node) || node.name !== undefined || node.value !== undefined);
+  const functionValue = (node) => {
+    if (!node || typeof node !== 'object') return null;
+    if (typeof node.value?.value === 'string') return node.value.value;
+    if (typeof node.value === 'string') return node.value;
+    if (Array.isArray(node.value)) {
+      const values = node.value.map((part) => cssAtomicText(part) ?? cssFamilyName(part)).filter(Boolean);
+      return values.length ? values.join(' ') : null;
+    }
+    return cssAtomicText(node.value) ?? cssFamilyName(node.value);
+  };
+  const out = [];
+  for (const entry of entries) {
+    if (!meaningful(entry) || out.length >= FONT_FACE_MAX_SOURCES) continue;
+    if (!Array.isArray(entry) && entry.name === 'local') {
+      const family = cssFamilyName(entry.value) ?? functionValue(entry);
+      if (family) out.push({ kind: 'local', family });
+      continue;
+    }
+    const parts = (Array.isArray(entry) ? entry : [entry]).filter(meaningful);
+    const urlNode = parts.find((part) => part?.types?.includes('<url>') || part?.name === 'url');
+    if (!urlNode) continue;
+    const raw = typeof urlNode.value === 'string'
+      ? urlNode.value
+      : Array.isArray(urlNode.value) && typeof urlNode.value[0]?.value === 'string'
+        ? urlNode.value[0].value
+        : null;
+    if (raw === null) continue;
+    let format = null;
+    const tech = [];
+    for (const part of parts) {
+      if (part === urlNode) continue;
+      if (part?.name === 'format') {
+        const value = functionValue(part);
+        if (value) format = value;
+      } else if (part?.name === 'tech') {
+        const values = Array.isArray(part.value) ? part.value : [part.value];
+        for (const item of values) {
+          const value = cssAtomicText(item) ?? cssFamilyName(item);
+          if (value) tech.push(value);
+        }
+      }
+    }
+    out.push({ kind: 'url', url: raw, ...(format ? { format } : {}), ...(tech.length ? { tech } : {}) });
+  }
+  if (!out.length) throw fontSyntaxError('FontFace source contains no usable local() or url() source');
+  return out;
+}
+function u16be(bytes, offset) {
+  return offset + 2 <= bytes.length ? bytes.readUInt16BE(offset) : null;
+}
+function u32be(bytes, offset) {
+  return offset + 4 <= bytes.length ? bytes.readUInt32BE(offset) : null;
+}
+function validateFontTables(tags, table) {
+  for (const tag of ['cmap', 'head', 'hhea', 'hmtx', 'maxp']) {
+    if (!tags.has(tag)) return `required font table ${tag} is missing`;
+  }
+  const head = table('head');
+  const hhea = table('hhea');
+  const hmtx = table('hmtx');
+  const maxp = table('maxp');
+  const cmap = table('cmap');
+  if (!head || head.length < 54 || !u16be(head, 18)) return 'the font head table is missing, truncated, or has a zero unitsPerEm';
+  if (!hhea || hhea.length < 36) return 'the font hhea table is missing or truncated';
+  if (!maxp || maxp.length < 6) return 'the font maxp table is missing or truncated';
+  if (!hmtx) return 'the font hmtx table is missing';
+  const glyphCount = u16be(maxp, 4) ?? 0;
+  const metricCount = u16be(hhea, 34) ?? 0;
+  if (!metricCount || metricCount > glyphCount) return 'the font horizontal metric count is inconsistent with its glyph count';
+  if (hmtx.length < metricCount * 4 + Math.max(0, glyphCount - metricCount) * 2) {
+    return 'the font hmtx table is truncated for its glyph metrics';
+  }
+  if (!cmap || cmap.length < 4) return 'the font cmap table is missing or truncated';
+  const cmapCount = u16be(cmap, 2) ?? 0;
+  if (!cmapCount || 4 + cmapCount * 8 > cmap.length) return 'the font cmap encoding directory is truncated';
+  for (let index = 0; index < cmapCount; index += 1) {
+    const offset = u32be(cmap, 4 + index * 8 + 4);
+    if (!Number.isInteger(offset) || offset + 2 > cmap.length) return 'a font cmap subtable is outside the cmap table';
+  }
+  return null;
+}
+function parseSfntFont(bytes) {
+  if (bytes.length < 12) return { ok: false, reason: 'font data is shorter than an sfnt offset table' };
+  const flavor = bytes.subarray(0, 4).toString('latin1');
+  if (flavor === 'ttcf') return { ok: false, reason: 'font collections are unsupported by the bounded executor' };
+  const flavorNumber = u32be(bytes, 0);
+  const kind = flavorNumber === 0x00010000 || flavor === 'true' || flavor === 'typ1'
+    ? 'truetype'
+    : flavor === 'OTTO' ? 'opentype' : null;
+  if (!kind) return { ok: false, reason: 'font data has no supported sfnt, WOFF, or WOFF2 signature' };
+  const count = u16be(bytes, 4) ?? 0;
+  if (!count || 12 + count * 16 > bytes.length) return { ok: false, reason: 'the sfnt table directory is truncated' };
+  const tags = new Set();
+  const ranges = new Map();
+  for (let index = 0; index < count; index += 1) {
+    const at = 12 + index * 16;
+    const tag = bytes.subarray(at, at + 4).toString('latin1');
+    const offset = u32be(bytes, at + 8);
+    const length = u32be(bytes, at + 12);
+    if (!Number.isInteger(offset) || !Number.isInteger(length) || offset > bytes.length || length > bytes.length - offset) {
+      return { ok: false, reason: `font table ${tag} lies outside the file` };
+    }
+    if (tags.has(tag)) return { ok: false, reason: `font table ${tag} is duplicated` };
+    tags.add(tag);
+    ranges.set(tag, [offset, length]);
+  }
+  const reason = validateFontTables(tags, (tag) => {
+    const range = ranges.get(tag);
+    return range ? bytes.subarray(range[0], range[0] + range[1]) : null;
+  });
+  return reason ? { ok: false, reason } : { ok: true, format: kind };
+}
+function parseWoffFont(bytes) {
+  if (bytes.length < 44 || bytes.subarray(0, 4).toString('latin1') !== 'wOFF') return null;
+  if (u32be(bytes, 8) !== bytes.length) return { ok: false, reason: 'the WOFF length field does not match the byte length' };
+  const flavorNumber = u32be(bytes, 4);
+  const flavor = bytes.subarray(4, 8).toString('latin1');
+  const format = flavorNumber === 0x00010000 || flavor === 'true' || flavor === 'typ1'
+    ? 'truetype'
+    : flavor === 'OTTO' ? 'opentype' : null;
+  if (!format) return { ok: false, reason: 'the WOFF sfnt flavor is unsupported' };
+  const count = u16be(bytes, 12) ?? 0;
+  if (!count || 44 + count * 20 > bytes.length) return { ok: false, reason: 'the WOFF table directory is truncated' };
+  const tags = new Set();
+  const tables = new Map();
+  let decodedTotal = 0;
+  for (let index = 0; index < count; index += 1) {
+    const at = 44 + index * 20;
+    const tag = bytes.subarray(at, at + 4).toString('latin1');
+    const offset = u32be(bytes, at + 4);
+    const compressedLength = u32be(bytes, at + 8);
+    const originalLength = u32be(bytes, at + 12);
+    if (!Number.isInteger(offset) || !Number.isInteger(compressedLength) || !Number.isInteger(originalLength)
+      || compressedLength > originalLength || originalLength > 8 * 1024 * 1024
+      || offset > bytes.length || compressedLength > bytes.length - offset) {
+      return { ok: false, reason: `WOFF table ${tag} has inconsistent bounds` };
+    }
+    if (tags.has(tag)) return { ok: false, reason: `WOFF table ${tag} is duplicated` };
+    decodedTotal += originalLength;
+    if (decodedTotal > 16 * 1024 * 1024) return { ok: false, reason: 'the decoded WOFF table data exceeds the executor bound' };
+    let table = bytes.subarray(offset, offset + compressedLength);
+    if (compressedLength < originalLength) {
+      try {
+        table = inflateSync(table);
+      } catch {
+        return { ok: false, reason: `WOFF table ${tag} does not decompress` };
+      }
+    }
+    if (table.length !== originalLength) return { ok: false, reason: `WOFF table ${tag} decoded to the wrong length` };
+    tags.add(tag);
+    tables.set(tag, table);
+  }
+  const reason = validateFontTables(tags, (tag) => tables.get(tag) ?? null);
+  return reason ? { ok: false, reason } : { ok: true, format: 'woff' };
+}
+function readWoff2Base128(bytes, position) {
+  let value = 0;
+  for (let index = 0; index < 5; index += 1) {
+    if (position.index >= bytes.length) return null;
+    const byte = bytes[position.index++];
+    if ((index === 0 && byte === 0x80) || (value & 0xfe000000) !== 0) return null;
+    value = (value << 7) | (byte & 0x7f);
+    if ((byte & 0x80) === 0) return value;
+  }
+  return null;
+}
+const WOFF2_TAGS = [
+  'cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm',
+  'glyf', 'loca', 'prep', 'CFF ', 'VORG', 'EBDT', 'EBLC', 'gasp', 'hdmx', 'kern',
+  'LTSH', 'PCLT', 'VDMX', 'vhea', 'vmtx', 'BASE', 'GDEF', 'GPOS', 'GSUB', 'EBSC',
+  'JSTF', 'MATH', 'CBDT', 'CBLC', 'COLR', 'CPAL', 'SVG ', 'sbix', 'acnt', 'avar',
+  'bdat', 'bloc', 'bsln', 'cvar', 'fdsc', 'feat', 'fmtx', 'fvar', 'gvar', 'hsty',
+  'just', 'lcar', 'mort', 'morx', 'opbd', 'prop', 'trak', 'Zapf', 'Silf', 'Glat',
+  'Gloc', 'Feat', 'Sill',
+];
+function parseWoff2Font(bytes) {
+  if (bytes.length < 48 || bytes.subarray(0, 4).toString('latin1') !== 'wOF2') return null;
+  if (bytes.subarray(4, 8).toString('latin1') === 'ttcf' || u32be(bytes, 8) !== bytes.length) {
+    return { ok: false, reason: 'the WOFF2 header is a collection or has the wrong length' };
+  }
+  const count = u16be(bytes, 12) ?? 0;
+  const compressedLength = u32be(bytes, 20) ?? 0;
+  if (!count || count > 256) return { ok: false, reason: 'the WOFF2 table count is invalid' };
+  const position = { index: 48 };
+  const presence = new Set();
+  const ranges = new Map();
+  let outputLength = 0;
+  for (let index = 0; index < count; index += 1) {
+    if (position.index >= bytes.length) return { ok: false, reason: 'the WOFF2 table directory is truncated' };
+    const flag = bytes[position.index++];
+    const tagIndex = flag & 0x3f;
+    const transform = flag >> 6;
+    let tag = WOFF2_TAGS[tagIndex];
+    if (tagIndex === 0x3f) {
+      if (position.index + 4 > bytes.length) return { ok: false, reason: 'a custom WOFF2 table tag is truncated' };
+      tag = bytes.subarray(position.index, position.index + 4).toString('latin1');
+      position.index += 4;
+    }
+    if (!tag) return { ok: false, reason: 'the WOFF2 table directory uses an unknown tag index' };
+    const original = readWoff2Base128(bytes, position);
+    if (original === null) return { ok: false, reason: 'a WOFF2 table length is invalid' };
+    const transformed = (tag === 'glyf' || tag === 'loca') ? transform === 0 : tag === 'hmtx' ? transform === 1 : transform !== 0;
+    const stored = transformed ? readWoff2Base128(bytes, position) : original;
+    if (stored === null) return { ok: false, reason: 'a transformed WOFF2 table length is invalid' };
+    const end = outputLength + stored;
+    if (end > 8 * 1024 * 1024 || presence.has(tag)) return { ok: false, reason: 'the WOFF2 table data exceeds bounds or is duplicated' };
+    presence.add(tag);
+    if (!transformed) ranges.set(tag, [outputLength, end]);
+    outputLength = end;
+  }
+  if (position.index + compressedLength > bytes.length) return { ok: false, reason: 'the WOFF2 compressed data is truncated' };
+  let block;
+  try {
+    block = brotliDecompressSync(bytes.subarray(position.index, position.index + compressedLength));
+  } catch {
+    return { ok: false, reason: 'the WOFF2 compressed data does not decompress' };
+  }
+  if (block.length !== outputLength) return { ok: false, reason: 'the WOFF2 decoded table data has the wrong length' };
+  const raw = (tag) => {
+    const range = ranges.get(tag);
+    return range ? block.subarray(range[0], range[1]) : null;
+  };
+  for (const tag of ['cmap', 'head', 'hhea', 'hmtx', 'maxp']) {
+    if (!presence.has(tag)) return { ok: false, reason: `required font table ${tag} is missing` };
+  }
+  const transformedHmtx = presence.has('hmtx') && !ranges.has('hmtx');
+  if (!transformedHmtx) {
+    const reason = validateFontTables(presence, raw);
+    if (reason) return { ok: false, reason };
+  } else {
+    const partial = new Set([...presence].filter((tag) => tag !== 'hmtx'));
+    const head = raw('head');
+    const hhea = raw('hhea');
+    const maxp = raw('maxp');
+    const cmap = raw('cmap');
+    if (!head || head.length < 54 || !u16be(head, 18) || !hhea || hhea.length < 36 || !maxp || maxp.length < 6 || !cmap || cmap.length < 4 || !partial.has('cmap')) {
+      return { ok: false, reason: 'a required untransformed WOFF2 table is truncated' };
+    }
+  }
+  return { ok: true, format: 'woff2' };
+}
+function parseFontData(bytes) {
+  if (!bytes?.length) return { ok: false, reason: 'font data is empty' };
+  if (bytes.length > FONT_FACE_MAX_BYTES) return { ok: false, reason: `font data exceeds the ${FONT_FACE_MAX_BYTES}-byte executor bound` };
+  const signature = bytes.subarray(0, 4).toString('latin1');
+  if (signature === 'wOFF') return parseWoffFont(bytes);
+  if (signature === 'wOF2') return parseWoff2Font(bytes);
+  return parseSfntFont(bytes);
+}
+function fontFormatHintAccepted(parsed, hint) {
+  if (!hint) return true;
+  const normalized = hint.toLowerCase();
+  if (normalized === 'truetype' || normalized === 'opentype') return parsed.format === normalized;
+  if (normalized === 'woff' || normalized === 'woff2') return parsed.format === normalized;
+  return false;
+}
+function fontTechSupported(values) {
+  if (!values?.length) return true;
+  const unsupported = new Set(['incremental', 'features-graphite']);
+  return values.every((value) => !unsupported.has(value.toLowerCase()));
+}
+function noteFontNetwork(status, url, extra = {}) {
+  const key = `${status}\0${url}\0${extra.source ?? ''}\0${extra.sha256 ?? ''}`;
+  if (fontNetworkLedger.has(key)) return;
+  fontNetworkLedger.add(key);
+  network[status].push({ url, type: 'font', ...extra });
+}
+function fontRequestFact() {
+  return {
+    method: 'GET',
+    mode: 'cors',
+    credentials: 'same-origin',
+    hasAuthorHeaders: false,
+    hasBody: false,
+    explicitCredentials: false,
+  };
+}
+function fontRemoteResourceEntry(urlText) {
+  const resources = state.environment?.remoteFontResources ?? {};
+  let href;
+  try {
+    const url = new URL(urlText, documentBaseUrl());
+    url.hash = '';
+    href = url.href;
+  } catch {
+    return undefined;
+  }
+  return Object.hasOwn(resources, href) ? resources[href] : undefined;
+}
+function fontSourceResolution(resolution, internal) {
+  internal.loadEvidence.attempts.push(resolution);
+  return resolution;
+}
+function attemptFontSource(internal, source) {
+  if (source.kind === 'local') {
+    return fontSourceResolution({
+      kind: 'local', family: source.family, outcome: 'unavailable',
+      reason: 'the deterministic executor has no installed local font catalog',
+    }, internal);
+  }
+  if (!fontTechSupported(source.tech)) {
+    return fontSourceResolution({
+      kind: 'url', url: source.url, outcome: 'unsupported',
+      reason: 'the font source requires unsupported font technology',
+    }, internal);
+  }
+  let absolute;
+  try {
+    const parsed = new URL(source.url, documentBaseUrl());
+    parsed.hash = '';
+    absolute = parsed.href;
+  } catch {
+    return fontSourceResolution({ kind: 'url', url: source.url, outcome: 'failure', reason: 'the font source URL is invalid' }, internal);
+  }
+  const common = {
+    kind: 'url', url: source.url, resolvedUrl: absolute,
+    ...(source.format ? { formatHint: source.format } : {}),
+  };
+  if (absolute.startsWith('data:')) {
+    const data = parseDataUrl(absolute);
+    if (!data) return fontSourceResolution({ ...common, outcome: 'failure', reason: 'the font data URL is invalid' }, internal);
+    const bytes = Buffer.from(data.body);
+    const parsed = parseFontData(bytes);
+    if (!parsed.ok || !fontFormatHintAccepted(parsed, source.format)) {
+      return fontSourceResolution({
+        ...common, outcome: 'failure', bytes: bytes.length, sha256: fontHash(bytes),
+        reason: parsed.ok ? 'the font data does not match its format hint' : parsed.reason,
+      }, internal);
+    }
+    noteFontNetwork('answered', absolute, { source: 'data-url', sha256: fontHash(bytes), bytes: bytes.length });
+    return {
+      ...common, outcome: 'loaded', sourceKind: 'data-url', bytes,
+      contentType: data.mimeType.toString(), format: parsed.format,
+    };
+  }
+  if (new URL(absolute).origin === executedOrigin() || absolute.startsWith('file:')) {
+    const file = resolveLocal(absolute);
+    if (!file) {
+      return fontSourceResolution({ ...common, outcome: 'failure', reason: 'the same-origin font file is unavailable in the confined artifact' }, internal);
+    }
+    let bytes;
+    try {
+      bytes = readArtifact(file);
+    } catch (error) {
+      return fontSourceResolution({
+        ...common, outcome: 'failure', file,
+        reason: `the same-origin font file could not be read: ${error instanceof Error ? error.message : String(error)}`,
+      }, internal);
+    }
+    const parsed = parseFontData(bytes);
+    const sha256 = fontHash(bytes);
+    if (!parsed.ok || !fontFormatHintAccepted(parsed, source.format)) {
+      noteFontNetwork('answered', absolute, { source: 'local-file', file, sha256, bytes: bytes.length });
+      return fontSourceResolution({
+        ...common, outcome: 'failure', file, bytes: bytes.length, sha256,
+        reason: parsed.ok ? 'the font data does not match its format hint' : parsed.reason,
+      }, internal);
+    }
+    noteFontNetwork('answered', absolute, { source: 'local-file', file, sha256, bytes: bytes.length });
+    return { ...common, outcome: 'loaded', sourceKind: 'local-file', file, bytes, format: parsed.format };
+  }
+  const entry = fontRemoteResourceEntry(absolute);
+  if (!entry) {
+    pendingRemoteRequest('font', absolute, fontRequestFact(), 'no recorded remote response');
+    return fontSourceResolution({ ...common, outcome: 'pending', reason: 'no recorded remote response' }, internal);
+  }
+  if (entry.status !== 'fetched') {
+    noteFontNetwork('failed', absolute, { source: 'remote-resource', reason: entry.reason ?? 'remote font is unavailable' });
+    return fontSourceResolution({ ...common, outcome: 'failure', reason: `remote font is unavailable: ${entry.reason ?? 'no reason recorded'}` }, internal);
+  }
+  if (entry.requestOrigin !== 'https://dui.local') {
+    const reason = 'the recorded response was not fetched in CORS font mode';
+    noteFontNetwork('failed', absolute, { source: 'remote-resource', reason });
+    return fontSourceResolution({ ...common, outcome: 'failure', reason }, internal);
+  }
+  if (entry.accessControlAllowOrigin !== '*') {
+    const reason = 'the remote font response lacks origin-independent Access-Control-Allow-Origin: *';
+    noteFontNetwork('failed', absolute, { source: 'remote-resource', reason });
+    return fontSourceResolution({ ...common, outcome: 'failure', reason }, internal);
+  }
+  const bytes = remoteBodyBytes(entry) ? Buffer.from(remoteBodyBytes(entry)) : null;
+  const sha256 = bytes ? fontHash(bytes) : null;
+  if (!bytes || sha256 !== entry.sha256) {
+    const reason = 'the recorded remote font bytes are missing or contradict their content hash';
+    noteFontNetwork('failed', absolute, { source: 'remote-resource', reason });
+    return fontSourceResolution({ ...common, outcome: 'failure', reason }, internal);
+  }
+  noteFontNetwork('answered', absolute, {
+    source: 'remote-resource', sha256, bytes: bytes.length,
+    ...(typeof entry.finalUrl === 'string' ? { finalUrl: entry.finalUrl } : {}),
+  });
+  const parsed = parseFontData(bytes);
+  if (!parsed.ok || !fontFormatHintAccepted(parsed, source.format)) {
+    return fontSourceResolution({
+      ...common, outcome: 'failure', bytes: bytes.length, sha256,
+      ...(typeof entry.finalUrl === 'string' ? { finalUrl: entry.finalUrl } : {}),
+      reason: parsed.ok ? 'the font data does not match its format hint' : parsed.reason,
+    }, internal);
+  }
+  return {
+    ...common, outcome: 'loaded', sourceKind: 'remote-resource', bytes, sha256,
+    contentType: typeof entry.contentType === 'string' ? entry.contentType : undefined,
+    finalUrl: typeof entry.finalUrl === 'string' ? entry.finalUrl : absolute,
+    format: parsed.format,
+  };
+}
+function chooseFontSource(internal) {
+  internal.loadEvidence.attempts = [];
+  for (const source of internal.sources) {
+    const outcome = attemptFontSource(internal, source);
+    if (outcome.outcome === 'loaded' || outcome.outcome === 'pending') return outcome;
+  }
+  const last = internal.loadEvidence.attempts.at(-1);
+  return {
+    outcome: 'failure',
+    reason: last?.reason ?? 'the font source list contains no usable source',
+  };
+}
+function updateFontSetAfterFace(setInternal, faceInternal, loaded) {
+  const loading = setInternal.loadingFonts;
+  const index = loading.indexOf(faceInternal.object);
+  if (index < 0) return;
+  loading.splice(index, 1);
+  if (loaded) setInternal.loadedFonts.push(faceInternal.object);
+  else setInternal.failedFonts.push(faceInternal.object);
+  if (!loading.length) switchFontSetLoaded(setInternal);
+}
+function completeFontFace(faceInternal, outcome) {
+  if (faceInternal.status !== 'loading') return;
+  faceInternal.status = outcome.ok ? 'loaded' : 'error';
+  faceInternal.loadEvidence.state = faceInternal.status;
+  faceInternal.loadEvidence.reason = outcome.ok ? undefined : outcome.reason;
+  faceInternal.loadEvidence.errorName = outcome.ok ? undefined : outcome.errorName;
+  if (outcome.ok && outcome.source) faceInternal.loadEvidence.source = outcome.source;
+  if (outcome.ok) faceInternal.resolve(faceInternal.object);
+  else faceInternal.reject(fontDomException(outcome.reason, outcome.errorName));
+  for (const setInternal of faceInternal.sets) updateFontSetAfterFace(setInternal, faceInternal, outcome.ok);
+}
+function markFontFaceLoading(faceInternal) {
+  if (faceInternal.status === 'unloaded') faceInternal.status = 'loading';
+  faceInternal.loadEvidence.state = 'loading';
+  for (const setInternal of faceInternal.sets) {
+    if (!setInternal.loadingFonts.includes(faceInternal.object)) {
+      if (!setInternal.loadingFonts.length) switchFontSetLoading(setInternal);
+      setInternal.loadingFonts.push(faceInternal.object);
+    }
+  }
+}
+function fontFaceEvent(type, set) {
+  const setInternal = fontFaceSetInternals.get(set);
+  let event;
+  try {
+    event = new window.Event(type);
+  } catch {
+    event = { type, target: set, currentTarget: set };
+  }
+  try {
+    Object.defineProperty(event, 'fontfaces', {
+      value: Object.freeze((type === 'loadingerror' ? setInternal.failedFonts : setInternal.loadedFonts).slice()),
+      configurable: true,
+    });
+  } catch { /* event construction evidence is best-effort in jsdom */ }
+  try {
+    set.dispatchEvent(event);
+  } catch { /* listener exceptions are reported through jsdom error handling */ }
+  const handler = set[`on${type}`];
+  if (typeof handler === 'function') handler.call(set, event);
+}
+function switchFontSetLoading(setInternal) {
+  if (setInternal.status === 'loading' || setInternal.status === 'loaded') return;
+  setInternal.status = 'loading';
+  fontFaceEvent('loading', setInternal.object);
+}
+function switchFontSetLoaded(setInternal) {
+  if (setInternal.status === 'loaded') return;
+  if (!fontEnvironmentReady) {
+    setInternal.stuck = true;
+    return;
+  }
+  setInternal.stuck = false;
+  setInternal.status = 'loaded';
+  setInternal.readyResolve(setInternal.object);
+  fontFaceEvent(setInternal.failedFonts.length ? 'loadingerror' : 'loadingdone', setInternal.object);
+}
+function completeFontEnvironment() {
+  fontEnvironmentReady = true;
+  for (const set of allFontFaceSets) {
+    const internal = fontFaceSetInternals.get(set);
+    if (internal?.stuck || (internal && internal.status === 'loading' && !internal.loadingFonts.length)) {
+      switchFontSetLoaded(internal);
+    }
+  }
+}
+function parseFontWeightRequest(value) {
+  const numeric = Number(value);
+  if (Number.isFinite(numeric)) return Math.min(1000, Math.max(1, numeric));
+  return String(value).toLowerCase() === 'bold' ? 700 : 400;
+}
+function fontWidthKeywordValue(value) {
+  return fontWidthRange(String(value))[0];
+}
+function parseFontShorthand(input) {
+  const text = String(input);
+  if (/^(?:inherit|initial|revert(?:-layer)?|unset)$/i.test(text.trim())) {
+    throw fontSyntaxError('CSS-wide keywords are not valid in FontFaceSet font matching input');
+  }
+  let parsed;
+  try {
+    parsed = cssParser.parseDestructuredDeclaration('font', text, false, window.document.body ?? window.document.documentElement ?? window);
+  } catch {
+    parsed = null;
+  }
+  if (!parsed || cssValues.isFailure(parsed) || !Array.isArray(parsed.value)) {
+    throw fontSyntaxError(`${text} is not a valid CSS font shorthand`);
+  }
+  const [settings, , , families] = parsed.value;
+  if (!Array.isArray(families)) return { system: true, families: [], style: 'normal', weight: 400, width: 100 };
+  const familyList = [];
+  for (const familyNode of Array.isArray(families) ? families : [families]) {
+    if (!familyNode || (typeof familyNode === 'object' && !Array.isArray(familyNode) && familyNode.value === undefined && !familyNode.types?.length)) continue;
+    const family = cssFamilyName(familyNode);
+    if (family) familyList.push(family);
+  }
+  if (!familyList.length) throw fontSyntaxError(`${text} does not contain a font family`);
+  const values = { style: 'normal', variant: 'normal', weight: 'normal', width: 'normal' };
+  if (Array.isArray(settings)) {
+    for (const part of settings.slice(0, 4)) {
+      const types = part?.types ?? [];
+      const value = cssAtomicText(part) ?? cssFamilyName(part);
+      if (!value) continue;
+      if (types.includes("<'font-style'>")) values.style = value;
+      else if (types.includes('<font-variant-css2>')) values.variant = value;
+      else if (types.includes("<'font-weight'>") || types.includes('<font-weight-absolute>')) values.weight = value;
+      else if (types.includes('<font-width-css3>') || types.includes("<'font-width'>")) values.width = value;
+    }
+  }
+  return {
+    system: false,
+    families: familyList,
+    style: values.style,
+    weight: parseFontWeightRequest(values.weight),
+    width: fontWidthKeywordValue(values.width),
+  };
+}
+function directionalRangeRank(range, desired, belowFirst) {
+  if (desired >= range[0] && desired <= range[1]) return [0, 0];
+  const below = range[1] < desired ? desired - range[1] : null;
+  const above = range[0] > desired ? range[0] - desired : null;
+  if (below !== null) return belowFirst ? [1, below] : [2, below];
+  return belowFirst ? [2, above ?? 0] : [1, above ?? 0];
+}
+function fontWeightRank(range, desired) {
+  if (desired >= range[0] && desired <= range[1]) return [0, 0];
+  if (desired >= 400 && desired <= 500) {
+    if (range[0] > desired && range[0] <= 500) return [1, range[0] - desired];
+    if (range[1] < desired) return [2, desired - range[1]];
+    return [3, Math.max(0, range[0] - desired)];
+  }
+  return directionalRangeRank(range, desired, desired < 400 ? true : false);
+}
+function positiveRangeDistance(range, threshold = 0) {
+  if (!range || range[1] <= threshold) return Infinity;
+  return Math.max(range[0] - threshold, 0);
+}
+function negativeRangeDistance(range, threshold = 0) {
+  if (!range || range[0] >= threshold) return Infinity;
+  return Math.abs(Math.min(range[1], threshold) - threshold);
+}
+function fontStyleRank(capabilities, request) {
+  const styleText = String(request.style ?? 'normal').toLowerCase();
+  if (styleText === 'italic') {
+    if (capabilities.italic && capabilities.italic[0] <= 1 && capabilities.italic[1] >= 1) return [0, 0];
+    const positiveItalic = positiveRangeDistance(capabilities.italic, 0);
+    if (Number.isFinite(positiveItalic)) return [1, positiveItalic];
+    const highOblique = capabilities.oblique && capabilities.oblique[1] >= 11
+      ? Math.max(0, capabilities.oblique[0] - 11) : Infinity;
+    if (Number.isFinite(highOblique)) return [2, highOblique];
+    const positiveOblique = positiveRangeDistance(capabilities.oblique, 0);
+    if (Number.isFinite(positiveOblique)) return [3, positiveOblique];
+    const negativeItalic = negativeRangeDistance(capabilities.italic, 0) || (capabilities.italic?.[1] === 0 ? 0 : Infinity);
+    if (Number.isFinite(negativeItalic)) return [4, negativeItalic];
+    const negativeOblique = negativeRangeDistance(capabilities.oblique, 0) || (capabilities.oblique?.[1] === 0 ? 0 : Infinity);
+    return [5, Number.isFinite(negativeOblique) ? negativeOblique : 0];
+  }
+  if (styleText.startsWith('oblique')) {
+    const angleMatch = /(-?(?:\d+(?:\.\d+)?|\.\d+))deg/.exec(styleText);
+    const sign = angleMatch && Number(angleMatch[1]) < 0 ? -1 : 1;
+    const angle = Math.abs(angleMatch ? Number(angleMatch[1]) : 20);
+    const range = sign > 0 ? capabilities.oblique : capabilities.oblique && [-capabilities.oblique[1], -capabilities.oblique[0]];
+    if (range && range[0] <= angle && range[1] >= angle) return [0, 0];
+    const positiveOblique = positiveRangeDistance(range, 0);
+    if (Number.isFinite(positiveOblique)) return [1, positiveOblique];
+    const positiveItalic = positiveRangeDistance(capabilities.italic, 0);
+    if (Number.isFinite(positiveItalic)) return [2, positiveItalic];
+    return [3, 0];
+  }
+  if (capabilities.oblique && capabilities.oblique[0] <= 0 && capabilities.oblique[1] >= 0) return [0, 0];
+  if (capabilities.italic && capabilities.italic[0] <= 0 && capabilities.italic[1] >= 0) return [0, 0];
+  const positiveOblique = positiveRangeDistance(capabilities.oblique, 0);
+  if (Number.isFinite(positiveOblique)) return [1, positiveOblique];
+  const positiveItalic = positiveRangeDistance(capabilities.italic, 0);
+  if (Number.isFinite(positiveItalic)) return [2, positiveItalic];
+  const negativeOblique = negativeRangeDistance(capabilities.oblique, 0);
+  if (Number.isFinite(negativeOblique)) return [3, negativeOblique];
+  return [4, negativeRangeDistance(capabilities.italic, 0)];
+}
+function compareRank(left, right) {
+  const length = Math.max(left.length, right.length);
+  for (let index = 0; index < length; index += 1) {
+    const a = left[index] ?? 0;
+    const b = right[index] ?? 0;
+    if (a !== b) return a < b ? -1 : 1;
+  }
+  return 0;
+}
+function faceCoversText(faceInternal, text) {
+  if (!text.length) return false;
+  for (const character of text) {
+    const codepoint = character.codePointAt(0);
+    if (faceInternal.matchUnicodeRanges.some(([from, to]) => codepoint >= from && codepoint <= to)) return true;
+  }
+  return false;
+}
+function selectFontFacesForFamily(faces, request) {
+  let best = null;
+  for (const face of faces) {
+    const internal = fontFaceInternals.get(face);
+    if (!internal) continue;
+    const rank = [
+      ...directionalRangeRank(internal.matchWidth, request.width, request.width <= 100),
+      ...fontStyleRank(internal.matchStyle, request),
+      ...fontWeightRank(internal.matchWeight, request.weight),
+      internal.sequence,
+    ];
+    if (!best || compareRank(rank, best.rank) < 0) best = { face, internal, rank };
+  }
+  if (!best) return [];
+  const keyOf = (internal) => `${internal.width}\0${internal.style}\0${internal.weight}`;
+  const key = keyOf(best.internal);
+  return faces.filter((face) => {
+    const internal = fontFaceInternals.get(face);
+    return internal && keyOf(internal) === key;
+  });
+}
+function findMatchingFontFaces(setInternal, font, text) {
+  const request = parseFontShorthand(font);
+  if (request.system) return null;
+  let faces = [];
+  for (const family of request.families) {
+    const key = fontCaseless(family);
+    const familyFaces = [...setInternal.faces].filter((face) => {
+      const internal = fontFaceInternals.get(face);
+      return internal && fontCaseless(internal.family) === key;
+    });
+    if (!familyFaces.length) continue;
+    const selected = selectFontFacesForFamily(familyFaces, request);
+    if (selected.length) {
+      faces = selected;
+      break;
+    }
+  }
+  if (!faces.length) return null;
+  const filtered = faces.filter((face) => {
+    const internal = fontFaceInternals.get(face);
+    return internal && faceCoversText(internal, text);
+  });
+  return { faces: filtered };
+}
+function serializeFontSourceEvidence(bytes, bodyBudget) {
+  if (!bytes) return {};
+  const sha256 = fontHash(bytes);
+  if (bytes.length + bodyBudget.used <= FONT_FACE_EVIDENCE_MAX_TOTAL_BYTES) {
+    bodyBudget.used += bytes.length;
+    return { sha256, bytes: bytes.length, bodyBase64: bytes.toString('base64') };
+  }
+  return {
+    sha256,
+    bytes: bytes.length,
+    bodyUnavailableReason: 'the bounded font evidence byte budget was exhausted',
+  };
+}
+function fontFaceEvidence() {
+  const bodyBudget = { used: 0 };
+  return runtimeFontFaces
+    .filter((internal) => internal.everAdded || internal.loadCalled)
+    .map((internal) => {
+      const binary = internal.sourceKind === 'binary' ? serializeFontSourceEvidence(internal.bytes, bodyBudget) : null;
+      let loadedSource = null;
+      if (internal.loadEvidence.source) {
+        const source = internal.loadEvidence.source;
+        loadedSource = {
+          kind: source.sourceKind ?? 'binary',
+          ...(source.url ? { url: source.url } : {}),
+          ...(source.resolvedUrl ? { resolvedUrl: source.resolvedUrl } : {}),
+          ...(source.file ? { file: source.file } : {}),
+          ...(source.finalUrl ? { finalUrl: source.finalUrl } : {}),
+          ...(source.contentType ? { contentType: source.contentType } : {}),
+          ...(source.formatHint ? { formatHint: source.formatHint } : {}),
+          ...(source.format ? { format: source.format } : {}),
+        };
+        if (source.sourceKind !== 'binary') {
+          Object.assign(loadedSource, serializeFontSourceEvidence(source.bytes, bodyBudget));
+        } else if (internal.bytes) {
+          loadedSource.sha256 = fontHash(internal.bytes);
+          loadedSource.bytes = internal.bytes.length;
+        }
+      }
+      const text = internal.sourceText ?? '';
+      return {
+        id: `browserless-runtime-fontface/fontface-${String(internal.sequence).padStart(6, '0')}`,
+        family: internal.family,
+        style: internal.style,
+        weight: internal.weight,
+        stretch: internal.width,
+        width: internal.width,
+        unicodeRange: internal.unicodeRange,
+        variant: internal.variant,
+        featureSettings: internal.featureSettings,
+        variationSettings: internal.variationSettings,
+        display: internal.display,
+        ascentOverride: internal.ascentOverride,
+        descentOverride: internal.descentOverride,
+        lineGapOverride: internal.lineGapOverride,
+        sizeAdjust: internal.sizeAdjust,
+        source: internal.sourceKind === 'binary'
+          ? { kind: 'binary', ...binary }
+          : {
+              kind: 'css',
+              text: text.length <= 256 * 1024 ? text : text.slice(0, 256 * 1024),
+              textBytes: text.length,
+              ...(text.length > 256 * 1024 ? { textTruncated: true } : {}),
+            },
+        ...(internal.sources ? { parsedSources: internal.sources.map((source) => ({ ...source })) } : {}),
+        status: internal.status,
+        everAdded: internal.everAdded,
+        inFontSet: [...internal.sets].some((setInternal) => setInternal.documentSet),
+        loadCalled: internal.loadCalled,
+        load: {
+          state: internal.loadEvidence.state,
+          ...(internal.loadEvidence.reason ? { reason: internal.loadEvidence.reason } : {}),
+          ...(internal.loadEvidence.errorName ? { errorName: internal.loadEvidence.errorName } : {}),
+          ...(loadedSource ? { source: loadedSource } : {}),
+          attempts: internal.loadEvidence.attempts.slice(0, FONT_FACE_MAX_SOURCES).map((attempt) => ({ ...attempt })),
+        },
+        ...(internal.provenance ? { provenance: internal.provenance } : {}),
+      };
+    });
+}
+function captureFontFaceProvenance() {
+  const generated = captureGeneratedFrame();
+  if (!generated) return null;
+  const original = lookupOriginal(generated.file, generated.line, generated.column);
+  return { generated, ...(original ? { original } : {}) };
+}
+function makeFontFacePromiseParts() {
+  let resolve;
+  let reject;
+  const promise = new window.Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+class SandboxFontFace {
+  constructor(family, source, descriptors = {}) {
+    if (arguments.length < 2) throw new TypeError('FontFace requires family and source arguments');
+    if (descriptors !== null && (typeof descriptors !== 'object')) throw new TypeError('FontFace descriptors must be an object');
+    const parts = makeFontFacePromiseParts();
+    const internal = {
+      object: this,
+      sequence: fontFaceSequence += 1,
+      family: cssParseFamilyName(family),
+      sourceKind: 'css',
+      sourceText: null,
+      bytes: null,
+      sources: null,
+      status: 'unloaded',
+      promise: parts.promise,
+      resolve: parts.resolve,
+      reject: parts.reject,
+      sets: new Set(),
+      everAdded: false,
+      loadCalled: false,
+      loadEvidence: { state: 'not-called', attempts: [] },
+      provenance: captureFontFaceProvenance(),
+    };
+    fontFaceInternals.set(this, internal);
+    const binary = copyBufferSource(source);
+    if (binary) {
+      internal.sourceKind = 'binary';
+      internal.bytes = binary;
+    } else {
+      internal.sourceKind = 'css';
+      internal.sourceText = String(source);
+      internal.sources = parseFontSrcList(internal.sourceText);
+    }
+    const values = descriptors ?? {};
+    const widthInput = values.stretch !== undefined ? values.stretch : values.width;
+    const initial = {
+      style: values.style ?? 'normal',
+      weight: values.weight ?? 'normal',
+      width: widthInput ?? 'normal',
+      unicodeRange: values.unicodeRange ?? 'U+0-10FFFF',
+      variant: values.variant ?? 'normal',
+      featureSettings: values.featureSettings ?? 'normal',
+      variationSettings: values.variationSettings ?? 'normal',
+      display: values.display ?? 'auto',
+      ascentOverride: values.ascentOverride ?? 'normal',
+      descentOverride: values.descentOverride ?? 'normal',
+      lineGapOverride: values.lineGapOverride ?? 'normal',
+      sizeAdjust: values.sizeAdjust ?? '100%',
+    };
+    for (const [name, value] of Object.entries(initial)) {
+      if (name === 'unicodeRange') {
+        const parsed = cssParseUnicodeRanges(value);
+        internal.unicodeRange = parsed.serialized;
+        internal.matchUnicodeRanges = parsed.ranges;
+      } else {
+        internal[name] = parseFontDescriptorValue(name, value);
+      }
+    }
+    recomputeFontFaceMatching(internal);
+    runtimeFontFaces.push(internal);
+    if (internal.sourceKind === 'binary') {
+      enqueueFontLoadingTask(() => {
+        markFontFaceLoading(internal);
+        enqueueFontLoadingTask(() => {
+          const parsed = parseFontData(internal.bytes);
+          if (parsed.ok) {
+            completeFontFace(internal, {
+              ok: true,
+              source: { sourceKind: 'binary', bytes: internal.bytes, format: parsed.format },
+            });
+          } else {
+            completeFontFace(internal, { ok: false, errorName: 'SyntaxError', reason: parsed.reason });
+          }
+        });
+      });
+    }
+  }
+  get family() { return fontFaceInternals.get(this).family; }
+  set family(value) {
+    const internal = fontFaceInternals.get(this);
+    internal.family = cssParseFamilyName(value);
+  }
+  get style() { return fontFaceInternals.get(this).style; }
+  set style(value) {
+    const internal = fontFaceInternals.get(this);
+    internal.style = parseFontDescriptorValue('style', value);
+    recomputeFontFaceMatching(internal);
+  }
+  get weight() { return fontFaceInternals.get(this).weight; }
+  set weight(value) {
+    const internal = fontFaceInternals.get(this);
+    internal.weight = parseFontDescriptorValue('weight', value);
+    recomputeFontFaceMatching(internal);
+  }
+  get width() { return fontFaceInternals.get(this).width; }
+  set width(value) {
+    const internal = fontFaceInternals.get(this);
+    internal.width = parseFontDescriptorValue('width', value);
+    recomputeFontFaceMatching(internal);
+  }
+  get stretch() { return this.width; }
+  set stretch(value) { this.width = value; }
+  get unicodeRange() { return fontFaceInternals.get(this).unicodeRange; }
+  set unicodeRange(value) {
+    const internal = fontFaceInternals.get(this);
+    const parsed = cssParseUnicodeRanges(value);
+    internal.unicodeRange = parsed.serialized;
+    internal.matchUnicodeRanges = parsed.ranges;
+  }
+  get variant() { return fontFaceInternals.get(this).variant; }
+  set variant(value) { fontFaceInternals.get(this).variant = parseFontDescriptorValue('variant', value); }
+  get featureSettings() { return fontFaceInternals.get(this).featureSettings; }
+  set featureSettings(value) { fontFaceInternals.get(this).featureSettings = parseFontDescriptorValue('featureSettings', value); }
+  get variationSettings() { return fontFaceInternals.get(this).variationSettings; }
+  set variationSettings(value) { fontFaceInternals.get(this).variationSettings = parseFontDescriptorValue('variationSettings', value); }
+  get display() { return fontFaceInternals.get(this).display; }
+  set display(value) { fontFaceInternals.get(this).display = parseFontDescriptorValue('display', value); }
+  get ascentOverride() { return fontFaceInternals.get(this).ascentOverride; }
+  set ascentOverride(value) { fontFaceInternals.get(this).ascentOverride = parseFontDescriptorValue('ascentOverride', value); }
+  get descentOverride() { return fontFaceInternals.get(this).descentOverride; }
+  set descentOverride(value) { fontFaceInternals.get(this).descentOverride = parseFontDescriptorValue('descentOverride', value); }
+  get lineGapOverride() { return fontFaceInternals.get(this).lineGapOverride; }
+  set lineGapOverride(value) { fontFaceInternals.get(this).lineGapOverride = parseFontDescriptorValue('lineGapOverride', value); }
+  get sizeAdjust() { return fontFaceInternals.get(this).sizeAdjust; }
+  set sizeAdjust(value) { fontFaceInternals.get(this).sizeAdjust = parseFontDescriptorValue('sizeAdjust', value); }
+  get status() { return fontFaceInternals.get(this).status; }
+  get loaded() { return fontFaceInternals.get(this).promise; }
+  load() {
+    const internal = fontFaceInternals.get(this);
+    internal.loadCalled = true;
+    if (internal.loadEvidence.state === 'not-called') internal.loadEvidence.state = internal.status;
+    if (!internal.sources || internal.status !== 'unloaded') return internal.promise;
+    markFontFaceLoading(internal);
+    enqueueFontLoadingTask(() => {
+      if (internal.status !== 'loading') return;
+      const outcome = chooseFontSource(internal);
+      if (outcome.outcome === 'pending') {
+        internal.loadEvidence.state = 'loading';
+        internal.loadEvidence.reason = outcome.reason;
+        return;
+      }
+      if (outcome.outcome === 'loaded') {
+        const source = { ...outcome, sourceKind: outcome.sourceKind };
+        delete source.outcome;
+        enqueueFontLoadingTask(() => completeFontFace(internal, { ok: true, source }));
+      } else {
+        enqueueFontLoadingTask(() => completeFontFace(internal, {
+          ok: false,
+          errorName: 'NetworkError',
+          reason: outcome.reason ?? 'no font source could be loaded',
+        }));
+      }
+    });
+    return internal.promise;
+  }
+}
+function requireFontFace(face) {
+  const internal = fontFaceInternals.get(face);
+  if (!internal) throw new TypeError('FontFaceSet operation requires a FontFace object');
+  return internal;
+}
+const FontFaceSetBase = window.EventTarget ?? class {};
+class SandboxFontFaceSet extends FontFaceSetBase {
+  constructor(initialFaces = []) {
+    super();
+    const parts = makeFontFacePromiseParts();
+    const internal = {
+      object: this,
+      faces: new Set(),
+      loadingFonts: [],
+      loadedFonts: [],
+      failedFonts: [],
+      status: fontEnvironmentReady ? 'loaded' : 'loading',
+      stuck: !fontEnvironmentReady,
+      readyPromise: parts.promise,
+      readyResolve: parts.resolve,
+      documentSet: false,
+    };
+    fontFaceSetInternals.set(this, internal);
+    allFontFaceSets.add(this);
+    if (fontEnvironmentReady) queueMicrotask(() => parts.resolve(this));
+    if (initialFaces && typeof initialFaces[Symbol.iterator] === 'function') {
+      for (const face of initialFaces) this.add(face);
+    }
+  }
+  get [Symbol.toStringTag]() { return 'FontFaceSet'; }
+  get size() { return fontFaceSetInternals.get(this).faces.size; }
+  get status() { return fontFaceSetInternals.get(this).status; }
+  get ready() { return fontFaceSetInternals.get(this).readyPromise; }
+  add(face) {
+    const internal = fontFaceSetInternals.get(this);
+    const faceInternal = requireFontFace(face);
+    if (internal.faces.has(face)) return this;
+    internal.faces.add(face);
+    faceInternal.sets.add(internal);
+    faceInternal.everAdded = true;
+    if (faceInternal.status === 'loading') {
+      if (!internal.loadingFonts.length) switchFontSetLoading(internal);
+      if (!internal.loadingFonts.includes(face)) internal.loadingFonts.push(face);
+    }
+    return this;
+  }
+  delete(face) {
+    const internal = fontFaceSetInternals.get(this);
+    const faceInternal = fontFaceInternals.get(face);
+    if (!internal.faces.has(face)) return false;
+    internal.faces.delete(face);
+    faceInternal?.sets.delete(internal);
+    for (const list of [internal.loadingFonts, internal.loadedFonts, internal.failedFonts]) {
+      const index = list.indexOf(face);
+      if (index >= 0) list.splice(index, 1);
+    }
+    if (!internal.loadingFonts.length && internal.status === 'loading') switchFontSetLoaded(internal);
+    return true;
+  }
+  clear() {
+    for (const face of Array.from(fontFaceSetInternals.get(this).faces)) this.delete(face);
+  }
+  has(face) { return fontFaceSetInternals.get(this).faces.has(face); }
+  forEach(callback, thisArg) {
+    fontFaceSetInternals.get(this).faces.forEach((face) => callback.call(thisArg, face, face, this));
+  }
+  entries() { return fontFaceSetInternals.get(this).faces.entries(); }
+  keys() { return fontFaceSetInternals.get(this).faces.keys(); }
+  values() { return fontFaceSetInternals.get(this).faces.values(); }
+  [Symbol.iterator]() { return this.values(); }
+  check(font, text = ' ') {
+    if (arguments.length < 1) throw new TypeError('FontFaceSet.check requires a font argument');
+    const internal = fontFaceSetInternals.get(this);
+    const matched = findMatchingFontFaces(internal, font, String(text));
+    if (!matched) return true;
+    return matched.faces.every((face) => fontFaceInternals.get(face)?.status === 'loaded');
+  }
+  load(font, text = ' ') {
+    if (arguments.length < 1) throw new TypeError('FontFaceSet.load requires a font argument');
+    const internal = fontFaceSetInternals.get(this);
+    return new window.Promise((resolve, reject) => {
+      enqueueFontLoadingTask(() => {
+        let matched;
+        try {
+          matched = findMatchingFontFaces(internal, font, String(text));
+        } catch (error) {
+          reject(error);
+          return;
+        }
+        enqueueFontLoadingTask(() => {
+          const faces = matched?.faces ?? [];
+          for (const face of faces) face.load();
+          window.Promise.all(faces.map((face) => face.loaded)).then(resolve, reject);
+        });
+      });
+    });
+  }
+}
+define('FontFace', SandboxFontFace);
+define('FontFaceSet', SandboxFontFaceSet);
+const documentFontFaceSet = new SandboxFontFaceSet();
+fontFaceSetInternals.get(documentFontFaceSet).documentSet = true;
+try {
+  Object.defineProperty(window.document, 'fonts', {
+    configurable: true,
+    enumerable: true,
+    get() {
+      return documentFontFaceSet;
+    },
+  });
+} catch { /* document.fonts remains unavailable rather than fabricated */ }
+window.addEventListener('load', () => enqueueFontLoadingTask(completeFontEnvironment), { once: true });
+if (window.document.readyState !== 'loading') enqueueFontLoadingTask(completeFontEnvironment);
 
 // Standard ephemeral in-memory IndexedDB API (IDBFactory / IDBKeyRange),
 // parallel to jsdom's ephemeral localStorage and sessionStorage.
@@ -9687,6 +10809,7 @@ const result = {
   canvases,
   tree: outputTree,
   stylesheets,
+  fontFaces: selectedSnapshot?.fontFaces ?? fontFaceEvidence(),
   measurementReads: {
     round: layoutMeasurements.round,
     count: selectedSnapshot?.measurementReadCount ?? measurementReadCount,
