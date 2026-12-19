@@ -111,6 +111,12 @@
         "$ref": "#/$defs/sessionRead"
       }
     },
+    "sessionWrites": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sessionWrite"
+      }
+    },
     "fetchReads": {
       "type": "array",
       "items": {
@@ -5796,6 +5802,10 @@
         "consumerType": {
           "$ref": "#/$defs/type"
         },
+        "consumerShape": {},
+        "consumerShapeProof": {
+          "$ref": "#/$defs/sessionShapeProof"
+        },
         "origin": {
           "$ref": "#/$defs/origin"
         },
@@ -5804,6 +5814,58 @@
         },
         "unresolved": {
           "type": "string"
+        }
+      }
+    },
+    "sessionShapeProof": {
+      "type": "object",
+      "required": [
+        "kind",
+        "location"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "typeGuard",
+            "annotatedBinding",
+            "assertion",
+            "returnType",
+            "literalComparison"
+          ]
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "sessionWrite": {
+      "type": "object",
+      "required": [
+        "id",
+        "mechanism",
+        "key",
+        "valueShape",
+        "origin",
+        "location"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "mechanism": {
+          "$ref": "#/$defs/sessionReadMechanism"
+        },
+        "key": {
+          "type": "string"
+        },
+        "valueShape": {},
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
         }
       }
     },
