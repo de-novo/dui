@@ -51,7 +51,7 @@ function pngImage(width, height) {
   ]);
 }
 
-function runWorker({ files, script = '', body = '' }) {
+function runWorker({ files, script = '', body = '', state = null }) {
   const temp = mkdtempSync(path.join(tmpdir(), 'dui-image-runtime-'));
   const root = path.join(temp, 'root');
   mkdirSync(root, { recursive: true });
@@ -59,7 +59,7 @@ function runWorker({ files, script = '', body = '' }) {
   const htmlPath = path.join(root, 'index.html');
   writeFileSync(htmlPath, `<!doctype html><html><head><meta charset="utf-8"></head><body>${body}<script type="module">${script}</script></body></html>`);
   const out = path.join(temp, 'result.json');
-  const run = spawnSync(process.execPath, [
+  const args = [
     '--experimental-vm-modules',
     '--battery-saver-mode',
     worker,
@@ -71,7 +71,13 @@ function runWorker({ files, script = '', body = '' }) {
     '--height', '768',
     '--fixed-now', '1700000000000',
     '--seed', '7',
-  ], { encoding: 'utf8', timeout: 30_000 });
+  ];
+  if (state) {
+    const statePath = path.join(temp, 'state.json');
+    writeFileSync(statePath, JSON.stringify(state));
+    args.push('--state-json', statePath);
+  }
+  const run = spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 30_000 });
   assert.equal(run.status, 0, `worker failed\nstdout:\n${run.stdout}\nstderr:\n${run.stderr}`);
   return { temp, output: JSON.parse(readFileSync(out, 'utf8')) };
 }
@@ -176,6 +182,92 @@ test('a detached image whose remote response is unavailable stays pending with a
   const pending = output.network.pending.filter(entry => entry.type === 'img' && entry.url === 'https://media.example/missing.png');
   assert.equal(pending.length, 1);
   assert.match(pending[0].reason, /no recorded remote response/);
+});
+
+test('only the last synchronous source write reaches the request ledger', () => {
+  const png = pngImage(3, 2);
+  const script = `
+    const image = new Image();
+    image.src = '/never-requested.png';
+    image.src = '/red.png';
+  `;
+  const { output } = runWorker({ files: { 'red.png': png }, script });
+  assert.equal(output.settled, true);
+  assert.equal(output.images.length, 1);
+  assert.equal(output.images[0].status, 'loaded');
+  assert.equal(output.images[0].currentSrc, 'https://generated.example/red.png');
+  const every = [...output.network.answered, ...output.network.pending, ...output.network.failed];
+  assert.equal(every.some(entry => entry.url.includes('never-requested.png')), false);
+});
+
+test('a detached declared failure fires error and rejects decode', () => {
+  const script = `
+    let errors = 0;
+    const image = new Image();
+    image.addEventListener('error', () => { errors += 1; });
+    image.src = '/broken.png';
+    image.decode().then(
+      () => document.body.setAttribute('data-decode-error', 'resolved'),
+      (error) => document.body.setAttribute('data-decode-error', error.name),
+    );
+    setTimeout(() => document.body.setAttribute('data-image-errors', String(errors)), 10);
+  `;
+  const state = { environment: { resources: { '/broken.png': 'failed' } } };
+  const { output } = runWorker({ files: {}, script, state });
+  assert.equal(output.settled, true);
+  assert.equal(output.images.length, 1);
+  assert.equal(output.images[0].status, 'failed');
+  assert.equal(output.images[0].reason, 'declared-failure');
+  assert.equal(output.images[0].complete, true);
+  assert.match(output.html, /data-image-errors="1"/);
+  assert.match(output.html, /data-decode-error="EncodingError"/);
+  const failed = output.network.failed.filter(entry => entry.type === 'img' && entry.url === '/broken.png');
+  assert.equal(failed.length, 1);
+});
+
+test('a detached lazy image does not request before connection', () => {
+  const png = pngImage(5, 4);
+  const script = `
+    const image = new Image();
+    image.setAttribute('loading', 'lazy');
+    image.src = '/red.png';
+  `;
+  const { output } = runWorker({ files: { 'red.png': png }, script });
+  assert.equal(output.settled, true);
+  assert.equal(output.images.length, 1);
+  assert.equal(output.images[0].status, 'pending');
+  assert.equal(output.images[0].reason, 'not-connected');
+  assert.equal(output.images[0].complete, false);
+  assert.equal(output.images[0].currentSrc, '');
+  const every = [...output.network.answered, ...output.network.pending, ...output.network.failed];
+  assert.equal(every.some(entry => entry.type === 'img'), false);
+});
+
+test('decode rejects when its pending image request is replaced', () => {
+  const secondPng = pngImage(7, 6);
+  const script = `
+    const image = new Image();
+    image.src = 'https://media.example/missing.png';
+    image.decode().then(
+      () => document.body.setAttribute('data-first-decode', 'resolved'),
+      (error) => document.body.setAttribute('data-first-decode', error.name),
+    );
+    setTimeout(() => {
+      image.src = '/second.png';
+      image.decode().then(
+        () => document.body.setAttribute('data-second-decode', 'resolved'),
+        (error) => document.body.setAttribute('data-second-decode', 'rejected:' + error.name),
+      );
+    }, 10);
+  `;
+  const { output } = runWorker({ files: { 'second.png': secondPng }, script });
+  assert.equal(output.settled, true);
+  assert.match(output.html, /data-first-decode="EncodingError"/);
+  assert.match(output.html, /data-second-decode="resolved"/);
+  assert.equal(output.images.length, 1);
+  assert.equal(output.images[0].status, 'loaded');
+  assert.equal(output.images[0].naturalWidth, 7);
+  assert.equal(output.images[0].naturalHeight, 6);
 });
 
 test('detached data-url images load with their intrinsic size', () => {
