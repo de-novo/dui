@@ -10,6 +10,7 @@ import {
   decl,
   keyword,
   length,
+  listScene,
   overflowScene,
   prepareScene,
   sceneArtifacts,
@@ -73,7 +74,12 @@ function unresolvedCell(cell: Cell): { model: Json; spec: Json } {
     text: `${cell.property}: unresolved fixture`,
     reason: "cell fixture",
   };
-  const prepared = prepareScene(boxScene(), decl(cell.property ?? "width", value));
+  const scene = ["listStyleType", "listStylePosition", "listStyleImage"].includes(
+    cell.property ?? "",
+  )
+    ? listScene()
+    : boxScene();
+  const prepared = prepareScene(scene, decl(cell.property ?? "width", value));
   const artifacts = sceneArtifacts(prepared, VIEWS[0]);
   return {
     model: artifacts.model,
@@ -217,6 +223,7 @@ function roleScene(role: string): SceneNode {
         decl("width", length(160)),
         decl("height", length(100)),
         decl("fontSize", length(20)),
+        decl("fontFamily", keyword("serif")),
       ],
       children: [
         {
