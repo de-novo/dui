@@ -1,0 +1,47 @@
+{
+  "adjacent-gap": {
+    "display": "none",
+    "width": "10px"
+  },
+  "adjacent-hit": {
+    "display": "block",
+    "width": "17px"
+  },
+  "general-before": {
+    "display": "none",
+    "width": "10px"
+  },
+  "general-hit": {
+    "display": "block",
+    "width": "17px"
+  },
+  "mixed-adjacent-hit": {
+    "display": "block",
+    "width": "17px"
+  },
+  "mixed-adjacent-miss": {
+    "display": "none",
+    "width": "10px"
+  },
+  "mixed-general-hit": {
+    "display": "block",
+    "width": "17px"
+  },
+  "mixed-general-miss": {
+    "display": "none",
+    "width": "10px"
+  },
+  "openPopoverMatches": true,
+  "popover-closed": {
+    "display": "none",
+    "width": "10px"
+  },
+  "popover-open": {
+    "display": "block",
+    "width": "17px"
+  },
+  "runtime-open": {
+    "display": "block",
+    "width": "17px"
+  }
+}

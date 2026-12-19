@@ -2279,16 +2279,6 @@ fn subtree_autofocus_state(tree: &ElementTree, index: usize, depth: usize) -> Tr
     })
 }
 
-fn is_descendant(tree: &ElementTree, mut index: usize, ancestor: usize) -> bool {
-    while let Some(parent) = tree.element(index).parent {
-        if parent == ancestor {
-            return true;
-        }
-        index = parent;
-    }
-    false
-}
-
 fn descendants(tree: &ElementTree, index: usize, out: &mut Vec<usize>, depth: usize) {
     if depth > 64 {
         return;
@@ -2299,141 +2289,157 @@ fn descendants(tree: &ElementTree, index: usize, out: &mut Vec<usize>, depth: us
     }
 }
 
-fn match_relative_complex(
-    selector: &sm::CssSelectorAst,
-    selector_identity: usize,
+fn next_sibling(tree: &ElementTree, index: usize) -> Option<usize> {
+    let parent = tree.element(index).parent?;
+    let siblings = &tree.element(parent).children;
+    let position = siblings.iter().position(|sibling| *sibling == index)?;
+    siblings.get(position + 1).copied()
+}
+
+fn following_siblings(tree: &ElementTree, index: usize) -> Vec<usize> {
+    let Some(parent) = tree.element(index).parent else {
+        return Vec::new();
+    };
+    let siblings = &tree.element(parent).children;
+    siblings
+        .iter()
+        .position(|sibling| *sibling == index)
+        .map(|position| siblings[position + 1..].to_vec())
+        .unwrap_or_default()
+}
+
+fn relative_positions(
     tree: &ElementTree,
-    scope: usize,
-    candidate: usize,
-    depth: usize,
-) -> Tri {
-    if depth > 24 || selector.parse_error || selector.compounds.is_empty() {
-        return Tri::Maybe;
+    index: usize,
+    combinator: sm::CssCombinator,
+) -> Vec<usize> {
+    match combinator {
+        sm::CssCombinator::Child => tree.element(index).children.clone(),
+        sm::CssCombinator::Descendant => {
+            let mut positions = Vec::new();
+            descendants(tree, index, &mut positions, 0);
+            positions
+        }
+        sm::CssCombinator::AdjacentSibling => next_sibling(tree, index).into_iter().collect(),
+        sm::CssCombinator::GeneralSibling => following_siblings(tree, index),
     }
-    fn rec(
-        selector: &sm::CssSelectorAst,
-        selector_identity: usize,
-        tree: &ElementTree,
-        scope: usize,
+}
+
+type RelativeMatchCache = BTreeMap<(usize, usize), Tri>;
+
+struct RelativeMatcher<'a> {
+    selector: &'a sm::CssSelectorAst,
+    selector_identity: usize,
+    tree: &'a ElementTree,
+}
+
+impl RelativeMatcher<'_> {
+    fn step(
+        &self,
+        combinator: sm::CssCombinator,
         compound_index: usize,
         element_index: usize,
         depth: usize,
+        cache: &mut RelativeMatchCache,
     ) -> Tri {
+        if depth > 24 {
+            return Tri::Maybe;
+        }
+        if matches!(
+            combinator,
+            sm::CssCombinator::AdjacentSibling | sm::CssCombinator::GeneralSibling
+        ) && self.tree.element(element_index).positional_unknown
+        {
+            return Tri::Maybe;
+        }
+        let mut state = Tri::No;
+        for candidate in relative_positions(self.tree, element_index, combinator) {
+            state = state.or(self.compound(compound_index, candidate, depth + 1, cache));
+            if state == Tri::Yes {
+                break;
+            }
+        }
+        state
+    }
+
+    fn compound(
+        &self,
+        compound_index: usize,
+        element_index: usize,
+        depth: usize,
+        cache: &mut RelativeMatchCache,
+    ) -> Tri {
+        if depth > 24 {
+            return Tri::Maybe;
+        }
+        let key = (element_index, compound_index);
+        if let Some(cached) = cache.get(&key) {
+            return *cached;
+        }
         let own = match_compound(
-            &selector.compounds[compound_index],
-            selector_compound_identity(selector_identity, compound_index),
-            tree,
+            &self.selector.compounds[compound_index],
+            selector_compound_identity(self.selector_identity, compound_index),
+            self.tree,
             element_index,
             depth + 1,
         );
-        if own == Tri::No {
-            return Tri::No;
-        }
-        if compound_index == 0 {
-            return own;
-        }
-        let inside_scope = |inside: usize| inside != scope && is_descendant(tree, inside, scope);
-        let combinator = selector.combinators[compound_index - 1];
-        let rest = match combinator {
-            sm::CssCombinator::Child => tree
-                .element(element_index)
-                .parent
-                .filter(|parent| inside_scope(*parent))
-                .map(|parent| {
-                    rec(
-                        selector,
-                        selector_identity,
-                        tree,
-                        scope,
-                        compound_index - 1,
-                        parent,
-                        depth + 1,
-                    )
-                })
-                .unwrap_or(Tri::No),
-            sm::CssCombinator::Descendant => {
-                let mut state = Tri::No;
-                let mut current = tree.element(element_index).parent;
-                while let Some(ancestor) = current {
-                    if ancestor == scope || !inside_scope(ancestor) {
-                        break;
-                    }
-                    state = state.or(rec(
-                        selector,
-                        selector_identity,
-                        tree,
-                        scope,
-                        compound_index - 1,
-                        ancestor,
-                        depth + 1,
-                    ));
-                    if state == Tri::Yes {
-                        break;
-                    }
-                    current = tree.element(ancestor).parent;
-                }
-                state
-            }
-            sm::CssCombinator::AdjacentSibling => {
-                if tree.element(element_index).positional_unknown {
-                    Tri::Maybe
-                } else {
-                    previous_sibling(tree, element_index)
-                        .filter(|sibling| inside_scope(*sibling))
-                        .map(|sibling| {
-                            rec(
-                                selector,
-                                selector_identity,
-                                tree,
-                                scope,
-                                compound_index - 1,
-                                sibling,
-                                depth + 1,
-                            )
-                        })
-                        .unwrap_or(Tri::No)
-                }
-            }
-            sm::CssCombinator::GeneralSibling => {
-                let mut state = Tri::No;
-                if let Some(parent) = tree.element(element_index).parent {
-                    for sibling in tree
-                        .element(parent)
-                        .children
-                        .iter()
-                        .copied()
-                        .take_while(|sibling| *sibling != element_index)
-                    {
-                        if inside_scope(sibling) {
-                            state = state.or(rec(
-                                selector,
-                                selector_identity,
-                                tree,
-                                scope,
-                                compound_index - 1,
-                                sibling,
-                                depth + 1,
-                            ));
-                            if state == Tri::Yes {
-                                break;
-                            }
-                        }
-                    }
-                }
-                state
-            }
+        let state = if own == Tri::No {
+            Tri::No
+        } else if compound_index + 1 == self.selector.compounds.len() {
+            own
+        } else {
+            let rest = self.step(
+                self.selector.combinators[compound_index],
+                compound_index + 1,
+                element_index,
+                depth + 1,
+                cache,
+            );
+            own.and(rest)
         };
-        own.and(rest)
+        cache.insert(key, state);
+        state
     }
-    rec(
+}
+
+fn match_relative_selector(
+    selector: &sm::CssSelectorAst,
+    selector_identity: usize,
+    tree: &ElementTree,
+    anchor: usize,
+    depth: usize,
+) -> Tri {
+    if depth > 24
+        || selector.parse_error
+        || selector.compounds.is_empty()
+        || selector.combinators.len() + 1 != selector.compounds.len()
+    {
+        return Tri::Maybe;
+    }
+    let leading = selector
+        .relative_combinator
+        .unwrap_or(sm::CssCombinator::Descendant);
+    if matches!(
+        leading,
+        sm::CssCombinator::AdjacentSibling | sm::CssCombinator::GeneralSibling
+    ) && tree.element(anchor).positional_unknown
+    {
+        return Tri::Maybe;
+    }
+    let matcher = RelativeMatcher {
         selector,
         selector_identity,
         tree,
-        scope,
-        selector.compounds.len() - 1,
-        candidate,
-        depth + 1,
-    )
+    };
+    let mut state = Tri::No;
+    let mut cache = BTreeMap::new();
+    for candidate in relative_positions(tree, anchor, leading) {
+        state = state.or(matcher.compound(0, candidate, depth + 1, &mut cache));
+        if state == Tri::Yes {
+            break;
+        }
+    }
+    state
 }
 
 fn match_has(
@@ -2455,42 +2461,17 @@ fn match_has(
             out = out.or(Tri::Maybe);
             continue;
         }
-        let mut state = Tri::No;
-        let leading_child_relative = selector.parse_error
-            && selector.compounds.len() == 1
-            && selector.combinators.len() == 1
-            && selector.combinators[0] == sm::CssCombinator::Child;
-        if selector.parse_error && !leading_child_relative {
-            out = out.or(Tri::Maybe);
-            continue;
-        }
-        let mut candidates = Vec::new();
-        if leading_child_relative {
-            candidates.extend(tree.element(index).children.iter().copied());
-        } else {
-            descendants(tree, index, &mut candidates, 0);
-        }
-        for candidate in candidates {
-            state = state.or(if leading_child_relative {
-                match_compound(
-                    &selector.compounds[0],
-                    selector_compound_identity(nested_identity, 0),
-                    tree,
-                    candidate,
-                    depth + 1,
-                )
-            } else {
-                match_relative_complex(selector, nested_identity, tree, index, candidate, depth + 1)
-            });
-            if state == Tri::Yes {
-                break;
-            }
-        }
         // `:has()` is decided against the expanded render tree. Placeholder nodes are
         // concrete replacement UI in that tree, not hidden source elements that can later
         // acquire selector-matching classes; positional and attribute evidence still keep
         // genuinely opaque matches uncertain.
-        out = out.or(state);
+        out = out.or(match_relative_selector(
+            selector,
+            nested_identity,
+            tree,
+            index,
+            depth + 1,
+        ));
     }
     out
 }
