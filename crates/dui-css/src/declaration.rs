@@ -254,6 +254,230 @@ fn text_indent_value(raw: &str) -> V {
     length
 }
 
+fn display_comments_as_whitespace(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut chars = raw.chars().peekable();
+    let mut escaped = false;
+    while let Some(c) = chars.next() {
+        if escaped {
+            out.push(c);
+            escaped = false;
+            continue;
+        }
+        if c == '\\' {
+            out.push(c);
+            escaped = true;
+            continue;
+        }
+        if c == '/' && chars.peek() == Some(&'*') {
+            chars.next();
+            out.push(' ');
+            let mut prev = '\0';
+            for inner in chars.by_ref() {
+                if prev == '*' && inner == '/' {
+                    break;
+                }
+                prev = inner;
+            }
+            continue;
+        }
+        out.push(c);
+    }
+    out
+}
+
+fn display_tokens(raw: &str) -> Option<Vec<String>> {
+    let stripped = display_comments_as_whitespace(raw);
+    let mut out = Vec::new();
+    for token in stripped.split_ascii_whitespace() {
+        if !crate::syntax::is_css_ident_with_escapes(token) {
+            return None;
+        }
+        out.push(crate::syntax::unescape_css(token).to_ascii_lowercase());
+    }
+    (!out.is_empty() && out.len() <= 3).then_some(out)
+}
+
+fn display_outside(token: &str) -> bool {
+    matches!(token, "block" | "inline" | "run-in")
+}
+
+fn display_inside(token: &str) -> bool {
+    matches!(
+        token,
+        "flow" | "flow-root" | "table" | "flex" | "grid" | "ruby"
+    )
+}
+
+fn canonical_display_pair(outside: &str, inside: &str) -> String {
+    match (outside, inside) {
+        ("block", "flow") => "block".into(),
+        ("block", "flow-root") => "flow-root".into(),
+        ("inline", "flow") => "inline".into(),
+        ("inline", "flow-root") => "inline-block".into(),
+        ("run-in", "flow") => "run-in".into(),
+        ("block", "flex") => "flex".into(),
+        ("inline", "flex") => "inline-flex".into(),
+        ("block", "grid") => "grid".into(),
+        ("inline", "grid") => "inline-grid".into(),
+        ("block", "table") => "table".into(),
+        ("inline", "table") => "inline-table".into(),
+        ("inline", "ruby") => "ruby".into(),
+        _ => format!("{outside} {inside}"),
+    }
+}
+
+fn canonical_list_item_display(outside: &str, inside: &str) -> String {
+    let mut parts = Vec::new();
+    if outside != "block" {
+        parts.push(outside);
+    }
+    if inside != "flow" {
+        parts.push(inside);
+    }
+    parts.push("list-item");
+    parts.join(" ")
+}
+
+fn display_keyword(raw: &str) -> Option<String> {
+    let tokens = display_tokens(raw)?;
+    let single = match tokens.as_slice() {
+        [token] => Some(token.as_str()),
+        _ => None,
+    };
+    if let Some(token) = single
+        && matches!(token, "-webkit-flex" | "-webkit-inline-flex")
+    {
+        return Some(
+            if token == "-webkit-flex" {
+                "flex"
+            } else {
+                "inline-flex"
+            }
+            .into(),
+        );
+    }
+    if let Some(token) = single
+        && (matches!(
+            token,
+            "contents"
+                | "none"
+                | "table-row-group"
+                | "table-header-group"
+                | "table-footer-group"
+                | "table-row"
+                | "table-cell"
+                | "table-column-group"
+                | "table-column"
+                | "table-caption"
+                | "ruby-base"
+                | "ruby-text"
+                | "ruby-base-container"
+                | "ruby-text-container"
+                | "inline-block"
+                | "inline-table"
+                | "inline-flex"
+                | "inline-grid"
+        ))
+    {
+        return Some(token.into());
+    }
+    if single == Some("list-item") {
+        return Some("list-item".into());
+    }
+
+    let list_item = tokens
+        .iter()
+        .filter(|token| token.as_str() == "list-item")
+        .count();
+    if list_item > 1 {
+        return None;
+    }
+    let mut outside = None;
+    let mut inside = None;
+    for token in &tokens {
+        if token == "list-item" {
+            continue;
+        }
+        if display_outside(token) && outside.is_none() {
+            outside = Some(token.as_str());
+            continue;
+        }
+        let list_item_inside = matches!(token.as_str(), "flow" | "flow-root");
+        let inside_valid = if list_item == 1 {
+            list_item_inside
+        } else {
+            display_inside(token)
+        };
+        if inside_valid && inside.is_none() {
+            inside = Some(token.as_str());
+            continue;
+        }
+        return None;
+    }
+    if list_item == 1 {
+        let outside = outside.unwrap_or("block");
+        let inside = inside.unwrap_or("flow");
+        return Some(canonical_list_item_display(outside, inside));
+    }
+    if single.is_some() {
+        let token = single?;
+        if display_outside(token) {
+            outside = Some(token);
+        } else if display_inside(token) {
+            inside = Some(token);
+        }
+    }
+    match (outside, inside, tokens.len()) {
+        (Some(outside), Some(inside), 2) => Some(canonical_display_pair(outside, inside)),
+        (Some(outside), None, 1) => Some(canonical_display_pair(outside, "flow")),
+        (None, Some(inside), 1) => {
+            let outside = if inside == "ruby" { "inline" } else { "block" };
+            Some(canonical_display_pair(outside, inside))
+        }
+        _ => None,
+    }
+}
+
+fn display_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    if let Some(keyword) = display_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    V::Unresolved {
+        text: raw.into(),
+        reason: "Unsupported display value".into(),
+        refinement: None,
+    }
+}
+
+fn list_style_image_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let trimmed = raw.trim();
+    if trimmed.eq_ignore_ascii_case("none") {
+        return V::Keyword {
+            value: "none".into(),
+        };
+    }
+    if let Some(paint) = crate::fill::parse_image_paint(trimmed) {
+        return V::Image {
+            paint,
+            intrinsic_width: None,
+            intrinsic_height: None,
+            intrinsic_ratio: None,
+        };
+    }
+    V::Unresolved {
+        text: raw.into(),
+        reason: "Unsupported list-style-image value".into(),
+        refinement: None,
+    }
+}
+
 /// CSS Viewport 1 §zoom. Percentages compute to the equivalent number, the
 /// web-compatibility zero computes as one, and `normal` computes to one under the
 /// CSSWG resolution. `reset` is not part of the standardized property and is not
@@ -372,6 +596,8 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                     value: f64::from(n),
                 }),
             ),
+            "clip-path" => (vec![P::ClipShape], crate::clip::clip_path_value(raw)),
+            "clip" => (vec![P::ClipShape], crate::clip::legacy_clip_value(raw)),
             "letter-spacing" => (vec![P::LetterSpacing], crate::value::letter_spacing(raw)),
             "line-height" => (vec![P::LineHeight], crate::value::line_height(raw)),
             "gap" => (vec![P::Gap], crate::value::uniform_gap(raw)),
@@ -498,6 +724,12 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 vec![P::Appearance],
                 matches!(raw, "none" | "auto" | "textfield" | "menulist" | "button")
                     .then(|| V::Keyword { value: raw.into() }),
+            ),
+            "display" => (vec![P::Display], Some(display_value(raw))),
+            "list-style-image" => (vec![P::ListStyleImage], Some(list_style_image_value(raw))),
+            "list-style-position" => (
+                vec![P::ListStylePosition],
+                keyword_value(raw, &[("inside", "inside"), ("outside", "outside")]),
             ),
             "visibility" => {
                 let lower = raw.trim().to_ascii_lowercase();
@@ -640,6 +872,118 @@ mod tests {
                 "{invalid}: {value:?}"
             );
         }
+    }
+
+    #[test]
+    fn display_parses_and_canonicalizes_css_display_3_keywords() {
+        for (raw, expected) in [
+            ("block", "block"),
+            ("block flow", "block"),
+            ("flow", "block"),
+            ("flow-root", "flow-root"),
+            ("block flow-root", "flow-root"),
+            ("inline", "inline"),
+            ("inline flow", "inline"),
+            ("inline-block", "inline-block"),
+            ("inline flow-root", "inline-block"),
+            ("run-in flow", "run-in"),
+            ("flex", "flex"),
+            ("block flex", "flex"),
+            ("inline flex", "inline-flex"),
+            ("grid", "grid"),
+            ("block grid", "grid"),
+            ("INLINE GRID", "inline-grid"),
+            ("inline/**/flex", "inline-flex"),
+            ("-webkit-flex", "flex"),
+            ("-webkit-inline-flex", "inline-flex"),
+            ("table", "table"),
+            ("inline table", "inline-table"),
+            ("ruby", "ruby"),
+            ("inline ruby", "ruby"),
+            ("run-in flex", "run-in flex"),
+            ("table-row", "table-row"),
+            ("contents", "contents"),
+            ("none", "none"),
+            ("list-item", "list-item"),
+            ("block flow list-item", "list-item"),
+            ("inline list-item", "inline list-item"),
+            ("flow-root list-item", "flow-root list-item"),
+            ("run-in flow-root list-item", "run-in flow-root list-item"),
+        ] {
+            let Some((props, V::Keyword { value })) = declaration("display", raw) else {
+                panic!("display must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::Display], "{raw}");
+            assert_eq!(value, expected, "{raw}");
+        }
+        let Some((_, V::Keyword { value })) = declaration("display", "inherit") else {
+            panic!("display CSS-wide keyword must stay generic")
+        };
+        assert_eq!(value, "inherit");
+    }
+
+    #[test]
+    fn display_leaves_non_grammar_values_unresolved() {
+        for raw in [
+            "block inline",
+            "bl/**/ock",
+            "flex grid",
+            "block flex grid",
+            "list-item flex",
+            "list-item list-item",
+            "inline-block flex",
+            "-webkit-box",
+            "var(--display)",
+            "",
+        ] {
+            let Some((props, value)) = declaration("display", raw) else {
+                panic!("display must keep a declaration: {raw}")
+            };
+            assert_eq!(props, vec![P::Display], "{raw}");
+            assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
+        }
+    }
+
+    #[test]
+    fn list_style_image_parses_none_urls_and_gradients() {
+        let Some((props, V::Keyword { value })) = declaration("list-style-image", "none") else {
+            panic!("none must parse")
+        };
+        assert_eq!(props, vec![P::ListStyleImage]);
+        assert_eq!(value, "none");
+        for raw in [
+            "url(marker.png)",
+            "url('markers/dot.svg')",
+            "linear-gradient(#ff0000, #0000ff)",
+        ] {
+            let Some((props, V::Image { paint, .. })) = declaration("list-style-image", raw) else {
+                panic!("image must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::ListStyleImage]);
+            assert!(!matches!(paint, m::FillPaint::Solid { .. }), "{raw}");
+        }
+        for raw in ["image-set(url(a.png) 1x)", "var(--marker)", ""] {
+            let Some((_, value)) = declaration("list-style-image", raw) else {
+                panic!("unsupported image must keep a declaration: {raw}")
+            };
+            assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
+        }
+    }
+
+    #[test]
+    fn list_style_position_parses_only_its_keywords() {
+        for raw in ["inside", "OUTSIDE"] {
+            let Some((props, V::Keyword { value })) = declaration("list-style-position", raw)
+            else {
+                panic!("position must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::ListStylePosition]);
+            assert!(matches!(value.as_str(), "inside" | "outside"), "{raw}");
+        }
+        let Some((_, value)) = declaration("list-style-position", "center") else {
+            panic!("invalid position must keep a declaration")
+        };
+        assert!(matches!(value, V::Unresolved { .. }));
     }
 
     #[test]

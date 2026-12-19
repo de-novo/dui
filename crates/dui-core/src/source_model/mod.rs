@@ -58,6 +58,10 @@ pub struct SourceModel {
     /// A missing key means the key is dynamic or otherwise unresolved.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub session_reads: Vec<SessionRead>,
+    /// Standard storage writes whose serialized value shape is proven by the official compiler.
+    /// Only literal-key `Storage.setItem` writes through the platform JSON serializer appear here.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub session_writes: Vec<SessionWrite>,
     /// Standard `fetch` request sites whose response type is proven by the official compiler.
     /// A missing URL means the request target is dynamic or otherwise unresolved.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -362,10 +366,47 @@ pub struct SessionRead {
     /// Official-checker structural shape of the consumed value, before translation into item schemas.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub consumer_shape: Option<Value>,
+    /// Source-proven site and mechanism that established `consumer_shape` when it is not
+    /// merely the storage API's string type.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub consumer_shape_proof: Option<SessionShapeProof>,
     pub origin: Origin,
     pub location: Location,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unresolved: Option<String>,
+}
+
+/// How a structured storage consumer shape was proven.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SessionShapeProofKind {
+    TypeGuard,
+    AnnotatedBinding,
+    Assertion,
+    ReturnType,
+    LiteralComparison,
+}
+
+/// The source site that proves a structured storage consumer shape.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SessionShapeProof {
+    pub kind: SessionShapeProofKind,
+    pub location: Location,
+}
+
+/// One compiler-proven structured write to browser storage. The key and value shape are
+/// required because dynamic or unrepresentable writes cannot seed a deterministic value.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SessionWrite {
+    pub id: String,
+    pub mechanism: SessionReadMechanism,
+    pub key: String,
+    /// Official-checker structural shape of the value passed to the platform JSON serializer.
+    pub value_shape: Value,
+    pub origin: Origin,
+    pub location: Location,
 }
 
 /// One standard `fetch` call proven at source. `response_shape` is the official-checker
@@ -2366,6 +2407,11 @@ pub enum StyleProperty {
     TabSize,
     /// CSS Lists 3 list-style-type: the marker counter style, or `none` for no marker.
     ListStyleType,
+    /// CSS Lists 3 list-style-image: the image used as marker contents when valid.
+    ListStyleImage,
+    /// CSS Lists 3 list-style-position: whether the marker is inside the principal
+    /// box's contents or positioned outside it.
+    ListStylePosition,
     /// CSS Containment 3 container-type: whether this element is a query container
     /// for inline-axis size queries or for both axes.
     ContainerType,
@@ -2392,6 +2438,11 @@ pub enum StyleProperty {
     /// CSS Viewport 1 zoom: the element's local zoom factor. Nested factors multiply
     /// into the effective zoom applied to non-percentage used lengths.
     Zoom,
+    /// CSS Masking 1 clip-path basic shapes and the CSS 2 §11.1.2 legacy clip: paint-time
+    /// clipping of the element's painted output to one or more shapes. The same on-screen
+    /// concept covers native clipping inputs (rounded-rect bounds clipping, layer masks,
+    /// clip shapes). Clipping never changes layout; hit testing is clipped with paint.
+    ClipShape,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -2441,6 +2492,36 @@ pub enum StyleValue {
     /// empty fill and resets earlier layers.
     FillLayers {
         layers: Vec<FillLayer>,
+    },
+    /// One image used as content rather than as a background layer. Intrinsic
+    /// dimensions and ratio are expansion resource evidence; their absence means
+    /// the resource has not been proven, never a zero size.
+    Image {
+        paint: FillPaint,
+        #[serde(
+            default,
+            rename = "intrinsicWidth",
+            skip_serializing_if = "Option::is_none"
+        )]
+        intrinsic_width: Option<f64>,
+        #[serde(
+            default,
+            rename = "intrinsicHeight",
+            skip_serializing_if = "Option::is_none"
+        )]
+        intrinsic_height: Option<f64>,
+        #[serde(
+            default,
+            rename = "intrinsicRatio",
+            skip_serializing_if = "Option::is_none"
+        )]
+        intrinsic_ratio: Option<f64>,
+    },
+    /// Ordered clip shapes. Each entry clips the painted output of the element and its
+    /// descendants to one shape, so several entries intersect. The list order does not
+    /// change the result.
+    ClipShape {
+        clips: Vec<ClipShapeClip>,
     },
     /// A design token, with its value when the adapter resolved it.
     Token {
@@ -2538,6 +2619,249 @@ pub struct RotateOperation {
 pub struct RotateDegrees {
     #[serde(serialize_with = "number")]
     pub degrees: f64,
+}
+
+/// One clip shape applied to the painted output of an element. `reference_box` is the box
+/// the shape is sized and positioned against; absent means the border box, which is the
+/// CSS Masking 1 default and the only reference the legacy clip property uses. The SVG
+/// boxes (`fillBox`, `strokeBox`, `viewBox`) exist for inputs that clip in user space.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeClip {
+    pub shape: ClipShape,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reference_box: Option<ClipShapeReferenceBox>,
+}
+
+/// The element or SVG box a clip shape resolves against.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ClipShapeReferenceBox {
+    MarginBox,
+    BorderBox,
+    PaddingBox,
+    ContentBox,
+    FillBox,
+    StrokeBox,
+    ViewBox,
+}
+
+/// One basic clip shape (CSS Shapes 1 §3.1). Percentages resolve against the used
+/// dimensions of the reference box; the coordinate origin is its top-left corner.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ClipShape {
+    Inset(ClipShapeInset),
+    Xywh(ClipShapeXywh),
+    Rect(ClipShapeRect),
+    Circle(ClipShapeCircle),
+    Ellipse(ClipShapeEllipse),
+    Polygon(ClipShapePolygon),
+    Box(ClipShapeBox),
+}
+
+/// The edges of a reference box used directly as the clip shape, including any corner
+/// shaping the element's own border radius gives that box (CSS Masking 1 §5.1). The
+/// clip entry's reference box is still the sizing reference for the rest of the value;
+/// this shape carries the box it outlines because that box is the shape itself.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeBox {
+    #[serde(rename = "box")]
+    pub shaped_box: ClipShapeReferenceBox,
+}
+
+/// `inset()`: edge insets from the corresponding reference-box edges, with optional
+/// rounded corners.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeInset {
+    pub inset: ClipShapeInsets,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeInsets {
+    pub top: Length,
+    pub right: Length,
+    pub bottom: Length,
+    pub left: Length,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub round: Option<ClipShapeCorners>,
+}
+
+/// `xywh()`: offsets from the top and left reference-box edges plus a size.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeXywh {
+    pub xywh: ClipShapeXywhRect,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeXywhRect {
+    pub x: Length,
+    pub y: Length,
+    pub width: Length,
+    pub height: Length,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub round: Option<ClipShapeCorners>,
+}
+
+/// `rect()`: rectangle edges as offsets from the top edge (top, bottom) or the left edge
+/// (right, left) of the reference box. An `auto` edge coincides with the corresponding
+/// reference-box edge. The legacy clip property uses the same offsets with lengths only.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeRect {
+    pub rect: ClipShapeRectEdges,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeRectEdges {
+    pub top: ClipShapeRectEdge,
+    pub right: ClipShapeRectEdge,
+    pub bottom: ClipShapeRectEdge,
+    pub left: ClipShapeRectEdge,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub round: Option<ClipShapeCorners>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ClipShapeRectEdge {
+    Auto(ClipShapeRectAuto),
+    Length(Length),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ClipShapeRectAuto {
+    Auto,
+}
+
+/// Corner radii in border-radius order. Each corner carries a horizontal and a vertical
+/// radius; horizontal percentages resolve against the reference-box width and vertical
+/// percentages against its height (CSS Backgrounds 3 §4.1).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeCorners {
+    pub top_left: ClipShapeCornerRadius,
+    pub top_right: ClipShapeCornerRadius,
+    pub bottom_right: ClipShapeCornerRadius,
+    pub bottom_left: ClipShapeCornerRadius,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeCornerRadius {
+    pub x: Length,
+    pub y: Length,
+}
+
+/// `circle()`: radius defaults to `closestSide` and the center to the reference-box
+/// center when omitted.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeCircle {
+    pub circle: ClipShapeCircleShape,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeCircleShape {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radius: Option<ClipShapeRadius>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub center: Option<ClipShapeCenter>,
+}
+
+/// `ellipse()`: horizontal and vertical radii, defaulting to `closestSide` when omitted.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeEllipse {
+    pub ellipse: ClipShapeEllipseShape,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeEllipseShape {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radius_x: Option<ClipShapeRadius>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radius_y: Option<ClipShapeRadius>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub center: Option<ClipShapeCenter>,
+}
+
+/// A circle or ellipse radius. A length percentage of a circle radius resolves against
+/// the scaled diagonal `sqrt(width² + height²)/sqrt(2)` of the reference box; ellipse
+/// radii resolve per axis. `closestSide`/`farthestSide` measure from the center to the
+/// nearest or farthest reference-box side (CSS Images 4 §3.3 radial-size).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ClipShapeRadius {
+    Extent(ClipShapeRadialExtent),
+    Length(Length),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ClipShapeRadialExtent {
+    ClosestSide,
+    FarthestSide,
+}
+
+/// A point inside the reference box. `alignment` is the fraction of the box dimension
+/// (0 start, 0.5 centre, 1 end), plus an optional signed length offset; this is the
+/// `<position>` value reduced to a point, which has no extent of its own.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeCenter {
+    pub x: ClipShapeCenterAxis,
+    pub y: ClipShapeCenterAxis,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeCenterAxis {
+    #[serde(serialize_with = "number")]
+    pub alignment: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<Length>,
+}
+
+/// `polygon()`: vertices in order, closed back to the first. `fillRule` is nonzero when
+/// omitted; `round` is the vertex rounding length (CSS Shapes 1 §3.1).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapePolygon {
+    pub polygon: ClipShapePolygonShape,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapePolygonShape {
+    pub points: Vec<ClipShapePoint>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fill_rule: Option<ClipShapeFillRule>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub round: Option<Length>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapePoint {
+    pub x: Length,
+    pub y: Length,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ClipShapeFillRule {
+    Nonzero,
+    Evenodd,
 }
 
 /// One background fill layer. Geometry fields are optional because they are meaningful
@@ -2832,6 +3156,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::LineBreakStrategy),
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::StyleProperty(StyleProperty::Zoom),
+            ReaderFeature::StyleProperty(StyleProperty::ClipShape),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,
@@ -3244,6 +3569,7 @@ impl SourceModel {
             motion: self.motion.clone(),
             item_schemas: self.item_schemas.clone(),
             session_reads: self.session_reads.clone(),
+            session_writes: self.session_writes.clone(),
             fetch_reads: self.fetch_reads.clone(),
             tokens: self.tokens.clone(),
             edges: self.edges.clone(),

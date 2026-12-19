@@ -4918,6 +4918,7 @@ fn extract_in_context_impl<'a>(
         motion: vec![],
         item_schemas: vec![],
         session_reads: vec![],
+        session_writes: vec![],
         fetch_reads: vec![],
         tokens: vec![],
         edges: vec![],
@@ -5077,6 +5078,11 @@ fn extract_in_context_impl<'a>(
             } else {
                 crate::session_reads::extract(file)
             };
+            let session_writes = if css {
+                Vec::new()
+            } else {
+                file.compiler_session_writes.clone()
+            };
             let fetch_reads = if css {
                 Vec::new()
             } else {
@@ -5088,6 +5094,7 @@ fn extract_in_context_impl<'a>(
                 signatures: file_signatures,
                 sample_diagnostics,
                 session_reads,
+                session_writes,
                 fetch_reads,
             });
             cache
@@ -5105,6 +5112,9 @@ fn extract_in_context_impl<'a>(
         model
             .session_reads
             .extend(facts.session_reads.iter().cloned());
+        model
+            .session_writes
+            .extend(facts.session_writes.iter().cloned());
         model.fetch_reads.extend(facts.fetch_reads.iter().cloned());
         for signature in &facts.signatures {
             let mut public = signature.bindings.clone();

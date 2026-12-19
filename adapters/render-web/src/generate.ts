@@ -42,6 +42,95 @@ function bareLength(value: number, unit = "px"): Json {
   return { value, unit };
 }
 
+function clipShapeCorners(radius: number): Json {
+  const corner = { x: bareLength(radius), y: bareLength(radius) };
+  return { topLeft: corner, topRight: corner, bottomRight: corner, bottomLeft: corner };
+}
+
+function clip(shapeValue: Json, referenceBox?: string): Json {
+  return {
+    kind: "clipShape",
+    clips: [{ shape: shapeValue, ...(referenceBox ? { referenceBox } : {}) }],
+  };
+}
+
+function clipShapeCellValue(shape: string): Json {
+  const percent = (amount: number) => ({ value: amount, unit: "percent" });
+  switch (shape) {
+    case "insetRound":
+      return clip({
+        inset: {
+          top: percent(12),
+          right: percent(16),
+          bottom: percent(12),
+          left: percent(16),
+          round: clipShapeCorners(6),
+        },
+      });
+    case "inset":
+      // The visually hidden pattern: every edge inset by half the reference box
+      // collapses the visible region to nothing.
+      return clip({
+        inset: {
+          top: percent(50),
+          right: percent(50),
+          bottom: percent(50),
+          left: percent(50),
+        },
+      });
+    case "xywh":
+      return clip({
+        xywh: {
+          x: bareLength(8),
+          y: bareLength(6),
+          width: bareLength(40),
+          height: bareLength(24),
+          round: clipShapeCorners(4),
+        },
+      });
+    case "rect":
+      // The legacy visually hidden rectangle: zero offsets on every edge of an
+      // absolutely positioned 1px box (CSS 2 §11.1.2).
+      return clip({
+        rect: {
+          top: bareLength(0),
+          right: bareLength(0),
+          bottom: bareLength(0),
+          left: bareLength(0),
+        },
+      });
+    case "circle":
+      return clip({
+        circle: {
+          radius: bareLength(18),
+          center: {
+            x: { alignment: 0.3 },
+            y: { alignment: 0.6 },
+          },
+        },
+      });
+    case "ellipse":
+      return clip({
+        ellipse: { radiusX: bareLength(24), radiusY: bareLength(14) },
+      });
+    case "polygon":
+      return clip({
+        polygon: {
+          fillRule: "nonzero",
+          points: [
+            { x: bareLength(0), y: bareLength(50) },
+            { x: bareLength(40), y: bareLength(0) },
+            { x: bareLength(80), y: bareLength(50) },
+          ],
+        },
+      });
+    case "box":
+      return clip({ box: "paddingBox" });
+    default:
+      throw new Error(`unknown clip shape cell ${shape}`);
+  }
+}
+
 function valueForCell(cell: Cell): Json {
   const value = cell.value;
   if (!value) throw new Error(`not a style cell: ${cell.id}`);
@@ -120,6 +209,7 @@ function valueForCell(cell: Cell): Json {
       ],
     };
   }
+  if (value.kind === "clipShape") return clipShapeCellValue(value.shape);
   if (value.kind === "text") {
     if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
     if (cell.property === "listStyleType") return keyword("square");
@@ -259,6 +349,7 @@ function representativeValue(property: string): Json {
       kind: "transforms",
       operations: [{ translate: { x: bareLength(8), y: bareLength(5) } }],
     },
+    clipShape: clipShapeCellValue("insetRound"),
     transformOriginX: length(20, "percent"),
     transformOriginY: length(30, "percent"),
     isolation: keyword("isolate"),
@@ -326,6 +417,26 @@ function differentValue(
   if (test.kind === "tracks") return { kind: "tracks", tracks: [bareLength(18), bareLength(22)] };
   if (test.kind === "transforms") {
     return { kind: "transforms", operations: [{ rotate: { degrees: -10 } }] };
+  }
+  if (test.kind === "clipShape") {
+    // The control must visibly differ from every tested shape. A full inset(50%) hides
+    // the target; a 2px inset keeps it visible for the cell that tests the hidden case.
+    const hidden = clipShapeCellValue("inset");
+    const testShape = test.clips?.[0]?.shape ?? {};
+    if (testShape.inset) {
+      const edges = [testShape.inset.top, testShape.inset.right];
+      if (edges.every((edge) => edge?.unit === "percent" && edge?.value === 50)) {
+        return clip({
+          inset: {
+            top: { value: 2, unit: "px" },
+            right: { value: 2, unit: "px" },
+            bottom: { value: 2, unit: "px" },
+            left: { value: 2, unit: "px" },
+          },
+        });
+      }
+    }
+    return hidden;
   }
   if (test.kind === "fillLayers") {
     return {
@@ -537,6 +648,8 @@ function mappingFor(property: string): string {
       "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
     transform:
       "adapter emits transform operations in reverse CSS order so the model order is the visible operation order",
+    clipShape:
+      "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
   };
   return (
     custom[property] ??
@@ -564,6 +677,24 @@ function buildStyleCell(
   const scene = sceneFor(property);
   const target = findTarget(scene);
   if (!target) throw new Error(`no target for ${cell.id}`);
+  if (property === "clipShape" && cell.value.kind === "clipShape") {
+    if (cell.value.shape === "rect") {
+      // The legacy visually hidden pattern is an absolutely positioned 1px box.
+      target.style = [
+        ...(target.style ?? []).filter(
+          (entry) => entry.property !== "width" && entry.property !== "height",
+        ),
+        decl("width", length(1)),
+        decl("height", length(1)),
+        decl("position", keyword("absolute")),
+      ];
+    }
+    if (cell.value.shape === "box") {
+      // A bare geometry box clips with the corner shaping the element's own
+      // border radius gives that box, so the scene needs a radius to show it.
+      target.style = [...(target.style ?? []), decl("borderRadius", length(10))];
+    }
+  }
   const contrast = differentValue(property, test, acceptance.get(property));
   target.style = [...(target.style ?? []), decl(property, contrast)];
   if (cell.value.kind === "inherit") {
@@ -662,7 +793,9 @@ function main(): void {
   let generated = 0;
   const isInvalidInherit = (cell: Cell): boolean =>
     cell.value?.kind === "inherit" && !derived.acceptance.get(cell.property ?? "")?.inherit;
-  const unimplementedProperties = new Set(["colorScheme"]);
+  // The web adapter does not emit list-style-image or list-style-position yet, so
+  // their cells report not-implemented instead of drawing fixtures the renderer ignores.
+  const unimplementedProperties = new Set(["colorScheme", "listStyleImage", "listStylePosition"]);
   const isUnimplementedStyle = (cell: Cell): boolean =>
     cell.group === "style" &&
     cell.value?.kind !== "unresolved" &&

@@ -46,6 +46,16 @@ pub struct BuiltCssCascadeReport {
     /// still change the subtree; empty means every potentially matching rule was decided.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub undecided_container_rules: BTreeMap<String, Vec<BuiltCssUndecidedContainerRule>>,
+    /// Elements whose before/after/marker generated content can contain a
+    /// quote keyword in this expansion. This is negative-proof evidence only:
+    /// absence from the set never asserts what text the pseudo-element draws.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub possible_quote_content_elements: BTreeSet<String>,
+    /// Generated-content pseudo matching or content-value evidence was not
+    /// complete enough to rule quote keywords out. Layout must not discharge
+    /// `quotes` from this report in that state.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub quote_content_unknown: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -7080,6 +7090,8 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -9046,9 +9058,12 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::LineBreakStrategy => "text-wrap-style",
         P::FieldSizing => "field-sizing",
         P::Zoom => "zoom",
+        P::ClipShape => "clip-path",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::ListStyleType => "list-style-type",
+        P::ListStyleImage => "list-style-image",
+        P::ListStylePosition => "list-style-position",
         P::Transform => "transform",
         P::TransformOriginX | P::TransformOriginY => "transform-origin",
         _ => return None,
@@ -9168,7 +9183,10 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "direction" => P::WritingDirection,
         "isolation" => P::Isolation,
         "list-style-type" => P::ListStyleType,
+        "list-style-image" => P::ListStyleImage,
+        "list-style-position" => P::ListStylePosition,
         "transform" | "translate" | "rotate" | "scale" => P::Transform,
+        "clip-path" | "clip" => P::ClipShape,
         _ => return None,
     })
 }
@@ -9844,6 +9862,8 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -10889,6 +10909,219 @@ fn compose_transform_decisions(
     }
 }
 
+/// `clip-path: none` and the legacy `clip: auto` are the initial values of their
+/// properties and create no clip at all, exactly like an absent declaration
+/// (CSS Masking 1 §5.1, CSS 2 §11.1.2). Extraction types the keyword directly while
+/// older or substituted evidence can keep it as unresolved text.
+fn initial_clip_absent_decision(decision: Decision) -> Decision {
+    let Decision::Winner {
+        value,
+        declaration_css_property,
+        ..
+    } = &decision
+    else {
+        return decision;
+    };
+    let none_keyword = match declaration_css_property.as_str() {
+        "clip-path" => "none",
+        "clip" => "auto",
+        _ => return decision,
+    };
+    let none = matches!(
+        value,
+        sm::StyleValue::Unresolved { text, .. }
+            if text.trim().eq_ignore_ascii_case(none_keyword)
+    ) || matches!(
+        value,
+        sm::StyleValue::Keyword { value }
+            if value.eq_ignore_ascii_case(none_keyword)
+    );
+    if none { Decision::Absent } else { decision }
+}
+
+/// Cascade decision for one independent clipping CSS property evaluated on its own, so
+/// the legacy clip rectangle can intersect the clip-path shape regardless of which
+/// declaration the expansion happened to read for the model property.
+fn independent_clip_related_decision(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    css_property: &str,
+    model_property: sm::StyleProperty,
+) -> Decision {
+    let rule_ids = exact_rule_ids(table, tree.table_identity, css_property);
+    if rule_ids.is_empty() {
+        return Decision::Absent;
+    }
+    let properties = singleton(css_property);
+    let decision = decide_simple(
+        table,
+        &rule_ids,
+        &properties,
+        None,
+        None,
+        Some(rule_ids.identity),
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    let decision = resolve_custom_properties(
+        decision,
+        model_property,
+        &properties,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    let decision = resolve_css_wide_keyword_before_mapping(
+        decision,
+        model_property,
+        css_property,
+        &properties,
+        None,
+        &rule_ids,
+        None,
+        Some(rule_ids.identity),
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        0,
+    );
+    initial_clip_absent_decision(decision)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LegacyClipApplicability {
+    Applies,
+    DoesNotApply,
+    Unknown,
+}
+
+/// CSS 2 §11.1.2: the legacy clip property applies only to absolutely positioned
+/// elements. In CSS 2 terminology absolutely positioned covers `absolute` and `fixed`;
+/// `static` (including an absent winner, the initial value), `relative` and `sticky`
+/// never apply it. An unproven position winner leaves applicability unknown.
+fn legacy_clip_applicability(position: &Decision) -> LegacyClipApplicability {
+    match position {
+        Decision::Winner {
+            value: sm::StyleValue::Keyword { value },
+            ..
+        } => match value.as_str() {
+            "absolute" | "fixed" => LegacyClipApplicability::Applies,
+            "static" | "relative" | "sticky" => LegacyClipApplicability::DoesNotApply,
+            _ => LegacyClipApplicability::Unknown,
+        },
+        Decision::Winner {
+            value: sm::StyleValue::Unresolved { .. },
+            ..
+        } => LegacyClipApplicability::Unknown,
+        Decision::Winner { .. } => LegacyClipApplicability::Unknown,
+        Decision::Absent => LegacyClipApplicability::DoesNotApply,
+        Decision::Unresolved { .. } => LegacyClipApplicability::Unknown,
+    }
+}
+
+/// Compose the clip-path winner with the legacy clip winner. Both properties clip the
+/// same element, so the composed value is the intersection, which the model represents
+/// as the concatenated clip list. The legacy rectangle contributes only when the element
+/// is proven absolutely positioned; when that proof is missing the composition cannot
+/// drop the rectangle silently, so the whole clip stays unresolved. An unrepresentable
+/// or unresolved winner keeps the composed clip explicitly unresolved for the same
+/// reason: applying only the proven part would paint content the reference engine clips.
+fn compose_clip_decisions(
+    clip_path: Decision,
+    legacy: Decision,
+    applicability: LegacyClipApplicability,
+) -> Decision {
+    for decision in [&clip_path, &legacy] {
+        if let Decision::Unresolved { .. } = decision {
+            return (*decision).clone();
+        }
+    }
+    for decision in [&clip_path, &legacy] {
+        if let Decision::Winner {
+            value: sm::StyleValue::Unresolved { .. },
+            ..
+        } = decision
+        {
+            return (*decision).clone();
+        }
+    }
+    let legacy = match applicability {
+        LegacyClipApplicability::Applies => legacy,
+        LegacyClipApplicability::DoesNotApply => Decision::Absent,
+        LegacyClipApplicability::Unknown => {
+            if let Decision::Winner {
+                value: sm::StyleValue::ClipShape { .. },
+                from,
+                ..
+            } = &legacy
+            {
+                let reason = "legacy clip applies only to absolutely positioned elements and the element's position winner is unproven".to_owned();
+                return Decision::Unresolved {
+                    reason: reason.clone(),
+                    reasons: vec![reason],
+                    winner_from: Some(from.clone()),
+                };
+            }
+            legacy
+        }
+    };
+    let mut clips = Vec::new();
+    let mut provenance = None;
+    for decision in [&clip_path, &legacy] {
+        let Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        } = decision
+        else {
+            continue;
+        };
+        let sm::StyleValue::ClipShape {
+            clips: winner_clips,
+        } = value
+        else {
+            let reason = format!(
+                "CSS {declaration_css_property} winner cannot be represented in clip shape composition"
+            );
+            return Decision::Unresolved {
+                reason: reason.clone(),
+                reasons: vec![reason],
+                winner_from: Some(from.clone()),
+            };
+        };
+        if provenance.is_none() {
+            provenance = Some((
+                from.clone(),
+                rule_id.clone(),
+                declaration_css_property.clone(),
+            ));
+        }
+        clips.extend(winner_clips.iter().cloned());
+    }
+    if clips.is_empty() {
+        return Decision::Absent;
+    }
+    match provenance {
+        Some((from, rule_id, declaration_css_property)) => Decision::Winner {
+            value: sm::StyleValue::ClipShape { clips },
+            from,
+            rule_id,
+            declaration_css_property,
+        },
+        None => Decision::Absent,
+    }
+}
+
 fn unresolved_intersection_observer_measurement(tree: &ElementTree, element: usize) -> bool {
     let record = tree.element(element);
     let measurement = record.attrs.get("data-dui-measurement");
@@ -11068,6 +11301,12 @@ fn keyframes_override_evidence(
             .filter(|keyframes| keyframes.name == *name)
             .collect::<Vec<_>>();
         if entries.is_empty() {
+            // CSS Animations 1 §4.1: with no matching keyframes rule the animation does
+            // not execute, so it overrides nothing. Absence is evidence only when the
+            // cascade is complete; an unreadable sheet could still carry the rule.
+            if table.unknown_sheets.is_empty() {
+                continue;
+            }
             return AnimationOverrideEvidence::All;
         }
         for keyframes in entries {
@@ -11765,6 +12004,8 @@ fn union_model_rejection_reason(
                 sm::StyleValue::Tracks { .. } => "grid track list",
                 sm::StyleValue::Transforms { .. } => "transform list",
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
+                sm::StyleValue::Image { .. } => "image value",
+                sm::StyleValue::ClipShape { .. } => "clip shape list",
                 sm::StyleValue::Unresolved { .. } => "unresolved value",
                 sm::StyleValue::Keyword { .. } | sm::StyleValue::Token { .. } => {
                     unreachable!("keyword and token rejection are classified above")
@@ -12061,6 +12302,54 @@ fn decide_declaration_uncached(
             "rotate",
         );
         compose_transform_decisions(decision, scale, translate, rotate)
+    } else {
+        decision
+    };
+    let decision = if property == sm::StyleProperty::ClipShape {
+        let decision = initial_clip_absent_decision(decision);
+        let legacy = independent_clip_related_decision(
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+            "clip",
+            sm::StyleProperty::ClipShape,
+        );
+        let position = independent_clip_related_decision(
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+            "position",
+            sm::StyleProperty::Position,
+        );
+        // Keyframe effects are outside the cascade proof for every input of this
+        // composition: an animated clip-path invalidates the composed value through the
+        // reference property below, but the legacy rectangle and the position proof it
+        // gates on need the same guard here.
+        if css_animation_may_override(
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+            settled_execution,
+            "clip",
+        ) || css_animation_may_override(
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+            settled_execution,
+            "position",
+        ) {
+            animation_uncertainty_decision()
+        } else {
+            compose_clip_decisions(decision, legacy, legacy_clip_applicability(&position))
+        }
     } else {
         decision
     };
@@ -12363,8 +12652,12 @@ fn collect_decisions(
                 };
                 let rule_ids =
                     inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
+                // Transform and clip shapes compose several independent CSS properties
+                // (translate/rotate/scale, clip-path/clip): the reference property alone
+                // cannot prove that no contributing rule exists.
                 if rule_ids.is_empty()
                     && property != sm::StyleProperty::Transform
+                    && property != sm::StyleProperty::ClipShape
                     && !element_presentation_properties.contains(&property)
                 {
                     continue;
@@ -13836,7 +14129,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 18] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 20] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -13855,6 +14148,8 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 18] = [
     sm::StyleProperty::LineBreakStrategy,
     sm::StyleProperty::CaptionSide,
     sm::StyleProperty::ListStyleType,
+    sm::StyleProperty::ListStyleImage,
+    sm::StyleProperty::ListStylePosition,
 ];
 
 /// Units whose computed value depends on the element's own font metrics. A declared value in
@@ -14289,7 +14584,9 @@ fn compute_font_size_inherited(
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::FillLayers { .. } => (value.clone(), None),
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. } => (value.clone(), None),
     }
 }
 
@@ -14419,6 +14716,8 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -14600,6 +14899,8 @@ fn compute_inherited_value(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -14660,6 +14961,8 @@ fn value_compounds_on_inheritance(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::Unresolved { .. } => false,
     }
 }
@@ -14732,6 +15035,8 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::LineBreakStrategy => "text-wrap-style",
         P::CaptionSide => "caption-side",
         P::ListStyleType => "list-style-type",
+        P::ListStyleImage => "list-style-image",
+        P::ListStylePosition => "list-style-position",
         _ => return None,
     })
 }
@@ -17325,7 +17630,12 @@ fn decide_with_merged_table(
         );
     }
     if complete_web_input && unknown_sheets.is_empty() {
-        generated::apply(root, table, &tree, viewport, color_scheme);
+        let (quote_elements, quote_unknown) =
+            generated::apply(root, table, &tree, viewport, color_scheme);
+        report.possible_quote_content_elements = quote_elements;
+        report.quote_content_unknown = quote_unknown;
+    } else {
+        report.quote_content_unknown = true;
     }
     report.decided_winner = counts.0;
     report.decided_absent = counts.1;
