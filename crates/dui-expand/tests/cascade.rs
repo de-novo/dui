@@ -12330,6 +12330,58 @@ fn reversed_lists_and_li_values_drive_list_item_counters() {
 }
 
 #[test]
+fn display_none_descendants_do_not_drive_list_item_counters() {
+    let first = element("first@0", "li", "visible", vec![], vec![]);
+    let hidden_item = element("hidden-item@0", "div", "hidden-item", vec![], vec![]);
+    let hidden = element("hidden@0", "li", "hidden", vec![hidden_item], vec![]);
+    let second = element("second@0", "li", "visible", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![first, hidden, second]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .hidden { display: none; }\n\
+         .hidden-item { display: list-item; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 2, "{markers:#?}");
+    assert_eq!(
+        markers[1].content,
+        sm::ListMarkerContent::Text {
+            text: "2. ".into(),
+            counter_style: Some("decimal".into()),
+        }
+    );
+}
+
+#[test]
+fn display_contents_descendants_still_drive_list_item_counters() {
+    let first = element("first@0", "li", "visible", vec![], vec![]);
+    let contents_item = element("contents-item@0", "div", "contents-item", vec![], vec![]);
+    let contents = element("contents@0", "li", "contents", vec![contents_item], vec![]);
+    let second = element("second@0", "li", "visible", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![first, contents, second]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .contents { display: contents; }\n\
+         .contents-item { display: list-item; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 2, "{markers:#?}");
+    assert_eq!(
+        markers[1].content,
+        sm::ListMarkerContent::Text {
+            text: "3. ".into(),
+            counter_style: Some("decimal".into()),
+        }
+    );
+}
+
+#[test]
 fn predefined_counter_styles_follow_counter_styles_3_ranges_suffixes_and_fallbacks() {
     let cases: [(&str, i64, &str); 48] = [
         ("decimal-leading-zero", -5, "-5. "),

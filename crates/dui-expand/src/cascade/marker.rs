@@ -101,7 +101,8 @@ fn final_keyword(
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum DisplayState {
     ListItem,
-    NoBox,
+    DisplayNone,
+    Contents,
     Other,
     Unknown,
 }
@@ -125,11 +126,13 @@ fn display_state(snapshot: Option<&ElementSnapshot>, tag: &str) -> DisplayState 
         return DisplayState::Unknown;
     };
     let lower = value.to_ascii_lowercase();
-    if lower
+    if lower.split_ascii_whitespace().any(|part| part == "none") {
+        DisplayState::DisplayNone
+    } else if lower
         .split_ascii_whitespace()
-        .any(|part| part == "none" || part == "contents")
+        .any(|part| part == "contents")
     {
-        DisplayState::NoBox
+        DisplayState::Contents
     } else if lower
         .split_ascii_whitespace()
         .any(|part| part == "list-item")
@@ -436,12 +439,32 @@ fn reversed_dynamic_initial(
     Ok(count + 1)
 }
 
+fn display_states(tree: &ElementTree, snapshots: &IndexedSnapshots<'_>) -> Vec<DisplayState> {
+    (0..tree.elements.len())
+        .map(|index| display_state(snapshots[index], &tree.element(index).tag))
+        .collect()
+}
+
+fn ancestor_display_states(tree: &ElementTree, states: &[DisplayState]) -> (Vec<bool>, Vec<bool>) {
+    let mut none = vec![false; tree.elements.len()];
+    let mut unknown = vec![false; tree.elements.len()];
+    for index in 0..tree.elements.len() {
+        if let Some(parent) = tree.element(index).parent {
+            none[index] = none[parent] || states[parent] == DisplayState::DisplayNone;
+            unknown[index] = unknown[parent] || states[parent] == DisplayState::Unknown;
+        }
+    }
+    (none, unknown)
+}
+
 fn counter_values(
     tree: &ElementTree,
     snapshots: &IndexedSnapshots<'_>,
 ) -> BTreeMap<usize, Result<i64, String>> {
     let mut out = BTreeMap::new();
     let mut after: Vec<Option<Vec<Counter>>> = vec![None; tree.elements.len()];
+    let states = display_states(tree, snapshots);
+    let (inside_display_none, inside_unknown_display) = ancestor_display_states(tree, &states);
     let mut inherited_unknown: Option<String> = None;
     for index in 0..tree.elements.len() {
         let previous_sibling = previous_sibling(tree, index);
@@ -468,12 +491,15 @@ fn counter_values(
 
         let record = tree.element(index);
         let snapshot = snapshots[index];
-        let display = display_state(snapshot, &record.tag);
+        let display = states[index];
         let mut unknown = inherited_unknown.clone();
-        if display == DisplayState::Unknown && unknown.is_none() {
+        if (display == DisplayState::Unknown || inside_unknown_display[index]) && unknown.is_none()
+        {
             unknown = Some("display evidence for counter processing is unproven".to_owned());
         }
-        if display != DisplayState::NoBox {
+        let counter_effects_suppressed = inside_display_none[index]
+            || matches!(display, DisplayState::DisplayNone | DisplayState::Contents);
+        if !counter_effects_suppressed {
             let reset = counter_property(snapshot, "counter-reset", true, 0);
             let increment = counter_property(snapshot, "counter-increment", false, 1);
             let set = counter_property(snapshot, "counter-set", false, 0);
@@ -1838,6 +1864,8 @@ pub(super) fn apply(
     collect_snapshots(root, &mut snapshots);
     let indexed = indexed_snapshots(tree, &snapshots);
     let counters = counter_values(tree, &indexed);
+    let states = display_states(tree, &indexed);
+    let (inside_display_none, _) = ancestor_display_states(tree, &states);
     let mut markers = BTreeMap::new();
     for (id, index) in &tree.by_id {
         let Some(snapshot) = snapshots.get(id) else {
@@ -1848,7 +1876,9 @@ pub(super) fn apply(
             continue;
         }
         let display = display_state(Some(snapshot), &snapshot.tag);
-        if !matches!(display, DisplayState::ListItem | DisplayState::Unknown) {
+        if inside_display_none[*index]
+            || !matches!(display, DisplayState::ListItem | DisplayState::Unknown)
+        {
             continue;
         }
         let overrides = collect_marker_overrides(table, tree, *index, viewport, scheme);
