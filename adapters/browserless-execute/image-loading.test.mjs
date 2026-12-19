@@ -225,6 +225,23 @@ test('a detached declared failure fires error and rejects decode', () => {
   assert.equal(failed.length, 1);
 });
 
+test('a detached srcset write enters evidence without inventing a selection', () => {
+  const script = `
+    const image = new Image();
+    image.srcset = '/red.png 1x';
+  `;
+  const { output } = runWorker({ files: {}, script });
+  assert.equal(output.settled, true);
+  assert.equal(output.images.length, 1);
+  assert.equal(output.images[0].connected, false);
+  assert.equal(output.images[0].srcset, '/red.png 1x');
+  assert.equal(output.images[0].status, 'pending');
+  assert.equal(output.images[0].reason, 'srcset-selection-unknown');
+  assert.equal(output.images[0].currentSrc, '');
+  const every = [...output.network.answered, ...output.network.pending, ...output.network.failed];
+  assert.equal(every.some(entry => entry.type === 'img'), false);
+});
+
 test('a detached lazy image does not request before connection', () => {
   const png = pngImage(5, 4);
   const script = `
