@@ -22468,6 +22468,106 @@ for(let i=0;i<sections.length;i+=2){
 }
 
 #[test]
+fn observer_sweep_proves_text_mutations_inside_fixed_contained_sections() {
+    for (width, height) in [(390.0, 844.0), (1440.0, 920.0)] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_fixture(
+            root,
+            r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.body.style.margin='0';
+host.innerHTML='<header style="height:760px"></header>'+
+  '<section class="proof-panel" style="box-sizing:border-box;display:block;width:220px;height:96px;contain:content;overflow:hidden"><span>0</span></section>'+
+  '<div style="height:980px"></div>'+
+  '<section class="target" style="width:140px;height:28px"></section>'.repeat(2)+
+  '<img class="target" width="140" height="28" src="/image.png" alt="">'+
+  '<button class="target" style="width:140px;height:28px;padding:0;border:0">target</button>'+
+  '<input class="target" aria-label="target" style="width:140px;height:28px;padding:0;border:0">'+
+  '<span class="target" style="display:inline-block;width:140px;height:28px">target</span>'+
+  '<footer style="height:1600px"></footer>';
+const counter=host.querySelector('.proof-panel span');
+let count=0;
+let timer=null;
+function startCounter(){
+  if (timer!==null) return;
+  timer=setInterval(()=>{
+    count+=1;
+    counter.textContent=String(count);
+    if(count===36){
+      clearInterval(timer);
+      host.dataset.counterFinished='yes';
+    }
+  },20);
+}
+new IntersectionObserver(entries=>{
+  if(entries.some(entry=>entry.isIntersecting)) startCounter();
+}).observe(host.querySelector('.proof-panel'));
+const targets=[...host.querySelectorAll('.target')];
+const seen=[];
+const observer=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    if(!entry.isIntersecting) continue;
+    seen.push(`${entry.target.localName}:${Math.round(entry.boundingClientRect.width)}`);
+    observer.unobserve(entry.target);
+  }
+  host.dataset.seen=seen.join(',');
+},{threshold:[0,0.5]});
+for(const target of targets) observer.observe(target);
+"#,
+        );
+        let path = root.join("report.json");
+        let width_arg = width.to_string();
+        let height_arg = height.to_string();
+        let report_arg = path.to_str().expect("path").to_owned();
+        let (response, stderr) = run_expand(
+            root,
+            &root.join("expanded.json"),
+            &[
+                "--execute",
+                "--execution-report",
+                &report_arg,
+                "--width",
+                &width_arg,
+                "--height",
+                &height_arg,
+            ],
+        );
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let report = report_json(&path);
+        let html = report["html"].as_str().expect("document");
+        assert!(
+            html.contains("data-counter-finished=\"yes\""),
+            "{html}\n{}",
+            report["measurementReads"]
+        );
+        for expected in [
+            "section:140",
+            "img:140",
+            "button:140",
+            "input:140",
+            "span:140",
+        ] {
+            assert!(
+                html.contains(expected),
+                "{width}x{height}: {expected} in {html}"
+            );
+        }
+        let checks = &report["measurementReads"]["intersections"];
+        assert_eq!(checks["unknownChecks"], 0, "{width}x{height}: {checks}");
+        assert_eq!(
+            checks["liveLayout"]["layoutLimit"], 0,
+            "{width}x{height}: {checks}"
+        );
+        assert_eq!(
+            report["layoutBridge"]["converged"], true,
+            "{width}x{height}"
+        );
+    }
+}
+
+#[test]
 fn observer_limit_rejects_new_attributes_and_rechecks_restored_documents() {
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();
