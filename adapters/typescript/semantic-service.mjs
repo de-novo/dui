@@ -300,8 +300,25 @@ function createCompilerSnapshot(params) {
   throw Error("compiler API does not expose createSnapshot or updateSnapshot");
 }
 
+function fileNotificationsFromChanges(changes) {
+  if (changes?.invalidateAll === true) return { invalidateAll: true };
+  const notifications = {};
+  for (const key of ["changed", "created", "deleted"]) {
+    if (Array.isArray(changes?.[key])) notifications[key] = changes[key];
+  }
+  return notifications;
+}
+
 function updateCompilerSnapshot(params) {
-  if (snapshot && typeof snapshot.update === "function") return snapshot.update(params);
+  if (snapshot && typeof snapshot.update === "function") {
+    const { fileChanges, ...rest } = params ?? {};
+    const updateParams = { ...rest };
+    if (fileChanges) {
+      updateParams.fileNotifications = fileNotificationsFromChanges(fileChanges);
+      if (updateParams.ensurePrograms === undefined) updateParams.ensurePrograms = true;
+    }
+    return snapshot.update(updateParams);
+  }
   if (typeof api?.createSnapshot === "function") {
     throw Error("compiler snapshot does not expose update");
   }

@@ -79,14 +79,32 @@ fn write_fake_project(root: &Path, version: &str, stable_exports: bool, unstable
     return createSnapshot;
   }"#
     } else {
-        r#"updateSnapshot() {
-    return new Snapshot(this);
+        r#"updateSnapshot(params) {
+    if (params.openProjects) return new Snapshot(this);
+    if (params.fileNotifications || !Array.isArray(params.fileChanges?.changed)) {
+      throw new Error("unstable snapshot update requires fileChanges");
+    }
+    return new Snapshot(this, numberType);
   }"#
     };
-    let sync = r#"export class Checker {
-  getTypeAtPosition() {}
+    let sync = r#"export const SymbolFlags = { Optional: 1 };
+export const TypeFlags = { String: 1, Number: 2 };
+export const SignatureKind = { Call: 0, Construct: 1 };
+
+const stringType = { flags: TypeFlags.String };
+const numberType = { flags: TypeFlags.Number };
+
+export class Checker {
+  constructor(type = stringType) {
+    this.type = type;
+  }
+  getTypeAtPosition(_file, positions) {
+    return positions.map(() => this.type);
+  }
   getTypeOfSymbol() {}
-  typeToString() { return "unknown"; }
+  typeToString(type) {
+    return type?.flags === TypeFlags.Number ? "number" : "string";
+  }
   getPropertiesOfType() { return []; }
   getIndexInfosOfType() { return []; }
   getSignaturesOfType() { return []; }
@@ -106,17 +124,25 @@ export class Program {
 }
 
 class Snapshot {
-  constructor(owner) {
+  constructor(owner, type = stringType) {
     this.owner = owner;
+    this.type = type;
   }
-  update() {
-    return new Snapshot(this.owner);
+  update(params) {
+    if (
+      params.fileChanges ||
+      !Array.isArray(params.fileNotifications?.changed) ||
+      params.ensurePrograms !== true
+    ) {
+      throw new Error("stable snapshot update requires fileNotifications and ensurePrograms");
+    }
+    return new Snapshot(this.owner, numberType);
   }
   getConfiguredProject() {
-    return { checker: new Checker() };
+    return { checker: new Checker(this.type) };
   }
   getProject() {
-    return { checker: new Checker() };
+    return { checker: new Checker(this.type) };
   }
   dispose() {}
 }
@@ -159,8 +185,9 @@ fn boot_and_query(root: &Path) -> Vec<Value> {
         .as_mut()
         .expect("service stdin")
         .write_all(
-            br#"{"id":1,"op":"query","queries":[],"fileChanges":[],"invalidateAll":false}
-{"id":2,"op":"close"}
+            br#"{"id":1,"op":"query","queries":[{"id":"q","file":"src/index.ts","start":13,"end":18}],"fileChanges":[],"invalidateAll":false}
+{"id":2,"op":"query","queries":[{"id":"q","file":"src/index.ts","start":13,"end":18}],"fileChanges":["src/index.ts"],"invalidateAll":false}
+{"id":3,"op":"close"}
 "#,
         )
         .expect("write service requests");
@@ -186,6 +213,17 @@ fn run_fixture(stable_exports: bool, unstable_exports: bool, version: &str) -> V
     boot_and_query(project.path())
 }
 
+fn assert_snapshot_update_shape(lines: &[Value]) {
+    for (index, expected) in [(1, "string"), (2, "number")] {
+        assert_eq!(lines[index]["status"], "ok", "query {index}: {lines:?}");
+        assert_eq!(
+            lines[index]["inputTypes"][0]["type"].as_str(),
+            Some(expected),
+            "query {index} type: {lines:?}"
+        );
+    }
+}
+
 #[test]
 fn stable_typescript_api_subpaths_load_and_snapshot_getters_stay_instance_bound() {
     let lines = run_fixture(true, false, "7.1.2");
@@ -203,10 +241,7 @@ fn stable_typescript_api_subpaths_load_and_snapshot_getters_stay_instance_bound(
             .any(|name| name.as_str() == Some("API.createSnapshot")),
         "stable snapshot capability: {capabilities:?}"
     );
-    assert_eq!(
-        lines[1]["status"], "ok",
-        "an empty query must create the snapshot without poisoning the lazy API getter: {lines:?}"
-    );
+    assert_snapshot_update_shape(&lines);
 }
 
 #[test]
@@ -226,7 +261,7 @@ fn unstable_typescript_api_subpaths_still_load() {
             .any(|name| name.as_str() == Some("API.updateSnapshot")),
         "unstable snapshot capability: {capabilities:?}"
     );
-    assert_eq!(lines[1]["status"], "ok", "empty query: {lines:?}");
+    assert_snapshot_update_shape(&lines);
 }
 
 #[test]
