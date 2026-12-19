@@ -2476,24 +2476,13 @@ fn prepare_list_marker(
         }
         sm::ListMarkerContent::Unresolved { reason } => return Err(reason.clone()),
     };
-    let sm::ListMarkerFont::Resolved {
-        family,
-        size,
-        weight,
-        style,
-        letter_spacing,
-        line_height,
-        white_space,
-        text_transform,
-        variant_numeric,
-    } = &marker.font
-    else {
+    let sm::ListMarkerFont::Resolved(font) = &marker.font else {
         let sm::ListMarkerFont::Unresolved { reason } = &marker.font else {
             unreachable!()
         };
         return Err(reason.clone());
     };
-    let transform = marker_style_keyword(text_transform, "text-transform")?;
+    let transform = marker_style_keyword(&font.text_transform, "text-transform")?;
     let text = transformed_marker_text(&text, &transform)?;
     if text.is_empty() {
         return Ok(None);
@@ -2502,14 +2491,14 @@ fn prepare_list_marker(
         return Err("list marker forced line breaks are not modeled".to_owned());
     }
     let text_style = list_marker_text_style(
-        family,
-        size,
-        weight,
-        style,
-        letter_spacing,
-        line_height,
-        white_space,
-        variant_numeric,
+        &font.family,
+        &font.size,
+        &font.weight,
+        &font.style,
+        &font.letter_spacing,
+        &font.line_height,
+        &font.white_space,
+        &font.variant_numeric,
         env,
     )?;
     if !matches!(text_style.white_space.as_str(), "pre" | "nowrap") {
@@ -15000,7 +14989,7 @@ mod tests {
                 text: text_value.to_owned(),
                 counter_style: None,
             },
-            font: sm::ListMarkerFont::Resolved {
+            font: sm::ListMarkerFont::Resolved(Box::new(sm::ListMarkerFontResolved {
                 family: keyword("sans-serif"),
                 size: px(size_px),
                 weight: sm::StyleValue::Number { value: 400.0 },
@@ -15010,7 +14999,7 @@ mod tests {
                 white_space: keyword("pre"),
                 text_transform: keyword("none"),
                 variant_numeric: keyword("tabular-nums"),
-            },
+            })),
             color: None,
             location: location(),
         }

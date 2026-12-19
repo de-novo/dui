@@ -1096,27 +1096,17 @@ impl<'a> Check<'a> {
             }
         }
         match &marker.font {
-            super::ListMarkerFont::Resolved {
-                family,
-                size,
-                weight,
-                style,
-                letter_spacing,
-                line_height,
-                white_space,
-                text_transform,
-                variant_numeric,
-            } => {
+            super::ListMarkerFont::Resolved(font) => {
                 for (name, value) in [
-                    ("family", family),
-                    ("size", size),
-                    ("weight", weight),
-                    ("style", style),
-                    ("letterSpacing", letter_spacing),
-                    ("lineHeight", line_height),
-                    ("whiteSpace", white_space),
-                    ("textTransform", text_transform),
-                    ("variantNumeric", variant_numeric),
+                    ("family", &font.family),
+                    ("size", &font.size),
+                    ("weight", &font.weight),
+                    ("style", &font.style),
+                    ("letterSpacing", &font.letter_spacing),
+                    ("lineHeight", &font.line_height),
+                    ("whiteSpace", &font.white_space),
+                    ("textTransform", &font.text_transform),
+                    ("variantNumeric", &font.variant_numeric),
                 ] {
                     self.style_value(&format!("{pointer}/font/{name}"), value);
                 }
@@ -3575,28 +3565,17 @@ impl FeatureScan {
                     if let super::ListMarkerContent::Image { image } = &marker.content {
                         self.style_value(&format!("{pointer}/marker/content/image"), image);
                     }
-                    if let super::ListMarkerFont::Resolved {
-                        family,
-                        size,
-                        weight,
-                        style,
-                        letter_spacing,
-                        line_height,
-                        white_space,
-                        text_transform,
-                        variant_numeric,
-                    } = &marker.font
-                    {
+                    if let super::ListMarkerFont::Resolved(font) = &marker.font {
                         for (name, value) in [
-                            ("family", family),
-                            ("size", size),
-                            ("weight", weight),
-                            ("style", style),
-                            ("letterSpacing", letter_spacing),
-                            ("lineHeight", line_height),
-                            ("whiteSpace", white_space),
-                            ("textTransform", text_transform),
-                            ("variantNumeric", variant_numeric),
+                            ("family", &font.family),
+                            ("size", &font.size),
+                            ("weight", &font.weight),
+                            ("style", &font.style),
+                            ("letterSpacing", &font.letter_spacing),
+                            ("lineHeight", &font.line_height),
+                            ("whiteSpace", &font.white_space),
+                            ("textTransform", &font.text_transform),
+                            ("variantNumeric", &font.variant_numeric),
                         ] {
                             self.style_value(&format!("{pointer}/marker/font/{name}"), value);
                         }

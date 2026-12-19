@@ -1787,7 +1787,7 @@ fn build_marker(
     let font = if let Some(reason) = font_error {
         sm::ListMarkerFont::Unresolved { reason }
     } else {
-        sm::ListMarkerFont::Resolved {
+        sm::ListMarkerFont::Resolved(Box::new(sm::ListMarkerFontResolved {
             family: parts.family,
             size: parts.size,
             weight: parts.weight,
@@ -1797,7 +1797,7 @@ fn build_marker(
             white_space: parts.white_space,
             text_transform: parts.text_transform,
             variant_numeric: parts.variant_numeric,
-        }
+        }))
     };
     sm::ListMarker {
         position,

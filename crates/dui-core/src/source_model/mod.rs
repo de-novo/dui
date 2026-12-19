@@ -888,20 +888,25 @@ pub enum ListMarkerContent {
     deny_unknown_fields
 )]
 pub enum ListMarkerFont {
-    Resolved {
-        family: StyleValue,
-        size: StyleValue,
-        weight: StyleValue,
-        style: StyleValue,
-        letter_spacing: StyleValue,
-        line_height: StyleValue,
-        white_space: StyleValue,
-        text_transform: StyleValue,
-        variant_numeric: StyleValue,
-    },
-    Unresolved {
-        reason: String,
-    },
+    Resolved(Box<ListMarkerFontResolved>),
+    Unresolved { reason: String },
+}
+
+/// The resolved computed font values of a list marker pseudo-element. Boxing the
+/// values in `ListMarkerFont::Resolved` keeps the marker enum compact while the wire
+/// representation remains the same flat object.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ListMarkerFontResolved {
+    pub family: StyleValue,
+    pub size: StyleValue,
+    pub weight: StyleValue,
+    pub style: StyleValue,
+    pub letter_spacing: StyleValue,
+    pub line_height: StyleValue,
+    pub white_space: StyleValue,
+    pub text_transform: StyleValue,
+    pub variant_numeric: StyleValue,
 }
 
 /// A list item's generated marker box. This is element-level generated content, never

@@ -8404,7 +8404,7 @@ mod tests {
         sm::ListMarker {
             position: sm::ListMarkerPosition::Outside,
             content,
-            font: sm::ListMarkerFont::Resolved {
+            font: sm::ListMarkerFont::Resolved(Box::new(sm::ListMarkerFontResolved {
                 family: sm::StyleValue::Keyword {
                     value: "sans-serif".to_owned(),
                 },
@@ -8431,7 +8431,7 @@ mod tests {
                 variant_numeric: sm::StyleValue::Keyword {
                     value: "tabular-nums".to_owned(),
                 },
-            },
+            })),
             color: None,
             location: location(),
         }

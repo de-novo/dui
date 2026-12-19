@@ -12154,7 +12154,7 @@ fn list_markers_resolve_html_counters_and_predefined_styles() {
         }
     );
     assert!(
-        matches!(first.font, sm::ListMarkerFont::Resolved { .. }),
+        matches!(first.font, sm::ListMarkerFont::Resolved(_)),
         "plain HTML list markers need a resolved font: {first:#?}"
     );
     let serialized = serde_json::to_value(&first).expect("serialize marker");
@@ -12229,12 +12229,13 @@ fn list_markers_follow_type_none_alpha_and_marker_content_font_rules() {
         }
     );
     let sized = markers[4].clone();
-    let sm::ListMarkerFont::Resolved { size, .. } = sized.font else {
+    let sm::ListMarkerFont::Resolved(font) = &sized.font else {
         panic!("::marker font-size must resolve: {sized:#?}");
     };
+    let size = &font.size;
     assert_eq!(
         size,
-        sm::StyleValue::Length {
+        &sm::StyleValue::Length {
             value: 24.0,
             unit: sm::LengthUnit::Px
         }
