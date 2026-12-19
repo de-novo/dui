@@ -32,12 +32,36 @@ function failBoot(reason, extra = {}) {
   });
 }
 
+function typeScriptApiSpecifier(part) {
+  const exportsMap = compilerPackage?.exports;
+  if (!exportsMap || typeof exportsMap !== "object") return null;
+  if (Object.prototype.hasOwnProperty.call(exportsMap, `./${part}`)) return `typescript/${part}`;
+  if (Object.prototype.hasOwnProperty.call(exportsMap, `./unstable/${part}`)) {
+    return `typescript/unstable/${part}`;
+  }
+  return null;
+}
+
+function typeScriptApiDisplayName(part, specifier) {
+  return specifier ?? `typescript/${part} or typescript/unstable/${part}`;
+}
+
+function prototypeMethodPresent(prototype, name) {
+  for (let current = prototype; current; current = Object.getPrototypeOf(current)) {
+    const descriptor = Object.getOwnPropertyDescriptor(current, name);
+    if (descriptor) return typeof descriptor.value === "function" || typeof descriptor.get === "function";
+  }
+  return false;
+}
+
 async function importProjectExport(part) {
+  const specifier = typeScriptApiSpecifier(part);
+  if (!specifier) return { module: null, specifier: null };
   try {
-    const resolved = require.resolve(`typescript/unstable/${part}`);
-    return await import(pathToFileURL(resolved).href);
+    const resolved = require.resolve(specifier);
+    return { module: await import(pathToFileURL(resolved).href), specifier };
   } catch {
-    return null;
+    return { module: null, specifier };
   }
 }
 
@@ -102,45 +126,57 @@ function packageVersion() {
 
 const compilerPackage = packageVersion();
 const version = compilerPackage?.version;
-const sync = await importProjectExport("sync");
-const ast = await importProjectExport("ast");
+const syncExport = await importProjectExport("sync");
+const astExport = await importProjectExport("ast");
+const sync = syncExport.module;
+const ast = astExport.module;
+const syncExportName = typeScriptApiDisplayName("sync", syncExport.specifier);
+const astExportName = typeScriptApiDisplayName("ast", astExport.specifier);
 const capabilities = [];
 function capability(name, present) {
   if (present) capabilities.push(name);
   return present;
 }
+const apiPrototype = sync?.API?.prototype;
+const hasCreateSnapshot = prototypeMethodPresent(apiPrototype, "createSnapshot");
+const hasUpdateSnapshot = prototypeMethodPresent(apiPrototype, "updateSnapshot");
+const snapshotCapability = hasCreateSnapshot
+  ? "API.createSnapshot"
+  : hasUpdateSnapshot
+    ? "API.updateSnapshot"
+    : "API.createSnapshot or API.updateSnapshot";
 const checkerPrototype = sync?.Checker?.prototype;
 const programPrototype = sync?.Program?.prototype;
 const missing = [];
 for (const [name, present] of [
-  ["typescript/unstable/sync", Boolean(sync?.API)],
-  ["API.updateSnapshot", typeof sync?.API?.prototype?.updateSnapshot === "function"],
-  ["Checker.getTypeAtPosition", typeof checkerPrototype?.getTypeAtPosition === "function"],
-  ["Checker.getTypeOfSymbol", typeof checkerPrototype?.getTypeOfSymbol === "function"],
-  ["Checker.typeToString", typeof checkerPrototype?.typeToString === "function"],
-  ["Checker.getPropertiesOfType", typeof checkerPrototype?.getPropertiesOfType === "function"],
-  ["Checker.getIndexInfosOfType", typeof checkerPrototype?.getIndexInfosOfType === "function"],
-  ["Checker.getSignaturesOfType", typeof checkerPrototype?.getSignaturesOfType === "function"],
-  ["Checker.isArrayType", typeof checkerPrototype?.isArrayType === "function"],
-  ["Checker.getTypeArguments", typeof checkerPrototype?.getTypeArguments === "function"],
+  [syncExportName, Boolean(sync?.API)],
+  [snapshotCapability, hasCreateSnapshot || hasUpdateSnapshot],
+  ["Checker.getTypeAtPosition", prototypeMethodPresent(checkerPrototype, "getTypeAtPosition")],
+  ["Checker.getTypeOfSymbol", prototypeMethodPresent(checkerPrototype, "getTypeOfSymbol")],
+  ["Checker.typeToString", prototypeMethodPresent(checkerPrototype, "typeToString")],
+  ["Checker.getPropertiesOfType", prototypeMethodPresent(checkerPrototype, "getPropertiesOfType")],
+  ["Checker.getIndexInfosOfType", prototypeMethodPresent(checkerPrototype, "getIndexInfosOfType")],
+  ["Checker.getSignaturesOfType", prototypeMethodPresent(checkerPrototype, "getSignaturesOfType")],
+  ["Checker.isArrayType", prototypeMethodPresent(checkerPrototype, "isArrayType")],
+  ["Checker.getTypeArguments", prototypeMethodPresent(checkerPrototype, "getTypeArguments")],
 ]) {
   if (!capability(name, present)) missing.push(name);
 }
 for (const [name, present] of [
-  ["typescript/unstable/ast", Boolean(ast?.SyntaxKind)],
-  ["Program.getSourceFile", typeof programPrototype?.getSourceFile === "function"],
-  ["Program.getSourceFileNames", typeof programPrototype?.getSourceFileNames === "function"],
-  ["Program.getSyntacticDiagnostics", typeof programPrototype?.getSyntacticDiagnostics === "function"],
-  ["Checker.getSymbolAtLocation", typeof checkerPrototype?.getSymbolAtLocation === "function"],
-  ["Checker.getAliasedSymbol", typeof checkerPrototype?.getAliasedSymbol === "function"],
-  ["Checker.isUnknownSymbol", typeof checkerPrototype?.isUnknownSymbol === "function"],
-  ["Checker.getExportsOfModule", typeof checkerPrototype?.getExportsOfModule === "function"],
+  [astExportName, Boolean(ast?.SyntaxKind)],
+  ["Program.getSourceFile", prototypeMethodPresent(programPrototype, "getSourceFile")],
+  ["Program.getSourceFileNames", prototypeMethodPresent(programPrototype, "getSourceFileNames")],
+  ["Program.getSyntacticDiagnostics", prototypeMethodPresent(programPrototype, "getSyntacticDiagnostics")],
+  ["Checker.getSymbolAtLocation", prototypeMethodPresent(checkerPrototype, "getSymbolAtLocation")],
+  ["Checker.getAliasedSymbol", prototypeMethodPresent(checkerPrototype, "getAliasedSymbol")],
+  ["Checker.isUnknownSymbol", prototypeMethodPresent(checkerPrototype, "isUnknownSymbol")],
+  ["Checker.getExportsOfModule", prototypeMethodPresent(checkerPrototype, "getExportsOfModule")],
   [
     "Checker.getImmediateAliasedSymbol",
-    typeof checkerPrototype?.getImmediateAliasedSymbol === "function",
+    prototypeMethodPresent(checkerPrototype, "getImmediateAliasedSymbol"),
   ],
 ]) {
-  capability(name, present);
+  if (!capability(name, present)) missing.push(name);
 }
 
 let api = null;
@@ -258,6 +294,29 @@ function rangeData(data, query) {
   return { range, nameOffset, byteOffset };
 }
 
+function createCompilerSnapshot(params) {
+  if (typeof api?.createSnapshot === "function") return api.createSnapshot(params);
+  if (typeof api?.updateSnapshot === "function") return api.updateSnapshot(params);
+  throw Error("compiler API does not expose createSnapshot or updateSnapshot");
+}
+
+function updateCompilerSnapshot(params) {
+  if (snapshot && typeof snapshot.update === "function") return snapshot.update(params);
+  if (typeof api?.createSnapshot === "function") {
+    throw Error("compiler snapshot does not expose update");
+  }
+  if (typeof api?.updateSnapshot === "function") return api.updateSnapshot(params);
+  throw Error("compiler API does not expose createSnapshot or updateSnapshot");
+}
+
+function configuredProject(snapshotValue, config) {
+  if (typeof snapshotValue?.getConfiguredProject === "function") {
+    return snapshotValue.getConfiguredProject(config);
+  }
+  if (typeof snapshotValue?.getProject === "function") return snapshotValue.getProject(config);
+  throw Error("compiler snapshot does not expose getConfiguredProject or getProject");
+}
+
 function openProject(fileChanges, invalidateAll) {
   if (!api) throw Error("compiler service unavailable");
   if (project && !fileChanges?.length && !invalidateAll) return project;
@@ -266,8 +325,8 @@ function openProject(fileChanges, invalidateAll) {
       ? { fileChanges: { invalidateAll: true } }
       : { fileChanges: { changed: fileChanges ?? [] } }
     : { openProjects: [tsconfig] };
-  const next = api.updateSnapshot(params);
-  const nextProject = next.getProject(tsconfig);
+  const next = project ? updateCompilerSnapshot(params) : createCompilerSnapshot(params);
+  const nextProject = configuredProject(next, tsconfig);
   if (!nextProject) throw Error("compiler did not open " + tsconfig);
   if (snapshot && snapshot !== next && typeof snapshot.dispose === "function") snapshot.dispose();
   snapshot = next;
@@ -1738,8 +1797,8 @@ function inspectFiles(request) {
     }
   }
   if (toOpen.length > 0) {
-    const next = api.updateSnapshot({ openFiles: toOpen });
-    const nextProject = next.getProject(tsconfig);
+    const next = updateCompilerSnapshot({ openFiles: toOpen });
+    const nextProject = configuredProject(next, tsconfig);
     if (snapshot && snapshot !== next && typeof snapshot.dispose === "function") {
       snapshot.dispose();
     }

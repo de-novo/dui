@@ -1,8 +1,42 @@
 import type { Syntax, Type, Shape, Manifest, Rule, Fact } from "./contracts.mjs";
-import type { NodeHandle, UnionType, LiteralType } from "typescript/unstable/sync";
-import type { SourceFile } from "typescript/unstable/ast";
+import type { NodeHandle, UnionType, LiteralType } from "typescript/sync";
+import type { SourceFile } from "typescript/ast";
 type Declaration = Syntax | NodeHandle;
 type Diagnostic = { code: number };
+type SnapshotParams = { openProjects: string[] };
+type CompilerApiBoundary = {
+  createSnapshot?: (params: SnapshotParams) => any;
+  updateSnapshot?: (params: SnapshotParams) => any;
+  close: () => void;
+};
+
+function typeScriptApiSpecifier(exportsMap: unknown, part: string): string | null {
+  if (!exportsMap || typeof exportsMap !== "object") return null;
+  const entries = exportsMap as Record<string, unknown>;
+  if (Object.prototype.hasOwnProperty.call(entries, `./${part}`)) return `typescript/${part}`;
+  if (Object.prototype.hasOwnProperty.call(entries, `./unstable/${part}`)) {
+    return `typescript/unstable/${part}`;
+  }
+  return null;
+}
+
+function createCompilerSnapshot(api: CompilerApiBoundary, params: SnapshotParams): any {
+  const create = api.createSnapshot;
+  if (typeof create === "function") return create.call(api, params);
+  const update = api.updateSnapshot;
+  if (typeof update === "function") return update.call(api, params);
+  throw Error("installed TypeScript does not expose API.createSnapshot or API.updateSnapshot");
+}
+
+function configuredProject(snapshot: any, config: string): any {
+  const configured = snapshot?.getConfiguredProject;
+  if (typeof configured === "function") return configured.call(snapshot, config);
+  const byId = snapshot?.getProject;
+  if (typeof byId === "function") return byId.call(snapshot, config);
+  throw Error(
+    "installed TypeScript does not expose Snapshot.getConfiguredProject or Snapshot.getProject",
+  );
+}
 
 // The installed project compiler owns resolution, alias chasing and all type queries.
 import { createRequire } from "node:module";
@@ -162,22 +196,14 @@ for (const name of [...rulePackages].sort()) {
   }
 }
 async function loadOfficial(part: string) {
-  for (const prefix of ["typescript/", "typescript/unstable/"]) {
-    let path;
-    try {
-      path = require.resolve(prefix + part);
-    } catch (error) {
-      if (
-        ["ERR_PACKAGE_PATH_NOT_EXPORTED", "MODULE_NOT_FOUND"].includes(
-          (error as NodeJS.ErrnoException).code ?? "",
-        )
-      )
-        continue;
-      throw error;
-    }
-    return import(pathToFileURL(path).href);
+  const compilerPackage = require("typescript/package.json") as { exports?: unknown };
+  const specifier = typeScriptApiSpecifier(compilerPackage.exports, part);
+  if (!specifier) {
+    throw Error(
+      `installed TypeScript does not expose typescript/${part} or typescript/unstable/${part}`,
+    );
   }
-  throw Error("installed TypeScript does not expose the required official " + part + " API");
+  return import(pathToFileURL(require.resolve(specifier)).href);
 }
 // Only the compiler API boundary differs. Both versions use the same fact extractor.
 async function openCompiler() {
@@ -223,15 +249,24 @@ async function openCompiler() {
   }
   const enums = await loadOfficial("sync");
   const ast = await loadOfficial("ast");
-  const api = new enums.API({ cwd: root });
+  const api = new enums.API({ cwd: root }) as CompilerApiBoundary;
   return {
     version: require("typescript/package.json").version,
     enums,
     ast,
     project(config: string) {
-      const project = api.updateSnapshot({ openProjects: [config] }).getProject(config);
+      const snapshot = createCompilerSnapshot(api, { openProjects: [config] });
+      const project = configuredProject(snapshot, config);
       if (!project) throw Error("compiler did not open " + config);
-      const { program, checker, rootFiles } = project;
+      const { program, checker } = project;
+      const rootFiles = Array.isArray(project.rootFiles)
+        ? project.rootFiles
+        : typeof program.getRootFileNames === "function"
+          ? program.getRootFileNames()
+          : null;
+      if (!Array.isArray(rootFiles)) {
+        throw Error("compiler project does not expose rootFiles or Program.getRootFileNames");
+      }
       return {
         program,
         checker,
