@@ -676,15 +676,25 @@ fn parsed_grammar(text: &str) -> Option<Rc<Node>> {
     parsed
 }
 
-/// Productions whose machine-readable extraction is incomplete even though the
-/// specification prose defines them. CSS Masking 1 Appendix A defines the four
-/// deprecated `clip` rect sides as `<length> | auto`; the function grammar refers
-/// to `<top>`, `<right>`, `<bottom>` and `<left>` without extractable productions.
-/// These names are not used by any other extracted production.
+/// Productions whose machine-readable extraction is missing or superseded by a
+/// later specification level. CSS Masking 1 Appendix A defines the four deprecated
+/// `clip` rect sides as `<length> | auto`; the function grammar refers to `<top>`,
+/// `<right>`, `<bottom>` and `<left>` without extractable productions. These names
+/// are not used by any other extracted production. Entries here take precedence
+/// over the extracted data because each is the production the current specification
+/// text actually defines.
 fn prose_completed_type_grammar(name: &str) -> Option<&'static str> {
     match name {
         // <https://drafts.csswg.org/css-masking-1/#funcdef-clip-rect>
         "top" | "right" | "bottom" | "left" => Some("<length> | auto"),
+        // CSS Images 4 §3.2.2: "This level extends the <radial-size> options to
+        // include the additions from the circle() and ellipse() <basic-shape>
+        // values", replacing the level-3 production the extraction carries. A
+        // single <length-percentage> radius is therefore valid, and percentages
+        // resolve per level 4 (circle: against the scaled diagonal) or, for
+        // basic shapes, against the reference box per CSS Shapes 1 §3.
+        // <https://drafts.csswg.org/css-images-4/#radial-size>
+        "radial-size" => Some("<radial-extent>{1,2} | <length-percentage [0,∞]>{1,2}"),
         _ => None,
     }
 }
@@ -1279,7 +1289,7 @@ impl<'a> Matcher<'a> {
         if let Some(primitive) = self.match_primitive(name, min, max, pos) {
             return primitive;
         }
-        if let Some(syntax) = property_values::type_grammar(name) {
+        if let Some(syntax) = prose_completed_type_grammar(name) {
             if let Some(grammar) = parsed_grammar(syntax) {
                 self.depth.set(self.depth.get() + 1);
                 let ends = self.match_node(&grammar, pos);
@@ -1288,13 +1298,14 @@ impl<'a> Matcher<'a> {
             }
             return self.unknown_type_match(pos);
         }
-        if let Some(syntax) = prose_completed_type_grammar(name)
-            && let Some(grammar) = parsed_grammar(syntax)
-        {
-            self.depth.set(self.depth.get() + 1);
-            let ends = self.match_node(&grammar, pos);
-            self.depth.set(self.depth.get() - 1);
-            return ends;
+        if let Some(syntax) = property_values::type_grammar(name) {
+            if let Some(grammar) = parsed_grammar(syntax) {
+                self.depth.set(self.depth.get() + 1);
+                let ends = self.match_node(&grammar, pos);
+                self.depth.set(self.depth.get() - 1);
+                return ends;
+            }
+            return self.unknown_type_match(pos);
         }
         self.unknown_type_match(pos)
     }
@@ -1488,6 +1499,49 @@ fn unproven_alternative_matches(css_property: &str, tokens: &[Cv]) -> bool {
     // browser-independent proof of Invalid either.
     if matches!(css_property, "cx" | "cy" | "r" | "rx" | "ry" | "x" | "y")
         && matches!(tokens, [Cv::Number { .. }])
+    {
+        return true;
+    }
+    // CSS Anchor Positioning 1 §6.4: "User agents may recognize anchors-valid
+    // and anchors-visible as legacy value aliases of anchor-valid and
+    // anchor-visible (but are not required to)." The plural spellings parse in
+    // engines but are not part of the standard grammar, so a match is unproven.
+    // <https://drafts.csswg.org/css-anchor-position-1/#position-visibility>
+    if css_property == "position-visibility"
+        && strict_grammar_matches(
+            "always | [ [anchor-valid | anchors-valid] || [anchor-visible | anchors-visible] || no-overflow ]",
+            tokens,
+        )
+    {
+        return true;
+    }
+    // Keywords engines keep accepting for legacy content although no standard
+    // grammar lists them for the property:
+    // - zoom: normal is the IE-era alias of 1 every shipping engine still
+    //   parses, and the CSS Working Group resolved on 2026-06-17 to add it to
+    //   CSS Viewport computing to 1 (w3c/csswg-drafts#10270); the published
+    //   draft grammars only the numeric forms. The reset keyword is not here:
+    //   Blink removed it in 2017, WebKit in 2024 (WebKit PR 34402) and no
+    //   current engine parses it, so it stays invalid.
+    //   <https://drafts.csswg.org/css-viewport/#zoom-property>
+    // - baseline-shift: SVG 1.1 §10.9.2 defined a baseline keyword for this
+    //   property; CSS Inline 3 replaced it with the initial value 0, while SVG
+    //   content in engines still parses it.
+    // - dominant-baseline/alignment-baseline: CSS Inline 3 §4.2.2.1 documents
+    //   text-before-edge/text-after-edge as legacy SVG aliases of text-top and
+    //   text-bottom that implementations may support, and SVG 1.1 §10.9.1
+    //   defined both keywords for dominant-baseline itself.
+    //   <https://drafts.csswg.org/css-inline-3/#legacy-values-for-svg>
+    let engine_legacy_keywords: &[&str] = match css_property {
+        "zoom" => &["normal"],
+        "baseline-shift" => &["baseline"],
+        "dominant-baseline" | "alignment-baseline" => &["text-before-edge", "text-after-edge"],
+        _ => &[],
+    };
+    if matches!(tokens, [Cv::Ident(keyword)]
+        if engine_legacy_keywords
+            .iter()
+            .any(|legacy| keyword.eq_ignore_ascii_case(legacy)))
     {
         return true;
     }
@@ -1708,6 +1762,57 @@ mod tests {
             verdict("text-align", "-webkit-match-parent"),
             GrammarVerdict::Unknown
         );
+    }
+
+    #[test]
+    fn radial_size_follows_css_images_4() {
+        // CSS Images 4 §3.2.2 extends <radial-size> with the basic-shape additions,
+        // so a single percentage radius is valid in shapes and gradients alike.
+        for property in ["clip-path", "offset-path", "shape-outside"] {
+            assert_eq!(
+                verdict(property, "circle(50%)"),
+                GrammarVerdict::Valid,
+                "{property}"
+            );
+        }
+        assert_eq!(
+            verdict("background-image", "radial-gradient(circle 50%, red, blue)"),
+            GrammarVerdict::Valid
+        );
+        assert_eq!(
+            verdict("clip-path", "ellipse(50% 25%)"),
+            GrammarVerdict::Valid
+        );
+    }
+
+    #[test]
+    fn engine_legacy_keywords_are_unknown_not_invalid() {
+        for (property, value) in [
+            ("zoom", "normal"),
+            ("baseline-shift", "baseline"),
+            ("dominant-baseline", "text-before-edge"),
+            ("dominant-baseline", "text-after-edge"),
+            ("alignment-baseline", "text-before-edge"),
+            ("position-visibility", "anchors-visible"),
+            ("position-visibility", "anchors-valid"),
+        ] {
+            assert_eq!(
+                verdict(property, value),
+                GrammarVerdict::Unknown,
+                "{property}: {value}"
+            );
+        }
+        // The standard spellings stay valid and unrelated input stays invalid.
+        assert_eq!(
+            verdict("position-visibility", "anchor-visible no-overflow"),
+            GrammarVerdict::Valid
+        );
+        assert_eq!(verdict("zoom", "1.5"), GrammarVerdict::Valid);
+        assert_eq!(verdict("zoom", "10px"), GrammarVerdict::Invalid);
+        // No current engine parses zoom: reset (removed from Blink in 2017 and
+        // WebKit in 2024), so it is provably dropped at parse time.
+        assert_eq!(verdict("zoom", "reset"), GrammarVerdict::Invalid);
+        assert_eq!(verdict("baseline-shift", "middle"), GrammarVerdict::Invalid);
     }
 }
 
