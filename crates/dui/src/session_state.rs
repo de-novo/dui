@@ -656,6 +656,28 @@ mod tests {
     }
 
     #[test]
+    fn writer_proof_wins_over_a_differing_reader_proof() {
+        let writer_shape = json!({"kind":"object","fields":[
+            {"name":"id","shape":{"kind":"string"}}
+        ]});
+        let reader_shape = json!({"kind":"object","fields":[
+            {"name":"unrelated","shape":{"kind":"number"}}
+        ]});
+        let mut guarded = read(json!("session"), reader_shape, "compiler");
+        guarded["consumerShapeProof"] = json!({
+            "kind":"annotatedBinding",
+            "location":{"file":"src/reader.ts","line":6,"column":7,"start":60,"end":80},
+        });
+        let model = model_with_writes(json!([guarded]), json!([write("session", writer_shape, 4)]));
+        let derived = derive_storage_session(&model).expect("session derives");
+        let value: Value = serde_json::from_str(&derived.storage["session"]).expect("json value");
+        assert_eq!(value, json!({"id":"mock id"}));
+        let provenance = &derived.provenance["storage.session"];
+        assert!(provenance.contains("writer"), "{provenance}");
+        assert!(provenance.contains("src/writer.ts:4"), "{provenance}");
+    }
+
+    #[test]
     fn type_guard_reader_shape_uses_the_guard_proof_site() {
         let shape = json!({"kind":"object","fields":[
             {"name":"id","shape":{"kind":"string"}},
