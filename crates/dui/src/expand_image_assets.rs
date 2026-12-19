@@ -1,5 +1,5 @@
 use crate::expanded_json::Document;
-use dui_core::source_model::{Node, SourceModel};
+use dui_core::source_model::{self as sm, Node, SourceModel};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -175,6 +175,85 @@ fn intrinsic_dimensions(extension: &str, bytes: &[u8]) -> Option<(u32, u32)> {
         _ => None,
     }
     .filter(|(width, height)| *width > 0 && *height > 0)
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct CssImageEvidence {
+    width: Option<f64>,
+    height: Option<f64>,
+    ratio: Option<f64>,
+}
+
+// SVG Tiny 1.2/CSS lengths used as intrinsic dimensions. Percentages are not
+// intrinsic lengths, so they deliberately yield no evidence (SVG 2 §8.3 and
+// CSS Images 3 §5.2).
+fn svg_absolute_length_px(raw: &str) -> Option<f64> {
+    let raw = raw.trim();
+    let split = raw
+        .find(|c: char| c.is_ascii_alphabetic() || c == '%')
+        .unwrap_or(raw.len());
+    let (number, unit) = raw.split_at(split);
+    let value = number.trim().parse::<f64>().ok()?;
+    if !value.is_finite() || value < 0.0 {
+        return None;
+    }
+    Some(match unit.trim().to_ascii_lowercase().as_str() {
+        "" | "px" => value,
+        "pt" => value * 96.0 / 72.0,
+        "pc" => value * 16.0,
+        "in" => value * 96.0,
+        "cm" => value * 96.0 / 2.54,
+        "mm" => value * 96.0 / 25.4,
+        "q" => value * 96.0 / 101.6,
+        _ => return None,
+    })
+}
+
+fn svg_viewbox_ratio(raw: &str) -> Option<f64> {
+    let parts = raw
+        .split([',', ' ', '\t', '\r', '\n'])
+        .filter(|part| !part.is_empty())
+        .map(str::parse::<f64>)
+        .collect::<Result<Vec<_>, _>>()
+        .ok()?;
+    let [_, _, width, height] = parts.as_slice() else {
+        return None;
+    };
+    (width.is_finite() && height.is_finite() && *width > 0.0 && *height > 0.0)
+        .then_some(width / height)
+}
+
+fn svg_intrinsic_evidence(bytes: &[u8]) -> CssImageEvidence {
+    let Ok(text) = std::str::from_utf8(bytes) else {
+        return CssImageEvidence::default();
+    };
+    let Ok(document) = roxmltree::Document::parse(text) else {
+        return CssImageEvidence::default();
+    };
+    let root = document.root_element();
+    if root.tag_name().name() != "svg" {
+        return CssImageEvidence::default();
+    }
+    let width = root.attribute("width").and_then(svg_absolute_length_px);
+    let height = root.attribute("height").and_then(svg_absolute_length_px);
+    let ratio = root
+        .attribute("viewBox")
+        .and_then(svg_viewbox_ratio)
+        .or_else(|| match (width, height) {
+            (Some(width), Some(height)) if width > 0.0 && height > 0.0 => Some(width / height),
+            _ => None,
+        });
+    // Partial dimensions without a ratio are ambiguous here: an unsupported attribute
+    // form is indistinguishable from an absent one after this bounded parse. Keep only
+    // evidence that determines the missing axis (or both axes) exactly.
+    if ratio.is_none() && !(width.is_some() && height.is_some()) {
+        return CssImageEvidence::default();
+    }
+    CssImageEvidence {
+        width,
+        height,
+        ratio,
+    }
 }
 
 /// Map a same-origin path the executor loaded into the served build output, exactly as
@@ -374,6 +453,154 @@ impl Materializer {
         self.write_asset(&self.project_destinations.clone(), &asset, &bytes)?;
         Some((asset, dimensions))
     }
+
+    fn validate_css_image_bytes(
+        &mut self,
+        digest: &str,
+        extension: &str,
+        bytes: &[u8],
+    ) -> Option<CssImageEvidence> {
+        let raster = self.validate_image(digest, extension, bytes)?;
+        if extension == "svg" {
+            return Some(svg_intrinsic_evidence(bytes));
+        }
+        let dimensions = raster.map(|(width, height)| (f64::from(width), f64::from(height)));
+        Some(match dimensions {
+            Some((width, height)) => CssImageEvidence {
+                width: Some(width),
+                height: Some(height),
+                ratio: (width > 0.0 && height > 0.0).then_some(width / height),
+            },
+            None => CssImageEvidence::default(),
+        })
+    }
+
+    fn validate_css_file(
+        &mut self,
+        path: &Path,
+        extension: &'static str,
+    ) -> Option<CssImageEvidence> {
+        let bytes = fs::read(path).ok()?;
+        let digest = format!("{:x}", Sha256::digest(&bytes));
+        self.validate_css_image_bytes(&digest, extension, &bytes)
+    }
+
+    fn project_css_image(&mut self, path: &str) -> Option<Option<CssImageEvidence>> {
+        let project = self.project.as_ref()?;
+        let (file, extension) = project_image_path(project, path)?;
+        Some(self.validate_css_file(&file, extension))
+    }
+
+    fn served_css_image(&mut self, path: &str) -> Option<Option<CssImageEvidence>> {
+        let served_root = self.served_root.as_ref()?;
+        let url_path = format!("/{}", path.trim_start_matches('/'));
+        let (file, extension) = served_image_path(served_root, &url_path)?;
+        Some(self.validate_css_file(&file, extension))
+    }
+
+    fn archived_css_image(&mut self, asset: &str) -> Option<CssImageEvidence> {
+        let (digest, extension) = asset_name_parts(asset)?;
+        let bytes = fs::read(self.archive.join(asset)).ok()?;
+        if format!("{:x}", Sha256::digest(&bytes)) != digest {
+            return None;
+        }
+        self.validate_css_image_bytes(digest, extension, &bytes)
+    }
+
+    /// Evidence for one CSS image reference. Executed same-origin resources are
+    /// served-output paths; project references remain the fallback because the
+    /// neutral model does not distinguish those two source forms yet. Missing or
+    /// invalid bytes are deliberately not negative proof: relative URL resolution
+    /// is bounded in the current model, so absence of evidence stays unknown.
+    fn css_image_evidence(
+        &mut self,
+        reference: &sm::FillImageReference,
+    ) -> Option<CssImageEvidence> {
+        match reference {
+            sm::FillImageReference::Project { path } => {
+                if let Some(result) = self.served_css_image(path) {
+                    return result;
+                }
+                self.project_css_image(path).flatten()
+            }
+            sm::FillImageReference::Asset { asset, .. } => self.archived_css_image(asset),
+            sm::FillImageReference::External { .. } => None,
+        }
+    }
+}
+
+fn annotate_image_style_value(value: &mut sm::StyleValue, materializer: &mut Materializer) {
+    let original = std::mem::replace(
+        value,
+        sm::StyleValue::Keyword {
+            value: "none".into(),
+        },
+    );
+    *value = match original {
+        sm::StyleValue::Image {
+            paint,
+            mut intrinsic_width,
+            mut intrinsic_height,
+            mut intrinsic_ratio,
+        } => {
+            if let sm::FillPaint::Image { reference } = &paint
+                && let Some(evidence) = materializer.css_image_evidence(reference)
+            {
+                intrinsic_width = evidence.width;
+                intrinsic_height = evidence.height;
+                intrinsic_ratio = evidence.ratio;
+            }
+            sm::StyleValue::Image {
+                paint,
+                intrinsic_width,
+                intrinsic_height,
+                intrinsic_ratio,
+            }
+        }
+        sm::StyleValue::Token { token, resolved } => {
+            if let Some(mut resolved) = resolved {
+                annotate_image_style_value(&mut resolved, materializer);
+                sm::StyleValue::Token {
+                    token,
+                    resolved: Some(resolved),
+                }
+            } else {
+                sm::StyleValue::Token {
+                    token,
+                    resolved: None,
+                }
+            }
+        }
+        sm::StyleValue::Unresolved {
+            text,
+            reason,
+            refinement,
+        } => {
+            if let Some(mut refinement) = refinement {
+                annotate_image_style_value(&mut refinement, materializer);
+                sm::StyleValue::Unresolved {
+                    text,
+                    reason,
+                    refinement: Some(refinement),
+                }
+            } else {
+                sm::StyleValue::Unresolved {
+                    text,
+                    reason,
+                    refinement: None,
+                }
+            }
+        }
+        other => other,
+    };
+}
+
+fn annotate_image_styles(element: &mut sm::Element, materializer: &mut Materializer) {
+    for declaration in &mut element.style {
+        if declaration.property == sm::StyleProperty::ListStyleImage {
+            annotate_image_style_value(&mut declaration.value, materializer);
+        }
+    }
 }
 
 fn materialize_node(
@@ -494,21 +721,24 @@ pub fn annotate_intrinsic_dimensions(model: &mut SourceModel, model_path: &Path)
     }
 }
 
-// Share all validation and ordering with publication. Only give the JSON
-// materializer the props it can update, never the node's styles or descendants.
+// Share all validation and ordering with publication. Give the JSON materializer
+// only the props it can update; list-marker image evidence is annotated separately
+// in the typed style model.
 fn annotate_node(
     node: &mut Node,
     materializer: &mut Materializer,
     outcome: &mut MaterializeOutcome,
 ) {
-    if let Node::Element(element) = node
-        && (element.tag == "img" || element.props.contains_key("assetSrc"))
-        && let Ok(props) = serde_json::to_value(&element.props)
-    {
-        let mut image = serde_json::json!({"kind":"element", "tag":element.tag, "props":props});
-        materialize_node(&mut image, materializer, outcome);
-        if let Ok(updated) = serde_json::from_value(image["props"].take()) {
-            element.props = updated;
+    if let Node::Element(element) = node {
+        annotate_image_styles(element, materializer);
+        if (element.tag == "img" || element.props.contains_key("assetSrc"))
+            && let Ok(props) = serde_json::to_value(&element.props)
+        {
+            let mut image = serde_json::json!({"kind":"element", "tag":element.tag, "props":props});
+            materialize_node(&mut image, materializer, outcome);
+            if let Ok(updated) = serde_json::from_value(image["props"].take()) {
+                element.props = updated;
+            }
         }
     }
     // Like materialize_node, follow direct children only, never unresolved arms.
@@ -635,6 +865,47 @@ mod tests {
         assert_eq!(intrinsic_dimensions("webp", b"RIFF\0\0\0\0WEBPVP8X"), None);
     }
 
+    #[test]
+    fn svg_intrinsic_evidence_follows_css_images_sizing_rules() {
+        let svg =
+            |attrs: &str| format!(r#"<svg xmlns="http://www.w3.org/2000/svg" {attrs}></svg>"#);
+        let both = svg_intrinsic_evidence(svg(r#"width="4" height="8""#).as_bytes());
+        assert_eq!(both.width, Some(4.0));
+        assert_eq!(both.height, Some(8.0));
+        assert_eq!(both.ratio, Some(0.5));
+        // Absolute CSS units convert at 96px per inch (CSS Values 4 §5.2).
+        let units = svg_intrinsic_evidence(svg(r#"width="1in" height="72pt""#).as_bytes());
+        assert_eq!(units.width, Some(96.0));
+        assert_eq!(units.height, Some(96.0));
+        // A viewBox alone gives the intrinsic ratio but no concrete axis.
+        let ratio_only = svg_intrinsic_evidence(svg(r#"viewBox="0 0 10 20""#).as_bytes());
+        assert_eq!(ratio_only.width, None);
+        assert_eq!(ratio_only.ratio, Some(0.5));
+        // One axis plus the ratio determines the concrete size exactly.
+        let partial = svg_intrinsic_evidence(svg(r#"width="5" viewBox="0 0 1 2""#).as_bytes());
+        assert_eq!(partial.width, Some(5.0));
+        assert_eq!(partial.height, None);
+        assert_eq!(partial.ratio, Some(0.5));
+        // Percentages are not intrinsic lengths, and a missing ratio keeps them
+        // indistinguishable from absent attributes: no evidence.
+        for attrs in [
+            r#"width="100%" height="20""#,
+            r#"width="4""#,
+            r#"height="4""#,
+            r#"width="100%" viewBox="0 0 x 2""#,
+        ] {
+            assert_eq!(
+                svg_intrinsic_evidence(svg(attrs).as_bytes()),
+                CssImageEvidence::default(),
+                "{attrs}"
+            );
+        }
+        assert_eq!(
+            svg_intrinsic_evidence(b"<html></html>"),
+            CssImageEvidence::default()
+        );
+    }
+
     use super::*;
     use serde_json::json;
 
@@ -731,6 +1002,72 @@ mod tests {
         assert!(dir.path().join(asset).is_file());
         assert_eq!(props["intrinsicWidth"]["value"], 17);
         assert_eq!(props["intrinsicHeight"]["value"], 11);
+    }
+
+    #[test]
+    fn list_marker_images_gain_intrinsic_evidence_without_copying_bytes() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let project = dir.path().join("project");
+        fs::create_dir_all(project.join("images")).expect("project");
+        fs::write(project.join("images/dot.png"), png(6, 6)).expect("png");
+        fs::write(
+            project.join("images/icon.svg"),
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="8"></svg>"#,
+        )
+        .expect("svg");
+        fs::write(
+            dir.path().join("snapshot.json"),
+            json!({"projectRoot":project}).to_string(),
+        )
+        .expect("snapshot");
+        let model_path = dir.path().join("source-model.json");
+        let location = json!({"file":"src/app.ts","line":1,"column":1,"start":0,"end":1});
+        let image_style = |path: &str| {
+            json!({
+                "property":"listStyleImage",
+                "value":{"kind":"image","paint":{"kind":"image","reference":{"kind":"project","path":path}}},
+                "from":{"syntax":"stylesheet","text":format!("list-style-image: url({path})"),"location":location}
+            })
+        };
+        let wire = json!({
+            "schemaVersion":1, "extractor":{"name":"test","version":"0"},
+            "files":[], "screens":[], "motion":[], "itemSchemas":[], "tokens":[],
+            "edges":[], "diagnostics":[], "mockValues":[],
+            "components":[{"id":"x","name":"X","location":location,
+                "root":{"kind":"fragment","id":"root","location":location,"children":[
+                    {"kind":"element","id":"png-item","tag":"li","location":location,
+                        "style":[image_style("images/dot.png")]},
+                    {"kind":"element","id":"svg-item","tag":"li","location":location,
+                        "style":[image_style("images/icon.svg")]},
+                    {"kind":"element","id":"missing-item","tag":"li","location":location,
+                        "style":[image_style("images/missing.png")]}
+                ]}}]
+        });
+        let mut typed: SourceModel = serde_json::from_value(wire).expect("typed model");
+        annotate_intrinsic_dimensions(&mut typed, &model_path);
+        assert_eq!(
+            fs::read_dir(dir.path())
+                .expect("archive")
+                .filter_map(Result::ok)
+                .filter(|entry| entry.file_name().to_string_lossy().starts_with("asset-"))
+                .count(),
+            0,
+            "feedback must not copy asset bytes"
+        );
+        let measured = serde_json::to_value(&typed).expect("feedback");
+        let children = &measured["components"][0]["root"]["children"];
+        let png_value = &children[0]["style"][0]["value"];
+        assert_eq!(png_value["intrinsicWidth"], 6.0, "{png_value}");
+        assert_eq!(png_value["intrinsicHeight"], 6.0, "{png_value}");
+        assert_eq!(png_value["intrinsicRatio"], 1.0, "{png_value}");
+        let svg_value = &children[1]["style"][0]["value"];
+        assert_eq!(svg_value["intrinsicWidth"], 4.0, "{svg_value}");
+        assert_eq!(svg_value["intrinsicHeight"], 8.0, "{svg_value}");
+        let missing_value = &children[2]["style"][0]["value"];
+        assert!(
+            missing_value.get("intrinsicWidth").is_none(),
+            "missing bytes are not negative evidence: {missing_value}"
+        );
     }
 
     #[test]
