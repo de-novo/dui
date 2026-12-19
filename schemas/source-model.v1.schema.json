@@ -2015,7 +2015,8 @@
         "blockEllipsis",
         "textIndent",
         "lineBreakStrategy",
-        "fieldSizing"
+        "fieldSizing",
+        "zoom"
       ]
     },
     "length": {

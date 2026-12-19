@@ -2505,7 +2505,7 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     }
     if matches!(
         css_property,
-        "text-indent" | "text-wrap-style" | "field-sizing"
+        "text-indent" | "text-wrap-style" | "field-sizing" | "zoom"
     ) && let Some((_, value)) = declaration(css_property, raw)
     {
         return value;
@@ -4606,6 +4606,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::TextIndent => "text-indent",
         P::LineBreakStrategy => "text-wrap-style",
         P::FieldSizing => "field-sizing",
+        P::Zoom => "zoom",
         P::ListStyleType => "list-style-type",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",

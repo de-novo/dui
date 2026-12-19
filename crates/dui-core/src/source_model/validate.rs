@@ -2905,6 +2905,7 @@ impl FeatureScan {
                 | P::TextIndent
                 | P::LineBreakStrategy
                 | P::FieldSizing
+                | P::Zoom
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
@@ -3590,6 +3591,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::TextIndent => (true, false, false, Some(&[])),
         P::LineBreakStrategy => (false, false, false, Some(&["greedy", "balance", "pretty"])),
         P::FieldSizing => (false, false, false, Some(&["fixed", "content"])),
+        P::Zoom => (false, true, false, Some(&[])),
         // CSS Lists 3: counter-style names are open-ended custom idents, so the keyword
         // set cannot be closed; `none` is the layout-relevant absence of a marker.
         P::ListStyleType => (false, false, false, None),

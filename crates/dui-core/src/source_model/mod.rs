@@ -2430,6 +2430,9 @@ pub enum StyleProperty {
     /// CSS Forms 1 field-sizing: whether a form control keeps its default preferred
     /// size or derives its intrinsic size from its content.
     FieldSizing,
+    /// CSS Viewport 1 zoom: the element's local zoom factor. Nested factors multiply
+    /// into the effective zoom applied to non-percentage used lengths.
+    Zoom,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -2869,6 +2872,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::TextIndent),
             ReaderFeature::StyleProperty(StyleProperty::LineBreakStrategy),
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
+            ReaderFeature::StyleProperty(StyleProperty::Zoom),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,
