@@ -16,6 +16,7 @@ export type CellValue =
   | { kind: "transform"; operation: string }
   | { kind: "fillLayers" }
   | { kind: "clipShape"; shape: string }
+  | { kind: "scrollbarColor" }
   | { kind: "text" }
   | { kind: "inherit" }
   | { kind: "token" }
@@ -40,6 +41,7 @@ export type PropertyAcceptance = {
   transforms: boolean;
   fillLayers: boolean;
   clipShape: boolean;
+  scrollbarColor: boolean;
   unresolved: boolean;
   inherit: boolean;
 };
@@ -88,7 +90,7 @@ export function deriveAcceptance(): {
   const accepts = validate.slice(validate.indexOf("fn accepts"));
   const keywords = [
     ...new Set(
-      [...accepts.matchAll(/"([A-Za-z][A-Za-z0-9-]*)"/g)]
+      [...accepts.matchAll(/"([A-Za-z][A-Za-z0-9-]*(?: [A-Za-z0-9-]+)*)"/g)]
         .map((match) => match[1])
         .filter((word) => !["grid", "transform"].includes(word) || true),
     ),
@@ -138,6 +140,11 @@ export function deriveAcceptance(): {
         },
       ],
     });
+    push(property, "scrollbarColor", {
+      kind: "scrollbarColor",
+      thumb: "#112233",
+      track: "#445566",
+    });
     push(property, "unresolved", { kind: "unresolved", text: "probe", reason: "probe" });
     push(property, "inherit", { kind: "keyword", value: "inherit" });
     push(property, "freeText", { kind: "keyword", value: "zz-free-text-probe" });
@@ -159,6 +166,7 @@ export function deriveAcceptance(): {
       transforms: false,
       fillLayers: false,
       clipShape: false,
+      scrollbarColor: false,
       unresolved: false,
       inherit: false,
     });
@@ -175,6 +183,7 @@ export function deriveAcceptance(): {
     else if (key.probe === "transforms") entry.transforms = true;
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
+    else if (key.probe === "scrollbarColor") entry.scrollbarColor = true;
     else if (key.probe === "unresolved") entry.unresolved = true;
     else if (key.probe === "inherit") entry.inherit = true;
     else if (key.probe === "freeText") entry.freeText = true;
@@ -223,6 +232,7 @@ export function deriveCells(): {
         style(property, { kind: "clipShape", shape }, `clipShape:${shape}`);
       }
     }
+    if (accepted.scrollbarColor) style(property, { kind: "scrollbarColor" }, "scrollbarColor");
     if (accepted.freeText) style(property, { kind: "text" }, "text");
     if (!accepted.freeText) {
       const keywords =

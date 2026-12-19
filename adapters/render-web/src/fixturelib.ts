@@ -414,6 +414,24 @@ export function referenceCssFor(
     case "overflowY":
       push(css, "overflow-y", scalar);
       break;
+    case "scrollbarWidth":
+      pushKeyword(css, "scrollbar-width", value);
+      break;
+    case "scrollbarGutter":
+      pushKeyword(css, "scrollbar-gutter", value);
+      break;
+    case "scrollbarColor": {
+      if (value?.kind === "scrollbarColor") {
+        push(
+          css,
+          "scrollbar-color",
+          `${String(value.thumbCss ?? value.thumb)} ${String(value.trackCss ?? value.track)}`,
+        );
+      } else {
+        pushKeyword(css, "scrollbar-color", value);
+      }
+      break;
+    }
     case "direction":
       if (
         keywordValue === "row" ||

@@ -16214,6 +16214,128 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=unresolved"
     },
     {
+      "cell": "style.scrollbarWidth=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for scrollbarWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarWidth--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarWidth=auto"
+    },
+    {
+      "cell": "style.scrollbarWidth=none",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for scrollbarWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarWidth--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarWidth=none"
+    },
+    {
+      "cell": "style.scrollbarWidth=thin",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for scrollbarWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarWidth--thin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarWidth=thin"
+    },
+    {
+      "cell": "style.scrollbarWidth=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for scrollbarWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarWidth--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarWidth=inherit"
+    },
+    {
+      "cell": "style.scrollbarWidth=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for scrollbarWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarWidth--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarWidth=token"
+    },
+    {
+      "cell": "style.scrollbarWidth=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarWidth--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarWidth=unresolved"
+    },
+    {
+      "cell": "style.scrollbarColor=scrollbarColor",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for scrollbarColor",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarColor--scrollbarColor.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarColor=scrollbarColor"
+    },
+    {
+      "cell": "style.scrollbarColor=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for scrollbarColor",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarColor--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarColor=auto"
+    },
+    {
+      "cell": "style.scrollbarColor=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for scrollbarColor",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarColor--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarColor=inherit"
+    },
+    {
+      "cell": "style.scrollbarColor=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for scrollbarColor",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarColor--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarColor=token"
+    },
+    {
+      "cell": "style.scrollbarColor=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarColor--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarColor=unresolved"
+    },
+    {
+      "cell": "style.scrollbarGutter=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for scrollbarGutter",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarGutter=auto"
+    },
+    {
+      "cell": "style.scrollbarGutter=stable",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for scrollbarGutter",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--stable.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarGutter=stable"
+    },
+    {
+      "cell": "style.scrollbarGutter=stable both-edges",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for scrollbarGutter",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--stable both-edges.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarGutter=stable both-edges"
+    },
+    {
+      "cell": "style.scrollbarGutter=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for scrollbarGutter",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarGutter=inherit"
+    },
+    {
+      "cell": "style.scrollbarGutter=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for scrollbarGutter",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarGutter=token"
+    },
+    {
+      "cell": "style.scrollbarGutter=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.scrollbarGutter=unresolved"
+    },
+    {
       "cell": "when.minWidth",
       "status": "supported",
       "mapping": "adapter evaluates the source-model condition and applies the declaration only when it holds",

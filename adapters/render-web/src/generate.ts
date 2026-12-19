@@ -210,6 +210,13 @@ function valueForCell(cell: Cell): Json {
     };
   }
   if (value.kind === "clipShape") return clipShapeCellValue(value.shape);
+  if (value.kind === "scrollbarColor") {
+    return {
+      kind: "scrollbarColor",
+      thumb: "#cc3300",
+      track: "#2244cc",
+    };
+  }
   if (value.kind === "text") {
     if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
     if (cell.property === "listStyleType") return keyword("square");
@@ -370,6 +377,9 @@ function representativeValue(property: string): Json {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#3366cc" } }],
     },
+    scrollbarWidth: keyword("thin"),
+    scrollbarGutter: keyword("stable"),
+    scrollbarColor: { kind: "scrollbarColor", thumb: "#cc3300", track: "#2244cc" },
   };
   const value = values[property];
   if (!value) throw new Error(`missing representative value for ${property}`);
@@ -381,7 +391,13 @@ function differentValue(
   test: Json,
   accepted: PropertyAcceptance | undefined,
 ): Json {
-  if (IMPLICIT_GRID.has(property) && test.kind === "token")
+  if (
+    (IMPLICIT_GRID.has(property) ||
+      property === "scrollbarWidth" ||
+      property === "scrollbarColor" ||
+      property === "scrollbarGutter") &&
+    test.kind === "token"
+  )
     return differentValue(property, test.resolved, accepted);
   if (property === "backgroundClip")
     return keyword(test.value === "content-box" ? "border-box" : "content-box");
@@ -441,6 +457,13 @@ function differentValue(
     return {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#ff00aa" } }],
+    };
+  }
+  if (test.kind === "scrollbarColor") {
+    return {
+      kind: "scrollbarColor",
+      thumb: "#ff00aa",
+      track: "#00aa66",
     };
   }
   if (test.kind === "keyword") {
@@ -526,6 +549,74 @@ function sceneFor(property: string): SceneNode {
   if (GRID_CONTAINER.has(property)) return gridScene();
   if (GRID_CHILD.has(property)) return gridScene([], true);
   if (OVERFLOW.has(property)) return overflowScene();
+  if (property === "scrollbarWidth" || property === "scrollbarColor") {
+    // An overflowing scroll container: thickness and color changes move or recolor the
+    // painted scroll indicators and resize the visible content box.
+    return {
+      id: "root",
+      tag: "div",
+      style: [decl("width", length(160)), decl("height", length(100)), decl("background", color("#ffffff"))],
+      children: [
+        {
+          id: "target",
+          tag: "div",
+          target: true,
+          style: [
+            decl("width", length(70)),
+            decl("height", length(60)),
+            decl("background", color("#dddddd")),
+            decl("overflowX", keyword("scroll")),
+            decl("overflowY", keyword("scroll")),
+          ],
+          children: [
+            {
+              id: "wide",
+              tag: "div",
+              style: [
+                decl("width", length(130)),
+                decl("height", length(110)),
+                decl("background", color("#0080ff")),
+              ],
+            },
+          ],
+        },
+      ],
+    };
+  }
+  if (property === "scrollbarGutter") {
+    // A scroll container whose content never overflows: only a stable gutter reserves
+    // inline space, and the bright child's width and offset show it.
+    return {
+      id: "root",
+      tag: "div",
+      style: [decl("width", length(160)), decl("height", length(100)), decl("background", color("#ffffff"))],
+      children: [
+        {
+          id: "target",
+          tag: "div",
+          target: true,
+          style: [
+            decl("width", length(80)),
+            decl("height", length(60)),
+            decl("background", color("#dddddd")),
+            decl("overflowX", keyword("auto")),
+            decl("overflowY", keyword("auto")),
+          ],
+          children: [
+            {
+              id: "fill",
+              tag: "div",
+              style: [
+                decl("width", length(100, "percent")),
+                decl("height", length(20)),
+                decl("background", color("#0080ff")),
+              ],
+            },
+          ],
+        },
+      ],
+    };
+  }
   if (POSITION.has(property)) return positionScene();
   if (TEXT.has(property)) return textScene();
   if (TABLE.has(property)) return tableScene();
@@ -660,7 +751,14 @@ function assertions(property: string): Json[] {
   const checks: Json[] = [
     { type: "regionEqual", target: TARGET_STAGE, reference: REFERENCE_STAGE, tolerance: 2 },
   ];
-  if (property === "backgroundClip" || property === "overflowWrap" || IMPLICIT_GRID.has(property)) {
+  if (
+    property === "backgroundClip" ||
+    property === "overflowWrap" ||
+    property === "scrollbarWidth" ||
+    property === "scrollbarColor" ||
+    property === "scrollbarGutter" ||
+    IMPLICIT_GRID.has(property)
+  ) {
     checks.push({ type: "regionsDiffer", reference: REFERENCE_STAGE, baseline: BASELINE_STAGE });
   }
   return checks;
@@ -729,12 +827,19 @@ function buildStyleCell(
     }
   }
   const first = sceneArtifacts(prepared, VIEWS[0]);
+  // Scroll-indicator effects are invisible in the default capture browser: it hides
+  // scrollbars, which also zeroes every classic gutter. These cells capture in a browser
+  // launched with classic scrollbars instead, where the modeled values paint and reserve
+  // gutter space exactly as the reference CSS does.
+  const classicScrollbars =
+    property === "scrollbarWidth" || property === "scrollbarColor" || property === "scrollbarGutter";
   return {
     model: first.model,
     spec: {
       cell: cell.id,
       input: prepared.input,
       views,
+      ...(classicScrollbars ? { capture: { scrollbarType: "classic" } } : {}),
     },
   };
 }
