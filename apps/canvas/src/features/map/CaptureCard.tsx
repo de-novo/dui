@@ -2,7 +2,12 @@ import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from "r
 import { SourceCardBody } from "../../components/NativeSourceEvidence";
 import { Button } from "../../components/ui/button";
 import { MapCardGuides } from "./MapCardGuides";
-import { isNotCaptured, type Cell, type Screen } from "../../data/overview";
+import {
+  isNotCaptured,
+  splitRedirectedFrom,
+  type Cell,
+  type Screen,
+} from "../../data/overview";
 import { useI18n } from "../../i18n/LocaleContext";
 import {
   ApproximateModelFrame,
@@ -42,6 +47,31 @@ export function captureBadgeCounts(cells: Cell[]) {
       .length,
     unavailable: cells.filter((c) => c.status === "unrenderable").length,
   };
+}
+
+/** Redirect badge labelled from each edge's own model evidence: a declared redirect is a
+    router declaration, `observed-all-states` was proven by execution in every state. */
+export function RedirectedFromBadge({ entries }: { entries: Screen["redirectedFrom"] }) {
+  const { t } = useI18n();
+  if (!entries || entries.length === 0) return null;
+  const { declared, observed } = splitRedirectedFrom(entries);
+  const routes = entries.map((entry) => entry.route).join(" ");
+  return (
+    <>
+      {declared.length > 0 && (
+        <small className="card-redirected-from" data-redirected-from={routes}>
+          <span aria-hidden="true">↪ </span>
+          {t.redirectedFrom(declared.join(", "))}
+        </small>
+      )}
+      {observed.length > 0 && (
+        <small className="card-redirected-from" data-redirected-from={routes}>
+          <span aria-hidden="true">↪ </span>
+          {t.observedRedirectFrom(observed.join(", "))}
+        </small>
+      )}
+    </>
+  );
 }
 
 export function CaptureCard({
@@ -385,15 +415,7 @@ export function CaptureCard({
       </div>
       <div className="card-caption">
         <strong>{screen.nativeSource?.name ?? screen.name ?? routeName(screen.path)}</strong>
-        {screen.redirectedFrom && screen.redirectedFrom.length > 0 && (
-          <small
-            className="card-redirected-from"
-            data-redirected-from={screen.redirectedFrom.join(" ")}
-          >
-            <span aria-hidden="true">↪ </span>
-            {t.redirectedFrom(screen.redirectedFrom.join(", "))}
-          </small>
-        )}
+        <RedirectedFromBadge entries={screen.redirectedFrom} />
         {screen.sourceLocation && (
           <small className="card-source-location">
             {screen.sourceLocation.file}
