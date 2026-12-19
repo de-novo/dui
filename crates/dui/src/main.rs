@@ -761,6 +761,7 @@ fn expand_command_with_os_language(
             "execution": failed_execution_summary(reason, execution_preparation.evidence.as_ref(), "omitted"),
         }));
     }
+    let runtime_fonts = std::mem::take(&mut execution_preparation.runtime_fonts);
     let prepared = match execution_preparation.expanded.take() {
         Some(prepared) => prepared,
         None => browserless_expand::PreparedExpansion::Expanded(
@@ -810,8 +811,12 @@ fn expand_command_with_os_language(
         fs::create_dir_all(parent).map_err(|e| failure(3, &e.to_string()))?;
     }
     let materialized = expand_image_assets::materialize_output(&mut output, model_path, out_path);
-    let materialized_fonts =
-        expand_font_assets::materialize_font_assets(&output.metadata, model_path, out_path);
+    let materialized_fonts = expand_font_assets::materialize_font_assets_with_runtime(
+        &output.metadata,
+        model_path,
+        out_path,
+        &runtime_fonts,
+    );
     let materialized_remote =
         remote_resources::materialize_remote_assets(&output.metadata, out_path);
     if let Some(cascade_report_path) = cascade_report_path {

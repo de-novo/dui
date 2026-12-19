@@ -8039,8 +8039,7 @@ function markFontFaceLoading(faceInternal) {
     }
   }
 }
-function fontFaceEvent(type, set) {
-  const setInternal = fontFaceSetInternals.get(set);
+function fontFaceEvent(type, set, faces = []) {
   let event;
   try {
     event = new window.Event(type);
@@ -8049,7 +8048,7 @@ function fontFaceEvent(type, set) {
   }
   try {
     Object.defineProperty(event, 'fontfaces', {
-      value: Object.freeze((type === 'loadingerror' ? setInternal.failedFonts : setInternal.loadedFonts).slice()),
+      value: Object.freeze(faces.slice()),
       configurable: true,
     });
   } catch { /* event construction evidence is best-effort in jsdom */ }
@@ -8059,21 +8058,34 @@ function fontFaceEvent(type, set) {
   const handler = set[`on${type}`];
   if (typeof handler === 'function') handler.call(set, event);
 }
+function replaceFontSetReadyPromise(setInternal) {
+  const parts = makeFontFacePromiseParts();
+  setInternal.readyPromise = parts.promise;
+  setInternal.readyResolve = parts.resolve;
+  setInternal.readyFulfilled = false;
+}
 function switchFontSetLoading(setInternal) {
-  if (setInternal.status === 'loading' || setInternal.status === 'loaded') return;
+  if (setInternal.status === 'loading') return;
   setInternal.status = 'loading';
-  fontFaceEvent('loading', setInternal.object);
+  if (setInternal.readyFulfilled) replaceFontSetReadyPromise(setInternal);
+  enqueueFontLoadingTask(() => fontFaceEvent('loading', setInternal.object));
 }
 function switchFontSetLoaded(setInternal) {
-  if (setInternal.status === 'loaded') return;
+  if (setInternal.status === 'loaded' && !setInternal.stuck) return;
   if (!fontEnvironmentReady) {
     setInternal.stuck = true;
     return;
   }
   setInternal.stuck = false;
   setInternal.status = 'loaded';
+  setInternal.readyFulfilled = true;
   setInternal.readyResolve(setInternal.object);
-  fontFaceEvent(setInternal.failedFonts.length ? 'loadingerror' : 'loadingdone', setInternal.object);
+  enqueueFontLoadingTask(() => {
+    const loaded = setInternal.loadedFonts.splice(0);
+    const failed = setInternal.failedFonts.splice(0);
+    fontFaceEvent('loadingdone', setInternal.object, loaded);
+    if (failed.length) fontFaceEvent('loadingerror', setInternal.object, failed);
+  });
 }
 function completeFontEnvironment() {
   fontEnvironmentReady = true;
@@ -8362,7 +8374,7 @@ class SandboxFontFace {
     const internal = {
       object: this,
       sequence: fontFaceSequence += 1,
-      family: cssParseFamilyName(family),
+      family: '',
       sourceKind: 'css',
       sourceText: null,
       bytes: null,
@@ -8376,8 +8388,31 @@ class SandboxFontFace {
       loadCalled: false,
       loadEvidence: { state: 'not-called', attempts: [] },
       provenance: captureFontFaceProvenance(),
+      style: '',
+      weight: '',
+      width: '',
+      unicodeRange: '',
+      variant: '',
+      featureSettings: '',
+      variationSettings: '',
+      display: '',
+      ascentOverride: '',
+      descentOverride: '',
+      lineGapOverride: '',
+      sizeAdjust: '',
+      matchUnicodeRanges: [[0, 0x10ffff]],
     };
     fontFaceInternals.set(this, internal);
+    let syntaxFailure = null;
+    const syntax = (parse) => {
+      try {
+        return parse();
+      } catch (error) {
+        if (!syntaxFailure) syntaxFailure = error;
+        return '';
+      }
+    };
+    internal.family = syntax(() => cssParseFamilyName(family));
     const binary = copyBufferSource(source);
     if (binary) {
       internal.sourceKind = 'binary';
@@ -8385,7 +8420,7 @@ class SandboxFontFace {
     } else {
       internal.sourceKind = 'css';
       internal.sourceText = String(source);
-      internal.sources = parseFontSrcList(internal.sourceText);
+      internal.sources = syntax(() => parseFontSrcList(internal.sourceText)) || null;
     }
     const values = descriptors ?? {};
     const widthInput = values.stretch !== undefined ? values.stretch : values.width;
@@ -8405,15 +8440,28 @@ class SandboxFontFace {
     };
     for (const [name, value] of Object.entries(initial)) {
       if (name === 'unicodeRange') {
-        const parsed = cssParseUnicodeRanges(value);
-        internal.unicodeRange = parsed.serialized;
-        internal.matchUnicodeRanges = parsed.ranges;
+        const parsed = syntax(() => cssParseUnicodeRanges(value));
+        if (parsed) {
+          internal.unicodeRange = parsed.serialized;
+          internal.matchUnicodeRanges = parsed.ranges;
+        }
       } else {
-        internal[name] = parseFontDescriptorValue(name, value);
+        internal[name] = syntax(() => parseFontDescriptorValue(name, value));
       }
     }
-    recomputeFontFaceMatching(internal);
     runtimeFontFaces.push(internal);
+    if (syntaxFailure) {
+      internal.status = 'error';
+      internal.loadEvidence.state = 'error';
+      internal.loadEvidence.errorName = 'SyntaxError';
+      internal.loadEvidence.reason = syntaxFailure instanceof Error ? syntaxFailure.message : String(syntaxFailure);
+      const rejection = syntaxFailure && syntaxFailure.name === 'SyntaxError'
+        ? syntaxFailure
+        : fontSyntaxError(internal.loadEvidence.reason);
+      parts.reject(rejection);
+      return;
+    }
+    recomputeFontFaceMatching(internal);
     if (internal.sourceKind === 'binary') {
       enqueueFontLoadingTask(() => {
         markFontFaceLoading(internal);
@@ -8530,11 +8578,15 @@ class SandboxFontFaceSet extends FontFaceSetBase {
       stuck: !fontEnvironmentReady,
       readyPromise: parts.promise,
       readyResolve: parts.resolve,
+      readyFulfilled: false,
       documentSet: false,
     };
     fontFaceSetInternals.set(this, internal);
     allFontFaceSets.add(this);
-    if (fontEnvironmentReady) queueMicrotask(() => parts.resolve(this));
+    if (fontEnvironmentReady) queueMicrotask(() => {
+      internal.readyFulfilled = true;
+      parts.resolve(this);
+    });
     if (initialFaces && typeof initialFaces[Symbol.iterator] === 'function') {
       for (const face of initialFaces) this.add(face);
     }
@@ -8570,7 +8622,17 @@ class SandboxFontFaceSet extends FontFaceSetBase {
     return true;
   }
   clear() {
-    for (const face of Array.from(fontFaceSetInternals.get(this).faces)) this.delete(face);
+    const internal = fontFaceSetInternals.get(this);
+    for (const face of Array.from(internal.faces)) {
+      internal.faces.delete(face);
+      fontFaceInternals.get(face)?.sets.delete(internal);
+    }
+    internal.loadedFonts.length = 0;
+    internal.failedFonts.length = 0;
+    if (internal.loadingFonts.length) {
+      internal.loadingFonts.length = 0;
+      if (internal.status === 'loading') switchFontSetLoaded(internal);
+    }
   }
   has(face) { return fontFaceSetInternals.get(this).faces.has(face); }
   forEach(callback, thisArg) {

@@ -6,6 +6,7 @@
 
 pub(crate) mod build_evidence;
 mod remote_fonts;
+mod runtime_fonts;
 use crate::{failure, session_state};
 use dui_core::source_model::{self as sm, Node, SourceModel};
 use dui_layout::{BoxNode, LayoutInput, layout_model_with_inline_containment};
@@ -73,6 +74,9 @@ pub struct ExecutionPreparation<'a> {
     pub evidence: Option<Value>,
     pub failure: Option<String>,
     pub expanded: Option<PreparedExpansion>,
+    /// Exact bytes for runtime-constructed font faces in this execution, keyed by hash.
+    /// They are verified again before measurement or archive materialization.
+    pub runtime_fonts: std::collections::BTreeMap<String, Vec<u8>>,
 }
 
 fn merge_objects(base: &mut Map<String, Value>, overlay: &Map<String, Value>) {
@@ -5541,6 +5545,8 @@ struct ProbeContext {
     server_html_tempdir: Option<Arc<tempfile::TempDir>>,
     /// Provenance of the remote stylesheets and fonts read for this document (#935).
     remote_records: Arc<[sm::RemoteResource]>,
+    /// The initial declarative subset of `remote_records`, before runtime replay rounds.
+    initial_remote_records: Arc<[sm::RemoteResource]>,
     font_inputs: Arc<[sm::RemoteResource]>,
     /// `url: reason` for each remote resource that could not be read.
     remote_unavailable: Arc<[String]>,
@@ -5996,11 +6002,18 @@ fn bind_executed_styles(converted: &mut SourceModel, output: &Value, context: &P
         f64::from(context.width),
         f64::from(context.height),
     );
+    runtime_fonts::bind(
+        converted,
+        output,
+        context.remote_records.as_ref(),
+        &context.project_root,
+    );
     converted.executed_document =
         executed_document(output, &context.base_url, &context.artifact_root).map(|mut document| {
             document.remote_resources = crate::remote_resources::records_read_by_execution(
                 context.remote_records.as_ref(),
                 output,
+                context.initial_remote_records.as_ref(),
             );
             document
         });
@@ -6794,17 +6807,29 @@ fn context_with_runtime_resource_intake(
     intake: crate::remote_resources::RemoteDocumentResources,
 ) -> ProbeContext {
     let mut next = context.clone();
-    if !intake.worker.is_empty() {
+    if !intake.worker.is_empty() || !intake.font_worker.is_empty() {
         let environment = next.state["environment"]
             .as_object_mut()
             .expect("worker environment");
-        let remote = environment
-            .entry("remoteResources")
-            .or_insert_with(|| json!({}))
-            .as_object_mut()
-            .expect("worker remote resources object");
-        for (url, entry) in intake.worker {
-            remote.insert(url, entry);
+        if !intake.worker.is_empty() {
+            let remote = environment
+                .entry("remoteResources")
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+                .expect("worker remote resources object");
+            for (url, entry) in intake.worker {
+                remote.insert(url, entry);
+            }
+        }
+        if !intake.font_worker.is_empty() {
+            let remote = environment
+                .entry("remoteFontResources")
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+                .expect("worker remote font resources object");
+            for (url, entry) in intake.font_worker {
+                remote.insert(url, entry);
+            }
         }
     }
     if !intake.records.is_empty() {
@@ -7183,14 +7208,16 @@ fn execute_context_with_runtime_resources(
             &active.base_url,
             &active.state,
             active.remote_records.as_ref(),
+            active.initial_remote_records.as_ref(),
         );
-        if intake.worker.is_empty() {
+        if intake.worker.is_empty() && intake.font_worker.is_empty() {
             if !intake.records.is_empty() || !intake.unavailable.is_empty() {
                 active = context_with_runtime_resource_intake(&active, intake);
                 if let Some(document) = converted.executed_document.as_mut() {
                     document.remote_resources = crate::remote_resources::records_read_by_execution(
                         active.remote_records.as_ref(),
                         &output,
+                        active.initial_remote_records.as_ref(),
                     );
                 }
             }
@@ -9166,6 +9193,7 @@ pub fn prepare_model<'a>(
             evidence: None,
             failure: None,
             expanded: None,
+            runtime_fonts: Default::default(),
         });
     }
     let fallback = |reason: String| ExecutionPreparation {
@@ -9174,6 +9202,7 @@ pub fn prepare_model<'a>(
         evidence: None,
         failure: Some(reason),
         expanded: None,
+        runtime_fonts: Default::default(),
     };
     let selected = match selected_state_name(inputs, state).or_else(|| state.map(str::to_owned)) {
         Some(selected) => selected,
@@ -9715,7 +9744,8 @@ pub fn prepare_model<'a>(
         memory_cap_bytes: memory,
         cancellation: options.cancellation.clone(),
         server_html_tempdir: server_html_tempdir.map(Arc::new),
-        remote_records: remote.records.into(),
+        remote_records: remote.records.clone().into(),
+        initial_remote_records: remote.records.into(),
         font_inputs: remote.font_inputs.into(),
         remote_unavailable: remote.unavailable.into(),
         redirect: redirect.clone(),
@@ -9766,6 +9796,7 @@ pub fn prepare_model<'a>(
                 model: entry.expanded_model,
                 report: entry.expand_report,
             }),
+            runtime_fonts: runtime_fonts::blobs(&entry.execution_output),
         });
     }
     let mut execution_dependencies = std::collections::BTreeSet::new();
@@ -9802,6 +9833,9 @@ pub fn prepare_model<'a>(
             |failure| {
                 let options = layout_options(expand_options?, &context);
                 let mut fonts = crate::archive_text::FontSession::executing(model_path);
+                if let Some(output) = failure.output.as_ref() {
+                    fonts.set_runtime_fonts(runtime_fonts::blobs(output));
+                }
                 let (output, converted, sites) = retry_document_rectangles(
                     &context,
                     model,
@@ -9827,6 +9861,7 @@ pub fn prepare_model<'a>(
                     evidence: probe_failure.evidence,
                     failure: Some(probe_failure.reason),
                     expanded: None,
+                    runtime_fonts: Default::default(),
                 });
             }
         };
@@ -9878,6 +9913,7 @@ pub fn prepare_model<'a>(
                 model: entry.expanded_model,
                 report: entry.expand_report,
             }),
+            runtime_fonts: runtime_fonts::blobs(&entry.execution_output),
         });
     }
     collect_execution_dependency_files(&execution_output, &mut execution_dependencies);
@@ -9920,6 +9956,7 @@ pub fn prepare_model<'a>(
         let mut input_lookups = Value::Array(Vec::new());
         let mut input_round = 0u32;
         let mut fonts = crate::archive_text::FontSession::executing(model_path);
+        fonts.set_runtime_fonts(runtime_fonts::blobs(&execution_output));
         let mut rounds = Vec::new();
         let mut converged = false;
         let mut limit_evidence = None;
@@ -10222,6 +10259,7 @@ pub fn prepare_model<'a>(
             ) {
                 Ok((next_output, next_model)) => {
                     collect_execution_dependency_files(&next_output, &mut execution_dependencies);
+                    fonts.set_runtime_fonts(runtime_fonts::blobs(&next_output));
                     execution_output = next_output;
                     executed_model = next_model;
                 }
@@ -10235,6 +10273,7 @@ pub fn prepare_model<'a>(
                         evidence: probe_failure.evidence,
                         failure: Some(probe_failure.reason),
                         expanded: None,
+                        runtime_fonts: Default::default(),
                     });
                 }
             }
@@ -10252,6 +10291,7 @@ pub fn prepare_model<'a>(
                     "execution-time-state-unavailable: {selection_error}"
                 )),
                 expanded: None,
+                runtime_fonts: Default::default(),
             });
         }
         if !bootstrap_sites.is_empty()
@@ -10379,6 +10419,7 @@ pub fn prepare_model<'a>(
         evidence: execution_output.get("metrics").cloned(),
         failure: None,
         expanded: final_expanded.map(PreparedExpansion::Expanded),
+        runtime_fonts: runtime_fonts::blobs(&execution_output),
     })
 }
 

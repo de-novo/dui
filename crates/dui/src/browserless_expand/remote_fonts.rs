@@ -70,6 +70,34 @@ fn leading_imports(css: &str) -> Vec<String> {
     result
 }
 
+/// Shared proof policy for a materialized remote font response. A caller supplies the
+/// source's declared format hint; the response must be public, origin-independent,
+/// bounded, typed as a supported font container, and consistent with that hint.
+pub(super) fn materialized_external_source(
+    font: &RemoteResource,
+    format: Option<&str>,
+) -> Option<sm::FontSource> {
+    if font.access_control_allow_origin.as_deref() != Some("*")
+        || font.bytes == 0
+        || font.bytes > remote::MAX_FONT_BYTES
+    {
+        return None;
+    }
+    let (ext, hint) = crate::remote_resources::font_container(font)?;
+    if format.is_some_and(|value| !value.eq_ignore_ascii_case(hint)) {
+        return None;
+    }
+    Some(sm::FontSource::External {
+        url: font.url.clone(),
+        format: format.map(str::to_owned),
+        asset: Some(format!("asset-{}.{ext}", font.sha256)),
+        sha256: Some(font.sha256.clone()),
+        bytes: Some(font.bytes),
+        retrieved_url: Some(font.final_url.clone()),
+        license: None,
+    })
+}
+
 fn source(src: &str, base: &Url, records: &[RemoteResource]) -> Option<sm::FontSource> {
     let entries = dui_css::fonts::parse_font_src(src);
     let [(Some(raw), format)] = entries.as_slice() else {
@@ -94,28 +122,7 @@ fn source(src: &str, base: &Url, records: &[RemoteResource]) -> Option<sm::FontS
     }
     let url = base.join(raw).ok()?;
     let font = one(records, RemoteResourceKind::Font, url.as_str())?;
-    if font.access_control_allow_origin.as_deref() != Some("*")
-        || font.bytes == 0
-        || font.bytes > remote::MAX_FONT_BYTES
-    {
-        return None;
-    }
-    let (ext, hint) = crate::remote_resources::font_container(font)?;
-    if format
-        .as_deref()
-        .is_some_and(|s| !s.eq_ignore_ascii_case(hint))
-    {
-        return None;
-    }
-    Some(sm::FontSource::External {
-        url: font.url.clone(),
-        format: format.clone(),
-        asset: Some(format!("asset-{}.{ext}", font.sha256)),
-        sha256: Some(font.sha256.clone()),
-        bytes: Some(font.bytes),
-        retrieved_url: Some(font.final_url.clone()),
-        license: None,
-    })
+    materialized_external_source(font, format.as_deref())
 }
 
 fn append(

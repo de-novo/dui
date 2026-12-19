@@ -27,8 +27,13 @@ const MAX_TOTAL_FONT_BYTES: u64 = 24 * 1024 * 1024;
 #[derive(Clone, Debug, Default)]
 pub struct RemoteDocumentResources {
     /// Executor input keyed by absolute URL: `{status: "fetched", body, contentType,
-    /// finalUrl, sha256}` for a stylesheet, or `{status: "unavailable", reason}`.
+    /// finalUrl, sha256}` for a stylesheet or runtime non-font resource, or
+    /// `{status: "unavailable", reason}`.
     pub worker: Map<String, Value>,
+    /// Runtime font responses keyed by absolute URL. They are separate because a font
+    /// fetch is CORS-mode while other runtime resource kinds can use another mode for
+    /// the same URL.
+    pub font_worker: Map<String, Value>,
     /// Provenance of every response read, sorted by URL.
     pub records: Vec<sm::RemoteResource>,
     /// Subset of intake eligible for executed font rules. Keep all responses
@@ -468,6 +473,7 @@ fn runtime_kind(value: &str) -> Option<sm::RemoteResourceKind> {
         "svg-image" => Some(sm::RemoteResourceKind::SvgImage),
         "svg-use" => Some(sm::RemoteResourceKind::SvgUse),
         "icon" => Some(sm::RemoteResourceKind::Icon),
+        "font" | "fontface" | "font-face" => Some(sm::RemoteResourceKind::Font),
         _ => None,
     }
 }
@@ -481,6 +487,7 @@ fn is_runtime_kind(kind: sm::RemoteResourceKind) -> bool {
             | sm::RemoteResourceKind::SvgImage
             | sm::RemoteResourceKind::SvgUse
             | sm::RemoteResourceKind::Icon
+            | sm::RemoteResourceKind::Font
     )
 }
 
@@ -490,13 +497,31 @@ fn absolute_without_fragment(raw: &str) -> Option<String> {
     Some(url.to_string())
 }
 
+fn same_remote_resource(left: &sm::RemoteResource, right: &sm::RemoteResource) -> bool {
+    left.url == right.url
+        && left.kind == right.kind
+        && left.sha256 == right.sha256
+        && left.final_url == right.final_url
+}
+
+fn is_initial_remote_resource(
+    resource: &sm::RemoteResource,
+    initial_records: &[sm::RemoteResource],
+) -> bool {
+    initial_records
+        .iter()
+        .any(|initial| same_remote_resource(initial, resource))
+}
+
 /// Provenance for the responses one execution actually consumed. Runtime responses can be
 /// fetched speculatively for requests an earlier round parked; an application fallback that
 /// the final round never fires must not become model provenance merely because its bytes are
-/// in the cache. Stylesheet and font records are initial-document input and stay as before.
+/// in the cache. Stylesheet records and the initial document's declarative font records are
+/// initial-document input and stay as before; a runtime font record does not.
 pub fn records_read_by_execution(
     records: &[sm::RemoteResource],
     execution_output: &Value,
+    initial_records: &[sm::RemoteResource],
 ) -> Vec<sm::RemoteResource> {
     let mut consumed =
         std::collections::BTreeSet::<(String, sm::RemoteResourceKind, Option<String>)>::new();
@@ -534,7 +559,9 @@ pub fn records_read_by_execution(
     let mut out = records
         .iter()
         .filter(|resource| {
-            if !is_runtime_kind(resource.kind) {
+            if !is_runtime_kind(resource.kind)
+                || is_initial_remote_resource(resource, initial_records)
+            {
                 return true;
             }
             let Some(url) = absolute_without_fragment(&resource.url) else {
@@ -700,7 +727,34 @@ pub fn read_runtime_resources(
     base_url: &str,
     worker_state: &Value,
     prior_records: &[sm::RemoteResource],
+    initial_records: &[sm::RemoteResource],
 ) -> RemoteDocumentResources {
+    fn unavailable_entry(
+        target: &mut Map<String, Value>,
+        unavailable: &mut Vec<String>,
+        url: &str,
+        reason: String,
+    ) {
+        unavailable.push(format!("{url}: {reason}"));
+        target.insert(
+            url.to_owned(),
+            json!({"status":"unavailable","reason":reason}),
+        );
+    }
+    fn worker_entry(resource: &remote::RemoteResource) -> Value {
+        json!({
+            "status":"fetched",
+            "bodyBase64":STANDARD.encode(&resource.bytes),
+            "contentType":resource.content_type,
+            "accessControlAllowOrigin":resource.access_control_allow_origin,
+            "requestOrigin":resource.request_origin,
+            "finalUrl":resource.final_url,
+            "sha256":resource.sha256,
+            "bytes":resource.bytes.len(),
+            "fetchedAt":resource.fetched_at,
+        })
+    }
+
     let mut out = RemoteDocumentResources::default();
     let Ok(base) = url::Url::parse(base_url) else {
         return out;
@@ -710,6 +764,9 @@ pub fn read_runtime_resources(
         .and_then(Value::as_object);
     let existing = worker_state
         .pointer("/environment/remoteResources")
+        .and_then(Value::as_object);
+    let existing_fonts = worker_state
+        .pointer("/environment/remoteFontResources")
         .and_then(Value::as_object);
     let mut wanted: BTreeMap<String, BTreeSet<sm::RemoteResourceKind>> = BTreeMap::new();
     for entry in execution_output
@@ -731,7 +788,8 @@ pub fn read_runtime_resources(
     let mut total_bytes = 0u64;
     let mut counted_blobs = BTreeSet::new();
     for resource in prior_records {
-        if !is_runtime_kind(resource.kind) {
+        if !is_runtime_kind(resource.kind) || is_initial_remote_resource(resource, initial_records)
+        {
             continue;
         }
         known_pairs.insert((resource.url.clone(), resource.kind));
@@ -743,9 +801,83 @@ pub fn read_runtime_resources(
     let mut runtime_count = known_urls.len();
     let mut records = Vec::new();
     for (url, kinds) in wanted {
+        let font_needed = kinds.contains(&sm::RemoteResourceKind::Font);
+        let other_kinds = kinds
+            .iter()
+            .copied()
+            .filter(|kind| *kind != sm::RemoteResourceKind::Font)
+            .collect::<Vec<_>>();
+
+        if font_needed {
+            let mut have_entry = false;
+            if let Some(entry) = existing_fonts.and_then(|entries| entries.get(&url)) {
+                have_entry = true;
+                if entry.get("status").and_then(Value::as_str) == Some("fetched")
+                    && known_pairs.insert((url.clone(), sm::RemoteResourceKind::Font))
+                {
+                    if let Some(template) = prior_records
+                        .iter()
+                        .find(|resource| {
+                            resource.url == url && resource.kind == sm::RemoteResourceKind::Font
+                        })
+                        .map(|template| record_with_kind(template, sm::RemoteResourceKind::Font))
+                        .or_else(|| {
+                            record_from_worker_entry(&url, entry, sm::RemoteResourceKind::Font)
+                        })
+                    {
+                        records.push(template);
+                    }
+                }
+            }
+            if !have_entry {
+                if runtime_count >= MAX_RUNTIME_RESOURCES
+                    || total_bytes >= MAX_TOTAL_RUNTIME_RESOURCE_BYTES
+                {
+                    unavailable_entry(
+                        &mut out.font_worker,
+                        &mut out.unavailable,
+                        &url,
+                        "the runtime remote resource bound was exceeded".to_owned(),
+                    );
+                } else {
+                    match remote::fetch(&url, remote::MAX_FONT_BYTES, remote::RequestMode::Cors) {
+                        Ok(resource) => {
+                            let bytes = resource.bytes.len() as u64;
+                            if total_bytes.saturating_add(bytes) > MAX_TOTAL_RUNTIME_RESOURCE_BYTES
+                            {
+                                unavailable_entry(
+                                    &mut out.font_worker,
+                                    &mut out.unavailable,
+                                    &url,
+                                    "the runtime remote resource byte bound was exceeded"
+                                        .to_owned(),
+                                );
+                            } else {
+                                runtime_count += 1;
+                                total_bytes = total_bytes.saturating_add(bytes);
+                                if known_pairs.insert((url.clone(), sm::RemoteResourceKind::Font)) {
+                                    records.push(record(&resource, sm::RemoteResourceKind::Font));
+                                }
+                                out.font_worker.insert(url.clone(), worker_entry(&resource));
+                            }
+                        }
+                        Err(reason) => unavailable_entry(
+                            &mut out.font_worker,
+                            &mut out.unavailable,
+                            &url,
+                            reason,
+                        ),
+                    }
+                }
+            }
+        }
+
+        if other_kinds.is_empty() {
+            continue;
+        }
         if let Some(entry) = existing.and_then(|entries| entries.get(&url)) {
             if entry.get("status").and_then(Value::as_str) == Some("fetched") {
-                for kind in kinds {
+                for kind in other_kinds {
                     if known_pairs.insert((url.clone(), kind)) {
                         if let Some(template) = prior_records
                             .iter()
@@ -760,15 +892,12 @@ pub fn read_runtime_resources(
             }
             continue;
         }
-        let unavailable = |out: &mut RemoteDocumentResources, reason: String| {
-            out.unavailable.push(format!("{url}: {reason}"));
-            out.worker
-                .insert(url.clone(), json!({"status":"unavailable","reason":reason}));
-        };
         if runtime_count >= MAX_RUNTIME_RESOURCES || total_bytes >= MAX_TOTAL_RUNTIME_RESOURCE_BYTES
         {
-            unavailable(
-                &mut out,
+            unavailable_entry(
+                &mut out.worker,
+                &mut out.unavailable,
+                &url,
                 "the runtime remote resource bound was exceeded".to_owned(),
             );
             continue;
@@ -781,35 +910,24 @@ pub fn read_runtime_resources(
             Ok(resource) => {
                 let bytes = resource.bytes.len() as u64;
                 if total_bytes.saturating_add(bytes) > MAX_TOTAL_RUNTIME_RESOURCE_BYTES {
-                    unavailable(
-                        &mut out,
+                    unavailable_entry(
+                        &mut out.worker,
+                        &mut out.unavailable,
+                        &url,
                         "the runtime remote resource byte bound was exceeded".to_owned(),
                     );
                     continue;
                 }
                 runtime_count += 1;
                 total_bytes = total_bytes.saturating_add(bytes);
-                for kind in kinds {
+                for kind in other_kinds {
                     if known_pairs.insert((url.clone(), kind)) {
                         records.push(record(&resource, kind));
                     }
                 }
-                out.worker.insert(
-                    url,
-                    json!({
-                        "status":"fetched",
-                        "bodyBase64":STANDARD.encode(&resource.bytes),
-                        "contentType":resource.content_type,
-                        "accessControlAllowOrigin":resource.access_control_allow_origin,
-                        "requestOrigin":resource.request_origin,
-                        "finalUrl":resource.final_url,
-                        "sha256":resource.sha256,
-                        "bytes":bytes,
-                        "fetchedAt":resource.fetched_at,
-                    }),
-                );
+                out.worker.insert(url, worker_entry(&resource));
             }
-            Err(reason) => unavailable(&mut out, reason),
+            Err(reason) => unavailable_entry(&mut out.worker, &mut out.unavailable, &url, reason),
         }
     }
     sort_remote_records(&mut records);
@@ -1236,7 +1354,7 @@ mod tests {
             "type":"fetch","url":url,"method":"GET","mode":"cors","credentials":"same-origin","headers":[],"hasBody":false
         })]);
         let state = runtime_state(json!({url: {"body":"{}","contentType":"application/json"}}));
-        let intake = read_runtime_resources(&output, "https://app.example/", &state, &[]);
+        let intake = read_runtime_resources(&output, "https://app.example/", &state, &[], &[]);
         assert!(intake.worker.is_empty(), "a declared mock is never fetched");
         assert!(intake.records.is_empty());
     }
@@ -1251,7 +1369,7 @@ mod tests {
         ] {
             let output = runtime_output(vec![runtime_request(url)]);
             let state = runtime_state(json!({}));
-            let intake = read_runtime_resources(&output, "https://app.example/", &state, &[]);
+            let intake = read_runtime_resources(&output, "https://app.example/", &state, &[], &[]);
             let reason = intake.worker[url]["reason"].as_str().unwrap_or_default();
             assert!(
                 reason.contains("private or reserved") || reason.contains("local resource hosts"),
@@ -1270,7 +1388,7 @@ mod tests {
         let many = (0..MAX_RUNTIME_RESOURCES)
             .map(|index| runtime_record(&format!("https://cdn.example/{index}.png"), 1))
             .collect::<Vec<_>>();
-        let intake = read_runtime_resources(&output, base, &state, &many);
+        let intake = read_runtime_resources(&output, base, &state, &many, &[]);
         assert!(
             intake.worker[url]["reason"]
                 .as_str()
@@ -1283,7 +1401,7 @@ mod tests {
             "https://cdn.example/existing.png",
             MAX_TOTAL_RUNTIME_RESOURCE_BYTES,
         )];
-        let intake = read_runtime_resources(&output, base, &state, &full);
+        let intake = read_runtime_resources(&output, base, &state, &full, &[]);
         assert!(
             intake.worker[url]["reason"]
                 .as_str()
@@ -1308,7 +1426,8 @@ mod tests {
             "answered": [{"url": primary, "type": "fetch", "source": "remote-resource", "sha256": "1".repeat(64)}],
             "failed": []
         }});
-        let records = records_read_by_execution(&[primary_record, fallback_record], &execution);
+        let records =
+            records_read_by_execution(&[primary_record, fallback_record], &execution, &[]);
         assert_eq!(records.len(), 1);
         assert_eq!(records[0].url, primary);
     }

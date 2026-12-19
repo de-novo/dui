@@ -465,6 +465,7 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hash
         }
     };
     *files = preparation.dependencies;
+    let runtime_fonts = std::mem::take(&mut preparation.runtime_fonts);
     let prepared = preparation.expanded.take();
     let cached = matches!(
         &prepared,
@@ -506,10 +507,11 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hash
             .pointer("/executedDocument/remoteResources")
             .is_some()
     {
-        crate::expand_font_assets::materialize_font_assets(
+        crate::expand_font_assets::materialize_font_assets_with_runtime(
             &expanded_model,
             &model_path,
             Some(&work.asset_root.join("expanded.json")),
+            &runtime_fonts,
         );
     }
     let verification = if failed.is_some() {

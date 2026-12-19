@@ -13387,6 +13387,11 @@ fn standard_performance_indexeddb_fonts_and_concurrent_dynamic_imports_execute()
     )
     .expect("shared dynamic chunk");
     fs::write(
+        directory.path().join("project/dist/assets/test.woff2"),
+        generated_sfnt(420),
+    )
+    .expect("generated local font");
+    fs::write(
         directory.path().join("project/dist/index.html"),
         r#"<!doctype html><html><head><title>fixture</title></head><body><div id="root"><div class="splash">Loading</div></div><script type="module" src="/assets/index.js"></script></body></html>"#,
     )
@@ -14928,6 +14933,8 @@ fn executed_image_bytes_come_from_the_served_build_output_through_the_document_b
 
 const REMOTE_RUNTIME_PRIMARY: &str = "https://cdn.example.test/runtime-primary.json";
 const REMOTE_RUNTIME_FALLBACK: &str = "https://cdn.example.test/runtime-fallback.json";
+const RUNTIME_REMOTE_FONTFACE: &str = "https://cdn.example.test/runtime-fontface.ttf";
+const RUNTIME_MISSING_FONTFACE: &str = "https://cdn.example.test/runtime-fontface-missing.ttf";
 
 fn runtime_remote_fallback_script() -> String {
     r#"
@@ -15177,6 +15184,239 @@ fn execution_without_eligible_remote_requests_runs_exactly_one_runtime_round() {
         .as_array()
         .expect("runtime round evidence");
     assert_eq!(rounds.len(), 1, "{rounds:?}");
+}
+
+fn runtime_fontface_script(binary: &[u8]) -> String {
+    let byte_list = binary
+        .iter()
+        .map(u8::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
+    r#"
+const remote = new FontFace('Runtime Remote', 'url("__REMOTE__") format("truetype")', {
+  display: 'swap', style: 'normal', weight: '400',
+});
+const binary = new FontFace('Runtime Binary', new Uint8Array([__BINARY_BYTES__]).buffer, {
+  display: 'swap', style: 'normal', weight: '400',
+});
+const missing = new FontFace('Runtime Missing', 'url("__MISSING__") format("truetype")', {
+  display: 'swap', style: 'normal', weight: '400',
+});
+for (const face of [remote, binary, missing]) document.fonts.add(face);
+const fontCheck = (font, text) => {
+  try { return String(document.fonts.check(font, text)); } catch { return 'syntax-error'; }
+};
+const before = [
+  fontCheck('400 10px "Runtime Remote"', 'r'),
+  fontCheck('400 10px "Runtime Binary"', 'b'),
+  fontCheck('400 10px "Runtime Missing"', 'm'),
+  fontCheck('10px "No Such Family"', 'x'),
+].join(',');
+const target = document.createElement('div');
+for (const [id, family, text] of [
+  ['runtime-remote-text', 'Runtime Remote', 'remote text'],
+  ['runtime-binary-text', 'Runtime Binary', 'binary text'],
+  ['runtime-missing-text', 'Runtime Missing', 'missing text'],
+]) {
+  const span = document.createElement('span');
+  span.id = id;
+  span.style.fontFamily = `"${family}", sans-serif`;
+  span.style.fontSize = '10px';
+  span.style.fontWeight = '400';
+  span.textContent = text;
+  target.appendChild(span);
+}
+const summary = document.createElement('p');
+summary.id = 'runtime-font-summary';
+target.appendChild(summary);
+window.__duiTarget = target;
+Promise.all([remote, binary, missing].map((face) => face.load().then(() => true, () => false)))
+  .then(([remoteLoaded, binaryLoaded, missingLoaded]) => {
+    const after = [
+      fontCheck('400 10px "Runtime Remote"', 'r'),
+      fontCheck('400 10px "Runtime Binary"', 'b'),
+      fontCheck('400 10px "Runtime Missing"', 'm'),
+      fontCheck('10px "No Such Family"', 'x'),
+    ].join(',');
+    summary.textContent = `before=${before} remote=${remoteLoaded}/${remote.status} binary=${binaryLoaded}/${binary.status} missing=${missingLoaded}/${missing.status} after=${after}`;
+  });
+"#
+    .replace("__BINARY_BYTES__", &byte_list)
+    .replace("__REMOTE__", RUNTIME_REMOTE_FONTFACE)
+    .replace("__MISSING__", RUNTIME_MISSING_FONTFACE)
+}
+
+fn document_font_face<'a>(model: &'a Value, family: &str) -> &'a Value {
+    model["documentStyle"]["fontFaces"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|face| face["family"] == family)
+        .expect("runtime font face")
+}
+
+#[test]
+fn runtime_fontface_url_binary_and_cache_miss_become_model_evidence() {
+    use sha2::{Digest, Sha256};
+    let directory = tempfile::tempdir().expect("tempdir");
+    let root = directory.path();
+    let remote_font = generated_sfnt(500);
+    let binary_font = generated_sfnt(300);
+    write_fixture(
+        root,
+        &runtime_style_script(&runtime_fontface_script(&binary_font)),
+    );
+    let cache = root.join("remote-cache");
+    let remote_sha = seed_remote_cache(&cache, RUNTIME_REMOTE_FONTFACE, "font/ttf", &remote_font);
+    let binary_sha = format!("{:x}", Sha256::digest(&binary_font));
+    let home = root.join("home");
+    fs::create_dir_all(&home).expect("isolated home");
+    let report = root.join("runtime-fontface-report.json");
+    let out = root.join("runtime-fontface.json");
+    let (response, stderr) = run_expand_offline_with_home(
+        root,
+        &out,
+        &cache,
+        &home,
+        &[
+            "--execution-report",
+            report.to_str().expect("utf-8 report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+
+    let raw = report_json(&report);
+    let rounds = raw["metrics"]["runtimeResourceRounds"]
+        .as_array()
+        .expect("runtime resource rounds");
+    assert_eq!(rounds.len(), 2, "{rounds:?}");
+    let evidence_faces = raw["fontFaces"].as_array().expect("worker font evidence");
+    assert_eq!(evidence_faces.len(), 3, "{evidence_faces:?}");
+    assert!(
+        evidence_faces.iter().all(|face| face["inFontSet"] == true),
+        "{evidence_faces:?}"
+    );
+    let missing_evidence = evidence_faces
+        .iter()
+        .find(|face| face["family"] == "Runtime Missing")
+        .expect("missing face evidence");
+    assert_eq!(missing_evidence["status"], "error", "{missing_evidence}");
+    assert_eq!(
+        missing_evidence["load"]["errorName"], "NetworkError",
+        "{missing_evidence}"
+    );
+
+    let expanded_text = fs::read_to_string(&out).expect("expanded text");
+    assert!(
+        expanded_text.contains(
+            "before=false,false,false,true remote=true/loaded binary=true/loaded missing=false/error after=true,true,false,true"
+        ),
+        "{expanded_text}"
+    );
+    let expanded = read_expanded(&out);
+    let remote_face = document_font_face(&expanded, "Runtime Remote");
+    assert_eq!(
+        remote_face["screenEvidence"]["status"], "applies",
+        "{remote_face}"
+    );
+    assert_eq!(
+        remote_face["sources"][0]["kind"], "external",
+        "{remote_face}"
+    );
+    assert_eq!(
+        remote_face["sources"][0]["sha256"], remote_sha,
+        "{remote_face}"
+    );
+    assert_eq!(
+        remote_face["sources"][0]["bytes"],
+        remote_font.len() as u64,
+        "{remote_face}"
+    );
+    let remote_asset = remote_face["sources"][0]["asset"]
+        .as_str()
+        .expect("remote asset");
+    assert_eq!(
+        fs::read(out.parent().expect("output directory").join(remote_asset))
+            .expect("materialized remote runtime font"),
+        remote_font
+    );
+
+    let binary_face = document_font_face(&expanded, "Runtime Binary");
+    assert_eq!(
+        binary_face["screenEvidence"]["status"], "applies",
+        "{binary_face}"
+    );
+    assert_eq!(binary_face["sources"][0]["kind"], "asset", "{binary_face}");
+    assert_eq!(
+        binary_face["sources"][0]["sha256"], binary_sha,
+        "{binary_face}"
+    );
+    let binary_asset = binary_face["sources"][0]["asset"]
+        .as_str()
+        .expect("binary asset");
+    assert_eq!(
+        fs::read(out.parent().expect("output directory").join(binary_asset))
+            .expect("materialized binary runtime font"),
+        binary_font
+    );
+
+    let missing_face = document_font_face(&expanded, "Runtime Missing");
+    assert_eq!(
+        missing_face["screenEvidence"]["status"], "unknown",
+        "{missing_face}"
+    );
+    assert_eq!(
+        missing_face["sources"][0]["kind"], "external",
+        "{missing_face}"
+    );
+    assert!(
+        missing_face["sources"][0]["asset"].is_null(),
+        "{missing_face}"
+    );
+    assert!(
+        missing_face["screenEvidence"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("NetworkError") && reason.contains("offline")),
+        "{missing_face}"
+    );
+    assert!(
+        remote_resource_urls(&expanded)
+            .iter()
+            .any(|url| url == RUNTIME_REMOTE_FONTFACE),
+        "{}",
+        expanded["executedDocument"]["remoteResources"]
+    );
+
+    let tree = root.join("runtime-fontface-tree.json");
+    let layout = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .env("DUI_REMOTE_CACHE", &cache)
+        .arg("layout-boxes")
+        .arg(&out)
+        .arg("--component")
+        .arg("src/routes/login.tsx#LoginCard")
+        .arg("--tree-out")
+        .arg(&tree)
+        .output()
+        .expect("layout boxes runs");
+    assert!(
+        layout.status.success(),
+        "layout failed: {}",
+        String::from_utf8_lossy(&layout.stderr)
+    );
+    let layout: Value = serde_json::from_slice(&layout.stdout).expect("layout json");
+    assert!(
+        layout["fontAdvances"]["archivedRuns"]
+            .as_u64()
+            .is_some_and(|count| count >= 2),
+        "{layout}"
+    );
+    assert!(
+        layout["fontAdvances"]["verifiedAssets"]
+            .as_u64()
+            .is_some_and(|count| count >= 2),
+        "{layout}"
+    );
 }
 
 /// #915: a route the router configuration declares as a redirect is an edge, not a screen.
