@@ -14816,6 +14816,44 @@ fn graphql_fetch_post_cross_origin_gets_schema_proven_mock() {
     assert!(expanded.contains("mock value"), "{expanded}");
 }
 
+#[test]
+fn graphql_proof_answers_despite_untyped_compiler_fact_for_same_request() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), &graphql_fetch_script(GRAPHQL_QUERY));
+    write_graphql_schema_artifacts(&directory.path().join("project"), GRAPHQL_SCHEMA_SDL);
+    let mut untyped = compiler_fetch_read(
+        serde_json::json!("https://backend.example.test/graphql"),
+        serde_json::json!(null),
+    );
+    untyped
+        .as_object_mut()
+        .expect("object")
+        .remove("responseShape");
+    untyped["method"] = serde_json::json!("POST");
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([]),
+        serde_json::json!([untyped]),
+    );
+    let out = directory.path().join("graphql-dual.json");
+    let report_path = directory.path().join("graphql-dual-report.json");
+    let (response, stderr) = run_session_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    let answered = report["network"]["answered"].as_array().expect("answered");
+    assert!(
+        answered.iter().any(|entry| {
+            entry["url"].as_str() == Some("https://backend.example.test/graphql")
+                && entry["provenance"]
+                    .as_str()
+                    .is_some_and(|text| text.starts_with("mock: GraphQL operation response shape"))
+        }),
+        "{report}"
+    );
+}
+
 fn graphql_get_xhr_script(query: &str) -> String {
     let query_js = serde_json::to_string(query).expect("query json");
     format!(
