@@ -4600,6 +4600,56 @@ fn container_compile_animation_uncertain(
     })
 }
 
+/// Compile-time width proof cannot inspect the rendering effect of an unmodeled winner.
+/// Evaluate the same author-cascade subset that later materializes `unmodeledStyle`; any
+/// winner or unresolved candidate whose property can affect layout invalidates the proof.
+fn container_unmodeled_layout_uncertain(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    container: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> bool {
+    unmodeled_css_properties(table)
+        .into_iter()
+        .filter(|css_property| {
+            // Scrollbar and logical-overflow effects are already part of the explicit
+            // content-box proof below. Counting them here as opaque unmodeled evidence
+            // would double-handle the same spec facts and erase the proven cases.
+            !matches!(
+                css_property.as_str(),
+                "overflow-x"
+                    | "overflow-y"
+                    | "overflow-inline"
+                    | "overflow-block"
+                    | "scrollbar-gutter"
+                    | "scrollbar-width"
+            ) && dui_css::property_effects::classify(css_property).affects_layout
+        })
+        .any(|css_property| {
+            let rule_ids = unmodeled_candidate_rule_ids(table, tree.table_identity, &css_property);
+            if rule_ids.is_empty() {
+                return false;
+            }
+            let properties = singleton_cached(&css_property);
+            !matches!(
+                decide_simple(
+                    table,
+                    &rule_ids,
+                    &properties,
+                    None,
+                    None,
+                    Some(rule_ids.identity),
+                    tree,
+                    container,
+                    viewport,
+                    color_scheme,
+                ),
+                Decision::Absent
+            )
+        })
+}
+
 /// Prove the content-box inline size of a query container whose writing mode is horizontal.
 /// Returns `None` whenever any participating fact is unproven. Width may clamp through
 /// min/max-width, padding and border subtract under border-box sizing, and flex/grid item
@@ -4616,6 +4666,7 @@ fn proven_container_content_width(
     if record.inline_style_possible
         || record.attrs_open
         || container_compile_animation_uncertain(table, tree, container, viewport, color_scheme)
+        || container_unmodeled_layout_uncertain(table, tree, container, viewport, color_scheme)
     {
         return None;
     }

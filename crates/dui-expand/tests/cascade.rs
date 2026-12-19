@@ -9070,6 +9070,78 @@ fn container_query_uncertain_nearest_container_blocks_an_outer_match() {
 }
 
 #[test]
+fn container_query_unmodeled_layout_evidence_blocks_compile_width_proof() {
+    let mut rules = vec![
+        width_rule(
+            "r-width",
+            json!({"compounds":[class(&["container"])]}),
+            1,
+            200.0,
+        ),
+        rule(
+            "r-display",
+            ".container",
+            json!({"compounds":[class(&["container"])]}),
+            [0, 1, 0],
+            None,
+            2,
+            false,
+            "display",
+            vec![json!({"cssProperty":"display","value":{"kind":"keyword","value":"block"}})],
+            json!(null),
+        ),
+        rule(
+            "r-type",
+            ".container",
+            json!({"compounds":[class(&["container"])]}),
+            [0, 1, 0],
+            None,
+            3,
+            false,
+            "container-type",
+            vec![
+                json!({"cssProperty":"container-type","value":{"kind":"keyword","value":"inline-size"}}),
+            ],
+            json!(null),
+        ),
+        rule(
+            "r-zoom",
+            ".container",
+            json!({"compounds":[class(&["container"])]}),
+            [0, 1, 0],
+            None,
+            4,
+            false,
+            "zoom",
+            vec![json!({"cssProperty":"zoom","value":{"kind":"number","value":2.0}})],
+            json!(null),
+        ),
+    ];
+    let mut queried = width_rule(
+        "r-queried",
+        json!({"compounds":[class(&["card"])]}),
+        5,
+        42.0,
+    );
+    queried["containers"] =
+        json!([{"query":"(min-width: 150px)","minWidth":{"value":150.0,"unit":"px"}}]);
+    rules.push(queried);
+    rules.sort_by_key(|rule| rule["id"].as_str().map(str::to_owned));
+    let target_decl = declaration("width", "width");
+    let card = element("card@0", "div", "card", vec![], vec![target_decl]);
+    let container = element("container@0", "div", "container", vec![card], vec![]);
+    let root = element("root@0", "section", "shell", vec![container], vec![]);
+    let mut source = model(root, rules, vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let card = nested_target(&expanded.model, &[0, 0]);
+    assert!(
+        !matches!(width(&card), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "an unmodeled layout-affecting winner on the container must not be ignored by compile-time width proof: {card:#?}"
+    );
+}
+
+#[test]
 fn container_query_svg_child_boxes_cannot_supply_width_evidence() {
     let mut queried = width_rule(
         "r-queried",
