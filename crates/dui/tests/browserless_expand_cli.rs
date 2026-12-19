@@ -15131,6 +15131,12 @@ const second = addCanvas('second-context-type');
 second.getContext('webgl');
 const second2d = second.getContext('2d');
 if (second2d) second2d.clearRect(0, 0, 160, 90);
+
+const hitTest = addCanvas('hit-test');
+const hitTestContext = hitTest.getContext('2d');
+hitTestContext.beginPath();
+hitTestContext.rect(4, 4, 20, 20);
+hitTestContext.isPointInPath(5, 5);
 "#,
     );
     let out = directory.path().join("transparent-frames.json");
@@ -15215,6 +15221,15 @@ if (second2d) second2d.clearRect(0, 0, 160, 90);
         props("second-context-type")["data-dui-canvas-frame-unavailable"]["value"],
         "unsupported-context-request"
     );
+    assert_eq!(
+        props("hit-test")["data-dui-canvas-status"]["value"],
+        "unrenderable"
+    );
+    assert!(props("hit-test").get("data-dui-canvas-frame").is_none());
+    assert_eq!(
+        props("hit-test")["data-dui-canvas-frame-unavailable"]["value"],
+        "unresolved-path-query"
+    );
 
     let report: Value =
         serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
@@ -15239,6 +15254,11 @@ if (second2d) second2d.clearRect(0, 0, 160, 90);
         second_report["frameUnavailable"],
         "unsupported-context-request"
     );
+    let hit_test_report = canvases
+        .iter()
+        .find(|canvas| canvas["calls"]["byMethod"]["isPointInPath"].is_number())
+        .expect("hit-test canvas report");
+    assert_eq!(hit_test_report["frameUnavailable"], "unresolved-path-query");
 }
 
 #[test]

@@ -5457,6 +5457,7 @@ function ensureCanvasRecord(canvas, kind = 'html-canvas') {
       unsupportedContextRequests: [],
       controlTransferred: false,
       pixelReads: 0,
+      unresolvedPathQueries: 0,
       callTotal: 0,
       callsByKind: Object.create(null),
       callsByMethod: Object.create(null),
@@ -5541,6 +5542,7 @@ function normalizeContextAttributes(options) {
 function canvasFrameBlockReason(record) {
   if (record?.controlTransferred) return 'control-transferred';
   if (record?.unsupportedContextRequests.length) return 'unsupported-context-request';
+  if (record?.unresolvedPathQueries) return 'unresolved-path-query';
   if (record?.pixelReads) return 'pixel-read';
   if (record?.exports.length) return 'pixel-export';
   if (record?.textMetrics.unresolved) return 'unresolved-text-metrics';
@@ -5858,11 +5860,15 @@ function createRecordingContext2DClass(tagName) {
     stroke() { recordCanvasCall(contextInternals.get(this).record, 'draw', 'stroke'); }
     clip() { recordCanvasCall(contextInternals.get(this).record, 'draw', 'clip'); }
     isPointInPath() {
-      recordCanvasCall(contextInternals.get(this).record, 'query', 'isPointInPath');
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'query', 'isPointInPath');
+      internal.record.unresolvedPathQueries++;
       return false;
     }
     isPointInStroke() {
-      recordCanvasCall(contextInternals.get(this).record, 'query', 'isPointInStroke');
+      const internal = contextInternals.get(this);
+      recordCanvasCall(internal.record, 'query', 'isPointInStroke');
+      internal.record.unresolvedPathQueries++;
       return false;
     }
     drawFocusIfNeeded() { recordCanvasCall(contextInternals.get(this).record, 'query', 'drawFocusIfNeeded'); }
