@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-19：英文版更新 “Session reads” 规则：同源重定向恢复在没有匹配的显式 fixture 时，可使用静态派生或运行时观测到的 absent Web Storage 键作为有界种子，并在成功证据中记录种子来源、逐键来源和运行轮次（#1550）。本译文尚未同步。
 > 2026-12-19：英文版新增静态文档 additive runtime structure 证明规则：直接创建的 additive 文档结构可由最近的 shipped ancestor 所有，生成的包装元素可包含 shipped 元素，同文档片段链接与带文本按钮可按严格形状保留；同时按 DOM mutation-record 批次语义修正移动子树计数，且跨 task 随 shipped 子树移动的已见证 generated descendant 不重复计为新增，隐藏在 detached subtree 中的变更仍为 unproven（#1551）。本译文尚未同步。
 > 2026-12-19：英文版新增规则：worker 按 CSS Font Loading Module Level 3 实现 `FontFace`/`document.fonts`——构造器语法解析、二进制源解析、`url()` 源经运行时远程资源通道（CORS 字体模式）读取、失败以 `NetworkError` 拒绝；执行证据记录 `fontFaces`，扩展将其转换为 `documentStyle.fontFaces` 条目，字节经哈希复核后按与样式表字体相同的路径测量，不可读的字节保持带原因的 unknown（#1543）。本译文尚未同步。
 > 2026-12-19：英文版新增容器查询宽度条件的 expand→layout 有界不动点、经布局证明的 content-box inline size 输入，以及测量读取守卫按未决规则收窄的规则（#1519）。本译文尚未同步。
