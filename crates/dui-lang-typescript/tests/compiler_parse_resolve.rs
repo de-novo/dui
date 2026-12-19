@@ -5,7 +5,7 @@ use dui_lang_typescript::{
     extract, extract_with_oracle, semantic_oracle::TypeScriptSemanticOracle,
 };
 use dui_ports::{TypeOracle, TypeOracleSession};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -812,5 +812,62 @@ export default function App() {
         revived.get("consumerShapeProof").is_none()
             || revived["consumerShapeProof"]["kind"] != "typeGuard",
         "an active reviver voids the type-guard proof: {revived}"
+    );
+}
+
+#[test]
+fn typescript71_file_notifications_refresh_the_snapshot_program() {
+    let Some(workspace) = node_and_ts7_available() else {
+        return;
+    };
+    let compiler_package: Value = serde_json::from_slice(
+        &fs::read(workspace.join("node_modules/typescript/package.json"))
+            .expect("workspace TypeScript package"),
+    )
+    .expect("workspace TypeScript package json");
+    assert_eq!(
+        compiler_package["version"].as_str(),
+        Some("7.1.2"),
+        "this regression test covers the real TypeScript 7.1.2 stable API install"
+    );
+    let project = temp_project_in_workspace(&workspace);
+    write_file(
+        project.path(),
+        "tsconfig.json",
+        r#"{"compilerOptions":{"target":"ES2022","strict":true},"include":["src/**/*.ts"]}"#,
+    );
+    write_file(
+        project.path(),
+        "src/input.ts",
+        "export const value: string = \"value\";\n",
+    );
+    let mut oracle = start_oracle(project.path());
+    let queries = vec![json!({
+        "id": "value",
+        "file": "src/input.ts",
+        "start": 13,
+        "end": 18,
+    })];
+    let first = oracle
+        .query_types(&queries, &[], false)
+        .expect("initial type query");
+    assert_eq!(
+        first["inputTypes"][0]["type"].as_str(),
+        Some("string"),
+        "initial type: {first:?}"
+    );
+
+    write_file(
+        project.path(),
+        "src/input.ts",
+        "export const value: number = 1;\n",
+    );
+    let second = oracle
+        .query_types(&queries, &[PathBuf::from("src/input.ts")], false)
+        .expect("updated type query");
+    assert_eq!(
+        second["inputTypes"][0]["type"].as_str(),
+        Some("number"),
+        "the file notification must refresh the 7.1 snapshot program: {second:?}"
     );
 }
