@@ -4965,6 +4965,42 @@ mod tests {
     }
 
     #[test]
+    fn escaped_id_selectors_keep_rule_structure_and_clean_ast() {
+        for selector in [
+            r"#\# .probe",
+            r"#\31 23 .probe",
+            r":is(*,#\#) .probe",
+            r":where(#\#) .probe",
+            r":not(#\#) .probe",
+        ] {
+            let css = format!("{selector}{{display:flex}}.after{{display:grid}}");
+            let file = crate::StylesheetFile::parse("bundle.css", css).expect("stylesheet");
+            assert!(
+                !crate::syntax::has_structural_error(&file.src, file.tree.root_node()),
+                "{selector}: {}",
+                file.tree.root_node().to_sexp()
+            );
+            let table = parse_file(&file).model;
+            assert_eq!(table.rules.len(), 2, "{selector}: {:#?}", table.rules);
+            assert_eq!(table.rules[0].selector, selector);
+            assert!(
+                !table.rules[0].selector_ast.parse_error,
+                "{selector}: {:?}",
+                table.rules[0].selector_ast
+            );
+            assert!(
+                !table.rules[0]
+                    .match_limits
+                    .iter()
+                    .any(|limit| limit == "css-parse-error"),
+                "{selector}: {:?}",
+                table.rules[0].match_limits
+            );
+            assert_eq!(table.rules[1].selector, ".after");
+        }
+    }
+
+    #[test]
     fn malformed_escaped_attribute_values_still_mark_the_sheet_incomplete() {
         for selector in [
             r"[data-tone==\#abc]",
