@@ -1352,6 +1352,24 @@ mod tests {
     }
 
     #[test]
+    fn normal_line_height_rounds_each_metric_independently() {
+        // 640/1000, 240/1000 and 140/1000 at 10px scale to 6.4, 2.4 and 1.4.
+        // Rounding each component before the sum gives 9; rounding the sum
+        // would give 10. Blink rounds ascent, descent and line gap independently
+        // (SimpleFontData::PlatformInit), so the proven value is 9.
+        let dir = tempfile::tempdir().expect("dir");
+        let path = dir.path().join("model.json");
+        let data = sfnt_with_metrics(ascii_cmap(), 300, 640, -240, 140);
+        let (model, mut style) = fixture_with_data(dir.path(), data);
+        let model = serde_json::from_value(model).expect("model");
+        let mut session = FontSession::new(&path);
+        let mut m = ArchiveText::new(&model, &mut session);
+        style.line_height = None;
+
+        assert_eq!(m.font_metrics(&style).normal_line_height, Some(9.0));
+    }
+
+    #[test]
     fn negative_line_gap_is_part_of_the_font_metrics() {
         let dir = tempfile::tempdir().expect("dir");
         let path = dir.path().join("model.json");
