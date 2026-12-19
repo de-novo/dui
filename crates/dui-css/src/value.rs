@@ -924,6 +924,8 @@ fn needs_refinement(value: &V) -> bool {
         | V::FillLayers { .. }
         | V::Image { .. }
         | V::ClipShape { .. }
+        | V::FontFeatures { .. }
+        | V::FontVariationAxes { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => false,
     }
@@ -2026,6 +2028,8 @@ pub fn nonnegative_length(value: &V) -> bool {
         | V::FillLayers { .. }
         | V::Image { .. }
         | V::ClipShape { .. }
+        | V::FontFeatures { .. }
+        | V::FontVariationAxes { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => false,
     }

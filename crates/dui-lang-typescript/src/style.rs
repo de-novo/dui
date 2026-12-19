@@ -117,6 +117,8 @@ fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
                     | V::FillLayers { .. }
                     | V::Image { .. }
                     | V::ClipShape { .. }
+                    | V::FontFeatures { .. }
+                    | V::FontVariationAxes { .. }
                     | V::Token { .. }
                     | V::Unresolved { .. } => None,
                 });

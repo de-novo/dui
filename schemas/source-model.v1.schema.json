@@ -2018,7 +2018,9 @@
         "textIndent",
         "lineBreakStrategy",
         "fieldSizing",
-        "clipShape"
+        "clipShape",
+        "fontFeatures",
+        "fontVariationAxes"
       ]
     },
     "length": {
@@ -2254,6 +2256,12 @@
           "$ref": "#/$defs/clipShapeValue"
         },
         {
+          "$ref": "#/$defs/fontFeaturesValue"
+        },
+        {
+          "$ref": "#/$defs/fontVariationAxesValue"
+        },
+        {
           "additionalProperties": false,
           "required": [
             "paint"
@@ -2471,6 +2479,12 @@
         },
         {
           "$ref": "#/$defs/clipShapeValue"
+        },
+        {
+          "$ref": "#/$defs/fontFeaturesValue"
+        },
+        {
+          "$ref": "#/$defs/fontVariationAxesValue"
         },
         {
           "additionalProperties": false,
@@ -5345,6 +5359,90 @@
               }
             }
           }
+        }
+      }
+    },
+    "fontFeaturesValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "settings"
+      ],
+      "properties": {
+        "kind": {
+          "const": "fontFeatures"
+        },
+        "settings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/fontFeatureSetting"
+          }
+        }
+      }
+    },
+    "fontFeatureSetting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tag",
+        "value"
+      ],
+      "properties": {
+        "tag": {
+          "type": "string",
+          "pattern": "^[\\x20-\\x7E]{4}$"
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "fontVariationAxesValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "axes"
+      ],
+      "properties": {
+        "kind": {
+          "const": "fontVariationAxes"
+        },
+        "axes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/fontVariationAxis"
+          }
+        }
+      }
+    },
+    "fontVariationAxis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tag",
+        "value",
+        "origin"
+      ],
+      "properties": {
+        "tag": {
+          "type": "string",
+          "pattern": "^[\\x20-\\x7E]{4}$"
+        },
+        "value": {
+          "type": "number"
+        },
+        "origin": {
+          "enum": [
+            "font-matching",
+            "optical-sizing",
+            "explicit"
+          ]
         }
       }
     },

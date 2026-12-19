@@ -1024,6 +1024,52 @@ impl<'a> Check<'a> {
                     self.clip_shape_clip(&format!("{pointer}/clips/{index}"), clip);
                 }
             }
+            StyleValue::FontFeatures { settings } => {
+                if settings.is_empty() {
+                    self.error(
+                        format!("{pointer}/settings"),
+                        "must list at least one feature setting",
+                    );
+                }
+                for (index, setting) in settings.iter().enumerate() {
+                    let setting_pointer = format!("{pointer}/settings/{index}");
+                    if !is_opentype_tag(&setting.tag) {
+                        self.error(
+                            format!("{setting_pointer}/tag"),
+                            "must be exactly four printable ASCII characters",
+                        );
+                    }
+                    if index > 0 && settings[index - 1].tag >= setting.tag {
+                        self.error(setting_pointer, "feature tags must be sorted and unique");
+                    }
+                }
+            }
+            StyleValue::FontVariationAxes { axes } => {
+                if axes.is_empty() {
+                    self.error(
+                        format!("{pointer}/axes"),
+                        "must list at least one variation axis",
+                    );
+                }
+                for (index, axis) in axes.iter().enumerate() {
+                    let axis_pointer = format!("{pointer}/axes/{index}");
+                    if !is_opentype_tag(&axis.tag) {
+                        self.error(
+                            format!("{axis_pointer}/tag"),
+                            "must be exactly four printable ASCII characters",
+                        );
+                    }
+                    if !axis.value.is_finite() {
+                        self.error(format!("{axis_pointer}/value"), "must be a finite number");
+                    }
+                    if index > 0 && axes[index - 1].tag >= axis.tag {
+                        self.error(
+                            axis_pointer,
+                            "variation axis tags must be sorted and unique",
+                        );
+                    }
+                }
+            }
             StyleValue::Token { resolved, .. } => {
                 if let Some(resolved) = resolved {
                     if let StyleValue::Token { .. } = resolved.as_ref() {
@@ -2578,6 +2624,8 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::FontFeatures { .. }
+            | StyleValue::FontVariationAxes { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -2716,6 +2764,8 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::FontFeatures { .. }
+            | StyleValue::FontVariationAxes { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -2826,6 +2876,8 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::FontFeatures { .. }
+            | StyleValue::FontVariationAxes { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -3296,6 +3348,7 @@ impl FeatureScan {
                     self.clip_shape_clip(&format!("{pointer}/clips/{index}"), clip);
                 }
             }
+            StyleValue::FontFeatures { .. } | StyleValue::FontVariationAxes { .. } => {}
             StyleValue::Token { resolved, .. } => {
                 if let Some(resolved) = resolved {
                     self.style_value(&format!("{pointer}/resolved"), resolved);
@@ -3787,6 +3840,18 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::ClipShape { .. } | StyleValue::Unresolved { .. }
             );
         }
+        P::FontFeatures => {
+            return matches!(
+                value,
+                StyleValue::FontFeatures { .. } | StyleValue::Unresolved { .. }
+            );
+        }
+        P::FontVariationAxes => {
+            return matches!(
+                value,
+                StyleValue::FontVariationAxes { .. } | StyleValue::Unresolved { .. }
+            );
+        }
         P::BackgroundClip => {
             return match value {
                 StyleValue::Keyword { value } => matches!(
@@ -3814,6 +3879,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::FontFeatures { .. }
+                | StyleValue::FontVariationAxes { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -3834,6 +3901,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::FontFeatures { .. }
+                | StyleValue::FontVariationAxes { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -3852,6 +3921,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::FontFeatures { .. }
+                | StyleValue::FontVariationAxes { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -4201,9 +4272,11 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::Transform
         | P::FillLayers
         | P::ClipShape
+        | P::FontFeatures
+        | P::FontVariationAxes
         | P::BackgroundClip => {
             unreachable!(
-                "grid, transform, fill and background-clip values return before the scalar table"
+                "grid, transform, fill, font-map and background-clip values return before the scalar table"
             )
         }
     };
@@ -4250,6 +4323,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::FillLayers { .. }
         | StyleValue::Image { .. }
         | StyleValue::ClipShape { .. }
+        | StyleValue::FontFeatures { .. }
+        | StyleValue::FontVariationAxes { .. }
         | StyleValue::Token { .. } => false,
     }
 }
@@ -4284,6 +4359,10 @@ fn is_hex_color(value: &str) -> bool {
                 .bytes()
                 .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
     })
+}
+
+fn is_opentype_tag(value: &str) -> bool {
+    value.len() == 4 && value.bytes().all(|byte| matches!(byte, 0x20..=0x7e))
 }
 
 fn binding_names(pattern: &super::BindingPattern) -> Vec<&str> {

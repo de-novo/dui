@@ -179,7 +179,9 @@ pub fn value_length_px(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => None,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. } => None,
     }
 }
 
@@ -245,7 +247,9 @@ fn resolve_value(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => Ok(Some(value.clone())),
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. } => Ok(Some(value.clone())),
     }
 }
 
@@ -457,6 +461,8 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::LineBreakStrategy => "lineBreakStrategy",
             sm::StyleProperty::FieldSizing => "fieldSizing",
             sm::StyleProperty::ClipShape => "clipShape",
+            sm::StyleProperty::FontFeatures => "fontFeatures",
+            sm::StyleProperty::FontVariationAxes => "fontVariationAxes",
         }
     }
 }
@@ -599,6 +605,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::TransformOriginX
         | sm::StyleProperty::TransformOriginY
         | sm::StyleProperty::FontOpticalSize
+        | sm::StyleProperty::FontFeatures
+        | sm::StyleProperty::FontVariationAxes
         | sm::StyleProperty::LineSpacing
         | sm::StyleProperty::JustifyItems
         | sm::StyleProperty::JustifySelf

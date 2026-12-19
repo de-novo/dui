@@ -252,7 +252,9 @@ impl TextIndent {
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
-            | sm::StyleValue::ClipShape { .. } => None,
+            | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::FontFeatures { .. }
+            | sm::StyleValue::FontVariationAxes { .. } => None,
         }
     }
 
@@ -280,7 +282,9 @@ impl TextIndent {
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
-            | sm::StyleValue::ClipShape { .. } => false,
+            | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::FontFeatures { .. }
+            | sm::StyleValue::FontVariationAxes { .. } => false,
         }
     }
 
@@ -1944,7 +1948,9 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Keyword { .. }
-        | sm::StyleValue::Number { .. } => false,
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. } => false,
     }
 }
 
@@ -2135,6 +2141,7 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
             // essential evidence, so use the generic font-relative label here.
             value_has_unknown_font_metric(value, font).then_some("font-relative")
         }
+        sm::StyleValue::FontFeatures { .. } | sm::StyleValue::FontVariationAxes { .. } => None,
         sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
@@ -2263,7 +2270,9 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => false,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. } => false,
     }
 }
 
@@ -11411,7 +11420,9 @@ fn resolve_container_value(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => None,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. } => None,
     }
 }
 

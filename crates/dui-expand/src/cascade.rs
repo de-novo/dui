@@ -7087,6 +7087,31 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         sm::StyleValue::Number { value } => Some(css_number(*value)),
         sm::StyleValue::Keyword { value } => Some(value.clone()),
         sm::StyleValue::Unresolved { text, .. } => Some(text.clone()),
+        sm::StyleValue::FontFeatures { settings } => Some(
+            settings
+                .iter()
+                .map(|setting| {
+                    format!(
+                        "\"{}\" {}",
+                        setting.tag.replace('\\', "\\\\").replace('"', "\\\""),
+                        setting.value
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", "),
+        ),
+        sm::StyleValue::FontVariationAxes { axes } => Some(
+            axes.iter()
+                .map(|axis| {
+                    format!(
+                        "\"{}\" {}",
+                        axis.tag.replace('\\', "\\\\").replace('"', "\\\""),
+                        css_number(axis.value)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", "),
+        ),
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
@@ -9014,6 +9039,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::FontSize => "font-size",
         P::FontWeight => "font-weight",
         P::FontStyle => "font-style",
+        P::FontFeatures => "font-feature-settings",
+        P::FontVariationAxes => "font-variation-settings",
         P::LineHeight => "line-height",
         P::LetterSpacing => "letter-spacing",
         P::TextDecorationLine => "text-decoration-line",
@@ -9862,6 +9889,8 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -12004,6 +12033,8 @@ fn union_model_rejection_reason(
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
+                sm::StyleValue::FontFeatures { .. } => "font feature map",
+                sm::StyleValue::FontVariationAxes { .. } => "font variation axis map",
                 sm::StyleValue::Unresolved { .. } => "unresolved value",
                 sm::StyleValue::Keyword { .. } | sm::StyleValue::Token { .. } => {
                     unreachable!("keyword and token rejection are classified above")
@@ -14584,7 +14615,9 @@ fn compute_font_size_inherited(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => (value.clone(), None),
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. } => (value.clone(), None),
     }
 }
 
@@ -14716,6 +14749,8 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -14899,6 +14934,8 @@ fn compute_inherited_value(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -14961,6 +14998,8 @@ fn value_compounds_on_inheritance(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::Unresolved { .. } => false,
     }
 }

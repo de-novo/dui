@@ -2005,6 +2005,8 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::FillLayers { .. }
             | m::StyleValue::Image { .. }
             | m::StyleValue::ClipShape { .. }
+            | m::StyleValue::FontFeatures { .. }
+            | m::StyleValue::FontVariationAxes { .. }
             | m::StyleValue::Token { .. }
             | m::StyleValue::Unresolved { .. } => None,
         }
@@ -4568,6 +4570,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::FontSize => "font-size",
         P::FontWeight => "font-weight",
         P::FontStyle => "font-style",
+        P::FontFeatures => "font-feature-settings",
+        P::FontVariationAxes => "font-variation-settings",
         P::LineHeight => "line-height",
         P::LetterSpacing => "letter-spacing",
         P::TextDecorationLine => "text-decoration-line",
