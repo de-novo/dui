@@ -332,6 +332,7 @@ mod tests {
                 kind,
                 content_type: Some(mime.into()),
                 access_control_allow_origin: Some("*".into()),
+                request_origin: None,
                 asset: format!("remote-{sha256}"),
                 sha256,
                 bytes: bytes.len() as u64,

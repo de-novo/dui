@@ -166,6 +166,44 @@ impl<'a> Check<'a> {
         self.sorted("/edges", &model.edges, |edge| &edge.id);
         self.sorted("/redirectEdges", &model.redirect_edges, |edge| &edge.id);
         self.sorted("/motion", &model.motion, |motion| &motion.id);
+        /// An HTTP(S) origin is `scheme://host[:port]` and nothing more: no userinfo,
+        /// path, query or fragment. Checked by hand because the core carries no URL
+        /// parser and an origin's shape is fixed.
+        fn valid_origin(value: &str) -> bool {
+            let Some(authority) = value
+                .strip_prefix("https://")
+                .or_else(|| value.strip_prefix("http://"))
+            else {
+                return false;
+            };
+            if authority.is_empty()
+                || authority.bytes().any(|byte| {
+                    matches!(byte, b'/' | b'?' | b'#' | b'@') || byte.is_ascii_whitespace()
+                })
+            {
+                return false;
+            }
+            let port = if authority.starts_with('[') {
+                match authority.split_once(']') {
+                    Some((inside, tail)) if inside.len() > 1 => match tail.strip_prefix(':') {
+                        Some(port) => Some(port),
+                        None if tail.is_empty() => None,
+                        None => return false,
+                    },
+                    _ => return false,
+                }
+            } else {
+                match authority.split_once(':') {
+                    Some((host, port)) if !host.is_empty() => Some(port),
+                    Some(_) => return false,
+                    None => None,
+                }
+            };
+            port.is_none_or(|port| {
+                !port.is_empty() && port.bytes().all(|byte| byte.is_ascii_digit())
+            })
+        }
+
         fn remote_resources(
             validator: &mut Check<'_>,
             resources: &[RemoteResource],
@@ -197,6 +235,14 @@ impl<'a> Check<'a> {
                 }
                 validator.non_empty(format!("{pointer}/finalUrl"), &resource.final_url);
                 validator.non_empty(format!("{pointer}/fetchedAt"), &resource.fetched_at);
+                if let Some(origin) = resource.request_origin.as_ref()
+                    && !valid_origin(origin)
+                {
+                    validator.error(
+                        format!("{pointer}/requestOrigin"),
+                        "must be an HTTP(S) origin: scheme, host and optional port only",
+                    );
+                }
                 if !is_sha256(&resource.sha256) {
                     validator.error(format!("{pointer}/sha256"), "must be lowercase hex SHA-256");
                 }

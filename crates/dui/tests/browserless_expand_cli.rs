@@ -14519,6 +14519,11 @@ fn browserless_expand_cli_models_visibility_and_records_unmodeled_winners() {
 fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     let sha256 = format!("{:x}", Sha256::digest(body));
+    // A font fetch is CORS-mode, so a font URL seeds the response to a request carrying
+    // the document origin; offline replay finds it under the CORS cache key.
+    let font_url = [".ttf", ".otf", ".woff", ".woff2"]
+        .iter()
+        .any(|ext| url.ends_with(ext));
     dui_built_css::remote::store(
         cache,
         &dui_built_css::remote::RemoteResource {
@@ -14527,6 +14532,7 @@ fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -
             status: 200,
             content_type: Some(content_type.to_owned()),
             access_control_allow_origin: Some("*".to_owned()),
+            request_origin: font_url.then(|| dui_built_css::remote::DOCUMENT_ORIGIN.to_owned()),
             sha256: sha256.clone(),
             bytes: body.to_vec(),
             fetched_at: "2026-12-08T00:00:00Z".to_owned(),
@@ -14535,6 +14541,35 @@ fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -
     )
     .expect("seed remote cache");
     sha256
+}
+
+fn generated_sfnt(advance: u16) -> Vec<u8> {
+    let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 1, 0, 0, 0, 12, 0, 0, 1, 6, 0, 0];
+    cmap.extend((0..256).map(|v| u8::from((32..127).contains(&v))));
+    let [high, low] = advance.to_be_bytes();
+    let mut head = vec![0; 54];
+    head[18..20].copy_from_slice(&1000u16.to_be_bytes());
+    let mut hhea = vec![0; 36];
+    hhea[35] = 2;
+    let tables = [
+        (b"cmap", cmap),
+        (b"head", head),
+        (b"hhea", hhea),
+        (b"hmtx", vec![0, 0, 0, 0, high, low, 0, 0]),
+        (b"maxp", vec![0, 0, 80, 0, 0, 2]),
+    ];
+    let mut data = vec![0; 12 + 16 * tables.len()];
+    data[1] = 1;
+    data[5] = tables.len() as u8;
+    for (i, (tag, table)) in tables.into_iter().enumerate() {
+        let start = 12 + 16 * i;
+        let offset = data.len() as u32;
+        data[start..start + 4].copy_from_slice(tag);
+        data[start + 8..start + 12].copy_from_slice(&offset.to_be_bytes());
+        data[start + 12..start + 16].copy_from_slice(&(table.len() as u32).to_be_bytes());
+        data.extend(table);
+    }
+    data
 }
 
 /// `dui expand --execute --offline` with `DUI_REMOTE_CACHE` pointing at `cache`: remote
@@ -14572,6 +14607,8 @@ fn run_expand_offline(root: &Path, out: &Path, cache: &Path, extra: &[&str]) -> 
 
 const REMOTE_SHEET: &str = "https://styles.example.test/remote.css";
 const REMOTE_FONT: &str = "https://styles.example.test/files/remote.woff2";
+const LINKED_REMOTE_FONT: &str = "https://cdn.example.test/fonts/linked.ttf";
+const INLINE_REMOTE_FONT: &str = "https://cdn.example.test/fonts/inline.ttf";
 
 fn write_remote_stylesheet_fixture(root: &Path) {
     write_fixture(root, &runtime_target_script(""));
@@ -14801,6 +14838,193 @@ fn offline_remote_stylesheet_without_a_cache_entry_stays_unknown_with_its_reason
             .contains("offline"),
         "the unknown sheet keeps the offline reason: {}",
         model["builtCssCascade"]["unknownSheets"]
+    );
+}
+
+#[test]
+fn same_origin_and_inline_remote_fonts_replay_bind_and_measure_offline() {
+    use sha2::{Digest, Sha256};
+    let directory = tempfile::tempdir().expect("tempdir");
+    let root = directory.path();
+    let linked_css = format!(
+        "@font-face{{font-family:\"Linked Remote\";src:url(\"{LINKED_REMOTE_FONT}\") format(\"truetype\")}}\n.linked-remote{{font-family:\"Linked Remote\",sans-serif;font-size:10px}}"
+    );
+    let inline_css = format!(
+        "@font-face{{font-family:\"Inline Remote\";src:url(\"{INLINE_REMOTE_FONT}\") format(\"truetype\")}}\n.inline-remote{{font-family:\"Inline Remote\",sans-serif;font-size:10px}}"
+    );
+    write_fixture(
+        root,
+        &runtime_style_script(
+            r#"
+const target = document.createElement('div');
+const linked = document.createElement('span');
+linked.setAttribute('class', 'linked-remote');
+linked.textContent = 'linked remote text';
+const inline = document.createElement('span');
+inline.setAttribute('class', 'inline-remote');
+inline.textContent = 'inline remote text';
+target.appendChild(linked);
+target.appendChild(inline);
+window.__duiTarget = target;
+"#,
+        ),
+    );
+    fs::write(root.join("project/dist/assets/linked.css"), &linked_css).expect("linked css");
+    insert_head_fixture_markup(
+        root,
+        &format!(
+            "<link rel=\"stylesheet\" href=\"/assets/linked.css\"><style>{inline_css}</style>"
+        ),
+    );
+
+    let cache = root.join("remote-cache");
+    let linked_font = generated_sfnt(300);
+    let inline_font = generated_sfnt(400);
+    let linked_sha = seed_remote_cache(&cache, LINKED_REMOTE_FONT, "font/ttf", &linked_font);
+    let inline_sha = seed_remote_cache(&cache, INLINE_REMOTE_FONT, "font/ttf", &inline_font);
+    let linked_sheet_sha = format!("{:x}", Sha256::digest(linked_css.as_bytes()));
+    let inline_sheet_sha = format!("{:x}", Sha256::digest(inline_css.as_bytes()));
+    let model_path = root.join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("source model")).expect("model json");
+    let location =
+        serde_json::json!({"file":"src/routes/login.tsx","line":1,"column":1,"start":0,"end":1});
+    let face = |family: &str,
+                url: &str,
+                stylesheet: &str,
+                stylesheet_sha: &str,
+                sha256: &str,
+                bytes: usize| {
+        serde_json::json!({
+            "id": format!("{stylesheet}#font-face-0"),
+            "family": family,
+            "stylesheet": stylesheet,
+            "stylesheetSha256": stylesheet_sha,
+            "sources": [{
+                "kind":"external",
+                "url": url,
+                "format":"truetype",
+                "asset": format!("asset-{sha256}.ttf"),
+                "sha256": sha256,
+                "bytes": bytes,
+                "retrievedUrl": url
+            }],
+            "origin":"syntax",
+            "location": location,
+        })
+    };
+    model["documentStyle"] = serde_json::json!({
+        "fontFaces": [
+            face(
+                "Linked Remote",
+                LINKED_REMOTE_FONT,
+                "dist/assets/linked.css",
+                &linked_sheet_sha,
+                &linked_sha,
+                linked_font.len(),
+            ),
+            face(
+                "Inline Remote",
+                INLINE_REMOTE_FONT,
+                "inline",
+                &inline_sheet_sha,
+                &inline_sha,
+                inline_font.len(),
+            ),
+        ]
+    });
+    fs::write(&model_path, serde_json::to_vec(&model).expect("model json"))
+        .expect("source model with font faces");
+
+    let out = root.join("same-output/expanded.json");
+    let (response, stderr) = run_expand_offline(root, &out, &cache, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let expanded = read_expanded(&out);
+    let resources = expanded["executedDocument"]["remoteResources"]
+        .as_array()
+        .expect("remote resources");
+    for (url, sha) in [
+        (LINKED_REMOTE_FONT, &linked_sha),
+        (INLINE_REMOTE_FONT, &inline_sha),
+    ] {
+        assert!(
+            resources.iter().any(|resource| {
+                resource["kind"] == "font"
+                    && resource["url"] == url
+                    && resource["sha256"] == sha.as_str()
+                    && resource["finalUrl"] == url
+            }),
+            "missing provenance for {url}: {resources:?}"
+        );
+    }
+    assert!(
+        diagnostics_with_code(&expanded, "remote-resource-unavailable").is_empty(),
+        "{}",
+        expanded["diagnostics"]
+    );
+    for (family, sha, bytes) in [
+        ("Linked Remote", &linked_sha, linked_font.len()),
+        ("Inline Remote", &inline_sha, inline_font.len()),
+    ] {
+        let face = expanded["documentStyle"]["fontFaces"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|face| face["family"] == family)
+            .expect("font face");
+        assert_eq!(face["screenEvidence"]["status"], "applies", "{face}");
+        assert_eq!(face["sources"][0]["sha256"], sha.as_str(), "{face}");
+        assert_eq!(face["sources"][0]["bytes"], bytes as u64, "{face}");
+        assert_eq!(
+            face["sources"][0]["retrievedUrl"],
+            face["sources"][0]["url"]
+        );
+        let asset = face["sources"][0]["asset"].as_str().expect("asset");
+        let expected: &[u8] = if family == "Linked Remote" {
+            &linked_font
+        } else {
+            &inline_font
+        };
+        assert_eq!(
+            fs::read(out.parent().expect("output directory").join(asset))
+                .expect("materialized font")
+                .as_slice(),
+            expected
+        );
+    }
+
+    let tree = root.join("same-output/tree.json");
+    let layout = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .env("DUI_REMOTE_CACHE", &cache)
+        .arg("layout-boxes")
+        .arg(&out)
+        .arg("--component")
+        .arg("src/routes/login.tsx#LoginCard")
+        .arg("--tree-out")
+        .arg(&tree)
+        .output()
+        .expect("layout boxes runs");
+    assert!(
+        layout.status.success(),
+        "layout failed: {}",
+        String::from_utf8_lossy(&layout.stderr)
+    );
+    let layout: Value = serde_json::from_slice(&layout.stdout).expect("layout json");
+    assert!(
+        layout["fontAdvances"]["archivedRuns"]
+            .as_u64()
+            .is_some_and(|count| count > 0),
+        "{layout}"
+    );
+    assert!(
+        layout["fontAdvances"]["estimatedByReason"]
+            .get("unavailable-asset")
+            .is_none(),
+        "{layout}"
     );
 }
 

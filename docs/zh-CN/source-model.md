@@ -1,5 +1,7 @@
 # dui 源码模型
 > 2026-12-19：英文版新增容器查询宽度条件的 expand→layout 有界不动点、经布局证明的 content-box inline size 输入，以及测量读取守卫按未决规则收窄的规则（#1519）。本译文尚未同步。
+> 2026-12-19：英文版新增规则：远程字体获取是按 CSS Fonts font fetching requirements 的 CORS 模式请求，在 `Origin` 头中携带固定合成文档源 `https://dui.local`；样式表保持 no-cors；缓存按两种模式分别键控；provenance 新增 `requestOrigin` 字段（#1539）。本译文尚未同步。
+> 2026-12-19：英文版新增规则：静态 HTML 提取通过有界远程读取获取文档声明的远程字体样式表与字体文件，将已证明的字节具体化到 `FontSource::External` 的内容寻址字段，并且执行路径也会读取内联与同源样式表中的 `@font-face` 源（#1539）。本译文尚未同步。
 > 2026-12-19：英文版新增动画声明的替换值暴露及按关键帧效果与结束状态划分 layout-read 防护范围的规则（#1526）。本译文尚未同步。
 > 2026-12-19：英文版新增 `textIndent`、`lineBreakStrategy`（`greedy`/`balance`/`pretty`）与 `fieldSizing`（`fixed`/`content`）三个模型属性：`text-wrap` 简写现在级联展开为已建模的 longhand 属性，`balance`/`pretty` 换行策略、首行缩进与表单控件内容尺寸在共享布局中实现；无法测量的子集保持 unresolved 而不是静默回退为 greedy（#1523）。本译文尚未同步。
 > 2026-12-19：英文版新增按规范不影响布局的未建模声明解除 layout-read 防护的规则（仅绘制、初始字面量值、display 适用范围、继承的非初始值保护）（#1522）。本译文尚未同步。

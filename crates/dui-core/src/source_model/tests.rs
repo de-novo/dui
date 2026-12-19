@@ -44,6 +44,65 @@ fn rust_errors(document: &Value) -> Vec<String> {
 }
 
 #[test]
+fn remote_resource_request_origin_must_be_an_http_origin() {
+    let entry = |origin: Option<&str>| {
+        let zero = "0".repeat(64);
+        let mut resource = json!({
+            "url": "https://cdn.example.test/face.ttf",
+            "finalUrl": "https://cdn.example.test/face.ttf",
+            "kind": "font",
+            "sha256": zero,
+            "bytes": 10,
+            "fetchedAt": "2026-12-19T00:00:00Z",
+            "asset": format!("remote-{zero}"),
+        });
+        if let Some(origin) = origin {
+            resource["requestOrigin"] = json!(origin);
+        }
+        resource
+    };
+    let with_entry = |origin: Option<&str>| {
+        let mut document = reference();
+        document["executedDocument"] = json!({
+            "url": "https://app.example.test/",
+            "servedRoot": ".",
+            "remoteResources": [entry(origin)],
+        });
+        document
+    };
+    for origin in [
+        None,
+        Some("https://dui.local"),
+        Some("https://dui.local:8443"),
+        Some("http://dui.local"),
+        Some("https://[::1]:443"),
+    ] {
+        assert!(
+            rust_errors(&with_entry(origin)).is_empty(),
+            "{origin:?} must validate"
+        );
+    }
+    for origin in [
+        Some(""),
+        Some("https://"),
+        Some("ftp://dui.local"),
+        Some("https://dui.local/"),
+        Some("https://dui.local/path"),
+        Some("https://dui.local?x=1"),
+        Some("https://dui.local#x"),
+        Some("https://user@dui.local"),
+        Some("https://dui.local:abc"),
+        Some("https://:443"),
+    ] {
+        let errors = rust_errors(&with_entry(origin));
+        assert!(
+            errors.iter().any(|error| error.contains("requestOrigin")),
+            "{origin:?} must fail at requestOrigin: {errors:?}"
+        );
+    }
+}
+
+#[test]
 fn reference_model_is_valid_and_canonical() {
     let model = SourceModel::from_json(REFERENCE).unwrap_or_else(|errors| {
         panic!(

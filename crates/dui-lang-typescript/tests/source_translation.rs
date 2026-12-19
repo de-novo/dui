@@ -349,6 +349,7 @@ fn cached_public_remote_fonts_are_materialized_without_network() {
             status: 200,
             content_type: Some("font/woff2".into()),
             access_control_allow_origin: Some("*".into()),
+            request_origin: Some(dui_built_css::remote::DOCUMENT_ORIGIN.to_owned()),
             sha256: sha256.clone(),
             bytes: font.clone(),
             fetched_at: "2026-12-08T00:00:00Z".into(),

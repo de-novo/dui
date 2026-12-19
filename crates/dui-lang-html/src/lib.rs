@@ -2251,9 +2251,19 @@ fn finish_documents(
         }
     }
 
-    if !remote_records.is_empty() {
+    // Cascade stylesheet provenance and font-scan provenance share one content-hash cache,
+    // so the same URL replays identical bytes in both. Merge keyed by URL and kind, which is
+    // also the sorted order the model requires.
+    let mut merged_records = BTreeMap::<(String, m::RemoteResourceKind), m::RemoteResource>::new();
+    for record in remote_records
+        .values()
+        .chain(font_intake.remote_resources.values())
+    {
+        merged_records.insert((record.url.clone(), record.kind), record.clone());
+    }
+    if !merged_records.is_empty() {
         let document = document_style.get_or_insert_with(m::DocumentStyle::default);
-        document.remote_resources = remote_records.values().cloned().collect();
+        document.remote_resources = merged_records.values().cloned().collect();
     }
 
     if !font_intake.faces.is_empty() || !font_intake.external_stylesheets.is_empty() {
@@ -2437,6 +2447,11 @@ mod tests {
     static REMOTE_ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     fn seed_remote(cache: &Path, url: &str, content_type: &str, body: &[u8]) {
+        // A font fetch is CORS-mode, so a font URL seeds the response to a request
+        // carrying the document origin; offline replay finds it under the CORS cache key.
+        let font_url = [".ttf", ".otf", ".woff", ".woff2"]
+            .iter()
+            .any(|ext| url.ends_with(ext));
         dui_built_css::remote::store(
             cache,
             &dui_built_css::remote::RemoteResource {
@@ -2445,6 +2460,7 @@ mod tests {
                 status: 200,
                 content_type: Some(content_type.to_owned()),
                 access_control_allow_origin: Some("*".into()),
+                request_origin: font_url.then(|| dui_built_css::remote::DOCUMENT_ORIGIN.to_owned()),
                 sha256: sha256(body),
                 bytes: body.to_vec(),
                 fetched_at: "2026-12-08T00:00:00Z".into(),
@@ -3012,7 +3028,10 @@ mod tests {
 
     #[test]
     fn local_font_face_records_descriptors_and_archive_source() {
+        let _guard = REMOTE_ENV_LOCK.lock().expect("remote env lock");
         let dir = tempfile::tempdir().expect("temp");
+        let cache = tempfile::tempdir().expect("cache");
+        remote_env(cache.path());
         fs::write(dir.path().join("fixture-sans.woff2"), font_bytes()).expect("font");
         write_font_page(
             dir.path(),
@@ -3054,12 +3073,15 @@ html, body { background: #112233; color: #abcdef; font-family: "Fixture Sans", s
         assert!(
             model.diagnostics.iter().any(|diagnostic| {
                 diagnostic.code == "unsupported-font-resource"
-                    && diagnostic.message.contains("does not fetch")
+                    && diagnostic
+                        .message
+                        .contains("offline: the remote resource cache has no copy")
             }),
             "{:#?}",
             model.diagnostics
         );
         let again = extract(dir.path(), Path::new("index.html")).expect("fresh");
+        clear_remote_env();
         assert_eq!(model, again);
     }
 
@@ -3168,29 +3190,191 @@ html, body { background: #112233; color: #abcdef; font-family: "Fixture Sans", s
     }
 
     #[test]
-    fn remote_import_is_external_evidence_not_a_face() {
+    fn remote_import_without_a_cache_copy_stays_external_evidence() {
+        let _guard = REMOTE_ENV_LOCK.lock().expect("remote env lock");
         let dir = tempfile::tempdir().expect("temp");
+        let cache = tempfile::tempdir().expect("cache");
+        remote_env(cache.path());
         write_font_page(
             dir.path(),
-            r#"@import url("https://cdn.jsdelivr.net/example/fonts.css");
+            r#"@import url("https://cdn.example.test/example/fonts.css");
 html, body { background: #112233; }
 "#,
         );
         let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        clear_remote_env();
         let document = model.document_style.clone().expect("document");
         assert!(document.font_faces.is_empty());
         assert_eq!(
             document.external_stylesheets,
-            vec!["https://cdn.jsdelivr.net/example/fonts.css".to_owned()]
+            vec!["https://cdn.example.test/example/fonts.css".to_owned()]
         );
         assert!(
             model.diagnostics.iter().any(|diagnostic| {
                 diagnostic.code == "unsupported-font-resource"
-                    && diagnostic.message.contains("cdn.jsdelivr.net")
-                    && diagnostic.message.contains("does not fetch")
+                    && diagnostic.message.contains("cdn.example.test")
+                    && diagnostic
+                        .message
+                        .contains("offline: the remote resource cache has no copy")
             }),
             "{:#?}",
             model.diagnostics
+        );
+    }
+
+    #[test]
+    fn cached_remote_font_faces_bind_with_provenance_offline() {
+        let _guard = REMOTE_ENV_LOCK.lock().expect("remote env lock");
+        let dir = tempfile::tempdir().expect("temp");
+        let cache = tempfile::tempdir().expect("cache");
+        let sheet_url = "https://cdn.example.test/fonts/sheet.css";
+        let font_url = "https://cdn.example.test/fonts/face.woff2";
+        let sheet = r#"@font-face { font-family: "Remote Sans"; src: url("./face.woff2") format("woff2"); font-weight: 400; }"#;
+        seed_remote(cache.path(), sheet_url, "text/css", sheet.as_bytes());
+        seed_remote(cache.path(), font_url, "font/woff2", &font_bytes());
+        remote_env(cache.path());
+        fs::write(
+            dir.path().join("index.html"),
+            format!(
+                r#"<!doctype html><html><head><link rel="stylesheet" href="{sheet_url}"><style>
+@font-face {{ font-family: "Inline Remote"; src: url("{font_url}") format("woff2"); }}
+</style></head><body><main><p>Mark</p></main></body></html>"#
+            ),
+        )
+        .expect("html");
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        let again = extract(dir.path(), Path::new("index.html")).expect("fresh");
+        clear_remote_env();
+        assert_eq!(model, again, "cache replay is deterministic");
+        let document = model.document_style.clone().expect("document");
+        assert_eq!(document.font_faces.len(), 2, "{:#?}", document.font_faces);
+        let font_sha = sha256(&font_bytes());
+        for family in ["Remote Sans", "Inline Remote"] {
+            let face = document
+                .font_faces
+                .iter()
+                .find(|face| face.family == family)
+                .expect("face");
+            let m::FontSource::External {
+                url,
+                asset,
+                sha256: source_sha,
+                bytes,
+                retrieved_url,
+                ..
+            } = &face.sources[0]
+            else {
+                panic!("materialized external source: {face:#?}")
+            };
+            assert_eq!(url, font_url);
+            assert_eq!(
+                asset.as_deref(),
+                Some(format!("asset-{font_sha}.woff2").as_str())
+            );
+            assert_eq!(source_sha.as_deref(), Some(font_sha.as_str()));
+            assert_eq!(*bytes, Some(font_bytes().len() as u64));
+            assert_eq!(retrieved_url.as_deref(), Some(font_url));
+            assert_eq!(
+                face.screen_evidence.as_ref().map(|e| e.status),
+                Some(m::FontFaceScreenApplicability::Applies),
+                "{face:#?}"
+            );
+        }
+        let linked = document
+            .font_faces
+            .iter()
+            .find(|face| face.family == "Remote Sans")
+            .expect("linked face");
+        assert_eq!(linked.stylesheet.as_deref(), Some(sheet_url));
+        assert_eq!(
+            linked.stylesheet_sha256.as_deref(),
+            Some(sha256(sheet.as_bytes()).as_str())
+        );
+        for (url, kind) in [
+            (sheet_url, m::RemoteResourceKind::Stylesheet),
+            (font_url, m::RemoteResourceKind::Font),
+        ] {
+            assert!(
+                document
+                    .remote_resources
+                    .iter()
+                    .any(|record| record.url == url && record.kind == kind),
+                "missing {kind:?} provenance for {url}: {:#?}",
+                document.remote_resources
+            );
+        }
+        assert!(
+            !model
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code == "unsupported-font-resource"),
+            "{:#?}",
+            model.diagnostics
+        );
+    }
+
+    #[test]
+    fn remote_font_failures_stay_evidence_with_their_reasons() {
+        let _guard = REMOTE_ENV_LOCK.lock().expect("remote env lock");
+        let dir = tempfile::tempdir().expect("temp");
+        let cache = tempfile::tempdir().expect("cache");
+        // One response is a successful fetch whose bytes do not match their container;
+        // the other URL has no cache copy at all. Both stay evidence, each with its reason.
+        let bad_url = "https://cdn.example.test/fonts/not-a-font.woff2";
+        seed_remote(cache.path(), bad_url, "font/woff2", b"not-a-font");
+        remote_env(cache.path());
+        write_font_page(
+            dir.path(),
+            r#"@font-face { font-family: "Bad"; src: url("https://cdn.example.test/fonts/not-a-font.woff2") format("woff2"); }
+@font-face { font-family: "Missing"; src: url("https://cdn.example.test/fonts/missing.woff2") format("woff2"); }
+@font-face { font-family: "Plain"; src: url("http://cdn.example.test/fonts/http.woff2") format("woff2"); }
+html { color: black; }
+"#,
+        );
+        let model = extract(dir.path(), Path::new("index.html")).expect("extract");
+        clear_remote_env();
+        let document = model.document_style.clone().expect("document");
+        for face in &document.font_faces {
+            assert!(
+                face.sources
+                    .iter()
+                    .all(|source| matches!(source, m::FontSource::External { asset: None, .. })),
+                "failures never materialize: {face:#?}"
+            );
+        }
+        let messages: Vec<_> = model
+            .diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.code == "unsupported-font-resource")
+            .map(|diagnostic| diagnostic.message.as_str())
+            .collect();
+        for needle in [
+            "font bytes are empty or do not match their content type",
+            "offline: the remote resource cache has no copy",
+            "only public HTTPS font resources are materialized",
+        ] {
+            assert!(
+                messages.iter().any(|message| message.contains(needle)),
+                "missing {needle}: {messages:#?}"
+            );
+        }
+        // The successful-but-invalid response is still provenance; the cache miss is not.
+        let document_style = model.document_style.as_ref().expect("document");
+        assert!(
+            document_style
+                .remote_resources
+                .iter()
+                .any(|record| record.url == bad_url && record.kind == m::RemoteResourceKind::Font),
+            "{:#?}",
+            document_style.remote_resources
+        );
+        assert!(
+            !document_style
+                .remote_resources
+                .iter()
+                .any(|record| record.url.contains("missing.woff2")),
+            "{:#?}",
+            document_style.remote_resources
         );
     }
 

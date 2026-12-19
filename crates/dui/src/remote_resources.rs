@@ -256,13 +256,7 @@ fn sheet_references(sheet_url: &url::Url, css: &str) -> (Vec<url::Url>, Vec<Vec<
 }
 
 pub(crate) fn font_container(font: &sm::RemoteResource) -> Option<(&'static str, &'static str)> {
-    match remote::mime_essence(font.content_type.as_deref()?).as_str() {
-        "font/ttf" => Some(("ttf", "truetype")),
-        "font/otf" => Some(("otf", "opentype")),
-        "font/woff" => Some(("woff", "woff")),
-        "font/woff2" => Some(("woff2", "woff2")),
-        _ => None,
-    }
+    remote::font_container(font.content_type.as_deref())
 }
 
 fn record(resource: &remote::RemoteResource, kind: sm::RemoteResourceKind) -> sm::RemoteResource {
@@ -272,6 +266,7 @@ fn record(resource: &remote::RemoteResource, kind: sm::RemoteResourceKind) -> sm
         kind,
         content_type: resource.content_type.clone(),
         access_control_allow_origin: resource.access_control_allow_origin.clone(),
+        request_origin: resource.request_origin.clone(),
         sha256: resource.sha256.clone(),
         bytes: resource.bytes.len() as u64,
         fetched_at: resource.fetched_at.clone(),
@@ -294,13 +289,26 @@ pub fn read_document_resources(
         return out;
     };
     let mut queue = VecDeque::<(url::Url, usize)>::new();
-    let enqueue_imports = |sheet_url: &url::Url, css: &str, queue: &mut VecDeque<_>| {
-        for import in sheet_references(sheet_url, css).0 {
-            if cross_origin(&import, &base) {
-                queue.push_back((import, 1));
+    let mut fonts = Vec::<Vec<url::Url>>::new();
+    let enqueue_initial_references =
+        |sheet_url: &url::Url,
+         css: &str,
+         queue: &mut VecDeque<_>,
+         fonts: &mut Vec<Vec<url::Url>>| {
+            let (imports, faces) = sheet_references(sheet_url, css);
+            for import in imports {
+                if cross_origin(&import, &base) {
+                    queue.push_back((import, 1));
+                }
             }
-        }
-    };
+            fonts.extend(faces.into_iter().filter_map(|sources| {
+                let remote: Vec<_> = sources
+                    .into_iter()
+                    .filter(|url| cross_origin(url, &base))
+                    .collect();
+                (!remote.is_empty()).then_some(remote)
+            }));
+        };
     for style in initial_styles(&source, &base) {
         match style {
             InitialStyle::Link(url) if cross_origin(&url, &base) => queue.push_back((url, 0)),
@@ -308,17 +316,16 @@ pub fn read_document_resources(
                 if let Some(file) = served_file(artifact_root, &url)
                     && let Ok(css) = fs::read_to_string(file)
                 {
-                    enqueue_imports(&url, &css, &mut queue);
+                    enqueue_initial_references(&url, &css, &mut queue, &mut fonts);
                 }
             }
             InitialStyle::Inline(css) if !css.is_empty() => {
-                enqueue_imports(&base, &css, &mut queue);
+                enqueue_initial_references(&base, &css, &mut queue, &mut fonts);
             }
             InitialStyle::Inline(_) => {}
         }
     }
     let mut seen = BTreeSet::new();
-    let mut fonts = Vec::<Vec<url::Url>>::new();
     let mut records = BTreeMap::<String, sm::RemoteResource>::new();
     while let Some((url, depth)) = queue.pop_front() {
         let key = url.to_string();
@@ -332,7 +339,11 @@ pub fn read_document_resources(
                 .insert(key, json!({"status": "unavailable", "reason": reason}));
             continue;
         }
-        let resource = match remote::fetch(&key, remote::MAX_STYLESHEET_BYTES) {
+        let resource = match remote::fetch(
+            &key,
+            remote::MAX_STYLESHEET_BYTES,
+            remote::RequestMode::NoCors,
+        ) {
             Ok(resource) => resource,
             Err(reason) => {
                 out.unavailable.push(format!("{key}: {reason}"));
@@ -397,15 +408,26 @@ pub fn read_document_resources(
                     .push(format!("{key}: the remote font bound was exceeded"));
                 continue 'faces;
             }
-            match remote::fetch(&key, remote::MAX_FONT_BYTES) {
+            match remote::fetch(&key, remote::MAX_FONT_BYTES, remote::RequestMode::Cors) {
                 Ok(resource) => {
                     font_count += 1;
                     font_bytes = font_bytes.saturating_add(resource.bytes.len() as u64);
                     let entry = record(&resource, sm::RemoteResourceKind::Font);
-                    if font_bytes <= MAX_TOTAL_FONT_BYTES
-                        && let Some((ext, _)) = font_container(&entry)
-                        && dui_css::fonts::font_magic_matches(ext, &resource.bytes)
+                    let reason = if !entry.url.starts_with("https://")
+                        || !entry.final_url.starts_with("https://")
                     {
+                        Some("only public HTTPS font resources are materialized")
+                    } else if font_bytes > MAX_TOTAL_FONT_BYTES {
+                        Some("the remote font bound was exceeded")
+                    } else if let Some((ext, _)) = font_container(&entry) {
+                        (!dui_css::fonts::font_magic_matches(ext, &resource.bytes))
+                            .then_some("font bytes are empty or do not match their content type")
+                    } else {
+                        Some("font response content type is not a supported font container")
+                    };
+                    if let Some(reason) = reason {
+                        out.unavailable.push(format!("{key}: {reason}"));
+                    } else {
                         out.font_inputs.push(entry.clone());
                     }
                     records.insert(key, entry);
@@ -652,6 +674,10 @@ fn record_from_worker_entry(
             .get("accessControlAllowOrigin")
             .and_then(Value::as_str)
             .map(str::to_owned),
+        request_origin: entry
+            .get("requestOrigin")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
         sha256: sha256.clone(),
         bytes: entry
             .get("bytes")
@@ -747,7 +773,11 @@ pub fn read_runtime_resources(
             );
             continue;
         }
-        match remote::fetch(&url, MAX_RUNTIME_RESOURCE_BYTES) {
+        match remote::fetch(
+            &url,
+            MAX_RUNTIME_RESOURCE_BYTES,
+            remote::RequestMode::NoCors,
+        ) {
             Ok(resource) => {
                 let bytes = resource.bytes.len() as u64;
                 if total_bytes.saturating_add(bytes) > MAX_TOTAL_RUNTIME_RESOURCE_BYTES {
@@ -771,6 +801,7 @@ pub fn read_runtime_resources(
                         "bodyBase64":STANDARD.encode(&resource.bytes),
                         "contentType":resource.content_type,
                         "accessControlAllowOrigin":resource.access_control_allow_origin,
+                        "requestOrigin":resource.request_origin,
                         "finalUrl":resource.final_url,
                         "sha256":resource.sha256,
                         "bytes":bytes,
@@ -907,6 +938,196 @@ mod tests {
         );
     }
 
+    fn seed_remote(cache: &Path, url: &str, content_type: &str, body: &[u8]) {
+        use sha2::{Digest, Sha256};
+        let sha256 = format!("{:x}", Sha256::digest(body));
+        // The seeded entries are font responses; a font fetch is CORS-mode, so the entry
+        // is the response to a request carrying the document origin, keyed as such.
+        remote::store(
+            cache,
+            &remote::RemoteResource {
+                url: url.to_owned(),
+                final_url: url.to_owned(),
+                status: 200,
+                content_type: Some(content_type.to_owned()),
+                access_control_allow_origin: Some("*".to_owned()),
+                request_origin: Some(remote::DOCUMENT_ORIGIN.to_owned()),
+                sha256,
+                bytes: body.to_vec(),
+                fetched_at: "2026-12-08T00:00:00Z".to_owned(),
+                replayed: false,
+            },
+        )
+        .expect("seed remote cache");
+    }
+
+    static REMOTE_ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    struct RemoteEnv {
+        cache: Option<std::ffi::OsString>,
+        offline: Option<std::ffi::OsString>,
+    }
+
+    impl RemoteEnv {
+        fn set(cache: &Path) -> Self {
+            let prior = Self {
+                cache: std::env::var_os("DUI_REMOTE_CACHE"),
+                offline: std::env::var_os("DUI_OFFLINE"),
+            };
+            // SAFETY: tests mutate these process-wide variables only under REMOTE_ENV_LOCK,
+            // and RemoteEnv restores them before the guard is released.
+            unsafe {
+                std::env::set_var("DUI_REMOTE_CACHE", cache);
+                std::env::set_var("DUI_OFFLINE", "1");
+            }
+            prior
+        }
+    }
+
+    impl Drop for RemoteEnv {
+        fn drop(&mut self) {
+            // SAFETY: the lock is still held by the test dropping this guard.
+            unsafe {
+                match &self.cache {
+                    Some(value) => std::env::set_var("DUI_REMOTE_CACHE", value),
+                    None => std::env::remove_var("DUI_REMOTE_CACHE"),
+                }
+                match &self.offline {
+                    Some(value) => std::env::set_var("DUI_OFFLINE", value),
+                    None => std::env::remove_var("DUI_OFFLINE"),
+                }
+            }
+        }
+    }
+
+    fn font_fixture(root: &Path) -> (PathBuf, PathBuf) {
+        let artifact = root.join("artifact");
+        fs::create_dir_all(artifact.join("assets")).expect("assets");
+        fs::write(
+            artifact.join("index.html"),
+            r#"<!doctype html><html><head><link rel="stylesheet" href="/assets/linked.css"><style>
+@font-face{font-family:Inline;src:url("https://cdn.example.test/fonts/inline.ttf") format("truetype")}
+@font-face{font-family:DocumentLocal;src:url("https://app.example.test/assets/document.ttf")}
+</style></head><body></body></html>"#,
+        )
+        .expect("html");
+        fs::write(
+            artifact.join("assets/linked.css"),
+            r#"@font-face{font-family:LocalOnly;src:url("/assets/local.ttf")}
+@font-face{font-family:Linked;src:url("/assets/local.ttf"),url("https://cdn.example.test/fonts/linked.ttf") format("truetype")}"#,
+        )
+        .expect("css");
+        (artifact.join("index.html"), artifact)
+    }
+
+    #[test]
+    fn same_origin_and_inline_css_remote_fonts_replay_offline_with_provenance() {
+        let _lock = REMOTE_ENV_LOCK.lock().expect("remote env lock");
+        let dir = tempfile::tempdir().expect("tempdir");
+        let cache = dir.path().join("cache");
+        let font = [b"\0\x01\0\0".as_slice(), &[7u8; 64]].concat();
+        for name in ["linked", "inline"] {
+            seed_remote(
+                &cache,
+                &format!("https://cdn.example.test/fonts/{name}.ttf"),
+                "font/ttf",
+                &font,
+            );
+        }
+        let (html, artifact) = font_fixture(dir.path());
+        let _env = RemoteEnv::set(&cache);
+        let intake = read_document_resources(&html, &artifact, "https://app.example.test/");
+        assert!(intake.unavailable.is_empty(), "{:?}", intake.unavailable);
+        assert_eq!(intake.records.len(), 2, "{:?}", intake.records);
+        assert!(
+            intake
+                .records
+                .iter()
+                .all(|record| record.kind == sm::RemoteResourceKind::Font)
+        );
+        for name in ["linked", "inline"] {
+            let url = format!("https://cdn.example.test/fonts/{name}.ttf");
+            assert!(
+                intake.records.iter().any(|record| record.url == url),
+                "missing {url}: {:?}",
+                intake.records
+            );
+            assert!(
+                intake.font_inputs.iter().any(|record| record.url == url),
+                "unbound {url}: {:?}",
+                intake.font_inputs
+            );
+        }
+        assert!(
+            intake
+                .records
+                .iter()
+                .all(|record| !record.url.contains("local.ttf")
+                    && !record.url.contains("document.ttf")),
+            "same-origin font URLs are local evidence, not remote fetches: {:?}",
+            intake.records
+        );
+    }
+
+    #[test]
+    fn offline_cache_miss_and_ineligible_fonts_keep_their_reasons() {
+        let _lock = REMOTE_ENV_LOCK.lock().expect("remote env lock");
+        let dir = tempfile::tempdir().expect("tempdir");
+        let cache = dir.path().join("cache");
+        let ttf = [b"\0\x01\0\0".as_slice(), &[7u8; 64]].concat();
+        seed_remote(
+            &cache,
+            "http://cdn.example.test/fonts/insecure.ttf",
+            "font/ttf",
+            &ttf,
+        );
+        seed_remote(
+            &cache,
+            "https://cdn.example.test/fonts/mismatched.woff2",
+            "font/woff2",
+            &ttf,
+        );
+        let artifact = dir.path().join("artifact");
+        fs::create_dir_all(&artifact).expect("artifact");
+        let html = artifact.join("index.html");
+        fs::write(
+            &html,
+            r#"<!doctype html><html><head><style>
+@font-face{font-family:Missing;src:url("https://cdn.example.test/fonts/missing.ttf")}
+@font-face{font-family:Insecure;src:url("http://cdn.example.test/fonts/insecure.ttf")}
+@font-face{font-family:Mismatched;src:url("https://cdn.example.test/fonts/mismatched.woff2") format("woff2")}
+</style></head><body></body></html>"#,
+        )
+        .expect("html");
+        let _env = RemoteEnv::set(&cache);
+        let intake = read_document_resources(&html, &artifact, "https://app.example.test/");
+        assert!(intake.font_inputs.is_empty(), "{:?}", intake.font_inputs);
+        assert_eq!(intake.records.len(), 2, "{:?}", intake.records);
+        for (url, reason) in [
+            (
+                "https://cdn.example.test/fonts/missing.ttf",
+                "offline: the remote resource cache has no copy",
+            ),
+            (
+                "http://cdn.example.test/fonts/insecure.ttf",
+                "only public HTTPS font resources are materialized",
+            ),
+            (
+                "https://cdn.example.test/fonts/mismatched.woff2",
+                "font bytes are empty or do not match their content type",
+            ),
+        ] {
+            assert!(
+                intake
+                    .unavailable
+                    .iter()
+                    .any(|message| message == &format!("{url}: {reason}")),
+                "missing {url} reason {reason}: {:?}",
+                intake.unavailable
+            );
+        }
+    }
+
     fn runtime_output(entries: Vec<Value>) -> Value {
         json!({"network": {"pending": entries, "answered": [], "failed": []}})
     }
@@ -935,6 +1156,7 @@ mod tests {
             kind: sm::RemoteResourceKind::Img,
             content_type: Some("image/png".into()),
             access_control_allow_origin: None,
+            request_origin: None,
             sha256: "0".repeat(64),
             bytes,
             fetched_at: "2026-12-09T00:00:00Z".into(),
