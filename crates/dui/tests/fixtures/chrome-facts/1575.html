@@ -20,6 +20,16 @@ body { margin: 8px; }
 #nested-outer { zoom: 2; width: 70px; margin-bottom: 10px; }
 #nested-inner { zoom: 1.5; width: 20px; height: 5px; }
 #text-zoom { zoom: 2; width: 150px; font-family: "DuiZoomLineHeight", sans-serif; font-size: 20px; line-height: normal; }
+#cq-outer { container-type: inline-size; width: 100px; zoom: 2; margin: 10px 0 0; padding: 0; border: 0; }
+#cq-child { width: 50cqw; height: 10px; margin: 0; padding: 0; border: 0; }
+#cq-nested { zoom: 2; width: 50cqw; height: 10px; margin: 0; padding: 0; border: 0; }
+#cq-rule-hit, #cq-rule-miss { width: 10px; height: 5px; margin: 0; padding: 0; border: 0; }
+@container (max-width: 150px) { #cq-rule-hit { width: 30px; } }
+@container (min-width: 150px) { #cq-rule-miss { width: 60px; } }
+#cq-pct-wrap { width: 100px; margin: 0; padding: 0; border: 0; }
+#cq-pct { container-type: inline-size; width: 50%; zoom: 2; margin: 0; padding: 0; border: 0; }
+#cq-pct-child { width: 50cqw; height: 10px; margin: 0; padding: 0; border: 0; }
+
 </style>
 </head>
 <body>
@@ -27,6 +37,8 @@ body { margin: 8px; }
 <div id="zoom50" class="zoom-parent"><div id="z50-px" class="probe px"></div><div id="z50-em" class="probe em"></div><div id="z50-rem" class="probe rem"></div><div id="z50-pct" class="probe pct"></div></div>
 <div id="nested-outer"><div id="nested-inner"></div></div>
 <div id="text-zoom">A</div>
+<div id="cq-outer"><div id="cq-child"></div><div id="cq-nested"></div><div id="cq-rule-hit"></div><div id="cq-rule-miss"></div></div>
+<div id="cq-pct-wrap"><div id="cq-pct"><div id="cq-pct-child"></div></div></div>
 <script>
 (function () {
   function finite(value) {
@@ -52,7 +64,8 @@ body { margin: 8px; }
     var ids = [
       "zoom2", "z2-px", "z2-em", "z2-rem", "z2-pct",
       "zoom50", "z50-px", "z50-em", "z50-rem", "z50-pct",
-      "nested-outer", "nested-inner", "text-zoom"
+      "nested-outer", "nested-inner", "text-zoom",
+      "cq-outer", "cq-child", "cq-nested", "cq-rule-hit", "cq-rule-miss", "cq-pct", "cq-pct-child"
     ];
     var answer = {
       viewport: { width: finite(window.innerWidth), height: finite(window.innerHeight) },

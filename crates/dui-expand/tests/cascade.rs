@@ -9258,15 +9258,17 @@ fn container_query_unmodeled_layout_evidence_blocks_compile_width_proof() {
             json!(null),
         ),
         rule(
-            "r-zoom",
+            "r-content-visibility",
             ".container",
             json!({"compounds":[class(&["container"])]}),
             [0, 1, 0],
             None,
             4,
             false,
-            "zoom",
-            vec![json!({"cssProperty":"zoom","value":{"kind":"number","value":2.0}})],
+            "content-visibility",
+            vec![
+                json!({"cssProperty":"content-visibility","value":{"kind":"keyword","value":"auto"}}),
+            ],
             json!(null),
         ),
     ];

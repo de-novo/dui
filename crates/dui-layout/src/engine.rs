@@ -11372,8 +11372,13 @@ fn container_axis_basis(
                 ContainerAxis::Inline => layout_content_width(layout),
                 ContainerAxis::Block => layout_content_height(layout),
             };
-            return (content.is_finite())
-                .then_some(Some(content / 100.0))
+            // Container queries and container-query units use the unscaled CSS-pixel
+            // size of the query container. The solver's content box is scaled, so
+            // remove the container's own effective zoom before deriving one unit;
+            // the consuming element's effective zoom is applied separately later.
+            let unscaled_content = content / positive_zoom(candidate.effective_zoom);
+            return (unscaled_content.is_finite())
+                .then_some(Some(unscaled_content / 100.0))
                 .ok_or_else(|| LayoutError("non-finite query-container content box".to_owned()));
         }
         if candidate.container_type_unknown {
@@ -15290,6 +15295,45 @@ mod tests {
         assert!((child.width - 155.5).abs() < 0.001, "{child:?}");
         assert!((child.height - 68.5).abs() < 0.001, "{child:?}");
         assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn container_query_units_use_the_unscaled_container_size_once() {
+        use sm::StyleProperty as P;
+        let mut inherited_zoom_child = element("cq-inherited-zoom-child", "div", Vec::new());
+        inherited_zoom_child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, px(10.0)),
+        ]);
+        let mut nested_zoom_child = element("cq-nested-zoom-child", "div", Vec::new());
+        nested_zoom_child.style.extend([
+            declaration(P::Width, length(50.0, sm::LengthUnit::Cqw)),
+            declaration(P::Height, px(10.0)),
+            declaration(P::Zoom, sm::StyleValue::Number { value: 2.0 }),
+        ]);
+        let mut container = sized_container(
+            "cq-zoomed-container",
+            "size",
+            100.0,
+            100.0,
+            vec![
+                sm::Node::Element(inherited_zoom_child),
+                sm::Node::Element(nested_zoom_child),
+            ],
+        );
+        container
+            .style
+            .push(declaration(P::Zoom, sm::StyleValue::Number { value: 2.0 }));
+        let root = element("root", "div", vec![sm::Node::Element(container)]);
+        let tree = layout_test_tree(root);
+        let inherited = box_by_id(&tree, "cq-inherited-zoom-child");
+        assert!((inherited.width - 100.0).abs() < 0.001, "{inherited:?}");
+        assert!((inherited.height - 20.0).abs() < 0.001, "{inherited:?}");
+        assert!(inherited.unresolved.is_empty(), "{inherited:?}");
+        let nested = box_by_id(&tree, "cq-nested-zoom-child");
+        assert!((nested.width - 200.0).abs() < 0.001, "{nested:?}");
+        assert!((nested.height - 40.0).abs() < 0.001, "{nested:?}");
+        assert!(nested.unresolved.is_empty(), "{nested:?}");
     }
 
     #[test]

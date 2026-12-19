@@ -3331,8 +3331,14 @@ impl<'a> Context<'a> {
                 - node.border.right
                 - node.padding.left
                 - node.padding.right;
-            if width.is_finite() && width >= 0.0 {
-                out.insert(id, width.max(0.0));
+            // Container queries evaluate in unscaled CSS pixels, but the box tree is
+            // in the zoomed coordinate space. Divide by the container's effective
+            // zoom; without a proven positive factor the width proves nothing.
+            if width.is_finite()
+                && width >= 0.0
+                && let Some(zoom) = self.effective_zoom(&id)
+            {
+                out.insert(id, (width / zoom).max(0.0));
             }
         }
         out
@@ -7328,6 +7334,56 @@ mod tests {
         assert_eq!(metric(resize, "contentWidth"), 44.0);
         assert_eq!(metric(resize, "paddingLeft"), 2.0);
         assert_eq!(metric(resize, "borderWidth"), 50.0);
+    }
+
+    #[test]
+    fn zoomed_query_container_width_is_unscaled_for_container_queries() {
+        use sm::StyleProperty as P;
+        let mut container_element = element("container", "div", Vec::new());
+        display(&mut container_element, "block");
+        keyword_style(
+            &mut container_element,
+            P::ContainerType,
+            "container-type",
+            "inline-size",
+        );
+        length_style(
+            &mut container_element,
+            P::Width,
+            "width",
+            100.0,
+            sm::LengthUnit::Px,
+        );
+        number_style(&mut container_element, P::Zoom, "zoom", 2.0);
+        let mut root_element = element("root", "div", vec![sm::Node::Element(container_element)]);
+        display(&mut root_element, "block");
+        let root = sm::Node::Element(root_element);
+        let container_box = test_box("container", "div", 0.0, 0.0, 200.0, 100.0, Vec::new());
+        let tree = BoxTree {
+            component: "root".to_owned(),
+            viewport: dui_layout::Size2 {
+                width: 200.0,
+                height: 200.0,
+            },
+            root: test_box("root", "div", 0.0, 0.0, 200.0, 200.0, vec![container_box]),
+        };
+        let mut container_fact = fact("block");
+        container_fact.effective_zoom = Some(2.0);
+        container_fact.inline_size_input_proven = true;
+        let mut root_fact = fact("block");
+        root_fact.effective_zoom = Some(1.0);
+        let facts = LayoutFacts::from([
+            ("root".to_owned(), root_fact),
+            ("container".to_owned(), container_fact),
+        ]);
+        let widths = proven_container_inline_sizes(
+            measurement_elements_with_report(&root, None, None, None),
+            &tree,
+            &facts,
+            true,
+            None,
+        );
+        assert_eq!(widths.get("container"), Some(&100.0), "{widths:?}");
     }
 
     #[test]
