@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-19: 영어판에 container query와 container-query unit이 unscaled CSS pixel로 평가된다는 규칙이 추가되었다: unit 기준과 layout이 증명한 query width는 query container의 effective zoom으로 나눈 zoomed-space content box이고, 소비하는 요소의 effective zoom은 used length가 만들어질 때 정확히 한 번 적용된다(#1575). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 실행 보고서의 캔버스 laid-out size는 scaled coordinate이고 expanded canvas fallback 속성은 native zoom과 함께 사용할 unscaled CSS length라는 규칙이 추가되었다(#1575). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 `zoom` 모델 속성, used-length effective-zoom 규칙, 비율·`normal`·0 계산 규칙, 대체 요소 크기와 CSSOM 측정 읽기 규칙이 추가되었다(#1575). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 CSS Animations 1 §4.1에 따라 일치하는 `@keyframes` 규칙이 없는 애니메이션은 cascade가 완전할 때 존재하지 않으며 어떤 값도 덮어쓰지 않는다는 규칙, shorthand/longhand 경쟁은 모든 timing lane 배정을 열거하여 합집합을 취하는 규칙, 동일한 값의 벤더 접두사 중복은 어느 승자로도 동등하게 해석한다는 규칙, CSS Lists 3에 따라 outside 이미지 마커는 이미지가 증명된 로컬 리소스이고 고유 크기가 첫 줄 높이를 넘지 않을 때 읽는 기하를 바꿀 수 없어 guard가 해제된다는 규칙이 추가되었다(#1549). 이 번역은 아직 반영하지 않았다.

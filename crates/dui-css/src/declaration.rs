@@ -523,7 +523,7 @@ fn zoom_value(raw: &str) -> V {
     };
     match factor {
         Some(value) if value.is_finite() && value > 0.0 => V::Number { value },
-        Some(value) if value == 0.0 => V::Number { value: 1.0 },
+        Some(0.0) => V::Number { value: 1.0 },
         Some(value) if value.is_finite() && value < 0.0 => V::Unresolved {
             text: raw.into(),
             reason: "Negative zoom factors are illegal".into(),
@@ -1210,6 +1210,8 @@ mod tests {
             ("normal", 1.0),
             ("0", 1.0),
             ("0%", 1.0),
+            ("-0", 1.0),
+            ("-0%", 1.0),
         ] {
             let Some((props, V::Number { value })) = declaration("zoom", raw) else {
                 panic!("zoom must parse as a number: {raw}");
