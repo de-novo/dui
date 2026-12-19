@@ -2053,6 +2053,8 @@ function applyResolvedStyle(
   setColor("background-color", "background");
   setColor("border-color", "borderColor");
   setNumber("opacity", "opacity");
+  setNumber("zoom", "zoom");
+  if (values.zoom?.kind === "keyword") setKeyword("zoom", "zoom");
   const unknownVisibility = unresolved.some((issue) => issue.property === "visibility");
   if (!unknownVisibility) setKeyword("visibility", "visibility");
   if (values.tabSize?.kind === "number")
