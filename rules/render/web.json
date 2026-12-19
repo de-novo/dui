@@ -16222,6 +16222,35 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.fieldSizing=unresolved"
     },
     {
+      "cell": "style.zoom=number",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for zoom",
+      "fixture": "adapters/render-web/fixtures/cells/style.zoom--number.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.zoom=number"
+    },
+    {
+      "cell": "style.zoom=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for zoom",
+      "fixture": "adapters/render-web/fixtures/cells/style.zoom--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.zoom=inherit"
+    },
+    {
+      "cell": "style.zoom=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for zoom",
+      "fixture": "adapters/render-web/fixtures/cells/style.zoom--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.zoom=token"
+    },
+    {
+      "cell": "style.zoom=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.zoom--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.zoom=unresolved"
+    },
+    {
       "cell": "style.clipShape=clipShape",
       "status": "supported",
       "mapping": "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",

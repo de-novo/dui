@@ -2318,6 +2318,7 @@ fn apply_values(
         "isolation",
         "fontOpticalSize",
         "lineSpacing",
+        "zoom",
     ] {
         if values.contains_key(property) {
             used.insert(property);
@@ -2341,6 +2342,9 @@ fn apply_values(
                 "isolation" => "GPUI has no explicit stacking-context isolation style",
                 "fontOpticalSize" => "GPUI font features do not expose optical sizing",
                 "lineSpacing" => "GPUI exposes line height, not independent line spacing",
+                "zoom" => {
+                    "shared-layout geometry is scaled, but zoom-aware paint lengths are not implemented"
+                }
                 _ => "no native GPUI API",
             };
             issues.push(unsupported(property, reason));

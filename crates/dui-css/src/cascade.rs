@@ -2576,6 +2576,7 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         "text-indent"
             | "text-wrap-style"
             | "field-sizing"
+            | "zoom"
             | "clip-path"
             | "clip"
             | "object-fit"
@@ -4680,6 +4681,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::TextIndent => "text-indent",
         P::LineBreakStrategy => "text-wrap-style",
         P::FieldSizing => "field-sizing",
+        P::Zoom => "zoom",
         P::ClipShape => "clip-path",
         P::ReplacedContentFit => "object-fit",
         P::ReplacedContentPosition => "object-position",

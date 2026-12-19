@@ -9,7 +9,7 @@ mod remote_fonts;
 mod runtime_fonts;
 use crate::{failure, graphql_shape, session_state};
 use dui_core::source_model::{self as sm, Node, SourceModel};
-use dui_layout::{BoxNode, LayoutInput, layout_model_with_inline_containment};
+use dui_layout::{BoxNode, LayoutFacts, LayoutInput, layout_model_with_inline_containment};
 use dui_ports::{BrowserlessExecutionJob, BrowserlessServerRenderJob};
 use serde_json::{Map, Number, Value, json};
 use sha2::{Digest, Sha256};
@@ -8151,6 +8151,7 @@ fn transform_length_px(
     viewport_width: f64,
     viewport_height: f64,
     root_font_size: f64,
+    zoom: f64,
 ) -> Option<f64> {
     let value = match length.unit {
         sm::LengthUnit::Px | sm::LengthUnit::Dp => length.value,
@@ -8179,7 +8180,14 @@ fn transform_length_px(
         | sm::LengthUnit::Lh
         | sm::LengthUnit::Rlh => return None,
     };
-    value.is_finite().then_some(value)
+    (value.is_finite() && zoom.is_finite() && zoom > 0.0).then_some(
+        value
+            * if length.unit == sm::LengthUnit::Percent {
+                1.0
+            } else {
+                zoom
+            },
+    )
 }
 
 fn element_style_value(
@@ -8194,7 +8202,12 @@ fn element_style_value(
         .map(|declaration| &declaration.value)
 }
 
-fn element_translation(element: Option<&sm::Element>, width: f64, height: f64) -> (f64, f64) {
+fn element_translation(
+    element: Option<&sm::Element>,
+    width: f64,
+    height: f64,
+    zoom: f64,
+) -> (f64, f64) {
     let mut out = (0.0, 0.0);
     let Some(sm::StyleValue::Transforms { operations }) =
         element_style_value(element, sm::StyleProperty::Transform)
@@ -8203,8 +8216,8 @@ fn element_translation(element: Option<&sm::Element>, width: f64, height: f64) -
     };
     for operation in operations {
         if let sm::TransformOperation::Translate(translate) = operation {
-            let x = transform_length_px(&translate.translate.x, width, 0.0, 0.0, 16.0);
-            let y = transform_length_px(&translate.translate.y, height, 0.0, 0.0, 16.0);
+            let x = transform_length_px(&translate.translate.x, width, 0.0, 0.0, 16.0, zoom);
+            let y = transform_length_px(&translate.translate.y, height, 0.0, 0.0, 16.0, zoom);
             if let (Some(x), Some(y)) = (x, y) {
                 out = (x, y);
             }
@@ -8220,6 +8233,7 @@ fn origin_length(
     viewport_width: f64,
     viewport_height: f64,
     root_font_size: f64,
+    zoom: f64,
 ) -> Option<f64> {
     match element_style_value(element, property) {
         None => Some(reference / 2.0),
@@ -8232,6 +8246,7 @@ fn origin_length(
             viewport_width,
             viewport_height,
             root_font_size,
+            zoom,
         ),
         Some(_) => None,
     }
@@ -8244,6 +8259,7 @@ fn element_transform_matrix(
     viewport_width: f64,
     viewport_height: f64,
     root_font_size: f64,
+    zoom: f64,
 ) -> Option<Affine> {
     let mut matrix = Affine::identity();
     match element_style_value(element, sm::StyleProperty::Transform) {
@@ -8258,6 +8274,7 @@ fn element_transform_matrix(
                             viewport_width,
                             viewport_height,
                             root_font_size,
+                            zoom,
                         )?;
                         let y = transform_length_px(
                             &translate.translate.y,
@@ -8265,6 +8282,7 @@ fn element_transform_matrix(
                             viewport_width,
                             viewport_height,
                             root_font_size,
+                            zoom,
                         )?;
                         Affine::translate(x, y)
                     }
@@ -8302,6 +8320,7 @@ fn element_transform_matrix(
         viewport_width,
         viewport_height,
         root_font_size,
+        zoom,
     )?;
     let origin_y = origin_length(
         element,
@@ -8310,6 +8329,7 @@ fn element_transform_matrix(
         viewport_width,
         viewport_height,
         root_font_size,
+        zoom,
     )?;
     Some(
         Affine::translate(origin_x, origin_y)
@@ -8335,6 +8355,7 @@ fn collect_visual_rects(
     node: &BoxNode,
     parent: Option<(&BoxNode, Option<Affine>)>,
     elements: &std::collections::BTreeMap<String, &sm::Element>,
+    facts: &LayoutFacts,
     animation_visual_unknown: &std::collections::BTreeSet<String>,
     viewport_width: f64,
     viewport_height: f64,
@@ -8342,7 +8363,12 @@ fn collect_visual_rects(
     out: &mut std::collections::BTreeMap<String, Option<VisualRect>>,
 ) {
     let element = elements.get(&node.id).copied();
-    let (translate_x, translate_y) = element_translation(element, node.width, node.height);
+    let zoom = facts
+        .get(&node.id)
+        .and_then(|fact| fact.effective_zoom)
+        .filter(|zoom| zoom.is_finite() && *zoom > 0.0)
+        .unwrap_or(1.0);
+    let (translate_x, translate_y) = element_translation(element, node.width, node.height, zoom);
     let (relative_x, relative_y, parent_world) = if let Some((parent, world)) = parent {
         (
             node.x - parent.x - translate_x,
@@ -8368,6 +8394,7 @@ fn collect_visual_rects(
                 viewport_width,
                 viewport_height,
                 root_font_size,
+                zoom,
             )
         }
     });
@@ -8413,6 +8440,7 @@ fn collect_visual_rects(
             child,
             Some((node, world)),
             elements,
+            facts,
             animation_visual_unknown,
             viewport_width,
             viewport_height,
@@ -8436,18 +8464,24 @@ fn has_unresolved_canvas_size(unresolved: &[String]) -> bool {
 fn collect_canvas_laid_out_sizes(
     node: &BoxNode,
     xpaths: &std::collections::BTreeMap<String, String>,
-    out: &mut std::collections::BTreeMap<String, (f64, f64)>,
+    facts: &LayoutFacts,
+    out: &mut std::collections::BTreeMap<String, (f64, f64, f64)>,
 ) {
     if node.tag.as_deref() == Some("canvas")
         && let Some(xpath) = xpaths.get(&node.id)
         && finite_box(node)
         && !has_unresolved_canvas_size(&node.unresolved)
     {
+        let zoom = facts
+            .get(&node.id)
+            .and_then(|fact| fact.effective_zoom)
+            .filter(|zoom| zoom.is_finite() && *zoom > 0.0)
+            .unwrap_or(1.0);
         out.entry(xpath.clone())
-            .or_insert((node.width, node.height));
+            .or_insert((node.width, node.height, zoom));
     }
     for child in &node.children {
-        collect_canvas_laid_out_sizes(child, xpaths, out);
+        collect_canvas_laid_out_sizes(child, xpaths, facts, out);
     }
 }
 
@@ -8495,7 +8529,7 @@ fn preview_grid_slots(node: &mut sm::Node, diagnostics: &mut Vec<sm::Diagnostic>
 
 fn stamp_canvas_laid_out_size_on_node(
     node: &mut sm::Node,
-    sizes: &std::collections::BTreeMap<String, (f64, f64)>,
+    sizes: &std::collections::BTreeMap<String, (f64, f64, f64)>,
 ) {
     if let sm::Node::Element(element) = node
         && element.tag == "canvas"
@@ -8503,18 +8537,21 @@ fn stamp_canvas_laid_out_size_on_node(
             .props
             .get("data-dui-execution-xpath")
             .and_then(literal_string)
-        && let Some((width, height)) = sizes.get(xpath)
+        && let Some((width, height, zoom)) = sizes.get(xpath)
     {
+        // The execution report records the scaled layout box. These attributes feed a
+        // CSS length back to a renderer that also applies native zoom, so convert them
+        // to the unscaled coordinate space (CSS Viewport 1 §zoom).
         element.props.insert(
             "data-dui-canvas-width".to_owned(),
             sm::Expr::Literal {
-                value: Value::String(format_canvas_dimension(*width)),
+                value: Value::String(format_canvas_dimension(*width / *zoom)),
             },
         );
         element.props.insert(
             "data-dui-canvas-height".to_owned(),
             sm::Expr::Literal {
-                value: Value::String(format_canvas_dimension(*height)),
+                value: Value::String(format_canvas_dimension(*height / *zoom)),
             },
         );
     }
@@ -8526,7 +8563,7 @@ fn stamp_canvas_laid_out_size_on_node(
 fn attach_canvas_layout_evidence(
     execution_output: &mut Value,
     expanded: Option<&mut dui_expand::ExpandedModel>,
-    canvas_sizes: &std::collections::BTreeMap<String, (f64, f64)>,
+    canvas_sizes: &std::collections::BTreeMap<String, (f64, f64, f64)>,
 ) {
     let mut diagnostics = Vec::new();
     if let Some(canvases) = execution_output
@@ -8563,7 +8600,7 @@ fn attach_canvas_layout_evidence(
                 })
                 .unwrap_or_default();
             let size_label = if let Some(xpath_text) = xpath.as_deref() {
-                if let Some((width, height)) = canvas_sizes.get(xpath_text) {
+                if let Some((width, height, _)) = canvas_sizes.get(xpath_text) {
                     object.insert(
                         "laidOutSize".to_owned(),
                         json!({"width": *width, "height": *height}),
@@ -8785,6 +8822,9 @@ fn probe_rectangles(
         || [html,body,element].iter().any(|e| element_style_value(Some(e),P::Transform).is_some()
             || matches!(element_style_value(Some(e),P::Display),Some(sm::StyleValue::Keyword{value}) if value == "none"))
         || [html,body].iter().any(|e| matches!(element_style_value(Some(e),P::Position),Some(sm::StyleValue::Keyword{value}) if value != "static"))
+        // This narrow text probe resolves only one absolute text leaf. Zoomed
+        // ancestors need the full layout proof, including their effective factor.
+        || [html,body,element].iter().any(|e| element_style_value(Some(e),P::Zoom).is_some())
     { return None; }
     let x = px(P::Left)?;
     let y = px(P::Top)?;
@@ -8828,6 +8868,7 @@ fn layout_proven_container_sizes(
         height,
         root_font_size,
         font_scale: None,
+        zoom: None,
         color_scheme: None,
     };
     let mut measurer = crate::archive_text::ArchiveText::new(model, fonts);
@@ -8985,13 +9026,14 @@ fn measurement_feedback(
     height: f64,
     root_font_size: Option<f64>,
     cascade_report: Option<&dui_expand::BuiltCssCascadeReport>,
-) -> Result<(Value, std::collections::BTreeMap<String, (f64, f64)>), String> {
+) -> Result<(Value, std::collections::BTreeMap<String, (f64, f64, f64)>), String> {
     let input = LayoutInput {
         component: component.to_owned(),
         width,
         height,
         root_font_size,
         font_scale: None,
+        zoom: None,
         color_scheme: None,
     };
     let mut measurer = crate::archive_text::ArchiveText::new(model, fonts);
@@ -9047,6 +9089,7 @@ fn measurement_feedback(
         &tree.root,
         None,
         &elements,
+        &facts,
         &animation_visual_unknown,
         width,
         height,
@@ -9090,7 +9133,7 @@ fn measurement_feedback(
             .collect(),
     );
     let mut canvas_sizes = std::collections::BTreeMap::new();
-    collect_canvas_laid_out_sizes(&tree.root, &xpaths, &mut canvas_sizes);
+    collect_canvas_laid_out_sizes(&tree.root, &xpaths, &facts, &mut canvas_sizes);
     let size_only = boxes
         .values()
         .filter(|entry| entry["sizeOnly"] == true)
@@ -11480,6 +11523,35 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn transform_lengths_scale_non_percentage_units_by_effective_zoom() {
+        let px = sm::Length {
+            value: 10.0,
+            unit: sm::LengthUnit::Px,
+        };
+        assert_eq!(
+            transform_length_px(&px, 40.0, 0.0, 0.0, 16.0, 2.0),
+            Some(20.0)
+        );
+        let percent = sm::Length {
+            value: 50.0,
+            unit: sm::LengthUnit::Percent,
+        };
+        assert_eq!(
+            transform_length_px(&percent, 40.0, 0.0, 0.0, 16.0, 2.0),
+            Some(20.0)
+        );
+        let rem = sm::Length {
+            value: 1.0,
+            unit: sm::LengthUnit::Rem,
+        };
+        assert_eq!(
+            transform_length_px(&rem, 40.0, 0.0, 0.0, 16.0, 2.0),
+            Some(32.0)
+        );
+        assert_eq!(transform_length_px(&px, 40.0, 0.0, 0.0, 16.0, 0.0), None);
+    }
 
     #[test]
     fn invalid_time_evidence_cannot_become_a_partial_offer() {
