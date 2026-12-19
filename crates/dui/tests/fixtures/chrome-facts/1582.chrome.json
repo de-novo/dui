@@ -1,0 +1,315 @@
+{
+  "cases": {
+    "atomic": {
+      "atomicRect": {
+        "height": 10,
+        "width": 40,
+        "x": 36.125,
+        "y": 81
+      },
+      "clientWidth": 72,
+      "contentsRects": [
+        {
+          "height": 24,
+          "width": 36.125,
+          "x": 0,
+          "y": 72
+        },
+        {
+          "height": 10,
+          "width": 40,
+          "x": 36.125,
+          "y": 81
+        },
+        {
+          "height": 24,
+          "width": 12.046875,
+          "x": 76.125,
+          "y": 72
+        }
+      ],
+      "rect": {
+        "height": 24,
+        "width": 72,
+        "x": 0,
+        "y": 72
+      },
+      "scrollWidth": 88,
+      "textNodes": [
+        {
+          "path": "0",
+          "rects": [
+            {
+              "height": 24,
+              "width": 36.125,
+              "x": 0,
+              "y": 72
+            }
+          ],
+          "text": "aaa"
+        },
+        {
+          "path": "2",
+          "rects": [
+            {
+              "height": 24,
+              "width": 12.046875,
+              "x": 76.125,
+              "y": 72
+            }
+          ],
+          "text": "z"
+        }
+      ]
+    },
+    "fitting": {
+      "clientWidth": 72,
+      "contentsRects": [
+        {
+          "height": 24,
+          "width": 36.125,
+          "x": 0,
+          "y": 24
+        }
+      ],
+      "rect": {
+        "height": 24,
+        "width": 72,
+        "x": 0,
+        "y": 24
+      },
+      "scrollWidth": 72,
+      "textNodes": [
+        {
+          "path": "0",
+          "rects": [
+            {
+              "height": 24,
+              "width": 36.125,
+              "x": 0,
+              "y": 24
+            }
+          ],
+          "text": "abc"
+        }
+      ]
+    },
+    "nested": {
+      "clientWidth": 72,
+      "contentsRects": [
+        {
+          "height": 24,
+          "width": 24.09375,
+          "x": 0,
+          "y": 96
+        },
+        {
+          "height": 24,
+          "width": 12.046875,
+          "x": 24.09375,
+          "y": 96
+        },
+        {
+          "height": 24,
+          "width": 60.21875,
+          "x": 36.140625,
+          "y": 96
+        },
+        {
+          "height": 24,
+          "width": 12.046875,
+          "x": 36.140625,
+          "y": 96
+        },
+        {
+          "height": 24,
+          "width": 12.046875,
+          "x": 48.1875,
+          "y": 96
+        },
+        {
+          "height": 24,
+          "width": 12.046875,
+          "x": 24.09375,
+          "y": 96
+        },
+        {
+          "height": 24,
+          "width": 60.21875,
+          "x": 36.140625,
+          "y": 96
+        },
+        {
+          "height": 24,
+          "width": 12.046875,
+          "x": 36.140625,
+          "y": 96
+        }
+      ],
+      "rect": {
+        "height": 24,
+        "width": 72,
+        "x": 0,
+        "y": 96
+      },
+      "scrollWidth": 96,
+      "textNodes": [
+        {
+          "path": "0",
+          "rects": [
+            {
+              "height": 24,
+              "width": 24.09375,
+              "x": 0,
+              "y": 96
+            }
+          ],
+          "text": "aa"
+        },
+        {
+          "path": "1.0",
+          "rects": [
+            {
+              "height": 24,
+              "width": 12.046875,
+              "x": 24.09375,
+              "y": 96
+            }
+          ],
+          "text": "n"
+        },
+        {
+          "path": "1.1.0",
+          "rects": [
+            {
+              "height": 24,
+              "width": 60.21875,
+              "x": 36.140625,
+              "y": 96
+            },
+            {
+              "height": 24,
+              "width": 12.046875,
+              "x": 36.140625,
+              "y": 96
+            }
+          ],
+          "text": "bcdef"
+        }
+      ]
+    },
+    "overflowing": {
+      "clientWidth": 72,
+      "contentsRects": [
+        {
+          "height": 24,
+          "width": 120.421875,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "height": 24,
+          "width": 48.171875,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "rect": {
+        "height": 24,
+        "width": 72,
+        "x": 0,
+        "y": 0
+      },
+      "scrollWidth": 120,
+      "textNodes": [
+        {
+          "path": "0",
+          "rects": [
+            {
+              "height": 24,
+              "width": 120.421875,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "height": 24,
+              "width": 48.171875,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "text": "abcdefghij"
+        }
+      ]
+    },
+    "rtl": {
+      "clientWidth": 72,
+      "contentsRects": [
+        {
+          "height": 24,
+          "width": 120.421875,
+          "x": -48.421875,
+          "y": 48
+        },
+        {
+          "height": 24,
+          "width": 48.171875,
+          "x": 23.828125,
+          "y": 48
+        }
+      ],
+      "rect": {
+        "height": 24,
+        "width": 72,
+        "x": 0,
+        "y": 48
+      },
+      "scrollWidth": 120,
+      "textNodes": [
+        {
+          "path": "0",
+          "rects": [
+            {
+              "height": 24,
+              "width": 120.421875,
+              "x": -48.421875,
+              "y": 48
+            },
+            {
+              "height": 24,
+              "width": 48.171875,
+              "x": 23.828125,
+              "y": 48
+            }
+          ],
+          "text": "abcdefghij"
+        }
+      ]
+    }
+  },
+  "font": "monospace",
+  "probes": {
+    "alphabet": {
+      "height": 24,
+      "width": 120.421875,
+      "x": 0,
+      "y": 200
+    },
+    "ellipsis": {
+      "height": 24,
+      "width": 12.046875,
+      "x": 0,
+      "y": 200
+    }
+  },
+  "reference": {
+    "deviceScaleFactor": 1,
+    "font": "20px/24px monospace",
+    "note": "Range rectangles are DOM facts. Text-overflow ellipses are not DOM nodes; ellipsisAdvance is the measured advance of U+2026 in the same font, and expected ellipsis placement is beside the visible clipped text.",
+    "renderer": "Google Chrome for Testing",
+    "viewport": {
+      "height": 160,
+      "width": 200
+    }
+  }
+}

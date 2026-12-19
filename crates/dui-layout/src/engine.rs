@@ -636,6 +636,7 @@ struct Record {
     block_ellipsis: bool,
     inline_truncation: bool,
     inline_truncation_overflow_x: Option<String>,
+    inline_truncation_overflow_y: Option<String>,
     inline_rtl: bool,
     inline_container_style: TextStyle,
     inline_truncations: BTreeMap<usize, InlineTruncationLine>,
@@ -7236,6 +7237,8 @@ impl<'a> Builder<'a> {
                 == Some("ellipsis"),
             inline_truncation_overflow_x: keyword(&style.values, sm::StyleProperty::OverflowX)
                 .map(str::to_owned),
+            inline_truncation_overflow_y: keyword(&style.values, sm::StyleProperty::OverflowY)
+                .map(str::to_owned),
             inline_rtl: keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl"),
             inline_container_style: text_style.clone(),
             inline_truncations: BTreeMap::new(),
@@ -7454,6 +7457,7 @@ impl<'a> Builder<'a> {
             block_ellipsis: false,
             inline_truncation: false,
             inline_truncation_overflow_x: None,
+            inline_truncation_overflow_y: None,
             inline_rtl: false,
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
@@ -7530,6 +7534,7 @@ impl<'a> Builder<'a> {
             block_ellipsis: false,
             inline_truncation: false,
             inline_truncation_overflow_x: None,
+            inline_truncation_overflow_y: None,
             inline_rtl: false,
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
@@ -7653,7 +7658,7 @@ impl<'a> Builder<'a> {
             align,
             None,
         );
-        // CSS Overflow 4 §text-overflow ignores the anonymous block containers generated
+        // CSS Overflow 3 §text-overflow ignores the anonymous block containers generated
         // around inline content: the truncation mode and clipping precondition come from
         // the non-anonymous block container that established the inline formatting context.
         if keyword(&inherited.values, sm::StyleProperty::InlineTruncation) == Some("ellipsis")
@@ -7662,6 +7667,8 @@ impl<'a> Builder<'a> {
             record.inline_truncation = true;
             record.inline_truncation_overflow_x =
                 keyword(&inherited.values, sm::StyleProperty::OverflowX).map(str::to_owned);
+            record.inline_truncation_overflow_y =
+                keyword(&inherited.values, sm::StyleProperty::OverflowY).map(str::to_owned);
         }
         Some(node)
     }
@@ -8251,6 +8258,7 @@ impl<'a> Builder<'a> {
             block_ellipsis: false,
             inline_truncation: false,
             inline_truncation_overflow_x: None,
+            inline_truncation_overflow_y: None,
             inline_rtl: false,
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
@@ -13008,7 +13016,8 @@ fn truncation_units_for_line(
 ) -> Vec<TruncationUnit> {
     let mut units = Vec::new();
     for (index, fragment) in fragments.iter().enumerate() {
-        if !fragment.text.is_empty() {
+        let object_placeholder = fragment.node_id.is_none() && fragment.text == "\u{fffc}";
+        if !fragment.text.is_empty() && !object_placeholder {
             units.push(TruncationUnit {
                 kind: TruncationUnitKind::Text(index),
                 start: fragment.x,
@@ -13171,9 +13180,9 @@ fn truncate_inline_line(
     };
     let insert_ellipsis = if protected_first {
         if rtl {
-            visible_start - ellipsis_width >= left_edge - INLINE_TRUNCATION_EPSILON
+            visible_start > left_edge + INLINE_TRUNCATION_EPSILON
         } else {
-            visible_end + ellipsis_width <= right_edge + INLINE_TRUNCATION_EPSILON
+            visible_end < right_edge - INLINE_TRUNCATION_EPSILON
         }
     } else {
         true
@@ -13232,10 +13241,11 @@ fn prepare_inline_truncations(builder: &mut Builder<'_>) -> Result<(), LayoutErr
             );
             continue;
         }
-        if !matches!(
-            record.inline_truncation_overflow_x.as_deref(),
-            Some("hidden" | "scroll" | "auto" | "clip")
-        ) {
+        let clipping_overflow =
+            |value| matches!(value, Some("hidden" | "scroll" | "auto" | "clip"));
+        if !clipping_overflow(record.inline_truncation_overflow_x.as_deref())
+            && !clipping_overflow(record.inline_truncation_overflow_y.as_deref())
+        {
             continue;
         }
         if !matches!(
@@ -20024,8 +20034,48 @@ mod tests {
     }
 
     #[test]
+    fn inline_truncation_uses_a_non_visible_overflow_in_either_axis() {
+        for (x, y, ellipses) in [
+            (Some("visible"), Some("hidden"), true),
+            (Some("visible"), Some("clip"), true),
+            (None, Some("hidden"), true),
+            (Some("clip"), None, true),
+            (Some("visible"), Some("visible"), false),
+        ] {
+            let mut target =
+                inline_truncation_case("target", vec![text("target-text", "abcdefgh")], "ellipsis");
+            target.style.retain(|declaration| {
+                !matches!(
+                    declaration.property,
+                    sm::StyleProperty::OverflowX | sm::StyleProperty::OverflowY
+                )
+            });
+            if let Some(x) = x {
+                target
+                    .style
+                    .push(declaration(sm::StyleProperty::OverflowX, keyword(x)));
+            }
+            if let Some(y) = y {
+                target
+                    .style
+                    .push(declaration(sm::StyleProperty::OverflowY, keyword(y)));
+            }
+            let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(target)]));
+            let target = box_by_id(&tree, "target");
+            assert_eq!(
+                target
+                    .text_lines
+                    .iter()
+                    .any(|fragment| fragment.text == "…"),
+                ellipses,
+                "overflow-x: {x:?}, overflow-y: {y:?}: {target:#?}"
+            );
+        }
+    }
+
+    #[test]
     fn inline_truncation_hides_atomic_inlines_without_splitting_them() {
-        let mut atomic = element("atomic", "span", vec![text("atomic-text", "in")]);
+        let mut atomic = element("atomic", "span", vec![]);
         atomic.style.extend([
             declaration(sm::StyleProperty::Display, keyword("inline-block")),
             declaration(sm::StyleProperty::Width, px(40.0)),
@@ -20033,7 +20083,11 @@ mod tests {
         ]);
         let target = inline_truncation_case(
             "target",
-            vec![text("before", "aa"), sm::Node::Element(atomic)],
+            vec![
+                text("before", "aa"),
+                sm::Node::Element(atomic),
+                text("after", "z"),
+            ],
             "ellipsis",
         );
         let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(target)]));
@@ -20049,6 +20103,34 @@ mod tests {
         assert!(
             !boxes.iter().any(|node| node.id == "atomic"),
             "the overflowing atomic inline must be hidden as one unit: {target:#?}"
+        );
+    }
+
+    #[test]
+    fn inline_truncation_leaves_a_partially_visible_first_edge_ellipsis() {
+        let mut target =
+            inline_truncation_case("target", vec![text("target-text", "abcdefgh")], "ellipsis");
+        target
+            .style
+            .retain(|declaration| declaration.property != sm::StyleProperty::Width);
+        target
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(20.0)));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(target)]));
+        let target = box_by_id(&tree, "target");
+        let texts: Vec<_> = target
+            .text_lines
+            .iter()
+            .map(|fragment| fragment.text.as_str())
+            .collect();
+        assert_eq!(texts, vec!["a", "…"], "{target:#?}");
+        let ellipsis = &target.text_lines[1];
+        assert!(ellipsis.x < 20.0, "{target:#?}");
+        assert!(ellipsis.x + ellipsis.width > 20.0, "{target:#?}");
+        assert_eq!(target.inline_ellipses.len(), 1);
+        assert!(
+            target.inline_ellipses[0].available < ellipsis.width,
+            "{target:#?}"
         );
     }
 
