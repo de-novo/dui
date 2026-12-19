@@ -122,6 +122,17 @@ pub fn mime_essence(content_type: &str) -> String {
         .to_ascii_lowercase()
 }
 
+/// The font asset extension and CSS format hint a response content type proves.
+pub fn font_container(content_type: Option<&str>) -> Option<(&'static str, &'static str)> {
+    match content_type.map(mime_essence).as_deref() {
+        Some("font/ttf") => Some(("ttf", "truetype")),
+        Some("font/otf") => Some(("otf", "opentype")),
+        Some("font/woff") => Some(("woff", "woff")),
+        Some("font/woff2") => Some(("woff2", "woff2")),
+        _ => None,
+    }
+}
+
 /// The cache directory: `$DUI_REMOTE_CACHE`, or `~/.dui/cache/remote-resources/v1`.
 pub fn cache_root() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("DUI_REMOTE_CACHE") {

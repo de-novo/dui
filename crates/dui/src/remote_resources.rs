@@ -256,13 +256,7 @@ fn sheet_references(sheet_url: &url::Url, css: &str) -> (Vec<url::Url>, Vec<Vec<
 }
 
 pub(crate) fn font_container(font: &sm::RemoteResource) -> Option<(&'static str, &'static str)> {
-    match remote::mime_essence(font.content_type.as_deref()?).as_str() {
-        "font/ttf" => Some(("ttf", "truetype")),
-        "font/otf" => Some(("otf", "opentype")),
-        "font/woff" => Some(("woff", "woff")),
-        "font/woff2" => Some(("woff2", "woff2")),
-        _ => None,
-    }
+    remote::font_container(font.content_type.as_deref())
 }
 
 fn record(resource: &remote::RemoteResource, kind: sm::RemoteResourceKind) -> sm::RemoteResource {

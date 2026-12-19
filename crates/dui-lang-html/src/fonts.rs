@@ -1,11 +1,16 @@
 //! Static HTML font-resource resolution.
 //!
 //! CSS parsing stays in `dui-css`; this module owns only project-relative resource resolution,
-//! bounded reads, diagnostics, and conversion into source-model font facts.
+//! bounded reads, diagnostics, and conversion into source-model font facts. Remote font
+//! stylesheets and font files are read through the shared bounded intake in `dui-built-css`:
+//! the same fixed request shape, content-hash cache, provenance and offline replay as the
+//! executed path. A remote source that cannot be materialized stays evidence with the reason
+//! recorded; bytes are never invented.
 
 use super::{
     Dom, mask_except_range, normalize_relative, project_relative, safe_project_path, sha256,
 };
+use dui_built_css::remote;
 use dui_core::source_model as m;
 use serde_json::Value;
 use std::{
@@ -27,6 +32,9 @@ pub(crate) struct FontIntake {
     pub(crate) diagnostics: Vec<m::Diagnostic>,
     pub(crate) files: BTreeMap<String, String>,
     pub(crate) imports: BTreeMap<String, Vec<String>>,
+    /// Remote stylesheet and font fetch provenance keyed by URL and kind. Successful responses
+    /// are recorded whether or not their bytes prove usable; failures have no response to record.
+    pub(crate) remote_resources: BTreeMap<(String, m::RemoteResourceKind), m::RemoteResource>,
 }
 
 fn diagnostic(location: Option<m::Location>, message: String) -> m::Diagnostic {
@@ -63,6 +71,25 @@ fn extension(path: &str) -> Option<&'static str> {
     )
 }
 
+/// Resolve a CSS URL against the remote sheet that declared it, or absolutely when there is
+/// no remote base. Protocol-relative URLs inherit the base scheme and default to HTTPS, the
+/// scheme every materialized remote resource must end up on.
+fn resolve_remote_url(raw: &str, base: Option<&url::Url>) -> Result<url::Url, String> {
+    let mut url = if let Some(rest) = raw.strip_prefix("//") {
+        let scheme = base.map(url::Url::scheme).unwrap_or("https");
+        url::Url::parse(&format!("{scheme}://{rest}")).map_err(|error| error.to_string())?
+    } else if let Some(base) = base {
+        base.join(raw).map_err(|error| error.to_string())?
+    } else {
+        url::Url::parse(raw).map_err(|error| error.to_string())?
+    };
+    url.set_fragment(None);
+    if !matches!(url.scheme(), "http" | "https") {
+        return Err("only http and https resources are fetched".to_owned());
+    }
+    Ok(url)
+}
+
 fn owner_evidence(node: &super::DomNode) -> m::FontFaceScreenEvidence {
     let media = node.attrs.get("media").and_then(Value::as_str);
     let handler = node
@@ -89,15 +116,34 @@ fn imported_evidence(
     }
 }
 
+/// Where relative URLs in one scanned sheet resolve: project files for local and inline CSS,
+/// the sheet's final URL for CSS that itself came from a remote server.
+enum SheetBase {
+    Local(String),
+    Remote(url::Url),
+}
+
 struct ScanContext<'a> {
     site_root: &'a Path,
     site_prefix: &'a str,
     seen_sheets: BTreeSet<String>,
     imported_sheets: usize,
     total_font_bytes: u64,
+    font_cache: BTreeMap<String, Option<m::FontSource>>,
 }
 
 impl ScanContext<'_> {
+    fn record_resource(
+        intake: &mut FontIntake,
+        resource: &remote::RemoteResource,
+        kind: m::RemoteResourceKind,
+    ) {
+        intake
+            .remote_resources
+            .entry((resource.url.clone(), kind))
+            .or_insert_with(|| remote::model_resource(resource, kind));
+    }
+
     fn scan_sheet(
         &mut self,
         intake: &mut FontIntake,
@@ -131,7 +177,8 @@ impl ScanContext<'_> {
         }
         self.scan_one_text(
             intake,
-            site_path,
+            &SheetBase::Local(site_path.to_owned()),
+            project_path,
             project_path,
             src,
             bytes_hash,
@@ -140,11 +187,103 @@ impl ScanContext<'_> {
         );
     }
 
+    /// Read one remote stylesheet through the shared bounded intake and scan it for font facts.
+    /// Provenance is recorded for every response; a sheet that cannot be read keeps its reason
+    /// in a diagnostic and contributes no faces.
+    fn scan_remote_sheet(
+        &mut self,
+        intake: &mut FontIntake,
+        url: &url::Url,
+        depth: usize,
+        evidence: Option<m::FontFaceScreenEvidence>,
+        counts_toward_import_bound: bool,
+        location: &m::Location,
+    ) {
+        let key = url.as_str().to_owned();
+        if depth > MAX_DEPTH {
+            intake.diagnostics.push(diagnostic(
+                Some(location.clone()),
+                format!("{key}: stylesheet nesting exceeds the bounded font scan"),
+            ));
+            return;
+        }
+        if !self.seen_sheets.insert(key.clone()) {
+            return;
+        }
+        if counts_toward_import_bound {
+            self.imported_sheets += 1;
+            if self.imported_sheets > MAX_SHEETS {
+                intake.diagnostics.push(diagnostic(
+                    Some(location.clone()),
+                    format!("{key}: stylesheet nesting exceeds the bounded font scan"),
+                ));
+                return;
+            }
+        }
+        if url.scheme() != "https" {
+            intake.diagnostics.push(diagnostic(
+                Some(location.clone()),
+                format!("{key}: only public HTTPS font stylesheets are materialized"),
+            ));
+            return;
+        }
+        let resource = match remote::fetch(&key, remote::MAX_STYLESHEET_BYTES) {
+            Ok(resource) => resource,
+            Err(reason) => {
+                intake.diagnostics.push(diagnostic(
+                    Some(location.clone()),
+                    format!("{key}: {reason}"),
+                ));
+                return;
+            }
+        };
+        Self::record_resource(intake, &resource, m::RemoteResourceKind::Stylesheet);
+        // A response the browser certainly refuses as CSS has no rules at all, font rules
+        // included. Responses without a proven type still apply in a browser and are scanned.
+        if resource.stylesheet_refused() {
+            let content_type = resource
+                .content_type
+                .clone()
+                .unwrap_or_else(|| "no content type".to_owned());
+            intake.diagnostics.push(diagnostic(
+                Some(location.clone()),
+                format!("{key}: remote stylesheet content type is not text/css: {content_type}"),
+            ));
+            return;
+        }
+        let base = url::Url::parse(&resource.final_url).unwrap_or_else(|_| url.clone());
+        let src = match String::from_utf8(resource.bytes.clone()) {
+            Ok(src) => src,
+            Err(_) => {
+                intake.diagnostics.push(diagnostic(
+                    Some(location.clone()),
+                    format!("{key}: remote stylesheet is not UTF-8"),
+                ));
+                return;
+            }
+        };
+        // The surrogate path names locations and the content-addressed file entry exactly as
+        // the cascade intake names the same sheet, so both consumers see one identity.
+        let surrogate = format!("remote-stylesheet/{}.css", resource.sha256);
+        self.scan_one_text(
+            intake,
+            &SheetBase::Remote(base),
+            &surrogate,
+            &key,
+            src,
+            resource.sha256.clone(),
+            depth,
+            evidence,
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
     fn scan_one_text(
         &mut self,
         intake: &mut FontIntake,
-        base_site_path: &str,
+        base: &SheetBase,
         project_path: &str,
+        owner: &str,
         src: String,
         bytes_hash: String,
         depth: usize,
@@ -166,19 +305,6 @@ impl ScanContext<'_> {
             .or_insert(bytes_hash.clone());
         let scan = dui_css::fonts::scan_fonts(&file);
         for import in &scan.imports {
-            if remote_url(&import.url) {
-                if !intake.external_stylesheets.contains(&import.url) {
-                    intake.external_stylesheets.push(import.url.clone());
-                }
-                intake.diagnostics.push(diagnostic(
-                    Some(import.location.clone()),
-                    format!(
-                        "{}: remote font stylesheet is evidence only; static HTML intake does not fetch it",
-                        import.url
-                    ),
-                ));
-                continue;
-            }
             if import.url.starts_with("data:") {
                 intake.diagnostics.push(diagnostic(
                     Some(import.location.clone()),
@@ -189,6 +315,43 @@ impl ScanContext<'_> {
                 ));
                 continue;
             }
+            let remote_import = match base {
+                SheetBase::Remote(sheet_url) => {
+                    Some(resolve_remote_url(&import.url, Some(sheet_url)))
+                }
+                SheetBase::Local(_) if remote_url(&import.url) => {
+                    Some(resolve_remote_url(&import.url, None))
+                }
+                SheetBase::Local(_) => None,
+            };
+            if let Some(resolved) = remote_import {
+                match resolved {
+                    Ok(url) => {
+                        if let SheetBase::Local(_) = base {
+                            let absolute = url.as_str().to_owned();
+                            if !intake.external_stylesheets.contains(&absolute) {
+                                intake.external_stylesheets.push(absolute);
+                            }
+                        }
+                        self.scan_remote_sheet(
+                            intake,
+                            &url,
+                            depth + 1,
+                            imported_evidence(&evidence),
+                            true,
+                            &import.location,
+                        );
+                    }
+                    Err(reason) => intake.diagnostics.push(diagnostic(
+                        Some(import.location.clone()),
+                        format!("{}: {reason}", import.url),
+                    )),
+                }
+                continue;
+            }
+            let SheetBase::Local(base_site_path) = base else {
+                continue;
+            };
             let Some(import_site) = normalize_relative(base_site_path, &import.url) else {
                 intake.diagnostics.push(diagnostic(
                     Some(import.location.clone()),
@@ -233,22 +396,111 @@ impl ScanContext<'_> {
             }
         }
         for face in scan.faces {
-            self.face(
-                intake,
-                base_site_path,
-                project_path,
-                &bytes_hash,
-                face,
-                &evidence,
+            self.face(intake, base, owner, &bytes_hash, face, &evidence);
+        }
+    }
+
+    /// Fetch one remote font through the shared bounded intake. Every response is recorded as
+    /// provenance; only bytes whose public HTTPS container, content type, format hint and magic
+    /// agree are materialized into the source. The byte bound counts materialized fonts only.
+    fn fetch_remote_font(
+        &mut self,
+        intake: &mut FontIntake,
+        key: &str,
+        format: &Option<String>,
+    ) -> Result<(String, String, u64, String), String> {
+        if !key.starts_with("https://") {
+            return Err("only public HTTPS font resources are materialized".to_owned());
+        }
+        let resource = remote::fetch(key, MAX_FONT_BYTES)?;
+        Self::record_resource(intake, &resource, m::RemoteResourceKind::Font);
+        let len = resource.bytes.len() as u64;
+        let Some((ext, hint)) = remote::font_container(resource.content_type.as_deref()) else {
+            return Err("font response content type is not a supported font container".to_owned());
+        };
+        if format
+            .as_deref()
+            .is_some_and(|declared| !declared.eq_ignore_ascii_case(hint))
+        {
+            return Err("the declared font format does not match the response content type".into());
+        }
+        if resource.bytes.is_empty() || !dui_css::fonts::font_magic_matches(ext, &resource.bytes) {
+            return Err("font bytes are empty or do not match their content type".to_owned());
+        }
+        if self.total_font_bytes + len > MAX_TOTAL_FONT_BYTES {
+            return Err("project font assets exceed the bounded total size".to_owned());
+        }
+        self.total_font_bytes += len;
+        Ok((
+            format!("asset-{}.{ext}", resource.sha256),
+            resource.sha256,
+            len,
+            resource.final_url,
+        ))
+    }
+
+    fn remote_font_source(
+        &mut self,
+        intake: &mut FontIntake,
+        raw: &str,
+        base: Option<&url::Url>,
+        format: Option<String>,
+        location: &m::Location,
+    ) -> Option<m::FontSource> {
+        let url = match resolve_remote_url(raw, base) {
+            Ok(url) => url,
+            Err(reason) => {
+                intake.diagnostics.push(diagnostic(
+                    Some(location.clone()),
+                    format!("{raw}: {reason}"),
+                ));
+                return None;
+            }
+        };
+        let key = url.as_str().to_owned();
+        let evidence = |asset: Option<String>,
+                        sha256: Option<String>,
+                        bytes: Option<u64>,
+                        retrieved_url: Option<String>| {
+            m::FontSource::External {
+                url: key.clone(),
+                format: format.clone(),
+                asset,
+                sha256,
+                bytes,
+                retrieved_url,
+                license: None,
+            }
+        };
+        if let Some(cached) = self.font_cache.get(&key) {
+            return Some(
+                cached
+                    .clone()
+                    .unwrap_or_else(|| evidence(None, None, None, None)),
             );
+        }
+        match self.fetch_remote_font(intake, &key, &format) {
+            Ok((asset, digest, bytes, retrieved_url)) => {
+                let source = evidence(Some(asset), Some(digest), Some(bytes), Some(retrieved_url));
+                self.font_cache.insert(key, Some(source.clone()));
+                Some(source)
+            }
+            Err(reason) => {
+                intake.diagnostics.push(diagnostic(
+                    Some(location.clone()),
+                    format!("{key}: {reason}"),
+                ));
+                self.font_cache.insert(key.clone(), None);
+                Some(evidence(None, None, None, None))
+            }
         }
     }
 
     fn face(
         &mut self,
         intake: &mut FontIntake,
-        base_site_path: &str,
-        project_path: &str,
+        base: &SheetBase,
+        owner: &str,
         bytes_hash: &str,
         face: dui_css::fonts::FontFaceRule,
         evidence: &Option<m::FontFaceScreenEvidence>,
@@ -256,7 +508,7 @@ impl ScanContext<'_> {
         let Some(family) = face.descriptors.get("font-family").map(|raw| unquote(raw)) else {
             intake.diagnostics.push(diagnostic(
                 Some(face.location.clone()),
-                format!("{project_path}: @font-face has no font-family"),
+                format!("{owner}: @font-face has no font-family"),
             ));
             return;
         };
@@ -270,24 +522,6 @@ impl ScanContext<'_> {
                     ));
                     continue;
                 };
-                if remote_url(&url) {
-                    sources.push(m::FontSource::External {
-                        url: url.clone(),
-                        format,
-                        asset: None,
-                        sha256: None,
-                        bytes: None,
-                        retrieved_url: None,
-                        license: None,
-                    });
-                    intake.diagnostics.push(diagnostic(
-                        Some(face.location.clone()),
-                        format!(
-                            "{url}: remote font URL is evidence only; static HTML intake does not fetch it"
-                        ),
-                    ));
-                    continue;
-                }
                 if url.starts_with("data:") {
                     intake.diagnostics.push(diagnostic(
                         Some(face.location.clone()),
@@ -295,64 +529,91 @@ impl ScanContext<'_> {
                     ));
                     continue;
                 }
-                let Some(font_site) = normalize_relative(base_site_path, &url) else {
-                    intake.diagnostics.push(diagnostic(
-                        Some(face.location.clone()),
-                        format!("{url}: font path escapes the HTML root or is not a file URL"),
-                    ));
-                    continue;
-                };
-                let font_project = project_relative(self.site_prefix, &font_site);
-                let Some(ext) = extension(&font_project) else {
-                    intake.diagnostics.push(diagnostic(
-                        Some(face.location.clone()),
-                        format!("{font_project}: font extension is not woff2, woff, ttf or otf"),
-                    ));
-                    continue;
-                };
-                let Some(full) = safe_project_path(self.site_root, &font_site) else {
-                    intake.diagnostics.push(diagnostic(
-                        Some(face.location.clone()),
-                        format!("{font_project}: font file is unavailable"),
-                    ));
-                    continue;
-                };
-                match fs::read(&full) {
-                    Ok(bytes) => {
-                        let digest = sha256(&bytes);
-                        if bytes.is_empty()
-                            || bytes.len() as u64 > MAX_FONT_BYTES
-                            || !dui_css::fonts::font_magic_matches(ext, &bytes)
-                        {
+                match base {
+                    SheetBase::Remote(sheet_url) => {
+                        if let Some(source) = self.remote_font_source(
+                            intake,
+                            &url,
+                            Some(sheet_url),
+                            format,
+                            &face.location,
+                        ) {
+                            sources.push(source);
+                        }
+                    }
+                    SheetBase::Local(base_site_path) => {
+                        if remote_url(&url) {
+                            if let Some(source) =
+                                self.remote_font_source(intake, &url, None, format, &face.location)
+                            {
+                                sources.push(source);
+                            }
+                            continue;
+                        }
+                        let Some(font_site) = normalize_relative(base_site_path, &url) else {
                             intake.diagnostics.push(diagnostic(
                                 Some(face.location.clone()),
                                 format!(
-                                    "{font_project}: font bytes are empty, oversized or do not match their extension"
+                                    "{url}: font path escapes the HTML root or is not a file URL"
                                 ),
                             ));
                             continue;
-                        }
-                        self.total_font_bytes += bytes.len() as u64;
-                        if self.total_font_bytes > MAX_TOTAL_FONT_BYTES {
+                        };
+                        let font_project = project_relative(self.site_prefix, &font_site);
+                        let Some(ext) = extension(&font_project) else {
                             intake.diagnostics.push(diagnostic(
                                 Some(face.location.clone()),
-                                format!("{font_project}: project font assets exceed the bounded total size"),
+                                format!(
+                                    "{font_project}: font extension is not woff2, woff, ttf or otf"
+                                ),
                             ));
                             continue;
+                        };
+                        let Some(full) = safe_project_path(self.site_root, &font_site) else {
+                            intake.diagnostics.push(diagnostic(
+                                Some(face.location.clone()),
+                                format!("{font_project}: font file is unavailable"),
+                            ));
+                            continue;
+                        };
+                        match fs::read(&full) {
+                            Ok(bytes) => {
+                                let digest = sha256(&bytes);
+                                if bytes.is_empty()
+                                    || bytes.len() as u64 > MAX_FONT_BYTES
+                                    || !dui_css::fonts::font_magic_matches(ext, &bytes)
+                                {
+                                    intake.diagnostics.push(diagnostic(
+                                        Some(face.location.clone()),
+                                        format!(
+                                            "{font_project}: font bytes are empty, oversized or do not match their extension"
+                                        ),
+                                    ));
+                                    continue;
+                                }
+                                self.total_font_bytes += bytes.len() as u64;
+                                if self.total_font_bytes > MAX_TOTAL_FONT_BYTES {
+                                    intake.diagnostics.push(diagnostic(
+                                        Some(face.location.clone()),
+                                        format!("{font_project}: project font assets exceed the bounded total size"),
+                                    ));
+                                    continue;
+                                }
+                                sources.push(m::FontSource::Asset {
+                                    path: font_project,
+                                    asset: format!("asset-{digest}.{ext}"),
+                                    sha256: digest,
+                                    bytes: bytes.len() as u64,
+                                    format,
+                                    license: None,
+                                });
+                            }
+                            Err(error) => intake.diagnostics.push(diagnostic(
+                                Some(face.location.clone()),
+                                format!("{font_project}: {error}"),
+                            )),
                         }
-                        sources.push(m::FontSource::Asset {
-                            path: font_project,
-                            asset: format!("asset-{digest}.{ext}"),
-                            sha256: digest,
-                            bytes: bytes.len() as u64,
-                            format,
-                            license: None,
-                        });
                     }
-                    Err(error) => intake.diagnostics.push(diagnostic(
-                        Some(face.location.clone()),
-                        format!("{font_project}: {error}"),
-                    )),
                 }
             }
         }
@@ -361,14 +622,14 @@ impl ScanContext<'_> {
         }
         sources.dedup();
         intake.faces.push(m::FontFace {
-            id: format!("{project_path}#font-face-{}", face.start),
+            id: format!("{owner}#font-face-{}", face.start),
             family,
             style: face.descriptors.get("font-style").cloned(),
             weight: face.descriptors.get("font-weight").cloned(),
             stretch: face.descriptors.get("font-stretch").cloned(),
             display: face.descriptors.get("font-display").cloned(),
             unicode_range: face.descriptors.get("unicode-range").cloned(),
-            stylesheet: Some(project_path.to_owned()),
+            stylesheet: Some(owner.to_owned()),
             stylesheet_sha256: Some(bytes_hash.to_owned()),
             screen_evidence: evidence.clone(),
             sources,
@@ -378,8 +639,10 @@ impl ScanContext<'_> {
     }
 }
 
-/// Collect font facts from the entry document's local linked and inline stylesheets plus their
-/// bounded local `@import` closure. Remote references stay evidence; nothing is fetched.
+/// Collect font facts from the entry document's linked and inline stylesheets plus their
+/// bounded `@import` closure. Local sheets read project files; remote stylesheets and remote
+/// font URLs are fetched through the shared bounded intake, which replays its content-hash
+/// cache offline. Anything that cannot be read or proven stays evidence with its reason.
 pub(crate) fn intake(site_root: &Path, site_prefix: &str, dom: &Dom) -> FontIntake {
     let mut out = FontIntake::default();
     let mut context = ScanContext {
@@ -388,6 +651,7 @@ pub(crate) fn intake(site_root: &Path, site_prefix: &str, dom: &Dom) -> FontInta
         seen_sheets: BTreeSet::new(),
         imported_sheets: 0,
         total_font_bytes: 0,
+        font_cache: BTreeMap::new(),
     };
     for node in &dom.nodes {
         match node.tag.as_deref() {
@@ -407,8 +671,30 @@ pub(crate) fn intake(site_root: &Path, site_prefix: &str, dom: &Dom) -> FontInta
                     continue;
                 };
                 if remote_url(href) {
-                    if !out.external_stylesheets.contains(&href.to_owned()) {
-                        out.external_stylesheets.push(href.to_owned());
+                    match resolve_remote_url(href, None) {
+                        Ok(url) => {
+                            let absolute = url.as_str().to_owned();
+                            if !out.external_stylesheets.contains(&absolute) {
+                                out.external_stylesheets.push(absolute);
+                            }
+                            context.scan_remote_sheet(
+                                &mut out,
+                                &url,
+                                0,
+                                Some(owner_evidence(node)),
+                                false,
+                                &node.location,
+                            );
+                        }
+                        Err(reason) => {
+                            if !out.external_stylesheets.contains(&href.to_owned()) {
+                                out.external_stylesheets.push(href.to_owned());
+                            }
+                            out.diagnostics.push(diagnostic(
+                                Some(node.location.clone()),
+                                format!("{href}: {reason}"),
+                            ));
+                        }
                     }
                     continue;
                 }
@@ -456,7 +742,8 @@ pub(crate) fn intake(site_root: &Path, site_prefix: &str, dom: &Dom) -> FontInta
                 let src = mask_except_range(&dom.src, start, end);
                 context.scan_one_text(
                     &mut out,
-                    &dom.site_path,
+                    &SheetBase::Local(dom.site_path.clone()),
+                    &dom.path,
                     &dom.path,
                     src,
                     sha256(dom.src[start..end].as_bytes()),

@@ -494,6 +494,7 @@ fn page_styles_with_limits(
             diagnostics.append(&mut intake.diagnostics);
             fonts.files.extend(intake.files);
             fonts.imports.extend(intake.imports);
+            fonts.remote_resources.extend(intake.remote_resources);
             group.external_stylesheets = intake.external_stylesheets;
             if !conditional {
                 group.font_faces = intake.faces;
