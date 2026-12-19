@@ -7040,6 +7040,7 @@ mod tests {
             padding: Default::default(),
             unresolved: Vec::new(),
             block_ellipsis: None,
+            inline_ellipses: Vec::new(),
             text_lines: Vec::new(),
             children,
         }
@@ -8265,6 +8266,7 @@ mod tests {
             padding: Default::default(),
             unresolved: Vec::new(),
             block_ellipsis: None,
+            inline_ellipses: Vec::new(),
             text_lines: vec![dui_layout::TextLineFragment {
                 line: 0,
                 x: 0.0,
