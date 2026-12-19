@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Permissive licenses (decided 2026-12-18: Unicode-3.0, CC0-1.0 and 0BSD joined the original five).
-const ALLOWED = new Set([
+export const ALLOWED = new Set([
   "MIT",
   "Apache-2.0",
   "BSD-2-Clause",

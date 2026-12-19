@@ -7,7 +7,7 @@
     "format:check": "oxfmt --check \"{adapters,apps,fixtures,packages,scripts}/**/*.{ts,tsx,mts,cts,css}\"",
     "check:version": "node scripts/check-version-sync.mts",
     "check:deps": "node scripts/check-crate-deps.mts",
-    "check:licenses": "node --test scripts/check-licenses.test.mts && node scripts/check-licenses.mts",
+    "check:licenses": "node --test scripts/check-licenses.test.mts scripts/check-licenses-npm.test.mts && node scripts/check-licenses.mts && node scripts/check-licenses-npm.mts",
     "check:independence": "node scripts/check-independence.mts",
     "check:style": "npm run lint && npm run format:check && npm run check:version && npm run check:independence",
     "check:inspect": "tsc --project scripts && cargo build --locked && node scripts/check-inspect.mts",

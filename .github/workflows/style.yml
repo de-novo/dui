@@ -76,7 +76,11 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 26
-      - name: Check Rust dependency licenses in every shipped Cargo workspace
+      - name: Build the canvas so the license check can scan its browser assets
+        run: |
+          npm ci --prefix apps/canvas
+          npm run build --prefix apps/canvas
+      - name: Check dependency licenses in every shipped Cargo workspace and npm lockfile
         run: npm run check:licenses
   inspect:
     runs-on: ubuntu-latest
