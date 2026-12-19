@@ -98,9 +98,63 @@ export function lengthCss(value: Json, _view: View): string {
   }
 }
 
+export function lengthExpressionCss(expression: Json | undefined, view: View): string | undefined {
+  if (!expression) return undefined;
+  switch (expression.kind) {
+    case "dimension":
+      return lengthCss(expression, view);
+    case "number":
+      return String(expression.value);
+    case "sum": {
+      const terms = (expression.terms ?? [])
+        .map((term: Json) => lengthExpressionCss(term, view))
+        .filter(Boolean);
+      return terms.length ? `calc(${terms.join(" + ")})` : undefined;
+    }
+    case "negate": {
+      const inner = lengthExpressionCss(expression.value, view);
+      return inner === undefined ? undefined : `calc(-1 * ${inner})`;
+    }
+    case "product": {
+      const factors = (expression.factors ?? [])
+        .map((factor: Json) => lengthExpressionCss(factor, view))
+        .filter(Boolean);
+      return factors.length ? `calc(${factors.join(" * ")})` : undefined;
+    }
+    case "invert": {
+      const inner = lengthExpressionCss(expression.value, view);
+      return inner === undefined ? undefined : `calc(1 / ${inner})`;
+    }
+    case "min":
+    case "max": {
+      const values = (expression.values ?? [])
+        .map((value: Json) => lengthExpressionCss(value, view))
+        .filter(Boolean);
+      return values.length ? `${expression.kind}(${values.join(", ")})` : undefined;
+    }
+    case "clamp": {
+      const min = lengthExpressionCss(expression.min, view);
+      const preferred = lengthExpressionCss(expression.preferred, view);
+      const max = lengthExpressionCss(expression.max, view);
+      return min && preferred && max ? `clamp(${min}, ${preferred}, ${max})` : undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+export function borderSpacingCss(value: Json | undefined, view: View): string | undefined {
+  if (!value || value.kind !== "borderSpacing") return undefined;
+  const horizontal = lengthExpressionCss(value.horizontal, view);
+  const vertical = lengthExpressionCss(value.vertical, view);
+  if (!horizontal || !vertical) return undefined;
+  return horizontal === vertical ? horizontal : `${horizontal} ${vertical}`;
+}
+
 export function scalarCss(value: Json | undefined, view: View): string | undefined {
   if (!value) return undefined;
   if (value.kind === "length") return lengthCss(value, view);
+  if (value.kind === "lengthExpression") return lengthExpressionCss(value.expression, view);
   if (value.kind === "clamp") {
     return `clamp(${lengthCss(value.min, view)}, ${lengthCss(value.preferred, view)}, ${lengthCss(value.max, view)})`;
   }
@@ -599,6 +653,12 @@ export function referenceCssFor(
       break;
     case "borderCollapse":
       pushKeyword(css, "border-collapse", value);
+      break;
+    case "tableLayout":
+      pushKeyword(css, "table-layout", value);
+      break;
+    case "borderSpacing":
+      push(css, "border-spacing", borderSpacingCss(value, view));
       break;
     case "verticalAlign":
       pushKeyword(css, "vertical-align", value);

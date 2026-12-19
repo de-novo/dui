@@ -106,6 +106,7 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
     matches!(
         property,
         sm::StyleProperty::BorderCollapse
+            | sm::StyleProperty::BorderSpacing
             | sm::StyleProperty::CaptionSide
             | sm::StyleProperty::Color
             | sm::StyleProperty::FontFamily
@@ -420,7 +421,8 @@ pub fn value_length_px(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => None,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::BorderSpacing { .. } => None,
     }
 }
 
@@ -487,7 +489,8 @@ fn resolve_value(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => Ok(Some(value.clone())),
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::BorderSpacing { .. } => Ok(Some(value.clone())),
     }
 }
 
@@ -699,6 +702,8 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::LineBreakStrategy => "lineBreakStrategy",
             sm::StyleProperty::FieldSizing => "fieldSizing",
             sm::StyleProperty::ClipShape => "clipShape",
+            sm::StyleProperty::TableLayout => "tableLayout",
+            sm::StyleProperty::BorderSpacing => "borderSpacing",
         }
     }
 }
@@ -802,6 +807,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::LetterSpacing
         | sm::StyleProperty::TextAlign
         | sm::StyleProperty::BorderCollapse
+        | sm::StyleProperty::TableLayout
+        | sm::StyleProperty::BorderSpacing
         | sm::StyleProperty::CaptionSide
         | sm::StyleProperty::VerticalAlign
         | sm::StyleProperty::TextTransform

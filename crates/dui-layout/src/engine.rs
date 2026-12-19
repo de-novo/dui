@@ -1,5 +1,6 @@
 mod balance;
 mod containment;
+mod fixed_table;
 mod pretty;
 
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle};
@@ -258,7 +259,8 @@ impl TextIndent {
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
-            | sm::StyleValue::ClipShape { .. } => None,
+            | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::BorderSpacing { .. } => None,
         }
     }
 
@@ -287,7 +289,8 @@ impl TextIndent {
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
-            | sm::StyleValue::ClipShape { .. } => false,
+            | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::BorderSpacing { .. } => false,
         }
     }
 
@@ -1279,6 +1282,18 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
             });
             unknown
         }
+        sm::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } => {
+            let mut unknown = false;
+            for expression in [horizontal, vertical] {
+                expression.dimensions(&mut |value, unit| {
+                    unknown |= length_metric_unknown(&sm::Length { value, unit }, font);
+                });
+            }
+            unknown
+        }
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_deref()
             .is_some_and(|value| value_has_unknown_font_metric(value, font)),
@@ -1499,7 +1514,8 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
             .and_then(|value| unknown_unit_name(value, font)),
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::ClipShape { .. } => {
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::BorderSpacing { .. } => {
             // Compound values are rejected as a whole; the exact unit is useful but not
             // essential evidence, so use the generic font-relative label here.
             value_has_unknown_font_metric(value, font).then_some("font-relative")
@@ -1623,6 +1639,18 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
             });
             found
         }
+        sm::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } => {
+            let mut found = false;
+            for expression in [horizontal, vertical] {
+                expression.dimensions(&mut |_, unit| {
+                    found |= container_query_unit(unit);
+                });
+            }
+            found
+        }
         sm::StyleValue::Token { resolved, .. } => {
             resolved.as_deref().is_some_and(value_has_container_query)
         }
@@ -1643,6 +1671,10 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
 fn value_has_percentage_length_expression(value: &sm::StyleValue) -> bool {
     match value {
         sm::StyleValue::LengthExpression { expression } => expression.contains_percentage(),
+        sm::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } => horizontal.contains_percentage() || vertical.contains_percentage(),
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_deref()
             .is_some_and(value_has_percentage_length_expression),
@@ -6109,12 +6141,14 @@ struct TableColumnMeasure {
 
 #[derive(Clone, Debug)]
 struct TableBuildContext {
+    fixed: Option<fixed_table::Tracks>,
     columns: Vec<TableColumnMeasure>,
     rows: Vec<NodeId>,
 }
 
 #[derive(Clone, Debug)]
 struct TableLayoutPlan {
+    fixed: Option<fixed_table::Tracks>,
     table: NodeId,
     rows: Vec<NodeId>,
     columns: Vec<TableColumnMeasure>,
@@ -6939,6 +6973,7 @@ impl<'a> Builder<'a> {
             block_ellipsis: false,
         });
         self.tables.push(TableLayoutPlan {
+            fixed: None,
             table,
             rows: vec![row],
             columns,
@@ -7443,8 +7478,14 @@ impl<'a> Builder<'a> {
             return vec![node];
         }
         let previous_table = if role == Some(TableRole::Table) {
-            let columns = measure_table_columns(element, &style, self.env, self.measurer);
+            let fixed = fixed_table::tracks(element, &style, self.env);
+            let columns = if fixed.is_some() {
+                Vec::new()
+            } else {
+                measure_table_columns(element, &style, self.env, self.measurer)
+            };
             Some(self.table_columns.replace(TableBuildContext {
+                fixed,
                 columns,
                 rows: Vec::new(),
             }))
@@ -7646,6 +7687,7 @@ impl<'a> Builder<'a> {
             && let Some(context) = self.table_columns.take()
         {
             self.tables.push(TableLayoutPlan {
+                fixed: context.fixed,
                 table: node,
                 rows: context.rows,
                 columns: context.columns,
@@ -8735,6 +8777,10 @@ impl Builder<'_> {
         // Plans are recorded inside out. A nested table must have its tracks
         // before it contributes to its containing cell.
         for plan in &mut self.tables {
+            if let Some(fixed) = &plan.fixed {
+                fixed.prepare(&mut self.tree, &plan.rows)?;
+                continue;
+            }
             if plan.columns.is_empty() {
                 continue;
             }
@@ -8816,7 +8862,10 @@ fn apply_table_widths(
         .max(0.0);
         // Resolve the author's minimum (including percentages) in the first
         // layout. Only raise a table that actually undershoots its grid.
-        let minimum: f64 = plan.columns.iter().map(|column| column.min_content).sum();
+        let minimum: f64 = match &plan.fixed {
+            Some(fixed) => fixed.minimum(),
+            None => plan.columns.iter().map(|column| column.min_content).sum(),
+        };
         if minimum > assignable_width {
             let mut style = tree.style(plan.table)?.clone();
             let insets = if style.box_sizing == BoxSizing::BorderBox {
@@ -8827,7 +8876,10 @@ fn apply_table_widths(
             style.min_size.width = LengthPercentageAuto::length((minimum + insets) as f32);
             tree.set_style(plan.table, style)?;
         }
-        let widths = automatic_table_column_widths(&plan.columns, assignable_width);
+        let widths = match &plan.fixed {
+            Some(fixed) => fixed.widths(assignable_width),
+            None => automatic_table_column_widths(&plan.columns, assignable_width),
+        };
         for row in &plan.rows {
             let mut style = tree
                 .style(*row)
@@ -10800,7 +10852,8 @@ fn resolve_container_value(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => None,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::BorderSpacing { .. } => None,
     }
 }
 
@@ -11277,7 +11330,8 @@ fn style_value_length_expression(value: &sm::StyleValue) -> Option<&sm::LengthEx
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => None,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::BorderSpacing { .. } => None,
     }
 }
 
@@ -18143,6 +18197,241 @@ mod tests {
                 assert_eq!(box_by_id(&tree, "wide").width, 520.0);
             }
         }
+    }
+
+    fn spacing_pair(
+        horizontal: sm::LengthExpressionNode,
+        vertical: sm::LengthExpressionNode,
+    ) -> sm::StyleValue {
+        sm::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        }
+    }
+
+    fn fixed_test_table_with_spacing(spacing: sm::StyleValue) -> sm::Element {
+        use sm::StyleProperty as P;
+        let mut first = table_cell("a", "th", "first");
+        first.style.push(declaration(P::Width, px(80.0)));
+        first.style.push(declaration(P::PaddingStart, px(8.0)));
+        first
+            .style
+            .push(declaration(P::BoxSizing, keyword("border-box")));
+        let header = table_row(
+            "header",
+            vec![
+                first,
+                table_cell("b", "th", "B"),
+                table_cell("c", "th", "C"),
+            ],
+        );
+        let mut long = table_cell("d", "td", "averylongunbreakablevalueinthefirstcolumn");
+        long.style.push(declaration(P::Width, px(900.0)));
+        let body = table_row(
+            "body",
+            vec![long, table_cell("e", "td", "E"), table_cell("f", "td", "F")],
+        );
+        let mut table = displayed(
+            element(
+                "fixed",
+                "table",
+                vec![
+                    sm::Node::Element(table_group(
+                        "head",
+                        "thead",
+                        "table-header-group",
+                        vec![header],
+                    )),
+                    sm::Node::Element(table_group(
+                        "content",
+                        "tbody",
+                        "table-row-group",
+                        vec![body],
+                    )),
+                ],
+            ),
+            "table",
+        );
+        table.style.push(declaration(P::Width, px(300.0)));
+        table
+            .style
+            .push(declaration(P::TableLayout, keyword("fixed")));
+        table.style.push(declaration(P::BorderSpacing, spacing));
+        table
+    }
+
+    fn fixed_test_table(
+        horizontal: sm::LengthExpressionNode,
+        vertical: sm::LengthExpressionNode,
+    ) -> sm::Element {
+        fixed_test_table_with_spacing(spacing_pair(horizontal, vertical))
+    }
+
+    fn unresolved_spacing(text: &str) -> sm::StyleValue {
+        sm::StyleValue::Unresolved {
+            text: text.into(),
+            reason: "test invalid border spacing".into(),
+            refinement: None,
+        }
+    }
+
+    #[test]
+    fn fixed_table_shares_first_row_tracks_across_groups_and_keeps_both_gaps() {
+        let table = fixed_test_table(
+            math_dimension(0.125, sm::LengthUnit::Rem),
+            math_dimension(4.0, sm::LengthUnit::Px),
+        );
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(table)]));
+        let table = box_by_id(&tree, "fixed");
+        assert_eq!(table.width, 300.0);
+        for [left, middle, right] in [["a", "b", "c"], ["d", "e", "f"]] {
+            for (id, x, width) in [
+                (left, 2.0, 80.0),
+                (middle, 84.0, 106.0),
+                (right, 192.0, 106.0),
+            ] {
+                let cell = box_by_id(&tree, id);
+                assert_eq!((cell.x, cell.width), (x, width), "{id}");
+            }
+        }
+        let first = box_by_id(&tree, "a");
+        let last = box_by_id(&tree, "d");
+        assert_eq!(first.y, 4.0);
+        assert!((last.y - first.y - first.height - 4.0).abs() < 0.01);
+        assert!((table.height - last.y - last.height - 4.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn fixed_table_evaluates_typed_spacing_calculations() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let table = fixed_test_table(
+            math_sum(vec![
+                math_dimension(1.0, sm::LengthUnit::Em),
+                math_dimension(2.0, sm::LengthUnit::Px),
+            ]),
+            math_dimension(4.0, sm::LengthUnit::Px),
+        );
+        let style = compute_style(&table.style, &ComputedStyle::default(), env);
+        let tracks = fixed_table::tracks(&table, &style, env).expect("fixed tracks");
+        assert_eq!(tracks.minimum(), 80.0 + 18.0 * 4.0);
+    }
+
+    #[test]
+    fn fixed_table_clamps_negative_spacing_calculations() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let table = fixed_test_table(
+            math_sum(vec![
+                math_dimension(2.0, sm::LengthUnit::Px),
+                math_negate(math_dimension(5.0, sm::LengthUnit::Px)),
+            ]),
+            math_dimension(4.0, sm::LengthUnit::Px),
+        );
+        let style = compute_style(&table.style, &ComputedStyle::default(), env);
+        let tracks = fixed_table::tracks(&table, &style, env).expect("fixed tracks");
+        assert_eq!(tracks.minimum(), 80.0);
+    }
+
+    #[test]
+    fn fixed_table_does_not_use_invalid_spacing_or_expand_spans() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let tracks = |table: &sm::Element| {
+            let style = compute_style(&table.style, &ComputedStyle::default(), env);
+            fixed_table::tracks(table, &style, env)
+        };
+        for invalid in ["var(--missing)", "10%", "-1px", "1px 2px 3px", "auto"] {
+            assert!(
+                tracks(&fixed_test_table_with_spacing(unresolved_spacing(invalid))).is_none(),
+                "{invalid}"
+            );
+        }
+        let mut table = fixed_test_table(
+            math_dimension(0.0, sm::LengthUnit::Px),
+            math_dimension(0.0, sm::LengthUnit::Px),
+        );
+        assert_eq!(
+            tracks(&table).expect("no spacing").widths(300.0),
+            vec![80.0, 110.0, 110.0]
+        );
+        let sm::Node::Element(head) = &mut table.children[0] else {
+            panic!("head")
+        };
+        let sm::Node::Element(row) = &mut head.children[0] else {
+            panic!("row")
+        };
+        let sm::Node::Element(cell) = &mut row.children[0] else {
+            panic!("cell")
+        };
+        cell.props.insert(
+            "colSpan".into(),
+            sm::Expr::Literal {
+                value: serde_json::json!(2),
+            },
+        );
+        assert!(tracks(&table).is_none());
+    }
+
+    #[test]
+    fn nested_fixed_tables_use_independent_tracks_and_auto_tables_keep_intrinsic_sizing() {
+        let zero = || math_dimension(0.0, sm::LengthUnit::Px);
+        let mut outer = fixed_test_table(
+            math_dimension(2.0, sm::LengthUnit::Px),
+            math_dimension(2.0, sm::LengthUnit::Px),
+        );
+        let mut inner = fixed_test_table(
+            math_dimension(5.0, sm::LengthUnit::Px),
+            math_dimension(5.0, sm::LengthUnit::Px),
+        );
+        inner.style[1].value = px(200.0);
+        let sm::Node::Element(group) = &mut outer.children[1] else {
+            panic!("group")
+        };
+        let sm::Node::Element(row) = &mut group.children[0] else {
+            panic!("row")
+        };
+        let sm::Node::Element(cell) = &mut row.children[1] else {
+            panic!("cell")
+        };
+        fn rename(element: &mut sm::Element) {
+            element.id.insert_str(0, "nested-");
+            for child in &mut element.children {
+                if let sm::Node::Element(child) = child {
+                    rename(child);
+                }
+                if let sm::Node::Text(child) = child {
+                    child.id.insert_str(0, "nested-");
+                }
+            }
+        }
+        rename(&mut inner);
+        cell.children = vec![sm::Node::Element(inner)];
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(outer)]));
+        assert_eq!(box_by_id(&tree, "e").width, 106.0);
+        assert_eq!(box_by_id(&tree, "nested-e").width, 50.0);
+        let mut auto = fixed_test_table(zero(), zero());
+        auto.style[2].value = keyword("auto");
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(auto)]));
+        assert!(box_by_id(&tree, "d").width > 80.0);
     }
 
     /// `table-layout` and `border-spacing` are still unmodeled winners. Layout must

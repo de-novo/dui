@@ -1003,6 +1003,15 @@
       "category": "table",
       "spec": "CSS 2.1 §17.6.1 (border-spacing): initial value 0; applies to table and inline-table elements; its lengths specify the distance separating adjoining cell borders in the separated borders model."
     },
+    "table-layout": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "initialValue": ["keyword", "auto"],
+      "appliesToDisplay": ["table", "inline-table"],
+      "inherited": false,
+      "category": "table",
+      "spec": "CSS 2.1 §17.5.2 (table-layout): initial value auto; applies to table and inline-table elements; fixed table layout does not depend on the contents of the cells, only on the table width, column widths, borders and cell spacing."
+    },
     "line-break": {
       "affectsPaint": false,
       "affectsLayout": true,

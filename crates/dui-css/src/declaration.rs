@@ -708,6 +708,11 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 };
                 (vec![P::TabSize], parsed)
             }
+            "table-layout" => (
+                vec![P::TableLayout],
+                keyword_value(raw, &[("auto", "auto"), ("fixed", "fixed")]),
+            ),
+            "border-spacing" => (vec![P::BorderSpacing], crate::value::border_spacing(raw)),
             "opacity" => (
                 vec![P::Opacity],
                 raw.parse::<f64>()

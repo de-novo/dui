@@ -769,6 +769,36 @@ pub fn math_function_value(raw: &str) -> bool {
         .any(|prefix| lower.starts_with(prefix))
 }
 
+/// Whether the text is exactly one top-level math function. Multi-component
+/// values such as border spacing may begin with calc() without being one length.
+pub fn complete_math_function_value(raw: &str) -> bool {
+    if !math_function_value(raw) {
+        return false;
+    }
+    let Ok(tokens) = tokenize(raw) else {
+        // A tokenization failure cannot prove trailing components. Treat the text as
+        // one candidate calculation so its precise math error survives.
+        return true;
+    };
+    let mut depth = 0usize;
+    for (index, token) in tokens.iter().enumerate() {
+        match token {
+            Token::Function(_) | Token::Open => depth += 1,
+            Token::Close => {
+                if depth == 0 {
+                    return false;
+                }
+                depth -= 1;
+                if depth == 0 {
+                    return index + 1 == tokens.len();
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
 /// Parse one complete calc(), min(), max() or clamp() value as a length-percentage
 /// calculation. Type checking follows CSS Values and Units 4 §10.9 with percentages
 /// resolving to lengths, as they do in length-percentage properties.

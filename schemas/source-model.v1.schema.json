@@ -2018,7 +2018,9 @@
         "textIndent",
         "lineBreakStrategy",
         "fieldSizing",
-        "clipShape"
+        "clipShape",
+        "tableLayout",
+        "borderSpacing"
       ]
     },
     "length": {
@@ -2275,6 +2277,26 @@
         }
       }
     },
+    "borderSpacingValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "horizontal",
+        "vertical"
+      ],
+      "properties": {
+        "kind": {
+          "const": "borderSpacing"
+        },
+        "horizontal": {
+          "$ref": "#/$defs/lengthExpressionNode"
+        },
+        "vertical": {
+          "$ref": "#/$defs/lengthExpressionNode"
+        }
+      }
+    },
     "finalValue": {
       "type": "object",
       "required": [
@@ -2489,6 +2511,9 @@
         },
         {
           "$ref": "#/$defs/lengthExpressionValue"
+        },
+        {
+          "$ref": "#/$defs/borderSpacingValue"
         }
       ]
     },
@@ -2711,6 +2736,9 @@
         },
         {
           "$ref": "#/$defs/lengthExpressionValue"
+        },
+        {
+          "$ref": "#/$defs/borderSpacingValue"
         }
       ]
     },

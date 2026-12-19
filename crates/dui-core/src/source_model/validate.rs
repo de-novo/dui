@@ -991,6 +991,21 @@ impl<'a> Check<'a> {
             StyleValue::LengthExpression { expression } => {
                 self.length_expression(&format!("{pointer}/expression"), expression);
             }
+            StyleValue::BorderSpacing {
+                horizontal,
+                vertical,
+            } => {
+                self.length_expression(&format!("{pointer}/horizontal"), horizontal);
+                self.length_expression(&format!("{pointer}/vertical"), vertical);
+                for (axis, expression) in [("horizontal", horizontal), ("vertical", vertical)] {
+                    if expression.contains_percentage() {
+                        self.error(
+                            format!("{pointer}/{axis}"),
+                            "border-spacing lengths cannot be percentages",
+                        );
+                    }
+                }
+            }
             StyleValue::Color { value, css } => {
                 if !is_hex_color(value) {
                     self.error(format!("{pointer}/value"), "must be #rrggbb or #rrggbbaa");
@@ -2624,6 +2639,7 @@ impl<'a> Check<'a> {
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
             | StyleValue::LengthExpression { .. }
+            | StyleValue::BorderSpacing { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
@@ -2763,6 +2779,7 @@ impl<'a> Check<'a> {
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
             | StyleValue::LengthExpression { .. }
+            | StyleValue::BorderSpacing { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
@@ -2874,6 +2891,7 @@ impl<'a> Check<'a> {
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
             | StyleValue::LengthExpression { .. }
+            | StyleValue::BorderSpacing { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
@@ -3152,6 +3170,8 @@ impl FeatureScan {
                 | P::LineBreakStrategy
                 | P::FieldSizing
                 | P::ClipShape
+                | P::TableLayout
+                | P::BorderSpacing
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
@@ -3378,6 +3398,13 @@ impl FeatureScan {
             StyleValue::LengthExpression { expression } => {
                 self.mark(ReaderFeature::LengthExpressionValue, pointer);
                 self.length_expression(&format!("{pointer}/expression"), expression);
+            }
+            StyleValue::BorderSpacing {
+                horizontal,
+                vertical,
+            } => {
+                self.length_expression(&format!("{pointer}/horizontal"), horizontal);
+                self.length_expression(&format!("{pointer}/vertical"), vertical);
             }
             StyleValue::Color { .. } | StyleValue::Number { .. } | StyleValue::Keyword { .. } => {}
             StyleValue::Tracks { tracks } => {
@@ -3890,6 +3917,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::ClipShape { .. } | StyleValue::Unresolved { .. }
             );
         }
+        P::BorderSpacing => {
+            return match value {
+                StyleValue::BorderSpacing { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "inherit",
+                _ => false,
+            };
+        }
         P::BackgroundClip => {
             return match value {
                 StyleValue::Keyword { value } => matches!(
@@ -3912,6 +3946,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
                 | StyleValue::LengthExpression { .. }
+                | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
@@ -3933,6 +3968,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
                 | StyleValue::LengthExpression { .. }
+                | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
@@ -3952,6 +3988,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
                 | StyleValue::LengthExpression { .. }
+                | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
@@ -4176,6 +4213,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         ),
         P::BorderCollapse => (false, false, false, Some(&["collapse", "separate"])),
         P::CaptionSide => (false, false, false, Some(&["top", "bottom"])),
+        P::TableLayout => (false, false, false, Some(&["auto", "fixed"])),
         P::WordBreak => (
             false,
             false,
@@ -4307,9 +4345,10 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::Transform
         | P::FillLayers
         | P::ClipShape
+        | P::BorderSpacing
         | P::BackgroundClip => {
             unreachable!(
-                "grid, transform, fill and background-clip values return before the scalar table"
+                "grid, transform, fill, clip-shape and border-spacing values return before the scalar table"
             )
         }
     };
@@ -4343,6 +4382,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 && (!matches!(property, P::ColumnWidth | P::TabSize)
                     || !expression.contains_percentage())
         }
+        StyleValue::BorderSpacing { .. } => false,
         StyleValue::Number { value } => {
             number
                 && (!matches!(property, P::Order | P::ZIndex) || value.fract() == 0.0)

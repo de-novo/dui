@@ -4469,6 +4469,161 @@ fn invalid_math_substitution_stays_unresolved_with_the_type_error() {
     assert!(reason.contains("type mismatch"), "{reason}");
 }
 
+fn assert_border_spacing_dimensions(
+    target: &sm::Element,
+    horizontal: (f64, sm::LengthUnit),
+    vertical: (f64, sm::LengthUnit),
+) {
+    let value = style_value(target, sm::StyleProperty::BorderSpacing);
+    let Some(sm::StyleValue::BorderSpacing {
+        horizontal: x,
+        vertical: y,
+    }) = value
+    else {
+        panic!("borderSpacing must be a typed pair: {target:#?}");
+    };
+    for (node, (expected, unit), axis) in [(x, horizontal, "horizontal"), (y, vertical, "vertical")]
+    {
+        assert!(
+            matches!(
+                node,
+                sm::LengthExpressionNode::Dimension { value, unit: actual }
+                    if (value - expected).abs() < 0.000001 && *actual == unit
+            ),
+            "{axis}: {node:?}"
+        );
+    }
+}
+
+fn table_target_with_rules(rules: Vec<Value>) -> sm::Element {
+    let target_node = element("target@0", "table", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, rules, vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    target(&expanded.model)
+}
+
+#[test]
+fn table_layout_and_border_spacing_reach_the_expanded_model() {
+    let target = table_target_with_rules(vec![
+        grid_rule("r1-table-layout", 1, "table-layout", "fixed"),
+        grid_rule(
+            "r2-border-spacing",
+            2,
+            "border-spacing",
+            "calc(.25rem * .5) 4px",
+        ),
+    ]);
+    assert!(
+        matches!(
+            style_value(&target, sm::StyleProperty::TableLayout),
+            Some(sm::StyleValue::Keyword { value }) if value == "fixed"
+        ),
+        "{target:#?}"
+    );
+    assert_border_spacing_dimensions(
+        &target,
+        (0.125, sm::LengthUnit::Rem),
+        (4.0, sm::LengthUnit::Px),
+    );
+    assert!(
+        !target.unmodeled_style.iter().any(|declaration| matches!(
+            declaration.css_property.as_str(),
+            "table-layout" | "border-spacing"
+        )),
+        "modeled table properties must not remain unmodeled: {target:#?}"
+    );
+}
+
+#[test]
+fn substituted_multi_component_border_spacing_becomes_typed() {
+    let target = custom_length_substitution_case(
+        "borderSpacing",
+        "border-spacing",
+        "var(--s) 4px",
+        vec![("--s", "calc(.25rem * .5)")],
+    );
+    assert_border_spacing_dimensions(
+        &target,
+        (0.125, sm::LengthUnit::Rem),
+        (4.0, sm::LengthUnit::Px),
+    );
+}
+
+#[test]
+fn one_component_border_spacing_calc_supplies_both_axes() {
+    let target = custom_length_substitution_case(
+        "borderSpacing",
+        "border-spacing",
+        "var(--missing, calc(1em + 2px))",
+        vec![],
+    );
+    let value = style_value(&target, sm::StyleProperty::BorderSpacing);
+    let Some(sm::StyleValue::BorderSpacing {
+        horizontal,
+        vertical,
+    }) = value
+    else {
+        panic!("borderSpacing must be a typed pair: {target:#?}");
+    };
+    assert_eq!(horizontal, vertical);
+    assert!(
+        matches!(horizontal, sm::LengthExpressionNode::Sum { .. }),
+        "{horizontal:?}"
+    );
+}
+
+#[test]
+fn border_spacing_computes_to_absolute_lengths_before_inheritance() {
+    let inner = element("inner@0", "table", "inner", vec![], vec![]);
+    let outer = element("outer@0", "table", "outer", vec![inner], vec![]);
+    let root = element("root@0", "section", "shell", vec![outer], vec![]);
+    let mut source = model(
+        root,
+        vec![
+            parsed_class_css_rule("r1-font", 1, "outer", "font-size", "20px"),
+            parsed_class_css_rule(
+                "r2-spacing",
+                2,
+                "outer",
+                "border-spacing",
+                "calc(.5em + 2px) 4px",
+            ),
+            parsed_class_css_rule("r3-inherit", 3, "inner", "border-spacing", "inherit"),
+        ],
+        vec![],
+    );
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(outer) = &root.children[0] else {
+        panic!("outer")
+    };
+    assert_border_spacing_dimensions(outer, (12.0, sm::LengthUnit::Px), (4.0, sm::LengthUnit::Px));
+    let sm::Node::Element(inner) = &outer.children[0] else {
+        panic!("inner")
+    };
+    assert_border_spacing_dimensions(inner, (12.0, sm::LengthUnit::Px), (4.0, sm::LengthUnit::Px));
+}
+
+#[test]
+fn negative_border_spacing_calculation_clamps_to_zero() {
+    let target = table_target_with_rules(vec![grid_rule(
+        "r1-spacing",
+        1,
+        "border-spacing",
+        "calc(2px - 5px) 4px",
+    )]);
+    assert_border_spacing_dimensions(
+        &target,
+        (0.0, sm::LengthUnit::Px),
+        (4.0, sm::LengthUnit::Px),
+    );
+}
+
 #[test]
 fn calc_var_shorthand_with_unproven_variable_stays_unresolved() {
     let uncertain = uncertain_universal_custom_rule(

@@ -7140,6 +7140,18 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         sm::StyleValue::LengthExpression { expression } => {
             Some(length_expression_css_text(expression))
         }
+        sm::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } => {
+            let horizontal = length_expression_css_text(horizontal);
+            let vertical = length_expression_css_text(vertical);
+            Some(if horizontal == vertical {
+                horizontal
+            } else {
+                format!("{horizontal} {vertical}")
+            })
+        }
         sm::StyleValue::Color { value, .. } => Some(value.clone()),
         sm::StyleValue::Number { value } => Some(css_number(*value)),
         sm::StyleValue::Keyword { value } => Some(value.clone()),
@@ -8661,7 +8673,7 @@ fn typed_math_substitution(
     css_property: &str,
     text: &str,
 ) -> Option<Result<sm::StyleValue, String>> {
-    if !dui_css::math::math_function_value(text) {
+    if !dui_css::math::complete_math_function_value(text) {
         return None;
     }
     Some(
@@ -9030,6 +9042,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::Order => "order",
         P::TextAlign => "text-align",
         P::BorderCollapse => "border-collapse",
+        P::TableLayout => "table-layout",
+        P::BorderSpacing => "border-spacing",
         P::CaptionSide => "caption-side",
         P::VerticalAlign => "vertical-align",
         P::TextTransform => "text-transform",
@@ -9158,6 +9172,8 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "order" => P::Order,
         "text-align" => P::TextAlign,
         "border-collapse" => P::BorderCollapse,
+        "table-layout" => P::TableLayout,
+        "border-spacing" => P::BorderSpacing,
         "caption-side" => P::CaptionSide,
         "vertical-align" => P::VerticalAlign,
         "text-transform" => P::TextTransform,
@@ -9948,6 +9964,7 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -12092,6 +12109,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
+                sm::StyleValue::BorderSpacing { .. } => "border spacing pair",
                 sm::StyleValue::Unresolved { .. } => "unresolved value",
                 sm::StyleValue::Keyword { .. } | sm::StyleValue::Token { .. } => {
                     unreachable!("keyword and token rejection are classified above")
@@ -13181,82 +13199,6 @@ fn unmodeled_candidate_rule_ids(
 // type. Limit this path to whole spacing components with no inheritance,
 // where the consumer and declaration share the same font environment.
 // Do not cache the candidate as a general custom-property token stream.
-fn substituted_spacing(
-    raw: &str,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    index: usize,
-    viewport: Option<Viewport>,
-    scheme: Option<sm::ColorScheme>,
-) -> Option<String> {
-    if !raw.contains("var(") || raw.len() > 512 {
-        return None;
-    }
-    if let Substitution::Value { text, .. } = substitute_vars(
-        raw,
-        table,
-        tree,
-        index,
-        viewport,
-        scheme,
-        &mut BTreeSet::new(),
-        0,
-    ) {
-        return (text.len() <= 512).then_some(text);
-    }
-    let mut lengths = Vec::new();
-    for component in raw.split_ascii_whitespace() {
-        if lengths.len() == 2 {
-            return None;
-        }
-        let name = component.strip_prefix("var(")?.strip_suffix(')')?;
-        let registration = table
-            .registered_properties
-            .iter()
-            .rev()
-            .find(|r| r.name == name)?;
-        if registration.inherits || registration.syntax.trim() != "<length>" {
-            return None;
-        }
-        let CustomEnvironmentValue::Value { raw, element, .. } = custom_property_value_uncached(
-            table,
-            tree,
-            index,
-            name,
-            viewport,
-            scheme,
-            RegistrationSemantics::Valid(registration),
-        ) else {
-            return None;
-        };
-        if element.is_some_and(|at| at != index) || raw.len() > 512 {
-            return None;
-        }
-        let Substitution::Value { text, .. } = substitute_vars(
-            &raw,
-            table,
-            tree,
-            index,
-            viewport,
-            scheme,
-            &mut BTreeSet::new(),
-            0,
-        ) else {
-            return None;
-        };
-        let length =
-            parse_length_text(&text).or_else(|| parse_calc_length_viewport(&text, viewport))?;
-        if !matches!(&length, sm::StyleValue::Length {value,unit: sm::LengthUnit::Px | sm::LengthUnit::Rem | sm::LengthUnit::Em} if value.is_finite() && *value >= 0.0)
-        {
-            return None;
-        }
-        // Keep relative units until layout has the actual root and cell font sizes.
-        lengths.push(text.trim().to_owned());
-    }
-    let text = lengths.join(" ");
-    (!text.is_empty() && text.len() <= 512).then_some(text)
-}
-
 #[allow(clippy::too_many_arguments)]
 fn collect_unmodeled_decisions(
     node: &sm::Node,
@@ -13295,18 +13237,7 @@ fn collect_unmodeled_decisions(
                         continue;
                     }
                     let effect = dui_css::property_effects::classify(css_property);
-                    let substituted_value = if css_property == "border-spacing" {
-                        custom_declaration_raw_text(&from.text).and_then(|raw| {
-                            substituted_spacing(
-                                raw,
-                                table,
-                                tree,
-                                element_index,
-                                viewport,
-                                color_scheme,
-                            )
-                        })
-                    } else if animation_timing_declaration_property(css_property) {
+                    let substituted_value = if animation_timing_declaration_property(css_property) {
                         substituted_animation_value(
                             &from.text,
                             table,
@@ -14215,7 +14146,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 20] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 21] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -14233,6 +14164,7 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 20] = [
     sm::StyleProperty::TextIndent,
     sm::StyleProperty::LineBreakStrategy,
     sm::StyleProperty::CaptionSide,
+    sm::StyleProperty::BorderSpacing,
     sm::StyleProperty::ListStyleType,
     sm::StyleProperty::ListStyleImage,
     sm::StyleProperty::ListStylePosition,
@@ -14332,6 +14264,348 @@ fn resolve_inherited_length_px(
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+struct InheritedMathValue {
+    value: f64,
+    length_power: i32,
+}
+
+fn inherited_math_value(
+    expression: &sm::LengthExpressionNode,
+    property: sm::StyleProperty,
+    reference_font_size: Option<FontSizeState>,
+    root_font_size: Option<FontSizeState>,
+    viewport: Option<Viewport>,
+    depth: usize,
+) -> Result<Option<InheritedMathValue>, String> {
+    use sm::LengthExpressionNode as Node;
+    if depth > 16 {
+        return Err(
+            "Cannot resolve inherited border-spacing because the calculation is too deep".into(),
+        );
+    }
+    let same_type = |left: InheritedMathValue, right: InheritedMathValue| {
+        left.length_power == right.length_power
+    };
+    match expression {
+        Node::Number { value } => Ok(Some(InheritedMathValue {
+            value: *value,
+            length_power: 0,
+        })),
+        Node::Dimension { value, unit } => resolve_inherited_length_px(
+            &sm::Length {
+                value: *value,
+                unit: *unit,
+            },
+            property,
+            reference_font_size,
+            root_font_size,
+            viewport,
+        )
+        .map(|px| {
+            px.map(|value| InheritedMathValue {
+                value,
+                length_power: 1,
+            })
+        }),
+        Node::Sum { terms } => {
+            let mut total: Option<InheritedMathValue> = None;
+            for term in terms {
+                let Some(next) = inherited_math_value(
+                    term,
+                    property,
+                    reference_font_size,
+                    root_font_size,
+                    viewport,
+                    depth + 1,
+                )?
+                else {
+                    return Ok(None);
+                };
+                total = Some(match total {
+                    Some(mut total) => {
+                        if !same_type(total, next) {
+                            return Err(
+                                "Cannot resolve inherited border-spacing because the calculation types do not match"
+                                    .into(),
+                            );
+                        }
+                        total.value += next.value;
+                        total
+                    }
+                    None => next,
+                });
+            }
+            Ok(total)
+        }
+        Node::Negate { value } => {
+            let Some(mut value) = inherited_math_value(
+                value,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            value.value = -value.value;
+            Ok(Some(value))
+        }
+        Node::Product { factors } => {
+            let mut total: Option<InheritedMathValue> = None;
+            for factor in factors {
+                let Some(next) = inherited_math_value(
+                    factor,
+                    property,
+                    reference_font_size,
+                    root_font_size,
+                    viewport,
+                    depth + 1,
+                )?
+                else {
+                    return Ok(None);
+                };
+                total = Some(match total {
+                    Some(mut total) => {
+                        total.value *= next.value;
+                        total.length_power += next.length_power;
+                        total
+                    }
+                    None => next,
+                });
+            }
+            Ok(total)
+        }
+        Node::Invert { value } => {
+            let Some(mut value) = inherited_math_value(
+                value,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            value.value = 1.0 / value.value;
+            value.length_power = -value.length_power;
+            Ok(Some(value))
+        }
+        Node::Min { values } | Node::Max { values } => {
+            let maximum = matches!(expression, Node::Max { .. });
+            let mut result: Option<InheritedMathValue> = None;
+            for value in values {
+                let Some(next) = inherited_math_value(
+                    value,
+                    property,
+                    reference_font_size,
+                    root_font_size,
+                    viewport,
+                    depth + 1,
+                )?
+                else {
+                    return Ok(None);
+                };
+                result = Some(match result {
+                    Some(mut result) => {
+                        if !same_type(result, next) {
+                            return Err(
+                                "Cannot resolve inherited border-spacing because the calculation types do not match"
+                                    .into(),
+                            );
+                        }
+                        result.value = if maximum {
+                            result.value.max(next.value)
+                        } else {
+                            result.value.min(next.value)
+                        };
+                        result
+                    }
+                    None => next,
+                });
+            }
+            Ok(result)
+        }
+        Node::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            let Some(min) = inherited_math_value(
+                min,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            let Some(preferred) = inherited_math_value(
+                preferred,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            let Some(max) = inherited_math_value(
+                max,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            if !same_type(min, preferred) || !same_type(min, max) {
+                return Err(
+                    "Cannot resolve inherited border-spacing because the calculation types do not match"
+                        .into(),
+                );
+            }
+            let value = if preferred.value <= min.value {
+                min.value
+            } else if preferred.value >= max.value {
+                max.value
+            } else {
+                preferred.value
+            };
+            Ok(Some(InheritedMathValue {
+                value,
+                length_power: min.length_power,
+            }))
+        }
+    }
+}
+
+fn inherited_math_length_px(
+    expression: &sm::LengthExpressionNode,
+    property: sm::StyleProperty,
+    reference_font_size: Option<FontSizeState>,
+    root_font_size: Option<FontSizeState>,
+    viewport: Option<Viewport>,
+) -> Result<Option<f64>, String> {
+    let Some(value) = inherited_math_value(
+        expression,
+        property,
+        reference_font_size,
+        root_font_size,
+        viewport,
+        0,
+    )?
+    else {
+        return Ok(None);
+    };
+    if value.length_power != 1 {
+        return Err(
+            "Cannot resolve inherited border-spacing because the calculation is not a length"
+                .into(),
+        );
+    }
+    Ok(Some(value.value))
+}
+
+fn spacing_dimension(px: f64) -> sm::LengthExpressionNode {
+    sm::LengthExpressionNode::Dimension {
+        value: px,
+        unit: sm::LengthUnit::Px,
+    }
+}
+
+fn spacing_expression_has_local_context_unit(expression: &sm::LengthExpressionNode) -> bool {
+    let mut local = false;
+    expression.dimensions(&mut |_, unit| {
+        local |= length_unit_compounds_on_inheritance(unit)
+            || matches!(
+                unit,
+                sm::LengthUnit::Cqw
+                    | sm::LengthUnit::Cqh
+                    | sm::LengthUnit::Cqi
+                    | sm::LengthUnit::Cqb
+                    | sm::LengthUnit::Cqmin
+                    | sm::LengthUnit::Cqmax
+            );
+    });
+    local
+}
+
+fn compute_border_spacing_inherited(
+    horizontal: &sm::LengthExpressionNode,
+    vertical: &sm::LengthExpressionNode,
+    value: &sm::StyleValue,
+    from: &sm::StyleSource,
+    reference_font_size: Option<FontSizeState>,
+    root_font_size: Option<FontSizeState>,
+    viewport: Option<Viewport>,
+) -> (sm::StyleValue, Option<f64>) {
+    let property = sm::StyleProperty::BorderSpacing;
+    let horizontal_px = inherited_math_length_px(
+        horizontal,
+        property,
+        reference_font_size,
+        root_font_size,
+        viewport,
+    );
+    let vertical_px = inherited_math_length_px(
+        vertical,
+        property,
+        reference_font_size,
+        root_font_size,
+        viewport,
+    );
+    let unresolved = |reason: String| {
+        (
+            sm::StyleValue::Unresolved {
+                text: from.text.clone(),
+                reason,
+                refinement: None,
+            },
+            None,
+        )
+    };
+    match (horizontal_px, vertical_px) {
+        // CSS Values 4 §10.12 clamps a top-level calculation to the property's
+        // range at computed-value time. Literal negatives are rejected during
+        // parsing; a finite negative result here therefore clamps to zero.
+        (Ok(Some(x)), Ok(Some(y)))
+            if x.is_finite() && y.is_finite() && (x as f32).is_finite() && (y as f32).is_finite() =>
+        {
+            (
+                sm::StyleValue::BorderSpacing {
+                    horizontal: spacing_dimension(x.max(0.0)),
+                    vertical: spacing_dimension(y.max(0.0)),
+                },
+                None,
+            )
+        }
+        (Err(reason), _) | (_, Err(reason)) => unresolved(reason),
+        (Ok(Some(_)), Ok(Some(_))) => unresolved(
+            "Cannot resolve inherited border-spacing because a length is non-finite".into(),
+        ),
+        _ if spacing_expression_has_local_context_unit(horizontal)
+            || spacing_expression_has_local_context_unit(vertical) =>
+        {
+            unresolved(
+                "Cannot resolve inherited border-spacing because it depends on element font metrics or container units"
+                    .into(),
+            )
+        }
+        // Root, viewport and platform-scale units are identical on a descendant, so an
+        // unresolved environment does not change the inherited meaning of the calculation.
+        _ => (value.clone(), None),
+    }
+}
+
 /// Inherited properties whose computed value is an absolute length even when declared in
 /// font-relative units (CSS Fonts 4, CSS Inline 3 `line-height`, CSS Text 3 `letter-spacing`
 /// and `tab-size`).
@@ -14343,6 +14617,8 @@ fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::LetterSpacing
             | sm::StyleProperty::TabSize
             | sm::StyleProperty::TextIndent
+            // CSS 2.1 §17.6.1: the computed value is two absolute lengths.
+            | sm::StyleProperty::BorderSpacing
     )
 }
 
@@ -14673,7 +14949,8 @@ fn compute_font_size_inherited(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => (value.clone(), None),
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::BorderSpacing { .. } => (value.clone(), None),
     }
 }
 
@@ -14806,6 +15083,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -14981,6 +15259,18 @@ fn compute_inherited_value(
                 _ => (value.clone(), None),
             }
         }
+        sm::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } => compute_border_spacing_inherited(
+            horizontal,
+            vertical,
+            value,
+            from,
+            reference_font_size,
+            root_font_size,
+            viewport,
+        ),
         sm::StyleValue::Number { .. }
         | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Keyword { .. }
@@ -15049,6 +15339,18 @@ fn value_compounds_on_inheritance(
             expression.dimensions(&mut |_, unit| {
                 compounds_on_inheritance |= compounds(unit);
             });
+            compounds_on_inheritance
+        }
+        sm::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } => {
+            let mut compounds_on_inheritance = false;
+            for expression in [horizontal, vertical] {
+                expression.dimensions(&mut |_, unit| {
+                    compounds_on_inheritance |= compounds(unit);
+                });
+            }
             compounds_on_inheritance
         }
         sm::StyleValue::Number { .. }
@@ -15130,6 +15432,7 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::TextIndent => "text-indent",
         P::LineBreakStrategy => "text-wrap-style",
         P::CaptionSide => "caption-side",
+        P::BorderSpacing => "border-spacing",
         P::ListStyleType => "list-style-type",
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",
@@ -16566,6 +16869,13 @@ fn resolve_inherited_keywords_node(
                             );
                             (computed, None)
                         };
+                        if property == sm::StyleProperty::BorderSpacing
+                            && computed != value
+                            && !matches!(computed, sm::StyleValue::Unresolved { .. })
+                            && let Some(declaration) = element.style.get_mut(index)
+                        {
+                            declaration.value = computed.clone();
+                        }
                         if property == sm::StyleProperty::FontSize {
                             own_font_size = font_state;
                             // Font-size keywords have no independent meaning in the layout

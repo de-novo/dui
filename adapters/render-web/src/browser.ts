@@ -222,6 +222,7 @@ function ensureRendererCss(): void {
 
 const INHERITED_PROPERTIES = new Set([
   "borderCollapse",
+  "borderSpacing",
   "color",
   "fontFamily",
   "fontSize",
@@ -414,9 +415,69 @@ function clampCss(value: Json, input: Required<RenderInput>): string {
   return `clamp(${lengthCss(value.min, input)}, ${lengthCss(value.preferred, input)}, ${lengthCss(value.max, input)})`;
 }
 
+function lengthExpressionCss(
+  expression: Json | undefined,
+  input: Required<RenderInput>,
+): string | undefined {
+  if (!expression) return undefined;
+  switch (expression.kind) {
+    case "dimension":
+      return lengthCss(expression, input);
+    case "number":
+      return String(expression.value);
+    case "sum": {
+      const terms = (expression.terms ?? [])
+        .map((term: Json) => lengthExpressionCss(term, input))
+        .filter(Boolean);
+      return terms.length ? `calc(${terms.join(" + ")})` : undefined;
+    }
+    case "negate": {
+      const inner = lengthExpressionCss(expression.value, input);
+      return inner === undefined ? undefined : `calc(-1 * ${inner})`;
+    }
+    case "product": {
+      const factors = (expression.factors ?? [])
+        .map((factor: Json) => lengthExpressionCss(factor, input))
+        .filter(Boolean);
+      return factors.length ? `calc(${factors.join(" * ")})` : undefined;
+    }
+    case "invert": {
+      const inner = lengthExpressionCss(expression.value, input);
+      return inner === undefined ? undefined : `calc(1 / ${inner})`;
+    }
+    case "min":
+    case "max": {
+      const values = (expression.values ?? [])
+        .map((value: Json) => lengthExpressionCss(value, input))
+        .filter(Boolean);
+      return values.length ? `${expression.kind}(${values.join(", ")})` : undefined;
+    }
+    case "clamp": {
+      const min = lengthExpressionCss(expression.min, input);
+      const preferred = lengthExpressionCss(expression.preferred, input);
+      const max = lengthExpressionCss(expression.max, input);
+      return min && preferred && max ? `clamp(${min}, ${preferred}, ${max})` : undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+function borderSpacingCss(
+  value: Json | undefined,
+  input: Required<RenderInput>,
+): string | undefined {
+  if (!value || value.kind !== "borderSpacing") return undefined;
+  const horizontal = lengthExpressionCss(value.horizontal, input);
+  const vertical = lengthExpressionCss(value.vertical, input);
+  if (!horizontal || !vertical) return undefined;
+  return horizontal === vertical ? horizontal : `${horizontal} ${vertical}`;
+}
+
 function scalarCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
   if (!value) return undefined;
   if (value.kind === "length") return lengthCss(value, input);
+  if (value.kind === "lengthExpression") return lengthExpressionCss(value.expression, input);
   if (value.kind === "clamp") return clampCss(value, input);
   if (value.kind === "number") return String(value.value);
   if (value.kind === "color") return String(value.css ?? value.value);
@@ -2220,6 +2281,9 @@ function applyResolvedStyle(
   setKeyword("text-align", "textAlign");
   setKeyword("text-decoration-line", "textDecorationLine");
   setKeyword("border-collapse", "borderCollapse");
+  setKeyword("table-layout", "tableLayout");
+  const borderSpacing = borderSpacingCss(values.borderSpacing, input);
+  if (borderSpacing) style.setProperty("border-spacing", borderSpacing);
   setKeyword("vertical-align", "verticalAlign");
   setKeyword("text-transform", "textTransform");
   setKeyword("overflow-wrap", "overflowWrap");

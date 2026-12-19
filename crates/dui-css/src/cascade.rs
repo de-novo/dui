@@ -2006,6 +2006,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::FillLayers { .. }
             | m::StyleValue::Image { .. }
             | m::StyleValue::ClipShape { .. }
+            | m::StyleValue::BorderSpacing { .. }
             | m::StyleValue::Token { .. }
             | m::StyleValue::Unresolved { .. } => None,
         }
@@ -2512,7 +2513,12 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     }
     if matches!(
         css_property,
-        "text-indent" | "text-wrap-style" | "field-sizing" | "clip-path" | "clip"
+        "text-indent"
+            | "text-wrap-style"
+            | "field-sizing"
+            | "clip-path"
+            | "clip"
+            | "border-spacing"
     ) && let Some((_, value)) = declaration(css_property, raw)
     {
         return value;
@@ -2563,7 +2569,7 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         css_property,
         "grid-column-start" | "grid-column-end" | "grid-row-start" | "grid-row-end"
     );
-    let whole_math_function = crate::math::math_function_value(raw);
+    let whole_math_function = crate::math::complete_math_function_value(raw);
     if let Some((_, value)) = declaration(css_property, raw)
         && (!matches!(value, m::StyleValue::Unresolved { .. }) && !whole_math_function
             || grid_line_property
@@ -4515,6 +4521,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Order => "order",
         P::TextAlign => "text-align",
         P::BorderCollapse => "border-collapse",
+        P::TableLayout => "table-layout",
+        P::BorderSpacing => "border-spacing",
         P::CaptionSide => "caption-side",
         P::VerticalAlign => "vertical-align",
         P::TextTransform => "text-transform",
@@ -6241,6 +6249,72 @@ mod tests {
             panic!("attr() math must stay unresolved: {attr:?}");
         };
         assert!(reason.contains("attr()"), "{reason}");
+    }
+
+    #[test]
+    fn table_layout_and_border_spacing_parse_typed_values() {
+        assert_eq!(
+            typed_value("table-layout", "fixed"),
+            m::StyleValue::Keyword {
+                value: "fixed".into()
+            }
+        );
+        let spacing = typed_value("border-spacing", "calc(.25rem * .5) 4px");
+        let m::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } = spacing
+        else {
+            panic!("border-spacing must be typed: {spacing:?}");
+        };
+        assert!(
+            matches!(
+                horizontal,
+                m::LengthExpressionNode::Dimension {
+                    value,
+                    unit: m::LengthUnit::Rem,
+                } if (value - 0.125).abs() < 0.000001
+            ),
+            "{horizontal:?}"
+        );
+        assert!(
+            matches!(
+                vertical,
+                m::LengthExpressionNode::Dimension {
+                    value: 4.0,
+                    unit: m::LengthUnit::Px,
+                }
+            ),
+            "{vertical:?}"
+        );
+        let clamped = typed_value("border-spacing", "calc(2px - 5px)");
+        assert!(
+            matches!(
+                clamped,
+                m::StyleValue::BorderSpacing {
+                    horizontal: m::LengthExpressionNode::Dimension {
+                        value: 0.0,
+                        unit: m::LengthUnit::Px,
+                    },
+                    ..
+                }
+            ),
+            "negative calculation must clamp to zero: {clamped:?}"
+        );
+        let mixed = typed_value("border-spacing", "calc(1em + 2px)");
+        assert!(
+            matches!(mixed, m::StyleValue::BorderSpacing { .. }),
+            "mixed font/absolute math must stay typed: {mixed:?}"
+        );
+        for invalid in ["10%", "-1px", "1px 2px 3px", "auto"] {
+            assert!(
+                matches!(
+                    typed_value("border-spacing", invalid),
+                    m::StyleValue::Unresolved { .. }
+                ),
+                "{invalid}"
+            );
+        }
     }
 
     #[test]

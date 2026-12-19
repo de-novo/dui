@@ -19,9 +19,9 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 131
+- Model properties: 133
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 505
+- Measured Chrome CSS properties with no model mapping: 503
 - Model properties with zero supported renderer cells anywhere: 3
 - Native input converter registry entries: 0
 
@@ -33,7 +33,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 3/1357 |
 | `macos-appkit` | 549/1357 |
 | `macos-swiftui` | 549/1357 |
-| `web` | 2143/2301 |
+| `web` | 2150/2310 |
 
 ## Table 1: model style properties
 
@@ -172,6 +172,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `lineBreakStrategy` | `all`, `text-wrap`, `text-wrap-style` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 | `clipShape` | `all`, `clip`, `clip-path` | conservative, paint | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 9/11 | no |
+| `tableLayout` | `all`, `table-layout` | conservative, table | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
+| `borderSpacing` | `all`, `border-spacing` | conservative, table | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | no |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
@@ -361,7 +363,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `border-image-slice` | paint |
 | `border-image-source` | paint |
 | `border-shape` | conservative |
-| `border-spacing` | table |
 | `box-decoration-break` | conservative |
 | `break-after` | conservative |
 | `break-before` | conservative |
@@ -616,7 +617,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `stroke-miterlimit` | conservative |
 | `stroke-opacity` | paint |
 | `stroke-width` | paint |
-| `table-layout` | conservative |
 | `text-align-last` | conservative |
 | `text-anchor` | conservative |
 | `text-autospace` | conservative |

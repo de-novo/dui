@@ -2440,6 +2440,12 @@ pub enum StyleProperty {
     /// concept covers native clipping inputs (rounded-rect bounds clipping, layer masks,
     /// clip shapes). Clipping never changes layout; hit testing is clipped with paint.
     ClipShape,
+    /// CSS 2.1 §17.5.2 table-layout: whether a table uses the automatic or fixed
+    /// table width algorithm.
+    TableLayout,
+    /// CSS 2.1 §17.6.1 border-spacing: horizontal and vertical spacing between
+    /// adjoining cell borders in the separated borders model.
+    BorderSpacing,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -2465,6 +2471,13 @@ pub enum StyleValue {
     /// with the specification's Negate and Invert operator nodes.
     LengthExpression {
         expression: LengthExpressionNode,
+    },
+    /// Horizontal and vertical border spacing in the separated table borders model
+    /// (CSS 2.1 §17.6.1). Literal lengths are dimension leaves so calculations keep
+    /// the same typed tree as other length math.
+    BorderSpacing {
+        horizontal: LengthExpressionNode,
+        vertical: LengthExpressionNode,
     },
     /// Lowercase sRGB hex, `#rrggbb` or `#rrggbbaa`. `css` is the exact CSS
     /// computed-value serialization when a color was computed in a non-sRGB
@@ -3245,6 +3258,8 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::LineBreakStrategy),
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::StyleProperty(StyleProperty::ClipShape),
+            ReaderFeature::StyleProperty(StyleProperty::TableLayout),
+            ReaderFeature::StyleProperty(StyleProperty::BorderSpacing),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

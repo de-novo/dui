@@ -210,6 +210,13 @@ function valueForCell(cell: Cell): Json {
     };
   }
   if (value.kind === "clipShape") return clipShapeCellValue(value.shape);
+  if (value.kind === "borderSpacing") {
+    return {
+      kind: "borderSpacing",
+      horizontal: { kind: "dimension", value: 8, unit: "px" },
+      vertical: { kind: "dimension", value: 4, unit: "px" },
+    };
+  }
   if (value.kind === "text") {
     if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
     if (cell.property === "listStyleType") return keyword("square");
@@ -288,6 +295,12 @@ function representativeValue(property: string): Json {
     textAlign: keyword("end"),
     textDecorationLine: keyword("underline"),
     borderCollapse: keyword("collapse"),
+    tableLayout: keyword("fixed"),
+    borderSpacing: {
+      kind: "borderSpacing",
+      horizontal: { kind: "dimension", value: 8, unit: "px" },
+      vertical: { kind: "dimension", value: 4, unit: "px" },
+    },
     captionSide: keyword("bottom"),
     verticalAlign: keyword("top"),
     textTransform: keyword("uppercase"),
@@ -437,6 +450,13 @@ function differentValue(
     }
     return hidden;
   }
+  if (test.kind === "borderSpacing") {
+    return {
+      kind: "borderSpacing",
+      horizontal: { kind: "dimension", value: 14, unit: "px" },
+      vertical: { kind: "dimension", value: 10, unit: "px" },
+    };
+  }
   if (test.kind === "fillLayers") {
     return {
       kind: "fillLayers",
@@ -510,7 +530,7 @@ const TEXT = new Set([
   "fontOpticalSize",
   "lineSpacing",
 ]);
-const TABLE = new Set(["borderCollapse"]);
+const TABLE = new Set(["borderCollapse", "tableLayout", "borderSpacing"]);
 const TABLE_CELL = new Set(["verticalAlign"]);
 const MULTICOL_CONTAINER = new Set(["columnCount", "columnWidth", "columnFill"]);
 const MULTICOL_CHILD = new Set(["columnSpan", "breakInside"]);
@@ -528,6 +548,17 @@ function sceneFor(property: string): SceneNode {
   if (OVERFLOW.has(property)) return overflowScene();
   if (POSITION.has(property)) return positionScene();
   if (TEXT.has(property)) return textScene();
+  if (property === "tableLayout") {
+    const scene = tableScene();
+    const table = scene.children?.[0];
+    table?.style?.push(decl("width", length(120)));
+    const other = table?.children?.[0]?.children?.[1];
+    if (other) {
+      other.text = "LongUnbrokenAutomaticContent";
+      other.style = (other.style ?? []).filter((entry) => entry.property !== "width");
+    }
+    return scene;
+  }
   if (TABLE.has(property)) return tableScene();
   if (TABLE_CELL.has(property)) return tableScene([], true);
   if (property === "columnFill") return multicolScene(false, [decl("columnCount", number(2))]);
@@ -660,7 +691,13 @@ function assertions(property: string): Json[] {
   const checks: Json[] = [
     { type: "regionEqual", target: TARGET_STAGE, reference: REFERENCE_STAGE, tolerance: 2 },
   ];
-  if (property === "backgroundClip" || property === "overflowWrap" || IMPLICIT_GRID.has(property)) {
+  if (
+    property === "backgroundClip" ||
+    property === "overflowWrap" ||
+    property === "tableLayout" ||
+    property === "borderSpacing" ||
+    IMPLICIT_GRID.has(property)
+  ) {
     checks.push({ type: "regionsDiffer", reference: REFERENCE_STAGE, baseline: BASELINE_STAGE });
   }
   return checks;
@@ -715,7 +752,14 @@ function buildStyleCell(
       referenceHtml: artifacts.referenceHtml,
       baselineHtml: artifacts.baselineHtml,
       actions: [],
-      assertions: assertions(property),
+      assertions: assertions(property).filter(
+        (assertion) =>
+          !(
+            property === "borderSpacing" &&
+            cell.value?.kind === "inherit" &&
+            assertion.type === "regionsDiffer"
+          ),
+      ),
     };
   });
   // The control must visibly differ, even when both renderers ignore the same property.
