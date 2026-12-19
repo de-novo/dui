@@ -19,6 +19,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 // document implementation; its public `compatMode` collapses it to doctype presence.
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 import cssResolver from 'jsdom/lib/jsdom/living/css/resolve.js';
+import customElementReactions from 'jsdom/lib/jsdom/living/helpers/custom-elements.js';
 import cssParseContext from 'jsdom/lib/jsdom/living/css/parse/context.js';
 import cssParser from 'jsdom/lib/jsdom/living/css/parse/parser.js';
 import cssSerialize from 'jsdom/lib/jsdom/living/css/serialize.js';
@@ -33,6 +34,7 @@ import browserWindowApiCatalog from '../../rules/browser-window-apis.v1.json' wi
 // engine currently omits them. Consult its matched declarations *after*
 // normal resolution so selectors, shorthands and live CSSOM changes keep
 // their normal priority. The hook is confined to this worker process.
+const { ceReactionsPreSteps, ceReactionsPostSteps } = customElementReactions;
 const resolvedProperty = cssResolver.getResolvedPropertyValue;
 cssResolver.getResolvedPropertyValue = function (property, element) {
   const resolved = resolvedProperty(property, element);
@@ -3461,6 +3463,144 @@ function installMeasurementBridge() {
   define('ResizeObserver', LayoutResizeObserver);
 }
 installMeasurementBridge();
+
+// HTML Standard §3.2.7. The DOM engine does not implement innerText or
+// outerText at all; without these definitions an assignment only creates an
+// expando and the runtime silently mis-executes the document. The setter
+// steps are implementable exactly because they depend on DOM state alone.
+// The getter steps depend on rendering, so they are answered only where the
+// available facts prove the outcome; anything else is an unresolved layout
+// read, never a textContent stand-in.
+const textNodeReplaceData = window.CharacterData.prototype.replaceData;
+const nodeRemoveChild = window.Node.prototype.removeChild;
+const nodeReplaceChild = window.Node.prototype.replaceChild;
+const nodeFirstChild = Object.getOwnPropertyDescriptor(window.Node.prototype, 'firstChild').get;
+const nodeNextSibling = Object.getOwnPropertyDescriptor(window.Node.prototype, 'nextSibling').get;
+const nodePreviousSibling = Object.getOwnPropertyDescriptor(window.Node.prototype, 'previousSibling').get;
+const nodeParent = Object.getOwnPropertyDescriptor(window.Node.prototype, 'parentNode').get;
+const nodeTextContent = Object.getOwnPropertyDescriptor(window.Node.prototype, 'textContent').get;
+const elementReplaceChildren = window.Element.prototype.replaceChildren;
+const documentCreateTextNode = window.Document.prototype.createTextNode;
+const documentCreateElementNS = window.Document.prototype.createElementNS;
+const documentCreateDocumentFragment = window.Document.prototype.createDocumentFragment;
+const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
+// [LegacyNullToEmptyString] DOMString conversion: null becomes the empty
+// string, symbols are a TypeError, everything else goes through String().
+function legacyNullToEmptyString(value) {
+  if (value === null) return '';
+  if (typeof value === 'symbol') throw new window.TypeError('Cannot convert a Symbol value to a string');
+  return String(value);
+}
+// The rendered text fragment for input given document, HTML Standard §3.2.7.
+// Every U+000A LF, U+000D CR and CRLF pair produces exactly one br element;
+// empty text runs never produce nodes.
+function renderedTextFragment(input, document) {
+  const fragment = documentCreateDocumentFragment.call(document);
+  let position = 0;
+  while (position < input.length) {
+    let end = position;
+    while (end < input.length && input[end] !== '\n' && input[end] !== '\r') end += 1;
+    const text = input.slice(position, end);
+    position = end;
+    if (text !== '') fragment.appendChild(documentCreateTextNode.call(document, text));
+    while (position < input.length && (input[position] === '\n' || input[position] === '\r')) {
+      if (input[position] === '\r' && input[position + 1] === '\n') position += 1;
+      position += 1;
+      fragment.appendChild(documentCreateElementNS.call(document, HTML_NAMESPACE, 'br'));
+    }
+  }
+  return fragment;
+}
+// Merge with the next text node, HTML Standard §3.2.7: append the next
+// sibling's data at the end of node, then remove the next sibling.
+function mergeWithNextTextNode(node) {
+  const next = nodeNextSibling.call(node);
+  if (!(next instanceof window.Text)) return;
+  textNodeReplaceData.call(node, node.data.length, 0, next.data);
+  nodeRemoveChild.call(nodeParent.call(next), next);
+}
+function requireHTMLElement(receiver) {
+  if (!(receiver instanceof window.HTMLElement)) {
+    throw new window.TypeError("Illegal invocation");
+  }
+  return receiver;
+}
+// The innerText and outerText getter steps are the "get the text" steps.
+// Step 1 answers the descendant text content when the element is not being
+// rendered. Disconnection is a synchronous DOM proof of that; a layout
+// feedback box marked hidden is the only other proof available here. The
+// rendered alternative needs computed white-space, text-transform, display
+// and visibility facts for every descendant, none of which this runtime can
+// prove, so a rendered element's text stays an unresolved layout read.
+function elementTextGetterSteps(receiver, api) {
+  const element = requireHTMLElement(receiver);
+  if (!nodeFirstChild.call(element)) return '';
+  if (!nodeConnected.call(element)) return nodeTextContent.call(element);
+  const found = measurementBoxFor(element, false, api);
+  if (found.box?.hidden) {
+    recordMeasurementRead(element, api, found, undefined);
+    return nodeTextContent.call(element);
+  }
+  recordMeasurementRead(element, api, {
+    ...found,
+    box: null,
+    pendingReason: 'rendered-text-unproven',
+  }, undefined);
+  noteNonFiniteLayoutAnswer(element, api);
+  return '';
+}
+// Set the inner text steps: replace all children with the rendered text
+// fragment for the value.
+function elementInnerTextSetterSteps(receiver, value) {
+  const element = requireHTMLElement(receiver);
+  const fragment = renderedTextFragment(legacyNullToEmptyString(value), nodeDocument.call(element));
+  elementReplaceChildren.call(element, fragment);
+}
+function elementOuterTextSetterSteps(receiver, value) {
+  const element = requireHTMLElement(receiver);
+  const parent = nodeParent.call(element);
+  if (parent === null) {
+    throw new window.DOMException('outerText setter requires the element to have a parent', 'NoModificationAllowedError');
+  }
+  const next = nodeNextSibling.call(element);
+  const previous = nodePreviousSibling.call(element);
+  const fragment = renderedTextFragment(legacyNullToEmptyString(value), nodeDocument.call(element));
+  if (!nodeFirstChild.call(fragment)) {
+    fragment.appendChild(documentCreateTextNode.call(nodeDocument.call(element), ''));
+  }
+  nodeReplaceChild.call(parent, fragment, element);
+  if (next !== null) {
+    const before = nodePreviousSibling.call(next);
+    if (before instanceof window.Text) mergeWithNextTextNode(before);
+  }
+  if (previous instanceof window.Text) mergeWithNextTextNode(previous);
+}
+function installInnerOuterText() {
+  for (const api of ['innerText', 'outerText']) {
+    const setter = api === 'innerText' ? elementInnerTextSetterSteps : elementOuterTextSetterSteps;
+    Object.defineProperty(window.HTMLElement.prototype, api, {
+      configurable: true,
+      enumerable: true,
+      get() {
+        ceReactionsPreSteps();
+        try {
+          return elementTextGetterSteps(this, api);
+        } finally {
+          ceReactionsPostSteps();
+        }
+      },
+      set(value) {
+        ceReactionsPreSteps();
+        try {
+          setter(this, value);
+        } finally {
+          ceReactionsPostSteps();
+        }
+      },
+    });
+  }
+}
+installInnerOuterText();
 
 function intersectionRectFor(element, api) {
   let found = measurementBoxFor(element);
@@ -9993,6 +10133,71 @@ function annotationOwner(element) {
   const owner = shippedPaths.get(parent);
   return current === element && owner?.startsWith('/html[1]/body[1]/') ? owner : undefined;
 }
+const runtimeAdditiveTags = new Set([
+  'a', 'abbr', 'article', 'aside', 'b', 'bdi', 'bdo', 'blockquote', 'br', 'button',
+  'cite', 'code', 'data', 'dd', 'del', 'dfn', 'div', 'dl', 'dt', 'em', 'figcaption',
+  'figure', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'i', 'ins',
+  'kbd', 'li', 'main', 'mark', 'nav', 'ol', 'output', 'p', 'pre', 'q', 'rp', 'rt',
+  'ruby', 's', 'samp', 'section', 'small', 'span', 'strong', 'sub', 'sup', 'time',
+  'u', 'ul', 'var', 'wbr',
+]);
+function nearestRuntimeOwner(element) {
+  let current = element.parentElement;
+  while (current) {
+    const owner = shippedPaths.get(current);
+    if (owner) return owner;
+    current = current.parentElement;
+  }
+  return undefined;
+}
+function runtimeBodyOwner(owner) {
+  return owner === '/html[1]/body[1]' || owner?.startsWith('/html[1]/body[1]/');
+}
+function runtimeAdditiveAttributes(element) {
+  for (const attribute of element.attributes) {
+    const name = attribute.name;
+    if (name === 'class' || name === 'id' || name === 'style' || name.startsWith('aria-') ||
+        (name === 'href' && element.localName === 'a') ||
+        (name === 'type' && element.localName === 'button' && attribute.value.toLowerCase() === 'button')) continue;
+    return false;
+  }
+  return true;
+}
+function sameDocumentFragmentAnchor(element) {
+  const fragment = element.getAttribute('href');
+  if (!fragment?.startsWith('#') || fragment.length === 1) return false;
+  try {
+    return new URL(fragment, element.baseURI).href.split('#')[0] === window.location.href.split('#')[0];
+  } catch { return false; }
+}
+function runtimeInteractiveTag(element) {
+  return element.localName === 'a' || element.localName === 'button';
+}
+function generatedInteractiveAncestor(element) {
+  let current = element.parentElement;
+  while (current && !shippedPaths.has(current)) {
+    if (runtimeInteractiveTag(current)) return true;
+    current = current.parentElement;
+  }
+  return false;
+}
+function directText(element) {
+  return [...element.childNodes].some((node) => node.nodeType === 3 && node.data.trim());
+}
+function runtimeAdditiveElement(element) {
+  if (!directlyCreatedElement(element) || !(element instanceof window.HTMLElement) ||
+      !runtimeAdditiveTags.has(element.localName) || !runtimeAdditiveAttributes(element)) return false;
+  if (element.localName === 'a' && !sameDocumentFragmentAnchor(element)) return false;
+  if (directText(element) && !runtimeInteractiveTag(element) && !generatedInteractiveAncestor(element)) return false;
+  if (!runtimeInteractiveTag(element)) return true;
+  for (const descendant of element.querySelectorAll('*')) {
+    if (shippedPaths.has(descendant)) return false;
+  }
+  for (let current = element.parentElement; current; current = current.parentElement) {
+    if (['a', 'button', 'label'].includes(current.localName)) return false;
+  }
+  return true;
+}
 function runtimeDocumentOwner(element) {
   if (shippedPaths.has(element)) return undefined;
   const annotation = annotationOwner(element);
@@ -10005,20 +10210,18 @@ function runtimeDocumentOwner(element) {
         !documentContainer(parsed.owner)) return undefined;
     return { mechanism: 'innerHTML', owner: shippedPaths.get(parsed.owner) };
   }
-  if (directlyCreatedElement(element) && element.isConnected && !element.firstChild &&
-      (element instanceof window.HTMLDivElement || element instanceof window.HTMLSpanElement) &&
-      documentContainer(element.parentElement)) {
-    return { mechanism: 'createElement', owner: shippedPaths.get(element.parentElement) };
-  }
-  return undefined;
+  if (!runtimeAdditiveElement(element)) return undefined;
+  const owner = nearestRuntimeOwner(element);
+  return runtimeBodyOwner(owner) ? { mechanism: 'createElement', owner } : undefined;
 }
 function documentElementProvenance(node) {
   if (documentScriptsMode && !shippedPaths.has(node)) {
     const replaced = vectorReplacement(node);
     if (replaced) return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
       mechanism: 'createElementNS', replaced };
-    const addition = runtimeDocumentOwner(node);
-    if (addition || runtimeOnlyLeaf(node) || runtimeResourceHint(node) || runtimeAccessibilityNode(node)) {
+    const specific = runtimeOnlyLeaf(node) || runtimeResourceHint(node) || runtimeAccessibilityNode(node);
+    const addition = specific ? undefined : runtimeDocumentOwner(node);
+    if (addition || specific) {
       return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
         mechanism: addition?.mechanism ?? 'createElement', runtimeOwner: addition?.owner,
         runtimeAnnotation: addition?.annotation };
@@ -10124,14 +10327,16 @@ const originalContent = mappedPath ? documentContent() : null;
 // Static pages can have several headings or none. Pin the shipped body
 // itself and its contents, independently of the module hydration proof.
 const mountedBody = mappedPath && sitePrefix && documentScriptsMode ? window.document.body : null;
-// Compare identities, parentage and text in document order. A script
-// setting attributes on the original elements is still subject to the
-// host's static mutation and runtime style checks.
+// Compare original object identities, document order, text and visibility
+// flags on those original nodes. Generated additive nodes are ignored here
+// and proved separately; a wrapper may therefore enclose shipped markup
+// without changing its order.
+// Attribute changes remain subject to the host's static mutation and style checks.
 function mountedBodyNodes(body) {
   const walker = window.document.createTreeWalker(body, 5 /* elements and text */);
   const nodes = [];
   for (let node = body; node; node = walker.nextNode()) {
-    nodes.push({ node, parent: node.parentNode, text: node.nodeValue,
+    nodes.push({ node, text: node.nodeValue,
       hidden: node.nodeType === 1 && (node.hidden || node.hasAttribute('inert') || node.getAttribute('aria-hidden') === 'true') });
   }
   return nodes;
@@ -10139,11 +10344,14 @@ function mountedBodyNodes(body) {
 const mountedNodes = mountedBody ? mountedBodyNodes(mountedBody) : null;
 function retainsMountedBody() {
   if (!mountedBody || mountedBody !== window.document.body || mountedNodes.length < 2) return false;
-  const current = mountedBodyNodes(mountedBody);
-  return current.length === mountedNodes.length && current.every(({ node, parent, text, hidden }, i) => {
-    const initial = mountedNodes[i];
-    return node === initial.node && parent === initial.parent && text === initial.text && hidden === initial.hidden;
-  });
+  const original = new Set(mountedNodes.map(({ node }) => node));
+  let index = 0;
+  for (const { node, text, hidden } of mountedBodyNodes(mountedBody)) {
+    if (!original.has(node)) continue;
+    const initial = mountedNodes[index++];
+    if (!initial || node !== initial.node || text !== initial.text || hidden !== initial.hidden) return false;
+  }
+  return index === mountedNodes.length;
 }
 const initialBodyElements = bodyElementCount();
 const initialMeaningfulBodyElements = meaningfulBodyElementCount();
@@ -10166,6 +10374,7 @@ const documentScriptMutations = {
   attributeMutationCount: 0,
   characterDataMutationCount: 0,
   nonShellMutationCount: 0,
+  reinsertedGeneratedElementCount: 0,
 };
 function mutationTargetIsShell(target) {
   const element = target?.nodeType === 1 ? target : target?.parentElement;
@@ -10175,12 +10384,14 @@ function countElements(node) {
   if (node?.nodeType !== 1) return 0;
   return 1 + node.querySelectorAll('*').length;
 }
-// Count insertions just as before, including descendants. Only a reference
-// held since parsing can prove that the inserted element came from the shell.
+// Mutation addition records name only their roots. Account descendants by
+// object identity; only a reference held since parsing can prove that the
+// inserted element came from the shell.
 const generatedInsertions = new WeakSet();
 let distinctGeneratedCount = 0;
 const liveAdditions = new WeakSet();
 let witnessedAdditions = 0;
+const initialShippedElements = [...window.document.querySelectorAll('*')];
 // The public shadowRoot accessor hides closed roots. Neither mode is in
 // the light DOM serialized below, so neither can be counted as an empty box.
 function hasShadowTree(element) {
@@ -10213,6 +10424,7 @@ function documentMutationEvidence() {
     ...documentScriptMutations,
     shadowHostCount,
     unprovenMutationCount: documentScriptMutations.unprovenMutationCount + witnessedAdditions - survivingAdditions,
+    detachedShippedElementCount: initialShippedElements.filter((element) => !element.isConnected).length,
     connectedGeneratedCount,
     runtimeOnlyLeafCount,
     runtimeResourceHintCount,
@@ -10321,21 +10533,62 @@ function accountedHelper(element, mutation) {
     (element instanceof window.HTMLDivElement || element instanceof window.HTMLSpanElement) &&
     !element.hasAttribute('is');
 }
-function recordDocumentInsertion(element) {
-  documentScriptMutations.addedElementCount += 1;
+function recordDocumentInsertion(element, recordRoot = false) {
   if (shippedPaths.has(element)) {
+    documentScriptMutations.addedElementCount += 1;
     documentScriptMutations.reinsertedElementCount += 1;
     return;
   }
-  if (!accountedHelper(element)) documentScriptMutations.unprovenMutationCount += 1;
-  if (!generatedInsertions.has(element)) {
+  const firstInsertion = !generatedInsertions.has(element);
+  if (firstInsertion || recordRoot) documentScriptMutations.addedElementCount += 1;
+  if (firstInsertion) {
     generatedInsertions.add(element);
     distinctGeneratedCount += 1;
+  } else if (recordRoot) {
+    documentScriptMutations.reinsertedGeneratedElementCount += 1;
+  }
+  if (firstInsertion && !accountedHelper(element)) documentScriptMutations.unprovenMutationCount += 1;
+}
+const concealedInsertions = new WeakSet();
+function recordConcealedInsertion(element) {
+  if (concealedInsertions.has(element)) return;
+  concealedInsertions.add(element);
+  documentScriptMutations.unprovenMutationCount += 1;
+}
+// Mutation records are delivered after a whole script task. A root inserted
+// empty can therefore already contain a node whose own later insertion record
+// is in the same batch. Do not count that subtree through both records. A
+// shipped descendant of a generated root, or a first-seen generated descendant
+// of a shipped root, has no such record: it changed inside a detached subtree,
+// where the observer cannot prove what else changed.
+function recordDocumentInsertionDescendant(element, addedRoots, shippedRoot) {
+  if (addedRoots.has(element)) return;
+  if (shippedPaths.has(element)) {
+    if (!shippedRoot) recordConcealedInsertion(element);
+  } else if (shippedRoot && !generatedInsertions.has(element)) {
+    recordConcealedInsertion(element);
+  }
+  recordDocumentInsertion(element);
+  for (const child of element.children) {
+    recordDocumentInsertionDescendant(child, addedRoots, shippedRoot);
+  }
+}
+function recordDocumentInsertionTree(element, addedRoots) {
+  recordDocumentInsertion(element, true);
+  const shippedRoot = shippedPaths.has(element);
+  for (const child of element.children) {
+    recordDocumentInsertionDescendant(child, addedRoots, shippedRoot);
   }
 }
 const documentScriptObserver = documentScriptsMode
   ? new window.MutationObserver((records) => {
       witnessVectors(records);
+      const addedRoots = new Set();
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.nodeType === 1) addedRoots.add(node);
+        }
+      }
       for (const record of records) {
         if (!mutationTargetIsShell(record.target)) {
           documentScriptMutations.nonShellMutationCount += 1;
@@ -10350,8 +10603,7 @@ const documentScriptObserver = documentScriptsMode
           documentScriptMutations.childListMutationCount += 1;
           for (const node of record.addedNodes) {
             if (node.nodeType !== 1) continue;
-            recordDocumentInsertion(node);
-            for (const child of node.querySelectorAll('*')) recordDocumentInsertion(child);
+            recordDocumentInsertionTree(node, addedRoots);
           }
           for (const node of record.removedNodes) documentScriptMutations.removedElementCount += countElements(node);
         }
