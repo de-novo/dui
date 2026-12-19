@@ -7418,6 +7418,7 @@ impl<'a> Builder<'a> {
                     unmodeled_style: Vec::new(),
                     generated_text: None,
                     children: layer.children.clone(),
+                    shadow_root: None,
                     location: layer.location.clone(),
                 };
                 self.build_element(&element, inherited, parent)
@@ -14178,6 +14179,7 @@ mod tests {
             unmodeled_style: Vec::new(),
             generated_text: None,
             children,
+            shadow_root: None,
             location: location(),
         }
     }

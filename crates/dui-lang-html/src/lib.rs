@@ -870,6 +870,7 @@ impl Build<'_> {
             unmodeled_style,
             generated_text: None,
             children,
+            shadow_root: None,
             location: node.location.clone(),
         }))
     }

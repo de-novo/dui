@@ -1422,6 +1422,203 @@
         "$ref": "#/$defs/node"
       }
     },
+    "shadowRoot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "mode",
+        "slotAssignment",
+        "projection"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "mode": {
+          "enum": [
+            "open",
+            "closed"
+          ]
+        },
+        "slotAssignment": {
+          "enum": [
+            "named",
+            "manual"
+          ]
+        },
+        "projection": {
+          "enum": [
+            "represented",
+            "default-slot",
+            "empty-live-region",
+            "omitted"
+          ],
+          "description": "represented is complete shadow-tree structure; default-slot and empty-live-region are exact extraction-time visual projections; omitted is explicitly unknown, never empty."
+        },
+        "omittedCause": {
+          "enum": [
+            "closed",
+            "truncated",
+            "unsupported"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "children": {
+          "$ref": "#/$defs/children",
+          "description": "The shadow root's own child list when represented. This is separate from the host element's light-tree children and is not a flattened tree."
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shadowSlot"
+          }
+        },
+        "styleSheets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shadowStyleSheet"
+          },
+          "description": "Final CSS style-sheet order for this root: tree-order style/link sheets first, then adopted sheets in array order (CSSOM 1 section 6.2)."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "projection": {
+                "const": "omitted"
+              }
+            },
+            "required": [
+              "projection"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "children"
+                  ]
+                },
+                {
+                  "required": [
+                    "slots"
+                  ]
+                },
+                {
+                  "required": [
+                    "styleSheets"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "children"
+            ]
+          }
+        }
+      ]
+    },
+    "shadowSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slot",
+        "name"
+      ],
+      "properties": {
+        "slot": {
+          "$ref": "#/$defs/id",
+          "description": "Node identifier of the slot element in this shadow tree."
+        },
+        "name": {
+          "type": "string",
+          "description": "The slot's normalized name; the empty string is the default slot."
+        },
+        "assigned": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shadowAssignedNode"
+          },
+          "description": "Direct assigned slottables in order at the observation time. Nested redistribution is derived through nested root records."
+        }
+      }
+    },
+    "shadowAssignedNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "element",
+            "text"
+          ]
+        },
+        "node": {
+          "$ref": "#/$defs/id",
+          "description": "Direct light-child node identifier when the slottable has visible model content. An empty text slottable is recorded without a node because it still suppresses fallback content."
+        }
+      }
+    },
+    "shadowStyleSheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "status"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "style",
+            "link",
+            "adopted"
+          ]
+        },
+        "owner": {
+          "$ref": "#/$defs/id",
+          "description": "Node identifier of the style or link element in this shadow tree. Adopted sheets have no owner element."
+        },
+        "href": {
+          "type": "string",
+          "minLength": 1
+        },
+        "media": {
+          "type": "string"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "readable",
+            "failed",
+            "unreadable"
+          ]
+        },
+        "cssText": {
+          "type": "string",
+          "maxLength": 1048576,
+          "description": "Bounded CSSOM serialization at the observation time. This is evidence, not executable input."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      }
+    },
     "node": {
       "type": "object",
       "required": [
@@ -1523,6 +1720,9 @@
             },
             "children": {
               "$ref": "#/$defs/children"
+            },
+            "shadowRoot": {
+              "$ref": "#/$defs/shadowRoot"
             },
             "location": {
               "$ref": "#/$defs/location"
