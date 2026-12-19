@@ -580,7 +580,9 @@ function cssValue(v: Value, env: LengthEnvironment): string | undefined {
       ? v.settings.map((setting) => `"${setting.tag}" ${setting.value}`).join(", ")
       : "normal";
   if (v.kind === "fontVariationAxes")
-    return v.axes.length ? v.axes.map((axis) => `"${axis.tag}" ${axis.value}`).join(", ") : "normal";
+    return v.axes.length
+      ? v.axes.map((axis) => `"${axis.tag}" ${axis.value}`).join(", ")
+      : "normal";
   if (v.kind === "color") return String(v.css ?? v.value);
   if (v.kind === "keyword") {
     const keywords: Record<string, string> = {
