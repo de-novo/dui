@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Atomic inline percentage height fixture</title>
+<style>
+  body { margin: 0; font-family: monospace; font-size: 16px; line-height: 24px; }
+  section { margin: 8px; }
+  .case { margin-bottom: 8px; }
+  .rule { display: inline-block; width: 1px; height: 100%; min-height: 1em; margin: 0 8px; background: rgba(40, 100, 220, 0.35); }
+  .item { padding: 4px 0; background: rgba(220, 80, 40, 0.10); }
+  .sibling { width: 20px; height: 40px; background: rgba(80, 180, 80, 0.15); }
+  .s { display: flex; }
+  .a { width: 100px; }
+  .d { height: 50px; padding: 5px 0; }
+  .f { display: flex; align-items: flex-start; }
+  .c { display: flex; flex-direction: column; height: 60px; }
+  .c .item { flex: 1; }
+  .g { display: grid; grid-template-rows: 44px; }
+</style>
+</head>
+<body>
+<section class="case">
+  <div id="s" class="s"><div id="s-item" data-measure class="item"><div id="s-rule" data-measure class="rule"></div></div><div class="sibling"></div></div>
+</section>
+<section class="case">
+  <div id="a-block" data-measure class="a"><div id="a-rule" data-measure class="rule"></div></div>
+</section>
+<section class="case">
+  <div id="d-block" data-measure class="d"><div id="d-rule" data-measure class="rule"></div></div>
+</section>
+<section class="case">
+  <div id="f" class="f"><div id="f-item" data-measure class="item"><div id="f-rule" data-measure class="rule"></div></div><div class="sibling"></div></div>
+</section>
+<section class="case">
+  <div id="c" class="c"><div id="c-item" data-measure class="item"><div id="c-rule" data-measure class="rule"></div></div></div>
+</section>
+<section class="case">
+  <div id="g" class="g"><div id="g-item" data-measure class="item"><div id="g-rule" data-measure class="rule"></div></div></div>
+</section>
+
+<pre id="results">pending</pre>
+<script>
+const measured = {};
+for (const element of document.querySelectorAll('[data-measure]')) {
+  const rect = element.getBoundingClientRect();
+  measured[element.id] = {
+    x: rect.x,
+    y: rect.y,
+    width: rect.width,
+    height: rect.height,
+  };
+}
+document.getElementById('results').textContent = JSON.stringify(measured, null, 2);
+</script>
+</body>
+</html>
