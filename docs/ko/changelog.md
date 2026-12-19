@@ -5,8 +5,10 @@
 이 프로젝트의 주요 변경 사항을 기록합니다.
 형식은 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)를 따르며, 버전은 [Semantic Versioning](https://semver.org/spec/v2.0.0.html)을 준수합니다.
 
-## [Unreleased]
+## [Unreleased] — v0.2.1
 
+- 컴파일러 오라클이 TypeScript 7.1 안정 API 하위 경로를 지원해 TypeScript 7.1 이상 프로젝트에서 `dui`가 정상 동작합니다([#1590](https://github.com/de-novo/dui/pull/1590)).
+- 컴파일러로 증명된 프레임워크 세션 저장소 사실 추출([#1587](https://github.com/de-novo/dui/pull/1587))과 기존 미모델 CSS 속성의 공용 스타일 개념([#1567](https://github.com/de-novo/dui/pull/1567))을 추가했습니다.
 - 브라우저 없이 실행할 때 인라인 크기 격리가 적용돼도 고정된 플렉스 항목의 크기는 따로 확인하고, 위치와 스크롤 범위는 미확정으로 유지합니다.
 - 브라우저 없이 실행할 때 크기가 미확정인 알림을 보류하고 화면을 미검증으로 표시하며, 사용자 정의 속성에 유한하지 않은 치수를 쓴 시점을 기록합니다.
 - 레이아웃 측정 시 대기 중인 관찰자 콜백과 현재 위치 계산을 분리하고, 이동한 측정 대상과 측정을 막는 상자들을 원인별로 추적합니다.
