@@ -16,13 +16,24 @@ impl TypeOracle for TypeScript {
     fn facts(&self, project: &Path, spec: &Path) -> Reply {
         scan(project)?;
         let temp = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
-        let script = temp.path().join("facts.mjs");
+        let adapter_dir = temp.path().join("typescript");
+        fs::create_dir_all(&adapter_dir).map_err(|e| failure(3, &e.to_string()))?;
+        let script = adapter_dir.join("facts.mjs");
         let rules = temp.path().join("rules.json");
         let ui_sdk_rules = temp.path().join("rules-ui-sdk.json");
         fs::write(
             &script,
             include_str!(concat!(env!("OUT_DIR"), "/typescript/facts.mjs")),
         )
+        .and_then(|_| {
+            fs::write(
+                temp.path().join("typescript-compiler-discovery.mjs"),
+                include_str!(concat!(
+                    env!("OUT_DIR"),
+                    "/typescript-compiler-discovery.mjs"
+                )),
+            )
+        })
         .and_then(|_| fs::write(&rules, include_str!("../../../rules/web.json")))
         .and_then(|_| fs::write(&ui_sdk_rules, include_str!("../../../rules/ui-sdk.json")))
         .map_err(|e| failure(3, &e.to_string()))?;
