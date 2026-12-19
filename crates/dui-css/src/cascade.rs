@@ -4991,6 +4991,7 @@ mod tests {
             r":is(*,#\#) .probe",
             r":where(#\#) .probe",
             r":not(#\#) .probe",
+            r":has(#\#) .probe",
         ] {
             let css = format!("{selector}{{display:flex}}.after{{display:grid}}");
             let file = crate::StylesheetFile::parse("bundle.css", css).expect("stylesheet");
