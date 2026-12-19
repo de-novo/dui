@@ -1987,7 +1987,7 @@ fn clip_radius_has_unknown_font_metric(
 }
 
 fn clip_has_unknown_font_metric(clip: &sm::ClipShapeClip, font: FontUnitMetrics) -> bool {
-    let unknown = match &clip.shape {
+    match &clip.shape {
         sm::ClipShape::Inset(inset) => {
             [
                 &inset.inset.top,
@@ -2064,8 +2064,7 @@ fn clip_has_unknown_font_metric(clip: &sm::ClipShapeClip, font: FontUnitMetrics)
                     .is_some_and(|round| clip_length_metric_unknown(round, font))
         }
         sm::ClipShape::Box(_) => false,
-    };
-    unknown
+    }
 }
 
 fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'static str> {

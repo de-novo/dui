@@ -442,13 +442,12 @@ pub fn clip_path_value(raw: &str) -> Option<V> {
                 return None;
             }
             shape = Some(basic_shape(name, inner)?);
-        } else if let Some(reference) = geometry_box(token) {
+        } else {
+            let reference = geometry_box(token)?;
             if reference_box.is_some() {
                 return None;
             }
             reference_box = Some(reference);
-        } else {
-            return None;
         }
     }
     let shape = match (shape, reference_box) {
