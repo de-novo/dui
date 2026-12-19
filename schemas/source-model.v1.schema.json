@@ -2019,7 +2019,11 @@
         "lineBreakStrategy",
         "fieldSizing",
         "zoom",
-        "clipShape"
+        "clipShape",
+        "outlineColor",
+        "outlineStyle",
+        "outlineWidth",
+        "outlineOffset"
       ]
     },
     "length": {

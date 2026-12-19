@@ -500,6 +500,64 @@ fn word_break_requires_an_aware_reader_and_its_own_keywords() {
 }
 
 #[test]
+fn outline_properties_are_additive_reader_features() {
+    let mut doc = reference();
+    let style = doc["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("root style");
+    for (property, value) in [
+        ("outlineColor", json!({"kind":"color","value":"#112233"})),
+        ("outlineStyle", json!({"kind":"keyword","value":"solid"})),
+        (
+            "outlineWidth",
+            json!({"kind":"length","value":3,"unit":"px"}),
+        ),
+        (
+            "outlineOffset",
+            json!({"kind":"length","value":-2,"unit":"px"}),
+        ),
+    ] {
+        style.push(json!({
+            "property": property,
+            "value": value,
+            "from": {
+                "syntax": "inline",
+                "text": format!("{property}: fixture"),
+                "location": {"file":"src/App.tsx","line":1,"column":1,"start":0,"end":1}
+            }
+        }));
+    }
+    let serialized = doc.to_string();
+    let model = SourceModel::from_json(&serialized).expect("current reader accepts outlines");
+    for property in [
+        StyleProperty::OutlineColor,
+        StyleProperty::OutlineStyle,
+        StyleProperty::OutlineWidth,
+        StyleProperty::OutlineOffset,
+    ] {
+        assert!(
+            model
+                .required_features()
+                .contains(&ReaderFeature::StyleProperty(property)),
+            "{property:?} must be negotiated as additive"
+        );
+    }
+    let errors = SourceModel::from_json_with_capabilities(&serialized, &ReaderCapabilities::base())
+        .expect_err("strict base reader rejects additive outlines");
+    for property in [
+        "OutlineColor",
+        "OutlineStyle",
+        "OutlineWidth",
+        "OutlineOffset",
+    ] {
+        assert!(
+            errors.iter().any(|error| error.message.contains(property)),
+            "base reader must name {property}: {errors:?}"
+        );
+    }
+}
+
+#[test]
 fn strict_base_reader_rejects_additive_features_cleanly() {
     let text = additive_v1_document().to_string();
     let errors = SourceModel::from_json_with_capabilities(&text, &ReaderCapabilities::base())

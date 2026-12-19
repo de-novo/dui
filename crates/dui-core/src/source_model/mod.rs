@@ -2443,6 +2443,18 @@ pub enum StyleProperty {
     /// concept covers native clipping inputs (rounded-rect bounds clipping, layer masks,
     /// clip shapes). Clipping never changes layout; hit testing is clipped with paint.
     ClipShape,
+    /// CSS Basic User Interface 4 outline-color: the color of the outline painted around
+    /// the element outside its border box. Platform- or inversion-dependent forms stay
+    /// unresolved until their appearance is proven.
+    OutlineColor,
+    /// CSS Basic User Interface 4 outline-style: whether and in which pattern the outline
+    /// ring is painted. Outlines never affect layout.
+    OutlineStyle,
+    /// CSS Basic User Interface 4 outline-width: the thickness of the outline ring.
+    OutlineWidth,
+    /// CSS Basic User Interface 4 outline-offset: the signed distance from the border-box
+    /// edge at which the outline ring is drawn.
+    OutlineOffset,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -3157,6 +3169,10 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::StyleProperty(StyleProperty::Zoom),
             ReaderFeature::StyleProperty(StyleProperty::ClipShape),
+            ReaderFeature::StyleProperty(StyleProperty::OutlineColor),
+            ReaderFeature::StyleProperty(StyleProperty::OutlineStyle),
+            ReaderFeature::StyleProperty(StyleProperty::OutlineWidth),
+            ReaderFeature::StyleProperty(StyleProperty::OutlineOffset),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,
