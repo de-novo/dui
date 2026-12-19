@@ -2005,6 +2005,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::FillLayers { .. }
             | m::StyleValue::Image { .. }
             | m::StyleValue::ClipShape { .. }
+            | m::StyleValue::DashPattern { .. }
             | m::StyleValue::Token { .. }
             | m::StyleValue::Unresolved { .. } => None,
         }
@@ -2511,7 +2512,21 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     }
     if matches!(
         css_property,
-        "text-indent" | "text-wrap-style" | "field-sizing" | "clip-path" | "clip"
+        "text-indent"
+            | "text-wrap-style"
+            | "field-sizing"
+            | "clip-path"
+            | "clip"
+            | "fill"
+            | "fill-opacity"
+            | "stroke"
+            | "stroke-width"
+            | "stroke-linecap"
+            | "stroke-linejoin"
+            | "stroke-miterlimit"
+            | "stroke-dasharray"
+            | "stroke-dashoffset"
+            | "stroke-opacity"
     ) && let Some((_, value)) = declaration(css_property, raw)
     {
         return value;
@@ -4613,6 +4628,16 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::LineBreakStrategy => "text-wrap-style",
         P::FieldSizing => "field-sizing",
         P::ClipShape => "clip-path",
+        P::FillPaint => "fill",
+        P::FillOpacity => "fill-opacity",
+        P::StrokePaint => "stroke",
+        P::StrokeWidth => "stroke-width",
+        P::StrokeLineCap => "stroke-linecap",
+        P::StrokeLineJoin => "stroke-linejoin",
+        P::StrokeMiterlimit => "stroke-miterlimit",
+        P::StrokeDashArray => "stroke-dasharray",
+        P::StrokeDashOffset => "stroke-dashoffset",
+        P::StrokeOpacity => "stroke-opacity",
         P::ListStyleType => "list-style-type",
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",

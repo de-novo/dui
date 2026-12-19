@@ -252,7 +252,8 @@ impl TextIndent {
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
-            | sm::StyleValue::ClipShape { .. } => None,
+            | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::DashPattern { .. } => None,
         }
     }
 
@@ -280,7 +281,8 @@ impl TextIndent {
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
-            | sm::StyleValue::ClipShape { .. } => false,
+            | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::DashPattern { .. } => false,
         }
     }
 
@@ -1940,6 +1942,9 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         sm::StyleValue::ClipShape { clips } => clips
             .iter()
             .any(|clip| clip_has_unknown_font_metric(clip, font)),
+        sm::StyleValue::DashPattern { dashes } => {
+            dashes.iter().any(|dash| length_metric_unknown(dash, font))
+        }
         sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
@@ -2130,7 +2135,8 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
             .and_then(|value| unknown_unit_name(value, font)),
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::ClipShape { .. } => {
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::DashPattern { .. } => {
             // Compound values are rejected as a whole; the exact unit is useful but not
             // essential evidence, so use the generic font-relative label here.
             value_has_unknown_font_metric(value, font).then_some("font-relative")
@@ -2263,7 +2269,8 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => false,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::DashPattern { .. } => false,
     }
 }
 
@@ -11411,7 +11418,8 @@ fn resolve_container_value(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => None,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::DashPattern { .. } => None,
     }
 }
 

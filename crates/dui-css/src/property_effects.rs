@@ -496,9 +496,17 @@ mod tests {
         for property in [
             "clip-rule",
             "mask-type",
+            "fill",
             "fill-rule",
             "fill-opacity",
+            "stroke",
             "stroke-opacity",
+            "stroke-width",
+            "stroke-linecap",
+            "stroke-linejoin",
+            "stroke-miterlimit",
+            "stroke-dasharray",
+            "stroke-dashoffset",
             "paint-order",
             "color-interpolation",
             "stop-color",
@@ -512,12 +520,7 @@ mod tests {
                 "{property}"
             );
         }
-        for property in [
-            "contain",
-            "transform-box",
-            "stroke-linejoin",
-            "unknown-geometry",
-        ] {
+        for property in ["contain", "transform-box", "unknown-geometry"] {
             assert!(classify(property).affects_layout, "{property}");
         }
     }

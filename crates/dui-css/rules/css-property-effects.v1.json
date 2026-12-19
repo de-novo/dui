@@ -680,6 +680,36 @@
       "category": "paint",
       "spec": "SVG 2 §13.5.4 (stroke-width): sets the painted stroke thickness of SVG shapes; does not change any CSS box."
     },
+    "stroke-linecap": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5.4 (stroke-linecap): shapes the ends of open strokes; the cap never changes any CSS box."
+    },
+    "stroke-linejoin": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5.5 (stroke-linejoin): shapes the corners of strokes; the join never changes any CSS box."
+    },
+    "stroke-miterlimit": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5.5 (stroke-miterlimit): limits the miter extent of stroke joins; it never changes any CSS box."
+    },
+    "stroke-dasharray": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5.6 (stroke-dasharray): breaks the painted stroke into dashes; the pattern never changes any CSS box."
+    },
+    "stroke-dashoffset": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5.6 (stroke-dashoffset): shifts the start of the stroke dash pattern; it never changes any CSS box."
+    },
     "-webkit-font-smoothing": {
       "affectsPaint": true,
       "affectsLayout": false,

@@ -179,7 +179,8 @@ pub fn value_length_px(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => None,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::DashPattern { .. } => None,
     }
 }
 
@@ -245,7 +246,8 @@ fn resolve_value(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => Ok(Some(value.clone())),
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::DashPattern { .. } => Ok(Some(value.clone())),
     }
 }
 
@@ -457,6 +459,16 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::LineBreakStrategy => "lineBreakStrategy",
             sm::StyleProperty::FieldSizing => "fieldSizing",
             sm::StyleProperty::ClipShape => "clipShape",
+            sm::StyleProperty::FillPaint => "fillPaint",
+            sm::StyleProperty::FillOpacity => "fillOpacity",
+            sm::StyleProperty::StrokePaint => "strokePaint",
+            sm::StyleProperty::StrokeWidth => "strokeWidth",
+            sm::StyleProperty::StrokeLineCap => "strokeLineCap",
+            sm::StyleProperty::StrokeLineJoin => "strokeLineJoin",
+            sm::StyleProperty::StrokeMiterlimit => "strokeMiterlimit",
+            sm::StyleProperty::StrokeDashArray => "strokeDashArray",
+            sm::StyleProperty::StrokeDashOffset => "strokeDashOffset",
+            sm::StyleProperty::StrokeOpacity => "strokeOpacity",
         }
     }
 }
@@ -505,6 +517,16 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::Isolation
         | sm::StyleProperty::ColorScheme
         | sm::StyleProperty::ClipShape
+        | sm::StyleProperty::FillPaint
+        | sm::StyleProperty::FillOpacity
+        | sm::StyleProperty::StrokePaint
+        | sm::StyleProperty::StrokeWidth
+        | sm::StyleProperty::StrokeLineCap
+        | sm::StyleProperty::StrokeLineJoin
+        | sm::StyleProperty::StrokeMiterlimit
+        | sm::StyleProperty::StrokeDashArray
+        | sm::StyleProperty::StrokeDashOffset
+        | sm::StyleProperty::StrokeOpacity
         | sm::StyleProperty::FillLayers
         | sm::StyleProperty::BackgroundClip
         | sm::StyleProperty::Visibility

@@ -7087,6 +7087,13 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         sm::StyleValue::Number { value } => Some(css_number(*value)),
         sm::StyleValue::Keyword { value } => Some(value.clone()),
         sm::StyleValue::Unresolved { text, .. } => Some(text.clone()),
+        sm::StyleValue::DashPattern { dashes } => Some(
+            dashes
+                .iter()
+                .map(css_length_text)
+                .collect::<Vec<_>>()
+                .join(" "),
+        ),
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
@@ -9058,6 +9065,16 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::LineBreakStrategy => "text-wrap-style",
         P::FieldSizing => "field-sizing",
         P::ClipShape => "clip-path",
+        P::FillPaint => "fill",
+        P::FillOpacity => "fill-opacity",
+        P::StrokePaint => "stroke",
+        P::StrokeWidth => "stroke-width",
+        P::StrokeLineCap => "stroke-linecap",
+        P::StrokeLineJoin => "stroke-linejoin",
+        P::StrokeMiterlimit => "stroke-miterlimit",
+        P::StrokeDashArray => "stroke-dasharray",
+        P::StrokeDashOffset => "stroke-dashoffset",
+        P::StrokeOpacity => "stroke-opacity",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::ListStyleType => "list-style-type",
@@ -9185,6 +9202,16 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "list-style-position" => P::ListStylePosition,
         "transform" | "translate" | "rotate" | "scale" => P::Transform,
         "clip-path" | "clip" => P::ClipShape,
+        "fill" => P::FillPaint,
+        "fill-opacity" => P::FillOpacity,
+        "stroke" => P::StrokePaint,
+        "stroke-width" => P::StrokeWidth,
+        "stroke-linecap" => P::StrokeLineCap,
+        "stroke-linejoin" => P::StrokeLineJoin,
+        "stroke-miterlimit" => P::StrokeMiterlimit,
+        "stroke-dasharray" => P::StrokeDashArray,
+        "stroke-dashoffset" => P::StrokeDashOffset,
+        "stroke-opacity" => P::StrokeOpacity,
         _ => return None,
     })
 }
@@ -9463,6 +9490,8 @@ fn resolve_current_color(
             | P::BorderRightColor
             | P::BorderBottomColor
             | P::BorderLeftColor
+            | P::FillPaint
+            | P::StrokePaint
     ) {
         return decision;
     }
@@ -9862,6 +9891,7 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -12002,6 +12032,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::Tracks { .. } => "grid track list",
                 sm::StyleValue::Transforms { .. } => "transform list",
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
+                sm::StyleValue::DashPattern { .. } => "dash pattern list",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
                 sm::StyleValue::Unresolved { .. } => "unresolved value",
@@ -14127,7 +14158,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 20] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 30] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -14148,6 +14179,16 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 20] = [
     sm::StyleProperty::ListStyleType,
     sm::StyleProperty::ListStyleImage,
     sm::StyleProperty::ListStylePosition,
+    sm::StyleProperty::FillPaint,
+    sm::StyleProperty::FillOpacity,
+    sm::StyleProperty::StrokePaint,
+    sm::StyleProperty::StrokeWidth,
+    sm::StyleProperty::StrokeLineCap,
+    sm::StyleProperty::StrokeLineJoin,
+    sm::StyleProperty::StrokeMiterlimit,
+    sm::StyleProperty::StrokeDashArray,
+    sm::StyleProperty::StrokeDashOffset,
+    sm::StyleProperty::StrokeOpacity,
 ];
 
 /// Units whose computed value depends on the element's own font metrics. A declared value in
@@ -14255,6 +14296,9 @@ fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::LetterSpacing
             | sm::StyleProperty::TabSize
             | sm::StyleProperty::TextIndent
+            | sm::StyleProperty::StrokeWidth
+            | sm::StyleProperty::StrokeDashOffset
+            | sm::StyleProperty::StrokeDashArray
     )
 }
 
@@ -14584,7 +14628,8 @@ fn compute_font_size_inherited(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => (value.clone(), None),
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::DashPattern { .. } => (value.clone(), None),
     }
 }
 
@@ -14716,6 +14761,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -14891,6 +14937,59 @@ fn compute_inherited_value(
                 _ => (value.clone(), None),
             }
         }
+        sm::StyleValue::DashPattern { dashes } => {
+            if depth > 8 {
+                return (
+                    sm::StyleValue::Unresolved {
+                        text: from.text.clone(),
+                        reason: "Token recursion while computing inherited dash pattern".into(),
+                        refinement: None,
+                    },
+                    None,
+                );
+            }
+            let mut computed = Vec::with_capacity(dashes.len());
+            let mut first_px = None;
+            for dash in dashes {
+                if dash.unit == sm::LengthUnit::Percent {
+                    computed.push(dash.clone());
+                    continue;
+                }
+                match resolve_inherited_length_px(
+                    dash,
+                    property,
+                    reference_font_size,
+                    root_font_size,
+                    viewport,
+                ) {
+                    Ok(Some(px)) if px.is_finite() => {
+                        if first_px.is_none() {
+                            first_px = Some(px);
+                        }
+                        if length_unit_compounds_on_inheritance(dash.unit) {
+                            computed.push(sm::Length {
+                                value: px,
+                                unit: sm::LengthUnit::Px,
+                            });
+                        } else {
+                            computed.push(dash.clone());
+                        }
+                    }
+                    Ok(_) => return (value.clone(), None),
+                    Err(reason) => {
+                        return (
+                            sm::StyleValue::Unresolved {
+                                text: from.text.clone(),
+                                reason,
+                                refinement: None,
+                            },
+                            None,
+                        );
+                    }
+                }
+            }
+            (sm::StyleValue::DashPattern { dashes: computed }, first_px)
+        }
         sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
@@ -14936,10 +15035,17 @@ fn value_compounds_on_inheritance(
     }
     // Percentages on box dimensions and spacing stay percentages at computed-value
     // time, unlike font-relative dimensions that depend on the parent.
+    let percent_stays_symbolic = is_box_length(property)
+        || matches!(
+            property,
+            sm::StyleProperty::TextIndent
+                | sm::StyleProperty::StrokeWidth
+                | sm::StyleProperty::StrokeDashOffset
+                | sm::StyleProperty::StrokeDashArray
+        );
     let compounds = |unit| {
         length_unit_compounds_on_inheritance(unit)
-            && (unit != sm::LengthUnit::Percent
-                || (!is_box_length(property) && property != sm::StyleProperty::TextIndent))
+            && (unit != sm::LengthUnit::Percent || !percent_stays_symbolic)
     };
     match value {
         sm::StyleValue::Token { resolved, .. } => resolved
@@ -14953,6 +15059,7 @@ fn value_compounds_on_inheritance(
         } => [min.unit, preferred.unit, max.unit]
             .into_iter()
             .any(compounds),
+        sm::StyleValue::DashPattern { dashes } => dashes.iter().any(|dash| compounds(dash.unit)),
         sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
@@ -15035,6 +15142,16 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::ListStyleType => "list-style-type",
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",
+        P::FillPaint => "fill",
+        P::FillOpacity => "fill-opacity",
+        P::StrokePaint => "stroke",
+        P::StrokeWidth => "stroke-width",
+        P::StrokeLineCap => "stroke-linecap",
+        P::StrokeLineJoin => "stroke-linejoin",
+        P::StrokeMiterlimit => "stroke-miterlimit",
+        P::StrokeDashArray => "stroke-dasharray",
+        P::StrokeDashOffset => "stroke-dashoffset",
+        P::StrokeOpacity => "stroke-opacity",
         _ => return None,
     })
 }
@@ -15132,10 +15249,27 @@ fn inherited_context(
     let unknown_sheets_apply = !applicable_unknown_sheets(table, viewport, color_scheme).is_empty();
     for property in INHERITED_PROPERTIES {
         // Keep sparse inherited properties absent until a declaration supplies them.
+        // The vector paint family is sparse for the same reason: the initial fill and
+        // stroke behavior belongs to SVG content, and seeding it at the document root
+        // would attach ten meaningless paint declarations to every HTML element.
         if let Some(css_property) = inherited_property_css(property)
             && !matches!(
                 css_property,
-                "visibility" | "tab-size" | "word-break" | "text-indent" | "text-wrap-style"
+                "visibility"
+                    | "tab-size"
+                    | "word-break"
+                    | "text-indent"
+                    | "text-wrap-style"
+                    | "fill"
+                    | "fill-opacity"
+                    | "stroke"
+                    | "stroke-width"
+                    | "stroke-linecap"
+                    | "stroke-linejoin"
+                    | "stroke-miterlimit"
+                    | "stroke-dasharray"
+                    | "stroke-dashoffset"
+                    | "stroke-opacity"
             )
         {
             let initial = if property == sm::StyleProperty::FontSize {
