@@ -3,11 +3,7 @@
 //! compiler is rejected with per-candidate diagnostics, and the officially published
 //! TypeScript 6 wrapper installed as the `typescript` package stays supported.
 use serde_json::Value;
-use std::{
-    fs,
-    path::Path,
-    process::Command,
-};
+use std::{fs, path::Path, process::Command};
 
 fn node_available() -> bool {
     Command::new("node")
@@ -90,7 +86,13 @@ fn check_ts_accepts_aliased_typescript7_and_records_provenance() {
             ("example-compiler", "npm:typescript@7.1.2"),
         ],
     );
-    write_fake_compiler(root, "node_modules/typescript", "typescript", "6.0.3", "tsc");
+    write_fake_compiler(
+        root,
+        "node_modules/typescript",
+        "typescript",
+        "6.0.3",
+        "tsc",
+    );
     write_fake_compiler(
         root,
         "node_modules/example-compiler",
@@ -139,9 +141,27 @@ fn check_ts_reports_ambiguity_instead_of_picking_a_candidate() {
             ("compiler-two", "npm:typescript@7.1.2"),
         ],
     );
-    write_fake_compiler(root, "node_modules/typescript", "typescript", "6.0.3", "tsc");
-    write_fake_compiler(root, "node_modules/compiler-one", "typescript", "7.1.2", "tsc");
-    write_fake_compiler(root, "node_modules/compiler-two", "typescript", "7.1.2", "tsc");
+    write_fake_compiler(
+        root,
+        "node_modules/typescript",
+        "typescript",
+        "6.0.3",
+        "tsc",
+    );
+    write_fake_compiler(
+        root,
+        "node_modules/compiler-one",
+        "typescript",
+        "7.1.2",
+        "tsc",
+    );
+    write_fake_compiler(
+        root,
+        "node_modules/compiler-two",
+        "typescript",
+        "7.1.2",
+        "tsc",
+    );
 
     let (code, body) = check_ts(root);
     assert_eq!(code, 4, "check-ts body: {body}");
@@ -172,7 +192,13 @@ fn check_ts_rejects_alias_to_non_typescript_package_with_candidate_diagnostic() 
             ("example-compiler", "npm:typescript@7.1.2"),
         ],
     );
-    write_fake_compiler(root, "node_modules/typescript", "typescript", "6.0.3", "tsc");
+    write_fake_compiler(
+        root,
+        "node_modules/typescript",
+        "typescript",
+        "6.0.3",
+        "tsc",
+    );
     write_fake_compiler(
         root,
         "node_modules/example-compiler",
@@ -239,7 +265,13 @@ fn check_ts_rejects_project_without_any_supported_compiler() {
     let project = tempfile::tempdir().expect("temp project");
     let root = project.path();
     fixture_project(root, &[("typescript", "^5.9.0")]);
-    write_fake_compiler(root, "node_modules/typescript", "typescript", "5.9.3", "tsc");
+    write_fake_compiler(
+        root,
+        "node_modules/typescript",
+        "typescript",
+        "5.9.3",
+        "tsc",
+    );
 
     let (code, body) = check_ts(root);
     assert_eq!(code, 4, "check-ts body: {body}");
