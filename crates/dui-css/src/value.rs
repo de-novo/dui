@@ -2073,6 +2073,16 @@ pub fn size_value(property: P, raw: &str) -> Option<V> {
             value: "fit".into(),
         });
     }
+    // CSS Sizing 3 §4.1: the intrinsic size keywords are union-model size
+    // vocabulary under their specification spellings.
+    if matches!(
+        raw.to_ascii_lowercase().as_str(),
+        "max-content" | "min-content"
+    ) {
+        return Some(V::Keyword {
+            value: raw.to_ascii_lowercase(),
+        });
+    }
     if raw.eq_ignore_ascii_case("auto") && !matches!(property, P::MaxWidth | P::MaxHeight) {
         return Some(V::Keyword {
             value: "auto".into(),
