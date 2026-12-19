@@ -3404,11 +3404,12 @@ fn text_decoration_thickness_token(word: &str) -> bool {
         || lower.starts_with("calc(")
         || lower.starts_with("min(")
         || lower.starts_with("max(")
+        || lower.starts_with("clamp(")
 }
 
 fn parse_text_decoration(raw: &str) -> Option<Vec<(&'static str, String)>> {
     let words = css_words(raw.trim());
-    if words.is_empty() || words.len() > 6 {
+    if words.is_empty() || words.len() > 7 {
         return None;
     }
     if words.len() == 1 && words[0].eq_ignore_ascii_case("none") {
@@ -5966,6 +5967,42 @@ mod tests {
         );
         assert!(matches!(
             value(&without_line, "text-decoration-thickness"),
+            m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
+        ));
+
+        let all_lines = expand_declaration(
+            "text-decoration",
+            "line-through overline underline blink wavy #0080ff 2px",
+            false,
+            source("text-decoration:line-through overline underline blink wavy #0080ff 2px;"),
+        );
+        assert!(
+            matches!(
+                value(&all_lines, "text-decoration-line"),
+                m::StyleValue::Unresolved { ref reason, .. } if reason.contains("blink")
+            ),
+            "{:?}",
+            value(&all_lines, "text-decoration-line")
+        );
+        assert_eq!(
+            value(&all_lines, "text-decoration-style"),
+            m::StyleValue::Keyword {
+                value: "wavy".into()
+            }
+        );
+        assert!(matches!(
+            value(&all_lines, "text-decoration-thickness"),
+            m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
+        ));
+
+        let calculated = expand_declaration(
+            "text-decoration",
+            "underline clamp(1px, calc(1px + 1px), 3px)",
+            false,
+            source("text-decoration:underline clamp(1px, calc(1px + 1px), 3px);"),
+        );
+        assert!(matches!(
+            value(&calculated, "text-decoration-thickness"),
             m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
         ));
     }
