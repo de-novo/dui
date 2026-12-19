@@ -1985,6 +1985,20 @@ async function main(): Promise<void> {
               },
               {
                 kind: "element",
+                id: "multicol-zoomed",
+                tag: "div",
+                style: [
+                  declaration("width", { kind: "length", value: 500, unit: "px" }),
+                  declaration("columnCount", { kind: "number", value: 3 }),
+                  declaration("zoom", { kind: "number", value: 2 }),
+                ],
+                children: [100, 120].map((height, index) =>
+                  multicolCard(`multicol-zoomed-card-${index + 1}`, height),
+                ),
+                location,
+              },
+              {
+                kind: "element",
                 id: "multicol-breakable",
                 tag: "div",
                 style: [declaration("columnCount", { kind: "number", value: 2 })],
@@ -2033,6 +2047,7 @@ async function main(): Promise<void> {
             container: box('multicol-clamp'),
             cards: [1, 2, 3, 4].map((index) => box('multicol-clamp-card-' + index)),
           },
+          zoomed: box('multicol-zoomed'),
           breakable: box('multicol-breakable'),
           breakableChild: box('multicol-breakable-child'),
         };
@@ -2082,6 +2097,7 @@ async function main(): Promise<void> {
       "",
       JSON.stringify(multicolGeometry.clamp),
     );
+    assert.match(String(multicolGeometry.zoomed.unresolved), /measurement under zoom/);
     assert.match(String(multicolGeometry.breakable.unresolved), /breakable block content/);
     assert.match(String(multicolGeometry.breakableChild.unresolved), /breakable block content/);
     await cdp.closePage(multicolPage.page);
@@ -2268,6 +2284,21 @@ async function main(): Promise<void> {
         style: [declaration("display", { kind: "keyword", value: "block" })],
         location,
       },
+      {
+        kind: "element",
+        id: "zoomed-canvas",
+        tag: "canvas",
+        props: {
+          "data-dui-canvas-status": { kind: "literal", value: "unrenderable" },
+          "data-dui-canvas-width": { kind: "literal", value: "343" },
+          "data-dui-canvas-height": { kind: "literal", value: "160" },
+        },
+        style: [
+          declaration("display", { kind: "keyword", value: "block" }),
+          declaration("zoom", { kind: "number", value: 2 }),
+        ],
+        location,
+      },
     ];
     const canvasPage = await openModel(cdp, scratch, "unrenderable-canvas", canvasModel, input);
     const canvasBoxes = (await cdp.evaluate(
@@ -2290,6 +2321,7 @@ async function main(): Promise<void> {
       [
         ["unrenderable-canvas", true, 420, 180],
         ["laid-out-canvas", true, 686, 320],
+        ["zoomed-canvas", true, 686, 320],
       ],
       `an unrenderable canvas is a placeholder of its own box: ${JSON.stringify(canvasBoxes)}`,
     );

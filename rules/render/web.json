@@ -16080,6 +16080,35 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.fieldSizing=unresolved"
     },
     {
+      "cell": "style.zoom=number",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for zoom",
+      "fixture": "adapters/render-web/fixtures/cells/style.zoom--number.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.zoom=number"
+    },
+    {
+      "cell": "style.zoom=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for zoom",
+      "fixture": "adapters/render-web/fixtures/cells/style.zoom--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.zoom=inherit"
+    },
+    {
+      "cell": "style.zoom=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for zoom",
+      "fixture": "adapters/render-web/fixtures/cells/style.zoom--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.zoom=token"
+    },
+    {
+      "cell": "style.zoom=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.zoom--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.zoom=unresolved"
+    },
+    {
       "cell": "when.minWidth",
       "status": "supported",
       "mapping": "adapter evaluates the source-model condition and applies the declaration only when it holds",

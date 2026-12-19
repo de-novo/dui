@@ -8167,18 +8167,24 @@ fn has_unresolved_canvas_size(unresolved: &[String]) -> bool {
 fn collect_canvas_laid_out_sizes(
     node: &BoxNode,
     xpaths: &std::collections::BTreeMap<String, String>,
-    out: &mut std::collections::BTreeMap<String, (f64, f64)>,
+    facts: &LayoutFacts,
+    out: &mut std::collections::BTreeMap<String, (f64, f64, f64)>,
 ) {
     if node.tag.as_deref() == Some("canvas")
         && let Some(xpath) = xpaths.get(&node.id)
         && finite_box(node)
         && !has_unresolved_canvas_size(&node.unresolved)
     {
+        let zoom = facts
+            .get(&node.id)
+            .and_then(|fact| fact.effective_zoom)
+            .filter(|zoom| zoom.is_finite() && *zoom > 0.0)
+            .unwrap_or(1.0);
         out.entry(xpath.clone())
-            .or_insert((node.width, node.height));
+            .or_insert((node.width, node.height, zoom));
     }
     for child in &node.children {
-        collect_canvas_laid_out_sizes(child, xpaths, out);
+        collect_canvas_laid_out_sizes(child, xpaths, facts, out);
     }
 }
 
@@ -8226,7 +8232,7 @@ fn preview_grid_slots(node: &mut sm::Node, diagnostics: &mut Vec<sm::Diagnostic>
 
 fn stamp_canvas_laid_out_size_on_node(
     node: &mut sm::Node,
-    sizes: &std::collections::BTreeMap<String, (f64, f64)>,
+    sizes: &std::collections::BTreeMap<String, (f64, f64, f64)>,
 ) {
     if let sm::Node::Element(element) = node
         && element.tag == "canvas"
@@ -8234,18 +8240,21 @@ fn stamp_canvas_laid_out_size_on_node(
             .props
             .get("data-dui-execution-xpath")
             .and_then(literal_string)
-        && let Some((width, height)) = sizes.get(xpath)
+        && let Some((width, height, zoom)) = sizes.get(xpath)
     {
+        // The execution report records the scaled layout box. These attributes feed a
+        // CSS length back to a renderer that also applies native zoom, so convert them
+        // to the unscaled coordinate space (CSS Viewport 1 §zoom).
         element.props.insert(
             "data-dui-canvas-width".to_owned(),
             sm::Expr::Literal {
-                value: Value::String(format_canvas_dimension(*width)),
+                value: Value::String(format_canvas_dimension(*width / *zoom)),
             },
         );
         element.props.insert(
             "data-dui-canvas-height".to_owned(),
             sm::Expr::Literal {
-                value: Value::String(format_canvas_dimension(*height)),
+                value: Value::String(format_canvas_dimension(*height / *zoom)),
             },
         );
     }
@@ -8257,7 +8266,7 @@ fn stamp_canvas_laid_out_size_on_node(
 fn attach_canvas_layout_evidence(
     execution_output: &mut Value,
     expanded: Option<&mut dui_expand::ExpandedModel>,
-    canvas_sizes: &std::collections::BTreeMap<String, (f64, f64)>,
+    canvas_sizes: &std::collections::BTreeMap<String, (f64, f64, f64)>,
 ) {
     let mut diagnostics = Vec::new();
     if let Some(canvases) = execution_output
@@ -8294,7 +8303,7 @@ fn attach_canvas_layout_evidence(
                 })
                 .unwrap_or_default();
             let size_label = if let Some(xpath_text) = xpath.as_deref() {
-                if let Some((width, height)) = canvas_sizes.get(xpath_text) {
+                if let Some((width, height, _)) = canvas_sizes.get(xpath_text) {
                     object.insert(
                         "laidOutSize".to_owned(),
                         json!({"width": *width, "height": *height}),
@@ -8720,7 +8729,7 @@ fn measurement_feedback(
     height: f64,
     root_font_size: Option<f64>,
     cascade_report: Option<&dui_expand::BuiltCssCascadeReport>,
-) -> Result<(Value, std::collections::BTreeMap<String, (f64, f64)>), String> {
+) -> Result<(Value, std::collections::BTreeMap<String, (f64, f64, f64)>), String> {
     let input = LayoutInput {
         component: component.to_owned(),
         width,
@@ -8827,7 +8836,7 @@ fn measurement_feedback(
             .collect(),
     );
     let mut canvas_sizes = std::collections::BTreeMap::new();
-    collect_canvas_laid_out_sizes(&tree.root, &xpaths, &mut canvas_sizes);
+    collect_canvas_laid_out_sizes(&tree.root, &xpaths, &facts, &mut canvas_sizes);
     let size_only = boxes
         .values()
         .filter(|entry| entry["sizeOnly"] == true)

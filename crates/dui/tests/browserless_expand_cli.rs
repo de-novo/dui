@@ -15385,6 +15385,60 @@ canvas.toBlob(async (blob) => {
 }
 
 #[test]
+fn canvas_zoom_layout_evidence_stays_unscaled_for_css_fallback() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const canvas = document.createElement('canvas');
+canvas.id = 'zoomed-canvas';
+canvas.width = 100;
+canvas.height = 50;
+canvas.style.zoom = '2';
+root.appendChild(canvas);
+document.body.appendChild(root);
+canvas.getContext('2d');
+"#,
+    );
+    let out = directory.path().join("canvas-zoom.json");
+    let report_path = directory.path().join("canvas-zoom-report.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report_path.to_str().expect("report path"),
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let expanded: Value = serde_json::from_str(&fs::read_to_string(&out).expect("expanded json"))
+        .expect("expanded json value");
+    let component = expanded["components"]
+        .as_array()
+        .and_then(|items| {
+            items
+                .iter()
+                .find(|entry| entry["id"] == "src/routes/login.tsx#LoginCard")
+        })
+        .expect("LoginCard component");
+    let canvas = find_expanded_element(&component["root"], "zoomed-canvas").expect("canvas");
+    assert_eq!(
+        canvas["props"]["data-dui-canvas-width"]["value"], "100",
+        "the CSS fallback length must be unscaled so native zoom does not apply twice: {canvas}"
+    );
+    assert_eq!(canvas["props"]["data-dui-canvas-height"]["value"], "50");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    let canvases = report["canvases"].as_array().expect("canvases");
+    assert_eq!(canvases[0]["laidOutSize"]["width"], 200.0);
+    assert_eq!(canvases[0]["laidOutSize"]["height"], 100.0);
+}
+
+#[test]
 fn canvas_unsupported_webgl_stays_null_and_unresolved_measure_text_is_marked() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(

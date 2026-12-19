@@ -10972,6 +10972,73 @@
         }
       },
       "viewerCssProperty": "field-sizing"
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "zoom",
+      "cssInputNames": [
+        "all",
+        "zoom"
+      ],
+      "directChromeCssInputNames": [
+        "zoom"
+      ],
+      "effectClasses": [
+        "conservative"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "zoom"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "zoom"
+      ],
+      "inherited": false,
+      "property": "zoom",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 4
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 3,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": "zoom"
     }
   ],
   "nonStyleCells": [
@@ -15339,19 +15406,12 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "y"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "zoom"
     }
   ],
   "summary": {
     "chromePropertiesMeasured": 716,
     "inputConverterRegistryEntries": 0,
-    "modelProperties": 128,
+    "modelProperties": 129,
     "modelPropertiesWithoutRendererSupport": 1,
     "renderers": {
       "android": {
@@ -15360,7 +15420,7 @@
       },
       "gpui": {
         "supported": 368,
-        "total": 1927
+        "total": 1931
       },
       "gtk": {
         "supported": 448,
@@ -15379,10 +15439,10 @@
         "total": 1357
       },
       "web": {
-        "supported": 2133,
-        "total": 2280
+        "supported": 2136,
+        "total": 2284
       }
     },
-    "unmappedChromeProperties": 509
+    "unmappedChromeProperties": 508
   }
 }
