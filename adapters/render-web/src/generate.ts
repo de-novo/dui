@@ -361,6 +361,7 @@ function representativeValue(property: string): Json {
     visibility: keyword("hidden"),
     tabSize: number(4),
     listStyleType: keyword("square"),
+    inlineTruncation: keyword("ellipsis"),
     maxLines: number(2),
     blockEllipsis: keyword("ellipsis"),
     textIndent: length(12),
@@ -554,6 +555,16 @@ function sceneFor(property: string): SceneNode {
     return textScene([decl("whiteSpace", keyword("pre"))], "A\tB\nCC\tD");
   }
   if (property === "wordBreak") return textScene([], "LongUnbrokenLabel");
+  if (property === "inlineTruncation") {
+    return textScene(
+      [
+        decl("width", length(72)),
+        decl("overflowX", keyword("hidden")),
+        decl("whiteSpace", keyword("nowrap")),
+      ],
+      "Inline truncation fixture text",
+    );
+  }
   if (property === "listStyleType") return listScene();
   // Line clamping needs a block container, clipped block-axis overflow and enough text
   // to wrap past the clamp point at 120px. The container is a clamp-ready block too
@@ -643,6 +654,8 @@ function mappingFor(property: string): string {
       "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
     blockEllipsis:
       "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+    inlineTruncation:
+      "adapter maps the neutral inline truncation mode to CSS text-overflow",
     lineSpacing:
       "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
     transform:

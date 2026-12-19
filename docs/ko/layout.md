@@ -1,4 +1,5 @@
 # 공유 레이아웃 엔진
+> 또한 `inlineTruncation`의 줄 안 overflow ellipsis 레이아웃 규칙과 박스 트리에 추가된 `inlineEllipses` 출력은 아직 동기화되지 않았습니다(#1582).
 
 > 2026-12-19: 영어판에 컨테이너 쿼리 width 조건의 expand→layout bounded fixed point, layout이 증명한 content-box inline size 입력, 그리고 measurement-read guard를 미결정 규칙으로 좁히는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.
 > 줄 안 원자 루트의 퍼센트 높이에 적용되는 바깥 containing-block 규칙(stretch/flex/grid 영역의 확정 기준, `auto`/zero/`none` 대체 결과와 미증명 기준)도 아직 동기화되지 않았습니다(#1533).

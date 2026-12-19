@@ -19,21 +19,21 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 131
+- Model properties: 132
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 505
+- Measured Chrome CSS properties with no model mapping: 504
 - Model properties with zero supported renderer cells anywhere: 3
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
-| `android` | 211/1428 |
-| `gpui` | 368/1938 |
-| `gtk` | 448/1411 |
-| `ios` | 3/1357 |
-| `macos-appkit` | 549/1357 |
-| `macos-swiftui` | 549/1357 |
-| `web` | 2143/2301 |
+| `android` | 211/1433 |
+| `gpui` | 368/1943 |
+| `gtk` | 448/1416 |
+| `ios` | 3/1362 |
+| `macos-appkit` | 549/1362 |
+| `macos-swiftui` | 549/1362 |
+| `web` | 2147/2306 |
 
 ## Table 1: model style properties
 
@@ -172,6 +172,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `lineBreakStrategy` | `all`, `text-wrap`, `text-wrap-style` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 | `clipShape` | `all`, `clip`, `clip-path` | conservative, paint | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 9/11 | no |
+| `inlineTruncation` | `text-overflow` | paint | no | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | yes |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
@@ -636,7 +637,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-fit` | conservative |
 | `text-justify` | conservative |
 | `text-orientation` | conservative |
-| `text-overflow` | paint |
 | `text-rendering` | conservative |
 | `text-shadow` | paint |
 | `text-size-adjust` | text-inflation |

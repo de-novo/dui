@@ -7892,6 +7892,31 @@
       "reason": "placeholder-only"
     },
     {
+      "cell": "style.inlineTruncation=clip",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=ellipsis",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "when.minWidth",
       "status": "unsupported",
       "reason": "not-implemented"

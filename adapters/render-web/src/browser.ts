@@ -2223,6 +2223,7 @@ function applyResolvedStyle(
   setKeyword("vertical-align", "verticalAlign");
   setKeyword("text-transform", "textTransform");
   setKeyword("overflow-wrap", "overflowWrap");
+  setKeyword("text-overflow", "inlineTruncation");
   setKeyword("white-space", "whiteSpace");
   setKeyword("word-break", "wordBreak");
   setLength("text-indent", "textIndent");

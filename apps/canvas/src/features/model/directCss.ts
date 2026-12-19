@@ -66,6 +66,7 @@ export const directCss: Record<string, string> = {
   verticalAlign: "vertical-align",
   textTransform: "text-transform",
   overflowWrap: "overflow-wrap",
+  inlineTruncation: "text-overflow",
   whiteSpace: "white-space",
   wordBreak: "word-break",
   position: "position",
