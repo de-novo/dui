@@ -743,9 +743,15 @@ fn public_https_url(raw: &str, base: Option<&Url>) -> Result<Url, String> {
 }
 
 /// Fetch through the shared bounded remote-resource intake: the same request policy, cache,
-/// provenance and offline replay as every other remote stylesheet or font dui reads.
-fn fetch_public(url: &Url, max_bytes: u64) -> Result<CachedResource, String> {
-    let resource = remote::fetch(url.as_str(), max_bytes)?;
+/// provenance and offline replay as every other remote stylesheet or font dui reads. Font
+/// files are CORS-mode fetches after the CSS Fonts font fetching requirements; stylesheets
+/// are `no-cors` fetches.
+fn fetch_public(
+    url: &Url,
+    max_bytes: u64,
+    mode: remote::RequestMode,
+) -> Result<CachedResource, String> {
+    let resource = remote::fetch(url.as_str(), max_bytes, mode)?;
     if resource.bytes.is_empty() {
         return Err("remote resource is empty".into());
     }
@@ -965,7 +971,7 @@ fn remote_font_source(
         Ok(url) => url,
         Err(reason) => return fail(reason, diagnostics),
     };
-    let resource = match fetch_public(&url, MAX_FONT_BYTES) {
+    let resource = match fetch_public(&url, MAX_FONT_BYTES, remote::RequestMode::Cors) {
         Ok(resource) => resource,
         Err(reason) => return fail(reason, diagnostics),
     };
@@ -1461,7 +1467,7 @@ fn intake_sheet(
                 continue;
             }
             *bounded_sheets += 1;
-            match fetch_public(&url, MAX_CSS_BYTES) {
+            match fetch_public(&url, MAX_CSS_BYTES, remote::RequestMode::NoCors) {
                 Ok(resource) => match String::from_utf8(resource.bytes) {
                     Ok(src) => match CssSheet::parse(
                         key.clone(),
@@ -1714,7 +1720,7 @@ pub(crate) fn font_faces(
             continue;
         }
         bounded_sheets += 1;
-        match fetch_public(&parsed, MAX_CSS_BYTES) {
+        match fetch_public(&parsed, MAX_CSS_BYTES, remote::RequestMode::NoCors) {
             Ok(resource) => match String::from_utf8(resource.bytes) {
                 Ok(src) => match CssSheet::parse(
                     parsed.to_string(),

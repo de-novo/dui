@@ -428,7 +428,7 @@ impl<'a> FontSession<'a> {
     fn load(
         &mut self,
         face: &sm::FontFace,
-        records: &[sm::RemoteResource],
+        records: &[&sm::RemoteResource],
     ) -> Option<(Loaded, bool)> {
         let (asset, bytes, sha256, external) = match face.sources.as_slice() {
             [
@@ -618,7 +618,7 @@ struct Loaded {
 
 pub(crate) struct ArchiveText<'a, 's> {
     session: &'a mut FontSession<'s>,
-    records: &'a [sm::RemoteResource],
+    records: Vec<&'a sm::RemoteResource>,
     families: BTreeMap<String, Vec<Candidate<'a>>>,
     fonts: BTreeMap<usize, Option<Loaded>>,
     reused_assets: usize,
@@ -666,12 +666,34 @@ impl<'a, 's> ArchiveText<'a, 's> {
                     weight: weights(face.weight.as_deref().unwrap_or("normal")),
                 });
         }
+        // Font provenance is recorded where its consumer produced it: the static document
+        // style for build-stage intake, the executed document for runtime fetches. One cache
+        // entry recorded identically in both places collapses; repeated or conflicting
+        // records for one URL stay ambiguous and fail closed in the loader.
+        let mut records = Vec::<&sm::RemoteResource>::new();
+        for record in model
+            .executed_document
+            .iter()
+            .flat_map(|doc| &doc.remote_resources)
+        {
+            records.push(record);
+        }
+        let executed = records.len();
+        for record in model
+            .document_style
+            .iter()
+            .flat_map(|doc| &doc.remote_resources)
+        {
+            if !records[..executed]
+                .iter()
+                .any(|existing| *existing == record)
+            {
+                records.push(record);
+            }
+        }
         Self {
             session,
-            records: model
-                .executed_document
-                .as_ref()
-                .map_or(&[], |doc| doc.remote_resources.as_slice()),
+            records,
             families,
             fonts: BTreeMap::new(),
             reused_assets: 0,
@@ -790,7 +812,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
                 .fonts
                 .entry(index)
                 .or_insert_with(|| {
-                    let (loaded, hit) = self.session.load(candidate.face, self.records)?;
+                    let (loaded, hit) = self.session.load(candidate.face, &self.records)?;
                     self.verified += 1;
                     self.reused_assets += usize::from(hit);
                     Some(loaded)
@@ -1591,6 +1613,46 @@ mod tests {
         assert_eq!(measure(raw.clone(), &mut live), Err("unavailable-asset"));
         std::fs::remove_file(blob).expect("remove");
         assert_eq!(measure(raw, &mut live), Err("unavailable-asset"));
+    }
+
+    #[test]
+    fn static_document_provenance_binds_external_faces_and_conflicts_fail_closed() {
+        let dir = tempfile::tempdir().expect("dir");
+        let root = dir.path();
+        let path = root.join("model.json");
+        let (mut raw, style) = fixture(root);
+        let bytes = font();
+        let hash = format!("{:x}", Sha256::digest(&bytes));
+        let asset = format!("asset-{hash}.ttf");
+        let url = "https://assets.example.test/font";
+        let retrieved = "https://static.example.test/file.ttf";
+        let record = json!({"kind":"font","url":url,"finalUrl":retrieved,
+            "sha256":hash,"bytes":bytes.len(),"contentType":"font/ttf",
+            "accessControlAllowOrigin":"*","asset":format!("remote-{hash}"),"fetchedAt":"2026-01-01T00:00:00Z"});
+        raw["documentStyle"]["fontFaces"][0]["sources"] = json!([{
+            "kind":"external","url":url,"retrievedUrl":retrieved,"format":"truetype",
+            "asset":asset,"sha256":hash,"bytes":bytes.len()
+        }]);
+        raw["documentStyle"]["remoteResources"] = json!([record]);
+        let measure = |value, session: &mut FontSession<'_>| {
+            let model = serde_json::from_value(value).expect("model");
+            ArchiveText::new(&model, session).local("aa", &style, None)
+        };
+        let mut archive = FontSession::new(&path);
+        // A static archive carries its font bytes beside the model; the document style's own
+        // provenance verifies them without any execution.
+        assert!(measure(raw.clone(), &mut archive).is_ok());
+        // The same cache entry recorded identically in both places is one fact, not a conflict.
+        let mut both = raw.clone();
+        both["executedDocument"] = json!({"url":"https://app.example.test/","servedRoot":"file:///app/","remoteResources":[record]});
+        assert!(measure(both, &mut archive).is_ok());
+        // A different record for the same URL is genuinely ambiguous and stays unavailable.
+        let mut conflicting = raw.clone();
+        let mut other = record.clone();
+        other["sha256"] = json!("0".repeat(64));
+        other["asset"] = json!(format!("remote-{}", "0".repeat(64)));
+        conflicting["executedDocument"] = json!({"url":"https://app.example.test/","servedRoot":"file:///app/","remoteResources":[other]});
+        assert_eq!(measure(conflicting, &mut archive), Err("unavailable-asset"));
     }
 
     #[test]
