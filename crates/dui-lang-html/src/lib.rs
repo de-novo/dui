@@ -405,6 +405,7 @@ fn slug(raw: &str) -> String {
 fn inline_style_declarations(
     inline: &str,
     location: &m::Location,
+    drops: &mut Vec<m::Diagnostic>,
 ) -> (
     Vec<m::StyleDeclaration>,
     Vec<m::UnresolvedStyle>,
@@ -430,6 +431,9 @@ fn inline_style_declarations(
         } else {
             raw_value
         };
+        if dui_css::grammar::invalid_at_parse_time(&name, value) {
+            continue;
+        }
         background_input.push(&name, value);
     }
     let has_background_input = background_input.present();
@@ -463,6 +467,15 @@ fn inline_style_declarations(
         } else {
             raw_value.to_owned()
         };
+        if dui_css::grammar::invalid_at_parse_time(&name, &value) {
+            // The drop is correct per CSS Syntax 3 §5.3, but it is never silent.
+            drops.push(dui_css::invalid_css_declaration_diagnostic(
+                &name,
+                &value,
+                location.clone(),
+            ));
+            continue;
+        }
         let from = m::StyleSource {
             syntax: m::StyleSyntax::Inline,
             text: format!("{name}: {raw_value};"),
@@ -816,7 +829,7 @@ impl Build<'_> {
             (Vec::new(), Vec::new(), Vec::new());
         if let Some(inline) = node.attrs.get("style").and_then(Value::as_str) {
             let (inline_style, inline_unresolved, inline_unmodeled) =
-                inline_style_declarations(inline, &node.location);
+                inline_style_declarations(inline, &node.location, self.diagnostics);
             style.extend(inline_style);
             unresolved_style.extend(inline_unresolved);
             unmodeled_style.extend(inline_unmodeled);
@@ -1679,6 +1692,8 @@ fn build_shared_cascade(
     };
     let mut cascade = dui_css::parse_file(&file);
     dui_css::finish_concatenated_cascade(&mut cascade, &combined.segments, &combined.line_maps);
+    // Parse-time drops are correct per CSS Syntax but never silent.
+    diagnostics.extend(cascade.drops.iter().cloned());
     cascade.model.unknown_sheets = unknown_sheets;
     let rule_ids: Vec<String> = cascade
         .model
@@ -2511,7 +2526,12 @@ mod tests {
             end: 1,
         };
         let read = |raw: &str| {
-            inline_style_declarations(&format!("grid-template-columns:{raw}"), &location).0
+            inline_style_declarations(
+                &format!("grid-template-columns:{raw}"),
+                &location,
+                &mut Vec::new(),
+            )
+            .0
         };
         let explicit = read("2.25rem repeat(24, minmax(0px, 1fr)) !important");
         assert_eq!(explicit.len(), 1);
@@ -2553,6 +2573,7 @@ mod tests {
         let declarations = inline_style_declarations(
             "background-color: rgb(17, 24, 39); background-image: radial-gradient(#cecece 0.8px, transparent 0.8px); background-size: 20px 20px",
             &location,
+            &mut Vec::new(),
         )
         .0;
         let value = |property| {
@@ -2664,6 +2685,7 @@ mod tests {
         let (style, unresolved, _) = inline_style_declarations(
             "color: red !important; width: 10px; opacity: 0.5 !\\69 mportant",
             &location,
+            &mut Vec::new(),
         );
         assert!(unresolved.is_empty(), "{unresolved:#?}");
         let importance = |property| {
@@ -3632,7 +3654,7 @@ html { color: black; }
   .docs-canvas { background-color: #ffffff; color: #000000; letter-spacing: 3px !important; }
 }
 .docs-canvas { color: #abcdef; letter-spacing: 1px !important; }
-.measure { padding-inline: calc(var(--pad) * 3) 22px; border-style: wavy; }
+.measure { padding-inline: calc(var(--pad) * 3) 22px; border-style: dashed; }
 .inset-\(--pad\) { min-height: var(--pad); border-top-style: solid; }
 "#,
         )

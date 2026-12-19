@@ -2060,13 +2060,17 @@ pub struct BuiltCssMediaCondition {
 }
 
 /// A small data representation of one complex selector. Compounds are in source order;
-/// `combinators[i]` connects `compounds[i]` to `compounds[i + 1]`.
+/// `combinators[i]` connects `compounds[i]` to `compounds[i + 1]`. When the selector
+/// was parsed as a relative selector, `relative_combinator` is the optional leading
+/// combinator; its absence carries the descendant default in that context.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CssSelectorAst {
     pub compounds: Vec<CssSelectorCompound>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub combinators: Vec<CssCombinator>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relative_combinator: Option<CssCombinator>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub parse_error: bool,
 }
@@ -2464,6 +2468,9 @@ pub enum StyleProperty {
     /// CSS Forms 1 field-sizing: whether a form control keeps its default preferred
     /// size or derives its intrinsic size from its content.
     FieldSizing,
+    /// CSS Viewport 1 zoom: the element's local zoom factor. Nested factors multiply
+    /// into the effective zoom applied to non-percentage used lengths.
+    Zoom,
     /// CSS Masking 1 clip-path basic shapes and the CSS 2 §11.1.2 legacy clip: paint-time
     /// clipping of the element's painted output to one or more shapes. The same on-screen
     /// concept covers native clipping inputs (rounded-rect bounds clipping, layer masks,
@@ -3202,6 +3209,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::TextIndent),
             ReaderFeature::StyleProperty(StyleProperty::LineBreakStrategy),
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
+            ReaderFeature::StyleProperty(StyleProperty::Zoom),
             ReaderFeature::StyleProperty(StyleProperty::ClipShape),
             ReaderFeature::StyleProperty(StyleProperty::ScrollbarWidth),
             ReaderFeature::StyleProperty(StyleProperty::ScrollbarColor),

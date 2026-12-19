@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [v0.2.1] - 2026-12-20
+
+- TypeScript 7.1 stable API subpaths are now supported by the compiler oracle, fixing `dui` on projects using TypeScript 7.1+ ([#1590](https://github.com/de-novo/dui/pull/1590)).
+- Added compiler-proven framework session storage facts ([#1587](https://github.com/de-novo/dui/pull/1587)) and union style concepts for previously unmodeled CSS properties ([#1567](https://github.com/de-novo/dui/pull/1567)).
 - Browserless execution can now answer fixed flex item sizes under inline-size containment while keeping positions and scroll extents unverified.
 - Browserless execution withholds unproven resize notifications, still marks the screen unverified, and reports when non-finite dimensions reach custom-property writes.
 - Layout feedback now separates pending observer callbacks from current geometry, traces moved read targets and groups the boxes blocking each measurement.
@@ -185,7 +189,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Official TypeScript 6/7 compiler analysis, typed GET auto-mocks, Vite host, and Chromium CDP capture across viewport widths.
 - Local capture archiving under `~/.dui/` grouped by project, branch, and worktree, plus the source installer.
 
-[Unreleased]: https://github.com/de-novo/dui/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/de-novo/dui/compare/v0.2.1...HEAD
+[v0.2.1]: https://github.com/de-novo/dui/compare/v0.2.0...v0.2.1
 [v0.2.0]: https://github.com/de-novo/dui/compare/v0.1.0...v0.2.0
 [v0.1.0]: https://github.com/de-novo/dui/releases/tag/v0.1.0
 [v0.0.9]: https://github.com/de-novo/dui/compare/v0.0.8...v0.0.9

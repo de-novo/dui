@@ -574,6 +574,10 @@ export function referenceCssFor(
     case "opacity":
       pushNumber(css, "opacity", value);
       break;
+    case "zoom":
+      if (value.kind === "number") push(css, "zoom", String(value.value));
+      else pushKeyword(css, "zoom", value);
+      break;
     case "fontFamily":
       if (value.kind === "keyword") push(css, "font-family", value.value);
       break;

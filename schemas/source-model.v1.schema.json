@@ -2047,6 +2047,7 @@
         "textIndent",
         "lineBreakStrategy",
         "fieldSizing",
+        "zoom",
         "clipShape",
         "scrollbarWidth",
         "scrollbarColor",
@@ -4030,6 +4031,9 @@
           "items": {
             "$ref": "#/$defs/cssCombinator"
           }
+        },
+        "relativeCombinator": {
+          "$ref": "#/$defs/cssCombinator"
         },
         "parseError": {
           "type": "boolean"

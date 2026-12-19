@@ -2520,8 +2520,8 @@
           "total": 24
         },
         "web": {
-          "supported": 35,
-          "total": 36
+          "supported": 37,
+          "total": 38
         }
       },
       "viewerCssProperty": "width"
@@ -2605,8 +2605,8 @@
           "total": 24
         },
         "web": {
-          "supported": 35,
-          "total": 36
+          "supported": 37,
+          "total": 38
         }
       },
       "viewerCssProperty": "height"
@@ -2690,8 +2690,8 @@
           "total": 24
         },
         "web": {
-          "supported": 35,
-          "total": 36
+          "supported": 37,
+          "total": 38
         }
       },
       "viewerCssProperty": "min-width"
@@ -2775,8 +2775,8 @@
           "total": 24
         },
         "web": {
-          "supported": 36,
-          "total": 37
+          "supported": 38,
+          "total": 39
         }
       },
       "viewerCssProperty": "max-width"
@@ -2860,8 +2860,8 @@
           "total": 24
         },
         "web": {
-          "supported": 35,
-          "total": 36
+          "supported": 37,
+          "total": 38
         }
       },
       "viewerCssProperty": "min-height"
@@ -2945,8 +2945,8 @@
           "total": 24
         },
         "web": {
-          "supported": 36,
-          "total": 37
+          "supported": 38,
+          "total": 39
         }
       },
       "viewerCssProperty": "max-height"
@@ -11128,6 +11128,73 @@
       "viewerCssProperty": "field-sizing"
     },
     {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "zoom",
+      "cssInputNames": [
+        "all",
+        "zoom"
+      ],
+      "directChromeCssInputNames": [
+        "zoom"
+      ],
+      "effectClasses": [
+        "conservative"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "zoom"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "zoom"
+      ],
+      "inherited": false,
+      "property": "zoom",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 4
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 3,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": "zoom"
+    },
+    {
       "affectsGeometry": false,
       "canonicalCssProperty": "clip-path",
       "cssInputNames": [
@@ -15726,19 +15793,12 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "y"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "zoom"
     }
   ],
   "summary": {
     "chromePropertiesMeasured": 716,
     "inputConverterRegistryEntries": 0,
-    "modelProperties": 134,
+    "modelProperties": 135,
     "modelPropertiesWithoutRendererSupport": 3,
     "renderers": {
       "android": {
@@ -15747,7 +15807,7 @@
       },
       "gpui": {
         "supported": 368,
-        "total": 1955
+        "total": 1959
       },
       "gtk": {
         "supported": 448,
@@ -15766,10 +15826,10 @@
         "total": 1374
       },
       "web": {
-        "supported": 2157,
-        "total": 2318
+        "supported": 2172,
+        "total": 2334
       }
     },
-    "unmappedChromeProperties": 502
+    "unmappedChromeProperties": 501
   }
 }

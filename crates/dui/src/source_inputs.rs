@@ -2279,7 +2279,9 @@ fn add_authenticated_session_state(inputs: &mut Value, _source_root: &Path, mode
     let Some(storage) = session_state::derive_storage_session(model) else {
         return;
     };
-    let (resources, resource_provenance, _) = session_state::derive_response_mocks(model, &[]);
+    let graphql_proofs = std::collections::BTreeMap::new();
+    let (resources, resource_provenance, _) =
+        session_state::derive_response_mocks(model, &[], &graphql_proofs);
     let mut execution = Map::new();
     if !storage.storage.is_empty() {
         execution.insert(

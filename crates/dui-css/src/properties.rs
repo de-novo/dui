@@ -17,6 +17,7 @@ pub const DIRECT: &[(&str, P)] = &[
     ("scrollbar-width", P::ScrollbarWidth),
     ("scrollbar-color", P::ScrollbarColor),
     ("scrollbar-gutter", P::ScrollbarGutter),
+    ("zoom", P::Zoom),
     ("clip-path", P::ClipShape),
     ("clip", P::ClipShape),
     ("translate", P::Transform),

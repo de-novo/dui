@@ -8,9 +8,22 @@ pub struct LayoutEnvironment {
     pub height: f64,
     pub root_font_size: f64,
     pub font_scale: f64,
+    /// Effective zoom of the element whose length is being resolved. Computed values
+    /// stay unscaled; only conversion into a used length multiplies non-percentage units.
+    pub zoom: f64,
     pub dark: bool,
     /// Font-relative unit metrics for the element whose length is being resolved.
     pub font: FontUnitMetrics,
+}
+
+impl LayoutEnvironment {
+    /// The same environment at the computed-value stage. Zoom is a used-value
+    /// multiplier, so font computation, inheritance and media/container conditions
+    /// evaluate lengths without it.
+    pub fn without_zoom(mut self) -> Self {
+        self.zoom = 1.0;
+        self
+    }
 }
 
 /// Element font metrics after line-height resolution. Each value is the CSS-pixel
@@ -102,7 +115,7 @@ pub(crate) fn length_px(
     font_size: f64,
     percent_base: f64,
 ) -> Option<f64> {
-    Some(match length.unit {
+    let unscaled = match length.unit {
         sm::LengthUnit::Px | sm::LengthUnit::Dp => length.value,
         sm::LengthUnit::Sp => length.value * env.font_scale,
         sm::LengthUnit::Rem => length.value * env.root_font_size,
@@ -129,7 +142,15 @@ pub(crate) fn length_px(
         sm::LengthUnit::Ic => length.value * env.font.ic?,
         sm::LengthUnit::Lh => length.value * env.font.lh?,
         sm::LengthUnit::Rlh => length.value * env.font.rlh?,
-    })
+    };
+    Some(
+        unscaled
+            * if length.unit == sm::LengthUnit::Percent {
+                1.0
+            } else {
+                env.zoom
+            },
+    )
 }
 
 pub fn length_px_public(length: &sm::Length, font_size: f64, percent_base: f64) -> Option<f64> {
@@ -138,6 +159,7 @@ pub fn length_px_public(length: &sm::Length, font_size: f64, percent_base: f64) 
         height: percent_base,
         root_font_size: 16.0,
         font_scale: 1.0,
+        zoom: 1.0,
         dark: false,
         font: FontUnitMetrics::default(),
     };
@@ -215,7 +237,7 @@ pub fn condition_holds(condition: Option<&sm::Condition>, env: LayoutEnvironment
 fn value_length_pixels_condition(length: &sm::Length, env: LayoutEnvironment) -> f64 {
     // Media conditions only gate whether a rule applies. An unknown font metric cannot
     // prove a minimum or maximum, so the condition does not hold.
-    length_px(length, env, env.root_font_size, env.width).unwrap_or(f64::INFINITY)
+    length_px(length, env.without_zoom(), env.root_font_size, env.width).unwrap_or(f64::INFINITY)
 }
 
 fn resolve_value(
@@ -460,6 +482,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::TextIndent => "textIndent",
             sm::StyleProperty::LineBreakStrategy => "lineBreakStrategy",
             sm::StyleProperty::FieldSizing => "fieldSizing",
+            sm::StyleProperty::Zoom => "zoom",
             sm::StyleProperty::ClipShape => "clipShape",
             sm::StyleProperty::ScrollbarWidth => "scrollbarWidth",
             sm::StyleProperty::ScrollbarColor => "scrollbarColor",
@@ -621,7 +644,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         // CSS Scrollbars 1 §3 and CSS Overflow 3 §5.2: these values can reserve
         // classic-scrollbar gutter space inside a scroll container.
         | sm::StyleProperty::ScrollbarWidth
-        | sm::StyleProperty::ScrollbarGutter => true,
+        | sm::StyleProperty::ScrollbarGutter
+        | sm::StyleProperty::Zoom => true,
     }
 }
 
