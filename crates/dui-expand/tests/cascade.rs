@@ -12243,6 +12243,35 @@ fn list_markers_follow_type_none_alpha_and_marker_content_font_rules() {
 }
 
 #[test]
+fn marker_color_css_wide_keywords_do_not_invent_paint() {
+    let initial = element("initial@0", "li", "initial", vec![], vec![]);
+    let inherit = element("inherit@0", "li", "inherit", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![initial, inherit]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .initial::marker { color: initial; }\n\
+         .inherit::marker { color: inherit; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 2, "{markers:#?}");
+    assert!(
+        matches!(
+            &markers[0].color,
+            Some(sm::StyleValue::Unresolved { reason, .. })
+                if reason.contains("::marker color initial is not proven")
+        ),
+        "initial marker color must stay unresolved: {markers:#?}"
+    );
+    assert_eq!(
+        markers[1].color, None,
+        "inherited marker color stays implicit on the originating element: {markers:#?}"
+    );
+}
+
+#[test]
 fn reversed_lists_and_li_values_drive_list_item_counters() {
     let first = element_with_props("first@0", "li", json!({}), vec![]);
     let second = element_with_props("second@0", "li", json!({}), vec![]);

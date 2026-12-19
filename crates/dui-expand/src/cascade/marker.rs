@@ -1748,6 +1748,13 @@ fn marker_color(snapshot: &ElementSnapshot, overrides: &MarkerOverrides) -> Opti
             .as_deref()
         {
             Some("inherit") | Some("unset") => None,
+            Some(keyword @ ("initial" | "revert" | "revert-layer")) => {
+                Some(sm::StyleValue::Unresolved {
+                    text: keyword.to_owned(),
+                    reason: format!("::marker color {keyword} is not proven"),
+                    refinement: None,
+                })
+            }
             _ => Some(winner.value.clone()),
         };
     }
