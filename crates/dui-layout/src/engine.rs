@@ -22375,6 +22375,10 @@ mod tests {
         assert_eq!(replaced_intrinsic(&canvas("42junk")), Some((42.0, 20.0)));
         assert_eq!(replaced_intrinsic(&canvas("0.5")), Some((0.0, 20.0)));
         assert_eq!(replaced_intrinsic(&canvas("invalid")), Some((300.0, 20.0)));
+
+        let mut unknown = canvas("20");
+        unknown.props.insert("width".to_owned(), sm::Expr::ViewportWidth);
+        assert_eq!(replaced_intrinsic(&unknown), None);
     }
 
     #[test]
