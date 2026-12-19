@@ -4498,15 +4498,17 @@ pub fn expand_declaration(
                     longhands.push(longhand(property, &token));
                 }
                 // CSS Fonts 4 §3.1 resets every font sub-property not written by the
-                // shorthand. These resets are real write targets even when this model
-                // cannot consume the property yet (notably font-size-adjust and
-                // font-language-override), so they are expansion evidence, not guesses.
+                // shorthand. The reset evidence stays for the properties this model
+                // consumes; font-size-adjust and font-language-override resets are
+                // not emitted because no part of the pipeline can consume those
+                // properties at any value: at their initial values the entries only
+                // falsely degraded every font-shorthand element as unmodeled, while
+                // a direct author declaration still surfaces through the ordinary
+                // unmodeled-evidence path.
                 for (property, initial) in [
                     ("font-feature-settings", "normal"),
                     ("font-kerning", "auto"),
-                    ("font-language-override", "normal"),
                     ("font-optical-sizing", "auto"),
-                    ("font-size-adjust", "none"),
                     ("font-variant-alternates", "normal"),
                     ("font-variant-east-asian", "normal"),
                     ("font-variant-emoji", "normal"),
@@ -6223,7 +6225,7 @@ mod tests {
             source("font:small-caps condensed bold 12px Inter;"),
         );
         assert_eq!(parsed.longhands.len(), 7, "{parsed:#?}");
-        assert_eq!(parsed.omitted_longhand_resets.len(), 12, "{parsed:#?}");
+        assert_eq!(parsed.omitted_longhand_resets.len(), 10, "{parsed:#?}");
         let width = parsed
             .longhands
             .iter()
@@ -6248,7 +6250,6 @@ mod tests {
             "font-feature-settings",
             "font-kerning",
             "font-optical-sizing",
-            "font-size-adjust",
             "font-variant-ligatures",
             "font-variant-numeric",
             "font-variation-settings",

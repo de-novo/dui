@@ -1697,6 +1697,14 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
             keyword(&style.values, sm::StyleProperty::OverflowWrap).unwrap_or("normal")
         }
         .to_owned();
+    let features = match style.values.get(&sm::StyleProperty::FontFeatures) {
+        Some(sm::StyleValue::FontFeatures { settings }) => settings.clone(),
+        _ => Vec::new(),
+    };
+    let variation_axes = match style.values.get(&sm::StyleProperty::FontVariationAxes) {
+        Some(sm::StyleValue::FontVariationAxes { axes }) => axes.clone(),
+        _ => Vec::new(),
+    };
     TextStyle {
         font: TextFont {
             family,
@@ -1704,6 +1712,8 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
             weight,
             italic,
             letter_spacing,
+            features,
+            variation_axes,
         },
         line_height,
         white_space,
@@ -13943,6 +13953,8 @@ mod tests {
                 weight: 400.0,
                 italic: false,
                 letter_spacing: 0.0,
+                features: Vec::new(),
+                variation_axes: Vec::new(),
             },
             line_height: Some(12.0),
             white_space: "normal".to_owned(),

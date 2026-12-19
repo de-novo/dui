@@ -2237,8 +2237,50 @@ function applyResolvedStyle(
     style.setProperty("field-sizing", String(values.fieldSizing.value));
   }
 
+  // The union shaping maps (CSS Fonts 4 §6–7) are the authoritative variation and
+  // feature input when present; the fontOpticalSize path below serves models that
+  // carry optical sizing only as a length concept.
+  const axes = values.fontVariationAxes;
+  const axisList =
+    axes?.kind === "fontVariationAxes" && Array.isArray(axes.axes)
+      ? (axes.axes as { tag?: unknown; value?: unknown }[]).filter(
+          (axis) =>
+            typeof axis?.tag === "string" &&
+            axis.tag.length === 4 &&
+            typeof axis?.value === "number" &&
+            Number.isFinite(axis.value),
+        )
+      : null;
+  if (axisList) {
+    if (axisList.length) {
+      style.fontVariationSettings = axisList
+        .map((axis) => `"${axis.tag}" ${axis.value}`)
+        .join(", ");
+    }
+    if (!axisList.some((axis) => axis.tag === "opsz")) {
+      // Without an opsz entry the model proves optical sizing off; the browser
+      // default would otherwise instantiate opsz at the font size on its own.
+      style.fontOpticalSizing = "none";
+    }
+  }
+  const features = values.fontFeatures;
+  if (features?.kind === "fontFeatures" && Array.isArray(features.settings)) {
+    const list = (features.settings as { tag?: unknown; value?: unknown }[]).filter(
+      (setting) =>
+        typeof setting?.tag === "string" &&
+        setting.tag.length === 4 &&
+        typeof setting?.value === "number" &&
+        Number.isFinite(setting.value),
+    );
+    if (list.length) {
+      style.fontFeatureSettings = list
+        .map((setting) => `"${setting.tag}" ${setting.value}`)
+        .join(", ");
+    }
+  }
+
   const optical = values.fontOpticalSize;
-  if (optical) {
+  if (optical && !axisList) {
     if (keywordCss(optical) === "auto") {
       style.fontOpticalSizing = "auto";
     } else if (optical.kind === "length" || optical.kind === "clamp") {

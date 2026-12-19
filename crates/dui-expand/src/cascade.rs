@@ -17247,6 +17247,44 @@ fn remember_font_inline_declaration(
     }
 }
 
+/// Whether element-attached inline style evidence can hide a font shaping input.
+/// Entries already attributed to a typed or textually parseable non-font property
+/// cannot: they are evidence about their own property only, exactly like the
+/// ordinary longhand pipeline treats them. Genuine openness remains when the JSX
+/// style value is not enumerable or an inline entry cannot be attributed to any
+/// property at all.
+fn font_inline_evidence_open(element: &sm::Element) -> bool {
+    if let Some(expr) = element.props.get("style") {
+        match expr {
+            sm::Expr::Undefined => {}
+            sm::Expr::Literal {
+                value: Value::Null | Value::String(_) | Value::Object(_),
+            } => {}
+            sm::Expr::Object { .. } => {}
+            _ => return true,
+        }
+    }
+    for (css_property, text) in element
+        .unmodeled_style
+        .iter()
+        .filter(|style| style.syntax == sm::StyleSyntax::Inline)
+        .map(|style| (Some(style.css_property.as_str()), style.text.as_str()))
+        .chain(
+            element
+                .unresolved_style
+                .iter()
+                .filter(|style| style.syntax == sm::StyleSyntax::Inline)
+                .map(|style| (style.css_property.as_deref(), style.text.as_str())),
+        )
+    {
+        if css_property.is_some() || inline_declaration_text_property(text).is_some() {
+            continue;
+        }
+        return true;
+    }
+    false
+}
+
 fn collect_font_inline_evidence(
     root: &sm::Node,
     tree: &ElementTree,
@@ -17255,17 +17293,16 @@ fn collect_font_inline_evidence(
     let mut seen = BTreeMap::<usize, BTreeSet<(String, String, bool)>>::new();
     // Synthetic document shell elements of a component model are outside the
     // extracted surface. Exactly like their inherited ordinary properties, their
-    // element-attached style is treated as absent unless extraction recorded it:
-    // openness of the shell's attribute list evidence is a selector-matching fact,
-    // not proof that a style attribute can exist. Elements present in the model
-    // (including the html/body records of a full-document capture) keep the strict
-    // reading: an open attribute list can hide a style attribute.
-    let real_indices: BTreeSet<usize> = tree.by_id.values().copied().collect();
+    // element-attached style is treated as absent unless extraction recorded it.
+    // The captured style attribute is exact at capture time for every element,
+    // exactly like the ordinary longhand pipeline reads it: attribute openness is
+    // a selector-matching and mutation-settling fact, not proof that the captured
+    // declarations are incomplete. Only the unclosed-capture flavor, where the
+    // style attribute content itself was never recorded, keeps the input open.
     for (index, record) in tree.elements.iter().enumerate() {
         let mut evidence = FontInlineEvidence {
             declarations: Vec::new(),
-            open: real_indices.contains(&index)
-                && (record.attrs_open || record.unknown_attrs.contains("style")),
+            open: record.unknown_attrs.contains("style"),
         };
         if let Some(style) = record.attrs.get("style")
             && let Some(location) = &record.location
@@ -17292,9 +17329,8 @@ fn collect_font_inline_evidence(
         if let sm::Node::Element(element) = node
             && let Some(index) = tree.by_id.get(&element.id).copied()
         {
-            let (open, _) = inline_style_property_evidence(element);
             let evidence = out.entry(index).or_default();
-            evidence.open |= open;
+            evidence.open |= font_inline_evidence_open(element);
             let mut order = evidence
                 .declarations
                 .iter()

@@ -8281,6 +8281,8 @@ mod tests {
                         weight: 400.0,
                         italic: false,
                         letter_spacing: 0.0,
+                        features: Vec::new(),
+                        variation_axes: Vec::new(),
                     },
                     line_height: None,
                     white_space: "normal".to_owned(),

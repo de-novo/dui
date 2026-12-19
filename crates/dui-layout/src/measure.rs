@@ -1,3 +1,4 @@
+use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -8,6 +9,15 @@ pub struct TextFont {
     pub weight: f64,
     pub italic: bool,
     pub letter_spacing: f64,
+    /// Resolved glyph-shaping feature settings beyond the shaper defaults
+    /// (CSS Fonts 4 §7 union of the font-variant and font-feature-settings
+    /// inputs). Empty means no deviation from default shaping.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub features: Vec<sm::FontFeatureSetting>,
+    /// Resolved font variation axis requests before font-specific clamping.
+    /// Empty means no variation instantiation beyond the font's default instance.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variation_axes: Vec<sm::FontVariationAxis>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -307,6 +317,8 @@ mod tests {
                 weight: 400.0,
                 italic: false,
                 letter_spacing: 0.0,
+                features: Vec::new(),
+                variation_axes: Vec::new(),
             },
             line_height: Some(line_height),
             white_space: "normal".to_owned(),
