@@ -266,6 +266,41 @@ test('a srcset image keeps the src default as the 1x candidate', () => {
   assert.equal(every.some(entry => entry.url.includes('two.png')), false);
 });
 
+test('a bare srcset candidate wins over the src default at the same density', () => {
+  const primary = pngImage(14, 15);
+  const fallback = pngImage(28, 30);
+  const script = `
+    const image = new Image();
+    image.src = '/fallback.png';
+    image.srcset = '/primary.png';
+  `;
+  const { output } = runWorker({ files: { 'primary.png': primary, 'fallback.png': fallback }, script });
+  assert.equal(output.settled, true);
+  assert.equal(output.images.length, 1);
+  assert.equal(output.images[0].status, 'loaded');
+  assert.equal(output.images[0].naturalWidth, 14);
+  assert.equal(output.images[0].naturalHeight, 15);
+  assert.equal(output.images[0].currentSrc, 'https://generated.example/primary.png');
+});
+
+test('an invalid srcset candidate leaves the src default available', () => {
+  const fallback = pngImage(16, 17);
+  const script = `
+    const image = new Image();
+    image.src = '/fallback.png';
+    image.srcset = '/bad.png bogus';
+  `;
+  const { output } = runWorker({ files: { 'fallback.png': fallback }, script });
+  assert.equal(output.settled, true);
+  assert.equal(output.images.length, 1);
+  assert.equal(output.images[0].status, 'loaded');
+  assert.equal(output.images[0].naturalWidth, 16);
+  assert.equal(output.images[0].naturalHeight, 17);
+  assert.equal(output.images[0].currentSrc, 'https://generated.example/fallback.png');
+  const every = [...output.network.answered, ...output.network.pending, ...output.network.failed];
+  assert.equal(every.some(entry => entry.url.includes('bad.png')), false);
+});
+
 test('width descriptors use the proven sizes length', () => {
   const small = pngImage(30, 31);
   const large = pngImage(60, 62);
