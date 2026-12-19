@@ -51,7 +51,7 @@ function pngImage(width, height) {
   ]);
 }
 
-function runWorker({ files, script = '', body = '', state = null }) {
+function runWorker({ files, script = '', body = '', state = null, width = 1024, height = 768 }) {
   const temp = mkdtempSync(path.join(tmpdir(), 'dui-image-runtime-'));
   const root = path.join(temp, 'root');
   mkdirSync(root, { recursive: true });
@@ -67,8 +67,8 @@ function runWorker({ files, script = '', body = '', state = null }) {
     '--base-url', 'https://generated.example/',
     '--root', root,
     '--out', out,
-    '--width', '1024',
-    '--height', '768',
+    '--width', String(width),
+    '--height', String(height),
     '--fixed-now', '1700000000000',
     '--seed', '7',
   ];
@@ -225,16 +225,95 @@ test('a detached declared failure fires error and rejects decode', () => {
   assert.equal(failed.length, 1);
 });
 
-test('a detached srcset write enters evidence without inventing a selection', () => {
+test('a detached srcset write selects a density candidate and requests it', () => {
+  const one = pngImage(12, 13);
+  const two = pngImage(24, 26);
   const script = `
     const image = new Image();
-    image.srcset = '/red.png 1x';
+    image.srcset = '/one.png 1x, /two.png 2x';
   `;
-  const { output } = runWorker({ files: {}, script });
+  const { output } = runWorker({ files: { 'one.png': one, 'two.png': two }, script });
   assert.equal(output.settled, true);
   assert.equal(output.images.length, 1);
   assert.equal(output.images[0].connected, false);
-  assert.equal(output.images[0].srcset, '/red.png 1x');
+  assert.equal(output.images[0].srcset, '/one.png 1x, /two.png 2x');
+  assert.equal(output.images[0].status, 'loaded');
+  assert.equal(output.images[0].naturalWidth, 12);
+  assert.equal(output.images[0].naturalHeight, 13);
+  assert.equal(output.images[0].currentSrc, 'https://generated.example/one.png');
+  const every = [...output.network.answered, ...output.network.pending, ...output.network.failed];
+  assert.equal(every.filter(entry => entry.type === 'img').length, 1);
+  assert.equal(every.some(entry => entry.url.includes('two.png')), false);
+});
+
+test('a srcset image keeps the src default as the 1x candidate', () => {
+  const one = pngImage(10, 11);
+  const two = pngImage(20, 22);
+  const script = `
+    const image = new Image();
+    image.src = '/one.png';
+    image.srcset = '/two.png 2x';
+  `;
+  const { output } = runWorker({ files: { 'one.png': one, 'two.png': two }, script });
+  assert.equal(output.settled, true);
+  assert.equal(output.images.length, 1);
+  assert.equal(output.images[0].status, 'loaded');
+  assert.equal(output.images[0].naturalWidth, 10);
+  assert.equal(output.images[0].naturalHeight, 11);
+  assert.equal(output.images[0].currentSrc, 'https://generated.example/one.png');
+  const every = [...output.network.answered, ...output.network.pending, ...output.network.failed];
+  assert.equal(every.filter(entry => entry.type === 'img').length, 1);
+  assert.equal(every.some(entry => entry.url.includes('two.png')), false);
+});
+
+test('width descriptors use the proven sizes length', () => {
+  const small = pngImage(30, 31);
+  const large = pngImage(60, 62);
+  const script = `
+    const image = new Image();
+    image.sizes = '300px';
+    image.srcset = '/small.png 300w, /large.png 600w';
+  `;
+  const { output } = runWorker({ files: { 'small.png': small, 'large.png': large }, script });
+  assert.equal(output.settled, true);
+  assert.equal(output.images.length, 1);
+  assert.equal(output.images[0].status, 'loaded');
+  assert.equal(output.images[0].naturalWidth, 30);
+  assert.equal(output.images[0].naturalHeight, 31);
+  assert.equal(output.images[0].currentSrc, 'https://generated.example/small.png');
+  const every = [...output.network.answered, ...output.network.pending, ...output.network.failed];
+  assert.equal(every.filter(entry => entry.type === 'img').length, 1);
+  assert.equal(every.some(entry => entry.url.includes('large.png')), false);
+});
+
+test('width descriptors evaluate simple width media conditions', () => {
+  const small = pngImage(20, 21);
+  const large = pngImage(80, 82);
+  const script = `
+    const image = new Image();
+    image.sizes = '(max-width: 500px) 200px, 400px';
+    image.srcset = '/small.png 200w, /large.png 800w';
+  `;
+  const files = { 'small.png': small, 'large.png': large };
+  const narrow = runWorker({ files, script, width: 400 }).output;
+  assert.equal(narrow.images[0].status, 'loaded');
+  assert.equal(narrow.images[0].currentSrc, 'https://generated.example/small.png');
+  assert.equal(narrow.images[0].naturalWidth, 20);
+  const wide = runWorker({ files, script, width: 1024 }).output;
+  assert.equal(wide.images[0].status, 'loaded');
+  assert.equal(wide.images[0].currentSrc, 'https://generated.example/large.png');
+  assert.equal(wide.images[0].naturalWidth, 80);
+});
+
+test('a width-descriptor size with an unproven length stays unknown', () => {
+  const script = `
+    const image = new Image();
+    image.sizes = '10ch';
+    image.srcset = '/small.png 300w';
+  `;
+  const { output } = runWorker({ files: { 'small.png': pngImage(3, 4) }, script });
+  assert.equal(output.settled, true);
+  assert.equal(output.images.length, 1);
   assert.equal(output.images[0].status, 'pending');
   assert.equal(output.images[0].reason, 'srcset-selection-unknown');
   assert.equal(output.images[0].currentSrc, '');
