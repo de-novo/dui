@@ -1,6 +1,6 @@
 use dui_ports::{BrowserlessExecutionJob, Renderer};
 use dui_render_browserless::BrowserlessRenderer;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::fs;
 use std::path::PathBuf;
 
