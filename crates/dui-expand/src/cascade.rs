@@ -12325,7 +12325,7 @@ fn collect_unmodeled_decisions(
                     reason,
                     winner_from,
                     ..
-                } if dui_css::property_effects::classify(css_property).affects_layout => {
+                } => {
                     let (syntax, text, location) = winner_from
                         .map(|from| (from.syntax, from.text, from.location))
                         .unwrap_or_else(|| {
@@ -12419,7 +12419,11 @@ fn apply_unmodeled_decisions(
                 }) {
                     continue;
                 }
-                element_degraded = true;
+                if entry.css_property.as_deref().is_none_or(|css_property| {
+                    dui_css::property_effects::classify(css_property).degrades()
+                }) {
+                    element_degraded = true;
+                }
                 element.unresolved_style.push(entry.clone());
             }
         }

@@ -7244,6 +7244,55 @@ if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
     );
 }
 
+/// Paint-only and interaction-only undecided evidence stays visible too. Neither
+/// can change the geometry measured by the bridge.
+#[test]
+fn undecided_inert_unmodeled_evidence_stays_visible_without_blocking_layout_reads() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '@supports (scrollbar-color: red transparent){*{scrollbar-color:red transparent;cursor:wait}} .probe{width:40px;height:10px}';
+document.head.appendChild(sheet);
+const probe = document.createElement('main');
+probe.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+probe.className = 'probe';
+document.body.appendChild(probe);
+const width = probe.offsetWidth;
+if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
+"#,
+    );
+    let out = directory.path().join("undecided-inert.json");
+    let report = directory.path().join("undecided-inert-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    assert_eq!(
+        evidence["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        evidence["measurementReads"]
+    );
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    assert_eq!(evidence["measurementReads"]["reads"][0]["status"], "known");
+
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    for css_property in ["scrollbar-color", "cursor"] {
+        assert!(
+            probe["unresolvedStyle"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|entry| entry["cssProperty"] == css_property),
+            "{css_property} evidence missing from {probe}"
+        );
+    }
+}
+
 /// The same undecided cascade evidence still blocks a read when the spec-derived
 /// table does not rule out the unmodeled property's layout effect.
 #[test]

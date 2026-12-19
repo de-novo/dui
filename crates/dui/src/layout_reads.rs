@@ -554,6 +554,25 @@ fn zero_border_edges(element: &sm::Element, node: &BoxNode) -> bool {
     })
 }
 
+/// Whether the spec-derived table cannot rule out this property's layout effect on an
+/// element with the given scroll-container eligibility.
+fn table_layout_effect(css_property: &str, scroll_container: bool) -> bool {
+    let effect = dui_css::property_effects::classify(css_property);
+    effect.affects_layout
+        && (scroll_container || !effect.scroll_container_only)
+        && effect.layout_depends_on.is_none()
+}
+
+fn unresolved_style_may_affect_layout(
+    unresolved: &sm::UnresolvedStyle,
+    scroll_container: bool,
+) -> bool {
+    unresolved
+        .css_property
+        .as_deref()
+        .is_none_or(|css_property| table_layout_effect(css_property, scroll_container))
+}
+
 /// Unresolved style evidence on the element itself that can change geometry, each with
 /// the modeled property it names (`None` for unmodeled properties and other evidence).
 /// `scroll_container` says whether the element may be a scroll container; properties that
@@ -601,14 +620,9 @@ fn own_geometry_unknowns(
             }
         }
     }
-    let table_layout_effect = |css_property: &str| {
-        let effect = dui_css::property_effects::classify(css_property);
-        effect.affects_layout
-            && (scroll_container || !effect.scroll_container_only)
-            && effect.layout_depends_on.is_none()
-    };
     let affects_layout = |css_property: &str| {
-        table_layout_effect(css_property) && !ignored_unmodeled.contains(css_property)
+        table_layout_effect(css_property, scroll_container)
+            && !ignored_unmodeled.contains(css_property)
     };
     // `container-type` is modeled now, but size containment is still not a layout feature
     // the solver applies. Give the same conservative evidence the unmodeled winner carried,
@@ -660,18 +674,19 @@ fn own_geometry_unknowns(
         ));
     }
     for unresolved in &element.unresolved_style {
-        let paint_only = element.unmodeled_style.iter().any(|unmodeled| {
-            unmodeled.syntax == unresolved.syntax
+        let layout_inert_winner = element.unmodeled_style.iter().any(|unmodeled| {
+            unresolved
+                .css_property
+                .as_ref()
+                .is_none_or(|css_property| css_property == &unmodeled.css_property)
+                && unmodeled.syntax == unresolved.syntax
                 && unmodeled.text == unresolved.text
                 && unmodeled.location == unresolved.location
                 && !affects_layout(&unmodeled.css_property)
         });
         let grid_no_effect = empty_independent_grid && grid_template_declaration(&unresolved.text);
-        let table_effect_inert = unresolved
-            .css_property
-            .as_deref()
-            .is_some_and(|css_property| !table_layout_effect(css_property));
-        if !paint_only && !table_effect_inert && !grid_no_effect {
+        let table_effect_inert = !unresolved_style_may_affect_layout(unresolved, scroll_container);
+        if !layout_inert_winner && !table_effect_inert && !grid_no_effect {
             out.push((None, unresolved.reason.clone()));
         }
     }
@@ -2039,7 +2054,10 @@ impl<'a> Context<'a> {
                     has_break = true;
                     if !matches!(self.position(&el.id), "static" | "relative")
                         || self.may_float(&el.id)
-                        || !el.unresolved_style.is_empty()
+                        || el
+                            .unresolved_style
+                            .iter()
+                            .any(|style| unresolved_style_may_affect_layout(style, false))
                     {
                         return false;
                     }
