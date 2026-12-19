@@ -4669,9 +4669,10 @@ fn font_dependent_initial_thickness_stays_unresolved() {
     let expanded = expand(&model(root, vec![thickness_rule], vec![]), Some(800.0));
     let target = target(&expanded.model);
     assert!(
-        matches!(style_value(&target, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Unresolved { reason, refinement, .. }) if reason.contains("font metrics") && matches!(refinement.as_deref(), Some(sm::StyleValue::Keyword { value }) if value == "auto")),
-        "initial auto thickness must not become a concrete keyword: {target:#?}"
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Unresolved { reason, refinement, .. }) if reason.contains("font metrics") && refinement.is_none()),
+        "initial auto thickness must stay unresolved and expansion must not pass its keyword refinement to a renderer: {target:#?}"
     );
+    assert_eq!(expanded.report.refinement_values_removed, 1);
 }
 
 #[test]
