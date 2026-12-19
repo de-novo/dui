@@ -2663,7 +2663,12 @@ fn possible_css_animation_keyframes_degrade_static_and_executed_values() {
         vec![target_decl],
     );
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
-    let source = model(root, vec![width_rule, animation_rule], vec![]);
+    let source = model_with_keyframes(
+        root,
+        vec![width_rule, animation_rule],
+        vec![],
+        vec![keyframes("fade", &["width"])],
+    );
     for settled_execution in [false, true] {
         let expanded = expand_with_execution(&source, Some(800.0), settled_execution);
         let target = target(&expanded.model);
@@ -3118,10 +3123,11 @@ fn unresolved_intersection_observer_measurement_degrades_execution_animation_evi
         .as_object_mut()
         .expect("props")
         .remove("no-intersect");
-    let active = model(
+    let active = model_with_keyframes(
         element("root@0", "section", "shell", vec![active_node], vec![]),
         vec![width_rule.clone(), animation_rule.clone()],
         vec![],
+        vec![keyframes("fade", &["width"])],
     );
     let before_callback = |source| {
         let options = ExpandOptions {
@@ -3149,7 +3155,12 @@ fn unresolved_intersection_observer_measurement_degrades_execution_animation_evi
         Some(sm::StyleValue::Unresolved { .. })
     ));
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
-    let source = model(root, vec![width_rule, animation_rule], vec![]);
+    let source = model_with_keyframes(
+        root,
+        vec![width_rule, animation_rule],
+        vec![],
+        vec![keyframes("fade", &["width"])],
+    );
     let static_target = target(&expand_with_execution(&source, Some(800.0), false).model);
     assert!(
         matches!(width(&static_target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),

@@ -18085,7 +18085,9 @@ fn animation_geometry_requires_known_paint_only_keyframes() {
                 false,
             ),
             ("pulse 2s", "@keyframes pulse{to{--distance:80px}}", false),
-            ("pulse 2s", "", false),
+            // CSS Animations 1 §4.1: no matching keyframes rule means the animation
+            // does not execute, so a complete cascade has nothing to guard.
+            ("pulse 2s", "", true),
         ] {
             let declaration = format!("animation:{animation};");
             let (sheet_rule, inline_rule) = if inline {
@@ -18181,6 +18183,83 @@ root.dataset.measured=String(row.getBoundingClientRect().width);
                 row["unmodeledStyle"]
             );
         }
+    }
+}
+
+/// Offset widths of an animated row and its sibling, for animation declarations whose
+/// effects the scoping must bound without the broad layout guard. `offsetWidth` is a
+/// layout metric: transform keyframes never change it, layout keyframes always can.
+#[test]
+fn animation_competition_and_missing_keyframes_scope_by_spec_rules() {
+    for (css, expected) in [
+        // The shorthand resets every lane at its own cascade position and the longhand
+        // restates the same name, so either ordering animates transform keyframes only.
+        (
+            ".row{width:73px;height:10px;animation:spin 1s infinite;animation-name:spin} .after{width:29px;height:10px} @keyframes spin{to{transform:rotate(360deg)}}",
+            "73,29",
+        ),
+        // A timing-only override agrees on the keyframes under every ordering.
+        (
+            ".row{width:73px;height:10px;animation:spin 1s infinite;animation-duration:2s} .after{width:29px;height:10px} @keyframes spin{to{transform:rotate(360deg)}}",
+            "73,29",
+        ),
+        // The name override disagrees across orderings and one side animates width.
+        (
+            ".row{width:73px;height:10px;animation:spin 1s infinite;animation-name:grow} .after{width:29px;height:10px} @keyframes spin{to{transform:rotate(360deg)}} @keyframes grow{to{width:150px}}",
+            "NaN,NaN",
+        ),
+        // The timing-function lane never changes which properties keyframes can reach.
+        (
+            ".row{width:73px;height:10px;animation:spin 1s infinite;animation-timing-function:ease-in} .after{width:29px;height:10px} @keyframes spin{to{transform:rotate(360deg)}}",
+            "73,29",
+        ),
+        // Vendor-prefixed aliases of one declaration are the same animation either way.
+        (
+            ".row{width:73px;height:10px;-webkit-animation:spin 1s infinite;animation:spin 1s infinite} .after{width:29px;height:10px} @keyframes spin{to{transform:rotate(360deg)}}",
+            "73,29",
+        ),
+        // Distinct prefixed values cannot be ordered locally, and one animates width.
+        (
+            ".row{width:73px;height:10px;-webkit-animation:spin 1s infinite;animation:grow 1s infinite} .after{width:29px;height:10px} @keyframes spin{to{transform:rotate(360deg)}} @keyframes grow{to{width:150px}}",
+            "NaN,NaN",
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style=document.createElement('style');
+style.textContent='{}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('div');
+row.className='row';
+const after=document.createElement('div');
+after.className='after';
+root.appendChild(row);
+root.appendChild(after);
+document.body.appendChild(root);
+root.dataset.measured=[row.offsetWidth,after.offsetWidth].join(',');
+"#,
+                css
+            ),
+        );
+        let out = directory.path().join("out.json");
+        let report = directory.path().join("report.json");
+        let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(result["execution"]["status"], "executed", "{err}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        let row = find_element_by_class(&root, "row").expect("row");
+        assert_eq!(
+            main["props"]["data-measured"]["value"],
+            expected,
+            "{css}: {} {}",
+            report_json(&report)["measurementReads"],
+            row["unmodeledStyle"]
+        );
     }
 }
 

@@ -10663,6 +10663,12 @@ fn keyframes_override_evidence(
             .filter(|keyframes| keyframes.name == *name)
             .collect::<Vec<_>>();
         if entries.is_empty() {
+            // CSS Animations 1 §4.1: with no matching keyframes rule the animation does
+            // not execute, so it overrides nothing. Absence is evidence only when the
+            // cascade is complete; an unreadable sheet could still carry the rule.
+            if table.unknown_sheets.is_empty() {
+                continue;
+            }
             return AnimationOverrideEvidence::All;
         }
         for keyframes in entries {
