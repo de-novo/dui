@@ -1,0 +1,92 @@
+{
+  "390x844": {
+    "cases": [
+      {
+        "name": "empty-context",
+        "differentPixels": 0,
+        "totalPixels": 5760,
+        "maxChannelDifference": 0,
+        "equalAtTolerance12": true
+      },
+      {
+        "name": "clears-only",
+        "differentPixels": 0,
+        "totalPixels": 5760,
+        "maxChannelDifference": 0,
+        "equalAtTolerance12": true
+      },
+      {
+        "name": "clip-only",
+        "differentPixels": 0,
+        "totalPixels": 5760,
+        "maxChannelDifference": 0,
+        "equalAtTolerance12": true
+      }
+    ],
+    "transparentSamples": {
+      "empty-context": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "clears-only": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "clip-only": [
+        255,
+        255,
+        255,
+        255
+      ]
+    }
+  },
+  "1440x920": {
+    "cases": [
+      {
+        "name": "empty-context",
+        "differentPixels": 0,
+        "totalPixels": 5760,
+        "maxChannelDifference": 0,
+        "equalAtTolerance12": true
+      },
+      {
+        "name": "clears-only",
+        "differentPixels": 0,
+        "totalPixels": 5760,
+        "maxChannelDifference": 0,
+        "equalAtTolerance12": true
+      },
+      {
+        "name": "clip-only",
+        "differentPixels": 0,
+        "totalPixels": 5760,
+        "maxChannelDifference": 0,
+        "equalAtTolerance12": true
+      }
+    ],
+    "transparentSamples": {
+      "empty-context": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "clears-only": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "clip-only": [
+        255,
+        255,
+        255,
+        255
+      ]
+    }
+  }
+}

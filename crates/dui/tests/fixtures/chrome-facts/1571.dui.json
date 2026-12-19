@@ -1,0 +1,99 @@
+{
+  "clearsOnly": {
+    "samples": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "clipOnly": {
+    "samples": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "emptyContext": {
+    "samples": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "secondContextType": {
+    "second2dNull": false,
+    "webglSupported": false
+  },
+  "transferredControl": {
+    "getContextAfterTransfer": "InvalidStateError",
+    "idlWidthAfterTransfer": "InvalidStateError",
+    "offscreenHeight": 60,
+    "offscreenSamples": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "offscreenWidth": 96,
+    "secondTransfer": "InvalidStateError"
+  }
+}
