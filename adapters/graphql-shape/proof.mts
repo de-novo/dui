@@ -141,7 +141,11 @@ function validSchema(schema: GraphQLSchema): boolean {
 }
 
 function sdlCandidate(text: string): GraphQLSchema | null {
-  if (!/(^|[^\p{L}_$])(schema|type|interface|union|enum|input|scalar|directive)(\s|[@={]|$)/u.test(text)) {
+  if (
+    !/(^|[^\p{L}_$])(schema|type|interface|union|enum|input|scalar|directive)(\s|[@={]|$)/u.test(
+      text,
+    )
+  ) {
     return null;
   }
   let document: DocumentNode;
@@ -167,7 +171,10 @@ function sdlCandidate(text: string): GraphQLSchema | null {
   }
 }
 
-function schemasInText(text: string): { introspection: GraphQLSchema | null; sdl: GraphQLSchema | null } {
+function schemasInText(text: string): {
+  introspection: GraphQLSchema | null;
+  sdl: GraphQLSchema | null;
+} {
   let introspection: GraphQLSchema | null = null;
   const trimmed = text.replace(/^\uFEFF/, "").trimStart();
   if (trimmed.startsWith("{")) {
@@ -261,16 +268,19 @@ function scanSchemas(projectRoot: string): {
     }
   };
   walk(projectRoot);
-  candidates.sort((left, right) => compareText(left.path, right.path) || compareText(left.kind, right.kind));
+  candidates.sort(
+    (left, right) => compareText(left.path, right.path) || compareText(left.kind, right.kind),
+  );
   return { candidates, files, textFiles, truncated };
 }
 
-function literalBooleanArgument(node: { arguments?: readonly unknown[] }, directive: string): boolean | null {
+function literalBooleanArgument(node: { arguments?: readonly unknown[] }): boolean | null {
   const argument = node.arguments?.find((entry) => {
     const candidate = entry as { name?: { value?: unknown }; value?: { kind?: unknown } };
     return candidate.name?.value === "if";
   }) as { value?: { kind?: unknown; value?: unknown } } | undefined;
-  if (argument?.value?.kind !== "BooleanValue" || typeof argument.value.value !== "boolean") return null;
+  if (argument?.value?.kind !== "BooleanValue" || typeof argument.value.value !== "boolean")
+    return null;
   return argument.value.value;
 }
 
@@ -284,7 +294,7 @@ function directiveProofError(document: DocumentNode): string | null {
         error = `directive @${name} is outside the closed literal proof set`;
         return;
       }
-      if (literalBooleanArgument(directive, name) === null) {
+      if (literalBooleanArgument(directive) === null) {
         error = `directive @${name} does not use a literal Boolean if argument`;
       }
     },
@@ -292,10 +302,12 @@ function directiveProofError(document: DocumentNode): string | null {
   return error;
 }
 
-function selected(selection: { directives?: readonly { name: { value: string }; arguments?: readonly unknown[] }[] }): boolean {
+function selected(selection: {
+  directives?: readonly { name: { value: string }; arguments?: readonly unknown[] }[];
+}): boolean {
   let include = true;
   for (const directive of selection.directives ?? []) {
-    const value = literalBooleanArgument(directive, directive.name.value);
+    const value = literalBooleanArgument(directive);
     if (directive.name.value === "skip" && value === true) include = false;
     if (directive.name.value === "include" && value === false) include = false;
   }
@@ -312,9 +324,14 @@ function compositeConcreteType(schema: GraphQLSchema, type: GraphQLType) {
   throw new ShapeProofError(`type ${type.toString()} is not a composite result type`);
 }
 
-function fragmentApplies(schema: GraphQLSchema, concrete: ReturnType<typeof compositeConcreteType>, type: GraphQLType): boolean {
+function fragmentApplies(
+  schema: GraphQLSchema,
+  concrete: ReturnType<typeof compositeConcreteType>,
+  type: GraphQLType,
+): boolean {
   if (isObjectType(type)) return type.name === concrete.name;
-  if ((isInterfaceType(type) || isUnionType(type)) && isTypeSubTypeOf(schema, concrete, type)) return true;
+  if ((isInterfaceType(type) || isUnionType(type)) && isTypeSubTypeOf(schema, concrete, type))
+    return true;
   return false;
 }
 
@@ -330,7 +347,8 @@ function collectFields(
   fragments: ReadonlyMap<string, FragmentDefinitionNode>,
   depth: number,
 ): CollectedField[] {
-  if (depth > MAX_DEPTH) throw new ShapeProofError(`selection proof exceeds ${MAX_DEPTH} nested levels`);
+  if (depth > MAX_DEPTH)
+    throw new ShapeProofError(`selection proof exceeds ${MAX_DEPTH} nested levels`);
   const fields = new Map<string, CollectedField>();
   const add = (selectionSet: SelectionSetNode): void => {
     for (const selection of selectionSet.selections) {
@@ -392,17 +410,23 @@ function shapeForComposite(
   depth: number,
 ): Shape {
   const concrete = compositeConcreteType(schema, type);
-  const fields = collectFields(schema, concrete, selectionSets, fragments, depth + 1).map((field) => {
-    if (field.node.name.value === "__typename") {
-      return { name: field.node.alias?.value ?? field.node.name.value, shape: { kind: "literal", value: concrete.name } };
-    }
-    const definition = concrete.getFields()[field.node.name.value];
-    if (!definition) throw new ShapeProofError(`field ${concrete.name}.${field.node.name.value} is not defined`);
-    return {
-      name: field.node.alias?.value ?? field.node.name.value,
-      shape: shapeForType(schema, definition.type, field.selectionSets, fragments, depth + 1),
-    };
-  });
+  const fields = collectFields(schema, concrete, selectionSets, fragments, depth + 1).map(
+    (field) => {
+      if (field.node.name.value === "__typename") {
+        return {
+          name: field.node.alias?.value ?? field.node.name.value,
+          shape: { kind: "literal", value: concrete.name },
+        };
+      }
+      const definition = concrete.getFields()[field.node.name.value];
+      if (!definition)
+        throw new ShapeProofError(`field ${concrete.name}.${field.node.name.value} is not defined`);
+      return {
+        name: field.node.alias?.value ?? field.node.name.value,
+        shape: shapeForType(schema, definition.type, field.selectionSets, fragments, depth + 1),
+      };
+    },
+  );
   return { kind: "object", fields };
 }
 
@@ -413,7 +437,8 @@ function shapeForType(
   fragments: ReadonlyMap<string, FragmentDefinitionNode>,
   depth: number,
 ): Shape {
-  if (depth > MAX_DEPTH) throw new ShapeProofError(`selection proof exceeds ${MAX_DEPTH} nested levels`);
+  if (depth > MAX_DEPTH)
+    throw new ShapeProofError(`selection proof exceeds ${MAX_DEPTH} nested levels`);
   let isNullable = true;
   let inner = type;
   if (isNonNullType(inner)) {
@@ -442,13 +467,18 @@ function shapeForType(
   return isNullable ? nullable(shape) : shape;
 }
 
-function operationFor(document: DocumentNode, operationName: string | null): OperationDefinitionNode {
+function operationFor(
+  document: DocumentNode,
+  operationName: string | null,
+): OperationDefinitionNode {
   const operations = document.definitions.filter(
-    (definition): definition is OperationDefinitionNode => definition.kind === "OperationDefinition",
+    (definition): definition is OperationDefinitionNode =>
+      definition.kind === "OperationDefinition",
   );
   if (operationName) {
     const operation = operations.find((entry) => entry.name?.value === operationName);
-    if (!operation) throw new ShapeProofError(`operation ${operationName} is not present in the document`);
+    if (!operation)
+      throw new ShapeProofError(`operation ${operationName} is not present in the document`);
     return operation;
   }
   if (operations.length !== 1) {
@@ -467,16 +497,19 @@ function proveOperation(
   if (directiveError) throw new ShapeProofError(directiveError);
   const operation = operationFor(document, operationName);
   if (operation.operation === "subscription") {
-    throw new ShapeProofError("subscription operations do not have a single GraphQL-over-HTTP response shape");
+    throw new ShapeProofError(
+      "subscription operations do not have a single GraphQL-over-HTTP response shape",
+    );
   }
   if (method?.toUpperCase() === "GET" && operation.operation === "mutation") {
     throw new ShapeProofError("mutation operations cannot execute over GET");
   }
-  const root = operation.operation === "query"
-    ? schema.getQueryType()
-    : operation.operation === "mutation"
-      ? schema.getMutationType()
-      : undefined;
+  const root =
+    operation.operation === "query"
+      ? schema.getQueryType()
+      : operation.operation === "mutation"
+        ? schema.getMutationType()
+        : undefined;
   if (!root) throw new ShapeProofError(`the schema has no ${operation.operation} root type`);
   const fragments = new Map<string, FragmentDefinitionNode>();
   for (const definition of document.definitions) {
@@ -539,7 +572,10 @@ function prove(input: ProofInput) {
     scan: {
       files: scan.files,
       textFiles: scan.textFiles,
-      candidates: scan.candidates.map((candidate) => ({ path: candidate.path, kind: candidate.kind })),
+      candidates: scan.candidates.map((candidate) => ({
+        path: candidate.path,
+        kind: candidate.kind,
+      })),
       ...(scan.truncated ? { truncated: scan.truncated } : {}),
     },
     results,
