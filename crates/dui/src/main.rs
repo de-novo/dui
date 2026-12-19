@@ -434,7 +434,7 @@ fn expand_command_with_os_language(
         } else if arg == "--execute-virtual-clock" {
             execute.virtual_clock = true;
         } else if arg == "--execute-canvas-frame" {
-            execute.canvas_frame = true;
+            // Compatibility no-op: enabled execution always records bounded canvas frames.
         } else if arg == "--execute-bootstrap-js" {
             let Some(value) = iter.next() else {
                 return Err(failure(2, "missing value for --execute-bootstrap-js"));

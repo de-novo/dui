@@ -49,7 +49,6 @@ pub struct ExecuteOptions {
     pub html: Option<PathBuf>,
     pub module: Option<String>,
     pub virtual_clock: bool,
-    pub canvas_frame: bool,
     pub bootstrap_js: Option<PathBuf>,
     pub base_url: Option<String>,
     /// The route whose screen to execute when the component is the screen of several routes.
@@ -10244,9 +10243,7 @@ pub fn prepare_model<'a>(
     if options.virtual_clock {
         worker_state["virtualClock"] = Value::Bool(true);
     }
-    if options.canvas_frame {
-        worker_state["canvasFrame"] = Value::Bool(true);
-    }
+    worker_state["canvasFrame"] = Value::Bool(true);
     // Use the same media facts for executed branches and the CSS cascade.
     // The complete worker state is already part of the execution cache key.
     let media = expand_options

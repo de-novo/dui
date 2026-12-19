@@ -14940,7 +14940,7 @@ fn find_expanded_element<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
 }
 
 #[test]
-fn canvas_frame_requires_complete_bounded_evidence_at_the_checkpoint() {
+fn canvas_frame_records_by_default_and_requires_complete_bounded_evidence_at_the_checkpoint() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
         directory.path(),
@@ -14995,9 +14995,9 @@ extra.fillRect(1,2,3,4);
 "#,
     );
     let out = directory.path().join("frame.json");
-    for enabled in [false, true, false] {
+    for virtual_clock in [false, true, false] {
         let mut args = vec!["--execute"];
-        if enabled {
+        if virtual_clock {
             args.extend(["--execute-canvas-frame", "--execute-virtual-clock"]);
         }
         let (response, stderr) = run_expand(directory.path(), &out, &args);
@@ -15015,7 +15015,7 @@ extra.fillRect(1,2,3,4);
         let props = |id: &str| &find_expanded_element(root, id).expect("canvas")["props"];
         assert_eq!(
             props("chart")["data-elapsed"]["value"],
-            if enabled { "16" } else { "0" }
+            if virtual_clock { "16" } else { "0" }
         );
         for id in ["old-path", "image", "read", "large", "attribute", "extra"] {
             assert_eq!(
@@ -15024,10 +15024,6 @@ extra.fillRect(1,2,3,4);
                 "{id}"
             );
             assert!(props(id).get("data-dui-canvas-frame").is_none());
-        }
-        if !enabled {
-            assert!(props("chart").get("data-dui-canvas-frame").is_none());
-            continue;
         }
         let frame = |id: &str| &props(id)["data-dui-canvas-frame"]["value"];
         assert_eq!(
@@ -15064,6 +15060,75 @@ extra.fillRect(1,2,3,4);
             frame("reset")["commands"],
             serde_json::json!([["fillRect", 7.0, 8.0, 9.0, 10.0]])
         );
+    }
+}
+
+#[test]
+fn canvas_frame_belongs_to_the_selected_time_checkpoint() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const main = document.createElement('main');
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const canvas = document.createElement('canvas');
+canvas.id = 'time-canvas';
+main.appendChild(canvas);
+document.getElementById('root').appendChild(main);
+const ctx = canvas.getContext('2d');
+ctx.fillStyle = '#c00000';
+ctx.fillRect(0, 0, 20, 20);
+setTimeout(() => {
+  ctx.fillStyle = '#0000c0';
+  ctx.clearRect(0, 0, 300, 150);
+  ctx.fillRect(40, 40, 20, 20);
+}, 3000);
+"#,
+    );
+    for (time_ms, color, x) in [("500", "#c00000", 0.0), ("3000", "#0000c0", 40.0)] {
+        let out = directory.path().join(format!("time-{time_ms}.json"));
+        let report = directory.path().join(format!("time-{time_ms}-report.json"));
+        let report_arg = report.to_string_lossy().into_owned();
+        let (response, stderr) = run_expand(
+            directory.path(),
+            &out,
+            &[
+                "--execute",
+                "--execute-time-ms",
+                time_ms,
+                "--execution-report",
+                &report_arg,
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let model: Value = serde_json::from_slice(&fs::read(&out).expect("read")).expect("model");
+        let root = &model["components"]
+            .as_array()
+            .expect("components")
+            .iter()
+            .find(|item| item["id"] == "src/routes/login.tsx#LoginCard")
+            .expect("component")["root"];
+        let canvas = find_expanded_element(root, "time-canvas").expect("canvas");
+        let frame = &canvas["props"]["data-dui-canvas-frame"]["value"];
+        assert_eq!(
+            frame["commands"],
+            serde_json::json!([
+                ["set", "fillStyle", color],
+                ["fillRect", x, if x == 0.0 { 0.0 } else { 40.0 }, 20.0, 20.0]
+            ]),
+            "time {time_ms}: {}",
+            serde_json::to_string_pretty(frame).unwrap_or_default()
+        );
+        let report: Value =
+            serde_json::from_slice(&fs::read(&report).expect("report")).expect("report json");
+        let report_commands = report["canvases"][0]["frame"]["commands"]
+            .as_array()
+            .expect("report commands");
+        assert_eq!(report_commands[0][2], color);
+        assert_eq!(report_commands[1][1].as_f64(), Some(x));
     }
 }
 
@@ -20199,11 +20264,7 @@ invalid.fillRect(1,2,3,4);
 "#,
     );
     let out = directory.path().join("paint.json");
-    let (response, stderr) = run_expand(
-        directory.path(),
-        &out,
-        &["--execute", "--execute-canvas-frame"],
-    );
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
     assert_eq!(
         response["execution"]["status"], "executed",
         "{stderr} {response}"
