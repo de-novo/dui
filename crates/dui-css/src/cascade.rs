@@ -2503,6 +2503,37 @@ fn raw_unresolved(text: &str, reason: &str) -> m::StyleValue {
     }
 }
 
+/// How a property's grammar consumes dimensionless numbers in math functions.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum MathNumberKind {
+    /// `<integer>` only: number-typed calculations are valid and round to the
+    /// nearest integer at the end of the conversion (CSS Values 4 §10.9).
+    Integer,
+    /// `<number>` only: number-typed calculations are valid as written.
+    Number,
+    /// The grammar accepts both a dimensionless number and a length or
+    /// percentage, so either math result type is valid.
+    NumberOrLength,
+}
+
+fn math_number_kind(css_property: &str) -> Option<MathNumberKind> {
+    Some(match css_property {
+        "z-index" | "order" | "orphans" | "widows" | "column-count" => MathNumberKind::Integer,
+        "opacity" | "flex-grow" | "flex-shrink" | "font-weight" | "font-size-adjust" => {
+            MathNumberKind::Number
+        }
+        "line-height" | "tab-size" => MathNumberKind::NumberOrLength,
+        _ => return None,
+    })
+}
+
+/// CSS Values and Units 4 §5.2: rounding to the nearest integer rounds in the
+/// direction of +∞ when the fractional portion is exactly 0.5.
+fn round_math_integer(value: f64) -> f64 {
+    let rounded = (value + 0.5).floor();
+    if rounded == 0.0 { 0.0 } else { rounded }
+}
+
 pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     let raw = raw.trim();
     if raw.contains("var(") {
@@ -2583,33 +2614,61 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         || lower.contains("min(")
         || lower.contains("max(")
     {
-        if (raw.starts_with("calc(") || raw.starts_with("min(") || raw.starts_with("max("))
+        let number_kind = math_number_kind(css_property);
+        if (raw.starts_with("calc(")
+            || raw.starts_with("min(")
+            || raw.starts_with("max(")
+            || raw.starts_with("clamp("))
             && let Some(value) =
                 crate::evaluation::calc_value(raw, &std::collections::BTreeMap::new())
         {
             match value {
                 crate::evaluation::CalcValue::Length(length) => {
-                    return m::StyleValue::Length {
-                        value: length.value,
-                        unit: length.unit,
-                    };
+                    // A length-typed calculation is only valid where the property's
+                    // grammar accepts a length. On `<integer>`/`<number>`-only
+                    // properties fall through to the property-appropriate error.
+                    if !matches!(
+                        number_kind,
+                        Some(MathNumberKind::Integer | MathNumberKind::Number)
+                    ) {
+                        return m::StyleValue::Length {
+                            value: length.value,
+                            unit: length.unit,
+                        };
+                    }
                 }
-                crate::evaluation::CalcValue::Number(value)
-                    if matches!(
-                        css_property,
-                        "line-height" | "opacity" | "flex-grow" | "flex-shrink" | "order"
-                    ) =>
-                {
-                    return m::StyleValue::Number { value };
-                }
-                crate::evaluation::CalcValue::Number(_) => {}
+                crate::evaluation::CalcValue::Number(value) => match number_kind {
+                    Some(MathNumberKind::Integer) => {
+                        return m::StyleValue::Number {
+                            value: round_math_integer(value),
+                        };
+                    }
+                    Some(MathNumberKind::Number | MathNumberKind::NumberOrLength) => {
+                        return m::StyleValue::Number { value };
+                    }
+                    None => {}
+                },
             }
         }
-        if let Some(value) = crate::value::length(raw) {
+        // `<integer>`/`<number>`-only grammars reject length math outright; parsing
+        // the text as a length here would invent a value the property cannot take.
+        if !matches!(
+            number_kind,
+            Some(MathNumberKind::Integer | MathNumberKind::Number)
+        ) && let Some(value) = crate::value::length(raw)
+        {
             return value;
         }
         let reason = if whole_math_function {
-            crate::math::length_expression(raw)
+            let expectation = match number_kind {
+                Some(MathNumberKind::Integer | MathNumberKind::Number) => {
+                    crate::math::MathTypeExpectation::Number
+                }
+                Some(MathNumberKind::NumberOrLength) | None => {
+                    crate::math::MathTypeExpectation::LengthPercentage
+                }
+            };
+            crate::math::typed_expression(raw, expectation)
                 .err()
                 .map_or(m::PENDING_CSS_CALCULATION.into(), |error| {
                     error.reason().to_owned()

@@ -442,6 +442,10 @@ impl NumericType {
             && matches!(base, BaseType::Length | BaseType::Percent)
     }
 
+    fn matches_number(&self) -> bool {
+        self.nonzero().next().is_none()
+    }
+
     fn describe(&self) -> String {
         let mut parts = self
             .nonzero()
@@ -799,10 +803,30 @@ pub fn complete_math_function_value(raw: &str) -> bool {
     false
 }
 
+/// The numeric result type a consuming property's grammar expects from a math
+/// function. CSS Values and Units 4 §10.9 types calculations independently of
+/// the property; the expectation only decides which results are acceptable.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MathTypeExpectation {
+    /// `<length>` or `<length-percentage>`: a length or a percentage that
+    /// resolves against a length basis.
+    LengthPercentage,
+    /// `<number>` or `<integer>`: a dimensionless number. The type algebra does
+    /// not distinguish integers; `<integer>` consumers round the numeric result
+    /// at the end of the conversion per CSS Values and Units 4 §10.9.
+    Number,
+}
+
 /// Parse one complete calc(), min(), max() or clamp() value as a length-percentage
 /// calculation. Type checking follows CSS Values and Units 4 §10.9 with percentages
 /// resolving to lengths, as they do in length-percentage properties.
 pub fn length_expression(raw: &str) -> Result<Node, MathError> {
+    typed_expression(raw, MathTypeExpectation::LengthPercentage)
+}
+
+/// Parse one complete calc(), min(), max() or clamp() value, type checking the
+/// calculation against the consuming property grammar's numeric expectation.
+pub fn typed_expression(raw: &str, expectation: MathTypeExpectation) -> Result<Node, MathError> {
     let trimmed = raw.trim();
     if trimmed
         .as_bytes()
@@ -834,9 +858,16 @@ pub fn length_expression(raw: &str) -> Result<Node, MathError> {
         ));
     }
     let result_type = expression_type(&node)?;
-    if !result_type.matches_length_percentage() {
+    let (matches, expected) = match expectation {
+        MathTypeExpectation::LengthPercentage => (
+            result_type.matches_length_percentage(),
+            "a length or length-resolving percentage",
+        ),
+        MathTypeExpectation::Number => (result_type.matches_number(), "a number"),
+    };
+    if !matches {
         return Err(MathError::new(format!(
-            "CSS math type mismatch: expected a length or length-resolving percentage, got {}",
+            "CSS math type mismatch: expected {expected}, got {}",
             result_type.describe()
         )));
     }
