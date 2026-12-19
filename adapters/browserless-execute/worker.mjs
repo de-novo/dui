@@ -4395,7 +4395,10 @@ if (window.HTMLImageElement) {
       Object.defineProperty(imagePrototype, name, {
         ...descriptor,
         set(value) {
+          const attributeName = name === 'crossOrigin' ? 'crossorigin' : name.toLowerCase();
+          const before = this.getAttribute(attributeName);
           originalSet.call(this, value);
+          if (this.getAttribute(attributeName) !== before) lastMutationTime = virtualNow;
           processImage(this);
         },
       });
@@ -4409,8 +4412,14 @@ if (window.HTMLImageElement) {
       Object.defineProperty(window.Element.prototype, name, {
         ...descriptor,
         value(...args) {
+          const attributeName = String(args[0] ?? '').toLowerCase();
+          const tracked = this.localName === 'img' && imageAttributeNames.has(attributeName);
+          const before = tracked ? this.getAttribute(attributeName) : null;
           const result = original.apply(this, args);
-          if (this.localName === 'img' && imageAttributeNames.has(String(args[0] ?? '').toLowerCase())) processImage(this);
+          if (tracked) {
+            if (this.getAttribute(attributeName) !== before) lastMutationTime = virtualNow;
+            processImage(this);
+          }
           return result;
         },
       });

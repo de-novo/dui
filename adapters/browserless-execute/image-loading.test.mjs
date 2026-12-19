@@ -150,6 +150,18 @@ test('a detached setAttribute image write starts loading', () => {
   assert.match(output.html, /data-attribute-loads="1"/);
 });
 
+test('a delayed detached source write advances the mutation-quiet clock', () => {
+  const png = pngImage(2, 2);
+  const script = `
+    const image = new Image();
+    setTimeout(() => { image.src = '/red.png'; }, 10);
+  `;
+  const { output } = runWorker({ files: { 'red.png': png }, script });
+  assert.equal(output.images[0].status, 'loaded');
+  assert.equal(output.settle.virtualTime, 510);
+  assert.equal(output.settle.quietMs, 500);
+});
+
 test('decode resolves after a detached image load', () => {
   const png = pngImage(8, 9);
   const script = `
