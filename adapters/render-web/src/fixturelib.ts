@@ -882,15 +882,6 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-function findTarget(node: SceneNode): SceneNode | undefined {
-  if (node.target) return node;
-  for (const child of node.children ?? []) {
-    const found = findTarget(child);
-    if (found) return found;
-  }
-  return undefined;
-}
-
 function modelNode(node: SceneNode): Json {
   const children: Json[] = [];
   if (node.text !== undefined) {
