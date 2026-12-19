@@ -7713,6 +7713,130 @@ enum Substitution {
     Unknown,
 }
 
+/// The winning registration for a custom property registered with the `<length>`
+/// syntax. Other typed syntaxes stay unmodeled: their computed-value-time
+/// validation is not proven here, so consumers keep the unknown environment.
+fn length_registration<'a>(
+    table: &'a sm::BuiltCssCascade,
+    name: &str,
+) -> Option<&'a sm::BuiltCssRegisteredProperty> {
+    table
+        .registered_properties
+        .iter()
+        .rev()
+        .find(|registration| registration.name == name)
+        .filter(|registration| registration.syntax.trim() == "<length>")
+}
+
+thread_local! {
+    static LENGTH_REGISTERED_VALUE_CACHE: RefCell<
+        BTreeMap<(usize, usize, String, usize), CustomEnvironmentValue>,
+    > = RefCell::new(BTreeMap::new());
+}
+
+/// Custom-property resolution for substitution consumers. A `<length>`-registered
+/// property follows its registration semantics here because the substitution
+/// validates the computed type before exposing the value; every other consumer
+/// keeps the conservative unregistered-or-unknown environment.
+fn custom_property_value_for_substitution(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    name: &str,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> CustomEnvironmentValue {
+    let Some(registration) = length_registration(table, name) else {
+        return custom_property_value(table, tree, element, name, viewport, color_scheme);
+    };
+    let key = (
+        tree.evaluation_scope,
+        tree.table_identity,
+        name.to_owned(),
+        element,
+    );
+    if let Some(value) = LENGTH_REGISTERED_VALUE_CACHE.with(|cache| cache.borrow().get(&key).cloned())
+    {
+        return value;
+    }
+    let value = custom_property_value_uncached(
+        table,
+        tree,
+        element,
+        name,
+        viewport,
+        color_scheme,
+        RegistrationSemantics::Valid(registration),
+    );
+    LENGTH_REGISTERED_VALUE_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, value.clone());
+    });
+    value
+}
+
+/// CSS Values 4 §5 length units: absolute, font-relative, viewport-relative
+/// (including the small/large/dynamic prefixes) and container query units.
+const REGISTERED_LENGTH_UNITS: &[&str] = &[
+    "px", "cm", "mm", "q", "in", "pt", "pc", "em", "rem", "ex", "rex", "cap", "rcap", "ch", "rch",
+    "ic", "ric", "lh", "rlh", "vw", "vh", "vi", "vb", "vmin", "vmax", "lvw", "lvh", "lvi", "lvb",
+    "lvmin", "lvmax", "svw", "svh", "svi", "svb", "svmin", "svmax", "dvw", "dvh", "dvi", "dvb",
+    "dvmin", "dvmax", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax",
+];
+
+/// Whether the text parses as one CSS `<length>`: a length dimension, a unitless
+/// zero, or one complete math function type-checking as a length (CSS Values 4
+/// §10.9). Percentages never match a plain `<length>` syntax.
+fn valid_registered_length_text(text: &str) -> bool {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    if dui_css::math::math_function_value(trimmed) {
+        return dui_css::math::complete_math_function_value(trimmed)
+            && dui_css::math::length_expression(trimmed).is_ok();
+    }
+    if trimmed == "0" {
+        return true;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    REGISTERED_LENGTH_UNITS.iter().any(|unit| {
+        lower
+            .strip_suffix(unit)
+            .and_then(|number| number.parse::<f64>().ok())
+            .is_some_and(|value| value.is_finite())
+    })
+}
+
+/// css-properties-values-api-1 §3: when a registered custom property's substituted
+/// value violates its `<length>` syntax, the property is invalid at computed-value
+/// time and resets to the registered initial value; without an initial value the
+/// computed value is the guaranteed-invalid value, which invalidates the consumer.
+fn validate_registered_length(
+    nested: Substitution,
+    registration: &sm::BuiltCssRegisteredProperty,
+) -> Substitution {
+    let violates = match &nested {
+        Substitution::Value { text, .. } => !valid_registered_length_text(text),
+        Substitution::Invalid => true,
+        Substitution::Unknown => return nested,
+    };
+    if !violates {
+        return nested;
+    }
+    let Some(initial) = registration.initial_value.as_deref() else {
+        return Substitution::Invalid;
+    };
+    if valid_registered_length_text(initial) {
+        Substitution::Value {
+            text: initial.trim().to_owned(),
+            exact_typed: None,
+            standalone: true,
+        }
+    } else {
+        Substitution::Invalid
+    }
+}
+
 fn substitute_vars(
     text: &str,
     table: &sm::BuiltCssCascade,
@@ -7782,7 +7906,7 @@ fn substitute_vars(
         let environment = if active.contains(name) {
             CustomEnvironmentValue::Invalid
         } else {
-            custom_property_value(table, tree, element, name, viewport, color_scheme)
+            custom_property_value_for_substitution(table, tree, element, name, viewport, color_scheme)
         };
         let replacement = match environment {
             CustomEnvironmentValue::Value {
@@ -7810,6 +7934,10 @@ fn substitute_vars(
                     }
                 };
                 active.remove(name);
+                let nested = match length_registration(table, name) {
+                    Some(registration) => validate_registered_length(nested, registration),
+                    None => nested,
+                };
                 if matches!(nested, Substitution::Invalid) {
                     if let Some(fallback) = fallback {
                         substitute_vars(
@@ -8964,34 +9092,55 @@ fn resolve_custom_properties(
                     &text,
                 ))
             } else {
-                exact_typed
-                    .or_else(|| {
-                        (property == sm::StyleProperty::FontFamily)
-                            .then(|| normalize_font_family_list(&text))
-                            .flatten()
-                            .map(|value| sm::StyleValue::Keyword { value })
-                    })
-                    .or_else(|| parse_calc_length_viewport(&text, viewport))
-                    .or_else(|| {
-                        typed_math_substitution(&declaration_css_property, &text)
-                            .and_then(Result::ok)
-                    })
-                    .or_else(|| {
-                        dui_css::declaration(&declaration_css_property, &text)
-                            .map(|(_, value)| value)
-                            .filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. }))
-                    })
-                    .or_else(|| parse_substituted_value(&text, viewport))
-                    .or_else(|| {
-                        (property == sm::StyleProperty::BoxShadow)
-                            .then(|| parse_box_shadow_text(&text))
-                            .flatten()
-                    })
-                    .or_else(|| {
-                        (property == sm::StyleProperty::BackdropBlur)
-                            .then(|| parse_backdrop_blur_text(&text, viewport))
-                            .flatten()
-                    })
+                // A parse must fit the consuming grammar before it can win.
+                // Scalar-shaped first parses of a compound value (such as a
+                // border-spacing pair) fall through to the property-aware
+                // parser instead of dropping the substituted declaration.
+                let fits_property = |value: &sm::StyleValue| {
+                    accepts_style_value(property, value)
+                        || border_width_keyword_value(property, value)
+                        || (matches!(
+                            property,
+                            sm::StyleProperty::DotRadius
+                                | sm::StyleProperty::DotColor
+                                | sm::StyleProperty::TileWidth
+                                | sm::StyleProperty::TileHeight
+                        ) && matches!(value, sm::StyleValue::FillLayers { .. }))
+                };
+                let mut first_unfit = None;
+                let mut accepted = None;
+                for candidate in [
+                    exact_typed,
+                    (property == sm::StyleProperty::FontFamily)
+                        .then(|| normalize_font_family_list(&text))
+                        .flatten()
+                        .map(|value| sm::StyleValue::Keyword { value }),
+                    parse_calc_length_viewport(&text, viewport),
+                    typed_math_substitution(&declaration_css_property, &text)
+                        .and_then(Result::ok),
+                    dui_css::declaration(&declaration_css_property, &text)
+                        .map(|(_, value)| value)
+                        .filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. })),
+                    parse_substituted_value(&text, viewport),
+                    (property == sm::StyleProperty::BoxShadow)
+                        .then(|| parse_box_shadow_text(&text))
+                        .flatten(),
+                    (property == sm::StyleProperty::BackdropBlur)
+                        .then(|| parse_backdrop_blur_text(&text, viewport))
+                        .flatten(),
+                ]
+                .into_iter()
+                .flatten()
+                {
+                    if fits_property(&candidate) {
+                        accepted = Some(candidate);
+                        break;
+                    }
+                    if first_unfit.is_none() {
+                        first_unfit = Some(candidate);
+                    }
+                }
+                accepted.or(first_unfit)
             };
             if let Some(typed) = typed {
                 let fill_scalar_context = matches!(

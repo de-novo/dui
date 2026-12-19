@@ -4522,9 +4522,11 @@ fn table_layout_and_border_spacing_reach_the_expanded_model() {
         ),
         "{target:#?}"
     );
+    // CSS 2.1 §17.6.1: the computed value is two absolute lengths. The root
+    // font-size is the proven initial 16px here, so 0.125rem computes to 2px.
     assert_border_spacing_dimensions(
         &target,
-        (0.125, sm::LengthUnit::Rem),
+        (2.0, sm::LengthUnit::Px),
         (4.0, sm::LengthUnit::Px),
     );
     assert!(
@@ -4544,9 +4546,11 @@ fn substituted_multi_component_border_spacing_becomes_typed() {
         "var(--s) 4px",
         vec![("--s", "calc(.25rem * .5)")],
     );
+    // CSS 2.1 §17.6.1: the computed value is two absolute lengths. The root
+    // font-size is the proven initial 16px here, so 0.125rem computes to 2px.
     assert_border_spacing_dimensions(
         &target,
-        (0.125, sm::LengthUnit::Rem),
+        (2.0, sm::LengthUnit::Px),
         (4.0, sm::LengthUnit::Px),
     );
 }
@@ -4568,8 +4572,14 @@ fn one_component_border_spacing_calc_supplies_both_axes() {
         panic!("borderSpacing must be a typed pair: {target:#?}");
     };
     assert_eq!(horizontal, vertical);
+    // CSS 2.1 §17.6.1: the computed value is two absolute lengths. The element
+    // font-size is the proven initial 16px here, so calc(1em + 2px) is 18px.
     assert!(
-        matches!(horizontal, sm::LengthExpressionNode::Sum { .. }),
+        matches!(
+            horizontal,
+            sm::LengthExpressionNode::Dimension { value, unit: sm::LengthUnit::Px }
+                if (value - 18.0).abs() < 0.000001
+        ),
         "{horizontal:?}"
     );
 }
