@@ -3869,6 +3869,25 @@ async function main(): Promise<void> {
                 width: { kind: "literal", value: "-0" },
                 height: { kind: "literal", value: 20 },
               }),
+              fitEvidenceCanvas("fit-evidence-max-canvas", {
+                width: { kind: "literal", value: "2147483647" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-too-large-canvas", {
+                width: { kind: "literal", value: "2147483648" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-negative-large-canvas", {
+                width: { kind: "literal", value: "-2147483648" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-long-zero-canvas", {
+                width: {
+                  kind: "literal",
+                  value: "0000000000000000000000000000000000000000000000000000000000000000",
+                },
+                height: { kind: "literal", value: 20 },
+              }),
               fitEvidenceCanvas("fit-evidence-zero-canvas", {
                 width: { kind: "literal", value: 0 },
                 height: { kind: "literal", value: 20 },
@@ -3935,6 +3954,10 @@ async function main(): Promise<void> {
           trailingCanvas: read('fit-evidence-trailing-canvas'),
           negativeCanvas: read('fit-evidence-negative-canvas'),
           negativeZeroCanvas: read('fit-evidence-negative-zero-canvas'),
+          maxCanvas: read('fit-evidence-max-canvas'),
+          tooLargeCanvas: read('fit-evidence-too-large-canvas'),
+          negativeLargeCanvas: read('fit-evidence-negative-large-canvas'),
+          longZeroCanvas: read('fit-evidence-long-zero-canvas'),
           unresolvedFit: read('fit-evidence-unresolved-fit'),
         };
       })()`,
@@ -3959,12 +3982,22 @@ async function main(): Promise<void> {
       fitEvidence.plusCanvas,
       fitEvidence.trailingCanvas,
       fitEvidence.negativeCanvas,
+      fitEvidence.maxCanvas,
+      fitEvidence.negativeLargeCanvas,
     ]) {
       assert.deepEqual(provenCanvas, appliedFit, JSON.stringify(fitEvidence));
     }
+    assert.equal(fitEvidence.tooLargeCanvas.fit, "", JSON.stringify(fitEvidence));
+    assert.equal(fitEvidence.tooLargeCanvas.position, "", JSON.stringify(fitEvidence));
+    assert.match(
+      String(fitEvidence.tooLargeCanvas.unresolved),
+      /replacedContentFit/,
+      JSON.stringify(fitEvidence),
+    );
     for (const zeroCanvas of [
       fitEvidence.decimalZeroCanvas,
       fitEvidence.negativeZeroCanvas,
+      fitEvidence.longZeroCanvas,
       fitEvidence.zeroCanvas,
     ]) {
       assert.equal(zeroCanvas.fit, "", JSON.stringify(fitEvidence));

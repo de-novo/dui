@@ -1667,7 +1667,19 @@ function unprovenReplacedSizeReason(
   return undefined;
 }
 
-function htmlNonNegativeInteger(value: unknown): number | undefined {
+type HtmlNonNegativeInteger =
+  | { kind: "value"; value: number }
+  | { kind: "invalid" }
+  | { kind: "unproven" };
+
+// HTML reflects canvas dimensions as `unsigned long`; reflection uses the inclusive
+// range 0..=2^31-1. Larger attribute integers are syntactically valid, but finite
+// canvas implementations do not prove that they use the mathematical value as the
+// bitmap dimension. They must not fall back to the default because they are not
+// parse errors; the dependent fit stays unproven instead.
+const MAX_PROVEN_CANVAS_DIMENSION = 2147483647;
+
+function htmlNonNegativeInteger(value: unknown): HtmlNonNegativeInteger {
   const text = String(value);
   let index = 0;
   while (index < text.length && /[\t\n\f\r ]/.test(text[index])) index += 1;
@@ -1679,10 +1691,19 @@ function htmlNonNegativeInteger(value: unknown): number | undefined {
   }
   const firstDigit = index;
   while (index < text.length && text[index] >= "0" && text[index] <= "9") index += 1;
-  if (index === firstDigit) return undefined;
-  const parsed = Number(text.slice(firstDigit, index));
-  if (!Number.isFinite(parsed) || (negative && parsed !== 0)) return undefined;
-  return parsed;
+  if (index === firstDigit) return { kind: "invalid" };
+  let parsed = 0;
+  let outsideProvenRange = false;
+  for (const digit of text.slice(firstDigit, index)) {
+    if (outsideProvenRange) continue;
+    const next = parsed * 10 + digit.charCodeAt(0) - 48;
+    if (next > MAX_PROVEN_CANVAS_DIMENSION) outsideProvenRange = true;
+    else parsed = next;
+  }
+  if (negative) {
+    return parsed === 0 && !outsideProvenRange ? { kind: "value", value: 0 } : { kind: "invalid" };
+  }
+  return outsideProvenRange ? { kind: "unproven" } : { kind: "value", value: parsed };
 }
 
 function canvasBitmapDimension(
@@ -1696,7 +1717,9 @@ function canvasBitmapDimension(
   const value = evaluateExpr(attribute, scope);
   if (value === undefined || value === null) return undefined;
   if (typeof value === "boolean") return fallback;
-  return htmlNonNegativeInteger(value) ?? fallback;
+  const parsed = htmlNonNegativeInteger(value);
+  if (parsed.kind === "invalid") return fallback;
+  return parsed.kind === "value" ? parsed.value : undefined;
 }
 
 function provenReplacedNaturalDimensions(
