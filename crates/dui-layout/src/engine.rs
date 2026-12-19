@@ -3629,6 +3629,18 @@ enum ReplacedLength {
     Unknown,
 }
 
+impl ReplacedLength {
+    /// CSS lengths coming from presentational dimension attributes enter the same
+    /// used-length zoom step as an equivalent CSS declaration. Percentages are the
+    /// specified zoom exception and stay unchanged.
+    fn zoomed(self, zoom: f64) -> Self {
+        match self {
+            Self::Px(px) => Self::Px(px * positive_zoom(zoom)),
+            Self::Auto | Self::Percent(_) | Self::Unknown => self,
+        }
+    }
+}
+
 /// A calc with no percentage operand is definite once the element's font metrics and the
 /// viewport are known (CSS Values 4 §10). Keep percentage-bearing expressions symbolic:
 /// even a branch that wins at a zero basis can lose at the real containing-block basis.
@@ -4038,12 +4050,15 @@ fn replaced_inline_size(
         return Err("form control display is not proven".to_owned());
     }
     let presentational = matches!(tag, "img" | "svg");
+    let zoom = positive_zoom(env.zoom);
+    let scale_natural = |(width, height): (f64, f64)| (width * zoom, height * zoom);
     let natural = match tag {
         "img" => positive_pair(
             number_prop(element, "intrinsicWidth"),
             number_prop(element, "intrinsicHeight"),
-        ),
-        "canvas" => replaced_intrinsic(element),
+        )
+        .map(scale_natural),
+        "canvas" => replaced_intrinsic(element).map(scale_natural),
         "input" | "textarea" => content_natural,
         _ => None,
     };
@@ -4085,11 +4100,12 @@ fn replaced_inline_size(
     {
         Some(value) => replaced_length(Some(value), env, font_size),
         None if presentational => {
-            if tag == "svg" {
+            let attribute_length = if tag == "svg" {
                 svg_dimension_attribute(element, attribute, env, font_size)
             } else {
                 dimension_attribute(element, attribute)
-            }
+            };
+            attribute_length.zoomed(env.zoom)
         }
         None => ReplacedLength::Auto,
     };
@@ -4142,7 +4158,9 @@ fn replaced_inline_size(
         // comes from the 300×150 default object size. SVG 2 §8.12 makes the viewBox the
         // intrinsic ratio; ratio-only unconstrained SVGs use the contain constraint.
         if width.is_none() && height.is_none() {
-            let Some((default_width, default_height)) = svg_default_object_size(element) else {
+            let Some((default_width, default_height)) =
+                svg_default_object_size(element).map(scale_natural)
+            else {
                 return Err("no intrinsic SVG size".to_owned());
             };
             // SVG 2 §8.12: a ratio-only SVG's automatic width negotiates as a percentage
@@ -4155,13 +4173,13 @@ fn replaced_inline_size(
             height = Some(default_height);
         } else {
             if width.is_none() {
-                width = Some(300.0);
+                width = Some(300.0 * zoom);
             }
             if height.is_none() {
                 height = width
                     .zip(ratio)
                     .map(|(width, ratio)| width / ratio)
-                    .or(Some(150.0));
+                    .or(Some(150.0 * zoom));
             }
         }
     }
@@ -5599,6 +5617,7 @@ fn inline_content_for_parts(
                                 let border_box =
                                     keyword(&style.values, sm::StyleProperty::BoxSizing)
                                         != Some("content-box");
+                                let control_zoom = positive_zoom(element_env.zoom);
                                 let content_width = width
                                     .map(|value| {
                                         if border_box {
@@ -5607,7 +5626,7 @@ fn inline_content_for_parts(
                                             value
                                         }
                                     })
-                                    .unwrap_or(measured.width + 17.0);
+                                    .unwrap_or(measured.width + 17.0 * control_zoom);
                                 let content_height = height
                                     .map(|value| {
                                         if border_box {
@@ -5616,7 +5635,7 @@ fn inline_content_for_parts(
                                             value
                                         }
                                     })
-                                    .unwrap_or(measured.height + 2.0);
+                                    .unwrap_or(measured.height + 2.0 * control_zoom);
                                 Some((content_width, content_height))
                             } else {
                                 None
@@ -7835,7 +7854,9 @@ impl<'a> Builder<'a> {
                 None
             }
         } else {
-            replaced_intrinsic(element).map(|(width, height)| IntrinsicSize::full(width, height))
+            let zoom = positive_zoom(self.env.zoom);
+            replaced_intrinsic(element)
+                .map(|(width, height)| IntrinsicSize::full(width * zoom, height * zoom))
         };
         if all_text || no_children || inline_group {
             let text = subtree_text(&element.children);
@@ -14265,6 +14286,68 @@ mod tests {
         let line = zoomed.text_lines.first().expect("zoomed text line");
         assert!((line.style.font.size - 20.0).abs() < 0.001, "{line:?}");
         assert!((line.height - 24.0).abs() < 0.001, "{line:?}");
+    }
+
+    #[test]
+    fn zoom_scales_replaced_element_attribute_and_natural_sizes() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        let zoomed = |element: &mut sm::Element| {
+            element.style.push(declaration(
+                sm::StyleProperty::Zoom,
+                sm::StyleValue::Number { value: 2.0 },
+            ));
+        };
+        let mut attributed = element("zoomed-attribute-image", "img", Vec::new());
+        attributed.props.insert("width".to_owned(), literal("11"));
+        attributed.props.insert("height".to_owned(), literal("7"));
+        zoomed(&mut attributed);
+        let mut natural = element("zoomed-natural-image", "img", Vec::new());
+        natural
+            .props
+            .insert("intrinsicWidth".to_owned(), literal("13"));
+        natural
+            .props
+            .insert("intrinsicHeight".to_owned(), literal("5"));
+        zoomed(&mut natural);
+        let mut block_image = element("zoomed-block-image", "img", Vec::new());
+        block_image.props.insert("width".to_owned(), literal("11"));
+        block_image.props.insert("height".to_owned(), literal("7"));
+        block_image
+            .style
+            .push(declaration(sm::StyleProperty::Display, keyword("block")));
+        zoomed(&mut block_image);
+        let mut canvas = element("zoomed-canvas", "canvas", Vec::new());
+        canvas
+            .style
+            .push(declaration(sm::StyleProperty::Display, keyword("block")));
+        zoomed(&mut canvas);
+        let root = element(
+            "replaced-zoom-root",
+            "div",
+            vec![
+                sm::Node::Element(attributed),
+                sm::Node::Element(natural),
+                sm::Node::Element(block_image),
+                sm::Node::Element(canvas),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        let attributed = box_by_id(&tree, "zoomed-attribute-image");
+        assert!((attributed.width - 22.0).abs() < 0.001, "{attributed:?}");
+        assert!((attributed.height - 14.0).abs() < 0.001, "{attributed:?}");
+        let natural = box_by_id(&tree, "zoomed-natural-image");
+        assert!((natural.width - 26.0).abs() < 0.001, "{natural:?}");
+        assert!((natural.height - 10.0).abs() < 0.001, "{natural:?}");
+        let block_image = box_by_id(&tree, "zoomed-block-image");
+        assert!((block_image.width - 22.0).abs() < 0.001, "{block_image:?}");
+        assert!((block_image.height - 14.0).abs() < 0.001, "{block_image:?}");
+        let canvas = box_by_id(&tree, "zoomed-canvas");
+        assert!((canvas.width - 600.0).abs() < 0.001, "{canvas:?}");
+        assert!((canvas.height - 300.0).abs() < 0.001, "{canvas:?}");
     }
 
     #[test]

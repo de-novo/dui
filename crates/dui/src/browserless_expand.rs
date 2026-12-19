@@ -9,7 +9,7 @@ mod remote_fonts;
 mod runtime_fonts;
 use crate::{failure, session_state};
 use dui_core::source_model::{self as sm, Node, SourceModel};
-use dui_layout::{BoxNode, LayoutInput, layout_model_with_inline_containment};
+use dui_layout::{BoxNode, LayoutFacts, LayoutInput, layout_model_with_inline_containment};
 use dui_ports::{BrowserlessExecutionJob, BrowserlessServerRenderJob};
 use serde_json::{Map, Number, Value, json};
 use sha2::{Digest, Sha256};
@@ -7854,6 +7854,7 @@ fn transform_length_px(
     viewport_width: f64,
     viewport_height: f64,
     root_font_size: f64,
+    zoom: f64,
 ) -> Option<f64> {
     let value = match length.unit {
         sm::LengthUnit::Px | sm::LengthUnit::Dp => length.value,
@@ -7882,7 +7883,14 @@ fn transform_length_px(
         | sm::LengthUnit::Lh
         | sm::LengthUnit::Rlh => return None,
     };
-    value.is_finite().then_some(value)
+    (value.is_finite() && zoom.is_finite() && zoom > 0.0).then_some(
+        value
+            * if length.unit == sm::LengthUnit::Percent {
+                1.0
+            } else {
+                zoom
+            },
+    )
 }
 
 fn element_style_value(
@@ -7897,7 +7905,12 @@ fn element_style_value(
         .map(|declaration| &declaration.value)
 }
 
-fn element_translation(element: Option<&sm::Element>, width: f64, height: f64) -> (f64, f64) {
+fn element_translation(
+    element: Option<&sm::Element>,
+    width: f64,
+    height: f64,
+    zoom: f64,
+) -> (f64, f64) {
     let mut out = (0.0, 0.0);
     let Some(sm::StyleValue::Transforms { operations }) =
         element_style_value(element, sm::StyleProperty::Transform)
@@ -7906,8 +7919,8 @@ fn element_translation(element: Option<&sm::Element>, width: f64, height: f64) -
     };
     for operation in operations {
         if let sm::TransformOperation::Translate(translate) = operation {
-            let x = transform_length_px(&translate.translate.x, width, 0.0, 0.0, 16.0);
-            let y = transform_length_px(&translate.translate.y, height, 0.0, 0.0, 16.0);
+            let x = transform_length_px(&translate.translate.x, width, 0.0, 0.0, 16.0, zoom);
+            let y = transform_length_px(&translate.translate.y, height, 0.0, 0.0, 16.0, zoom);
             if let (Some(x), Some(y)) = (x, y) {
                 out = (x, y);
             }
@@ -7923,6 +7936,7 @@ fn origin_length(
     viewport_width: f64,
     viewport_height: f64,
     root_font_size: f64,
+    zoom: f64,
 ) -> Option<f64> {
     match element_style_value(element, property) {
         None => Some(reference / 2.0),
@@ -7935,6 +7949,7 @@ fn origin_length(
             viewport_width,
             viewport_height,
             root_font_size,
+            zoom,
         ),
         Some(_) => None,
     }
@@ -7947,6 +7962,7 @@ fn element_transform_matrix(
     viewport_width: f64,
     viewport_height: f64,
     root_font_size: f64,
+    zoom: f64,
 ) -> Option<Affine> {
     let mut matrix = Affine::identity();
     match element_style_value(element, sm::StyleProperty::Transform) {
@@ -7961,6 +7977,7 @@ fn element_transform_matrix(
                             viewport_width,
                             viewport_height,
                             root_font_size,
+                            zoom,
                         )?;
                         let y = transform_length_px(
                             &translate.translate.y,
@@ -7968,6 +7985,7 @@ fn element_transform_matrix(
                             viewport_width,
                             viewport_height,
                             root_font_size,
+                            zoom,
                         )?;
                         Affine::translate(x, y)
                     }
@@ -8005,6 +8023,7 @@ fn element_transform_matrix(
         viewport_width,
         viewport_height,
         root_font_size,
+        zoom,
     )?;
     let origin_y = origin_length(
         element,
@@ -8013,6 +8032,7 @@ fn element_transform_matrix(
         viewport_width,
         viewport_height,
         root_font_size,
+        zoom,
     )?;
     Some(
         Affine::translate(origin_x, origin_y)
@@ -8038,6 +8058,7 @@ fn collect_visual_rects(
     node: &BoxNode,
     parent: Option<(&BoxNode, Option<Affine>)>,
     elements: &std::collections::BTreeMap<String, &sm::Element>,
+    facts: &LayoutFacts,
     animation_visual_unknown: &std::collections::BTreeSet<String>,
     viewport_width: f64,
     viewport_height: f64,
@@ -8045,7 +8066,12 @@ fn collect_visual_rects(
     out: &mut std::collections::BTreeMap<String, Option<VisualRect>>,
 ) {
     let element = elements.get(&node.id).copied();
-    let (translate_x, translate_y) = element_translation(element, node.width, node.height);
+    let zoom = facts
+        .get(&node.id)
+        .and_then(|fact| fact.effective_zoom)
+        .filter(|zoom| zoom.is_finite() && *zoom > 0.0)
+        .unwrap_or(1.0);
+    let (translate_x, translate_y) = element_translation(element, node.width, node.height, zoom);
     let (relative_x, relative_y, parent_world) = if let Some((parent, world)) = parent {
         (
             node.x - parent.x - translate_x,
@@ -8071,6 +8097,7 @@ fn collect_visual_rects(
                 viewport_width,
                 viewport_height,
                 root_font_size,
+                zoom,
             )
         }
     });
@@ -8116,6 +8143,7 @@ fn collect_visual_rects(
             child,
             Some((node, world)),
             elements,
+            facts,
             animation_visual_unknown,
             viewport_width,
             viewport_height,
@@ -8488,6 +8516,9 @@ fn probe_rectangles(
         || [html,body,element].iter().any(|e| element_style_value(Some(e),P::Transform).is_some()
             || matches!(element_style_value(Some(e),P::Display),Some(sm::StyleValue::Keyword{value}) if value == "none"))
         || [html,body].iter().any(|e| matches!(element_style_value(Some(e),P::Position),Some(sm::StyleValue::Keyword{value}) if value != "static"))
+        // This narrow text probe resolves only one absolute text leaf. Zoomed
+        // ancestors need the full layout proof, including their effective factor.
+        || [html,body,element].iter().any(|e| element_style_value(Some(e),P::Zoom).is_some())
     { return None; }
     let x = px(P::Left)?;
     let y = px(P::Top)?;
@@ -8752,6 +8783,7 @@ fn measurement_feedback(
         &tree.root,
         None,
         &elements,
+        &facts,
         &animation_visual_unknown,
         width,
         height,
@@ -11185,6 +11217,35 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn transform_lengths_scale_non_percentage_units_by_effective_zoom() {
+        let px = sm::Length {
+            value: 10.0,
+            unit: sm::LengthUnit::Px,
+        };
+        assert_eq!(
+            transform_length_px(&px, 40.0, 0.0, 0.0, 16.0, 2.0),
+            Some(20.0)
+        );
+        let percent = sm::Length {
+            value: 50.0,
+            unit: sm::LengthUnit::Percent,
+        };
+        assert_eq!(
+            transform_length_px(&percent, 40.0, 0.0, 0.0, 16.0, 2.0),
+            Some(20.0)
+        );
+        let rem = sm::Length {
+            value: 1.0,
+            unit: sm::LengthUnit::Rem,
+        };
+        assert_eq!(
+            transform_length_px(&rem, 40.0, 0.0, 0.0, 16.0, 2.0),
+            Some(32.0)
+        );
+        assert_eq!(transform_length_px(&px, 40.0, 0.0, 0.0, 16.0, 0.0), None);
+    }
 
     #[test]
     fn invalid_time_evidence_cannot_become_a_partial_offer() {
