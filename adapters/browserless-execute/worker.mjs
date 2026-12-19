@@ -9878,12 +9878,12 @@ function runWithCurrentScript(script, source, filename, recorded = false) {
     else delete window.document.currentScript;
   }
 }
-function executeInlineScript(script) {
+function executeInlineScript(script, source = null) {
   if (executedScripts.has(script)) return;
   if (!executableClassicScript(script)) return;
   executedScripts.add(script);
   try {
-    runWithCurrentScript(script, script.textContent ?? '', path.resolve(htmlPath));
+    runWithCurrentScript(script, source ?? script.textContent ?? '', path.resolve(htmlPath));
     if (documentScriptsMode) documentScriptCounts.inline += 1;
   } catch (error) {
     const serialized = serializeError(error, { type: 'script-error' });
@@ -9943,65 +9943,93 @@ function readScriptRecord(name, limit) {
   return bytes;
 }
 // The sandbox finishes loading the shipped DOM and local CSS before guest
-// execution. Expose a virtual readiness sequence only for the ordered queue.
-// Each task boundary drains guest microtasks without advancing virtual timers.
-async function executeOrderedDocument(scripts, initialUrls, responses, deferred) {
-  const doc = window.document;
-  const requestFields = ['src', 'type', 'async', 'defer', 'nomodule', 'crossorigin',
-    'charset', 'integrity', 'attributionsrc'];
-  const signature = script => JSON.stringify(requestFields.map(name => script.getAttribute(name)));
-  const originals = new Map(scripts.map(script => [script, signature(script)]));
-  const reject = reason => documentScriptFailures.push({ type: 'external-script-unavailable', reason });
-  const ready = Object.getOwnPropertyDescriptor(doc, 'readyState');
-  let phase = 'loading';
-  Object.defineProperty(doc, 'readyState', { configurable: true, get: () => phase });
-  try {
-    for (const delayed of [false, true]) {
-      if (delayed) {
-        phase = 'interactive';
-        doc.dispatchEvent(new window.Event('readystatechange'));
-        await hostTaskBoundary();
-      }
-      for (const script of scripts) {
-        if (deferred.has(script) !== delayed) continue;
-        if (!script.isConnected || script.ownerDocument !== doc || signature(script) !== originals.get(script)) {
-          return reject('script-changed');
-        }
-        if (!executableClassicScript(script)) continue;
-        if (initialUrls.has(script)) {
-          executeExternalClassicScript(script, initialUrls.get(script), responses?.get(script), delayed);
-          if (documentScriptFailures.length) return;
-          await hostTaskBoundary();
-          script.dispatchEvent(new window.Event('load'));
-        } else {
-          executeInlineScript(script);
-          if (documentScriptFailures.length) return;
-        }
-        await hostTaskBoundary();
-      }
-    }
-    if (documentScriptCounts.deferred !== deferred.size) return reject('script-count');
-    doc.dispatchEvent(new window.Event('DOMContentLoaded', { bubbles: true }));
-    await hostTaskBoundary();
-    phase = 'complete';
-    doc.dispatchEvent(new window.Event('readystatechange'));
-    await hostTaskBoundary();
-    window.dispatchEvent(new window.Event('load'));
-  } finally {
-    if (ready) Object.defineProperty(doc, 'readyState', ready);
-    else delete doc.readyState;
-  }
+// execution. One virtual readiness sequence covers every execution mode:
+// parser-blocking classics run at `loading`, deferred classics and module
+// scripts share one document-ordered queue at `interactive`, and readiness
+// then progresses through DOMContentLoaded, `complete`, window load and
+// pageshow. Each task boundary drains guest microtasks without advancing
+// virtual timers. The parser is not streamed: an asynchronous script runs in
+// document order after DOMContentLoaded, before the load event.
+const lifecycleEvidence = { phases: [], events: [] };
+const lifecycleScriptAttributes = ['src', 'type', 'async', 'defer', 'nomodule', 'crossorigin',
+  'charset', 'integrity', 'attributionsrc'];
+function lifecycleScriptSignature(script) {
+  return JSON.stringify(lifecycleScriptAttributes.map(name => script.getAttribute(name)));
 }
-function executeInitialClassicScripts() {
+function instantiateInlineDocumentModule(source, index) {
+  const identifier = `${asFileUrl(path.resolve(htmlPath))}#inline-module-${index}`;
+  return new vm.SourceTextModule(source, {
+    context,
+    identifier,
+    initializeImportMeta(meta) {
+      meta.url = window.document.baseURI || baseUrl;
+      meta.resolve = (spec) => {
+        const resolved = resolveSpecifier(spec, path.resolve(htmlPath));
+        return /^[a-z]+:/.test(resolved) ? resolved : asWebUrl(resolved);
+      };
+    },
+    importModuleDynamically: async (spec) => loadDynamicHtmlModule(spec, path.resolve(htmlPath)),
+  });
+}
+// A module evaluation never blocks the document queue: a top-level await
+// continuation settles on its own input, as it does in a browser. A
+// synchronous failure is readable from the module status at once; a later
+// rejection is still surfaced instead of dropped.
+function evaluateDocumentModule(mod) {
+  const record = moduleRecords.get(mod);
+  if (!record) throw new Error('module dependency was not instantiated');
+  if (record.mod.status === 'evaluated') return;
+  if (!record.evalPromise) {
+    record.evalPromise = Promise.resolve(record.mod.evaluate());
+    record.evalPromise.then(null, (error) => {
+      if (!moduleError) moduleError = serializeError(error, { type: 'module-error' });
+    });
+  }
+  if (record.mod.status === 'errored') throw record.mod.error;
+}
+function documentLifecyclePlan() {
   const scripts = [...window.document.querySelectorAll('script')];
   const base = window.document.querySelector('base[href]');
+  const scriptBase = window.document.baseURI || baseUrl;
   // Earlier scripts can change the base or a later src. Never substitute a
   // different file for the static document input that passed preflight.
   const initialUrls = new Map();
+  const entries = [];
+  let moduleIndex = 0;
   for (const script of scripts) {
-    if (script.hasAttribute('src') && executableClassicScript(script)) {
-      initialUrls.set(script, classicScriptUrl(script, base, window, baseUrl)?.href ?? null);
+    const isModule = script.getAttribute('type')?.trim().toLowerCase() === 'module';
+    const classic = !isModule && executableClassicScript(script);
+    const kind = isModule ? 'module' : classic ? 'classic' : 'data';
+    const external = script.hasAttribute('src');
+    // Scheduling attributes have no effect on inline classics. Modules are
+    // deferred unless asynchronous; asynchronous classic order is unproven.
+    let scheduling = 'skip';
+    if (kind === 'module') {
+      scheduling = script.hasAttribute('async') ? 'async' : 'deferred';
+    } else if (kind === 'classic') {
+      if (!external) scheduling = 'parser';
+      else if (script.hasAttribute('async')) scheduling = 'async';
+      else if (script.hasAttribute('defer')) scheduling = 'deferred';
+      else scheduling = 'parser';
     }
+    let initialUrl = null;
+    if (kind === 'classic' && external) {
+      initialUrl = classicScriptUrl(script, base, window, baseUrl)?.href ?? null;
+      initialUrls.set(script, initialUrl);
+    }
+    entries.push({
+      script,
+      kind,
+      scheduling,
+      external,
+      signature: lifecycleScriptSignature(script),
+      inlineSource: external ? null : (script.textContent ?? ''),
+      initialUrl,
+      moduleSrc: kind === 'module' && external
+        ? new URL(script.getAttribute('src'), scriptBase)[assetPrefix ? 'href' : 'pathname']
+        : null,
+      moduleIndex: kind === 'module' ? moduleIndex++ : -1,
+    });
   }
   let responses;
   if (documentScriptsMode && state._duiRecordedScripts) {
@@ -10017,48 +10045,128 @@ function executeInitialClassicScripts() {
     } catch (error) {
       const reason = /^script-[a-z-]+$/.test(error.message) ? error.message : 'script-package-unavailable';
       documentScriptFailures.push({ type: 'external-script-unavailable', source: 'recorded-script', reason });
-      return;
+      return null;
     }
   }
   if (documentScriptsMode) {
-    const external = [...initialUrls.keys()];
-    const deferred = new Set(external.filter(script => script.hasAttribute('defer')));
-    if (deferred.size !== (state._duiDeferredScripts ?? 0) ||
-        external.some(script => script.hasAttribute('async')) ||
-        (deferred.size && (scripts.some(script => script.getAttribute('type')?.trim().toLowerCase() === 'module') ||
-          [...deferred].some(script => responses?.has(script) || script.hasAttribute('charset') ||
-            script.hasAttribute('attributionsrc'))))) {
+    const deferred = entries.filter(entry => entry.kind === 'classic' && entry.scheduling === 'deferred');
+    if (entries.some(entry => entry.kind === 'classic' && entry.scheduling === 'async') ||
+        deferred.length !== (state._duiDeferredScripts ?? 0) ||
+        deferred.some(entry => responses?.has(entry.script) || entry.script.hasAttribute('charset') ||
+          entry.script.hasAttribute('attributionsrc'))) {
       documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-order-unproven' });
-      return;
+      return null;
     }
-    // The sandbox's native load completed before any app listener existed.
-    // A synchronous-only document needs the same readiness boundaries as a
-    // deferred queue. Never finish a document ahead of a separate entry.
-    const classicOnly = !bootstrapPath && !entryOverride &&
-      !scripts.some(script => script.getAttribute('type')?.trim().toLowerCase() === 'module') &&
-      scripts.some(executableClassicScript);
-    if (deferred.size || classicOnly) return executeOrderedDocument(scripts, initialUrls, responses, deferred);
   }
-  for (const script of scripts) {
-    const recorded = responses?.get(script);
-    if (documentScriptsMode && executableClassicScript(script) && script.hasAttribute('src') &&
-        (script.hasAttribute('async') || script.hasAttribute('defer'))) {
-      documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-order-changed' });
-      return;
-    }
-    if (recorded && (!script.isConnected || !script.hasAttribute('src') || !executableClassicScript(script) ||
-        script.hasAttribute('async') || script.hasAttribute('defer') || script.hasAttribute('charset') ||
-        script.hasAttribute('attributionsrc') || script.getAttribute('crossorigin')?.toLowerCase() !== 'anonymous' ||
-        script.getAttribute('integrity') !== recorded.integrity)) {
+  return { entries, initialUrls, responses, overrideEntry: null, skipDocumentModules: false };
+}
+async function executeDocumentLifecycle(plan) {
+  const doc = window.document;
+  const ready = Object.getOwnPropertyDescriptor(doc, 'readyState');
+  let phase = 'loading';
+  Object.defineProperty(doc, 'readyState', { configurable: true, get: () => phase });
+  lifecycleEvidence.phases.push('loading');
+  const setPhase = (next) => {
+    phase = next;
+    lifecycleEvidence.phases.push(next);
+  };
+  const dispatch = (target, targetName, type, event, extra = {}) => {
+    lifecycleEvidence.events.push({ type, target: targetName, readyState: phase, ...extra });
+    target.dispatchEvent(event);
+  };
+  const unchanged = (entry) => {
+    if (!documentScriptsMode || !entry.script) return true;
+    const script = entry.script;
+    if (!script.isConnected || script.ownerDocument !== doc ||
+        lifecycleScriptSignature(script) !== entry.signature) {
       documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-changed' });
-      return;
+      return false;
     }
-    if (!executableClassicScript(script)) continue;
-    if (script.hasAttribute('src')) {
-      if (documentScriptsMode || shellClassicScriptsMode) executeExternalClassicScript(script, initialUrls.get(script) ?? null, recorded);
+    return true;
+  };
+  const executeClassicEntry = async (entry) => {
+    if (!unchanged(entry)) return false;
+    const script = entry.script;
+    if (entry.external) {
+      if (!documentScriptsMode && !shellClassicScriptsMode) return true;
+      const failuresBefore = documentScriptFailures.length;
+      executeExternalClassicScript(script, entry.initialUrl, plan.responses?.get(script),
+        entry.scheduling === 'deferred');
+      if (documentScriptsMode && documentScriptFailures.length) return false;
+      await hostTaskBoundary();
+      // A script whose input failed fires error in a browser, never load.
+      if (documentScriptFailures.length === failuresBefore) {
+        script.dispatchEvent(new window.Event('load'));
+        await hostTaskBoundary();
+      }
     } else {
-      executeInlineScript(script);
+      executeInlineScript(script, entry.inlineSource);
+      if (documentScriptsMode && documentScriptFailures.length) return false;
     }
+    await hostTaskBoundary();
+    return true;
+  };
+  const executeModuleEntry = async (entry) => {
+    if (!unchanged(entry)) return false;
+    // Mount evidence belongs to the module graph, not the classic prelude.
+    observeMount();
+    let mod;
+    if (entry.inlineSource !== null) {
+      mod = instantiateInlineDocumentModule(entry.inlineSource, entry.moduleIndex);
+      await linkInlineModule(mod, path.resolve(htmlPath));
+    } else {
+      mod = instantiateModule(entry.moduleSrc, null, 'entry');
+      await linkModule(mod);
+    }
+    await memoryCheckpoint('module-linked');
+    evaluateDocumentModule(mod);
+    await memoryCheckpoint('module-evaluated');
+    await hostTaskBoundary();
+    if (entry.script?.hasAttribute('src')) {
+      entry.script.dispatchEvent(new window.Event('load'));
+      await hostTaskBoundary();
+    }
+    return true;
+  };
+  try {
+    for (const entry of plan.entries) {
+      if (entry.kind === 'classic' && entry.scheduling === 'parser') {
+        if (!await executeClassicEntry(entry)) return;
+      }
+    }
+    setPhase('interactive');
+    dispatch(doc, 'document', 'readystatechange', new window.Event('readystatechange'));
+    await hostTaskBoundary();
+    for (const entry of plan.entries) {
+      if (entry.scheduling !== 'deferred') continue;
+      if (entry.kind === 'module') {
+        if (plan.skipDocumentModules) continue;
+        if (!await executeModuleEntry(entry)) return;
+      } else if (!await executeClassicEntry(entry)) return;
+    }
+    if (plan.overrideEntry && !await executeModuleEntry(plan.overrideEntry)) return;
+    // Without a module graph the mount boundary still precedes the events.
+    observeMount();
+    dispatch(doc, 'document', 'DOMContentLoaded', new window.Event('DOMContentLoaded', { bubbles: true }));
+    await hostTaskBoundary();
+    for (const entry of plan.entries) {
+      if (entry.scheduling !== 'async') continue;
+      if (entry.kind === 'module') {
+        if (plan.skipDocumentModules) continue;
+        if (!await executeModuleEntry(entry)) return;
+      } else if (!await executeClassicEntry(entry)) return;
+    }
+    setPhase('complete');
+    dispatch(doc, 'document', 'readystatechange', new window.Event('readystatechange'));
+    await hostTaskBoundary();
+    dispatch(window, 'window', 'load', new window.Event('load'));
+    await hostTaskBoundary();
+    dispatch(window, 'window', 'pageshow', new window.PageTransitionEvent('pageshow', { persisted: false }),
+      { persisted: false });
+    await hostTaskBoundary();
+  } finally {
+    if (ready) Object.defineProperty(doc, 'readyState', ready);
+    else delete doc.readyState;
   }
 }
 const scriptObserver = new window.MutationObserver((records) => {
@@ -10757,7 +10865,10 @@ function recordMountMutations(records) {
   }
 }
 const mountObserver = new window.MutationObserver(recordMountMutations);
+let mountObserving = false;
 function observeMount() {
+  if (mountObserving) return;
+  mountObserving = true;
   mountObserver.observe(window.document.documentElement, { childList: true, subtree: true, characterData: true });
 }
 function mountEvidence() {
@@ -10835,54 +10946,37 @@ try {
     define('__browserlessState', state);
     window.eval(readArtifact(path.resolve(bootstrapPath), 'utf8', 'bootstrap'));
   }
-  // Execute classic document scripts in document order. External same-origin files are
-  // part of the explicit static-document contract; module graphs stay on the explicit loader.
+  // Document scripts and module graphs share one document lifecycle: parser
+  // classics, the document-ordered deferred queue, readiness events, and
+  // asynchronous scripts in the order the HTML Standard defines for them.
   // An archived document can start its entire client graph inside a
   // classic script. Its first mount may precede the next task boundary.
   if (archivedClassicBoot) observeMount();
-  const pendingDocument = executeInitialClassicScripts();
-  if (pendingDocument) await pendingDocument;
-  await memoryCheckpoint('document-scripts');
-  let entries = [];
-  if (entryOverride) {
-    if (assetPrefix) throw moduleLoadError('mounted assets require document-owned scripts');
-    entries = [{ src: entryOverride, inline: null, index: -1 }];
-  } else {
-    const scripts = [...window.document.querySelectorAll('script[type="module"]')];
-    const hasClassicBootScript = [...window.document.querySelectorAll('script')].some((script) => executableClassicScript(script));
-    if (!scripts.length && !documentScriptsMode && !hasClassicBootScript && !(shellClassicScriptsMode && documentScriptCounts.external > 0)) throw new Error('no module script entry in HTML');
-    const scriptBase = window.document.baseURI || baseUrl;
-    entries = scripts.map((script, index) => ({
-      src: script.hasAttribute('src') ? new URL(script.getAttribute('src'), scriptBase)[assetPrefix ? 'href' : 'pathname'] : null,
-      inline: script.hasAttribute('src') ? null : (script.textContent ?? ''),
-      index,
-    }));
-  }
-  if (!archivedClassicBoot) observeMount();
-  for (const entry of entries) {
-    let mod;
-    if (entry.inline === null) {
-      mod = instantiateModule(entry.src, null, 'entry');
-      await linkModule(mod);
-    } else {
-      const identifier = `${asFileUrl(path.resolve(htmlPath))}#inline-module-${entry.index}`;
-      mod = new vm.SourceTextModule(entry.inline, {
-        context,
-        identifier,
-        initializeImportMeta(meta) {
-          meta.url = window.document.baseURI || baseUrl;
-          meta.resolve = (spec) => {
-            const resolved = resolveSpecifier(spec, path.resolve(htmlPath));
-            return /^[a-z]+:/.test(resolved) ? resolved : asWebUrl(resolved);
-          };
-        },
-        importModuleDynamically: async (spec) => loadDynamicHtmlModule(spec, path.resolve(htmlPath)),
-      });
-      await linkInlineModule(mod, path.resolve(htmlPath));
+  const lifecyclePlan = documentLifecyclePlan();
+  if (lifecyclePlan) {
+    if (entryOverride) {
+      if (assetPrefix) throw moduleLoadError('mounted assets require document-owned scripts');
+      lifecyclePlan.overrideEntry = {
+        script: null,
+        kind: 'module',
+        scheduling: 'deferred',
+        external: false,
+        inlineSource: null,
+        moduleSrc: entryOverride,
+        moduleIndex: -1,
+      };
+      lifecyclePlan.skipDocumentModules = true;
     }
-    await memoryCheckpoint('module-linked');
-    await evaluateModule(mod);
-    await memoryCheckpoint('module-evaluated');
+    await executeDocumentLifecycle(lifecyclePlan);
+  }
+  await memoryCheckpoint('document-scripts');
+  if (!entryOverride) {
+    const hasModuleEntry = lifecyclePlan?.entries.some((entry) => entry.kind === 'module') ?? false;
+    const hasClassicBootScript = lifecyclePlan?.entries.some((entry) => entry.kind === 'classic') ?? false;
+    if (!hasModuleEntry && !documentScriptsMode && !hasClassicBootScript &&
+        !(shellClassicScriptsMode && documentScriptCounts.external > 0)) {
+      throw new Error('no module script entry in HTML');
+    }
   }
 } catch (error) {
   moduleError = serializeError(error, { type: 'module-error' });
@@ -11197,6 +11291,7 @@ const result = {
       }
     : null,
   moduleError,
+  lifecycle: lifecycleEvidence,
   uncaughtErrors,
   errors,
   missingBrowserApis,
