@@ -19,6 +19,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 // document implementation; its public `compatMode` collapses it to doctype presence.
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 import cssResolver from 'jsdom/lib/jsdom/living/css/resolve.js';
+import customElementReactions from 'jsdom/lib/jsdom/living/helpers/custom-elements.js';
 import cssParseContext from 'jsdom/lib/jsdom/living/css/parse/context.js';
 import cssParser from 'jsdom/lib/jsdom/living/css/parse/parser.js';
 import cssSerialize from 'jsdom/lib/jsdom/living/css/serialize.js';
@@ -28,11 +29,15 @@ import { getDocumentStyleState } from 'jsdom/lib/jsdom/living/css/utils/style.js
 import servedContentTypeTable from '../../rules/served-content-types.v1.json' with { type: 'json' };
 // Reference-browser global interface facts used for runtime feature-detection evidence.
 import browserWindowApiCatalog from '../../rules/browser-window-apis.v1.json' with { type: 'json' };
+// Standard WebIDL interface attribute facts used to record assignments to
+// accessors the runtime does not implement, so the gap is evidence.
+import webidlAccessorCatalog from '../../rules/webidl-accessors.v1.json' with { type: 'json' };
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
 // normal resolution so selectors, shorthands and live CSSOM changes keep
 // their normal priority. The hook is confined to this worker process.
+const { ceReactionsPreSteps, ceReactionsPostSteps } = customElementReactions;
 const resolvedProperty = cssResolver.getResolvedPropertyValue;
 cssResolver.getResolvedPropertyValue = function (property, element) {
   const resolved = resolvedProperty(property, element);
@@ -688,6 +693,85 @@ function installMissingBrowserApiProbes() {
       return value;
     },
   }));
+}
+
+// WebIDL interface attribute facts, resolved from mixins at generation time.
+// An assignment to an accessor the standard defines but this runtime lacks
+// otherwise becomes a silent expando. Installing a recording setter makes the
+// write observable evidence instead. The setter is non-enumerable and adds no
+// getter, so reads keep their previous undefined result; it never stores the
+// value, because the runtime cannot honor the accessor's behavior. Where the
+// runtime has a real implementation anywhere on the prototype chain, the
+// closer implementation always wins and no probe is installed.
+// The probe is observation-only: the write must behave exactly as it would
+// have without the probe, so the value becomes an ordinary own data property
+// that shadows the probe accessor on this instance from then on. One recording
+// per instance is enough because missingBrowserApis is a name set.
+function recordAccessorWrite(receiver, interfaceName, name, value) {
+  Object.defineProperty(receiver, name, {
+    configurable: true,
+    enumerable: true,
+    writable: true,
+    value,
+  });
+  recordMissingBrowserApi(`${interfaceName}.${name}`);
+}
+
+function installMissingAccessorProbes() {
+  for (const [interfaceName, facts] of Object.entries(webidlAccessorCatalog.interfaces)) {
+    const prototype = window[interfaceName]?.prototype;
+    if (!prototype || typeof prototype !== 'object') continue;
+    // Only readwrite attributes are probed. A write to a readwrite accessor the
+    // runtime lacks is how application code depends on the missing feature.
+    // Readonly attributes are excluded on purpose: in the reference browser
+    // their writes never take effect, and inside this runtime their values are
+    // established by the platform implementations themselves — constructor
+    // instance state, conditionally installed secure-context members — so
+    // intercepting them would both corrupt the implementations and report
+    // evidence no application write produced.
+    const members = (facts.attributes ?? []).map((name) => [name, false]);
+    for (const [name, readonly] of members) {
+      try {
+        let owner;
+        let descriptor;
+        for (let cursor = prototype; cursor && !descriptor; cursor = Object.getPrototypeOf(cursor)) {
+          const own = Object.getOwnPropertyDescriptor(cursor, name);
+          if (own) {
+            owner = cursor;
+            descriptor = own;
+          }
+        }
+        if (descriptor) {
+          if (typeof descriptor.set === 'function' || 'value' in descriptor) continue;
+          if (readonly && typeof descriptor.get === 'function') continue;
+          // A readwrite accessor the runtime answers only halfway still drops
+          // writes silently. Keep the real getter and record the writes.
+          if (!descriptor.configurable) {
+            recordMissingBrowserApi(`${interfaceName}.${name}`);
+            continue;
+          }
+          Object.defineProperty(owner, name, {
+            configurable: true,
+            enumerable: descriptor.enumerable ?? false,
+            get: descriptor.get,
+            set(value) {
+              recordAccessorWrite(this, interfaceName, name, value);
+            },
+          });
+          continue;
+        }
+        Object.defineProperty(prototype, name, {
+          configurable: true,
+          enumerable: false,
+          set(value) {
+            recordAccessorWrite(this, interfaceName, name, value);
+          },
+        });
+      } catch (error) {
+        missingBrowserApis.push(`accessor probe ${interfaceName}.${name}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  }
 }
 
 // Deterministic clock and randomness inside the vm context.
@@ -3461,6 +3545,144 @@ function installMeasurementBridge() {
   define('ResizeObserver', LayoutResizeObserver);
 }
 installMeasurementBridge();
+
+// HTML Standard §3.2.7. The DOM engine does not implement innerText or
+// outerText at all; without these definitions an assignment only creates an
+// expando and the runtime silently mis-executes the document. The setter
+// steps are implementable exactly because they depend on DOM state alone.
+// The getter steps depend on rendering, so they are answered only where the
+// available facts prove the outcome; anything else is an unresolved layout
+// read, never a textContent stand-in.
+const textNodeReplaceData = window.CharacterData.prototype.replaceData;
+const nodeRemoveChild = window.Node.prototype.removeChild;
+const nodeReplaceChild = window.Node.prototype.replaceChild;
+const nodeFirstChild = Object.getOwnPropertyDescriptor(window.Node.prototype, 'firstChild').get;
+const nodeNextSibling = Object.getOwnPropertyDescriptor(window.Node.prototype, 'nextSibling').get;
+const nodePreviousSibling = Object.getOwnPropertyDescriptor(window.Node.prototype, 'previousSibling').get;
+const nodeParent = Object.getOwnPropertyDescriptor(window.Node.prototype, 'parentNode').get;
+const nodeTextContent = Object.getOwnPropertyDescriptor(window.Node.prototype, 'textContent').get;
+const elementReplaceChildren = window.Element.prototype.replaceChildren;
+const documentCreateTextNode = window.Document.prototype.createTextNode;
+const documentCreateElementNS = window.Document.prototype.createElementNS;
+const documentCreateDocumentFragment = window.Document.prototype.createDocumentFragment;
+const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
+// [LegacyNullToEmptyString] DOMString conversion: null becomes the empty
+// string, symbols are a TypeError, everything else goes through String().
+function legacyNullToEmptyString(value) {
+  if (value === null) return '';
+  if (typeof value === 'symbol') throw new window.TypeError('Cannot convert a Symbol value to a string');
+  return String(value);
+}
+// The rendered text fragment for input given document, HTML Standard §3.2.7.
+// Every U+000A LF, U+000D CR and CRLF pair produces exactly one br element;
+// empty text runs never produce nodes.
+function renderedTextFragment(input, document) {
+  const fragment = documentCreateDocumentFragment.call(document);
+  let position = 0;
+  while (position < input.length) {
+    let end = position;
+    while (end < input.length && input[end] !== '\n' && input[end] !== '\r') end += 1;
+    const text = input.slice(position, end);
+    position = end;
+    if (text !== '') fragment.appendChild(documentCreateTextNode.call(document, text));
+    while (position < input.length && (input[position] === '\n' || input[position] === '\r')) {
+      if (input[position] === '\r' && input[position + 1] === '\n') position += 1;
+      position += 1;
+      fragment.appendChild(documentCreateElementNS.call(document, HTML_NAMESPACE, 'br'));
+    }
+  }
+  return fragment;
+}
+// Merge with the next text node, HTML Standard §3.2.7: append the next
+// sibling's data at the end of node, then remove the next sibling.
+function mergeWithNextTextNode(node) {
+  const next = nodeNextSibling.call(node);
+  if (!(next instanceof window.Text)) return;
+  textNodeReplaceData.call(node, node.data.length, 0, next.data);
+  nodeRemoveChild.call(nodeParent.call(next), next);
+}
+function requireHTMLElement(receiver) {
+  if (!(receiver instanceof window.HTMLElement)) {
+    throw new window.TypeError("Illegal invocation");
+  }
+  return receiver;
+}
+// The innerText and outerText getter steps are the "get the text" steps.
+// Step 1 answers the descendant text content when the element is not being
+// rendered. Disconnection is a synchronous DOM proof of that; a layout
+// feedback box marked hidden is the only other proof available here. The
+// rendered alternative needs computed white-space, text-transform, display
+// and visibility facts for every descendant, none of which this runtime can
+// prove, so a rendered element's text stays an unresolved layout read.
+function elementTextGetterSteps(receiver, api) {
+  const element = requireHTMLElement(receiver);
+  if (!nodeFirstChild.call(element)) return '';
+  if (!nodeConnected.call(element)) return nodeTextContent.call(element);
+  const found = measurementBoxFor(element, false, api);
+  if (found.box?.hidden) {
+    recordMeasurementRead(element, api, found, undefined);
+    return nodeTextContent.call(element);
+  }
+  recordMeasurementRead(element, api, {
+    ...found,
+    box: null,
+    pendingReason: 'rendered-text-unproven',
+  }, undefined);
+  noteNonFiniteLayoutAnswer(element, api);
+  return '';
+}
+// Set the inner text steps: replace all children with the rendered text
+// fragment for the value.
+function elementInnerTextSetterSteps(receiver, value) {
+  const element = requireHTMLElement(receiver);
+  const fragment = renderedTextFragment(legacyNullToEmptyString(value), nodeDocument.call(element));
+  elementReplaceChildren.call(element, fragment);
+}
+function elementOuterTextSetterSteps(receiver, value) {
+  const element = requireHTMLElement(receiver);
+  const parent = nodeParent.call(element);
+  if (parent === null) {
+    throw new window.DOMException('outerText setter requires the element to have a parent', 'NoModificationAllowedError');
+  }
+  const next = nodeNextSibling.call(element);
+  const previous = nodePreviousSibling.call(element);
+  const fragment = renderedTextFragment(legacyNullToEmptyString(value), nodeDocument.call(element));
+  if (!nodeFirstChild.call(fragment)) {
+    fragment.appendChild(documentCreateTextNode.call(nodeDocument.call(element), ''));
+  }
+  nodeReplaceChild.call(parent, fragment, element);
+  if (next !== null) {
+    const before = nodePreviousSibling.call(next);
+    if (before instanceof window.Text) mergeWithNextTextNode(before);
+  }
+  if (previous instanceof window.Text) mergeWithNextTextNode(previous);
+}
+function installInnerOuterText() {
+  for (const api of ['innerText', 'outerText']) {
+    const setter = api === 'innerText' ? elementInnerTextSetterSteps : elementOuterTextSetterSteps;
+    Object.defineProperty(window.HTMLElement.prototype, api, {
+      configurable: true,
+      enumerable: true,
+      get() {
+        ceReactionsPreSteps();
+        try {
+          return elementTextGetterSteps(this, api);
+        } finally {
+          ceReactionsPostSteps();
+        }
+      },
+      set(value) {
+        ceReactionsPreSteps();
+        try {
+          setter(this, value);
+        } finally {
+          ceReactionsPostSteps();
+        }
+      },
+    });
+  }
+}
+installInnerOuterText();
 
 function intersectionRectFor(element, api) {
   let found = measurementBoxFor(element);
@@ -10579,6 +10801,7 @@ function mountEvidence() {
   };
 }
 
+installMissingAccessorProbes();
 installMissingBrowserApiProbes();
 
 let moduleError = null;
