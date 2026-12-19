@@ -131,6 +131,94 @@ function clipShapeCellValue(shape: string): Json {
   }
 }
 
+function quadrantImage(width: number, height: number): string {
+  const halfWidth = width / 2;
+  const halfHeight = height / 2;
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}' viewBox='0 0 ${width} ${height}'>` +
+    `<rect width='${halfWidth}' height='${halfHeight}' fill='#ff0000'/>` +
+    `<rect x='${halfWidth}' width='${halfWidth}' height='${halfHeight}' fill='#ffff00'/>` +
+    `<rect y='${halfHeight}' width='${halfWidth}' height='${halfHeight}' fill='#0000ff'/>` +
+    `<rect x='${halfWidth}' y='${halfHeight}' width='${halfWidth}' height='${halfHeight}' fill='#008000'/>` +
+    `</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+function replacedImageNode(
+  id: string,
+  x: number,
+  naturalWidth: number,
+  naturalHeight: number,
+  target: boolean,
+): SceneNode {
+  const src = quadrantImage(naturalWidth, naturalHeight);
+  return {
+    id,
+    tag: "img",
+    target,
+    cellTarget: !target,
+    props: {
+      src,
+      assetSrc: src,
+      alt: "",
+      intrinsicWidth: naturalWidth,
+      intrinsicHeight: naturalHeight,
+    },
+    style: [
+      decl("position", keyword("absolute")),
+      decl("left", length(x)),
+      decl("top", length(8)),
+      decl("width", length(56)),
+      decl("height", length(40)),
+      decl("background", color("#dddddd")),
+    ],
+  };
+}
+
+// One cell exercises the same value on a landscape source (48x24) and a portrait
+// source (24x48). The boxes are deliberately 56x40 so fill, contain, cover, none and
+// scale-down produce visibly different concrete object rectangles on both ratios.
+function replacedContentScene(): SceneNode {
+  return {
+    id: "root",
+    tag: "div",
+    style: [
+      decl("width", length(160)),
+      decl("height", length(100)),
+      decl("background", color("#ffffff")),
+      decl("position", keyword("relative")),
+    ],
+    children: [
+      replacedImageNode("target", 8, 48, 24, true),
+      replacedImageNode("target-portrait", 88, 24, 48, false),
+    ],
+  };
+}
+
+function positionCellValue(form: string): Json {
+  switch (form) {
+    case "keyword":
+      // bottom right in the source grammar; the model stores the axis meaning.
+      return { kind: "position", x: { alignment: 1 }, y: { alignment: 1 } };
+    case "percentage":
+      return { kind: "position", x: { alignment: 0.25 }, y: { alignment: 0.75 } };
+    case "length":
+      return {
+        kind: "position",
+        x: { alignment: 0, offset: bareLength(10) },
+        y: { alignment: 0, offset: bareLength(20) },
+      };
+    case "edge-offset":
+      return {
+        kind: "position",
+        x: { alignment: 1, offset: bareLength(-10) },
+        y: { alignment: 1, offset: bareLength(-20) },
+      };
+    default:
+      throw new Error(`unknown position cell ${form}`);
+  }
+}
+
 function valueForCell(cell: Cell): Json {
   const value = cell.value;
   if (!value) throw new Error(`not a style cell: ${cell.id}`);
@@ -210,6 +298,7 @@ function valueForCell(cell: Cell): Json {
     };
   }
   if (value.kind === "clipShape") return clipShapeCellValue(value.shape);
+  if (value.kind === "position") return positionCellValue(value.form);
   if (value.kind === "text") {
     if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
     if (cell.property === "listStyleType") return keyword("square");
@@ -366,6 +455,8 @@ function representativeValue(property: string): Json {
     textIndent: length(12),
     lineBreakStrategy: keyword("balance"),
     fieldSizing: keyword("content"),
+    replacedContentFit: keyword("cover"),
+    replacedContentPosition: positionCellValue("keyword"),
     fillLayers: {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#3366cc" } }],
@@ -443,6 +534,7 @@ function differentValue(
       layers: [{ paint: { kind: "solid", color: "#ff00aa" } }],
     };
   }
+  if (test.kind === "position") return positionCellValue("percentage");
   if (test.kind === "keyword") {
     const other = accepted?.keywords.find((entry) => entry !== test.value && entry !== "inherit");
     if (other) return keyword(other);
@@ -594,6 +686,9 @@ function sceneFor(property: string): SceneNode {
   ) {
     return boxScene({ child: true });
   }
+  if (property === "replacedContentFit" || property === "replacedContentPosition") {
+    return replacedContentScene();
+  }
   return boxScene({ child: true });
 }
 
@@ -649,6 +744,10 @@ function mappingFor(property: string): string {
       "adapter emits transform operations in reverse CSS order so the model order is the visible operation order",
     clipShape:
       "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+    replacedContentFit:
+      "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+    replacedContentPosition:
+      "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
   };
   return (
     custom[property] ??
@@ -660,7 +759,13 @@ function assertions(property: string): Json[] {
   const checks: Json[] = [
     { type: "regionEqual", target: TARGET_STAGE, reference: REFERENCE_STAGE, tolerance: 2 },
   ];
-  if (property === "backgroundClip" || property === "overflowWrap" || IMPLICIT_GRID.has(property)) {
+  if (
+    property === "backgroundClip" ||
+    property === "overflowWrap" ||
+    property === "replacedContentFit" ||
+    property === "replacedContentPosition" ||
+    IMPLICIT_GRID.has(property)
+  ) {
     checks.push({ type: "regionsDiffer", reference: REFERENCE_STAGE, baseline: BASELINE_STAGE });
   }
   return checks;
@@ -696,13 +801,24 @@ function buildStyleCell(
   }
   const contrast = differentValue(property, test, acceptance.get(property));
   target.style = [...(target.style ?? []), decl(property, contrast)];
+  const copyContrast = (node: SceneNode): void => {
+    for (const child of node.children ?? []) {
+      if (child.cellTarget) child.style = [...(child.style ?? []), decl(property, contrast)];
+      copyContrast(child);
+    }
+  };
+  copyContrast(scene);
   if (cell.value.kind === "inherit") {
     const parent = findParentOfTarget(scene);
     if (!parent) throw new Error(`no inherit parent for ${cell.id}`);
     parent.style = [...(parent.style ?? []), decl(property, representativeValue(property))];
   }
   const tokens = cell.value.kind === "token" ? tokenFor(representativeValue(property)) : [];
-  const prepared = prepareScene(scene, decl(property, test), tokens);
+  const input =
+    property === "replacedContentFit" || property === "replacedContentPosition"
+      ? { assetBaseUrl: "https://fixture.invalid/" }
+      : {};
+  const prepared = prepareScene(scene, decl(property, test), tokens, input);
   const views = VIEWS.map((view) => {
     const artifacts = sceneArtifacts(prepared, view);
     return {

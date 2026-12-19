@@ -7067,6 +7067,36 @@ fn css_length_text(length: &sm::Length) -> String {
     )
 }
 
+fn position_axis_css_text(axis: &sm::FillAxisPosition) -> String {
+    let alignment = css_number(axis.alignment * 100.0);
+    let Some(offset) = &axis.offset else {
+        return format!("{alignment}%");
+    };
+    let offset_text = css_length_text(offset);
+    if axis.alignment == 0.0 {
+        return offset_text;
+    }
+    if axis.alignment == 1.0 && offset.value < 0.0 {
+        return format!(
+            "calc(100% - {})",
+            css_length_text(&sm::Length {
+                value: -offset.value,
+                unit: offset.unit,
+            })
+        );
+    }
+    if offset.value < 0.0 {
+        return format!(
+            "calc({alignment}% - {})",
+            css_length_text(&sm::Length {
+                value: -offset.value,
+                unit: offset.unit,
+            })
+        );
+    }
+    format!("calc({alignment}% + {offset_text})")
+}
+
 fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
     match value {
         sm::StyleValue::Length { value, unit } => Some(css_length_text(&sm::Length {
@@ -7086,6 +7116,11 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         sm::StyleValue::Color { value, .. } => Some(value.clone()),
         sm::StyleValue::Number { value } => Some(css_number(*value)),
         sm::StyleValue::Keyword { value } => Some(value.clone()),
+        sm::StyleValue::Position { x, y } => Some(format!(
+            "{} {}",
+            position_axis_css_text(x),
+            position_axis_css_text(y)
+        )),
         sm::StyleValue::Unresolved { text, .. } => Some(text.clone()),
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
@@ -9058,6 +9093,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::LineBreakStrategy => "text-wrap-style",
         P::FieldSizing => "field-sizing",
         P::ClipShape => "clip-path",
+        P::ReplacedContentFit => "object-fit",
+        P::ReplacedContentPosition => "object-position",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::ListStyleType => "list-style-type",
@@ -9185,6 +9222,8 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "list-style-position" => P::ListStylePosition,
         "transform" | "translate" | "rotate" | "scale" => P::Transform,
         "clip-path" | "clip" => P::ClipShape,
+        "object-fit" => P::ReplacedContentFit,
+        "object-position" => P::ReplacedContentPosition,
         _ => return None,
     })
 }
@@ -9862,6 +9901,7 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::Position { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -12004,6 +12044,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
+                sm::StyleValue::Position { .. } => "position value",
                 sm::StyleValue::Unresolved { .. } => "unresolved value",
                 sm::StyleValue::Keyword { .. } | sm::StyleValue::Token { .. } => {
                     unreachable!("keyword and token rejection are classified above")
@@ -14584,7 +14625,8 @@ fn compute_font_size_inherited(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => (value.clone(), None),
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::Position { .. } => (value.clone(), None),
     }
 }
 
@@ -14716,6 +14758,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -14899,6 +14942,7 @@ fn compute_inherited_value(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -14961,6 +15005,7 @@ fn value_compounds_on_inheritance(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => false,
     }
 }

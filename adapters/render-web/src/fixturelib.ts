@@ -15,6 +15,7 @@ export type SceneNode = {
   style?: SceneDecl[];
   children?: SceneNode[];
   target?: boolean;
+  cellTarget?: boolean;
 };
 
 export type View = { width: number; height: number };
@@ -776,6 +777,12 @@ export function referenceCssFor(
     case "clipShape":
       push(css, "clip-path", clipShapeCss(value, view));
       break;
+    case "replacedContentFit":
+      pushKeyword(css, "object-fit", value);
+      break;
+    case "replacedContentPosition":
+      if (value.kind === "position") push(css, "object-position", fillPositionCss(value, view));
+      break;
     case "isolation":
       pushKeyword(css, "isolation", value);
       break;
@@ -1002,7 +1009,14 @@ function referenceTag(node: SceneNode): string {
 function referenceAttributes(node: SceneNode): string {
   const attributes: string[] = [];
   for (const [name, value] of Object.entries(node.props ?? {})) {
-    if (name.startsWith("on") || name === "assetSrc" || value === undefined || value === null)
+    if (
+      name.startsWith("on") ||
+      name === "assetSrc" ||
+      name === "intrinsicWidth" ||
+      name === "intrinsicHeight" ||
+      value === undefined ||
+      value === null
+    )
       continue;
     if (typeof value === "boolean") {
       if (value) attributes.push(name);
@@ -1072,6 +1086,12 @@ export type PreparedScene = {
   input: Json;
 };
 
+function collectCellTargets(node: SceneNode, out: SceneNode[] = []): SceneNode[] {
+  if (node.target || node.cellTarget) out.push(node);
+  for (const child of node.children ?? []) collectCellTargets(child, out);
+  return out;
+}
+
 export function prepareScene(
   scene: SceneNode,
   finalDeclaration: SceneDecl,
@@ -1079,9 +1099,11 @@ export function prepareScene(
   input: Json = {},
 ): PreparedScene {
   const copy = clone(scene);
-  const target = findTarget(copy);
-  if (!target) throw new Error("scene has no target node");
-  target.style = [...(target.style ?? []), finalDeclaration];
+  const targets = collectCellTargets(copy);
+  if (!targets.length) throw new Error("scene has no target node");
+  for (const target of targets) {
+    target.style = [...(target.style ?? []), clone(finalDeclaration)];
+  }
   return { scene: copy, tokens, input: { fontScale: FONT_SCALE, ...input } };
 }
 
@@ -1097,8 +1119,7 @@ export function sceneArtifacts(
   const model = baseModel(prepared.scene, prepared.tokens);
   const referenceHtml = referenceHtmlNode(prepared.scene, {}, tokens, view);
   const baselineScene = clone(prepared.scene);
-  const target = findTarget(baselineScene);
-  target?.style?.pop();
+  for (const target of collectCellTargets(baselineScene)) target.style?.pop();
   const baselineHtml = referenceHtmlNode(baselineScene, {}, tokens, view);
   return { model, referenceHtml, baselineHtml };
 }

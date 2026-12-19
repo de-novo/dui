@@ -16,6 +16,7 @@ export type CellValue =
   | { kind: "transform"; operation: string }
   | { kind: "fillLayers" }
   | { kind: "clipShape"; shape: string }
+  | { kind: "position"; form: string }
   | { kind: "text" }
   | { kind: "inherit" }
   | { kind: "token" }
@@ -40,6 +41,7 @@ export type PropertyAcceptance = {
   transforms: boolean;
   fillLayers: boolean;
   clipShape: boolean;
+  position: boolean;
   unresolved: boolean;
   inherit: boolean;
 };
@@ -138,6 +140,11 @@ export function deriveAcceptance(): {
         },
       ],
     });
+    push(property, "position", {
+      kind: "position",
+      x: { alignment: 0.5 },
+      y: { alignment: 0.5 },
+    });
     push(property, "unresolved", { kind: "unresolved", text: "probe", reason: "probe" });
     push(property, "inherit", { kind: "keyword", value: "inherit" });
     push(property, "freeText", { kind: "keyword", value: "zz-free-text-probe" });
@@ -159,6 +166,7 @@ export function deriveAcceptance(): {
       transforms: false,
       fillLayers: false,
       clipShape: false,
+      position: false,
       unresolved: false,
       inherit: false,
     });
@@ -175,6 +183,7 @@ export function deriveAcceptance(): {
     else if (key.probe === "transforms") entry.transforms = true;
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
+    else if (key.probe === "position") entry.position = true;
     else if (key.probe === "unresolved") entry.unresolved = true;
     else if (key.probe === "inherit") entry.inherit = true;
     else if (key.probe === "freeText") entry.freeText = true;
@@ -221,6 +230,12 @@ export function deriveCells(): {
       style(property, { kind: "clipShape", shape: "insetRound" }, "clipShape");
       for (const shape of ["inset", "xywh", "rect", "circle", "ellipse", "polygon", "box"]) {
         style(property, { kind: "clipShape", shape }, `clipShape:${shape}`);
+      }
+    }
+    if (accepted.position) {
+      style(property, { kind: "position", form: "keyword" }, "position");
+      for (const form of ["percentage", "length", "edge-offset"]) {
+        style(property, { kind: "position", form }, `position:${form}`);
       }
     }
     if (accepted.freeText) style(property, { kind: "text" }, "text");

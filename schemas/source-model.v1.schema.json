@@ -2018,7 +2018,9 @@
         "textIndent",
         "lineBreakStrategy",
         "fieldSizing",
-        "clipShape"
+        "clipShape",
+        "replacedContentFit",
+        "replacedContentPosition"
       ]
     },
     "length": {
@@ -2064,6 +2066,21 @@
             "cqmax",
             "sp"
           ]
+        }
+      }
+    },
+    "positionAxis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alignment"
+      ],
+      "properties": {
+        "alignment": {
+          "type": "number"
+        },
+        "offset": {
+          "$ref": "#/$defs/length"
         }
       }
     },
@@ -2252,6 +2269,24 @@
         },
         {
           "$ref": "#/$defs/clipShapeValue"
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "kind": {
+              "const": "position"
+            },
+            "x": {
+              "$ref": "#/$defs/positionAxis"
+            },
+            "y": {
+              "$ref": "#/$defs/positionAxis"
+            }
+          }
         },
         {
           "additionalProperties": false,

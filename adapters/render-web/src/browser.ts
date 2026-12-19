@@ -1667,6 +1667,59 @@ function unprovenReplacedSizeReason(
   return undefined;
 }
 
+function provenReplacedNaturalDimensions(
+  node: Json,
+  scope: RenderScope,
+): { width: number; height: number } | undefined {
+  const tag = String(node.tag ?? "").toLowerCase();
+  if (tag === "canvas") {
+    const widthValue = node.props?.width as Json | undefined;
+    const heightValue = node.props?.height as Json | undefined;
+    const width = widthValue === undefined ? 300 : positiveLengthValue(evaluateExpr(widthValue, scope));
+    const height =
+      heightValue === undefined ? 150 : positiveLengthValue(evaluateExpr(heightValue, scope));
+    return width && height ? { width, height } : undefined;
+  }
+  if (tag !== "img" && tag !== "video") return undefined;
+  const width = positiveLengthValue(evaluateExpr(node.props?.intrinsicWidth as Json, scope));
+  const height = positiveLengthValue(evaluateExpr(node.props?.intrinsicHeight as Json, scope));
+  return width && height ? { width, height } : undefined;
+}
+
+// CSS Images 3 §5.1 sizes the concrete object before §5.5/§5.6 fit and position it.
+// `fill` always uses the element's own content box, but the other fits need natural-size
+// evidence. Never let the browser invent that evidence for the model: without it the fit
+// stays unresolved and neither half of the fitted placement is applied.
+function applyReplacedContentFit(
+  element: HTMLElement,
+  node: Json,
+  values: StyleValues,
+  input: Required<RenderInput>,
+  scope: RenderScope,
+  unresolved: UnresolvedIssue[],
+): void {
+  const tag = String(node.tag ?? "").toLowerCase();
+  if (!["img", "video", "canvas"].includes(tag)) return;
+  const fitValue = values.replacedContentFit;
+  const positionValue = values.replacedContentPosition;
+  const fit = keywordCss(fitValue);
+  if (!fit && !positionValue) return;
+  const effectiveFit = fit || "fill";
+  if (!["fill", "contain", "cover", "none", "scale-down"].includes(effectiveFit)) return;
+  if (effectiveFit !== "fill" && !provenReplacedNaturalDimensions(node, scope)) {
+    unresolved.push({
+      property: "replacedContentFit",
+      text: effectiveFit,
+      reason: `replaced content natural dimensions are unproven; ${effectiveFit} cannot resolve the concrete object size`,
+    });
+    return;
+  }
+  if (fit) element.style.objectFit = fit;
+  if (positionValue?.kind === "position") {
+    element.style.objectPosition = fillPositionCss(positionValue, input);
+  }
+}
+
 function neutralizeUnprovenReplacedSize(
   element: HTMLElement,
   node: Json,
@@ -3324,6 +3377,14 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         entry.node.role,
         computed.unresolved,
       );
+      applyReplacedContentFit(
+        entry.element,
+        entry.node,
+        computed.values,
+        input,
+        entry.scope,
+        computed.unresolved,
+      );
       applyInlineStyleProp(entry.element, entry.node, entry.scope);
       clearUncertainPositionStyles(entry.element, computed.unresolved);
       if (entry.presenceUnproven) {
@@ -3619,6 +3680,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     renderedEntry.presenceUnproven = childlessPackageBoundary;
     rendered.push(renderedEntry);
     applyResolvedStyle(element, computed.values, input, node.role, computed.unresolved);
+    applyReplacedContentFit(element, node, computed.values, input, scope, computed.unresolved);
     applyInlineStyleProp(element, node, scope);
     clearUncertainPositionStyles(element, computed.unresolved);
     if (renderedEntry.presenceUnproven) {
