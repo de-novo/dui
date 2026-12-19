@@ -10834,6 +10834,20 @@ fn wrap_case(rules: &[(&str, &str, &str, bool)]) -> dui_expand::ExpandedModel {
 }
 
 #[test]
+fn text_overflow_maps_to_the_inline_truncation_union() {
+    let expanded = wrap_case(&[("title", "text-overflow", "ellipsis", false)]);
+    let title = target(&expanded.model);
+    assert_keyword(&title, sm::StyleProperty::InlineTruncation, "ellipsis");
+    assert!(
+        !title
+            .unmodeled_style
+            .iter()
+            .any(|entry| entry.css_property == "text-overflow"),
+        "{title:#?}"
+    );
+}
+
+#[test]
 fn text_wrap_inherits_and_can_be_reset_without_changing_collapse() {
     for (base, nowrap, wrap) in [
         ("normal", "nowrap", "normal"),

@@ -2440,6 +2440,12 @@ pub enum StyleProperty {
     /// concept covers native clipping inputs (rounded-rect bounds clipping, layer masks,
     /// clip shapes). Clipping never changes layout; hit testing is clipped with paint.
     ClipShape,
+    /// Inline overflow truncation at the end line-box edge of a block container. `clip`
+    /// clips the overflowing inline content; `ellipsis` hides end-edge grapheme clusters
+    /// and atomic inline-level boxes as needed and places the shared overflow ellipsis
+    /// beside the remaining content (CSS Overflow 3 §text-overflow). A custom string is
+    /// part of the same concept but remains unresolved unless font glyph coverage proves it.
+    InlineTruncation,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.

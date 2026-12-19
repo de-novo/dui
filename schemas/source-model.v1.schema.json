@@ -2018,7 +2018,8 @@
         "textIndent",
         "lineBreakStrategy",
         "fieldSizing",
-        "clipShape"
+        "clipShape",
+        "inlineTruncation"
       ]
     },
     "length": {

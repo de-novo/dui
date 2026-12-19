@@ -457,6 +457,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::LineBreakStrategy => "lineBreakStrategy",
             sm::StyleProperty::FieldSizing => "fieldSizing",
             sm::StyleProperty::ClipShape => "clipShape",
+            sm::StyleProperty::InlineTruncation => "inlineTruncation",
         }
     }
 }
@@ -510,7 +511,10 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::Visibility
         // CSS Overflow 4 §block-ellipsis: the ellipsis displaces content inside the last
         // line box before the clamp point; it never changes a line count or a box size.
-        | sm::StyleProperty::BlockEllipsis => false,
+        | sm::StyleProperty::BlockEllipsis
+        // CSS Overflow 3 §text-overflow: ellipsing affects only rendering inside a line
+        // box; it never changes inline layout, line counts or box sizes.
+        | sm::StyleProperty::InlineTruncation => false,
         sm::StyleProperty::Display
         | sm::StyleProperty::MaxLines
         | sm::StyleProperty::ListStyleType

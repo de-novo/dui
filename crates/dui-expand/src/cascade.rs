@@ -9058,6 +9058,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::LineBreakStrategy => "text-wrap-style",
         P::FieldSizing => "field-sizing",
         P::ClipShape => "clip-path",
+        P::InlineTruncation => "text-overflow",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::ListStyleType => "list-style-type",
@@ -9185,6 +9186,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "list-style-position" => P::ListStylePosition,
         "transform" | "translate" | "rotate" | "scale" => P::Transform,
         "clip-path" | "clip" => P::ClipShape,
+        "text-overflow" => P::InlineTruncation,
         _ => return None,
     })
 }
