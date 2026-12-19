@@ -271,6 +271,42 @@ test("both documents replay recorded text on a canvas with a live font environme
   ]);
 });
 
+test("both documents replay an empty recorded frame as transparent image data", () => {
+  const model = modelWithRoot({
+    id: "empty-canvas",
+    kind: "element",
+    tag: "canvas",
+    props: {
+      "data-dui-canvas-status": { kind: "literal", value: "recorded" },
+      "data-dui-canvas-frame": {
+        kind: "literal",
+        value: { version: 1, width: 80, height: 40, commands: [] },
+      },
+    },
+  });
+  let replayed = 0;
+  const rendered = withMockDom(() => {
+    Object.assign(document, {
+      createElement(tag: string) {
+        assert.equal(tag, "canvas");
+        replayed += 1;
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => ({}),
+          toDataURL: () => "data:image/png;base64,transparent",
+        };
+      },
+    });
+    return drawModel(model, "src/Page.tsx#Page", { width: 390 });
+  });
+  assert.equal(replayed, 2);
+  for (const markup of [rendered.markup, rendered.html]) {
+    assert.match(markup, /<img[^>]*data:image\/png;base64,transparent/);
+    assert.doesNotMatch(markup, /<[^>]+class="[^"]*dui-placeholder/);
+  }
+});
+
 test("safeModelElementTag maps body to a safe div container and rejects document and unknown tags", () => {
   assert.equal(safeModelElementTag("body"), "div");
   for (const safe of [
