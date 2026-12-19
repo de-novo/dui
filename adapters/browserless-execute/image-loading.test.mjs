@@ -79,8 +79,10 @@ function runWorker({ files, script = '', body = '' }) {
 test('a detached same-origin image loads and can drive insertion of a visible image', () => {
   const png = pngImage(2, 3);
   const script = `
+    let detachedLoads = 0;
     const detached = new Image();
     detached.onload = () => {
+      detachedLoads += 1;
       if (detached.naturalWidth === 2 && detached.naturalHeight === 3) {
         const visible = document.createElement('img');
         visible.src = '/red.png';
@@ -90,6 +92,7 @@ test('a detached same-origin image loads and can drive insertion of a visible im
       }
     };
     detached.src = '/red.png';
+    setTimeout(() => document.body.setAttribute('data-detached-loads', String(detachedLoads)), 10);
   `;
   const { output } = runWorker({ files: { 'red.png': png }, script });
   assert.equal(output.completedWithoutFatalError, true);
@@ -104,8 +107,46 @@ test('a detached same-origin image loads and can drive insertion of a visible im
   assert.equal(connected[0].width, 2);
   assert.equal(connected[0].height, 3);
   assert.match(output.html, /<img[^>]+width="2"[^>]+height="3"/);
+  assert.match(output.html, /data-detached-loads="1"/);
   const requested = output.network.answered.filter(entry => entry.type === 'img' && entry.url.endsWith('/red.png'));
   assert.equal(requested.length, 1);
+});
+
+test('a detached setAttribute image write starts loading', () => {
+  const png = pngImage(6, 7);
+  const script = `
+    let loads = 0;
+    const image = document.createElement('img');
+    image.addEventListener('load', () => { loads += 1; });
+    image.setAttribute('src', '/red.png');
+    setTimeout(() => document.body.setAttribute('data-attribute-loads', String(loads)), 10);
+  `;
+  const { output } = runWorker({ files: { 'red.png': png }, script });
+  assert.equal(output.settled, true);
+  assert.equal(output.images.length, 1);
+  assert.equal(output.images[0].connected, false);
+  assert.equal(output.images[0].status, 'loaded');
+  assert.equal(output.images[0].naturalWidth, 6);
+  assert.equal(output.images[0].naturalHeight, 7);
+  assert.match(output.html, /data-attribute-loads="1"/);
+});
+
+test('decode resolves after a detached image load', () => {
+  const png = pngImage(8, 9);
+  const script = `
+    const image = new Image();
+    image.src = '/red.png';
+    image.decode().then(
+      () => document.body.setAttribute('data-decode', 'resolved'),
+      (error) => document.body.setAttribute('data-decode', 'rejected:' + error.name),
+    );
+  `;
+  const { output } = runWorker({ files: { 'red.png': png }, script });
+  assert.equal(output.completedWithoutFatalError, true);
+  assert.equal(output.settled, true);
+  assert.equal(output.images.length, 1);
+  assert.equal(output.images[0].status, 'loaded');
+  assert.match(output.html, /data-decode="resolved"/);
 });
 
 test('a detached image whose remote response is unavailable stays pending with a reason', () => {
