@@ -11956,12 +11956,14 @@ fn inline_subtree_layout_pass(
         measurer,
         &BTreeSet::new(),
         true,
-        width_space,
-        width_basis,
-        RootPercentageBases {
-            width: width_basis,
-            height: None,
-            atomic_probe: true,
+        RootSizing {
+            width_space,
+            width_basis,
+            percentage_bases: RootPercentageBases {
+                width: width_basis,
+                height: None,
+                atomic_probe: true,
+            },
         },
     )
 }
@@ -12819,12 +12821,14 @@ pub fn layout_model_with_facts(
         measurer,
         &BTreeSet::new(),
         true,
-        RootWidthSpace::Definite,
-        None,
-        RootPercentageBases {
-            width: Some(input.width),
-            height: Some(input.height),
-            atomic_probe: false,
+        RootSizing {
+            width_space: RootWidthSpace::Definite,
+            width_basis: None,
+            percentage_bases: RootPercentageBases {
+                width: Some(input.width),
+                height: Some(input.height),
+                atomic_probe: false,
+            },
         },
     )
 }
@@ -12844,12 +12848,14 @@ pub fn layout_model_with_inline_containment(
         measurer,
         ids,
         true,
-        RootWidthSpace::Definite,
-        None,
-        RootPercentageBases {
-            width: Some(input.width),
-            height: Some(input.height),
-            atomic_probe: false,
+        RootSizing {
+            width_space: RootWidthSpace::Definite,
+            width_basis: None,
+            percentage_bases: RootPercentageBases {
+                width: Some(input.width),
+                height: Some(input.height),
+                atomic_probe: false,
+            },
         },
     ) {
         Err(_) if !ids.is_empty() => layout_model_with_facts(model, input, measurer),
@@ -12864,16 +12870,26 @@ enum RootWidthSpace {
     MaxContent,
 }
 
+#[derive(Clone, Copy)]
+struct RootSizing {
+    width_space: RootWidthSpace,
+    width_basis: Option<f64>,
+    percentage_bases: RootPercentageBases,
+}
+
 fn layout_impl(
     model: &sm::SourceModel,
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
     ids: &BTreeSet<String>,
     resolve_flow: bool,
-    root_width_space: RootWidthSpace,
-    width_basis: Option<f64>,
-    root_percentage_bases: RootPercentageBases,
+    root_sizing: RootSizing,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
+    let RootSizing {
+        width_space: root_width_space,
+        width_basis,
+        percentage_bases: root_percentage_bases,
+    } = root_sizing;
     let component = model
         .components
         .iter()
@@ -13043,16 +13059,7 @@ fn layout_impl(
         let actual = layout_content_height(layout);
         if (actual - basis).abs() > 0.0001 || !actual.is_finite() {
             drop(builder);
-            return layout_impl(
-                model,
-                input,
-                measurer,
-                ids,
-                false,
-                root_width_space,
-                width_basis,
-                root_percentage_bases,
-            );
+            return layout_impl(model, input, measurer, ids, false, root_sizing);
         }
     }
     prepare_inline_out_of_flow(&mut builder)?;

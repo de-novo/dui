@@ -21961,8 +21961,8 @@ fn percentage_calc_height_stays_unknown_without_a_definite_container() {
 /// to a guessed number.
 #[test]
 fn math_function_geometry_matches_chrome_facts() {
-    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/chrome-facts/1565.html");
+    let fixture =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/chrome-facts/1565.html");
     let html = fs::read_to_string(&fixture).expect("fixture html");
     let chrome: Value = serde_json::from_str(
         &fs::read_to_string(fixture.with_file_name("1565.chrome.json")).expect("chrome facts"),
@@ -21999,7 +21999,8 @@ fn math_function_geometry_matches_chrome_facts() {
         })
     });
     assert_eq!(
-        response["execution"]["status"], "executed",
+        response["execution"]["status"],
+        "executed",
         "{} {response}",
         String::from_utf8_lossy(&output.stderr)
     );

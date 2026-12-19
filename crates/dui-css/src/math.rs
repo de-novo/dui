@@ -580,15 +580,12 @@ impl Parser<'_> {
         self.depth += 1;
         let first = self.product()?;
         let mut terms = vec![first];
-        loop {
-            let Some(Token::Operator {
-                operator,
-                space_before,
-                space_after,
-            }) = self.peek()
-            else {
-                break;
-            };
+        while let Some(Token::Operator {
+            operator,
+            space_before,
+            space_after,
+        }) = self.peek()
+        {
             if !matches!(operator, '+' | '-') {
                 break;
             }
@@ -624,10 +621,7 @@ impl Parser<'_> {
     fn product(&mut self) -> Result<Node, MathError> {
         let first = self.value()?;
         let mut factors = vec![first];
-        loop {
-            let Some(Token::Operator { operator, .. }) = self.peek() else {
-                break;
-            };
+        while let Some(Token::Operator { operator, .. }) = self.peek() {
             if !matches!(operator, '*' | '/') {
                 break;
             }
