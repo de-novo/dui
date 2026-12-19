@@ -29,6 +29,9 @@ import { getDocumentStyleState } from 'jsdom/lib/jsdom/living/css/utils/style.js
 import servedContentTypeTable from '../../rules/served-content-types.v1.json' with { type: 'json' };
 // Reference-browser global interface facts used for runtime feature-detection evidence.
 import browserWindowApiCatalog from '../../rules/browser-window-apis.v1.json' with { type: 'json' };
+// Standard WebIDL interface attribute facts used to record assignments to
+// accessors the runtime does not implement, so the gap is evidence.
+import webidlAccessorCatalog from '../../rules/webidl-accessors.v1.json' with { type: 'json' };
 
 // SVG presentation attributes participate before author rules. The DOM
 // engine currently omits them. Consult its matched declarations *after*
@@ -690,6 +693,66 @@ function installMissingBrowserApiProbes() {
       return value;
     },
   }));
+}
+
+// WebIDL interface attribute facts, resolved from mixins at generation time.
+// An assignment to an accessor the standard defines but this runtime lacks
+// otherwise becomes a silent expando. Installing a recording setter makes the
+// write observable evidence instead. The setter is non-enumerable and adds no
+// getter, so reads keep their previous undefined result; it never stores the
+// value, because the runtime cannot honor the accessor's behavior. Where the
+// runtime has a real implementation anywhere on the prototype chain, the
+// closer implementation always wins and no probe is installed.
+function installMissingAccessorProbes() {
+  for (const [interfaceName, facts] of Object.entries(webidlAccessorCatalog.interfaces)) {
+    const prototype = window[interfaceName]?.prototype;
+    if (!prototype || typeof prototype !== 'object') continue;
+    const members = [
+      ...(facts.attributes ?? []).map((name) => [name, false]),
+      ...(facts.readonlyAttributes ?? []).map((name) => [name, true]),
+    ];
+    for (const [name, readonly] of members) {
+      try {
+        let owner;
+        let descriptor;
+        for (let cursor = prototype; cursor && !descriptor; cursor = Object.getPrototypeOf(cursor)) {
+          const own = Object.getOwnPropertyDescriptor(cursor, name);
+          if (own) {
+            owner = cursor;
+            descriptor = own;
+          }
+        }
+        if (descriptor) {
+          if (typeof descriptor.set === 'function' || 'value' in descriptor) continue;
+          if (readonly && typeof descriptor.get === 'function') continue;
+          // A readwrite accessor the runtime answers only halfway still drops
+          // writes silently. Keep the real getter and record the writes.
+          if (!descriptor.configurable) {
+            recordMissingBrowserApi(`${interfaceName}.${name}`);
+            continue;
+          }
+          Object.defineProperty(owner, name, {
+            configurable: true,
+            enumerable: descriptor.enumerable ?? false,
+            get: descriptor.get,
+            set() {
+              recordMissingBrowserApi(`${interfaceName}.${name}`);
+            },
+          });
+          continue;
+        }
+        Object.defineProperty(prototype, name, {
+          configurable: true,
+          enumerable: false,
+          set() {
+            recordMissingBrowserApi(`${interfaceName}.${name}`);
+          },
+        });
+      } catch (error) {
+        missingBrowserApis.push(`accessor probe ${interfaceName}.${name}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  }
 }
 
 // Deterministic clock and randomness inside the vm context.
@@ -10133,71 +10196,6 @@ function annotationOwner(element) {
   const owner = shippedPaths.get(parent);
   return current === element && owner?.startsWith('/html[1]/body[1]/') ? owner : undefined;
 }
-const runtimeAdditiveTags = new Set([
-  'a', 'abbr', 'article', 'aside', 'b', 'bdi', 'bdo', 'blockquote', 'br', 'button',
-  'cite', 'code', 'data', 'dd', 'del', 'dfn', 'div', 'dl', 'dt', 'em', 'figcaption',
-  'figure', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'i', 'ins',
-  'kbd', 'li', 'main', 'mark', 'nav', 'ol', 'output', 'p', 'pre', 'q', 'rp', 'rt',
-  'ruby', 's', 'samp', 'section', 'small', 'span', 'strong', 'sub', 'sup', 'time',
-  'u', 'ul', 'var', 'wbr',
-]);
-function nearestRuntimeOwner(element) {
-  let current = element.parentElement;
-  while (current) {
-    const owner = shippedPaths.get(current);
-    if (owner) return owner;
-    current = current.parentElement;
-  }
-  return undefined;
-}
-function runtimeBodyOwner(owner) {
-  return owner === '/html[1]/body[1]' || owner?.startsWith('/html[1]/body[1]/');
-}
-function runtimeAdditiveAttributes(element) {
-  for (const attribute of element.attributes) {
-    const name = attribute.name;
-    if (name === 'class' || name === 'id' || name === 'style' || name.startsWith('aria-') ||
-        (name === 'href' && element.localName === 'a') ||
-        (name === 'type' && element.localName === 'button' && attribute.value.toLowerCase() === 'button')) continue;
-    return false;
-  }
-  return true;
-}
-function sameDocumentFragmentAnchor(element) {
-  const fragment = element.getAttribute('href');
-  if (!fragment?.startsWith('#') || fragment.length === 1) return false;
-  try {
-    return new URL(fragment, element.baseURI).href.split('#')[0] === window.location.href.split('#')[0];
-  } catch { return false; }
-}
-function runtimeInteractiveTag(element) {
-  return element.localName === 'a' || element.localName === 'button';
-}
-function generatedInteractiveAncestor(element) {
-  let current = element.parentElement;
-  while (current && !shippedPaths.has(current)) {
-    if (runtimeInteractiveTag(current)) return true;
-    current = current.parentElement;
-  }
-  return false;
-}
-function directText(element) {
-  return [...element.childNodes].some((node) => node.nodeType === 3 && node.data.trim());
-}
-function runtimeAdditiveElement(element) {
-  if (!directlyCreatedElement(element) || !(element instanceof window.HTMLElement) ||
-      !runtimeAdditiveTags.has(element.localName) || !runtimeAdditiveAttributes(element)) return false;
-  if (element.localName === 'a' && !sameDocumentFragmentAnchor(element)) return false;
-  if (directText(element) && !runtimeInteractiveTag(element) && !generatedInteractiveAncestor(element)) return false;
-  if (!runtimeInteractiveTag(element)) return true;
-  for (const descendant of element.querySelectorAll('*')) {
-    if (shippedPaths.has(descendant)) return false;
-  }
-  for (let current = element.parentElement; current; current = current.parentElement) {
-    if (['a', 'button', 'label'].includes(current.localName)) return false;
-  }
-  return true;
-}
 function runtimeDocumentOwner(element) {
   if (shippedPaths.has(element)) return undefined;
   const annotation = annotationOwner(element);
@@ -10210,18 +10208,20 @@ function runtimeDocumentOwner(element) {
         !documentContainer(parsed.owner)) return undefined;
     return { mechanism: 'innerHTML', owner: shippedPaths.get(parsed.owner) };
   }
-  if (!runtimeAdditiveElement(element)) return undefined;
-  const owner = nearestRuntimeOwner(element);
-  return runtimeBodyOwner(owner) ? { mechanism: 'createElement', owner } : undefined;
+  if (directlyCreatedElement(element) && element.isConnected && !element.firstChild &&
+      (element instanceof window.HTMLDivElement || element instanceof window.HTMLSpanElement) &&
+      documentContainer(element.parentElement)) {
+    return { mechanism: 'createElement', owner: shippedPaths.get(element.parentElement) };
+  }
+  return undefined;
 }
 function documentElementProvenance(node) {
   if (documentScriptsMode && !shippedPaths.has(node)) {
     const replaced = vectorReplacement(node);
     if (replaced) return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
       mechanism: 'createElementNS', replaced };
-    const specific = runtimeOnlyLeaf(node) || runtimeResourceHint(node) || runtimeAccessibilityNode(node);
-    const addition = specific ? undefined : runtimeDocumentOwner(node);
-    if (addition || specific) {
+    const addition = runtimeDocumentOwner(node);
+    if (addition || runtimeOnlyLeaf(node) || runtimeResourceHint(node) || runtimeAccessibilityNode(node)) {
       return { label: 'runtime-created', confidence: 'low', runtimeOnly: true,
         mechanism: addition?.mechanism ?? 'createElement', runtimeOwner: addition?.owner,
         runtimeAnnotation: addition?.annotation };
@@ -10327,16 +10327,14 @@ const originalContent = mappedPath ? documentContent() : null;
 // Static pages can have several headings or none. Pin the shipped body
 // itself and its contents, independently of the module hydration proof.
 const mountedBody = mappedPath && sitePrefix && documentScriptsMode ? window.document.body : null;
-// Compare original object identities, document order, text and visibility
-// flags on those original nodes. Generated additive nodes are ignored here
-// and proved separately; a wrapper may therefore enclose shipped markup
-// without changing its order.
-// Attribute changes remain subject to the host's static mutation and style checks.
+// Compare identities, parentage and text in document order. A script
+// setting attributes on the original elements is still subject to the
+// host's static mutation and runtime style checks.
 function mountedBodyNodes(body) {
   const walker = window.document.createTreeWalker(body, 5 /* elements and text */);
   const nodes = [];
   for (let node = body; node; node = walker.nextNode()) {
-    nodes.push({ node, text: node.nodeValue,
+    nodes.push({ node, parent: node.parentNode, text: node.nodeValue,
       hidden: node.nodeType === 1 && (node.hidden || node.hasAttribute('inert') || node.getAttribute('aria-hidden') === 'true') });
   }
   return nodes;
@@ -10344,14 +10342,11 @@ function mountedBodyNodes(body) {
 const mountedNodes = mountedBody ? mountedBodyNodes(mountedBody) : null;
 function retainsMountedBody() {
   if (!mountedBody || mountedBody !== window.document.body || mountedNodes.length < 2) return false;
-  const original = new Set(mountedNodes.map(({ node }) => node));
-  let index = 0;
-  for (const { node, text, hidden } of mountedBodyNodes(mountedBody)) {
-    if (!original.has(node)) continue;
-    const initial = mountedNodes[index++];
-    if (!initial || node !== initial.node || text !== initial.text || hidden !== initial.hidden) return false;
-  }
-  return index === mountedNodes.length;
+  const current = mountedBodyNodes(mountedBody);
+  return current.length === mountedNodes.length && current.every(({ node, parent, text, hidden }, i) => {
+    const initial = mountedNodes[i];
+    return node === initial.node && parent === initial.parent && text === initial.text && hidden === initial.hidden;
+  });
 }
 const initialBodyElements = bodyElementCount();
 const initialMeaningfulBodyElements = meaningfulBodyElementCount();
@@ -10374,7 +10369,6 @@ const documentScriptMutations = {
   attributeMutationCount: 0,
   characterDataMutationCount: 0,
   nonShellMutationCount: 0,
-  reinsertedGeneratedElementCount: 0,
 };
 function mutationTargetIsShell(target) {
   const element = target?.nodeType === 1 ? target : target?.parentElement;
@@ -10384,14 +10378,12 @@ function countElements(node) {
   if (node?.nodeType !== 1) return 0;
   return 1 + node.querySelectorAll('*').length;
 }
-// Mutation addition records name only their roots. Account descendants by
-// object identity; only a reference held since parsing can prove that the
-// inserted element came from the shell.
+// Count insertions just as before, including descendants. Only a reference
+// held since parsing can prove that the inserted element came from the shell.
 const generatedInsertions = new WeakSet();
 let distinctGeneratedCount = 0;
 const liveAdditions = new WeakSet();
 let witnessedAdditions = 0;
-const initialShippedElements = [...window.document.querySelectorAll('*')];
 // The public shadowRoot accessor hides closed roots. Neither mode is in
 // the light DOM serialized below, so neither can be counted as an empty box.
 function hasShadowTree(element) {
@@ -10424,7 +10416,6 @@ function documentMutationEvidence() {
     ...documentScriptMutations,
     shadowHostCount,
     unprovenMutationCount: documentScriptMutations.unprovenMutationCount + witnessedAdditions - survivingAdditions,
-    detachedShippedElementCount: initialShippedElements.filter((element) => !element.isConnected).length,
     connectedGeneratedCount,
     runtimeOnlyLeafCount,
     runtimeResourceHintCount,
@@ -10533,62 +10524,21 @@ function accountedHelper(element, mutation) {
     (element instanceof window.HTMLDivElement || element instanceof window.HTMLSpanElement) &&
     !element.hasAttribute('is');
 }
-function recordDocumentInsertion(element, recordRoot = false) {
+function recordDocumentInsertion(element) {
+  documentScriptMutations.addedElementCount += 1;
   if (shippedPaths.has(element)) {
-    documentScriptMutations.addedElementCount += 1;
     documentScriptMutations.reinsertedElementCount += 1;
     return;
   }
-  const firstInsertion = !generatedInsertions.has(element);
-  if (firstInsertion || recordRoot) documentScriptMutations.addedElementCount += 1;
-  if (firstInsertion) {
+  if (!accountedHelper(element)) documentScriptMutations.unprovenMutationCount += 1;
+  if (!generatedInsertions.has(element)) {
     generatedInsertions.add(element);
     distinctGeneratedCount += 1;
-  } else if (recordRoot) {
-    documentScriptMutations.reinsertedGeneratedElementCount += 1;
-  }
-  if (firstInsertion && !accountedHelper(element)) documentScriptMutations.unprovenMutationCount += 1;
-}
-const concealedInsertions = new WeakSet();
-function recordConcealedInsertion(element) {
-  if (concealedInsertions.has(element)) return;
-  concealedInsertions.add(element);
-  documentScriptMutations.unprovenMutationCount += 1;
-}
-// Mutation records are delivered after a whole script task. A root inserted
-// empty can therefore already contain a node whose own later insertion record
-// is in the same batch. Do not count that subtree through both records. A
-// shipped descendant of a generated root, or a first-seen generated descendant
-// of a shipped root, has no such record: it changed inside a detached subtree,
-// where the observer cannot prove what else changed.
-function recordDocumentInsertionDescendant(element, addedRoots, shippedRoot) {
-  if (addedRoots.has(element)) return;
-  if (shippedPaths.has(element)) {
-    if (!shippedRoot) recordConcealedInsertion(element);
-  } else if (shippedRoot && !generatedInsertions.has(element)) {
-    recordConcealedInsertion(element);
-  }
-  recordDocumentInsertion(element);
-  for (const child of element.children) {
-    recordDocumentInsertionDescendant(child, addedRoots, shippedRoot);
-  }
-}
-function recordDocumentInsertionTree(element, addedRoots) {
-  recordDocumentInsertion(element, true);
-  const shippedRoot = shippedPaths.has(element);
-  for (const child of element.children) {
-    recordDocumentInsertionDescendant(child, addedRoots, shippedRoot);
   }
 }
 const documentScriptObserver = documentScriptsMode
   ? new window.MutationObserver((records) => {
       witnessVectors(records);
-      const addedRoots = new Set();
-      for (const record of records) {
-        for (const node of record.addedNodes) {
-          if (node.nodeType === 1) addedRoots.add(node);
-        }
-      }
       for (const record of records) {
         if (!mutationTargetIsShell(record.target)) {
           documentScriptMutations.nonShellMutationCount += 1;
@@ -10603,7 +10553,8 @@ const documentScriptObserver = documentScriptsMode
           documentScriptMutations.childListMutationCount += 1;
           for (const node of record.addedNodes) {
             if (node.nodeType !== 1) continue;
-            recordDocumentInsertionTree(node, addedRoots);
+            recordDocumentInsertion(node);
+            for (const child of node.querySelectorAll('*')) recordDocumentInsertion(child);
           }
           for (const node of record.removedNodes) documentScriptMutations.removedElementCount += countElements(node);
         }
@@ -10719,6 +10670,7 @@ function mountEvidence() {
   };
 }
 
+installMissingAccessorProbes();
 installMissingBrowserApiProbes();
 
 let moduleError = null;
