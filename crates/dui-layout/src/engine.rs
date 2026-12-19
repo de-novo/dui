@@ -2502,7 +2502,11 @@ fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
 /// (<https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#rules-for-parsing-non-negative-integers>).
 fn html_non_negative_integer(text: &str) -> Option<f64> {
     let text = text.trim_start_matches(|ch: char| ch.is_ascii_whitespace());
-    let text = text.strip_prefix('+').unwrap_or(text);
+    let (negative, text) = if let Some(rest) = text.strip_prefix('-') {
+        (true, rest)
+    } else {
+        (false, text.strip_prefix('+').unwrap_or(text))
+    };
     let digits = text.len()
         - text
             .trim_start_matches(|ch: char| ch.is_ascii_digit())
@@ -2513,6 +2517,9 @@ fn html_non_negative_integer(text: &str) -> Option<f64> {
     let mut value = 0.0f64;
     for byte in text.bytes().take(digits) {
         value = value * 10.0 + f64::from(byte - b'0');
+    }
+    if negative && value != 0.0 {
+        return None;
     }
     Some(value)
 }
@@ -22373,7 +22380,10 @@ mod tests {
         }
 
         assert_eq!(replaced_intrinsic(&canvas("42junk")), Some((42.0, 20.0)));
+        assert_eq!(replaced_intrinsic(&canvas(" +42")), Some((42.0, 20.0)));
         assert_eq!(replaced_intrinsic(&canvas("0.5")), Some((0.0, 20.0)));
+        assert_eq!(replaced_intrinsic(&canvas("-0")), Some((0.0, 20.0)));
+        assert_eq!(replaced_intrinsic(&canvas("-1")), Some((300.0, 20.0)));
         assert_eq!(replaced_intrinsic(&canvas("invalid")), Some((300.0, 20.0)));
 
         let mut unknown = canvas("20");

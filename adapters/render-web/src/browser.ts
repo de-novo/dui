@@ -1671,13 +1671,18 @@ function htmlNonNegativeInteger(value: unknown): number | undefined {
   const text = String(value);
   let index = 0;
   while (index < text.length && /[\t\n\f\r ]/.test(text[index])) index += 1;
+  let negative = false;
   if (text[index] === "+") index += 1;
-  else if (text[index] === "-") return undefined;
+  else if (text[index] === "-") {
+    negative = true;
+    index += 1;
+  }
   const firstDigit = index;
   while (index < text.length && text[index] >= "0" && text[index] <= "9") index += 1;
   if (index === firstDigit) return undefined;
   const parsed = Number(text.slice(firstDigit, index));
-  return Number.isFinite(parsed) ? parsed : undefined;
+  if (!Number.isFinite(parsed) || (negative && parsed !== 0)) return undefined;
+  return parsed;
 }
 
 function canvasBitmapDimension(

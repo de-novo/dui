@@ -3853,6 +3853,22 @@ async function main(): Promise<void> {
                 width: { kind: "literal", value: "0.5" },
                 height: { kind: "literal", value: 20 },
               }),
+              fitEvidenceCanvas("fit-evidence-plus-canvas", {
+                width: { kind: "literal", value: " +42" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-trailing-canvas", {
+                width: { kind: "literal", value: "42junk" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-negative-canvas", {
+                width: { kind: "literal", value: "-1" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-negative-zero-canvas", {
+                width: { kind: "literal", value: "-0" },
+                height: { kind: "literal", value: 20 },
+              }),
               fitEvidenceCanvas("fit-evidence-zero-canvas", {
                 width: { kind: "literal", value: 0 },
                 height: { kind: "literal", value: 20 },
@@ -3915,6 +3931,10 @@ async function main(): Promise<void> {
           defaultCanvas: read('fit-evidence-default-canvas'),
           invalidCanvas: read('fit-evidence-invalid-canvas'),
           decimalZeroCanvas: read('fit-evidence-decimal-zero-canvas'),
+          plusCanvas: read('fit-evidence-plus-canvas'),
+          trailingCanvas: read('fit-evidence-trailing-canvas'),
+          negativeCanvas: read('fit-evidence-negative-canvas'),
+          negativeZeroCanvas: read('fit-evidence-negative-zero-canvas'),
           unresolvedFit: read('fit-evidence-unresolved-fit'),
         };
       })()`,
@@ -3936,10 +3956,17 @@ async function main(): Promise<void> {
       fitEvidence.canvas,
       fitEvidence.defaultCanvas,
       fitEvidence.invalidCanvas,
+      fitEvidence.plusCanvas,
+      fitEvidence.trailingCanvas,
+      fitEvidence.negativeCanvas,
     ]) {
       assert.deepEqual(provenCanvas, appliedFit, JSON.stringify(fitEvidence));
     }
-    for (const zeroCanvas of [fitEvidence.decimalZeroCanvas, fitEvidence.zeroCanvas]) {
+    for (const zeroCanvas of [
+      fitEvidence.decimalZeroCanvas,
+      fitEvidence.negativeZeroCanvas,
+      fitEvidence.zeroCanvas,
+    ]) {
       assert.equal(zeroCanvas.fit, "", JSON.stringify(fitEvidence));
       assert.equal(zeroCanvas.position, "", JSON.stringify(fitEvidence));
       assert.match(
