@@ -4,7 +4,7 @@ use crate::declaration::declaration;
 use crate::source::{Stylesheet, children};
 use crate::syntax::{
     DottedLayer, LayerTree, is_css_ident_with_escapes, is_layer_name, parse_dotted_layer_at,
-    strip_css_comments, unrecoverable_errors,
+    strip_css_comments, unescape_css, unrecoverable_errors,
 };
 use dui_core::source_model as m;
 use std::collections::{BTreeMap, BTreeSet};
@@ -1484,6 +1484,20 @@ fn container_size_feature(
     let width_feature = |name: &str| matches!(name, "width" | "min-width" | "max-width");
     let inline_feature =
         |name: &str| matches!(name, "inline-size" | "min-inline-size" | "max-inline-size");
+    if matches!(lower.as_str(), "width" | "inline-size") {
+        if lower == "inline-size" {
+            *inline_size = true;
+        }
+        return merge_width_bound(
+            min_width,
+            m::Length {
+                value: 0.0,
+                unit: m::LengthUnit::Px,
+            },
+            true,
+            true,
+        );
+    }
     if let Some((name, value)) = lower.split_once(':') {
         let name = name.trim();
         let value = value.trim();
@@ -1534,7 +1548,7 @@ fn container_size_feature(
     let comparison = |token: &str| matches!(token, "<" | "<=" | ">" | ">=" | "=");
     let feature_index = tokens
         .iter()
-        .position(|token| width_feature(token) || inline_feature(token));
+        .position(|token| matches!(*token, "width" | "inline-size"));
     let Some(feature_index) = feature_index else {
         return false;
     };
@@ -1560,12 +1574,11 @@ fn container_size_feature(
                 && container_range_bound(min_width, max_width, tokens[1], length, true)
         }
         (2, 5) => {
-            // length <op> width <op> length. Both comparisons must open in the
-            // same direction for a contiguous range.
-            if !comparison(tokens[1])
-                || !comparison(tokens[3])
-                || tokens[1].starts_with('<') != tokens[3].starts_with('<')
-            {
+            // length <op> width <op> length. Both comparisons must belong to
+            // the same less-than or greater-than range grammar branch.
+            let less_than = matches!(tokens[1], "<" | "<=") && matches!(tokens[3], "<" | "<=");
+            let greater_than = matches!(tokens[1], ">" | ">=") && matches!(tokens[3], ">" | ">=");
+            if !(less_than || greater_than) {
                 return false;
             }
             let (Some(left), Some(right)) =
@@ -1857,6 +1870,76 @@ fn plain_container_conjunction(
     true
 }
 
+fn container_name_token_end(query: &str) -> usize {
+    let mut end = 0usize;
+    while let Some(c) = query.get(end..).and_then(|rest| rest.chars().next()) {
+        if c.is_ascii_whitespace() || c == '(' {
+            break;
+        }
+        if c != '\\' {
+            end += c.len_utf8();
+            continue;
+        }
+        end += 1;
+        let mut hex_digits = 0usize;
+        while hex_digits < 6
+            && query
+                .get(end..)
+                .and_then(|rest| rest.chars().next())
+                .is_some_and(|next| next.is_ascii_hexdigit())
+        {
+            end += query[end..].chars().next().map_or(0, char::len_utf8);
+            hex_digits += 1;
+        }
+        if hex_digits > 0 {
+            if query[end..].starts_with("\r\n") {
+                end += 2;
+            } else if let Some(next) = query.get(end..).and_then(|rest| rest.chars().next())
+                && next.is_whitespace()
+            {
+                end += next.len_utf8();
+            }
+        } else if let Some(next) = query.get(end..).and_then(|rest| rest.chars().next())
+            && !matches!(next, '\n' | '\r' | '\u{000c}')
+        {
+            end += next.len_utf8();
+        }
+    }
+    end
+}
+
+fn container_name_idents(raw: &str) -> Option<Vec<String>> {
+    let mut out = Vec::new();
+    let mut position = 0usize;
+    while position < raw.len() {
+        while let Some(c) = raw
+            .get(position..)
+            .and_then(|rest| rest.chars().next())
+            .filter(|c| c.is_ascii_whitespace())
+        {
+            position += c.len_utf8();
+        }
+        if position >= raw.len() {
+            break;
+        }
+        let end = position + container_name_token_end(&raw[position..]);
+        if end == position {
+            return None;
+        }
+        out.push(container_name_ident(&raw[position..end])?);
+        position = end;
+        if position < raw.len()
+            && !raw[position..]
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_whitespace())
+        {
+            return None;
+        }
+    }
+    (!out.is_empty()).then_some(out)
+}
+
 /// Container facts for one `@container` prelude (CSS Containment 3 §4.4). Width and
 /// inline-size leaves are structured. Boolean combinations over those leaves keep a
 /// typed tree for tri-state evaluation; non-width and style features stay explicit
@@ -1874,21 +1957,12 @@ pub fn container_condition(prelude: &str) -> m::BuiltCssContainerCondition {
     };
     let mut query = compact.trim_start();
     if !query.starts_with('(') {
-        let token_end = query
-            .find(|c: char| c.is_ascii_whitespace() || c == '(')
-            .unwrap_or(query.len());
+        let token_end = container_name_token_end(query);
         let token = &query[..token_end];
-        let lower_token = token.to_ascii_lowercase();
-        let valid_ident = !token.is_empty()
-            && token
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-            && !matches!(lower_token.as_str(), "none" | "and" | "not" | "or")
-            && !token.bytes().next().is_some_and(|b| b.is_ascii_digit());
-        if valid_ident {
+        if let Some(name) = container_name_ident(token) {
             // Container names are custom identifiers and therefore case-sensitive;
             // only the query operators and feature spelling are ASCII-insensitive.
-            out.name = Some(token.to_owned());
+            out.name = Some(name);
             query = query[token_end..].trim_start();
         }
     }
@@ -2432,6 +2506,29 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             raw_unresolved(raw, "Unsupported word-break value")
         };
     }
+    if css_property == "container-type" {
+        let value = raw.to_ascii_lowercase();
+        return if matches!(value.as_str(), "normal" | "size" | "inline-size")
+            || css_wide_keyword(raw).is_some()
+        {
+            m::StyleValue::Keyword { value }
+        } else {
+            raw_unresolved(raw, "Unsupported container-type value")
+        };
+    }
+    if css_property == "container-name" {
+        let lower = raw.to_ascii_lowercase();
+        if lower == "none" || css_wide_keyword(raw).is_some() {
+            return m::StyleValue::Keyword { value: lower };
+        }
+        return if let Some(names) = container_name_idents(raw) {
+            m::StyleValue::Keyword {
+                value: names.join(" "),
+            }
+        } else {
+            raw_unresolved(raw, "Unsupported container-name value")
+        };
+    }
     let implicit_grid = matches!(
         css_property,
         "grid-auto-flow" | "grid-auto-columns" | "grid-auto-rows"
@@ -2657,6 +2754,28 @@ fn css_wide_keyword(raw: &str) -> Option<&'static str> {
         "revert-layer" => Some("revert-layer"),
         _ => None,
     }
+}
+
+fn container_name_ident(raw: &str) -> Option<String> {
+    if !is_css_ident_with_escapes(raw) {
+        return None;
+    }
+    let decoded = unescape_css(raw);
+    let lower = decoded.to_ascii_lowercase();
+    (!matches!(
+        lower.as_str(),
+        "none"
+            | "and"
+            | "not"
+            | "or"
+            | "default"
+            | "initial"
+            | "inherit"
+            | "unset"
+            | "revert"
+            | "revert-layer"
+    ))
+    .then_some(decoded)
 }
 
 fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
@@ -4169,26 +4288,17 @@ pub fn expand_declaration(
                     }
                     "none".to_owned()
                 } else {
-                    let idents: Vec<&str> = names.split_ascii_whitespace().collect();
-                    if idents.is_empty()
-                        || idents.iter().any(|ident| {
-                            ident.is_empty()
-                                || !ident
-                                    .bytes()
-                                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-                                || ident.bytes().next().is_some_and(|b| b.is_ascii_digit())
-                                || ["none", "and", "not", "or"]
-                                    .iter()
-                                    .any(|reserved| ident.eq_ignore_ascii_case(reserved))
-                        })
-                    {
+                    let Some(decoded) = container_name_idents(names) else {
                         return None;
-                    }
-                    idents.join(" ")
+                    };
+                    decoded.join(" ")
                 };
                 Some((names_value, type_value.to_owned()))
             };
-            if let Some((names, type_)) = decompose() {
+            if let Some(keyword) = css_wide_keyword(value) {
+                longhands.push(longhand("container-name", keyword));
+                longhands.push(longhand("container-type", keyword));
+            } else if let Some((names, type_)) = decompose() {
                 longhands.push(longhand("container-name", &names));
                 longhands.push(longhand("container-type", &type_));
             } else {
@@ -4961,22 +5071,122 @@ mod tests {
             })
         );
 
-        for reserved in ["AND", "Not", "oR"] {
+        for invalid_name in ["AND", "Not", "oR", "-1panel", "1panel", "\\6e one"] {
             let invalid = expand_declaration(
                 "container",
-                &format!("{reserved} / inline-size"),
+                &format!("{invalid_name} / inline-size"),
                 false,
-                source(&format!("container: {reserved} / inline-size;")),
+                source(&format!("container: {invalid_name} / inline-size;")),
             );
             assert!(
                 invalid.longhands.iter().all(|longhand| {
                     !matches!(
                         &longhand.value,
                         m::StyleValue::Keyword { value }
-                            if value == "inline-size" || value.eq_ignore_ascii_case(reserved)
+                            if value == "inline-size" || value.eq_ignore_ascii_case(invalid_name)
                     )
                 }),
-                "reserved container name {reserved} must invalidate the shorthand: {invalid:#?}"
+                "invalid container name {invalid_name} must invalidate the shorthand: {invalid:#?}"
+            );
+        }
+
+        let escaped = expand_declaration(
+            "container",
+            "\\50 anel sidebar / inline-size",
+            false,
+            source("container: \\50 anel sidebar / inline-size;"),
+        );
+        assert_eq!(
+            escaped
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == "container-name")
+                .map(|longhand| &longhand.value),
+            Some(&m::StyleValue::Keyword {
+                value: "Panel sidebar".into()
+            }),
+            "the escape terminator is part of the first name, not a name separator: {escaped:#?}"
+        );
+    }
+
+    #[test]
+    fn container_shorthand_css_wide_keywords_expand_to_both_longhands() {
+        for keyword in ["initial", "inherit", "unset", "revert", "revert-layer"] {
+            let declaration = expand_declaration(
+                "container",
+                keyword,
+                false,
+                source(&format!("container: {keyword};")),
+            );
+            for property in ["container-name", "container-type"] {
+                assert_eq!(
+                    declaration
+                        .longhands
+                        .iter()
+                        .find(|longhand| longhand.css_property == property)
+                        .map(|longhand| &longhand.value),
+                    Some(&m::StyleValue::Keyword {
+                        value: keyword.into()
+                    }),
+                    "{property} in container:{keyword}: {declaration:#?}"
+                );
+            }
+        }
+        for invalid in ["default / inline-size", "inherit / inline-size"] {
+            let declaration = expand_declaration(
+                "container",
+                invalid,
+                false,
+                source(&format!("container: {invalid};")),
+            );
+            assert!(
+                declaration.longhands.iter().all(|longhand| {
+                    matches!(&longhand.value, m::StyleValue::Unresolved { .. })
+                }),
+                "{invalid}: {declaration:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn container_type_longhand_keywords_are_ascii_insensitive() {
+        for raw in ["INLINE-SIZE", "Size", "NORMAL", "INHERIT"] {
+            assert_eq!(
+                typed_value("container-type", raw),
+                m::StyleValue::Keyword {
+                    value: raw.to_ascii_lowercase()
+                }
+            );
+        }
+        assert!(matches!(
+            typed_value("container-type", "inline-size size"),
+            m::StyleValue::Unresolved { .. }
+        ));
+    }
+
+    #[test]
+    fn container_name_longhand_keeps_custom_names_case_and_normalizes_keywords() {
+        for (raw, expected) in [
+            ("Panel", "Panel"),
+            ("Panel sidebar", "Panel sidebar"),
+            ("\\50 anel sidebar", "Panel sidebar"),
+            ("NONE", "none"),
+            ("INHERIT", "inherit"),
+        ] {
+            assert_eq!(
+                typed_value("container-name", raw),
+                m::StyleValue::Keyword {
+                    value: expected.into()
+                }
+            );
+        }
+        for invalid in ["1panel", "AND", "\\6e one"] {
+            assert!(
+                matches!(
+                    typed_value("container-name", invalid),
+                    m::StyleValue::Unresolved { .. }
+                ),
+                "{invalid}"
             );
         }
     }
@@ -6490,6 +6700,21 @@ mod tests {
         assert_eq!(condition.name.as_deref(), Some("Panel"), "{condition:#?}");
         assert!(condition.min_width.is_some(), "{condition:#?}");
         assert!(condition.unsupported.is_empty(), "{condition:#?}");
+
+        for invalid in [
+            "-1panel (min-width: 400px)",
+            "1panel (min-width: 400px)",
+            "default (min-width: 400px)",
+            "inherit (min-width: 400px)",
+            "\\6e one (min-width: 400px)",
+        ] {
+            let condition = container_condition(invalid);
+            assert_eq!(condition.name, None, "{condition:#?}");
+            assert!(!condition.unsupported.is_empty(), "{condition:#?}");
+        }
+
+        let escaped = container_condition("\\50 anel (min-width: 400px)");
+        assert_eq!(escaped.name.as_deref(), Some("Panel"), "{escaped:#?}");
     }
 
     #[test]
@@ -6523,6 +6748,48 @@ mod tests {
             "mixed units cannot be ordered before evaluation: {mixed_units:#?}"
         );
         assert!(mixed_units.min_width.is_none(), "{mixed_units:#?}");
+
+        for invalid in [
+            "(min-width > 100px)",
+            "(max-inline-size < 200px)",
+            "(100px = width = 100px)",
+            "(100px > width < 200px)",
+            "(100px = width > 50px)",
+        ] {
+            let condition = container_condition(invalid);
+            assert!(
+                condition
+                    .unsupported
+                    .iter()
+                    .any(|reason| reason.starts_with("container-feature:")),
+                "invalid range grammar must stay unsupported rather than become valid: {condition:#?}"
+            );
+        }
+
+        let boolean = container_condition("(width)");
+        let Some(m::BuiltCssContainerLogic::Width {
+            min_width: Some(min_width),
+            min_width_exclusive: true,
+            ..
+        }) = &boolean.logic
+        else {
+            panic!("boolean width is the strict nonzero width range: {boolean:#?}");
+        };
+        assert_eq!(min_width.value, 0.0, "{boolean:#?}");
+        assert!(boolean.unsupported.is_empty(), "{boolean:#?}");
+
+        let descending = container_condition("(100px > width >= 50px)");
+        assert!(
+            matches!(
+                descending.logic,
+                Some(m::BuiltCssContainerLogic::Width {
+                    min_width: Some(_),
+                    max_width: Some(_),
+                    ..
+                })
+            ) && descending.unsupported.is_empty(),
+            "mixed strict and inclusive greater-than comparisons are one valid range branch: {descending:#?}"
+        );
 
         let equality = container_condition("(width = 400px)");
         assert!(equality.logic.is_none(), "{equality:#?}");

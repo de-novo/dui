@@ -153,6 +153,10 @@ struct ElementRecord {
     rendered: Tri,
     inline_display: bool,
     inline_style_possible: bool,
+    inline_axis_possible: bool,
+    inline_logical_size_possible: bool,
+    inline_container_type_possible: bool,
+    inline_container_name_possible: bool,
     inline_custom_properties: BTreeMap<String, String>,
     empty: Tri,
     svg_namespace: bool,
@@ -178,6 +182,8 @@ struct ElementTree {
     /// proved compile-time, and never derives them itself.
     #[serde(skip)]
     container_inline_sizes: BTreeMap<usize, f64>,
+    #[serde(skip)]
+    font_minimums: Option<sm::FontSizeMinimums>,
 }
 
 #[derive(Debug)]
@@ -272,6 +278,10 @@ struct ElementCascadeFingerprint<'a> {
     rendered: Tri,
     inline_display: bool,
     inline_style_possible: bool,
+    inline_axis_possible: bool,
+    inline_logical_size_possible: bool,
+    inline_container_type_possible: bool,
+    inline_container_name_possible: bool,
     inline_custom_properties: &'a BTreeMap<String, String>,
     empty: Tri,
     svg_namespace: bool,
@@ -313,6 +323,10 @@ fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String
             rendered: element.rendered,
             inline_display: element.inline_display,
             inline_style_possible: element.inline_style_possible,
+            inline_axis_possible: element.inline_axis_possible,
+            inline_logical_size_possible: element.inline_logical_size_possible,
+            inline_container_type_possible: element.inline_container_type_possible,
+            inline_container_name_possible: element.inline_container_name_possible,
             inline_custom_properties: &element.inline_custom_properties,
             empty: element.empty,
             svg_namespace: element.svg_namespace,
@@ -416,6 +430,105 @@ fn inline_style_possible(element: &sm::Element) -> bool {
             .unresolved_style
             .iter()
             .any(|style| style.syntax == sm::StyleSyntax::Inline)
+}
+
+fn inline_style_token(name: &str) -> String {
+    name.chars()
+        .filter(|character| character.is_ascii_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+fn inline_declaration_text_property(text: &str) -> Option<String> {
+    let (property, _) = text.split_once(':')?;
+    let property = property.trim();
+    (!property.is_empty()).then(|| inline_style_token(property))
+}
+
+fn inline_style_property_evidence(element: &sm::Element) -> (bool, BTreeSet<String>) {
+    let mut open = !element.prop_sources.is_empty();
+    let mut properties = BTreeSet::new();
+    if let Some(expr) = element.props.get("style") {
+        match expr {
+            sm::Expr::Undefined => {}
+            sm::Expr::Literal {
+                value: Value::Null | Value::String(_),
+            } => {}
+            sm::Expr::Literal {
+                value: Value::Object(values),
+            } => {
+                properties.extend(values.keys().map(|key| inline_style_token(key)));
+            }
+            sm::Expr::Object { properties: values } => {
+                properties.extend(values.keys().map(|key| inline_style_token(key)));
+            }
+            _ => open = true,
+        }
+    }
+    for style in element
+        .style
+        .iter()
+        .filter(|style| style.from.syntax == sm::StyleSyntax::Inline)
+    {
+        if style.property == sm::StyleProperty::WritingDirection {
+            properties.insert("direction".into());
+        }
+        if let Some(property) = inline_declaration_text_property(&style.from.text) {
+            properties.insert(property);
+        } else {
+            open = true;
+        }
+    }
+    for style in element
+        .unmodeled_style
+        .iter()
+        .filter(|style| style.syntax == sm::StyleSyntax::Inline)
+    {
+        properties.insert(inline_style_token(&style.css_property));
+    }
+    for style in element
+        .unresolved_style
+        .iter()
+        .filter(|style| style.syntax == sm::StyleSyntax::Inline)
+    {
+        if let Some(property) = inline_declaration_text_property(&style.text) {
+            properties.insert(property);
+        } else {
+            open = true;
+        }
+    }
+    (open, properties)
+}
+
+fn inline_axis_override_possible(element: &sm::Element) -> bool {
+    let (open, properties) = inline_style_property_evidence(element);
+    open || ["all", "direction", "writingmode", "webkitwritingmode"]
+        .into_iter()
+        .any(|property| properties.contains(property))
+}
+
+fn inline_logical_size_override_possible(element: &sm::Element) -> bool {
+    let (open, properties) = inline_style_property_evidence(element);
+    open || [
+        "inlinesize",
+        "blocksize",
+        "mininlinesize",
+        "minblocksize",
+        "maxinlinesize",
+        "maxblocksize",
+    ]
+    .into_iter()
+    .any(|property| properties.contains(property))
+}
+
+fn inline_container_property_possible(element: &sm::Element, container_type: bool) -> bool {
+    let (open, properties) = inline_style_property_evidence(element);
+    open || properties.contains("container")
+        || if container_type {
+            properties.contains("containertype")
+        } else {
+            properties.contains("containername")
+        }
 }
 
 fn inline_custom_properties(element: &sm::Element) -> BTreeMap<String, String> {
@@ -1264,6 +1377,10 @@ fn add_synthetic(
         rendered: Tri::Maybe,
         inline_display: false,
         inline_style_possible: true,
+        inline_axis_possible: true,
+        inline_logical_size_possible: true,
+        inline_container_type_possible: true,
+        inline_container_name_possible: true,
         inline_custom_properties: BTreeMap::new(),
         empty: Tri::No,
         svg_namespace: false,
@@ -1337,7 +1454,11 @@ fn add_static_synthetic(
         children_unknown: false,
         rendered: Tri::Maybe,
         inline_display: false,
-        inline_style_possible: true,
+        inline_style_possible: !fact.closed || fact.attributes.contains_key("style"),
+        inline_axis_possible: !fact.closed || fact.attributes.contains_key("style"),
+        inline_logical_size_possible: !fact.closed || fact.attributes.contains_key("style"),
+        inline_container_type_possible: !fact.closed || fact.attributes.contains_key("style"),
+        inline_container_name_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_custom_properties: BTreeMap::new(),
         empty: Tri::Yes,
         svg_namespace: false,
@@ -1356,6 +1477,7 @@ fn build_tree(
     color_scheme: Option<sm::ColorScheme>,
     dom_attrs_closed: &BTreeMap<String, bool>,
     mount_ancestors: &[sm::DocumentElementFacts],
+    font_minimums: Option<sm::FontSizeMinimums>,
 ) -> ElementTree {
     let mut elements = Vec::new();
     let mut root_classes = BTreeSet::new();
@@ -1404,16 +1526,28 @@ fn build_tree(
             }
         }
     }
+    let html_inline_style_possible = html_open || html_attrs.contains_key("style");
     elements[html].attrs = html_attrs;
     elements[html].unknown_attrs = html_unknown;
     elements[html].attrs_open = html_open;
+    elements[html].inline_style_possible = html_inline_style_possible;
+    elements[html].inline_axis_possible = html_inline_style_possible;
+    elements[html].inline_logical_size_possible = html_inline_style_possible;
+    elements[html].inline_container_type_possible = html_inline_style_possible;
+    elements[html].inline_container_name_possible = html_inline_style_possible;
     let (body_classes, body_attrs, body_unknown, body_open) = chain_body
         .map(static_document_facts)
         .unwrap_or_else(|| document_node_facts(source_index, "body"));
+    let body_inline_style_possible = body_open || body_attrs.contains_key("style");
     elements[body].classes = body_classes;
     elements[body].attrs = body_attrs;
     elements[body].unknown_attrs = body_unknown;
     elements[body].attrs_open = body_open;
+    elements[body].inline_style_possible = body_inline_style_possible;
+    elements[body].inline_axis_possible = body_inline_style_possible;
+    elements[body].inline_logical_size_possible = body_inline_style_possible;
+    elements[body].inline_container_type_possible = body_inline_style_possible;
+    elements[body].inline_container_name_possible = body_inline_style_possible;
     let mut mount_parent = body;
     if chain_html.is_some() && chain_body.is_some() {
         let body_position = mount_ancestors
@@ -1495,6 +1629,14 @@ fn build_tree(
                     rendered: Tri::Maybe,
                     inline_style_possible: inline_style_possible(element)
                         || matches!(source, Some(sm::Node::Element(source)) if inline_style_possible(source)),
+                    inline_axis_possible: inline_axis_override_possible(element)
+                        || matches!(source, Some(sm::Node::Element(source)) if inline_axis_override_possible(source)),
+                    inline_logical_size_possible: inline_logical_size_override_possible(element)
+                        || matches!(source, Some(sm::Node::Element(source)) if inline_logical_size_override_possible(source)),
+                    inline_container_type_possible: inline_container_property_possible(element, true)
+                        || matches!(source, Some(sm::Node::Element(source)) if inline_container_property_possible(source, true)),
+                    inline_container_name_possible: inline_container_property_possible(element, false)
+                        || matches!(source, Some(sm::Node::Element(source)) if inline_container_property_possible(source, false)),
                     inline_display: element.style.iter().any(|declaration| {
                         declaration.property == sm::StyleProperty::Display
                             && declaration.from.syntax != sm::StyleSyntax::Stylesheet
@@ -1634,6 +1776,13 @@ fn build_tree(
     {
         by_id.insert(root_element.id.clone(), html);
         elements[html].inline_style_possible = inline_style_possible(root_element);
+        elements[html].inline_axis_possible = inline_axis_override_possible(root_element);
+        elements[html].inline_logical_size_possible =
+            inline_logical_size_override_possible(root_element);
+        elements[html].inline_container_type_possible =
+            inline_container_property_possible(root_element, true);
+        elements[html].inline_container_name_possible =
+            inline_container_property_possible(root_element, false);
         elements[html].inline_display = root_element.style.iter().any(|declaration| {
             declaration.property == sm::StyleProperty::Display
                 && declaration.from.syntax != sm::StyleSyntax::Stylesheet
@@ -1667,6 +1816,13 @@ fn build_tree(
             {
                 by_id.insert(body_element.id.clone(), body);
                 elements[body].inline_style_possible = inline_style_possible(body_element);
+                elements[body].inline_axis_possible = inline_axis_override_possible(body_element);
+                elements[body].inline_logical_size_possible =
+                    inline_logical_size_override_possible(body_element);
+                elements[body].inline_container_type_possible =
+                    inline_container_property_possible(body_element, true);
+                elements[body].inline_container_name_possible =
+                    inline_container_property_possible(body_element, false);
                 elements[body].inline_display = body_element.style.iter().any(|declaration| {
                     declaration.property == sm::StyleProperty::Display
                         && declaration.from.syntax != sm::StyleSyntax::Stylesheet
@@ -1711,6 +1867,13 @@ fn build_tree(
     {
         by_id.insert(root_element.id.clone(), body);
         elements[body].inline_style_possible = inline_style_possible(root_element);
+        elements[body].inline_axis_possible = inline_axis_override_possible(root_element);
+        elements[body].inline_logical_size_possible =
+            inline_logical_size_override_possible(root_element);
+        elements[body].inline_container_type_possible =
+            inline_container_property_possible(root_element, true);
+        elements[body].inline_container_name_possible =
+            inline_container_property_possible(root_element, false);
         elements[body].inline_display = root_element.style.iter().any(|declaration| {
             declaration.property == sm::StyleProperty::Display
                 && declaration.from.syntax != sm::StyleSyntax::Stylesheet
@@ -1780,6 +1943,7 @@ fn build_tree(
         table_identity: 0,
         evaluation_scope: 0,
         container_inline_sizes: std::collections::BTreeMap::new(),
+        font_minimums,
     }
 }
 
@@ -3943,6 +4107,33 @@ fn container_side_decision(
     )
 }
 
+fn container_horizontal_side_decision(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    css_property: &str,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, css_property);
+    let mut properties = singleton(css_property);
+    if let Some(competitors) = logical_competitors(css_property) {
+        properties.extend(competitors.iter().cloned());
+    }
+    decide_simple(
+        table,
+        &rule_ids,
+        &properties,
+        Some(css_property),
+        None,
+        Some(rule_ids.identity),
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    )
+}
+
 /// Whether one unsupported feature is a block-axis or two-axis size feature. Those
 /// features require `container-type: size`; an inline-size container is not eligible for
 /// the query at all, even when Boolean short-circuiting would make the leaf irrelevant
@@ -3954,22 +4145,27 @@ fn unsupported_container_feature_requires_size(reason: &str) -> bool {
     if feature.starts_with("style") {
         return false;
     }
-    let end = feature
-        .find(|c: char| c.is_ascii_whitespace() || matches!(c, ':' | '('))
-        .unwrap_or(feature.len());
-    matches!(
-        &feature[..end],
-        "height"
-            | "min-height"
-            | "max-height"
-            | "block-size"
-            | "min-block-size"
-            | "max-block-size"
-            | "aspect-ratio"
-            | "min-aspect-ratio"
-            | "max-aspect-ratio"
-            | "orientation"
-    )
+    let decoded = dui_css::syntax::unescape_css(feature).to_ascii_lowercase();
+    [&feature.to_ascii_lowercase(), &decoded]
+        .into_iter()
+        .any(|text| {
+            text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+                .any(|word| {
+                    matches!(
+                        word,
+                        "height"
+                            | "min-height"
+                            | "max-height"
+                            | "block-size"
+                            | "min-block-size"
+                            | "max-block-size"
+                            | "aspect-ratio"
+                            | "min-aspect-ratio"
+                            | "max-aspect-ratio"
+                            | "orientation"
+                    )
+                })
+        })
 }
 
 fn container_condition_requires_size(condition: &sm::BuiltCssContainerCondition) -> bool {
@@ -3980,6 +4176,7 @@ fn container_condition_requires_size(condition: &sm::BuiltCssContainerCondition)
 }
 
 fn display_has_inner_type(display: &str, inner: &str) -> bool {
+    let display = display.to_ascii_lowercase();
     if display == inner
         || (inner == "flex" && display == "inline-flex")
         || (inner == "grid" && display == "inline-grid")
@@ -3989,39 +4186,44 @@ fn display_has_inner_type(display: &str, inner: &str) -> bool {
     display.split_ascii_whitespace().any(|token| token == inner)
 }
 
-/// CSS Containment 3 §3.1: inline-size containment has no effect on inner table
-/// boxes, internal table or ruby boxes, and non-atomic inline-level boxes. Such a
-/// box can still select the query, but its size must never satisfy a size feature.
-fn display_invalidates_inline_size_containment(display: &str) -> bool {
-    let normalized = display.split_ascii_whitespace().collect::<Vec<_>>();
-    if normalized.len() == 1 {
-        return matches!(
-            normalized[0],
-            "inline"
-                | "table"
-                | "inline-table"
-                | "table-row-group"
-                | "table-header-group"
-                | "table-footer-group"
-                | "table-row"
-                | "table-cell"
-                | "table-column-group"
-                | "table-column"
-                | "table-caption"
-                | "ruby"
-                | "ruby-base"
-                | "ruby-text"
-                | "ruby-base-container"
-                | "ruby-text-container"
-        );
-    }
-    if normalized.contains(&"table") {
+/// Display types in which a child with a definite width keeps that width. Flex and grid
+/// are handled separately because their item sizing can change it; every other display
+/// type stays unproven rather than guessing the layout semantics of a keyword.
+fn display_preserves_fixed_width_child(display: &str) -> bool {
+    let display = display.to_ascii_lowercase();
+    if matches!(
+        display.as_str(),
+        "block"
+            | "flow-root"
+            | "inline"
+            | "inline-block"
+            | "list-item"
+            | "table-cell"
+            | "table-caption"
+    ) {
         return true;
     }
-    normalized.contains(&"inline")
-        && !normalized
-            .iter()
-            .any(|token| matches!(*token, "flow-root" | "flex" | "grid"))
+    let tokens = display.split_ascii_whitespace().collect::<Vec<_>>();
+    tokens
+        .iter()
+        .any(|token| matches!(*token, "flow" | "flow-root"))
+        && !tokens.iter().any(|token| {
+            matches!(
+                *token,
+                "flex" | "grid" | "table" | "ruby" | "math" | "masonry"
+            )
+        })
+}
+
+/// CSS Containment 3 §3.1 excludes boxes without a principal box, internal table
+/// and ruby boxes, and non-atomic inline-level boxes. The compile-time proof uses a
+/// narrow list of display values whose validity and box type are both proven; other
+/// valid display syntaxes stay conservative rather than being guessed.
+fn display_supports_inline_size_containment_proof(display: &str) -> bool {
+    matches!(
+        display.to_ascii_lowercase().as_str(),
+        "block" | "flow-root" | "flex" | "inline-flex" | "grid" | "inline-grid" | "inline-block"
+    )
 }
 
 /// Whether the ancestor at `index` establishes a query container usable for size features,
@@ -4054,6 +4256,13 @@ fn container_establishment(
         Decision::Absent => Tri::No,
         Decision::Unresolved { .. } => Tri::Maybe,
     };
+    // Inline declarations are already materialized on the element rather than in the
+    // built-CSS rule table. Until their order and importance are merged into this proof,
+    // any inline declaration that can name the container type makes eligibility unknown;
+    // crucially, a nearer inline container must not be skipped for an outer one.
+    if tree.element(element).inline_container_type_possible {
+        return Tri::Maybe;
+    }
     if establishes != Tri::Yes {
         return establishes;
     }
@@ -4068,6 +4277,9 @@ fn container_establishment(
         viewport,
         color_scheme,
     );
+    if tree.element(element).inline_container_name_possible {
+        return Tri::Maybe;
+    }
     match &name_decision {
         Decision::Absent => Tri::No,
         Decision::Winner {
@@ -4165,11 +4377,29 @@ fn proven_root_font_size(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Option<f64> {
-    let fallback = viewport.map(|viewport| viewport.initial_font_size);
+    let clamped = |value: f64| {
+        FontSizeState::new(value, false, tree.font_minimums).map(|state| state.computed)
+    };
+    let fallback = viewport.and_then(|viewport| clamped(viewport.initial_font_size));
     let root = tree
         .elements
         .iter()
         .position(|element| element.parent.is_none())?;
+    let record = tree.element(root);
+    if record.inline_style_possible
+        || record.attrs_open
+        || css_animation_may_override(
+            table,
+            tree,
+            root,
+            viewport,
+            color_scheme,
+            false,
+            "font-size",
+        )
+    {
+        return None;
+    }
     match container_side_decision(table, tree, root, "font-size", viewport, color_scheme) {
         Decision::Absent => fallback,
         Decision::Winner {
@@ -4179,9 +4409,195 @@ fn proven_root_font_size(
                     unit: sm::LengthUnit::Px,
                 },
             ..
-        } => Some(value),
+        } => clamped(value),
         _ => None,
     }
+}
+
+fn container_overflow_keyword(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    container: usize,
+    css_property: &str,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Option<String> {
+    match container_horizontal_side_decision(
+        table,
+        tree,
+        container,
+        css_property,
+        viewport,
+        color_scheme,
+    ) {
+        Decision::Absent => Some("visible".to_owned()),
+        Decision::Winner {
+            value: sm::StyleValue::Keyword { value },
+            ..
+        } => {
+            let value = value.to_ascii_lowercase();
+            matches!(
+                value.as_str(),
+                "visible" | "hidden" | "clip" | "scroll" | "auto" | "overlay"
+            )
+            .then_some(value)
+        }
+        _ => None,
+    }
+}
+
+/// Whether a classic scrollbar gutter can consume inline space in the container. Overflow
+/// uses the computed-value pair conversion from CSS Overflow 3 §3.1: a scrollable value in
+/// either axis turns `visible`/`clip` in the other into `auto`/`hidden`. In a horizontal
+/// writing mode the inline-edge gutter is controlled by `overflow-y` (the block axis) and
+/// `scrollbar-gutter` (§5.1/§5.2). Overlay scrollbars consume no space, but their use is
+/// UA-defined; any state that permits a classic gutter is outside the compile-time proof.
+fn container_scrollbar_may_consume_inline_space(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    container: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> bool {
+    if let Decision::Winner {
+        value: sm::StyleValue::Keyword { value },
+        ..
+    } = container_horizontal_side_decision(
+        table,
+        tree,
+        container,
+        "scrollbar-width",
+        viewport,
+        color_scheme,
+    ) && value.eq_ignore_ascii_case("none")
+    {
+        return false;
+    }
+    let mut axes = Vec::new();
+    for property in ["overflow-x", "overflow-y"] {
+        let Some(value) =
+            container_overflow_keyword(table, tree, container, property, viewport, color_scheme)
+        else {
+            return true;
+        };
+        axes.push(if value == "overlay" {
+            "auto".to_owned()
+        } else {
+            value
+        });
+    }
+    let specified_scrollable = axes
+        .iter()
+        .map(|value| !matches!(value.as_str(), "visible" | "clip"))
+        .collect::<Vec<_>>();
+    let mut computed = axes.clone();
+    for axis in 0..2 {
+        let other = 1 - axis;
+        if specified_scrollable[other] {
+            if axes[axis] == "visible" {
+                computed[axis] = "auto".to_owned();
+            } else if axes[axis] == "clip" {
+                computed[axis] = "hidden".to_owned();
+            }
+        }
+    }
+    let block = computed[1].as_str();
+    if matches!(block, "auto" | "scroll") {
+        return true;
+    }
+    let gutter = match container_horizontal_side_decision(
+        table,
+        tree,
+        container,
+        "scrollbar-gutter",
+        viewport,
+        color_scheme,
+    ) {
+        Decision::Absent => "auto".to_owned(),
+        Decision::Winner {
+            value: sm::StyleValue::Keyword { value },
+            ..
+        } => value.to_ascii_lowercase(),
+        _ => return true,
+    };
+    if matches!(gutter.as_str(), "auto" | "initial" | "unset") {
+        return false;
+    }
+    if gutter == "stable" {
+        return matches!(block, "hidden" | "auto" | "scroll");
+    }
+    // `both-edges`, inherited or reverting values, and unrepresented keyword lists cannot
+    // prove the absence of a classic gutter here.
+    true
+}
+
+fn container_compile_animation_uncertain(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    container: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> bool {
+    [
+        "all",
+        "width",
+        "inline-size",
+        "size",
+        "min-width",
+        "min-inline-size",
+        "min-size",
+        "max-width",
+        "max-inline-size",
+        "max-size",
+        "box-sizing",
+        "padding",
+        "padding-left",
+        "padding-right",
+        "padding-inline",
+        "padding-inline-start",
+        "padding-inline-end",
+        "border",
+        "border-width",
+        "border-style",
+        "border-left",
+        "border-right",
+        "border-left-width",
+        "border-right-width",
+        "border-left-style",
+        "border-right-style",
+        "border-inline",
+        "border-inline-width",
+        "border-inline-style",
+        "flex",
+        "flex-shrink",
+        "flex-grow",
+        "flex-basis",
+        "overflow",
+        "overflow-x",
+        "overflow-y",
+        "overflow-inline",
+        "overflow-block",
+        "scrollbar-gutter",
+        "scrollbar-width",
+        "display",
+        "container",
+        "container-type",
+        "container-name",
+        "writing-mode",
+        "direction",
+    ]
+    .into_iter()
+    .any(|property| {
+        css_animation_may_override(
+            table,
+            tree,
+            container,
+            viewport,
+            color_scheme,
+            false,
+            property,
+        )
+    })
 }
 
 /// Prove the content-box inline size of a query container whose writing mode is horizontal.
@@ -4196,6 +4612,13 @@ fn proven_container_content_width(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Option<f64> {
+    let record = tree.element(container);
+    if record.inline_style_possible
+        || record.attrs_open
+        || container_compile_animation_uncertain(table, tree, container, viewport, color_scheme)
+    {
+        return None;
+    }
     let length_of = |decision: Decision, none_is_absent: bool| -> Option<Option<f64>> {
         // Outer None: unproven. Inner None: no declaration applies (zero or absent).
         match decision {
@@ -4211,84 +4634,146 @@ fn proven_container_content_width(
             _ => None,
         }
     };
-    let width =
-        match container_side_decision(table, tree, container, "width", viewport, color_scheme) {
-            Decision::Winner {
-                value: sm::StyleValue::Length { value, unit },
-                ..
-            } => query_length_px(&sm::Length { value, unit }, root_font_size, viewport)?,
-            _ => return None,
-        };
-    // A fixed width is only the final inline size when nothing can squeeze the box.
-    if let Some(parent) = tree.element(container).parent {
-        match container_side_decision(table, tree, parent, "display", viewport, color_scheme) {
+    let width = match container_horizontal_side_decision(
+        table,
+        tree,
+        container,
+        "width",
+        viewport,
+        color_scheme,
+    ) {
+        Decision::Winner {
+            value: sm::StyleValue::Length { value, unit },
+            ..
+        } => query_length_px(&sm::Length { value, unit }, root_font_size, viewport)?,
+        _ => return None,
+    };
+    if container_scrollbar_may_consume_inline_space(table, tree, container, viewport, color_scheme)
+    {
+        return None;
+    }
+    // A fixed width is only the final inline size when the box exists and nothing can
+    // squeeze it. `display: contents` ancestors do not generate a protecting box, so the
+    // first generated ancestor decides whether the container is a flex/grid item; every
+    // ancestor still has to be checked for a proven non-`none` display.
+    let mut formatting_display = None;
+    let mut current = tree.element(container).parent;
+    while let Some(index) = current {
+        let record = tree.element(index);
+        if record.inline_style_possible
+            || record.attrs_open
+            || css_animation_may_override(
+                table,
+                tree,
+                index,
+                viewport,
+                color_scheme,
+                false,
+                "display",
+            )
+        {
+            return None;
+        }
+        match container_side_decision(table, tree, index, "display", viewport, color_scheme) {
             Decision::Winner {
                 value: sm::StyleValue::Keyword { value },
                 ..
-            } if display_has_inner_type(&value, "flex")
-                || display_has_inner_type(&value, "grid") =>
-            {
-                let shrink = container_side_decision(
-                    table,
-                    tree,
-                    container,
-                    "flex-shrink",
-                    viewport,
-                    color_scheme,
-                );
-                match shrink {
-                    Decision::Winner {
-                        value: sm::StyleValue::Number { value },
-                        ..
-                    } if value == 0.0 => {}
-                    Decision::Winner {
-                        value: sm::StyleValue::Keyword { value },
-                        ..
-                    } if value == "0" => {}
-                    _ => return None,
+            } => {
+                let value = value.to_ascii_lowercase();
+                if value == "none" {
+                    return None;
                 }
-                if display_has_inner_type(&value, "flex") {
-                    // Positive growth can enlarge the preferred size, while a non-auto
-                    // basis replaces it as the item's preferred main-axis size (Flexbox
-                    // §7.2.3). Direction and writing-mode proof live in the layout bridge,
-                    // so the compile-time subset stays conservative here.
-                    for property in ["flex-grow", "flex-basis"] {
-                        match container_side_decision(
-                            table,
-                            tree,
-                            container,
-                            property,
-                            viewport,
-                            color_scheme,
-                        ) {
-                            Decision::Absent => {}
-                            Decision::Winner {
-                                value: sm::StyleValue::Number { value },
-                                ..
-                            } if property == "flex-grow" && value == 0.0 => {}
-                            Decision::Winner {
-                                value: sm::StyleValue::Keyword { value },
-                                ..
-                            } if (property == "flex-grow" && value == "0")
-                                || (property == "flex-basis" && value == "auto") => {}
-                            _ => return None,
-                        }
+                if formatting_display.is_none() && value != "contents" {
+                    formatting_display = Some(value);
+                }
+            }
+            // The initial display is inline. An inline context does not squeeze a block
+            // child with a definite width, but ancestors above it still need the `none`
+            // scan.
+            Decision::Absent => {}
+            _ => return None,
+        }
+        current = record.parent;
+    }
+    if let Some(display) = formatting_display {
+        if display_has_inner_type(&display, "flex") || display_has_inner_type(&display, "grid") {
+            match container_horizontal_side_decision(
+                table,
+                tree,
+                container,
+                "min-width",
+                viewport,
+                color_scheme,
+            ) {
+                Decision::Winner {
+                    value: sm::StyleValue::Length { .. },
+                    ..
+                } => {}
+                _ => return None,
+            }
+            let shrink = container_horizontal_side_decision(
+                table,
+                tree,
+                container,
+                "flex-shrink",
+                viewport,
+                color_scheme,
+            );
+            match shrink {
+                Decision::Winner {
+                    value: sm::StyleValue::Number { value },
+                    ..
+                } if value == 0.0 => {}
+                Decision::Winner {
+                    value: sm::StyleValue::Keyword { value },
+                    ..
+                } if value == "0" => {}
+                _ => return None,
+            }
+            if display_has_inner_type(&display, "flex") {
+                // Positive growth can enlarge the preferred size, while a non-auto
+                // basis replaces it as the item's preferred main-axis size (Flexbox
+                // §7.2.3). Direction and writing-mode proof live in the layout bridge,
+                // so the compile-time subset stays conservative here.
+                for property in ["flex-grow", "flex-basis"] {
+                    match container_horizontal_side_decision(
+                        table,
+                        tree,
+                        container,
+                        property,
+                        viewport,
+                        color_scheme,
+                    ) {
+                        Decision::Absent => {}
+                        Decision::Winner {
+                            value: sm::StyleValue::Number { value },
+                            ..
+                        } if property == "flex-grow" && value == 0.0 => {}
+                        Decision::Winner {
+                            value: sm::StyleValue::Keyword { value },
+                            ..
+                        } if (property == "flex-grow" && value == "0")
+                            || (property == "flex-basis" && value == "auto") => {}
+                        _ => return None,
                     }
                 }
             }
-            Decision::Winner {
-                value: sm::StyleValue::Keyword { .. },
-                ..
-            }
-            | Decision::Absent => {}
-            _ => return None,
+        } else if !display_preserves_fixed_width_child(&display) {
+            return None;
         }
     }
     let mut width = width;
     let mut minimum = None;
     let mut maximum = None;
     for (property, is_min) in [("min-width", true), ("max-width", false)] {
-        match container_side_decision(table, tree, container, property, viewport, color_scheme) {
+        match container_horizontal_side_decision(
+            table,
+            tree,
+            container,
+            property,
+            viewport,
+            color_scheme,
+        ) {
             Decision::Absent => {}
             decision => {
                 let Some(limit) = length_of(decision, !is_min) else {
@@ -4308,8 +4793,14 @@ fn proven_container_content_width(
     if let Some(minimum) = minimum {
         width = width.max(minimum);
     }
-    let sizing =
-        container_side_decision(table, tree, container, "box-sizing", viewport, color_scheme);
+    let sizing = container_horizontal_side_decision(
+        table,
+        tree,
+        container,
+        "box-sizing",
+        viewport,
+        color_scheme,
+    );
     let border_box = match sizing {
         Decision::Winner {
             value: sm::StyleValue::Keyword { value },
@@ -4333,7 +4824,7 @@ fn proven_container_content_width(
             // Border widths collapse to zero when the matching style is none or hidden.
             let deduction = if matches!(property, "border-left-width" | "border-right-width") {
                 let style_property = property.replace("-width", "-style");
-                match container_side_decision(
+                match container_horizontal_side_decision(
                     table,
                     tree,
                     container,
@@ -4346,27 +4837,50 @@ fn proven_container_content_width(
                         value: sm::StyleValue::Keyword { value },
                         ..
                     } if matches!(value.as_str(), "none" | "hidden") => Some(0.0),
-                    Decision::Winner { .. } => {
-                        match length_of(
-                            container_side_decision(
-                                table,
-                                tree,
-                                container,
-                                property,
-                                viewport,
-                                color_scheme,
-                            ),
-                            false,
+                    Decision::Winner {
+                        value: sm::StyleValue::Keyword { value },
+                        ..
+                    } if matches!(
+                        value.as_str(),
+                        "dotted"
+                            | "dashed"
+                            | "solid"
+                            | "double"
+                            | "groove"
+                            | "ridge"
+                            | "inset"
+                            | "outset"
+                    ) =>
+                    {
+                        match container_horizontal_side_decision(
+                            table,
+                            tree,
+                            container,
+                            property,
+                            viewport,
+                            color_scheme,
                         ) {
-                            Some(length) => length.or(Some(0.0)),
-                            None => None,
+                            Decision::Absent => Some(3.0),
+                            Decision::Winner {
+                                value: sm::StyleValue::Length { value, unit },
+                                ..
+                            } => query_length_px(
+                                &sm::Length { value, unit },
+                                root_font_size,
+                                viewport,
+                            ),
+                            Decision::Winner {
+                                value: sm::StyleValue::Keyword { value },
+                                ..
+                            } => dui_css::value::border_width_keyword_px(&value),
+                            _ => None,
                         }
                     }
-                    Decision::Unresolved { .. } => None,
+                    Decision::Winner { .. } | Decision::Unresolved { .. } => None,
                 }
             } else {
                 match length_of(
-                    container_side_decision(
+                    container_horizontal_side_decision(
                         table,
                         tree,
                         container,
@@ -4612,7 +5126,7 @@ fn container_condition_state(
                 Decision::Winner {
                     value: sm::StyleValue::Keyword { value },
                     ..
-                } if display_invalidates_inline_size_containment(&value)
+                } if !display_supports_inline_size_containment_proof(&value)
                     || tree.element(container).tag == "svg" =>
                 {
                     return ContainerConditionEvidence::new(
@@ -5867,6 +6381,112 @@ fn dir_attribute_proof(tree: &ElementTree, element: usize) -> Option<WritingProo
     None
 }
 
+fn unmodeled_inherited_property_may_apply(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    css_property: &str,
+) -> bool {
+    for rule_id in exact_rule_ids(table, tree.table_identity, css_property).iter() {
+        let Some(rule_index) = rule_index_by_id(table, tree.table_identity, rule_id) else {
+            return true;
+        };
+        let rule = &table.rules[rule_index];
+        if dui_css::rule_targets_pseudo_element(rule) {
+            continue;
+        }
+        if match_complex(
+            &rule.selector_ast,
+            rule_selector_identity(tree.table_identity, rule_index),
+            tree,
+            element,
+            0,
+        ) != Tri::No
+        {
+            return true;
+        }
+    }
+    false
+}
+
+fn inherited_keyword_container_proof(
+    table: &sm::BuiltCssCascade,
+    rule_ids: BTreeSet<String>,
+    tree: &ElementTree,
+    element: usize,
+    property: &str,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> InheritedKeyword {
+    let ids: Vec<_> = rule_ids.into_iter().collect();
+    let properties = singleton(property);
+    let mut current = element;
+    for _ in 0..tree.elements.len() {
+        let record = tree.element(current);
+        if record.inline_axis_possible
+            || record.attrs_open
+            || (property == "writing-mode"
+                && unmodeled_inherited_property_may_apply(
+                    table,
+                    tree,
+                    current,
+                    "-webkit-writing-mode",
+                ))
+            || css_animation_may_override(
+                table,
+                tree,
+                current,
+                viewport,
+                color_scheme,
+                false,
+                property,
+            )
+            || css_animation_may_override(
+                table,
+                tree,
+                current,
+                viewport,
+                color_scheme,
+                false,
+                "all",
+            )
+        {
+            return InheritedKeyword::Unknown;
+        }
+        match decide_simple(
+            table,
+            &ids,
+            &properties,
+            None,
+            None,
+            None,
+            tree,
+            current,
+            viewport,
+            color_scheme,
+        ) {
+            Decision::Absent => {}
+            Decision::Winner {
+                value: sm::StyleValue::Keyword { value },
+                ..
+            } => match value.as_str() {
+                "inherit" | "unset" => {}
+                "initial" => return InheritedKeyword::Initial,
+                "revert" | "revert-layer" => return InheritedKeyword::Unknown,
+                _ => return InheritedKeyword::Value(value),
+            },
+            Decision::Winner { .. } | Decision::Unresolved { .. } => {
+                return InheritedKeyword::Unknown;
+            }
+        }
+        let Some(parent) = tree.element(current).parent else {
+            return InheritedKeyword::Initial;
+        };
+        current = parent;
+    }
+    InheritedKeyword::Unknown
+}
+
 fn writing_proof_uncached(
     table: &sm::BuiltCssCascade,
     direction_rule_ids: BTreeSet<String>,
@@ -5879,7 +6499,7 @@ fn writing_proof_uncached(
     if let Some(proof) = dir_attribute_proof(tree, element) {
         return proof;
     }
-    let direction = inherited_keyword(
+    let direction = inherited_keyword_container_proof(
         table,
         direction_rule_ids,
         tree,
@@ -5888,7 +6508,7 @@ fn writing_proof_uncached(
         viewport,
         color_scheme,
     );
-    let writing_mode = inherited_keyword(
+    let writing_mode = inherited_keyword_container_proof(
         table,
         writing_mode_rule_ids,
         tree,
@@ -6063,6 +6683,76 @@ fn logical_competitors_uncached(css_property: &str) -> Option<BTreeSet<String>> 
 thread_local! {
     static LOGICAL_COMPETITORS_CACHE: RefCell<BTreeMap<String, Option<Rc<BTreeSet<String>>>>> =
         RefCell::new(BTreeMap::new());
+}
+
+fn physical_size_property(css_property: &str) -> bool {
+    matches!(
+        css_property,
+        "width" | "height" | "min-width" | "min-height" | "max-width" | "max-height"
+    )
+}
+
+/// Whether any evidence can make a logical size longhand compete with a physical size.
+/// Physical sizes do not intrinsically depend on writing mode; the writing proof is
+/// needed only when a logical size declaration, inline style, unknown sheet or
+/// animation can enter the same cascade. Logical sizes are not inherited, so only the
+/// element's own inline evidence is relevant here.
+fn size_logical_competition_may_apply(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+) -> bool {
+    const LOGICAL_SIZES: [&str; 6] = [
+        "inline-size",
+        "block-size",
+        "min-inline-size",
+        "min-block-size",
+        "max-inline-size",
+        "max-block-size",
+    ];
+    let record = tree.element(element);
+    if record.inline_logical_size_possible || record.attrs_open {
+        return true;
+    }
+    for property in LOGICAL_SIZES {
+        for id in exact_rule_ids(table, tree.table_identity, property).iter() {
+            let Some(index) = rule_index_by_id(table, tree.table_identity, id) else {
+                return true;
+            };
+            if rule_state(
+                &table.rules[index],
+                index,
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            )
+            .0 != Tri::No
+            {
+                return true;
+            }
+        }
+    }
+    match animation_override_evidence(
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        AnimationLookup::Property { settled_execution },
+    )
+    .as_ref()
+    {
+        AnimationOverrideEvidence::None => false,
+        AnimationOverrideEvidence::All => true,
+        AnimationOverrideEvidence::Properties(properties) => properties
+            .iter()
+            .any(|animated| LOGICAL_SIZES.contains(&animated.as_str())),
+    }
 }
 
 pub(crate) fn logical_competitors(css_property: &str) -> Option<Rc<BTreeSet<String>>> {
@@ -9824,6 +10514,7 @@ fn animation_override_evidence_uncached(
             table_identity: tree.table_identity,
             evaluation_scope: next_evaluation_scope(),
             container_inline_sizes: tree.container_inline_sizes.clone(),
+            font_minimums: tree.font_minimums,
         };
         (table, &uncertain_tree)
     } else {
@@ -9986,6 +10677,40 @@ fn css_animation_may_override(
     }
 }
 
+/// Animation evidence that invalidates a cascade winner no matter how logical
+/// properties later map: either the keyframes set is unknown, or the exact physical
+/// property is explicitly animated. Logical-only animation still needs the writing
+/// proof and is handled by the ordinary cascade path.
+fn css_animation_overrides_without_axis_mapping(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+    css_property: &str,
+) -> bool {
+    match animation_override_evidence(
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        AnimationLookup::Property { settled_execution },
+    )
+    .as_ref()
+    {
+        AnimationOverrideEvidence::None => false,
+        AnimationOverrideEvidence::All => true,
+        AnimationOverrideEvidence::Properties(properties) => properties.contains(css_property),
+    }
+}
+
+fn animation_uncertainty_decision() -> Decision {
+    let reason = "CSS animation keyframe effects are not part of the cascade proof".to_owned();
+    unresolved_decision(reason.clone(), vec![reason])
+}
+
 fn decide_declaration(
     table: &sm::BuiltCssCascade,
     direction_rule_ids: BTreeSet<String>,
@@ -10133,6 +10858,15 @@ fn decide_declaration_uncached(
     let mut properties = singleton_cached(&reference.css_property);
     let mut extra_rule_ids = None;
     if let Some(competitors) = logical_competitors(&reference.css_property) {
+        let size_proof_unneeded = physical_size_property(&reference.css_property)
+            && !size_logical_competition_may_apply(
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+                settled_execution,
+            );
         match writing_proof(
             table,
             direction_rule_ids.clone(),
@@ -10145,6 +10879,9 @@ fn decide_declaration_uncached(
             WritingProof::LtrHorizontal => {
                 properties = competitors.clone();
                 extra_rule_ids = None;
+            }
+            WritingProof::Unknown | WritingProof::Unsupported if size_proof_unneeded => {
+                properties = competitors.clone();
             }
             WritingProof::Unknown | WritingProof::Unsupported
                 if matches!(reference.css_property.as_str(), "overflow-x" | "overflow-y")
@@ -10164,6 +10901,17 @@ fn decide_declaration_uncached(
                 return unresolved_decision(reason.clone(), vec![reason]);
             }
             WritingProof::Unknown => {
+                if css_animation_overrides_without_axis_mapping(
+                    table,
+                    tree,
+                    element,
+                    viewport,
+                    color_scheme,
+                    settled_execution,
+                    &reference.css_property,
+                ) {
+                    return animation_uncertainty_decision();
+                }
                 let reason = "document writing mode or direction is unproven".to_owned();
                 return unresolved_decision(reason.clone(), vec![reason]);
             }
@@ -10341,8 +11089,7 @@ fn decide_declaration_uncached(
             settled_execution,
             &reference.css_property,
         ) {
-        let reason = "CSS animation keyframe effects are not part of the cascade proof".to_owned();
-        unresolved_decision(reason.clone(), vec![reason])
+        animation_uncertainty_decision()
     } else {
         decision
     };
@@ -11653,6 +12400,10 @@ mod tests {
             rendered: Tri::Yes,
             inline_display: false,
             inline_style_possible: true,
+            inline_axis_possible: true,
+            inline_logical_size_possible: true,
+            inline_container_type_possible: true,
+            inline_container_name_possible: true,
             inline_custom_properties: std::collections::BTreeMap::new(),
             empty: Tri::Yes,
             svg_namespace: false,
@@ -11676,6 +12427,7 @@ mod tests {
             subject_index: None,
             autofocus: Default::default(),
             container_inline_sizes: std::collections::BTreeMap::new(),
+            font_minimums: None,
         };
         let check = |tree: &ElementTree, index, selector: &str, expected| {
             let (ast, _, _) = dui_css::parse_selector(selector);
@@ -11797,6 +12549,7 @@ mod tests {
                 table_identity: super::next_table_identity(),
                 evaluation_scope: super::next_evaluation_scope(),
                 container_inline_sizes: std::collections::BTreeMap::new(),
+                font_minimums: None,
             };
             for depth in [2, 32, 33, 67] {
                 assert_eq!(
@@ -11837,6 +12590,7 @@ mod tests {
             table_identity: 0,
             evaluation_scope: 0,
             container_inline_sizes: std::collections::BTreeMap::new(),
+            font_minimums: None,
         };
         assert_eq!(
             element_namespace_state(&tree, 2, super::HTML_NAMESPACE),
@@ -14969,6 +15723,7 @@ fn decide_with_merged_table(
         color_scheme,
         dom_attrs_closed,
         mount_ancestors,
+        font_minimums,
     );
     drop(source_index);
     tree.subject_index = Some(SubjectIndex::new(table));
@@ -16047,6 +16802,10 @@ mod cascade_determinism_tests {
                 rendered: Tri::Yes,
                 inline_display: false,
                 inline_style_possible: true,
+                inline_axis_possible: true,
+                inline_logical_size_possible: true,
+                inline_container_type_possible: true,
+                inline_container_name_possible: true,
                 inline_custom_properties: BTreeMap::new(),
                 empty: Tri::Yes,
                 svg_namespace: false,
@@ -16057,6 +16816,7 @@ mod cascade_determinism_tests {
             table_identity,
             evaluation_scope: next_evaluation_scope(),
             container_inline_sizes: std::collections::BTreeMap::new(),
+            font_minimums: None,
         }
     }
 

@@ -290,7 +290,8 @@ fn grid_rule(id: &str, order: u32, css_property: &str, raw: &str) -> Value {
 fn grid_target(css_property: &str, raw: &str) -> sm::Element {
     let target_node = element("target@0", "div", "card", vec![], vec![]);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
-    let source = model(root, vec![grid_rule("r1", 1, css_property, raw)], vec![]);
+    let mut source = model(root, vec![grid_rule("r1", 1, css_property, raw)], vec![]);
+    close_static_document(&mut source);
     let expanded = expand(&source, Some(800.0));
     target(&expanded.model)
 }
@@ -439,7 +440,7 @@ fn environment_variables_resolve_in_expanded_lengths() {
         ],
     );
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
-    let source = model(
+    let mut source = model(
         root,
         vec![grid_rule(
             "r1",
@@ -449,6 +450,7 @@ fn environment_variables_resolve_in_expanded_lengths() {
         )],
         vec![],
     );
+    close_static_document(&mut source);
     let expanded = expand(&source, Some(800.0));
     let target = target(&expanded.model);
     for property in [
@@ -1152,7 +1154,9 @@ fn important_layer_order_is_reversed_and_shorthand_resets_participate() {
     let target_decl = declaration("width", "width");
     let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
-    let expanded = expand(&model(root, rules, layers), Some(800.0));
+    let mut source = model(root, rules, layers);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
     assert!(
         matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 3.0),
         "important layered order must reverse"
@@ -1170,7 +1174,9 @@ fn important_layer_order_is_reversed_and_shorthand_resets_participate() {
     let target_decl = declaration("borderStyle", "border-style");
     let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
-    let expanded = expand(&model(root, vec![reset_rule], vec![]), Some(800.0));
+    let mut source = model(root, vec![reset_rule], vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
     let target = target(&expanded.model);
     assert!(target.style.iter().any(|declaration| {
         declaration.property == sm::StyleProperty::BorderStyle
@@ -1470,7 +1476,7 @@ fn logical_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
     let target_decl = declaration("paddingStart", "padding-inline-start");
     let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
-    let source = model(
+    let mut source = model(
         root,
         rules,
         vec![
@@ -1478,6 +1484,7 @@ fn logical_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
             json!({"name":"utilities","order":1}),
         ],
     );
+    close_static_document(&mut source);
     let expanded = expand(&source, Some(800.0));
     let target = target(&expanded.model);
     (expanded, target)
@@ -1558,7 +1565,8 @@ fn parsed_css_rule(id: &str, order: u32, css_property: &str, raw: &str) -> Value
 fn border_computation_case(rules: Vec<Value>, style: Vec<Value>) -> sm::Element {
     let target_node = element("target@0", "div", "card", vec![], style);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
-    let source = model(root, rules, vec![]);
+    let mut source = model(root, rules, vec![]);
+    close_static_document(&mut source);
     target(&expand(&source, Some(800.0)).model)
 }
 
@@ -1597,7 +1605,7 @@ fn border_reset_rule() -> Value {
 fn border_logical_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
     let target_node = element("target@0", "div", "card", vec![], vec![]);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
-    let source = model(
+    let mut source = model(
         root,
         rules,
         vec![
@@ -1605,6 +1613,7 @@ fn border_logical_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Ele
             json!({"name":"utilities","order":1}),
         ],
     );
+    close_static_document(&mut source);
     let expanded = expand(&source, Some(800.0));
     let target = target(&expanded.model);
     (expanded, target)
@@ -2047,7 +2056,8 @@ fn omitted_border_color_currentcolor_uses_the_computed_color() {
     let target_decl = declaration("borderTopColor", "border-top-color");
     let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
-    let source = model(root, vec![border, color], vec![]);
+    let mut source = model(root, vec![border, color], vec![]);
+    close_static_document(&mut source);
     let expanded = expand(&source, Some(800.0));
     let target = target(&expanded.model);
     let border_color = target
@@ -2764,6 +2774,7 @@ fn keyframe_var_source(css: &str) -> sm::SourceModel {
     css_file.path = "styles/compiled.css".into();
     source.files.push(css_file);
     source.built_css_cascade = Some(dui_css::parse_file(&sheet).model);
+    close_static_document(&mut source);
     source
 }
 
@@ -3433,7 +3444,7 @@ fn opaque_border_shorthand_keeps_width_unresolved_when_its_style_is_unknown() {
         "--border",
         json!({"kind":"keyword","value":"solid"}),
     );
-    let source = model(
+    let mut source = model(
         root,
         vec![
             parsed_css_rule("r-border", 1, "border", "var(--border)"),
@@ -3442,6 +3453,7 @@ fn opaque_border_shorthand_keeps_width_unresolved_when_its_style_is_unknown() {
         ],
         vec![],
     );
+    close_static_document(&mut source);
     let expanded = expand(&source, Some(800.0));
     let target = target(&expanded.model);
     for property in [
@@ -4106,7 +4118,9 @@ fn border_target_style() -> Vec<Value> {
 fn border_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
     let target_node = element("target@0", "div", "card", vec![], border_target_style());
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
-    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    let mut source = model(root, rules, vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
     let target = target(&expanded.model);
     (expanded, target)
 }
@@ -4198,6 +4212,7 @@ fn calc_shorthand_case(rules: Vec<Value>) -> sm::Element {
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
     let mut source = model(root, rules, vec![]);
     proven_root_font(&mut source, 13.0);
+    close_static_document(&mut source);
     let expanded = expand(&source, Some(800.0));
     target(&expanded.model)
 }
@@ -5212,7 +5227,7 @@ fn inferred_rows_resolve_root_colour_variables_and_utility_colour() {
     ];
     let target_node = element("target@0", "button", "card", vec![], style);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
-    let source = model(
+    let mut source = model(
         root,
         vec![
             base_button,
@@ -5226,6 +5241,7 @@ fn inferred_rows_resolve_root_colour_variables_and_utility_colour() {
             json!({"name":"utilities","order":1}),
         ],
     );
+    close_static_document(&mut source);
     let expanded = expand(&source, Some(800.0));
     let target = target(&expanded.model);
     let color = target
@@ -5379,7 +5395,7 @@ fn explicit_inherit_uses_the_parent_computed_border_width_keyword() {
     let child = element("child@0", "canvas", "child", vec![], vec![]);
     let parent = element("parent@0", "div", "parent", vec![child], vec![]);
     let root = element("root@0", "section", "shell", vec![parent], vec![]);
-    let source = model(
+    let mut source = model(
         root,
         vec![
             parsed_class_css_rule("r-child-style", 3, "child", "border-style", "solid"),
@@ -5389,6 +5405,7 @@ fn explicit_inherit_uses_the_parent_computed_border_width_keyword() {
         ],
         vec![],
     );
+    close_static_document(&mut source);
     let expanded = expand(&source, Some(800.0));
     let sm::Node::Element(root) = &expanded.model.components[0].root else {
         panic!("root")
@@ -7158,11 +7175,12 @@ fn repeated_component_instances_each_keep_closed_dom_attribute_proof() {
             "location": location(),
         },
     });
-    let source = model_components(
+    let mut source = model_components(
         vec![root_component, button_component],
         vec![base_color, pressed_color, icon_border],
         vec![],
     );
+    close_static_document(&mut source);
     let expanded = expand(&source, Some(800.0));
     let sm::Node::Element(root) = &expanded
         .model
@@ -8482,6 +8500,7 @@ fn inherited_box_lengths_require_proven_parent_absence_or_computed_value() {
             let mut source = model(parent, rules, vec![]);
             if web {
                 source.extractor.name = "dui-lang-html".to_owned();
+                close_static_document(&mut source);
             }
             if unknown {
                 source = with_unknown_sheets(source, unbounded_unknown_sheet());
@@ -8596,6 +8615,7 @@ fn inherited_spacing_uses_the_parent_font_and_keeps_conditional_spacing_unknown(
             vec![],
         );
         source.extractor.name = "dui-lang-html".to_owned();
+        close_static_document(&mut source);
         let child = target(&expand(&source, Some(800.)).model);
         let result = style_value(&child, sm::StyleProperty::PaddingBottom);
         if conditional {
@@ -8842,6 +8862,18 @@ fn transform_custom_property_environment_resolves_composed_utility_transform() {
 
 // --- #895: container queries, root inherit seeding, list-style-type, SVG transform ---
 
+fn close_static_document(source: &mut sm::SourceModel) {
+    let mount_ancestors: Vec<sm::DocumentElementFacts> = serde_json::from_value(json!([
+        {"tag":"html","closed":true,"classes":[],"attributes":{},"location":location()},
+        {"tag":"body","closed":true,"classes":[],"attributes":{},"location":location()}
+    ]))
+    .expect("mount ancestors");
+    let document = source.document_style.get_or_insert_with(Default::default);
+    if document.mount_ancestors.is_empty() {
+        document.mount_ancestors = mount_ancestors;
+    }
+}
+
 fn container_query_case(
     query: Value,
     container_width: Value,
@@ -8918,11 +8950,9 @@ fn container_query_case_with_type(
     let card = element("card@0", "div", "card", vec![], vec![target_decl]);
     let container = element("container@0", "div", "container", vec![card], vec![]);
     let root = element("root@0", "section", "shell", vec![container], vec![]);
-    expand_with_container_sizes(
-        &model(root, rules, vec![]),
-        Some(800.0),
-        proven_container_inline_sizes,
-    )
+    let mut source = model(root, rules, vec![]);
+    close_static_document(&mut source);
+    expand_with_container_sizes(&source, Some(800.0), proven_container_inline_sizes)
 }
 
 fn card_element(model: &sm::SourceModel) -> sm::Element {
@@ -9025,7 +9055,9 @@ fn container_query_uncertain_nearest_container_blocks_an_outer_match() {
     let inner = element("inner@0", "div", "inner", vec![card], vec![]);
     let outer = element("outer@0", "div", "outer", vec![inner], vec![]);
     let root = element("root@0", "section", "shell", vec![outer], vec![]);
-    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    let mut source = model(root, rules, vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
     let card = nested_target(&expanded.model, &[0, 0, 0]);
     assert!(
         matches!(
@@ -9039,11 +9071,15 @@ fn container_query_uncertain_nearest_container_blocks_an_outer_match() {
 
 #[test]
 fn container_query_container_without_size_containment_stays_unknown() {
-    for (display, expected_reason) in [
-        (Some("contents"), "no principal box"),
-        (Some("inline"), "inline-size containment cannot apply"),
-        (Some("table"), "inline-size containment cannot apply"),
-        (None, "display is unproven"),
+    for (display, expected_reason, uncertain_display) in [
+        (Some("contents"), "no principal box", false),
+        (
+            Some("inline"),
+            "inline-size containment cannot apply",
+            false,
+        ),
+        (Some("table"), "inline-size containment cannot apply", false),
+        (None, "display is unproven", true),
     ] {
         let class_rule = |id, order, property, value| {
             rule(
@@ -9080,6 +9116,16 @@ fn container_query_container_without_size_containment_stays_unknown() {
                 "display",
                 json!({"kind":"keyword","value":display}),
             ));
+        } else if uncertain_display {
+            let mut uncertain = class_rule(
+                "r-display",
+                3,
+                "display",
+                json!({"kind":"keyword","value":"contents"}),
+            );
+            uncertain["when"] =
+                json!([{"query":"(unknown)","unsupported":["media-feature:unknown"]}]);
+            rules.push(uncertain);
         }
         let mut queried = width_rule(
             "r-queried",
@@ -9096,7 +9142,9 @@ fn container_query_container_without_size_containment_stays_unknown() {
         let card = element("card@0", "div", "card", vec![], vec![target_decl]);
         let container = element("container@0", "div", "container", vec![card], vec![]);
         let root = element("root@0", "section", "shell", vec![container], vec![]);
-        let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+        let mut source = model(root, rules, vec![]);
+        close_static_document(&mut source);
+        let expanded = expand(&source, Some(800.0));
         let card = nested_target(&expanded.model, &[0, 0]);
         assert!(
             matches!(
@@ -9184,7 +9232,9 @@ fn assert_container_query_flex_input_blocks_the_width_compile_time_proof(
     let card = element("card@0", "div", "card", vec![], vec![target_decl]);
     let container = element("container@0", "div", "container", vec![card], vec![]);
     let root = element("root@0", "section", "shell", vec![container], vec![]);
-    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    let mut source = model(root, rules, vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
     let card = nested_target(&expanded.model, &[0, 0]);
     assert!(
         matches!(
@@ -9310,7 +9360,9 @@ fn container_query_width_clamp_case(extra_rules: Vec<Value>, query_min_width: f6
     let card = element("card@0", "div", "card", vec![], vec![target_decl]);
     let container = element("container@0", "div", "container", vec![card], vec![]);
     let root = element("root@0", "section", "shell", vec![container], vec![]);
-    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    let mut source = model(root, rules, vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
     nested_target(&expanded.model, &[0, 0])
 }
 
@@ -9362,6 +9414,262 @@ fn container_query_width_limits_apply_max_before_min_and_none_has_no_limit() {
     assert!(
         matches!(width(&unlimited), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
         "max-width:none imposes no limit on the 200px width: {unlimited:#?}"
+    );
+}
+
+#[test]
+fn container_query_unknown_display_keyword_stays_compile_time_unproven() {
+    let mut bogus_display =
+        container_clamp_rule(4, "display", json!({"kind":"keyword","value":"bogus"}));
+    bogus_display["id"] = json!("r-display-bogus");
+    let unproven = container_query_width_clamp_case(vec![bogus_display], 150.0);
+    assert!(
+        matches!(
+            width(&unproven),
+            Some(sm::StyleValue::Unresolved { reason, .. })
+                if reason.contains("inline-size containment cannot apply")
+        ),
+        "an unrecognized display keyword is not proof of a block-like principal box: {unproven:#?}"
+    );
+
+    let mut uppercase_display =
+        container_clamp_rule(4, "display", json!({"kind":"keyword","value":"BLOCK"}));
+    uppercase_display["id"] = json!("r-display-uppercase");
+    let uppercase = container_query_width_clamp_case(vec![uppercase_display], 150.0);
+    assert!(
+        matches!(width(&uppercase), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "display keywords remain ASCII case-insensitive: {uppercase:#?}"
+    );
+}
+
+#[test]
+fn container_query_border_box_uses_medium_initial_border_width_when_style_is_visible() {
+    let expanded = container_query_width_clamp_case(
+        vec![
+            container_clamp_rule(
+                4,
+                "box-sizing",
+                json!({"kind":"keyword","value":"border-box"}),
+            ),
+            container_clamp_rule(
+                5,
+                "border-left-style",
+                json!({"kind":"keyword","value":"solid"}),
+            ),
+            container_clamp_rule(
+                6,
+                "border-right-style",
+                json!({"kind":"keyword","value":"solid"}),
+            ),
+        ],
+        195.0,
+    );
+    assert!(
+        !matches!(
+            width(&expanded),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
+        ),
+        "the 200px border-box width loses 3px of initial medium border on each side, so min-width:195px cannot match: {expanded:#?}"
+    );
+
+    for style in ["initial", "bogus"] {
+        let unproven = container_query_width_clamp_case(
+            vec![
+                container_clamp_rule(
+                    4,
+                    "box-sizing",
+                    json!({"kind":"keyword","value":"border-box"}),
+                ),
+                container_clamp_rule(
+                    5,
+                    "border-left-style",
+                    json!({"kind":"keyword","value":style}),
+                ),
+                container_clamp_rule(
+                    6,
+                    "border-right-style",
+                    json!({"kind":"keyword","value":style}),
+                ),
+            ],
+            150.0,
+        );
+        assert!(
+            matches!(
+                width(&unproven),
+                Some(sm::StyleValue::Unresolved { reason, .. })
+                    if reason.contains("content-box inline size")
+            ),
+            "border-left/right-style:{style} is not proof of a visible border: {unproven:#?}"
+        );
+    }
+}
+
+#[test]
+fn container_query_border_box_deducts_logical_padding_in_horizontal_ltr() {
+    let logical_rules = || {
+        vec![
+            container_clamp_rule(
+                4,
+                "box-sizing",
+                json!({"kind":"keyword","value":"border-box"}),
+            ),
+            container_clamp_rule(
+                5,
+                "padding-inline-start",
+                json!({"kind":"length","value":10.0,"unit":"px"}),
+            ),
+            container_clamp_rule(
+                6,
+                "padding-inline-end",
+                json!({"kind":"length","value":10.0,"unit":"px"}),
+            ),
+        ]
+    };
+    let above = container_query_width_clamp_case(logical_rules(), 190.0);
+    assert!(
+        !matches!(
+            width(&above),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
+        ),
+        "logical inline padding is horizontal padding in LTR, so the content width is 180 rather than 200: {above:#?}"
+    );
+    let exact = container_query_width_clamp_case(logical_rules(), 180.0);
+    assert!(
+        matches!(
+            width(&exact),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
+        ),
+        "the exact 180px content width satisfies the inclusive bound: {exact:#?}"
+    );
+}
+
+#[test]
+fn container_query_scrollbar_affecting_overflow_stays_compile_time_unproven() {
+    let overflow_rule = |order: u32, property: &str, keyword: &str| {
+        container_clamp_rule(order, property, json!({"kind":"keyword","value":keyword}))
+    };
+    for (label, rules, applies) in [
+        (
+            "a vertical scroll bar can consume inline space",
+            vec![overflow_rule(4, "overflow-y", "scroll")],
+            false,
+        ),
+        (
+            "overlay is a legacy alias of auto, not proof of overlay scrollbars",
+            vec![overflow_rule(4, "overflow-y", "overlay")],
+            false,
+        ),
+        (
+            "horizontal auto computes vertical visible to auto",
+            vec![
+                overflow_rule(4, "overflow-x", "auto"),
+                overflow_rule(5, "overflow-y", "visible"),
+            ],
+            false,
+        ),
+        (
+            "clip in both axes cannot create a scrollbar gutter",
+            vec![
+                overflow_rule(4, "overflow-x", "clip"),
+                overflow_rule(5, "overflow-y", "visible"),
+            ],
+            true,
+        ),
+        (
+            "a stable gutter with hidden block overflow reserves space for classic scrollbars",
+            vec![
+                overflow_rule(4, "overflow-y", "hidden"),
+                overflow_rule(5, "scrollbar-gutter", "stable"),
+            ],
+            false,
+        ),
+        (
+            "hidden block overflow with the automatic gutter reserves no scrollbar space",
+            vec![
+                overflow_rule(4, "overflow-y", "hidden"),
+                overflow_rule(5, "scrollbar-gutter", "auto"),
+            ],
+            true,
+        ),
+        (
+            "overflow-block aliases overflow-y in the proven horizontal writing mode",
+            vec![overflow_rule(4, "overflow-block", "scroll")],
+            false,
+        ),
+        (
+            "scrollbar-width:none proves that even overflow:scroll has no gutter",
+            vec![
+                overflow_rule(4, "overflow-y", "scroll"),
+                overflow_rule(5, "scrollbar-width", "none"),
+            ],
+            true,
+        ),
+        (
+            "a stable gutter does not apply when both computed axes are non-scrollable",
+            vec![
+                overflow_rule(4, "overflow-x", "clip"),
+                overflow_rule(5, "overflow-y", "visible"),
+                overflow_rule(6, "scrollbar-gutter", "stable"),
+            ],
+            true,
+        ),
+    ] {
+        let card = container_query_width_clamp_case(rules, 150.0);
+        assert_eq!(
+            matches!(width(&card), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+            applies,
+            "{label}: {card:#?}"
+        );
+    }
+}
+
+#[test]
+fn container_query_flex_item_width_requires_a_definite_minimum() {
+    let shell_flex = || {
+        rule(
+            "r-shell-flex",
+            ".shell",
+            json!({"compounds":[class(&["shell"])]}),
+            [0, 1, 0],
+            None,
+            1,
+            false,
+            "display",
+            vec![json!({"cssProperty":"display","value":{"kind":"keyword","value":"flex"}})],
+            json!(null),
+        )
+    };
+    let shrink_zero =
+        || container_clamp_rule(5, "flex-shrink", json!({"kind":"number","value":0.0}));
+
+    let automatic_minimum =
+        container_query_width_clamp_case(vec![shell_flex(), shrink_zero()], 150.0);
+    assert!(
+        !matches!(
+            width(&automatic_minimum),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
+        ),
+        "min-width:auto can enlarge a flex item from its contents, even with flex-shrink:0: {automatic_minimum:#?}"
+    );
+
+    let definite_minimum = container_query_width_clamp_case(
+        vec![
+            shell_flex(),
+            shrink_zero(),
+            container_clamp_rule(
+                6,
+                "min-width",
+                json!({"kind":"length","value":0.0,"unit":"px"}),
+            ),
+        ],
+        150.0,
+    );
+    assert!(
+        matches!(
+            width(&definite_minimum),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
+        ),
+        "min-width:0 removes the content-based automatic minimum: {definite_minimum:#?}"
     );
 }
 
@@ -9440,7 +9748,9 @@ fn container_query_border_box_min_width_clamps_before_padding_is_subtracted() {
     let card = element("card@0", "div", "card", vec![], vec![target_decl]);
     let container = element("container@0", "div", "container", vec![card], vec![]);
     let root = element("root@0", "section", "shell", vec![container], vec![]);
-    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    let mut source = model(root, rules, vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
     let card = nested_target(&expanded.model, &[0, 0]);
     assert!(
         width(&card).is_none(),
@@ -9582,6 +9892,31 @@ fn container_query_not_and_or_use_tri_state_width_leaves() {
 }
 
 #[test]
+fn container_query_negative_width_bounds_follow_range_semantics() {
+    for (logic, applies, label) in [
+        (
+            json!({"type":"width","minWidth":{"value":-100.0,"unit":"px"}}),
+            true,
+            "every nonnegative width is greater than or equal to a negative bound",
+        ),
+        (
+            json!({"type":"width","maxWidth":{"value":-100.0,"unit":"px"}}),
+            false,
+            "a nonnegative width is never less than or equal to a negative bound",
+        ),
+    ] {
+        let query = json!({"query":"negative range fixture","logic":logic});
+        let expanded = container_query_case(query, json!(null), true);
+        let card = card_element(&expanded.model);
+        assert_eq!(
+            matches!(width(&card), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+            applies,
+            "{label}: {card:#?}"
+        );
+    }
+}
+
+#[test]
 fn container_query_block_axis_features_select_only_size_containers() {
     let query = || {
         json!({"query":"(min-width: 150px) or (height > 10px)","logic":{
@@ -9606,6 +9941,45 @@ fn container_query_block_axis_features_select_only_size_containers() {
             Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
         ),
         "a size container is eligible for both features, so the true width disjunct decides: {full:#?}"
+    );
+
+    let value_first_height = json!({"query":"(min-width: 150px) or (100px < height < 200px)","logic":{
+        "type":"or","queries":[
+            {"type":"width","minWidth":{"value":150.0,"unit":"px"}},
+            {"type":"unsupported","reason":"container-feature:100px < height < 200px"}
+        ]
+    },"unsupported":["container-feature:100px < height < 200px"]});
+    let inline = container_query_case(value_first_height, json!(null), true);
+    assert!(
+        !matches!(
+            width(&card_element(&inline.model)),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
+        ),
+        "value-first range syntax still names a block-axis height feature: {inline:#?}"
+    );
+
+    let escaped_height = json!({"query":"(min-width: 150px) or (\\68 eight > 10px)","logic":{
+        "type":"or","queries":[
+            {"type":"width","minWidth":{"value":150.0,"unit":"px"}},
+            {"type":"unsupported","reason":"container-feature:\\68 eight > 10px"}
+        ]
+    },"unsupported":["container-feature:\\68 eight > 10px"]});
+    let inline = container_query_case(escaped_height.clone(), json!(null), true);
+    assert!(
+        !matches!(
+            width(&card_element(&inline.model)),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
+        ),
+        "the escaped identifier \\68 eight decodes to the block-axis height feature: {inline:#?}"
+    );
+    let full =
+        container_query_case_with_type(escaped_height, json!(null), Some("size"), BTreeMap::new());
+    assert!(
+        matches!(
+            width(&card_element(&full.model)),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
+        ),
+        "a size container remains eligible for the escaped height feature: {full:#?}"
     );
 }
 

@@ -686,6 +686,103 @@ fn declaration_is_for_property(text: &str, property: &str) -> bool {
         .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case(property))
 }
 
+fn unmodeled_keyword_winner(element: &sm::Element, property: &str) -> Option<Option<String>> {
+    let mut entries = element
+        .unmodeled_style
+        .iter()
+        .filter(|style| style.css_property == property);
+    let Some(entry) = entries.next() else {
+        return Some(None);
+    };
+    if entries.next().is_some() {
+        return None;
+    }
+    let raw = entry.substituted_value.as_deref().map_or_else(
+        || declaration_value_text(&entry.text),
+        declaration_value_text,
+    );
+    simple_css_keyword(raw).map(Some)
+}
+
+fn modeled_overflow_keyword(element: &sm::Element, property: sm::StyleProperty) -> Option<String> {
+    match element
+        .style
+        .iter()
+        .filter(|declaration| declaration.property == property)
+        .last()
+    {
+        None => Some("visible".to_owned()),
+        Some(sm::StyleDeclaration {
+            when: None,
+            value: sm::StyleValue::Keyword { value },
+            ..
+        }) => {
+            let value = value.to_ascii_lowercase();
+            matches!(
+                value.as_str(),
+                "visible" | "hidden" | "clip" | "scroll" | "auto" | "overlay"
+            )
+            .then_some(value)
+        }
+        _ => None,
+    }
+}
+
+/// Whether Chrome-classic scrollbars can reduce the element's content-box inline size.
+/// `dui-layout` itself uses zero-thickness scrollbars, so a layout-proven input width may
+/// be used for a container query only when the gutter is proven absent. The overflow pair
+/// conversion follows CSS Overflow 3 §3.1; `stable` follows §5.1. Overlay scrollbars are
+/// UA-defined, so `auto` and the legacy `overlay` alias stay conservative.
+fn classic_scrollbar_may_consume_inline_width(element: &sm::Element) -> bool {
+    if unmodeled_keyword_winner(element, "scrollbar-width")
+        .is_some_and(|winner| winner.as_deref() == Some("none"))
+    {
+        return false;
+    }
+    let mut axes = Vec::new();
+    for property in [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY] {
+        let Some(value) = modeled_overflow_keyword(element, property) else {
+            return true;
+        };
+        axes.push(if value == "overlay" {
+            "auto".to_owned()
+        } else {
+            value
+        });
+    }
+    let non_clipping_axes = axes
+        .iter()
+        .map(|value| !matches!(value.as_str(), "visible" | "clip"))
+        .collect::<Vec<_>>();
+    let mut computed = axes.clone();
+    for axis in 0..2 {
+        let other = 1 - axis;
+        if non_clipping_axes[other] {
+            if axes[axis] == "visible" {
+                computed[axis] = "auto".to_owned();
+            } else if axes[axis] == "clip" {
+                computed[axis] = "hidden".to_owned();
+            }
+        }
+    }
+    let block = computed[1].as_str();
+    if matches!(block, "auto" | "scroll") {
+        return true;
+    }
+    let gutter = match unmodeled_keyword_winner(element, "scrollbar-gutter") {
+        Some(None) => "auto".to_owned(),
+        Some(Some(value)) => value,
+        None => return true,
+    };
+    if matches!(gutter.as_str(), "auto" | "initial" | "unset") {
+        return false;
+    }
+    if gutter == "stable" {
+        return matches!(block, "hidden" | "auto" | "scroll");
+    }
+    true
+}
+
 /// Whether the one winning unmodeled declaration for a property is the literal initial
 /// value recorded in the spec table. Inline declarations are not accepted here: the
 /// executed style object can hide order and importance competition that the unmodeled
@@ -2707,6 +2804,7 @@ impl<'a> Context<'a> {
             || !finite(node)
             || !horizontal_axis(&self.elements, id)
             || proven_inline_size_container_type(entry.element).is_none()
+            || classic_scrollbar_may_consume_inline_width(entry.element)
             || matches!(
                 self.display_value(id).as_deref(),
                 None | Some("none" | "contents")
@@ -5852,6 +5950,84 @@ mod tests {
             affects_layout: effect.affects_layout,
             affects_paint: effect.affects_paint,
         });
+    }
+
+    #[test]
+    fn container_width_proof_accounts_for_classic_scrollbar_gutters() {
+        let case = |x: Option<&str>, y: Option<&str>, gutter: Option<&str>, width: Option<&str>| {
+            let mut target = element("target", "div", vec![]);
+            for (property, value) in [
+                (sm::StyleProperty::OverflowX, x),
+                (sm::StyleProperty::OverflowY, y),
+            ] {
+                if let Some(value) = value {
+                    keyword_style(
+                        &mut target,
+                        property,
+                        match property {
+                            sm::StyleProperty::OverflowX => "overflow-x",
+                            _ => "overflow-y",
+                        },
+                        value,
+                    );
+                }
+            }
+            for (property, value) in [("scrollbar-gutter", gutter), ("scrollbar-width", width)] {
+                if let Some(value) = value {
+                    add_unmodeled(
+                        &mut target,
+                        property,
+                        &format!("{property}:{value}"),
+                        sm::StyleSyntax::Stylesheet,
+                        None,
+                    );
+                }
+            }
+            classic_scrollbar_may_consume_inline_width(&target)
+        };
+
+        assert!(
+            !case(None, None, None, None),
+            "the initial overflow pair is visible"
+        );
+        assert!(case(None, Some("scroll"), None, None));
+        assert!(case(None, Some("overlay"), None, None));
+        assert!(
+            case(Some("auto"), Some("visible"), None, None),
+            "a scrollable x axis computes visible y to auto"
+        );
+        assert!(
+            !case(Some("clip"), Some("visible"), None, None),
+            "clip is not scrollable and does not convert the other axis"
+        );
+        assert!(case(None, Some("hidden"), Some("stable"), None));
+        assert!(!case(None, Some("hidden"), Some("auto"), None));
+        assert!(!case(None, Some("visible"), Some("stable"), None));
+        assert!(
+            !case(None, Some("scroll"), None, Some("none")),
+            "scrollbar-width:none proves that no gutter is present"
+        );
+
+        let mut ambiguous = element("target", "div", vec![]);
+        add_unmodeled(
+            &mut ambiguous,
+            "scrollbar-gutter",
+            "scrollbar-gutter:auto",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        let duplicate = ambiguous.unmodeled_style[0].clone();
+        ambiguous.unmodeled_style.push(duplicate);
+        assert!(classic_scrollbar_may_consume_inline_width(&ambiguous));
+
+        let mut invalid = element("target", "div", vec![]);
+        keyword_style(
+            &mut invalid,
+            sm::StyleProperty::OverflowY,
+            "overflow-y",
+            "bogus",
+        );
+        assert!(classic_scrollbar_may_consume_inline_width(&invalid));
     }
 
     #[test]

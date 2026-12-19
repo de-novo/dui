@@ -8139,20 +8139,24 @@ fn expand_container_query_fixed_point_with(
             layout_error: None,
         });
     }
+    let layout_viewport = options
+        .viewport
+        .and_then(|viewport| viewport.height.map(|height| (viewport.width, height)));
+    let Some((width, height)) = layout_viewport else {
+        return Ok(ContainerFixedPointExpansion {
+            expanded: expand(model, options)?,
+            converged: true,
+            rounds: 1,
+            proven_container_inline_sizes: BTreeMap::new(),
+            layout_error: None,
+        });
+    };
     let mut proven = BTreeMap::new();
     let mut layout_error = None;
     for round in 1..=CONTAINER_QUERY_FIXED_POINT_MAX_ROUNDS {
         let mut round_options = options.clone();
         round_options.proven_container_inline_sizes = proven.clone();
         let expanded = expand(model, &round_options)?;
-        let width = options
-            .viewport
-            .map(|viewport| viewport.width)
-            .unwrap_or(1440.0);
-        let height = options
-            .viewport
-            .and_then(|viewport| viewport.height)
-            .unwrap_or(920.0);
         let next = match layout_proven_container_sizes(
             fonts,
             &expanded.model,
