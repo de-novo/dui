@@ -8863,6 +8863,21 @@ fn display_revert_substitution_and_escaped_id_selectors_resolve() {
             "block",
         ),
         (
+            "#\\#.probe{display:flex;width:20px;height:10px}",
+            "probe.id='#';",
+            "flex",
+        ),
+        (
+            ":is(#\\#).probe{display:flex;width:20px;height:10px}",
+            "probe.id='#';",
+            "flex",
+        ),
+        (
+            "#\\31 23.probe{display:flex;width:20px;height:10px}",
+            "probe.id='123';",
+            "flex",
+        ),
+        (
             ":root{--results-display:flex}:is(*, #\\#):is(*, #\\#) .probe{display:var(--results-display);width:20px;height:10px}",
             "",
             "flex",

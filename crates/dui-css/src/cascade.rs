@@ -2429,17 +2429,10 @@ pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<
     let mut pos = 0usize;
     let mut depth = 0usize;
     let mut quote = None;
-    let mut escaped = false;
     while pos < selector.len() {
         let c = selector[pos..].chars().next().unwrap_or('\0');
-        if escaped {
-            escaped = false;
-            pos += c.len_utf8();
-            continue;
-        }
         if c == '\\' {
-            escaped = true;
-            pos += 1;
+            pos = crate::syntax::consume_css_escape(selector, pos).unwrap_or(pos + 1);
             continue;
         }
         if let Some(mark) = quote {
@@ -5018,6 +5011,23 @@ mod tests {
             );
             assert_eq!(table.rules[1].selector, ".after");
         }
+    }
+
+    #[test]
+    fn escaped_hex_ids_stay_inside_their_selector_compound() {
+        let (ast, _, _) = parse_selector(r"#\31 23 .probe");
+        assert!(!ast.parse_error, "{ast:?}");
+        assert_eq!(ast.compounds.len(), 2, "{ast:?}");
+        assert_eq!(ast.combinators, vec![m::CssCombinator::Descendant]);
+        assert_eq!(ast.compounds[0].ids, vec!["123"]);
+        assert_eq!(ast.compounds[1].classes, vec!["probe"]);
+
+        let (ast, _, _) = parse_selector(r":is(#\31 23) .probe");
+        assert!(!ast.parse_error, "{ast:?}");
+        let nested = &ast.compounds[0].pseudo_classes[0].selectors[0];
+        assert_eq!(nested.compounds.len(), 1, "{nested:?}");
+        assert!(nested.combinators.is_empty(), "{nested:?}");
+        assert_eq!(nested.compounds[0].ids, vec!["123"]);
     }
 
     #[test]

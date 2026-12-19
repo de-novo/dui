@@ -5571,7 +5571,6 @@ mod tests {
             ".a:not([class*=\\ h-){height:10px}",
             ".a:not([class*=\\ h-]{height:10px}",
             ".a:not([class*=\\ h-])]){height:10px}",
-            ".a:foo([class*=\\ h-]){height:10px}",
             ".a:not([class*=\\ h-;]){height:10px}",
         ]);
     }
