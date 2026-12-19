@@ -337,7 +337,8 @@ test('width descriptors evaluate simple width media conditions', () => {
   const wide = runWorker({ files, script, width: 1024 }).output;
   assert.equal(wide.images[0].status, 'loaded');
   assert.equal(wide.images[0].currentSrc, 'https://generated.example/large.png');
-  assert.equal(wide.images[0].naturalWidth, 80);
+  assert.equal(wide.images[0].naturalWidth, 40);
+  assert.equal(wide.images[0].naturalHeight, 41);
 });
 
 test('a width-descriptor size with an unproven length stays unknown', () => {
@@ -415,6 +416,22 @@ test('detached data-url images load with their intrinsic size', () => {
   assert.equal(output.images[0].naturalWidth, 4);
   assert.equal(output.images[0].naturalHeight, 5);
   assert.match(output.html, /data-data-url-size="4x5"/);
+});
+
+test('density-corrected natural dimensions follow the selected pixel density', () => {
+  const png = pngImage(5, 7);
+  const script = `
+    const image = new Image();
+    image.srcset = 'data:image/png;base64,${png.toString('base64')} 2x';
+    image.onload = () => document.body.setAttribute('data-density-size', image.naturalWidth + 'x' + image.naturalHeight);
+  `;
+  const { output } = runWorker({ files: {}, script });
+  assert.equal(output.settled, true);
+  assert.equal(output.images.length, 1);
+  assert.equal(output.images[0].status, 'loaded');
+  assert.equal(output.images[0].naturalWidth, 2);
+  assert.equal(output.images[0].naturalHeight, 3);
+  assert.match(output.html, /data-density-size="2x3"/);
 });
 
 test('generated lossy lossless and extended WebP images expose their intrinsic dimensions', () => {

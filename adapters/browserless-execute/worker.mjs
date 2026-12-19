@@ -4178,11 +4178,12 @@ function settleImage(element, token, outcome) {
   const state = imageStates.get(element);
   if (!state || state.token !== token) return;
   if (outcome.loaded) {
+    const density = state.density ?? 1;
     state.status = 'loaded';
     state.servedPath = outcome.servedPath;
-    state.width = outcome.dimensions?.width ?? 0;
-    state.height = outcome.dimensions?.height ?? 0;
-    state.reason = outcome.dimensions ? 'loaded' : 'loaded-dimensions-unknown';
+    state.width = outcome.dimensions && density > 0 ? Math.floor(outcome.dimensions.width / density) : 0;
+    state.height = outcome.dimensions && density > 0 ? Math.floor(outcome.dimensions.height / density) : 0;
+    state.reason = outcome.dimensions && density > 0 ? 'loaded' : 'loaded-dimensions-unknown';
     element.dispatchEvent(new window.Event('load'));
     settleImageDecodeWaiters(state, true);
   } else if (outcome.failed) {
@@ -4271,6 +4272,7 @@ function startImageRequest(element, state) {
     scheduleVirtual(() => settleImage(element, state.token, { failed: true, reason: 'no-image-source' }), 0, [], false);
     return;
   }
+  state.density = selection.density;
   state.currentSrc = resolvedImageUrl(selection.url) ?? '';
   requestImage(element, selection.url, state.token);
 }
@@ -4329,6 +4331,7 @@ function processImage(element) {
     reason: input.src || input.srcset ? 'pending' : 'no-src',
     width: 0,
     height: 0,
+    density: 1,
     currentSrc: '',
     requestStarted: false,
     lazyWaiting: false,
