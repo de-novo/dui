@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>1571 chrome facts</title>
+<!-- reference viewport: 800x600. Reference-browser answers are in
+     1571.chrome.json; dui answers from browserless execution of the same page
+     are in 1571.dui.json. -->
+<style>
+  body { margin: 0; background: #ffffff; font: 12px sans-serif; }
+  main { display: grid; grid-template-columns: repeat(3, 96px); gap: 12px; padding: 12px; width: 336px; }
+  .case { position: relative; width: 96px; height: 60px; }
+  .backing { position: absolute; inset: 0; background: #c00000; color: #ffffff; display: flex; align-items: center; justify-content: center; }
+  canvas { position: absolute; inset: 0; width: 96px; height: 60px; }
+</style>
+</head>
+<body>
+<main id="fixture">
+<section class="case" id="empty-context"><div class="backing">under A</div><canvas width="96" height="60"></canvas></section>
+<section class="case" id="clears-only"><div class="backing">under B</div><canvas width="96" height="60"></canvas></section>
+<section class="case" id="clip-only"><div class="backing">under C</div><canvas width="96" height="60"></canvas></section>
+<section class="case" id="transferred-control"><div class="backing">under D</div><canvas width="96" height="60"></canvas></section>
+<section class="case" id="second-context-type"><div class="backing">under E</div><canvas width="96" height="60"></canvas></section>
+</main>
+<script>
+(function () {
+  var contexts = {};
+  function add(id) {
+    return document.querySelector('#' + id + ' canvas');
+  }
+  function sample2d(context) {
+    return [[2, 2], [48, 30], [93, 57]].map(function (point) {
+      return Array.from(context.getImageData(point[0], point[1], 1, 1).data);
+    });
+  }
+
+  var empty = add('empty-context');
+  contexts.empty = empty.getContext('2d');
+
+  var clears = add('clears-only');
+  contexts.clears = clears.getContext('2d');
+  contexts.clears.scale(2, 2);
+  contexts.clears.clearRect(0, 0, 48, 30);
+  contexts.clears.save();
+  contexts.clears.translate(3, 4);
+  contexts.clears.clearRect(0, 0, 48, 30);
+  contexts.clears.restore();
+  contexts.clears.setTransform(1, 0, 0, 1, 0, 0);
+
+  var clipOnly = add('clip-only');
+  contexts.clip = clipOnly.getContext('2d');
+  contexts.clip.save();
+  contexts.clip.beginPath();
+  contexts.clip.rect(4, 4, 20, 20);
+  contexts.clip.clip();
+
+  var transferred = add('transferred-control');
+  var transferFacts = {};
+  var offscreen = transferred.transferControlToOffscreen();
+  transferFacts.offscreenWidth = offscreen.width;
+  transferFacts.offscreenHeight = offscreen.height;
+  try {
+    transferred.getContext('2d');
+    transferFacts.getContextAfterTransfer = 'returned';
+  } catch (error) {
+    transferFacts.getContextAfterTransfer = error.name;
+  }
+  try {
+    transferred.transferControlToOffscreen();
+    transferFacts.secondTransfer = 'returned';
+  } catch (error) {
+    transferFacts.secondTransfer = error.name;
+  }
+  try {
+    transferred.width = 120;
+    transferFacts.idlWidthAfterTransfer = 'assigned';
+  } catch (error) {
+    transferFacts.idlWidthAfterTransfer = error.name;
+  }
+  var offscreenContext = offscreen.getContext('2d');
+  offscreenContext.fillStyle = '#008000';
+  offscreenContext.fillRect(0, 0, offscreen.width, offscreen.height);
+  transferFacts.offscreenSamples = sample2d(offscreenContext);
+
+  var second = add('second-context-type');
+  var secondFacts = {};
+  var gl = second.getContext('webgl');
+  secondFacts.webglSupported = Boolean(gl);
+  if (gl) {
+    gl.clearColor(0, 0.5, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    var pixel = new Uint8Array(4);
+    gl.readPixels(48, 30, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    secondFacts.centerPixel = Array.from(pixel);
+  }
+  var second2d = second.getContext('2d');
+  secondFacts.second2dNull = second2d === null;
+  if (second2d) second2d.clearRect(0, 0, 96, 60);
+
+  document.body.dataset.answer = JSON.stringify({
+    emptyContext: { samples: sample2d(contexts.empty) },
+    clearsOnly: { samples: sample2d(contexts.clears) },
+    clipOnly: { samples: sample2d(contexts.clip) },
+    transferredControl: transferFacts,
+    secondContextType: secondFacts
+  });
+})();
+</script>
+</body>
+</html>
