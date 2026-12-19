@@ -62,7 +62,10 @@ function extractIdlFiles(tarball: Buffer): Map<string, string> {
     if (header.every((byte) => byte === 0)) break;
     const name = header.subarray(0, 100).toString("utf8").replace(/\0.*$/s, "");
     const prefix = header.subarray(345, 500).toString("utf8").replace(/\0.*$/s, "");
-    const size = parseInt(header.subarray(124, 136).toString("utf8").replace(/\0.*$/s, "").trim(), 8);
+    const size = parseInt(
+      header.subarray(124, 136).toString("utf8").replace(/\0.*$/s, "").trim(),
+      8,
+    );
     const type = String.fromCharCode(header[156]!);
     if (!Number.isFinite(size) || size < 0) throw new Error("corrupt tar header");
     if (type === "L") throw new Error("long tar names are unsupported");
@@ -221,18 +224,21 @@ function attributeMember(member: string): { name: string; readonly: boolean } | 
   if (parenIndex >= 0 && parenIndex < keywordOffset) return null;
   const modifiers = tokens.slice(0, keywordIndex);
   if (modifiers.includes("static")) return null;
-  if (!modifiers.every((modifier) => modifier === "readonly" || modifier === "inherit" || modifier === "stringifier")) {
+  if (
+    !modifiers.every(
+      (modifier) => modifier === "readonly" || modifier === "inherit" || modifier === "stringifier",
+    )
+  ) {
     throw new Error(`unsupported attribute modifiers in '${member.trim()}'`);
   }
-  const name = tokens[keywordIndex + 1] && tokens.length >= 2 ? tokens[tokens.length - 1] : undefined;
-  if (!name || name === "attribute") throw new Error(`attribute without a name in '${member.trim()}'`);
+  const name =
+    tokens[keywordIndex + 1] && tokens.length >= 2 ? tokens[tokens.length - 1] : undefined;
+  if (!name || name === "attribute")
+    throw new Error(`attribute without a name in '${member.trim()}'`);
   return { name, readonly: modifiers.includes("readonly") };
 }
 
-function parseInterfaceMembers(
-  scanner: Scanner,
-  facts: InterfaceFacts,
-): void {
+function parseInterfaceMembers(scanner: Scanner, facts: InterfaceFacts): void {
   for (;;) {
     scanner.skipSpace();
     if (scanner.peek() === "}") {
@@ -267,11 +273,17 @@ function parseIdl(text: string, index: IdlIndex, includes: [string, string][]): 
     } else if (keyword === "callback") {
       if (scanner.tryWord("interface")) parseInterfaceHead(scanner, index, true);
       else scanner.skipDefinitionBody();
-    } else if (keyword === "dictionary" || keyword === "enum" || keyword === "typedef" || keyword === "namespace") {
+    } else if (
+      keyword === "dictionary" ||
+      keyword === "enum" ||
+      keyword === "typedef" ||
+      keyword === "namespace"
+    ) {
       scanner.skipDefinitionBody();
     } else {
       // The only remaining top-level shape is `Target includes Mixin;`.
-      if (!scanner.tryWord("includes")) throw new Error(`unsupported definition starting '${keyword}'`);
+      if (!scanner.tryWord("includes"))
+        throw new Error(`unsupported definition starting '${keyword}'`);
       const mixin = scanner.word();
       scanner.expect(";");
       includes.push([keyword, mixin]);
@@ -279,13 +291,9 @@ function parseIdl(text: string, index: IdlIndex, includes: [string, string][]): 
   }
 }
 
-function parseInterfaceHead(
-  scanner: Scanner,
-  index: IdlIndex,
-  allowMixin = false,
-): void {
-  let mixin = false;
-  if (allowMixin && scanner.tryWord("mixin")) mixin = true;
+function parseInterfaceHead(scanner: Scanner, index: IdlIndex, allowMixin = false): void {
+  // A mixin head only differs by the keyword; its members are resolved through `includes`.
+  if (allowMixin) scanner.tryWord("mixin");
   const name = scanner.word();
   // Inheritance is runtime prototype data, not catalog input. Skip the type.
   scanner.skipSpace();
@@ -317,8 +325,10 @@ function buildIndex(files: Map<string, string>): {
   // mixin's members into every including interface, transitively with cycle
   // protection, so the runtime never resolves mixins itself.
   const mixinNames = new Set<string>();
-  for (const [file, text] of files) {
-    for (const match of stripComments(text).matchAll(/\binterface\s+mixin\s+([A-Za-z_][A-Za-z0-9_]*)/g)) {
+  for (const [, text] of files) {
+    for (const match of stripComments(text).matchAll(
+      /\binterface\s+mixin\s+([A-Za-z_][A-Za-z0-9_]*)/g,
+    )) {
       mixinNames.add(match[1]!);
     }
   }
@@ -340,7 +350,9 @@ function buildIndex(files: Map<string, string>): {
       for (const name of members.readonlyAttributes) {
         if (!facts.attributes.has(name)) facts.readonlyAttributes.add(name);
       }
-      for (const nested of includes.filter(([left]) => left === current).map(([, right]) => right)) {
+      for (const nested of includes
+        .filter(([left]) => left === current)
+        .map(([, right]) => right)) {
         if (mixinNames.has(nested)) queue.push(nested);
       }
     }
@@ -394,7 +406,9 @@ async function main(): Promise<void> {
       /* missing output is a diff */
     }
     if (current !== json) {
-      throw new Error("rules/webidl-accessors.v1.json is stale; run scripts/generate-webidl-accessors.mts");
+      throw new Error(
+        "rules/webidl-accessors.v1.json is stale; run scripts/generate-webidl-accessors.mts",
+      );
     }
     console.log("rules/webidl-accessors.v1.json is up to date");
     return;
