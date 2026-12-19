@@ -40,6 +40,7 @@ fn expand(model: &sm::SourceModel) -> dui_expand::ExpandedModel {
             viewport: None,
             root_font_size: None,
             settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
         },
     )
     .expect("expand")

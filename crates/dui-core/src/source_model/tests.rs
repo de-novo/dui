@@ -351,12 +351,20 @@ fn schema_lists_every_serialized_style_property_and_evidence_field() {
     ))
     .expect_err("unknown field")
     .0;
+    let unresolved_fields = UnresolvedStyle::deserialize(MapDeserializer::<_, Names>::new(
+        [("__probe__", "")].into_iter(),
+    ))
+    .expect_err("unknown unresolved field")
+    .0;
     let names = definitions["styleProperty"]["enum"]
         .as_array()
         .expect("style enum");
     let keys = definitions["unmodeledStyle"]["properties"]
         .as_object()
         .expect("evidence fields");
+    let unresolved_keys = definitions["unresolvedStyle"]["properties"]
+        .as_object()
+        .expect("unresolved evidence fields");
     assert_eq!(
         properties.iter().copied().collect::<BTreeSet<_>>(),
         names
@@ -367,6 +375,13 @@ fn schema_lists_every_serialized_style_property_and_evidence_field() {
     assert_eq!(
         fields.iter().copied().collect::<BTreeSet<_>>(),
         keys.keys().map(String::as_str).collect::<BTreeSet<_>>()
+    );
+    assert_eq!(
+        unresolved_fields.iter().copied().collect::<BTreeSet<_>>(),
+        unresolved_keys
+            .keys()
+            .map(String::as_str)
+            .collect::<BTreeSet<_>>()
     );
 }
 
@@ -404,6 +419,38 @@ fn background_clip_and_substituted_spacing_require_aware_readers() {
     );
     doc["components"][0]["root"]["unmodeledStyle"][0]["substitutedValue"] = json!("x".repeat(513));
     assert!(!rust_errors(&doc).is_empty());
+}
+
+#[test]
+fn unresolved_style_property_requires_an_aware_reader() {
+    let mut doc = reference();
+    let location = doc["components"][0]["root"]["location"].clone();
+    doc["components"][0]["root"]["unresolvedStyle"] = json!([{
+        "syntax":"stylesheet",
+        "text":"scrollbar-width: unproven cascade winner",
+        "reason":"unsupported selector or at-rule evidence: @supports",
+        "location":location
+    }]);
+    let legacy = SourceModel::from_json(&doc.to_string()).expect("no unresolved property");
+    assert!(
+        !legacy
+            .required_features()
+            .contains(&ReaderFeature::UnresolvedStyleProperty)
+    );
+    doc["components"][0]["root"]["unresolvedStyle"][0]["cssProperty"] = json!("scrollbar-width");
+    let serialized = doc.to_string();
+    let model = SourceModel::from_json(&serialized).expect("current reader");
+    assert!(
+        model
+            .required_features()
+            .contains(&ReaderFeature::UnresolvedStyleProperty)
+    );
+    let errors = SourceModel::from_json_with_capabilities(&serialized, &ReaderCapabilities::base())
+        .expect_err("base reader");
+    assert!(errors.iter().any(|e| {
+        e.pointer.ends_with("/unresolvedStyle/0/cssProperty")
+            && e.message.contains("UnresolvedStyleProperty")
+    }));
 }
 
 #[test]

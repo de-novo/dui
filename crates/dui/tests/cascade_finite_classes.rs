@@ -49,6 +49,7 @@ export default function Screen({flag}: any) {
             viewport: None,
             root_font_size: None,
             settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
         },
     )
     .expect("expand");

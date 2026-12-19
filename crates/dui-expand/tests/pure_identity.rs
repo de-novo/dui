@@ -96,6 +96,7 @@ fn lazy_identity_conditional_returns_the_original_archive_value() {
             viewport: None,
             root_font_size: None,
             settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
         },
     )
     .expect("expansion");

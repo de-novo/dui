@@ -43,6 +43,7 @@ fn expand_class_expr(expr: Value) -> sm::SourceModel {
             viewport: None,
             root_font_size: None,
             settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
         },
     )
     .expect("registry helper expansion")

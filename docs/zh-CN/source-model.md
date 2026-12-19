@@ -1,4 +1,6 @@
 # dui 源码模型
+> 2026-12-19：英文版新增容器查询宽度条件的 expand→layout 有界不动点、经布局证明的 content-box inline size 输入，以及测量读取守卫按未决规则收窄的规则（#1519）。本译文尚未同步。
+> 2026-12-19：英文版新增规则：未决 unmodeled 声明在 `unresolvedStyle` 中携带 additive `cssProperty` 证据，layout-read 防护对未决胜出者同样应用属性效果表中的 paint-only、`scrollContainerOnly` 与 `layoutDependsOn` 判定（#1519）。本译文尚未同步。
 > 2026-12-19：英文版新增与连接状态无关的 `img` 源写入令牌化执行生命周期、`srcset` 候选选择、detached image evidence、`decode()` 与 WebP 固有尺寸规则（#1540）。本译文尚未同步。
 > 2026-12-19：英文版新增规则：远程字体获取是按 CSS Fonts font fetching requirements 的 CORS 模式请求，在 `Origin` 头中携带固定合成文档源 `https://dui.local`；样式表保持 no-cors；缓存按两种模式分别键控；provenance 新增 `requestOrigin` 字段（#1539）。本译文尚未同步。
 > 2026-12-19：英文版新增规则：静态 HTML 提取通过有界远程读取获取文档声明的远程字体样式表与字体文件，将已证明的字节具体化到 `FontSource::External` 的内容寻址字段，并且执行路径也会读取内联与同源样式表中的 `@font-face` 源（#1539）。本译文尚未同步。

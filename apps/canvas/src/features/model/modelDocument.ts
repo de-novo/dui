@@ -187,7 +187,7 @@ export type ModelNode = {
   callee?: Expr;
   arguments?: Expr[];
   style?: Declaration[];
-  unresolvedStyle?: { text: string; reason?: string }[];
+  unresolvedStyle?: { cssProperty?: string; text: string; reason?: string }[];
   generatedText?: { before?: { text: string }; after?: { text: string } };
 };
 type Node = ModelNode;
