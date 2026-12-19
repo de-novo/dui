@@ -2340,6 +2340,15 @@ fn convert_node(
                             literal(Value::String(context_type.to_owned())),
                         );
                     }
+                    if let Some(frame_unavailable) = canvas
+                        .and_then(|entry| entry.get("frameUnavailable"))
+                        .and_then(Value::as_str)
+                    {
+                        props.insert(
+                            "data-dui-canvas-frame-unavailable".into(),
+                            literal(Value::String(frame_unavailable.to_owned())),
+                        );
+                    }
                     if let Some(total_calls) = canvas
                         .and_then(|entry| entry.get("calls"))
                         .and_then(|calls| calls.get("total"))
