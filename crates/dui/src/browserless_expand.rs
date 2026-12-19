@@ -6637,37 +6637,26 @@ fn declared_session_candidates(
             }
             let Some(execution) = states
                 .get(&name)
-                .and_then(|state| state.get("execution"))
-                .and_then(Value::as_object)
+                .and_then(crate::source_inputs::executable_state_material)
             else {
                 continue;
             };
-            if ["storage", "sessionStorage", "cookies", "resources"]
-                .iter()
-                .any(|field| {
-                    execution
-                        .get(*field)
-                        .and_then(Value::as_object)
-                        .is_some_and(|v| !v.is_empty())
-                })
-            {
-                let provenance = states
-                    .get(&name)
-                    .and_then(|state| state.get("provenance"))
-                    .and_then(|value| value.get("execution"))
-                    .cloned()
-                    .unwrap_or_else(|| json!({}));
-                let source = if generated { "derived" } else { "declared" };
-                out.push(SessionExecutionCandidate {
-                    source,
-                    name,
-                    material: execution.clone(),
-                    provenance,
-                    unresolved_requests: Vec::new(),
-                    runtime_observed_keys: Vec::new(),
-                    key_sources: execution_key_sources(execution, source),
-                });
-            }
+            let provenance = states
+                .get(&name)
+                .and_then(|state| state.get("provenance"))
+                .and_then(|value| value.get("execution"))
+                .cloned()
+                .unwrap_or_else(|| json!({}));
+            let source = if generated { "derived" } else { "declared" };
+            out.push(SessionExecutionCandidate {
+                source,
+                name,
+                material: execution.clone(),
+                provenance,
+                unresolved_requests: Vec::new(),
+                runtime_observed_keys: Vec::new(),
+                key_sources: execution_key_sources(execution, source),
+            });
         }
     }
     out
