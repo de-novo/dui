@@ -3845,16 +3845,21 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             );
         }
         P::FontFeatures => {
-            return matches!(
-                value,
-                StyleValue::FontFeatures { .. } | StyleValue::Unresolved { .. }
-            );
+            return match value {
+                StyleValue::FontFeatures { .. } | StyleValue::Unresolved { .. } => true,
+                // Both union properties are inherited (CSS Fonts 4 marks every input
+                // inherited), so the renderer resolves an `inherit` request against
+                // the parent chain like any other inherited property.
+                StyleValue::Keyword { value } => value == "inherit",
+                _ => false,
+            };
         }
         P::FontVariationAxes => {
-            return matches!(
-                value,
-                StyleValue::FontVariationAxes { .. } | StyleValue::Unresolved { .. }
-            );
+            return match value {
+                StyleValue::FontVariationAxes { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "inherit",
+                _ => false,
+            };
         }
         P::BackgroundClip => {
             return match value {
