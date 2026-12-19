@@ -16517,6 +16517,9 @@ mod tests {
 
     #[test]
     fn overflowing_textarea_rows_stay_unknown() {
+        // A hundreds-of-digits rows count is a syntactically valid integer, but it lies
+        // beyond exact finite representation. Rounding it into f64 would silently invent
+        // geometry, so the count is unproven and the rows-derived height stays unknown.
         let mut area = native_text_control("area", "textarea", "block");
         string_prop(&mut area, "rows", &"9".repeat(400));
         let env = LayoutEnvironment {
@@ -16531,6 +16534,20 @@ mod tests {
         let mut measurer = DeterministicTextMeasurer::default();
         let style = compute_style(&area.style, &inherited, env);
         let size = form_control_intrinsic_size(&area, &style, env, &mut measurer);
+        assert_eq!(
+            size.height,
+            Err("textarea rows count is not proven".to_owned())
+        );
+
+        // An exactly representable rows count is proven, but the rows-times-line-height
+        // product can still overflow f64. That geometry must stay unknown rather than
+        // escaping as an infinite height.
+        let mut huge = native_text_control("huge", "textarea", "block");
+        string_prop(&mut huge, "rows", "9007199254740991");
+        huge.style
+            .push(declaration(sm::StyleProperty::LineHeight, px(1e294)));
+        let style = compute_style(&huge.style, &inherited, env);
+        let size = form_control_intrinsic_size(&huge, &style, env, &mut measurer);
         assert_eq!(
             size.height,
             Err("textarea rows height is not finite".to_owned())
