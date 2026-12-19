@@ -7755,7 +7755,8 @@ fn custom_property_value_for_substitution(
         name.to_owned(),
         element,
     );
-    if let Some(value) = LENGTH_REGISTERED_VALUE_CACHE.with(|cache| cache.borrow().get(&key).cloned())
+    if let Some(value) =
+        LENGTH_REGISTERED_VALUE_CACHE.with(|cache| cache.borrow().get(&key).cloned())
     {
         return value;
     }
@@ -7906,7 +7907,14 @@ fn substitute_vars(
         let environment = if active.contains(name) {
             CustomEnvironmentValue::Invalid
         } else {
-            custom_property_value_for_substitution(table, tree, element, name, viewport, color_scheme)
+            custom_property_value_for_substitution(
+                table,
+                tree,
+                element,
+                name,
+                viewport,
+                color_scheme,
+            )
         };
         let replacement = match environment {
             CustomEnvironmentValue::Value {
@@ -9116,8 +9124,7 @@ fn resolve_custom_properties(
                         .flatten()
                         .map(|value| sm::StyleValue::Keyword { value }),
                     parse_calc_length_viewport(&text, viewport),
-                    typed_math_substitution(&declaration_css_property, &text)
-                        .and_then(Result::ok),
+                    typed_math_substitution(&declaration_css_property, &text).and_then(Result::ok),
                     dui_css::declaration(&declaration_css_property, &text)
                         .map(|(_, value)| value)
                         .filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. })),
