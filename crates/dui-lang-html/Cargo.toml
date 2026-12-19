@@ -18,3 +18,7 @@ tree-sitter-javascript.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+
+[[example]]
+name = "html-archive"
+path = "examples/html_archive.rs"

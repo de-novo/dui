@@ -1,5 +1,7 @@
 # 공유 레이아웃 엔진
 
+> 줄 안 원자 루트의 퍼센트 높이에 적용되는 바깥 containing-block 규칙(stretch/flex/grid 영역의 확정 기준, `auto`/zero/`none` 대체 결과와 미증명 기준)도 아직 동기화되지 않았습니다(#1533).
+> 줄 안 원자 컨테이너(`inline-block`/`inline-flex`/`inline-grid`)의 독립 서브트리 레이아웃, shrink-to-fit 크기, 퍼센트 padding과 `inline-table` 미해석 증거 규칙도 아직 동기화되지 않았습니다(#1532).
 > 2026-12-19: 영어판에 애니메이션 선언의 layout-read guard 범위 규칙(키프레임 효과 분류, 치환된 `var()` 이름, 정숙 창 안의 종료 증명)이 추가되었다(#1526). 이 번역은 아직 반영하지 않았다.
 > 첫 줄 들여쓰기(`textIndent`), 줄바꿈 전략(`lineBreakStrategy`의 `balance`/`pretty`)과 폼 컨트롤 콘텐츠 크기(`fieldSizing: content`)의 레이아웃 규칙 설명도 아직 동기화되지 않았습니다(#1523).
 > spec-inert unmodeled 선언의 layout-read guard 해제 규칙(페인트 전용, 초기 리터럴 값, display 적용 범위와 상속 보호)도 아직 동기화되지 않았습니다.
@@ -8,6 +10,7 @@
 > 또한 박스 트리에 추가된 `border`/`padding` 가장자리 크기 출력은 아직 동기화되지 않았습니다.
 > 또한 퍼센트 `calc()` 크기의 기준(블록·flex 항목, 줄 안 원자 상자의 직접 원자 자식, 절대 위치 상자)과 해석되지 않은 채 남는 경우는 아직 동기화되지 않았습니다.
 > 또한 줄 제한 컨테이너(`maxLines`)의 레이아웃 규칙과 박스 트리에 추가된 `blockEllipsis` 출력은 아직 동기화되지 않았습니다.
+> 또한 아카이브된 글꼴의 `line-height: normal` 메트릭 규칙(hhea/OS·2 출처 순서, 독립 반올림, 첫 번째 사용 가능 글꼴)과 비치환 인라인 상자의 콘텐츠 영역 직사각형 규칙(CSS2 §10.6.1)은 아직 동기화되지 않았습니다.
 
 [English](../en/layout.md) | [简体中文](../zh-CN/layout.md) | 한국어
 
