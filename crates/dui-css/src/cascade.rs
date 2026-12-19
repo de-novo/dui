@@ -2005,6 +2005,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::FillLayers { .. }
             | m::StyleValue::Image { .. }
             | m::StyleValue::ClipShape { .. }
+            | m::StyleValue::ScrollbarColor { .. }
             | m::StyleValue::Token { .. }
             | m::StyleValue::Unresolved { .. } => None,
         }
@@ -4613,6 +4614,9 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::LineBreakStrategy => "text-wrap-style",
         P::FieldSizing => "field-sizing",
         P::ClipShape => "clip-path",
+        P::ScrollbarWidth => "scrollbar-width",
+        P::ScrollbarColor => "scrollbar-color",
+        P::ScrollbarGutter => "scrollbar-gutter",
         P::ListStyleType => "list-style-type",
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",

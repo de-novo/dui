@@ -73,6 +73,8 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
         sm::StyleProperty::BorderCollapse
             | sm::StyleProperty::CaptionSide
             | sm::StyleProperty::Color
+            // CSS Scrollbars 1 §2: Inherited: yes.
+            | sm::StyleProperty::ScrollbarColor
             | sm::StyleProperty::FontFamily
             | sm::StyleProperty::FontSize
             | sm::StyleProperty::FontStyle
@@ -179,7 +181,8 @@ pub fn value_length_px(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => None,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. } => None,
     }
 }
 
@@ -245,7 +248,8 @@ fn resolve_value(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => Ok(Some(value.clone())),
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. } => Ok(Some(value.clone())),
     }
 }
 
@@ -457,6 +461,9 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::LineBreakStrategy => "lineBreakStrategy",
             sm::StyleProperty::FieldSizing => "fieldSizing",
             sm::StyleProperty::ClipShape => "clipShape",
+            sm::StyleProperty::ScrollbarWidth => "scrollbarWidth",
+            sm::StyleProperty::ScrollbarColor => "scrollbarColor",
+            sm::StyleProperty::ScrollbarGutter => "scrollbarGutter",
         }
     }
 }
@@ -505,6 +512,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::Isolation
         | sm::StyleProperty::ColorScheme
         | sm::StyleProperty::ClipShape
+        // CSS Scrollbars 1 §2: scrollbar-color only affects scrollbar paint.
+        | sm::StyleProperty::ScrollbarColor
         | sm::StyleProperty::FillLayers
         | sm::StyleProperty::BackgroundClip
         | sm::StyleProperty::Visibility
@@ -608,7 +617,11 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::TabSize
         | sm::StyleProperty::TextIndent
         | sm::StyleProperty::LineBreakStrategy
-        | sm::StyleProperty::FieldSizing => true,
+        | sm::StyleProperty::FieldSizing
+        // CSS Scrollbars 1 §3 and CSS Overflow 3 §5.2: these values can reserve
+        // classic-scrollbar gutter space inside a scroll container.
+        | sm::StyleProperty::ScrollbarWidth
+        | sm::StyleProperty::ScrollbarGutter => true,
     }
 }
 

@@ -2440,6 +2440,16 @@ pub enum StyleProperty {
     /// concept covers native clipping inputs (rounded-rect bounds clipping, layer masks,
     /// clip shapes). Clipping never changes layout; hit testing is clipped with paint.
     ClipShape,
+    /// CSS Scrollbars Styling 1 scrollbar-width: the thickness of the scroll
+    /// indicators on a scroll container (`auto`, `thin` or `none`). The same
+    /// on-screen concept covers native scroll-indicator visibility and thickness.
+    ScrollbarWidth,
+    /// CSS Scrollbars Styling 1 scrollbar-color: `auto` or the thumb and track
+    /// colors of the scroll indicators on a scroll container. The colors inherit.
+    ScrollbarColor,
+    /// CSS Overflow 3 scrollbar-gutter: whether space is reserved for the
+    /// inline-axis scroll indicator (`auto`, `stable` or `stable both-edges`).
+    ScrollbarGutter,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -2519,6 +2529,17 @@ pub enum StyleValue {
     /// change the result.
     ClipShape {
         clips: Vec<ClipShapeClip>,
+    },
+    /// Scroll-indicator thumb and track colors. Both colors use the same sRGB
+    /// representation as [`StyleValue::Color`]; the optional CSS strings retain exact
+    /// computed-value serializations for CSS renderers.
+    ScrollbarColor {
+        thumb: String,
+        #[serde(default, rename = "thumbCss", skip_serializing_if = "Option::is_none")]
+        thumb_css: Option<String>,
+        track: String,
+        #[serde(default, rename = "trackCss", skip_serializing_if = "Option::is_none")]
+        track_css: Option<String>,
     },
     /// A design token, with its value when the adapter resolved it.
     Token {
@@ -3153,6 +3174,9 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::LineBreakStrategy),
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::StyleProperty(StyleProperty::ClipShape),
+            ReaderFeature::StyleProperty(StyleProperty::ScrollbarWidth),
+            ReaderFeature::StyleProperty(StyleProperty::ScrollbarColor),
+            ReaderFeature::StyleProperty(StyleProperty::ScrollbarGutter),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

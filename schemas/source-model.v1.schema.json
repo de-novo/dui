@@ -2018,7 +2018,10 @@
         "textIndent",
         "lineBreakStrategy",
         "fieldSizing",
-        "clipShape"
+        "clipShape",
+        "scrollbarWidth",
+        "scrollbarColor",
+        "scrollbarGutter"
       ]
     },
     "length": {
@@ -2254,6 +2257,9 @@
           "$ref": "#/$defs/clipShapeValue"
         },
         {
+          "$ref": "#/$defs/scrollbarColorValue"
+        },
+        {
           "additionalProperties": false,
           "required": [
             "paint"
@@ -2471,6 +2477,9 @@
         },
         {
           "$ref": "#/$defs/clipShapeValue"
+        },
+        {
+          "$ref": "#/$defs/scrollbarColorValue"
         },
         {
           "additionalProperties": false,
@@ -5345,6 +5354,36 @@
               }
             }
           }
+        }
+      }
+    },
+    "scrollbarColorValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "thumb",
+        "track"
+      ],
+      "properties": {
+        "kind": {
+          "const": "scrollbarColor"
+        },
+        "thumb": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+        },
+        "thumbCss": {
+          "type": "string",
+          "minLength": 1
+        },
+        "track": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+        },
+        "trackCss": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },

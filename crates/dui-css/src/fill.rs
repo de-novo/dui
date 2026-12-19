@@ -16,6 +16,7 @@ fn fill_length(raw: &str) -> Option<m::Length> {
         | V::FillLayers { .. }
         | V::Image { .. }
         | V::ClipShape { .. }
+        | V::ScrollbarColor { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => None,
     }

@@ -1241,6 +1241,103 @@ fn multicol_properties_accept_spec_keywords_and_reject_invalid_counts() {
 }
 
 #[test]
+fn scrollbar_properties_validate_roundtrip_and_negotiate() {
+    let mut document = reference();
+    let location = document["components"][0]["root"]["location"].clone();
+    let style = document["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("style");
+    for declaration in [
+        json!({
+            "property":"scrollbarWidth",
+            "value":{"kind":"keyword","value":"thin"},
+            "from":{"syntax":"stylesheet","text":"scrollbar-width:thin","location":location}
+        }),
+        json!({
+            "property":"scrollbarGutter",
+            "value":{"kind":"keyword","value":"stable both-edges"},
+            "from":{"syntax":"stylesheet","text":"scrollbar-gutter:stable both-edges","location":location}
+        }),
+        json!({
+            "property":"scrollbarColor",
+            "value":{
+                "kind":"scrollbarColor",
+                "thumb":"#112233",
+                "thumbCss":"oklab(0.4 0.1 0.2)",
+                "track":"#44556677"
+            },
+            "from":{"syntax":"stylesheet","text":"scrollbar-color:oklab(0.4 0.1 0.2) #44556677","location":location}
+        }),
+    ] {
+        style.push(declaration);
+    }
+    let text = document.to_string();
+    let model = SourceModel::from_json(&text).expect("scrollbar model is valid");
+    let required = model.required_features();
+    for property in [
+        StyleProperty::ScrollbarWidth,
+        StyleProperty::ScrollbarColor,
+        StyleProperty::ScrollbarGutter,
+    ] {
+        assert!(
+            required.contains(&ReaderFeature::StyleProperty(property)),
+            "missing reader feature for {property:?}"
+        );
+    }
+    let errors = SourceModel::from_json_with_capabilities(&text, &ReaderCapabilities::base())
+        .expect_err("base reader must reject additive scrollbar properties");
+    for name in ["ScrollbarWidth", "ScrollbarColor", "ScrollbarGutter"] {
+        assert!(
+            errors.iter().any(|error| error.message.contains(name)),
+            "missing base-reader error for {name}: {errors:?}"
+        );
+    }
+    let serialized = model.to_json().expect("serializes");
+    assert!(serialized.contains(r#""kind": "scrollbarColor""#));
+    assert!(serialized.contains(r#""thumbCss": "oklab(0.4 0.1 0.2)""#));
+    let reparsed = SourceModel::from_json(&serialized).expect("round trip");
+    assert_eq!(reparsed, model);
+
+    assert!(validate::accepts(
+        StyleProperty::ScrollbarColor,
+        &StyleValue::Keyword {
+            value: "auto".into()
+        }
+    ));
+    assert!(!validate::accepts(
+        StyleProperty::ScrollbarColor,
+        &StyleValue::Color {
+            value: "#112233".into(),
+            css: None
+        }
+    ));
+    assert!(!validate::accepts(
+        StyleProperty::ScrollbarWidth,
+        &StyleValue::Keyword {
+            value: "wide".into()
+        }
+    ));
+    assert!(!validate::accepts(
+        StyleProperty::ScrollbarGutter,
+        &StyleValue::Keyword {
+            value: "both-edges".into()
+        }
+    ));
+
+    let mut invalid = document.clone();
+    invalid["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("style")
+        .last_mut()
+        .expect("scrollbar-color declaration")["value"]["thumb"] = json!("red");
+    let errors = rust_errors(&invalid);
+    assert!(
+        errors.iter().any(|error| error.contains("thumb")),
+        "invalid thumb color must fail semantically: {errors:?}"
+    );
+}
+
+#[test]
 fn font_size_evidence_and_expansion_environment_validate_and_negotiate() {
     let mut document = reference();
     let location = document["components"][0]["root"]["location"].clone();

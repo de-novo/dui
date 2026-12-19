@@ -7084,6 +7084,16 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
             css_length_text(max)
         )),
         sm::StyleValue::Color { value, .. } => Some(value.clone()),
+        sm::StyleValue::ScrollbarColor {
+            thumb,
+            thumb_css,
+            track,
+            track_css,
+        } => Some(format!(
+            "{} {}",
+            thumb_css.as_deref().unwrap_or(thumb),
+            track_css.as_deref().unwrap_or(track)
+        )),
         sm::StyleValue::Number { value } => Some(css_number(*value)),
         sm::StyleValue::Keyword { value } => Some(value.clone()),
         sm::StyleValue::Unresolved { text, .. } => Some(text.clone()),
@@ -9058,6 +9068,9 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::LineBreakStrategy => "text-wrap-style",
         P::FieldSizing => "field-sizing",
         P::ClipShape => "clip-path",
+        P::ScrollbarWidth => "scrollbar-width",
+        P::ScrollbarColor => "scrollbar-color",
+        P::ScrollbarGutter => "scrollbar-gutter",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::ListStyleType => "list-style-type",
@@ -9178,6 +9191,9 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "text-indent" => P::TextIndent,
         "text-wrap-style" => P::LineBreakStrategy,
         "field-sizing" => P::FieldSizing,
+        "scrollbar-width" => P::ScrollbarWidth,
+        "scrollbar-color" => P::ScrollbarColor,
+        "scrollbar-gutter" => P::ScrollbarGutter,
         "direction" => P::WritingDirection,
         "isolation" => P::Isolation,
         "list-style-type" => P::ListStyleType,
@@ -9862,6 +9878,7 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -12004,6 +12021,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
+                sm::StyleValue::ScrollbarColor { .. } => "scrollbar color pair",
                 sm::StyleValue::Unresolved { .. } => "unresolved value",
                 sm::StyleValue::Keyword { .. } | sm::StyleValue::Token { .. } => {
                     unreachable!("keyword and token rejection are classified above")
@@ -14127,9 +14145,10 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 20] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 21] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
+    sm::StyleProperty::ScrollbarColor,
     sm::StyleProperty::FontFamily,
     sm::StyleProperty::FontStyle,
     sm::StyleProperty::FontWeight,
@@ -14584,7 +14603,8 @@ fn compute_font_size_inherited(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => (value.clone(), None),
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. } => (value.clone(), None),
     }
 }
 
@@ -14716,6 +14736,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -14899,6 +14920,7 @@ fn compute_inherited_value(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -14961,6 +14983,7 @@ fn value_compounds_on_inheritance(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::Unresolved { .. } => false,
     }
 }
@@ -15016,6 +15039,7 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
     use sm::StyleProperty as P;
     Some(match property {
         P::Color => "color",
+        P::ScrollbarColor => "scrollbar-color",
         P::FontFamily => "font-family",
         P::FontSize => "font-size",
         P::FontStyle => "font-style",
@@ -19093,6 +19117,137 @@ mod cascade_determinism_tests {
             panic!("element root");
         };
         root.style.clone()
+    }
+
+    #[test]
+    fn built_css_scrollbar_properties_reach_the_expanded_model() {
+        use sm::{StyleProperty as P, StyleValue as V};
+        let style = expanded_declaration_style(&[
+            ("scrollbar-width", "thin", false),
+            ("scrollbar-color", "#112233 rgb(10 20 30 / 50%)", false),
+            ("scrollbar-gutter", "both-edges stable", false),
+        ]);
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == P::ScrollbarWidth
+                    && matches!(&declaration.value, V::Keyword { value } if value == "thin")
+            }),
+            "missing modeled scrollbar-width: {style:?}"
+        );
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == P::ScrollbarGutter
+                    && matches!(&declaration.value, V::Keyword { value } if value == "stable both-edges")
+            }),
+            "missing canonical modeled scrollbar-gutter: {style:?}"
+        );
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == P::ScrollbarColor
+                    && matches!(
+                        &declaration.value,
+                        V::ScrollbarColor { thumb, track, .. }
+                            if thumb == "#112233" && track == "#0a141e80"
+                    )
+            }),
+            "missing modeled scrollbar-color pair: {style:?}"
+        );
+    }
+
+    #[test]
+    fn scrollbar_color_inherits_and_scrollbar_properties_leave_unmodeled_style() {
+        use sm::{StyleProperty as P, StyleValue as V};
+        let mut model = expansion_model(0);
+        {
+            let table = model.built_css_cascade.as_mut().expect("cascade");
+            let from = table.rules[0].declarations[0].from.clone();
+            table.rules[0].declarations = [
+                ("scrollbar-width", "none"),
+                ("scrollbar-color", "#112233 #445566"),
+                ("scrollbar-gutter", "stable"),
+            ]
+            .into_iter()
+            .map(|(name, raw)| {
+                let mut source = from.clone();
+                source.text = format!("{name}:{raw}");
+                dui_css::expand_declaration(name, raw, false, source)
+            })
+            .collect();
+        }
+        {
+            let sm::Node::Element(root) = &mut model.components[0].root else {
+                panic!("element root")
+            };
+            let mut child = root.clone();
+            child.id = "child".into();
+            child.props.clear();
+            child.style.clear();
+            child.children.clear();
+            child.unmodeled_style.clear();
+            root.children.push(sm::Node::Element(child));
+        }
+        let expanded = crate::expand_model(
+            &model,
+            &crate::ExpandOptions {
+                component: "root".into(),
+                values: crate::InputValues::default(),
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
+            },
+        )
+        .expect("expansion");
+        let sm::Node::Element(root) = &expanded.model.components[0].root else {
+            panic!("element root")
+        };
+        let sm::Node::Element(child) = &root.children[0] else {
+            panic!("element child")
+        };
+        for (element, name) in [(root, "root"), (child, "child")] {
+            assert!(
+                !element.unmodeled_style.iter().any(|entry| {
+                    matches!(
+                        entry.css_property.as_str(),
+                        "scrollbar-width" | "scrollbar-color" | "scrollbar-gutter"
+                    )
+                }),
+                "{name} kept a modeled scrollbar property in unmodeledStyle: {:?}",
+                element.unmodeled_style
+            );
+        }
+        for (property, keyword) in [(P::ScrollbarWidth, "none"), (P::ScrollbarGutter, "stable")] {
+            assert!(
+                root.style.iter().any(|declaration| {
+                    declaration.property == property
+                        && matches!(&declaration.value, V::Keyword { value } if value == keyword)
+                }),
+                "missing root {property:?}: {:?}",
+                root.style
+            );
+            assert!(
+                !child
+                    .style
+                    .iter()
+                    .any(|declaration| declaration.property == property),
+                "non-inherited {property:?} reached the child: {:?}",
+                child.style
+            );
+        }
+        for (element, name) in [(root, "root"), (child, "child")] {
+            assert!(
+                element.style.iter().any(|declaration| {
+                    declaration.property == P::ScrollbarColor
+                        && matches!(
+                            &declaration.value,
+                            V::ScrollbarColor { thumb, track, .. }
+                                if thumb == "#112233" && track == "#445566"
+                        )
+                }),
+                "{name} missing the inherited scrollbar-color pair: {:?}",
+                element.style
+            );
+        }
     }
 
     #[test]

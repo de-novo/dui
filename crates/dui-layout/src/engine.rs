@@ -252,7 +252,8 @@ impl TextIndent {
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
-            | sm::StyleValue::ClipShape { .. } => None,
+            | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::ScrollbarColor { .. } => None,
         }
     }
 
@@ -280,7 +281,8 @@ impl TextIndent {
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
-            | sm::StyleValue::ClipShape { .. } => false,
+            | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::ScrollbarColor { .. } => false,
         }
     }
 
@@ -1943,6 +1945,7 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Number { .. } => false,
     }
@@ -2138,6 +2141,7 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
         sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Number { .. } => None,
     }
@@ -2263,7 +2267,8 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => false,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. } => false,
     }
 }
 
@@ -11411,7 +11416,8 @@ fn resolve_container_value(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => None,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. } => None,
     }
 }
 

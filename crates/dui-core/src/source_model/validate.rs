@@ -1013,6 +1013,23 @@ impl<'a> Check<'a> {
                     );
                 }
             }
+            StyleValue::ScrollbarColor {
+                thumb,
+                thumb_css,
+                track,
+                track_css,
+            } => {
+                for (name, value) in [("thumb", thumb), ("track", track)] {
+                    if !is_hex_color(value) {
+                        self.error(format!("{pointer}/{name}"), "must be #rrggbb or #rrggbbaa");
+                    }
+                }
+                for (name, value) in [("thumbCss", thumb_css), ("trackCss", track_css)] {
+                    if let Some(value) = value {
+                        self.non_empty(format!("{pointer}/{name}"), value);
+                    }
+                }
+            }
             StyleValue::ClipShape { clips } => {
                 if clips.is_empty() {
                     self.error(
@@ -2578,6 +2595,7 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::ScrollbarColor { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -2716,6 +2734,7 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::ScrollbarColor { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -2826,6 +2845,7 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::ScrollbarColor { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -3096,6 +3116,9 @@ impl FeatureScan {
                 | P::LineBreakStrategy
                 | P::FieldSizing
                 | P::ClipShape
+                | P::ScrollbarWidth
+                | P::ScrollbarColor
+                | P::ScrollbarGutter
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
@@ -3291,6 +3314,7 @@ impl FeatureScan {
             }
             StyleValue::FillLayers { .. } => {}
             StyleValue::Image { .. } => {}
+            StyleValue::ScrollbarColor { .. } => {}
             StyleValue::ClipShape { clips } => {
                 for (index, clip) in clips.iter().enumerate() {
                     self.clip_shape_clip(&format!("{pointer}/clips/{index}"), clip);
@@ -3787,6 +3811,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::ClipShape { .. } | StyleValue::Unresolved { .. }
             );
         }
+        P::ScrollbarColor => {
+            return match value {
+                StyleValue::ScrollbarColor { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "auto" || value == "inherit",
+                _ => false,
+            };
+        }
         P::BackgroundClip => {
             return match value {
                 StyleValue::Keyword { value } => matches!(
@@ -3814,6 +3845,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::ScrollbarColor { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -3834,6 +3866,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::ScrollbarColor { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -3852,6 +3885,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::ScrollbarColor { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -3904,6 +3938,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::TabSize => (true, true, false, Some(&[])),
         P::TextIndent => (true, false, false, Some(&[])),
         P::LineBreakStrategy => (false, false, false, Some(&["greedy", "balance", "pretty"])),
+        P::ScrollbarWidth => (false, false, false, Some(&["auto", "thin", "none"])),
+        P::ScrollbarGutter => (
+            false,
+            false,
+            false,
+            Some(&["auto", "stable", "stable both-edges"]),
+        ),
         P::FieldSizing => (false, false, false, Some(&["fixed", "content"])),
         // CSS Lists 3: counter-style names are open-ended custom idents, so the keyword
         // set cannot be closed; `none` is the layout-relevant absence of a marker.
@@ -4201,6 +4242,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::Transform
         | P::FillLayers
         | P::ClipShape
+        | P::ScrollbarColor
         | P::BackgroundClip => {
             unreachable!(
                 "grid, transform, fill and background-clip values return before the scalar table"
@@ -4250,6 +4292,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::FillLayers { .. }
         | StyleValue::Image { .. }
         | StyleValue::ClipShape { .. }
+        | StyleValue::ScrollbarColor { .. }
         | StyleValue::Token { .. } => false,
     }
 }
