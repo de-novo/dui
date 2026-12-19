@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-19: 영어판에 연결 여부와 무관한 `img` source write의 토큰화된 실행 생애주기, detached image evidence, `decode()`, WebP 고유 크기 규칙이 추가되었다(#1540). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 애니메이션 선언의 치환 값 노출과 키프레임 효과·종료 상태에 따른 layout-read guard 범위 규칙이 추가되었다(#1526). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 `textIndent`, `lineBreakStrategy`(`greedy`/`balance`/`pretty`), `fieldSizing`(`fixed`/`content`) 세 모델 속성이 추가되었습니다. `text-wrap` 약어는 이제 모델화된 longhand로 캐스케이드 확장되고, `balance`/`pretty` 줄바꿈 전략·첫 줄 들여쓰기·폼 컨트롤 콘텐츠 크기 조정이 공유 레이아웃에 구현되었습니다. 측정할 수 없는 부분집합은 greedy로 조용히 폴백하지 않고 unresolved로 유지됩니다(#1523). 이 번역은 아직 동기화되지 않았습니다.
 > 2026-12-19: 영어판에 spec-inert unmodeled 선언의 layout-read guard 해제 규칙(페인트 전용, 초기 리터럴 값, display 적용 범위, 상속되는 비초깃값 보호)이 추가되었다(#1522). 이 번역은 아직 반영하지 않았다.

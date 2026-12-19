@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-19：英文版新增与连接状态无关的 `img` 源写入令牌化执行生命周期、detached image evidence、`decode()` 与 WebP 固有尺寸规则（#1540）。本译文尚未同步。
 > 2026-12-19：英文版新增动画声明的替换值暴露及按关键帧效果与结束状态划分 layout-read 防护范围的规则（#1526）。本译文尚未同步。
 > 2026-12-19：英文版新增 `textIndent`、`lineBreakStrategy`（`greedy`/`balance`/`pretty`）与 `fieldSizing`（`fixed`/`content`）三个模型属性：`text-wrap` 简写现在级联展开为已建模的 longhand 属性，`balance`/`pretty` 换行策略、首行缩进与表单控件内容尺寸在共享布局中实现；无法测量的子集保持 unresolved 而不是静默回退为 greedy（#1523）。本译文尚未同步。
 > 2026-12-19：英文版新增按规范不影响布局的未建模声明解除 layout-read 防护的规则（仅绘制、初始字面量值、display 适用范围、继承的非初始值保护）（#1522）。本译文尚未同步。
