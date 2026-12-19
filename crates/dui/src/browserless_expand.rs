@@ -3984,7 +3984,7 @@ fn layout_read_taint_message(taint: &LayoutReadTaint) -> String {
         _ => String::new(),
     };
     format!(
-        "Application code received {} non-finite layout answer(s) before settle ({apis}).{first} A branch taken on such an answer is not a fact, and it can change or leave unchanged any node, so the settled screen is unverified ({LAYOUT_READ_UNKNOWN}): its observed styles are drawn, and no row of it is compared.",
+        "Application code received {} unproven layout answer(s) before settle ({apis}).{first} A branch taken on such an answer is not a fact, and it can change or leave unchanged any node, so the settled screen is unverified ({LAYOUT_READ_UNKNOWN}): its observed styles are drawn, and no row of it is compared.",
         taint.count
     )
 }
