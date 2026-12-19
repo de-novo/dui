@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-19: 영어판에 HTML popover 런타임과 관측 사실 규칙이 추가되었다. browserless worker가 표준 popover 메서드, 반사, 버튼/입력 활성화, auto/hint/manual 스택, toggle 이벤트, 제거 단계, 초점 복원 및 `:popover-open` 일치를 구현하고, 실행 결과는 `data-dui-popover-open`으로 캐스케이드를 결정하며, 정적의 입증된 popover는 닫힘, 불확실한 증거는 unresolved로 유지하고, 표준 popover UA 규칙도 추가되었다(#1556). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 worker가 `FontFace`/`document.fonts`를 CSS Font Loading Module Level 3에 따라 구현한다는 규칙이 추가되었다——생성자 구문 분석, 바이너리 소스 파싱, `url()` 소스는 실행시 원격 리소스 채널(CORS 폰트 모드)로 읽고, 실패는 `NetworkError`로 거부된다. 실행 증거는 `fontFaces`로 기록되고 expansion이 이를 `documentStyle.fontFaces` 항목으로 변환하며, 바이트는 해시 재검증 후 스타일시트 폰트와 같은 경로로 측정되고 읽을 수 없는 바이트는 이유 있는 unknown으로 남는다(#1543). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 컨테이너 쿼리 width 조건의 expand→layout bounded fixed point, layout이 증명한 content-box inline size 입력, 그리고 measurement-read guard를 미결정 규칙으로 좁히는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 미결정 unmodeled 선언의 additive `unresolvedStyle` `cssProperty` 증거와 layout-read guard가 속성 효과 표의 paint-only, `scrollContainerOnly`, `layoutDependsOn` 판정을 미결정 승자에도 적용한다는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.

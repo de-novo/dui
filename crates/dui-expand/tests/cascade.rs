@@ -8063,6 +8063,21 @@ fn user_agent_popover_rules_follow_static_and_observed_open_state() {
     );
     let closed_dialog =
         element_with_props("closed-dialog-popover@0", "dialog", popover_props(), vec![]);
+    let unknown = element_with_props(
+        "unknown-popover@0",
+        "div",
+        json!({"popover":{"kind":"opaque","text":"popoverState"}}),
+        vec![],
+    );
+    let observed_unknown = element_with_props(
+        "observed-unknown-popover@0",
+        "div",
+        json!({
+            "popover":{"kind":"literal","value":""},
+            "data-dui-popover-open":{"kind":"literal","value":"unknown"},
+        }),
+        vec![],
+    );
     let plain = element_with_props("plain@0", "div", json!({}), vec![]);
     let root = element_with_props(
         "root@0",
@@ -8074,6 +8089,8 @@ fn user_agent_popover_rules_follow_static_and_observed_open_state() {
             observed_closed,
             open_dialog,
             closed_dialog,
+            unknown,
+            observed_unknown,
             plain,
         ],
     );
@@ -8112,12 +8129,28 @@ fn user_agent_popover_rules_follow_static_and_observed_open_state() {
     let observed_closed = child(2);
     let open_dialog = child(3);
     let closed_dialog = child(4);
-    let plain = child(5);
+    let unknown = child(5);
+    let observed_unknown = child(6);
+    let plain = child(7);
     assert_eq!(display_of(&closed), none, "{closed:#?}");
     assert_eq!(display_of(&shown), block, "{shown:#?}");
     assert_eq!(display_of(&observed_closed), none, "{observed_closed:#?}");
     assert_eq!(display_of(&open_dialog), block, "{open_dialog:#?}");
     assert_eq!(display_of(&closed_dialog), none, "{closed_dialog:#?}");
+    assert!(
+        matches!(
+            display_of(&unknown),
+            Some(sm::StyleValue::Unresolved { .. })
+        ),
+        "unknown popover attribute evidence must stay unresolved: {unknown:#?}"
+    );
+    assert!(
+        matches!(
+            display_of(&observed_unknown),
+            Some(sm::StyleValue::Unresolved { .. })
+        ),
+        "unknown observed popover state must stay unresolved: {observed_unknown:#?}"
+    );
     assert_eq!(display_of(&plain), block, "{plain:#?}");
     let value = |element: &sm::Element, property: sm::StyleProperty| {
         element

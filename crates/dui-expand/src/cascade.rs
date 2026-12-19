@@ -2531,10 +2531,11 @@ fn observed_control_flag(element: &ElementRecord, prop: &str) -> Option<Tri> {
 
 /// Settled popover visibility observed by execution (`data-dui-popover-open`). Static
 /// markup has no attribute that opens a popover, so an unobserved element carrying the
-/// `popover` attribute is closed. Uncertain attribute evidence stays unresolved.
+/// `popover` attribute is closed. Uncertain attribute or observed-state evidence stays
+/// unresolved.
 fn popover_open_state(element: &ElementRecord) -> Tri {
-    if let Some(observed) = observed_control_flag(element, "data-dui-popover-open") {
-        return observed;
+    if element.attrs.contains_key("data-dui-popover-open") {
+        return observed_control_flag(element, "data-dui-popover-open").unwrap_or(Tri::Maybe);
     }
     attr_state(
         element,

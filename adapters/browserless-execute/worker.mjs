@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { CanvasFrame, observeCanvasCalls, observePaths } from './canvas-frame.mjs';
 import { defaultNow, fixedDate } from './clock.mjs';
 import { createMemoryCheckpoint } from './memory-checkpoint.mjs';
+import { installPopoverSupport } from './popover.mjs';
 import { promiseHooks, setFlagsFromString } from 'node:v8';
 import { readSync, writeSync, readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync, readdirSync, statSync, lstatSync } from 'node:fs';
 import path from 'node:path';
@@ -1145,6 +1146,15 @@ if (dialogPrototype && typeof dialogPrototype.close !== 'function') {
     },
   });
 }
+
+const popoverSupport = installPopoverSupport(window, {
+  enqueueTask: (callback) => enqueueVirtualTask(callback, { kind: 'popover-toggle' }),
+  cancelTask: (id) => virtualTimers.delete(id),
+  markVisibilityChanged: () => {
+    lastMutationTime = virtualNow;
+  },
+  defineGlobal: define,
+});
 
 // Posted messages are tasks on the same virtual event loop as timers. They are
 // deliberately implemented here rather than bridged to Node's MessageChannel:
@@ -9240,6 +9250,7 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false, no
     tag: node.localName,
     attributes: attrs,
     control: formControlState(node),
+    popover: popoverSupport.serializableState(node),
     scroll: snapshotScroll(node),
     xpath: nodePath,
     shadowBoundary: shadowBoundary(node),
