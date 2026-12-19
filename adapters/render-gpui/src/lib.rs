@@ -3885,6 +3885,130 @@ fn collect_tokens(model: &Value) -> BTreeMap<String, Value> {
         .collect()
 }
 
+fn report_list_marker(
+    node: &Value,
+    values: &BTreeMap<String, RValue>,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+    report: &mut RenderReport,
+) {
+    let Some(marker) = node.get("marker") else {
+        return;
+    };
+    let content = marker.get("content").unwrap_or(&Value::Null);
+    let content_kind = content.get("kind").and_then(Value::as_str).unwrap_or("");
+    if content_kind == "unresolved" {
+        report.push(issue(
+            "listMarkerContent",
+            "list marker content",
+            content
+                .get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("list marker content is unresolved"),
+            false,
+        ));
+        return;
+    }
+    if content_kind == "image" {
+        report.push(issue(
+            "listMarkerContent",
+            "list marker image",
+            "list marker images are unsupported by the GPUI renderer",
+            true,
+        ));
+        return;
+    }
+    let visible_text = content_kind == "text"
+        && content
+            .get("text")
+            .and_then(Value::as_str)
+            .is_some_and(|text| !text.is_empty());
+    if !visible_text {
+        return;
+    }
+    if let Some(position) = marker.get("position")
+        && position.get("kind").and_then(Value::as_str) == Some("unresolved")
+    {
+        report.push(issue(
+            "listMarkerPosition",
+            "list marker position",
+            position
+                .get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("list marker position is unresolved"),
+            false,
+        ));
+    }
+    if let Some(font) = marker.get("font") {
+        match font.get("kind").and_then(Value::as_str) {
+            Some("unresolved") => report.push(issue(
+                "listMarkerFont",
+                "list marker font",
+                font.get("reason")
+                    .and_then(Value::as_str)
+                    .unwrap_or("list marker font is unresolved"),
+                false,
+            )),
+            Some("resolved") => {
+                if let Some(letter_spacing) = font.get("letterSpacing") {
+                    match resolve_style_value(
+                        letter_spacing,
+                        "listMarkerLetterSpacing",
+                        values,
+                        tokens,
+                        env,
+                        env.root_font_size,
+                        env.width,
+                        0,
+                    ) {
+                        Ok(RValue::Keyword(keyword)) if keyword == "normal" => {}
+                        Ok(RValue::Length(length))
+                            if match length {
+                                LengthValue::Px(px) => px.abs() <= 0.001,
+                                LengthValue::Fraction(fraction) => fraction.abs() <= 0.001,
+                            } => {}
+                        Ok(_) => report.push(issue(
+                            "listMarkerLetterSpacing",
+                            "list marker letter-spacing",
+                            "nonzero marker letter-spacing is unsupported by the GPUI renderer",
+                            true,
+                        )),
+                        Err(error) => report.push(error),
+                    }
+                }
+            }
+            _ => report.push(issue(
+                "listMarkerFont",
+                "list marker font",
+                "list marker font evidence is missing or unsupported",
+                false,
+            )),
+        }
+    }
+    if let Some(color) = marker.get("color") {
+        match resolve_style_value(
+            color,
+            "listMarkerColor",
+            values,
+            tokens,
+            env,
+            env.root_font_size,
+            env.width,
+            0,
+        ) {
+            Ok(RValue::Color(_)) => {}
+            Ok(RValue::Keyword(keyword)) if keyword.eq_ignore_ascii_case("currentcolor") => {}
+            Ok(_) => report.push(issue(
+                "listMarkerColor",
+                "list marker color",
+                "list marker color is unsupported by the GPUI renderer",
+                true,
+            )),
+            Err(error) => report.push(error),
+        }
+    }
+}
+
 fn collect_report_node(
     node: &Value,
     parent_values: &BTreeMap<String, RValue>,
@@ -3900,6 +4024,7 @@ fn collect_report_node(
         for item in computed.issues {
             report.push(item);
         }
+        report_list_marker(node, &computed.values, tokens, env, report);
         // Re-run application against a detached div so unsupported native features use the
         // same decision path as painting. Layout is unaffected by this detached analysis.
         let (_, unrenderable) = apply_values(div(), &computed.values, env);
@@ -4413,6 +4538,110 @@ mod tests {
         };
         assert!(!item.unrenderable);
         assert!(item.text.contains("var(--x)"));
+    }
+
+    fn marker_report_model(marker: Value) -> Value {
+        json!({
+            "documentStyle":{
+                "rootFontSize":{"value":16,"unit":"px"},
+                "colorScheme":"light"
+            },
+            "components":[{"root":{
+                "kind":"element",
+                "id":"item",
+                "tag":"li",
+                "style":[],
+                "marker":marker,
+                "children":[]
+            }}]
+        })
+    }
+
+    fn resolved_marker_font(letter_spacing: Value) -> Value {
+        json!({
+            "kind":"resolved",
+            "family":{"kind":"keyword","value":"Arial"},
+            "size":{"kind":"length","value":16,"unit":"px"},
+            "weight":{"kind":"number","value":400},
+            "style":{"kind":"keyword","value":"normal"},
+            "letterSpacing":letter_spacing,
+            "lineHeight":{"kind":"keyword","value":"normal"},
+            "whiteSpace":{"kind":"keyword","value":"pre"},
+            "textTransform":{"kind":"keyword","value":"none"},
+            "variantNumeric":{"kind":"keyword","value":"tabular-nums"}
+        })
+    }
+
+    #[test]
+    fn resolved_text_list_marker_is_not_reported() {
+        let model = marker_report_model(json!({
+            "position":{"kind":"outside"},
+            "content":{"kind":"text","text":"1. ","counterStyle":"decimal"},
+            "font":resolved_marker_font(json!({"kind":"keyword","value":"normal"}))
+        }));
+        let report = analyze_model(&model, &env());
+        assert!(
+            report
+                .unresolved
+                .iter()
+                .chain(report.unrenderable.iter())
+                .all(|item| !item.property.starts_with("listMarker")),
+            "unexpected marker issues: {report:?}"
+        );
+    }
+
+    #[test]
+    fn image_and_nonzero_letter_spacing_list_markers_are_reported_unrenderable() {
+        let image_model = marker_report_model(json!({
+            "position":{"kind":"outside"},
+            "content":{"kind":"image","image":{"kind":"image","paint":{"kind":"solid"}}},
+            "font":resolved_marker_font(json!({"kind":"keyword","value":"normal"}))
+        }));
+        let report = analyze_model(&image_model, &env());
+        assert!(
+            report
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "listMarkerContent"),
+            "image marker must be unrenderable: {report:?}"
+        );
+
+        let spaced_model = marker_report_model(json!({
+            "position":{"kind":"outside"},
+            "content":{"kind":"text","text":"1. ","counterStyle":"decimal"},
+            "font":resolved_marker_font(json!({"kind":"length","value":1,"unit":"px"}))
+        }));
+        let report = analyze_model(&spaced_model, &env());
+        assert!(
+            report
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "listMarkerLetterSpacing"),
+            "nonzero marker letter-spacing must be unrenderable: {report:?}"
+        );
+    }
+
+    #[test]
+    fn unresolved_list_marker_facets_are_reported_unresolved() {
+        let model = marker_report_model(json!({
+            "position":{"kind":"unresolved","reason":"position test"},
+            "content":{"kind":"text","text":"1. "},
+            "font":{"kind":"unresolved","reason":"font test"},
+            "color":{"kind":"unresolved","text":"var(--marker)","reason":"color test"}
+        }));
+        let report = analyze_model(&model, &env());
+        for (property, reason) in [
+            ("listMarkerPosition", "position test"),
+            ("listMarkerFont", "font test"),
+            ("listMarkerColor", "color test"),
+        ] {
+            assert!(
+                report.unresolved.iter().any(|item| {
+                    item.property == property && item.reason.contains(reason)
+                }),
+                "missing {property} issue: {report:?}"
+            );
+        }
     }
 
     #[test]

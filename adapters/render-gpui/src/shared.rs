@@ -7,7 +7,8 @@
 
 use crate::{
     ComputedStyle, LayoutBox, RenderEnv, apply_ua_defaults, compute_style, hsla, literal_prop,
-    paint_fill_layers, proven_image_path, selected_option_text, serialized_inline_svg,
+    paint_fill_layers, proven_image_path, resolve_style_value, selected_option_text,
+    serialized_inline_svg,
 };
 use dui_core::source_model::SourceModel;
 use dui_layout::{
@@ -643,6 +644,8 @@ pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Ve
 pub struct SharedPaintContext {
     pub(crate) styles: BTreeMap<String, BTreeMap<String, crate::RValue>>,
     pub(crate) nodes: BTreeMap<String, Value>,
+    pub(crate) marker_color_overrides: BTreeMap<String, u32>,
+    pub(crate) unresolved_marker_colors: BTreeSet<String>,
 }
 
 fn collect_shared_styles(
@@ -662,6 +665,30 @@ fn collect_shared_styles(
                     .styles
                     .insert(id.to_owned(), computed.values.clone());
                 context.nodes.insert(id.to_owned(), node.clone());
+                if let Some(color) = node
+                    .get("marker")
+                    .and_then(|marker| marker.get("color"))
+                {
+                    match resolve_style_value(
+                        color,
+                        "color",
+                        &computed.values,
+                        tokens,
+                        env,
+                        env.root_font_size,
+                        env.width,
+                        0,
+                    ) {
+                        Ok(crate::RValue::Color(color)) => {
+                            context.marker_color_overrides.insert(id.to_owned(), color);
+                        }
+                        Ok(crate::RValue::Keyword(keyword))
+                            if keyword.eq_ignore_ascii_case("currentcolor") => {}
+                        _ => {
+                            context.unresolved_marker_colors.insert(id.to_owned());
+                        }
+                    }
+                }
             }
             for child in node
                 .get("children")
@@ -703,6 +730,8 @@ pub fn shared_paint_context(model: &Value, env: &RenderEnv) -> Option<SharedPain
     let mut context = SharedPaintContext {
         styles: BTreeMap::new(),
         nodes: BTreeMap::new(),
+        marker_color_overrides: BTreeMap::new(),
+        unresolved_marker_colors: BTreeSet::new(),
     };
     collect_shared_styles(root, &inherited, &tokens, env, &mut context);
     Some(context)
@@ -1221,6 +1250,69 @@ fn paint_image_node(
     }
 }
 
+fn ellipse_path(rect: Bounds<Pixels>, stroke: Option<Pixels>) -> Option<gpui::Path> {
+    let mut builder = stroke.map_or_else(gpui::PathBuilder::fill, gpui::PathBuilder::stroke);
+    let left = f32::from(rect.origin.x);
+    let top = f32::from(rect.origin.y);
+    let width = f32::from(rect.size.width);
+    let height = f32::from(rect.size.height);
+    if width <= 0.0 || height <= 0.0 {
+        return None;
+    }
+    let center_x = left + width / 2.0;
+    let radius = point(px(width / 2.0), px(height / 2.0));
+    builder.move_to(point(px(center_x), px(top)));
+    builder.arc_to(
+        radius,
+        px(0.0),
+        true,
+        true,
+        point(px(center_x), px(top + height)),
+    );
+    builder.arc_to(radius, px(0.0), true, true, point(px(center_x), px(top)));
+    builder.close();
+    builder.build().ok()
+}
+
+fn paint_marker_symbol(
+    node: &BoxNode,
+    symbol: &dui_layout::ListMarkerSymbol,
+    ink: Hsla,
+    window: &mut Window,
+) {
+    if symbol.width <= 0.0 || symbol.height <= 0.0 {
+        return;
+    }
+    let rect = Bounds {
+        origin: point(
+            px((node.x + symbol.x) as f32),
+            px((node.y + symbol.y) as f32),
+        ),
+        size: size(px(symbol.width as f32), px(symbol.height as f32)),
+    };
+    match symbol.kind.as_str() {
+        "square" => window.paint_quad(fill(rect, ink)),
+        "disc" => {
+            if let Some(path) = ellipse_path(rect, None) {
+                window.paint_path(path, ink);
+            }
+        }
+        "circle" => {
+            let stroke = px(1.0);
+            let inset_width = (f32::from(rect.size.width) - 1.0).max(0.0);
+            let inset_height = (f32::from(rect.size.height) - 1.0).max(0.0);
+            let inset = Bounds {
+                origin: point(rect.origin.x + px(0.5), rect.origin.y + px(0.5)),
+                size: size(px(inset_width), px(inset_height)),
+            };
+            if let Some(path) = ellipse_path(inset, Some(stroke)) {
+                window.paint_path(path, ink);
+            }
+        }
+        _ => {}
+    }
+}
+
 fn paint_fragment(
     node: &BoxNode,
     fragment: &dui_layout::TextLineFragment,
@@ -1237,10 +1329,27 @@ fn paint_fragment(
     let owner_id = fragment.node_id.as_deref().unwrap_or(&node.id);
     let owner = context.styles.get(owner_id).unwrap_or(&empty);
     let fallback = context.styles.get(&node.id).unwrap_or(&empty);
-    let color = color_value(owner, "color")
-        .or_else(|| color_value(fallback, "color"))
-        .unwrap_or(0x000000ff);
+    if fragment.list_marker && context.unresolved_marker_colors.contains(owner_id) {
+        return;
+    }
+    let color = if fragment.list_marker {
+        context
+            .marker_color_overrides
+            .get(owner_id)
+            .copied()
+            .or_else(|| color_value(owner, "color"))
+    } else {
+        color_value(owner, "color")
+    }
+    .or_else(|| color_value(fallback, "color"))
+    .unwrap_or(0x000000ff);
     let ink = with_opacity(hsla(color), opacity);
+    if fragment.list_marker
+        && let Some(symbol) = &fragment.marker_symbol
+    {
+        paint_marker_symbol(node, symbol, ink, window);
+        return;
+    }
     let decoration = keyword(owner, "textDecorationLine").unwrap_or("none");
     let mut runs = fallback_text_runs(
         window.text_system(),
@@ -1554,6 +1663,8 @@ pub fn render_shared_tree(
     let styles = SharedPaintContext {
         styles: context.styles.clone(),
         nodes: context.nodes.clone(),
+        marker_color_overrides: context.marker_color_overrides.clone(),
+        unresolved_marker_colors: context.unresolved_marker_colors.clone(),
     };
     let env = env.clone();
     let canvas = gpui::canvas(
