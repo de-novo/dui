@@ -46,6 +46,16 @@ pub struct BuiltCssCascadeReport {
     /// still change the subtree; empty means every potentially matching rule was decided.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub undecided_container_rules: BTreeMap<String, Vec<BuiltCssUndecidedContainerRule>>,
+    /// Elements whose before/after/marker generated content can contain a
+    /// quote keyword in this expansion. This is negative-proof evidence only:
+    /// absence from the set never asserts what text the pseudo-element draws.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub possible_quote_content_elements: BTreeSet<String>,
+    /// Generated-content pseudo matching or content-value evidence was not
+    /// complete enough to rule quote keywords out. Layout must not discharge
+    /// `quotes` from this report in that state.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub quote_content_unknown: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -7080,6 +7090,7 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::Token { .. } => None,
     }
@@ -9050,6 +9061,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::ListStyleType => "list-style-type",
+        P::ListStyleImage => "list-style-image",
+        P::ListStylePosition => "list-style-position",
         P::Transform => "transform",
         P::TransformOriginX | P::TransformOriginY => "transform-origin",
         _ => return None,
@@ -9168,6 +9181,8 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "direction" => P::WritingDirection,
         "isolation" => P::Isolation,
         "list-style-type" => P::ListStyleType,
+        "list-style-image" => P::ListStyleImage,
+        "list-style-position" => P::ListStylePosition,
         "transform" | "translate" | "rotate" | "scale" => P::Transform,
         "clip-path" | "clip" => P::ClipShape,
         _ => return None,
@@ -9845,6 +9860,7 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::Token { .. } => None,
     }
@@ -11283,6 +11299,12 @@ fn keyframes_override_evidence(
             .filter(|keyframes| keyframes.name == *name)
             .collect::<Vec<_>>();
         if entries.is_empty() {
+            // CSS Animations 1 §4.1: with no matching keyframes rule the animation does
+            // not execute, so it overrides nothing. Absence is evidence only when the
+            // cascade is complete; an unreadable sheet could still carry the rule.
+            if table.unknown_sheets.is_empty() {
+                continue;
+            }
             return AnimationOverrideEvidence::All;
         }
         for keyframes in entries {
@@ -11980,6 +12002,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::Tracks { .. } => "grid track list",
                 sm::StyleValue::Transforms { .. } => "transform list",
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
+                sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
                 sm::StyleValue::Unresolved { .. } => "unresolved value",
                 sm::StyleValue::Keyword { .. } | sm::StyleValue::Token { .. } => {
@@ -14104,7 +14127,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 18] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 20] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -14123,6 +14146,8 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 18] = [
     sm::StyleProperty::LineBreakStrategy,
     sm::StyleProperty::CaptionSide,
     sm::StyleProperty::ListStyleType,
+    sm::StyleProperty::ListStyleImage,
+    sm::StyleProperty::ListStylePosition,
 ];
 
 /// Units whose computed value depends on the element's own font metrics. A declared value in
@@ -14558,6 +14583,7 @@ fn compute_font_size_inherited(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. } => (value.clone(), None),
     }
 }
@@ -14688,6 +14714,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
@@ -14870,6 +14897,7 @@ fn compute_inherited_value(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
@@ -14931,6 +14959,7 @@ fn value_compounds_on_inheritance(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::Unresolved { .. } => false,
     }
@@ -15004,6 +15033,8 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::LineBreakStrategy => "text-wrap-style",
         P::CaptionSide => "caption-side",
         P::ListStyleType => "list-style-type",
+        P::ListStyleImage => "list-style-image",
+        P::ListStylePosition => "list-style-position",
         _ => return None,
     })
 }
@@ -17597,7 +17628,12 @@ fn decide_with_merged_table(
         );
     }
     if complete_web_input && unknown_sheets.is_empty() {
-        generated::apply(root, table, &tree, viewport, color_scheme);
+        let (quote_elements, quote_unknown) =
+            generated::apply(root, table, &tree, viewport, color_scheme);
+        report.possible_quote_content_elements = quote_elements;
+        report.quote_content_unknown = quote_unknown;
+    } else {
+        report.quote_content_unknown = true;
     }
     report.decided_winner = counts.0;
     report.decided_absent = counts.1;
