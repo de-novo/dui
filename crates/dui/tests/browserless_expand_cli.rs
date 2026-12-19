@@ -17656,8 +17656,13 @@ fn write_observed_redirect_fixture(
     )
     .expect("index.html");
     fs::create_dir_all(project.join("src")).expect("src");
-    fs::write(project.join("src/routes.ts"), "export const fixture = true;\n").expect("source");
-    let loc = serde_json::json!({"file": "src/routes.ts", "line": 1, "column": 1, "start": 0, "end": 1});
+    fs::write(
+        project.join("src/routes.ts"),
+        "export const fixture = true;\n",
+    )
+    .expect("source");
+    let loc =
+        serde_json::json!({"file": "src/routes.ts", "line": 1, "column": 1, "start": 0, "end": 1});
     let mut screens = Vec::new();
     let mut components = Vec::new();
     for (route, export_name) in routes {
@@ -17816,15 +17821,19 @@ document.body.appendChild(main);
     assert_eq!(edges.len(), 1, "{edges:?}");
     assert_eq!(edges[0]["id"], "redirect:/", "{edges:?}");
     assert_eq!(edges[0]["from"], "/", "{edges:?}");
-    assert_eq!(edges[0]["to"], serde_json::json!({"kind": "route", "route": "/home"}), "{edges:?}");
+    assert_eq!(
+        edges[0]["to"],
+        serde_json::json!({"kind": "route", "route": "/home"}),
+        "{edges:?}"
+    );
     assert_eq!(edges[0]["evidence"], "observed-all-states", "{edges:?}");
     assert_eq!(
         edges[0]["location"]["file"], "src/routes.ts",
         "the edge location is the source route component: {edges:?}"
     );
 
-    let expanded_text = fs::read_to_string(directory.path().join("unconditional.json"))
-        .expect("expanded text");
+    let expanded_text =
+        fs::read_to_string(directory.path().join("unconditional.json")).expect("expanded text");
     assert!(
         expanded_text.contains("observed redirect / → /home proven"),
         "the redirect proof is reported: {expanded_text}"
@@ -17858,19 +17867,12 @@ document.body.appendChild(main);
         &[("/gate", "Gate"), ("/login", "Login")],
         observed_states_fixture(),
     );
-    let (response, expanded, report, stderr) = run_observed_redirect_expand(
-        &model_path,
-        "route:/gate",
-        directory.path(),
-        "gate",
-    );
+    let (response, expanded, report, stderr) =
+        run_observed_redirect_expand(&model_path, "route:/gate", directory.path(), "gate");
     assert_eq!(response["status"], "ok", "{stderr} {response}");
     // The gate is proven as a screen under the seeded session state: execution succeeds,
     // and the all-states report explains why no edge exists.
-    assert_eq!(
-        response["execution"]["status"], "executed",
-        "{response}"
-    );
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
 
     let observed = &report["observedRedirect"];
     assert_eq!(observed["status"], "rejected", "{observed}");
