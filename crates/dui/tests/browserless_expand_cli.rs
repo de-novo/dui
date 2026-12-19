@@ -1018,6 +1018,48 @@ fn evidenced_static_html_fragment_executes_document_module_scripts() {
 }
 
 #[test]
+fn evidenced_static_html_runs_mixed_defer_and_module_scripts_in_document_order() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), "window.__order.push('external-module');");
+    fs::write(
+        directory.path().join("project/dist/assets/defer.js"),
+        "window.__order.push('defer-classic');",
+    )
+    .expect("deferred classic");
+    fs::write(
+        directory.path().join("project/dist/index.html"),
+        r#"<!doctype html><html><head><title>fixture</title></head><body><main data-dui-component="src/routes/login.tsx#LoginCard"><strong>shipped static markup</strong></main><script>window.__order=[];</script><script defer src="/assets/defer.js"></script><script type="module" src="/assets/index.js"></script><script type="module">window.__order.push('inline-module');</script><script type="module">window.addEventListener('pageshow',()=>{document.querySelector('main').dataset.order=window.__order.join(',');});</script></body></html>"#,
+    )
+    .expect("evidenced static html");
+    let model_path = directory.path().join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("model")).expect("model json");
+    let root = model["components"][0]["root"].clone();
+    model["components"][0]["root"] = serde_json::json!({
+        "kind": "fragment",
+        "id": "src/routes/login.tsx#LoginCard#root",
+        "location": {"file":"dist/index.html","line":1,"column":1,"start":0,"end":1},
+        "children": [root]
+    });
+    fs::write(&model_path, serde_json::to_vec(&model).expect("model json")).expect("write model");
+    let out = directory.path().join("evidenced-static-mixed.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let expanded: Value =
+        serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
+    assert!(
+        expanded
+            .to_string()
+            .contains("defer-classic,external-module,inline-module"),
+        "{expanded}"
+    );
+}
+
+#[test]
 fn executed_dom_preserves_whitespace_only_text_nodes() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(

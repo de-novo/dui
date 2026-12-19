@@ -2301,9 +2301,8 @@ fn validate_static_document_execution(
     }
     // The worker runs one document lifecycle in HTML Standard order. Without
     // that evidence the events a script observed cannot be audited.
-    let lifecycle_invalid = || {
-        "execution-output-invalid: missing or incomplete document lifecycle evidence".to_owned()
-    };
+    let lifecycle_invalid =
+        || "execution-output-invalid: missing or incomplete document lifecycle evidence".to_owned();
     let lifecycle = execution
         .get("lifecycle")
         .and_then(Value::as_object)
