@@ -390,41 +390,6 @@ fn keyword_or_initial<'a>(
     }
 }
 
-/// SVG 2 §13.5.4–6. Caps, joins and dash patterns paint inside a viewport.
-/// Only discount their ink for an independently sized, clipped outer box.
-/// A transform can reference the stroke box. Shape reads still go through
-/// the separate SVG object-bounds and transform proofs.
-fn clipped_svg_viewport(entry: &ElementEntry<'_>) -> bool {
-    use sm::StyleProperty as P;
-    let element = entry.element;
-    !entry.inside_svg
-        && element.tag.eq_ignore_ascii_case("svg")
-        && [P::Width, P::Height].into_iter().all(|property| {
-            matches!(
-                style_value(element, property),
-                Some(sm::StyleValue::Length {
-                    value,
-                    unit: sm::LengthUnit::Px | sm::LengthUnit::Em | sm::LengthUnit::Rem,
-                }) if *value > 0.0 && value.is_finite()
-            )
-        })
-        && [P::OverflowX, P::OverflowY].into_iter().all(|property| {
-            matches!(style_value(element, property), Some(sm::StyleValue::Keyword { value }) if value == "hidden")
-        })
-        && !element.props.contains_key("transform")
-        && !element.style.iter().any(|style| {
-            style.property == P::Transform
-                || (style.when.is_some()
-                    && matches!(style.property, P::Width | P::Height | P::OverflowX | P::OverflowY))
-        })
-        && !element.unmodeled_style.iter().any(|style| {
-            matches!(
-                style.css_property.as_str(),
-                "transform" | "transform-box" | "scale" | "rotate" | "translate"
-            )
-        })
-}
-
 // The layout tree has pre-transform coordinates. A runtime declaration
 // can also survive only as inline evidence, without a modeled operation.
 fn may_transform_overflow(element: &sm::Element) -> bool {
@@ -3105,18 +3070,6 @@ impl<'a> Context<'a> {
             if self.query_containers.contains(id) {
                 out.insert("container-type".to_owned());
             }
-        }
-        if clipped_svg_viewport(entry) {
-            out.extend(
-                [
-                    "stroke-linecap",
-                    "stroke-linejoin",
-                    "stroke-miterlimit",
-                    "stroke-dasharray",
-                    "stroke-dashoffset",
-                ]
-                .map(str::to_owned),
-            );
         }
         let backfaces = entry.element.unmodeled_style.iter().filter(|style| {
             matches!(
@@ -7797,7 +7750,7 @@ mod tests {
     }
 
     #[test]
-    fn svg_clipped_viewport_stroke_keeps_unknown_shapes_unproven() {
+    fn svg_stroke_paint_does_not_block_viewport_boxes() {
         let mut nested = element("nested", "svg", Vec::new());
         xpath(&mut nested, "/svg[1]/svg[1]");
         let mut svg = element("svg", "svg", vec![sm::Node::Element(nested)]);
@@ -7869,7 +7822,7 @@ mod tests {
             let mut incomplete = svg.clone();
             incomplete.style.retain(|style| style.property != missing);
             assert!(
-                !viewport_fixture(incomplete).0.contains_key("/svg[1]"),
+                viewport_fixture(incomplete).0.contains_key("/svg[1]"),
                 "{missing:?}"
             );
         }

@@ -672,43 +672,43 @@
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "SVG 2 §13.5 (stroke): paints along the outline of SVG shapes; does not change any CSS box."
+      "spec": "SVG 2 §13.5 (stroke): paints along the outline of SVG shapes; does not change any CSS box; SVG 2 §8.10 derives the object bounding box used for SVG measurement from the geometric shape, not stroke paint."
     },
     "stroke-width": {
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "SVG 2 §13.5.3 (stroke-width): sets the painted stroke thickness of SVG shapes; does not change any CSS box."
+      "spec": "SVG 2 §13.5.3 (stroke-width): sets the painted stroke thickness of SVG shapes; does not change any CSS box; SVG 2 §8.10 derives the object bounding box used for SVG measurement from the geometric shape, not stroke paint."
     },
     "stroke-linecap": {
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "SVG 2 §13.5.4 (stroke-linecap): controls the painted caps at the ends of strokes; does not change any CSS box."
+      "spec": "SVG 2 §13.5.4 (stroke-linecap): controls the painted caps at the ends of strokes; does not change any CSS box; SVG 2 §8.10 derives the object bounding box used for SVG measurement from the geometric shape, not stroke paint."
     },
     "stroke-linejoin": {
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "SVG 2 §13.5.5 (stroke-linejoin): controls the painted joins of strokes; does not change any CSS box."
+      "spec": "SVG 2 §13.5.5 (stroke-linejoin): controls the painted joins of strokes; does not change any CSS box; SVG 2 §8.10 derives the object bounding box used for SVG measurement from the geometric shape, not stroke paint."
     },
     "stroke-miterlimit": {
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "SVG 2 §13.5.5 (stroke-miterlimit): limits the painted miter length of stroke joins; does not change any CSS box."
+      "spec": "SVG 2 §13.5.5 (stroke-miterlimit): limits the painted miter length of stroke joins; does not change any CSS box; SVG 2 §8.10 derives the object bounding box used for SVG measurement from the geometric shape, not stroke paint."
     },
     "stroke-dasharray": {
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "SVG 2 §13.5.6 (stroke-dasharray): controls the painted dash pattern of strokes; does not change any CSS box."
+      "spec": "SVG 2 §13.5.6 (stroke-dasharray): controls the painted dash pattern of strokes; does not change any CSS box; SVG 2 §8.10 derives the object bounding box used for SVG measurement from the geometric shape, not stroke paint."
     },
     "stroke-dashoffset": {
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "SVG 2 §13.5.6 (stroke-dashoffset): offsets the painted dash pattern of strokes; does not change any CSS box."
+      "spec": "SVG 2 §13.5.6 (stroke-dashoffset): offsets the painted dash pattern of strokes; does not change any CSS box; SVG 2 §8.10 derives the object bounding box used for SVG measurement from the geometric shape, not stroke paint."
     },
     "-webkit-font-smoothing": {
       "affectsPaint": true,
