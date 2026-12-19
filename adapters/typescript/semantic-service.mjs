@@ -745,6 +745,13 @@ const PLATFORM_READS = {
   documentCookie: { owner: "Document", members: ["cookie"] },
   fetch: { members: ["fetch"] },
 };
+const PLATFORM_WRITES = {
+  storage: { owner: "Storage", members: ["setItem"] },
+};
+// Platform JSON serializer entry points; membership is proven against the default library
+// exactly like storage reads, so a userland `JSON` shadow never produces a proof.
+const JSON_PARSE = { owner: "JSON", members: ["parse"] };
+const JSON_STRINGIFY = { owner: "JSON", members: ["stringify"] };
 // Default-library globals whose value is a `Storage`; the checker symbol name selects which.
 const STORAGE_GLOBALS = { localStorage: "localStorage", sessionStorage: "sessionStorage" };
 const COOKIE_STORE_GLOBALS = ["cookieStore"];
@@ -909,7 +916,12 @@ function shapeFromType(checker, type, at) {
   return type ? meaningfulConsumerShape(checker, type, at) : undefined;
 }
 
-function explicitConsumerShape(checker, readCall) {
+function shapeProofEvidence(shape, kind, node) {
+  if (!shape || shape.kind === "unknown") return undefined;
+  return { shape, proof: { kind, node } };
+}
+
+function explicitConsumerEvidence(checker, readCall) {
   const parent = readCall.parent;
   const comparisonOperators = [
     SyntaxKind.EqualsEqualsToken,
@@ -921,7 +933,7 @@ function explicitConsumerShape(checker, readCall) {
     const other = parent.left === readCall ? parent.right : parent.left;
     const literalType = other && checker.getTypeAtLocation(other);
     if (literalType?.flags & (TypeFlags.StringLiteral | TypeFlags.NumberLiteral | TypeFlags.BooleanLiteral)) {
-      return describeType(checker, literalType, 0, other, new Set());
+      return shapeProofEvidence(describeType(checker, literalType, 0, other, new Set()), "literalComparison", parent);
     }
   }
   let node = readCall.parent;
@@ -932,15 +944,19 @@ function explicitConsumerShape(checker, readCall) {
       node.kind === SyntaxKind.TypeAssertionExpression ||
       node.kind === SyntaxKind.SatisfiesExpression
     ) {
-      return shapeFromTypeNode(checker, node.type) ?? shapeFromType(checker, checker.getTypeAtLocation(node), node);
+      return shapeProofEvidence(
+        shapeFromTypeNode(checker, node.type) ?? shapeFromType(checker, checker.getTypeAtLocation(node), node),
+        "assertion",
+        node,
+      );
     }
     if (node.kind === SyntaxKind.VariableDeclaration && node.type) {
-      return shapeFromTypeNode(checker, node.type);
+      return shapeProofEvidence(shapeFromTypeNode(checker, node.type), "annotatedBinding", node);
     }
     if (node.kind === SyntaxKind.ReturnStatement) {
       let fn = node.parent;
       while (fn && ![SyntaxKind.FunctionDeclaration, SyntaxKind.ArrowFunction, SyntaxKind.FunctionExpression, SyntaxKind.MethodDeclaration].includes(fn.kind)) fn = fn.parent;
-      if (fn?.type) return shapeFromTypeNode(checker, fn.type);
+      if (fn?.type) return shapeProofEvidence(shapeFromTypeNode(checker, fn.type), "returnType", fn);
     }
     node = node.parent;
     depth += 1;
@@ -948,8 +964,189 @@ function explicitConsumerShape(checker, readCall) {
   return undefined;
 }
 
-function consumerShapeForRead(checker, readCall) {
-  return explicitConsumerShape(checker, readCall) ?? { kind: "string" };
+function isTransparentWrapper(node) {
+  return (
+    node &&
+    (node.kind === SyntaxKind.ParenthesizedExpression ||
+      node.kind === SyntaxKind.NonNullExpression ||
+      node.kind === SyntaxKind.AsExpression ||
+      node.kind === SyntaxKind.SatisfiesExpression)
+  );
+}
+
+function unwrapTransparentExpression(node) {
+  let current = node;
+  let depth = 0;
+  while (isTransparentWrapper(current) && depth < 8) {
+    current = current.expression;
+    depth += 1;
+  }
+  return current;
+}
+
+function transparentParent(child, parent) {
+  if (!parent) return false;
+  if (isTransparentWrapper(parent) && parent.expression === child) return true;
+  // The left operand of `??` or `||` flows its value into the composite expression.
+  return Boolean(
+    parent.kind === SyntaxKind.BinaryExpression &&
+      parent.left === child &&
+      (parent.operatorToken?.kind === SyntaxKind.QuestionQuestionToken ||
+        parent.operatorToken?.kind === SyntaxKind.BarBarToken),
+  );
+}
+
+function climbTransparentExpression(node) {
+  let current = node;
+  let depth = 0;
+  while (current && transparentParent(current, current.parent) && depth < 8) {
+    current = current.parent;
+    depth += 1;
+  }
+  return current;
+}
+
+function isDefaultJsonCall(program, checker, node, member) {
+  return Boolean(
+    node?.kind === SyntaxKind.CallExpression &&
+      isDefaultLibraryMember(program, symbolAt(checker, node.expression), member),
+  );
+}
+
+// The read's value reaches a platform `JSON.parse` only through value-preserving expressions.
+function jsonParseConsumer(program, checker, readCall) {
+  const climbed = climbTransparentExpression(readCall);
+  const parent = climbed?.parent;
+  if (
+    parent?.kind === SyntaxKind.CallExpression &&
+    (parent.arguments ?? []).includes(climbed) &&
+    isDefaultJsonCall(program, checker, parent, JSON_PARSE)
+  ) {
+    return parent;
+  }
+  return undefined;
+}
+
+function isConstIdentifierDeclaration(declaration) {
+  const list = declaration?.parent;
+  return Boolean(
+    declaration?.kind === SyntaxKind.VariableDeclaration &&
+      declaration.name?.kind === SyntaxKind.Identifier &&
+      declaration.initializer &&
+      list?.kind === SyntaxKind.VariableDeclarationList &&
+      ast?.NodeFlags?.Const !== undefined &&
+      (list.flags & ast.NodeFlags.Const) !== 0,
+  );
+}
+
+// A user-defined type-guard signature: the checker resolves a type predicate whose
+// declaration is project code, never the default library or an installed package.
+function typePredicateForGuardCall(program, checker, call) {
+  if (
+    typeof checker.getResolvedSignature !== "function" ||
+    typeof checker.getTypePredicateOfSignature !== "function"
+  ) {
+    return undefined;
+  }
+  let signature;
+  try {
+    signature = checker.getResolvedSignature(call);
+  } catch {
+    return undefined;
+  }
+  if (!signature) return undefined;
+  let predicate;
+  try {
+    predicate = checker.getTypePredicateOfSignature(signature);
+  } catch {
+    return undefined;
+  }
+  if (!predicate || typeof predicate.parameterIndex !== "number" || !predicate.type) {
+    return undefined;
+  }
+  // Signature declarations are lightweight references in the official checker API:
+  // resolving them yields the syntax node but drops the path, so provenance checks
+  // must read the raw reference.
+  const rawDeclaration = signature.declaration;
+  const resolved = declarationNode(rawDeclaration);
+  const path =
+    rawDeclaration?.path ??
+    rawDeclaration?.fileName ??
+    resolved?.path ??
+    resolved?.fileName;
+  if (typeof path !== "string" || isNodeModulesPath(path)) return undefined;
+  if (declarationIsDefaultLibrary(program, rawDeclaration)) return undefined;
+  return predicate;
+}
+
+// Prove that the parsed value flows into a user-defined type guard, either directly
+// (`isUser(JSON.parse(...))`) or through exact `const` copies. Conflicting or absent
+// proofs produce no evidence; the consumer then stays opaque.
+function typeGuardEvidenceForParse(program, checker, parseCall, calls, declarations) {
+  const aliases = new Set();
+  const outer = climbTransparentExpression(parseCall);
+  if (
+    outer?.parent?.kind === SyntaxKind.VariableDeclaration &&
+    outer.parent.initializer === outer &&
+    isConstIdentifierDeclaration(outer.parent)
+  ) {
+    const symbol = symbolAt(checker, outer.parent.name);
+    if (symbol) aliases.add(symbol);
+  }
+  for (let round = 0; round < 4; round += 1) {
+    let grew = false;
+    for (const declaration of declarations) {
+      if (!isConstIdentifierDeclaration(declaration)) continue;
+      const symbol = symbolAt(checker, declaration.name);
+      if (!symbol || aliases.has(symbol)) continue;
+      const init = unwrapTransparentExpression(declaration.initializer);
+      if (init?.kind === SyntaxKind.Identifier && aliases.has(symbolAt(checker, init))) {
+        aliases.add(symbol);
+        grew = true;
+      }
+    }
+    if (!grew) break;
+  }
+  const matches = [];
+  for (const call of calls) {
+    if (call === parseCall) continue;
+    const indexes = [];
+    (call.arguments ?? []).forEach((argument, index) => {
+      const unwrapped = unwrapTransparentExpression(argument);
+      if (unwrapped === parseCall) {
+        indexes.push(index);
+        return;
+      }
+      if (unwrapped?.kind === SyntaxKind.Identifier && aliases.has(symbolAt(checker, unwrapped))) {
+        indexes.push(index);
+      }
+    });
+    if (!indexes.length) continue;
+    const predicate = typePredicateForGuardCall(program, checker, call);
+    if (!predicate || !indexes.includes(predicate.parameterIndex)) continue;
+    matches.push({ call, predicate });
+  }
+  if (!matches.length) return undefined;
+  const proven = new Map();
+  for (const match of matches) {
+    const shape = describeType(checker, match.predicate.type, 0, match.call, new Set());
+    if (!shape || shape.kind === "unknown") continue;
+    if (!proven.has(JSON.stringify(shape))) proven.set(JSON.stringify(shape), { shape, match });
+  }
+  if (proven.size !== 1) return undefined;
+  const first = proven.values().next().value;
+  return { shape: first.shape, proof: { kind: "typeGuard", node: first.match.call } };
+}
+
+function consumerEvidenceForRead(program, checker, readCall, calls, declarations) {
+  const explicit = explicitConsumerEvidence(checker, readCall);
+  if (explicit) return explicit;
+  const parseCall = jsonParseConsumer(program, checker, readCall);
+  if (parseCall) {
+    const guard = typeGuardEvidenceForParse(program, checker, parseCall, calls, declarations);
+    if (guard) return guard;
+  }
+  return { shape: { kind: "string" } };
 }
 
 function propertyAccessNamed(node, name) {
@@ -1042,10 +1239,22 @@ function literalMethodForFetch(checker, node) {
 
 function browserFactsForFile(sf, relativeFile, program, checker) {
   if (!SyntaxKind || typeof checker?.getSymbolAtLocation !== "function") {
-    return { sessionReads: [], fetchReads: [] };
+    return { sessionReads: [], sessionWrites: [], fetchReads: [] };
   }
   const sessionReads = [];
+  const sessionWrites = [];
   const fetchReads = [];
+  // Value-flow proofs need the whole file because a guard call or alias binding can
+  // appear after the read it narrows. Collection is syntactic; checker queries still
+  // happen only for candidate reads, writes, and guard calls.
+  const variableDeclarations = [];
+  const callExpressions = [];
+  const collect = (node) => {
+    if (node.kind === SyntaxKind.VariableDeclaration) variableDeclarations.push(node);
+    if (node.kind === SyntaxKind.CallExpression) callExpressions.push(node);
+    if (typeof node.forEachChild === "function") node.forEachChild(collect);
+  };
+  collect(sf);
   // Byte offsets are only computed for files that actually contain a fact; caching a byte map
   // for every inspected file would hold memory for the whole project.
   let data;
@@ -1061,17 +1270,31 @@ function browserFactsForFile(sf, relativeFile, program, checker) {
       end: range.end,
     };
   };
-  const pushSessionRead = (node, mechanism, key, unresolved, consumerShape) => {
+  const pushSessionRead = (node, mechanism, key, unresolved, evidence) => {
     const location = locationFor(node);
     sessionReads.push({
       id: `${relativeFile}#session-read.${location.start}`,
       mechanism,
       key: key ?? undefined,
       consumerType: { kind: "unknown" },
-      consumerShape,
+      consumerShape: evidence.shape,
+      consumerShapeProof: evidence.proof
+        ? { kind: evidence.proof.kind, location: locationFor(evidence.proof.node) }
+        : undefined,
       origin: "compiler",
       location,
       unresolved,
+    });
+  };
+  const pushSessionWrite = (node, mechanism, key, valueShape) => {
+    const location = locationFor(node);
+    sessionWrites.push({
+      id: `${relativeFile}#session-write.${location.start}`,
+      mechanism,
+      key,
+      valueShape,
+      origin: "compiler",
+      location,
     });
   };
   const pushFetchRead = (node, url, method, responseShape, unresolved) => {
@@ -1119,8 +1342,35 @@ function browserFactsForFile(sf, relativeFile, program, checker) {
             mechanism,
             key,
             key === undefined ? "storage or cookie key is dynamic or not a checker string literal" : undefined,
-            consumerShapeForRead(checker, node),
+            consumerEvidenceForRead(program, checker, node, callExpressions, variableDeclarations),
           );
+        }
+      }
+      if (
+        callee?.kind === SyntaxKind.PropertyAccessExpression &&
+        PLATFORM_WRITES.storage.members.includes(name) &&
+        node.arguments?.length >= 2
+      ) {
+        const method = symbolAt(checker, callee);
+        const mechanism = isDefaultLibraryMember(program, method, PLATFORM_WRITES.storage)
+          ? STORAGE_GLOBALS[defaultLibraryGlobal(program, checker, callee.expression)]
+          : undefined;
+        if (mechanism) {
+          const key = literalKey(node.arguments[0]);
+          const serialized = unwrapTransparentExpression(node.arguments[1]);
+          if (
+            key !== undefined &&
+            isDefaultJsonCall(program, checker, serialized, JSON_STRINGIFY) &&
+            (serialized.arguments ?? []).length >= 1
+          ) {
+            const valueArgument = unwrapTransparentExpression(serialized.arguments[0]);
+            const valueShape = shapeFromType(checker, checker.getTypeAtLocation(valueArgument), valueArgument);
+            // Only a representable serialized type is a proof; `any`, `unknown` and
+            // unserializable types record nothing rather than guessing a seed.
+            if (valueShape && valueShape.kind !== "unknown") {
+              pushSessionWrite(node, mechanism, key, valueShape);
+            }
+          }
         }
       }
       if (
@@ -1155,14 +1405,14 @@ function browserFactsForFile(sf, relativeFile, program, checker) {
           "documentCookie",
           undefined,
           "document.cookie exposes an aggregate string; no key is statically proven",
-          { kind: "string" },
+          { shape: { kind: "string" } },
         );
       }
     }
     if (typeof node.forEachChild === "function") node.forEachChild(visit);
   };
   visit(sf);
-  return { sessionReads, fetchReads };
+  return { sessionReads, sessionWrites, fetchReads };
 }
 
 function isNodeModulesPath(filePath) {
@@ -1597,6 +1847,7 @@ function inspectFiles(request) {
       resolutions,
       defaultExport,
       sessionReads: browserFacts.sessionReads,
+      sessionWrites: browserFacts.sessionWrites,
       fetchReads: browserFacts.fetchReads,
       jsxSymbols,
     });

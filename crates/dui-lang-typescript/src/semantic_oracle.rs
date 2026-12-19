@@ -441,6 +441,13 @@ fn parse_compiler_file_facts(value: &Value) -> CompilerFileFacts {
         .flatten()
         .filter_map(|row| serde_json::from_value(row.clone()).ok())
         .collect();
+    let session_writes = value
+        .get("sessionWrites")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|row| serde_json::from_value(row.clone()).ok())
+        .collect();
     let fetch_reads = value
         .get("fetchReads")
         .and_then(Value::as_array)
@@ -474,6 +481,7 @@ fn parse_compiler_file_facts(value: &Value) -> CompilerFileFacts {
     }
     CompilerFileFacts {
         session_reads,
+        session_writes,
         fetch_reads,
         in_program,
         syntax_ok,

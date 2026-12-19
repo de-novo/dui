@@ -106,6 +106,7 @@ pub struct CompilerExternalSymbol {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CompilerFileFacts {
     pub session_reads: Vec<dui_core::source_model::SessionRead>,
+    pub session_writes: Vec<dui_core::source_model::SessionWrite>,
     pub fetch_reads: Vec<dui_core::source_model::FetchRead>,
     pub in_program: bool,
     pub syntax_ok: bool,
