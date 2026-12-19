@@ -1,6 +1,6 @@
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -60,6 +60,20 @@ fn parent_directory(path: &Path) -> Option<PathBuf> {
     })
 }
 
+/// Verify exact in-memory font bytes against the same content-addressed asset policy as
+/// archive and cache reads. Runtime execution evidence uses this before measurement or
+/// materialization; malformed evidence is unavailable rather than trusted.
+pub(crate) fn font_blob_matches(asset: &str, size: u64, bytes: &[u8]) -> bool {
+    let Some((digest, extension)) = font_asset_name_parts(asset) else {
+        return false;
+    };
+    size != 0
+        && size <= MAX_FONT_BYTES
+        && bytes.len() as u64 == size
+        && font_magic_matches(extension, bytes)
+        && format!("{:x}", Sha256::digest(bytes)) == digest
+}
+
 pub(crate) fn read_font_asset(model_path: &Path, asset: &str) -> Option<Vec<u8>> {
     let (digest, extension) = font_asset_name_parts(asset)?;
     let path = parent_directory(model_path)?.join(asset);
@@ -111,10 +125,14 @@ fn write_asset(destination: &Path, asset: &str, bytes: &[u8]) -> Option<()> {
 /// Copy archived font bytes referenced by expanded document font faces beside the
 /// expanded model. The expander remains pure; this composition-root shell validates
 /// the content-addressed evidence before writing bounded files.
-pub fn materialize_font_assets(
+/// Materialize model font assets, additionally accepting exact runtime font byte evidence
+/// keyed by hash. Runtime bytes are validated by the same digest, length, magic and total
+/// bounds as archive/cache bytes and never replace an already archived different input.
+pub fn materialize_font_assets_with_runtime(
     model: &Value,
     model_path: &Path,
     out_path: Option<&Path>,
+    runtime_fonts: &BTreeMap<String, Vec<u8>>,
 ) -> FontMaterializeOutcome {
     let mut outcome = FontMaterializeOutcome::default();
     let Some(archive) = parent_directory(model_path) else {
@@ -124,6 +142,7 @@ pub fn materialize_font_assets(
         return outcome;
     };
     let mut names = BTreeSet::new();
+    let mut declared_sizes = BTreeMap::new();
     let mut executed = BTreeSet::new();
     for face in model
         .get("documentStyle")
@@ -140,6 +159,9 @@ pub fn materialize_font_assets(
         {
             if let Some(asset) = source.get("asset").and_then(Value::as_str) {
                 names.insert(asset.to_owned());
+                if let Some(size) = source.get("bytes").and_then(Value::as_u64) {
+                    declared_sizes.insert(asset.to_owned(), size);
+                }
                 if source["kind"] == "external"
                     && face["screenEvidence"]["status"] == "applies"
                     && let Some((hash, _)) = font_asset_name_parts(asset)
@@ -169,10 +191,18 @@ pub fn materialize_font_assets(
     for asset in names {
         let archived = read_font_asset(model_path, &asset);
         let from_archive = archived.is_some();
-        let Some(bytes) = archived.or_else(|| {
-            let (_, size) = executed.iter().find(|(name, _)| name == &asset)?;
-            recorded_font(&dui_built_css::remote::cache_root()?, &asset, *size)
-        }) else {
+        let Some(bytes) = archived
+            .or_else(|| {
+                let (digest, _) = font_asset_name_parts(&asset)?;
+                let size = declared_sizes.get(&asset).copied()?;
+                let bytes = runtime_fonts.get(digest)?;
+                font_blob_matches(&asset, size, bytes).then(|| bytes.clone())
+            })
+            .or_else(|| {
+                let (_, size) = executed.iter().find(|(name, _)| name == &asset)?;
+                recorded_font(&dui_built_css::remote::cache_root()?, &asset, *size)
+            })
+        else {
             continue;
         };
         total = total.saturating_add(bytes.len() as u64);
@@ -216,7 +246,12 @@ mod tests {
             let model = json!({
                 "documentStyle":{"fontFaces":[{"sources":[{"kind":"asset","asset":asset}]}]}
             });
-            let outcome = materialize_font_assets(&model, &model_path, Some(&out));
+            let outcome = materialize_font_assets_with_runtime(
+                &model,
+                &model_path,
+                Some(&out),
+                &BTreeMap::new(),
+            );
             if valid {
                 assert_eq!(outcome.linked, 1);
                 assert_eq!(outcome.copied, 1);

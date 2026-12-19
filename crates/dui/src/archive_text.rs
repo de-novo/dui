@@ -1,6 +1,6 @@
 //! Measure runs only when the selected screen proves a unique face for each character.
 //! This refines advances, never font loading history, visibility or scroll authority.
-use crate::expand_font_assets::{read_font_asset, recorded_font};
+use crate::expand_font_assets::{font_blob_matches, read_font_asset, recorded_font};
 use dui_built_css::woff2::Tables;
 use dui_core::source_model as sm;
 use dui_layout::{
@@ -405,6 +405,7 @@ struct Candidate<'a> {
 pub(crate) struct FontSession<'a> {
     pub(crate) path: &'a Path,
     execution_cache: Option<std::path::PathBuf>,
+    runtime_fonts: BTreeMap<String, Vec<u8>>,
     advances: BTreeMap<(String, u16, bool, String), f64>,
     decoded: BTreeMap<String, Arc<FontData>>,
 }
@@ -414,6 +415,7 @@ impl<'a> FontSession<'a> {
         Self {
             path,
             execution_cache: None,
+            runtime_fonts: BTreeMap::new(),
             decoded: BTreeMap::new(),
             advances: BTreeMap::new(),
         }
@@ -423,6 +425,13 @@ impl<'a> FontSession<'a> {
             execution_cache: dui_built_css::remote::cache_root(),
             ..Self::new(path)
         }
+    }
+
+    /// Replace the exact runtime font byte evidence available to this measurement pass.
+    /// The map is keyed by content hash and every use is verified again against the model's
+    /// asset name, declared length, font magic and digest.
+    pub(crate) fn set_runtime_fonts(&mut self, fonts: BTreeMap<String, Vec<u8>>) {
+        self.runtime_fonts = fonts;
     }
 
     fn load(
@@ -476,10 +485,18 @@ impl<'a> FontSession<'a> {
         if asset.strip_prefix("asset-")?.split_once('.')?.0 != sha256 {
             return None;
         }
+        // Live execution carries exact bytes for fonts constructed through the runtime
+        // Font Loading API. Verify those bytes by the same asset policy before use; stale
+        // or malformed evidence falls back only to an already verified archive/cache copy.
+        let runtime = self
+            .runtime_fonts
+            .get(sha256)
+            .filter(|data| font_blob_matches(asset, *bytes, data));
         // Live execution has not materialized its output yet. A standalone
         // archive must be self-contained and cannot consult a user's cache.
-        let data = match (external, self.execution_cache.as_deref()) {
-            (true, Some(root)) => recorded_font(root, asset, *bytes)?,
+        let data = match (runtime, external, self.execution_cache.as_deref()) {
+            (Some(data), _, _) => data.clone(),
+            (None, true, Some(root)) => recorded_font(root, asset, *bytes)?,
             _ => read_font_asset(self.path, asset)?,
         };
         if data.len() as u64 != *bytes {
