@@ -11347,7 +11347,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": null
+      "viewerCssProperty": "outline-color"
     },
     {
       "affectsGeometry": false,
@@ -11424,7 +11424,7 @@
           "total": 12
         }
       },
-      "viewerCssProperty": null
+      "viewerCssProperty": "outline-style"
     },
     {
       "affectsGeometry": false,
@@ -11501,7 +11501,7 @@
           "total": 32
         }
       },
-      "viewerCssProperty": null
+      "viewerCssProperty": "outline-width"
     },
     {
       "affectsGeometry": false,
@@ -11569,7 +11569,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": null
+      "viewerCssProperty": "outline-offset"
     }
   ],
   "nonStyleCells": [

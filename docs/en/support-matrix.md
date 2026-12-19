@@ -173,10 +173,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 | `zoom` | `all`, `zoom` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
 | `clipShape` | `all`, `clip`, `clip-path` | conservative, paint | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 9/11 | no |
-| `outlineColor` | `all`, `outline`, `outline-color` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | no |
-| `outlineStyle` | `all`, `outline`, `outline-style` | conservative, paint | no | no | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 11/12 | no |
-| `outlineWidth` | `all`, `outline`, `outline-width` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 31/32 | no |
-| `outlineOffset` | `all`, `outline-offset` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 32/33 | no |
+| `outlineColor` | `all`, `outline`, `outline-color` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
+| `outlineStyle` | `all`, `outline`, `outline-style` | conservative, paint | no | no | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 11/12 | yes |
+| `outlineWidth` | `all`, `outline`, `outline-width` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 31/32 | yes |
+| `outlineOffset` | `all`, `outline-offset` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 32/33 | yes |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 

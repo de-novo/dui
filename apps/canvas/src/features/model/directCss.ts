@@ -94,5 +94,9 @@ export const directCss: Record<string, string> = {
   borderLeftStyle: "border-left-style",
   borderRadius: "border-radius",
   borderWidth: "border-width",
+  outlineColor: "outline-color",
+  outlineStyle: "outline-style",
+  outlineWidth: "outline-width",
+  outlineOffset: "outline-offset",
   boxShadow: "box-shadow",
 };
