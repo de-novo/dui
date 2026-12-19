@@ -2327,86 +2327,79 @@ fn relative_positions(
 
 type RelativeMatchCache = BTreeMap<(usize, usize), Tri>;
 
-fn match_relative_step(
-    selector: &sm::CssSelectorAst,
+struct RelativeMatcher<'a> {
+    selector: &'a sm::CssSelectorAst,
     selector_identity: usize,
-    tree: &ElementTree,
-    combinator: sm::CssCombinator,
-    compound_index: usize,
-    element_index: usize,
-    depth: usize,
-    cache: &mut RelativeMatchCache,
-) -> Tri {
-    if depth > 24 {
-        return Tri::Maybe;
-    }
-    if matches!(
-        combinator,
-        sm::CssCombinator::AdjacentSibling | sm::CssCombinator::GeneralSibling
-    ) && tree.element(element_index).positional_unknown
-    {
-        return Tri::Maybe;
-    }
-    let mut state = Tri::No;
-    for candidate in relative_positions(tree, element_index, combinator) {
-        state = state.or(match_relative_compound(
-            selector,
-            selector_identity,
-            tree,
-            compound_index,
-            candidate,
-            depth + 1,
-            cache,
-        ));
-        if state == Tri::Yes {
-            break;
-        }
-    }
-    state
+    tree: &'a ElementTree,
 }
 
-fn match_relative_compound(
-    selector: &sm::CssSelectorAst,
-    selector_identity: usize,
-    tree: &ElementTree,
-    compound_index: usize,
-    element_index: usize,
-    depth: usize,
-    cache: &mut RelativeMatchCache,
-) -> Tri {
-    if depth > 24 {
-        return Tri::Maybe;
+impl RelativeMatcher<'_> {
+    fn step(
+        &self,
+        combinator: sm::CssCombinator,
+        compound_index: usize,
+        element_index: usize,
+        depth: usize,
+        cache: &mut RelativeMatchCache,
+    ) -> Tri {
+        if depth > 24 {
+            return Tri::Maybe;
+        }
+        if matches!(
+            combinator,
+            sm::CssCombinator::AdjacentSibling | sm::CssCombinator::GeneralSibling
+        ) && self.tree.element(element_index).positional_unknown
+        {
+            return Tri::Maybe;
+        }
+        let mut state = Tri::No;
+        for candidate in relative_positions(self.tree, element_index, combinator) {
+            state = state.or(self.compound(compound_index, candidate, depth + 1, cache));
+            if state == Tri::Yes {
+                break;
+            }
+        }
+        state
     }
-    let key = (element_index, compound_index);
-    if let Some(cached) = cache.get(&key) {
-        return *cached;
-    }
-    let own = match_compound(
-        &selector.compounds[compound_index],
-        selector_compound_identity(selector_identity, compound_index),
-        tree,
-        element_index,
-        depth + 1,
-    );
-    let state = if own == Tri::No {
-        Tri::No
-    } else if compound_index + 1 == selector.compounds.len() {
-        own
-    } else {
-        let rest = match_relative_step(
-            selector,
-            selector_identity,
-            tree,
-            selector.combinators[compound_index],
-            compound_index + 1,
+
+    fn compound(
+        &self,
+        compound_index: usize,
+        element_index: usize,
+        depth: usize,
+        cache: &mut RelativeMatchCache,
+    ) -> Tri {
+        if depth > 24 {
+            return Tri::Maybe;
+        }
+        let key = (element_index, compound_index);
+        if let Some(cached) = cache.get(&key) {
+            return *cached;
+        }
+        let own = match_compound(
+            &self.selector.compounds[compound_index],
+            selector_compound_identity(self.selector_identity, compound_index),
+            self.tree,
             element_index,
             depth + 1,
-            cache,
         );
-        own.and(rest)
-    };
-    cache.insert(key, state);
-    state
+        let state = if own == Tri::No {
+            Tri::No
+        } else if compound_index + 1 == self.selector.compounds.len() {
+            own
+        } else {
+            let rest = self.step(
+                self.selector.combinators[compound_index],
+                compound_index + 1,
+                element_index,
+                depth + 1,
+                cache,
+            );
+            own.and(rest)
+        };
+        cache.insert(key, state);
+        state
+    }
 }
 
 fn match_relative_selector(
@@ -2433,18 +2426,15 @@ fn match_relative_selector(
     {
         return Tri::Maybe;
     }
+    let matcher = RelativeMatcher {
+        selector,
+        selector_identity,
+        tree,
+    };
     let mut state = Tri::No;
     let mut cache = BTreeMap::new();
     for candidate in relative_positions(tree, anchor, leading) {
-        state = state.or(match_relative_compound(
-            selector,
-            selector_identity,
-            tree,
-            0,
-            candidate,
-            depth + 1,
-            &mut cache,
-        ));
+        state = state.or(matcher.compound(0, candidate, depth + 1, &mut cache));
         if state == Tri::Yes {
             break;
         }
