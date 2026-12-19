@@ -3087,6 +3087,8 @@ fn color_like(word: &str) -> bool {
         "oklch(",
         "color(",
         "color-mix(",
+        "contrast-color(",
+        "device-cmyk(",
         "light-dark(",
     ] {
         if lower.starts_with(prefix) && lower.ends_with(')') && lower.len() > prefix.len() {
@@ -3399,6 +3401,7 @@ fn text_decoration_thickness_token(word: &str) -> bool {
     let lower = word.to_ascii_lowercase();
     lower == "auto"
         || lower == "from-font"
+        || lower == "hairline"
         || crate::value::border_width_keyword_px(&lower).is_some()
         || crate::value::length(word).is_some()
         || lower.starts_with("calc(")
@@ -6005,6 +6008,65 @@ mod tests {
             value(&calculated, "text-decoration-thickness"),
             m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
         ));
+
+        let hairline = expand_declaration(
+            "text-decoration",
+            "underline wavy hairline #0080ff",
+            false,
+            source("text-decoration:underline wavy hairline #0080ff;"),
+        );
+        assert_eq!(
+            value(&hairline, "text-decoration-line"),
+            m::StyleValue::Keyword {
+                value: "underline".into()
+            }
+        );
+        assert_eq!(
+            value(&hairline, "text-decoration-style"),
+            m::StyleValue::Keyword {
+                value: "wavy".into()
+            }
+        );
+        assert!(
+            matches!(
+                value(&hairline, "text-decoration-thickness"),
+                m::StyleValue::Unresolved { ref reason, .. } if reason.contains("device-pixel")
+            ),
+            "{:?}",
+            value(&hairline, "text-decoration-thickness")
+        );
+        assert_eq!(
+            value(&hairline, "text-decoration-color"),
+            m::StyleValue::Color {
+                value: "#0080ff".into(),
+                css: None,
+            }
+        );
+
+        let device_cmyk = expand_declaration(
+            "text-decoration",
+            "underline device-cmyk(0% 0% 0% 100%) 2px",
+            false,
+            source("text-decoration:underline device-cmyk(0% 0% 0% 100%) 2px;"),
+        );
+        assert_eq!(
+            value(&device_cmyk, "text-decoration-line"),
+            m::StyleValue::Keyword {
+                value: "underline".into()
+            }
+        );
+        assert!(matches!(
+            value(&device_cmyk, "text-decoration-thickness"),
+            m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
+        ));
+        assert!(
+            matches!(
+                value(&device_cmyk, "text-decoration-color"),
+                m::StyleValue::Unresolved { ref reason, .. } if reason.contains("Unsupported text-decoration-color")
+            ),
+            "{:?}",
+            value(&device_cmyk, "text-decoration-color")
+        );
     }
 
     #[test]

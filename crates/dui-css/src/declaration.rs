@@ -606,6 +606,12 @@ fn text_decoration_thickness_value(raw: &str) -> V {
             "text-decoration-thickness from-font requires first-available-font underline metrics",
         );
     }
+    if lower == "hairline" {
+        return decoration_unresolved(
+            raw,
+            "text-decoration-thickness hairline requires the user-agent device-pixel line width",
+        );
+    }
     if let Some(px) = crate::value::border_width_keyword_px(&lower) {
         return V::Length {
             value: px,
@@ -1057,6 +1063,16 @@ mod tests {
                 "{refinement:?}"
             );
         }
+
+        let Some((_, V::Unresolved { reason, .. })) =
+            declaration("text-decoration-thickness", "hairline")
+        else {
+            panic!("hairline thickness must stay unresolved")
+        };
+        assert!(
+            reason.contains("device-pixel"),
+            "hairline must name its device-pixel dependency: {reason}"
+        );
 
         let Some((props, V::Length { value, unit })) = declaration("text-underline-offset", "-2px")
         else {
