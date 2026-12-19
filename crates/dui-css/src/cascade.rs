@@ -6011,6 +6011,17 @@ mod tests {
             m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == 2.0
         ));
 
+        let negative = expand_declaration(
+            "text-decoration",
+            "underline -10px",
+            false,
+            source("text-decoration:underline -10px;"),
+        );
+        assert!(matches!(
+            value(&negative, "text-decoration-thickness"),
+            m::StyleValue::Length { value, unit: m::LengthUnit::Px } if value == -10.0
+        ));
+
         let hairline = expand_declaration(
             "text-decoration",
             "underline wavy hairline #0080ff",

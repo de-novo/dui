@@ -1081,8 +1081,10 @@ mod tests {
 
         for (raw, expected, unit) in [
             ("2px", 2.0, m::LengthUnit::Px),
+            ("-10px", -10.0, m::LengthUnit::Px),
             ("0.125em", 0.125, m::LengthUnit::Em),
             ("12.5%", 12.5, m::LengthUnit::Percent),
+            ("-27%", -27.0, m::LengthUnit::Percent),
             ("thin", 1.0, m::LengthUnit::Px),
             ("medium", 3.0, m::LengthUnit::Px),
             ("thick", 5.0, m::LengthUnit::Px),
@@ -1100,6 +1102,12 @@ mod tests {
             assert_eq!(props, vec![P::TextDecorationThickness]);
             assert_eq!((value, actual), (expected, unit), "{raw}");
         }
+        let Some((_, V::Length { value, unit })) =
+            declaration("text-decoration-thickness", "calc(-2px)")
+        else {
+            panic!("negative calculated thickness must parse")
+        };
+        assert_eq!((value, unit), (-2.0, m::LengthUnit::Px));
         for (raw, keyword, reason_part) in [
             ("auto", "auto", "user-agent or font metrics"),
             (
