@@ -6309,6 +6309,223 @@ fn a_definite_mismatch_disproves_a_partially_opaque_selector() {
     );
 }
 
+fn has_relative_width(before: Vec<Value>, after: Vec<Value>, nested: Value) -> sm::StyleValue {
+    has_relative_width_with_anchor_children(vec![], before, after, nested)
+}
+
+fn has_relative_width_with_anchor_children(
+    anchor_extra_children: Vec<Value>,
+    before: Vec<Value>,
+    after: Vec<Value>,
+    nested: Value,
+) -> sm::StyleValue {
+    let target_decl = declaration("width", "width");
+    let probe = element("probe@0", "span", "probe", vec![], vec![target_decl]);
+    let mut anchor_children = vec![probe];
+    anchor_children.extend(anchor_extra_children);
+    let anchor = element("anchor@0", "div", "anchor", anchor_children, vec![]);
+    let anchor_index = before.len();
+    let mut children = before;
+    children.push(anchor);
+    children.extend(after);
+    let root = element("root@0", "section", "shell", children, vec![]);
+    let mut challenger = rule(
+        "r2",
+        ".anchor:has(rel) .probe",
+        json!({"compounds":[
+            {"classes":["anchor"],"pseudoClasses":[{"name":"has","selectors":[nested]}]},
+            class(&["probe"]),
+        ],"combinators":["descendant"]}),
+        [0, 3, 0],
+        None,
+        2,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":17.0,"unit":"px"}})],
+        json!(null),
+    );
+    challenger["matchLimits"] = json!([":has()"]);
+    let base = width_rule("r1", json!({"compounds":[class(&["probe"])]}), 1, 10.0);
+    let expanded = expand(&model(root, vec![base, challenger], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(anchor) = &root.children[anchor_index] else {
+        panic!("anchor")
+    };
+    let sm::Node::Element(probe) = &anchor.children[0] else {
+        panic!("probe")
+    };
+    width(probe).cloned().expect("probe width")
+}
+
+fn sibling_element(id: &str, class_name: &str, children: Vec<Value>) -> Value {
+    element(id, "div", class_name, children, vec![])
+}
+
+fn proven_width(value: &sm::StyleValue, expected: f64, label: &str) {
+    assert!(
+        matches!(value, sm::StyleValue::Length { value, .. } if *value == expected),
+        "{label}: expected width {expected}, got {value:?}"
+    );
+}
+
+#[test]
+fn has_relative_sibling_combinators_use_following_closed_tree_order() {
+    let x = || sibling_element("x@0", "x", vec![]);
+    let other = || sibling_element("other@0", "other", vec![]);
+    let adjacent = json!({
+        "compounds":[class(&["x"])],
+        "relativeCombinator":"adjacent-sibling",
+    });
+    let general = json!({
+        "compounds":[class(&["x"])],
+        "relativeCombinator":"general-sibling",
+    });
+
+    proven_width(
+        &has_relative_width(vec![], vec![x()], adjacent.clone()),
+        17.0,
+        "adjacent hit",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![other(), x()], adjacent),
+        10.0,
+        "adjacent sibling skips a later non-adjacent match",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![other(), x()], general.clone()),
+        17.0,
+        "general sibling hit",
+    );
+    proven_width(
+        &has_relative_width(vec![x()], vec![other()], general),
+        10.0,
+        "general sibling ignores preceding siblings",
+    );
+}
+
+#[test]
+fn has_relative_sibling_combinators_continue_mixed_chains() {
+    let a_with_b = || sibling_element("a@0", "a", vec![sibling_element("b@0", "b", vec![])]);
+    let a_with_c = || sibling_element("a@0", "a", vec![sibling_element("c@0", "c", vec![])]);
+    let other = || sibling_element("other@0", "other", vec![]);
+    let adjacent_child = json!({
+        "compounds":[class(&["a"]),class(&["b"])],
+        "combinators":["child"],
+        "relativeCombinator":"adjacent-sibling",
+    });
+    let general_descendant = json!({
+        "compounds":[class(&["a"]),class(&["b"])],
+        "combinators":["descendant"],
+        "relativeCombinator":"general-sibling",
+    });
+
+    proven_width(
+        &has_relative_width(vec![], vec![a_with_b()], adjacent_child.clone()),
+        17.0,
+        "adjacent mixed-chain hit",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![a_with_c()], adjacent_child),
+        10.0,
+        "adjacent mixed-chain child miss",
+    );
+    proven_width(
+        &has_relative_width(
+            vec![],
+            vec![other(), a_with_b()],
+            general_descendant.clone(),
+        ),
+        17.0,
+        "general mixed-chain hit",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![other(), a_with_c()], general_descendant),
+        10.0,
+        "general mixed-chain descendant miss",
+    );
+
+    let child_descendant = json!({
+        "compounds":[class(&["a"]),class(&["b"])],
+        "combinators":["descendant"],
+        "relativeCombinator":"child",
+    });
+    proven_width(
+        &has_relative_width_with_anchor_children(
+            vec![a_with_b()],
+            vec![],
+            vec![],
+            child_descendant,
+        ),
+        17.0,
+        "child relative mixed-chain hit",
+    );
+}
+
+#[test]
+fn has_relative_sibling_popover_state_is_proven_open_or_closed() {
+    let popover = |open: Option<bool>| {
+        let mut node = sibling_element("pop@0", "pop", vec![]);
+        node["props"]["popover"] = json!({"kind":"literal","value":""});
+        if let Some(open) = open {
+            node["props"]["data-dui-popover-open"] =
+                json!({"kind":"literal","value":if open { "true" } else { "false" }});
+        }
+        node
+    };
+    let nested = json!({
+        "compounds":[{"classes":["pop"],"pseudoClasses":[{"name":"popover-open"}]}],
+        "relativeCombinator":"adjacent-sibling",
+    });
+
+    proven_width(
+        &has_relative_width(vec![], vec![popover(None)], nested.clone()),
+        10.0,
+        "a statically closed popover does not match :popover-open",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![popover(Some(true))], nested),
+        17.0,
+        "an observed open popover matches :popover-open",
+    );
+}
+
+#[test]
+fn opaque_component_sibling_keeps_has_relative_sibling_unresolved() {
+    let opaque = json!({
+        "kind":"element","id":"opaque@0","tag":"RuntimeIcon","module":"runtime-icon-package",
+        "props":{},"style":[],"children":[],"location":location(),
+    });
+    let nested = json!({
+        "compounds":[{"tag":"svg"}],
+        "relativeCombinator":"adjacent-sibling",
+    });
+    let value = has_relative_width(vec![], vec![opaque], nested);
+    assert!(
+        matches!(value, sm::StyleValue::Unresolved { .. }),
+        "an opaque sibling must not prove or disprove the relative selector: {value:?}"
+    );
+}
+
+#[test]
+fn uncertain_child_order_keeps_has_relative_sibling_unresolved() {
+    let placeholder = json!({
+        "kind":"placeholder","id":"placeholder@0","reason":"runtime child",
+        "location":location(),
+    });
+    let x = sibling_element("x@0", "x", vec![]);
+    let nested = json!({
+        "compounds":[class(&["x"])],
+        "relativeCombinator":"adjacent-sibling",
+    });
+    let value = has_relative_width(vec![], vec![placeholder, x], nested);
+    assert!(
+        matches!(value, sm::StyleValue::Unresolved { .. }),
+        "an uncertain following sibling position must keep the cascade unresolved: {value:?}"
+    );
+}
+
 #[test]
 fn has_uses_the_concrete_expanded_render_tree_for_placeholders() {
     let mut has_rule = rule(
@@ -6722,7 +6939,7 @@ fn undescribed_component_children_do_not_disprove_has_svg() {
     let has_svg = rule(
         "r2",
         ".card:has(>svg)",
-        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","argument":">svg","selectors":[{"compounds":[{"tag":"svg"}],"combinators":["child"],"parseError":true}]}]}]}),
+        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","argument":">svg","selectors":[{"compounds":[{"tag":"svg"}],"relativeCombinator":"child"}]}]}]}),
         [0, 1, 1],
         None,
         2,
