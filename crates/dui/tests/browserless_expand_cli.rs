@@ -24973,6 +24973,142 @@ host.dataset.overscan = String(overscan);
     }
 }
 
+/// Concrete `fontFeatures`/`fontVariationAxes` declarations on inline descendants of a
+/// `white-space: pre` block must not defeat the plain preformatted height proof: soft
+/// wrapping is suppressed, so shaping inputs cannot make the line count depend on
+/// approximate advances, and the explicit uniform line height fixes every fragment's
+/// vertical metrics. The first block exercises the default weight projection that
+/// expansion composes onto every text-bearing element, the second explicit feature
+/// and variation inputs.
+#[test]
+fn preformatted_height_proof_tolerates_concrete_font_shaping_unions() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}
+main{position:absolute;inset:0}
+.scroller{height:100px;overflow:auto}
+.pre{white-space:pre;font-size:14px;line-height:20px;margin:0}
+.row{display:block}
+.shaped{font-feature-settings:"kern" 0;font-variation-settings:"wght" 450}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const host = document.querySelector('main');
+function block(id, shaped) {
+  const scroller = host.appendChild(document.createElement('div'));
+  scroller.className = 'scroller';
+  const container = scroller.appendChild(document.createElement('div'));
+  container.id = id;
+  container.className = shaped ? 'pre shaped' : 'pre';
+  for (let i = 0; i < 8; i++) {
+    const row = container.appendChild(document.createElement('div'));
+    row.className = 'row';
+    const first = row.appendChild(document.createElement('span'));
+    first.textContent = 'row';
+    const second = row.appendChild(document.createElement('span'));
+    second.textContent = ' ' + (i + 1);
+  }
+  return scroller;
+}
+const firstScroller = block('a', false);
+const secondScroller = block('b', true);
+document.body.dataset.first = String(firstScroller.scrollHeight);
+document.body.dataset.second = String(secondScroller.scrollHeight);
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand_size(
+        root,
+        "index.html#document",
+        1440.0,
+        920.0,
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("document");
+    assert!(
+        document.contains(r#"data-first="160""#),
+        "default-projection block: {document}"
+    );
+    assert!(
+        document.contains(r#"data-second="160""#),
+        "explicit-input block: {document}"
+    );
+    let expanded = report_json(&root.join("expanded.json"));
+    fn collect_union_declarations(node: &Value, unions: &mut Vec<Value>) {
+        if node.get("kind").and_then(Value::as_str) == Some("element") {
+            for declaration in node["style"].as_array().into_iter().flatten() {
+                if matches!(
+                    declaration["property"].as_str(),
+                    Some("fontFeatures") | Some("fontVariationAxes")
+                ) {
+                    unions.push(declaration.clone());
+                }
+            }
+        }
+        for child in node["children"].as_array().into_iter().flatten() {
+            collect_union_declarations(child, unions);
+        }
+        if let Some(root) = node.get("root") {
+            collect_union_declarations(root, unions);
+        }
+        for component in node["components"].as_array().into_iter().flatten() {
+            collect_union_declarations(component, unions);
+        }
+    }
+    let mut unions = Vec::new();
+    collect_union_declarations(&expanded, &mut unions);
+    assert!(
+        unions.iter().any(|declaration| {
+            declaration["property"].as_str() == Some("fontVariationAxes")
+                && declaration["value"]["kind"].as_str() == Some("fontVariationAxes")
+                && declaration["value"]["axes"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|axis| axis["tag"].as_str() == Some("wght"))
+        }),
+        "concrete axes unions must land on the inline spans: {unions:?}"
+    );
+    assert!(
+        unions.iter().any(|declaration| {
+            declaration["property"].as_str() == Some("fontFeatures")
+                && declaration["value"]["kind"].as_str() == Some("fontFeatures")
+                && declaration["value"]["settings"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|setting| setting["tag"].as_str() == Some("kern"))
+        }),
+        "explicit kern input must compose into a concrete union: {unions:?}"
+    );
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    let heights = reads
+        .iter()
+        .filter(|read| read["api"] == "scrollHeight")
+        .collect::<Vec<_>>();
+    assert_eq!(
+        heights.len(),
+        2,
+        "the script reads both scroller heights: {reads:?}"
+    );
+    for read in &heights {
+        assert_eq!(read["status"], "known", "{reads:?}");
+        assert_eq!(read["answer"], 160, "{reads:?}");
+    }
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{reads:?}"
+    );
+}
+
 #[test]
 fn nested_scrollports_keep_variable_height_virtualized_range_unexpanded() {
     let html = r#"<!doctype html><html><head><style>

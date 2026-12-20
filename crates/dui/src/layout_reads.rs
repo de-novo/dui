@@ -1914,11 +1914,19 @@ fn plain_inline_height_neutral_declaration(declaration: &sm::StyleDeclaration) -
         // fragments below carry the resulting vertical metrics. `white-space` itself
         // is different: anything other than `pre` can reintroduce width-dependent
         // soft wrapping and is rejected. Conditional or unresolved winners were
-        // discarded before this match.
+        // discarded before this match. The shaped feature and variation-axis unions
+        // belong to the same class: soft wrapping is suppressed in `pre` (CSS Text 3
+        // section 4.1) and shaping never changes the character sequence, so no break
+        // opportunity can appear or disappear with the advance width, and with the
+        // explicit uniform line height the fragments verify below the logical inline
+        // box height is the line height itself regardless of what the shaped font
+        // metrics are (CSS 2.1 section 10.8).
         P::FontFamily
         | P::FontSize
         | P::FontWeight
         | P::FontStyle
+        | P::FontFeatures
+        | P::FontVariationAxes
         | P::LineHeight
         | P::LetterSpacing
         | P::TextAlign
