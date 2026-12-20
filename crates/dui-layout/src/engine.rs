@@ -338,7 +338,7 @@ impl TextIndent {
                 .is_some_and(|value| Self::nonzero_value(value, depth + 1)),
             sm::StyleValue::Unresolved { refinement, .. } => refinement
                 .as_deref()
-                .map_or(true, |value| Self::nonzero_value(value, depth + 1)),
+                .is_none_or(|value| Self::nonzero_value(value, depth + 1)),
             sm::StyleValue::Color { .. }
             | sm::StyleValue::Number { .. }
             | sm::StyleValue::Keyword { .. }
@@ -5332,13 +5332,12 @@ fn can_extract_atomic_replaced_float(
     font_size: f64,
     items: &[InlineItem],
     chars: &[InlineChar],
-    containing_item: Option<usize>,
-    direct_child_of_item: bool,
+    direct_container: Option<usize>,
 ) -> bool {
-    let Some(container) = containing_item.filter(|item| items[*item].atomic) else {
+    let Some(container) = direct_container.filter(|item| items[*item].atomic) else {
         return false;
     };
-    if !direct_child_of_item || atomic_item_has_prior_content(items, chars, container) {
+    if atomic_item_has_prior_content(items, chars, container) {
         return false;
     }
     if replaced.percent_width.is_some() || replaced.percent_max_width.is_some() {
@@ -5567,8 +5566,7 @@ fn append_replaced(
                 font_size,
                 items,
                 chars,
-                containing_item,
-                direct_child_of_item,
+                containing_item.filter(|_| direct_child_of_item),
             )
         });
         if extracted {
@@ -6126,16 +6124,26 @@ fn inline_content_for_parts(
     env: LayoutEnvironment,
     measurer: &mut dyn TextMeasurer,
 ) -> (Vec<InlineItem>, Vec<InlineToken>) {
+    struct InlineCharState<'a> {
+        items: &'a mut Vec<InlineItem>,
+        chars: &'a mut Vec<InlineChar>,
+        measurer: &'a mut dyn TextMeasurer,
+    }
+
     fn append_chars(
         nodes: &[sm::Node],
         inherited: &ComputedStyle,
         env: LayoutEnvironment,
-        items: &mut Vec<InlineItem>,
-        chars: &mut Vec<InlineChar>,
+        state: &mut InlineCharState<'_>,
         containing_item: Option<usize>,
         direct_child_of_item: bool,
-        measurer: &mut dyn TextMeasurer,
     ) {
+        let InlineCharState {
+            items,
+            chars,
+            measurer,
+        } = state;
+        let measurer: &mut dyn TextMeasurer = *measurer;
         for node in nodes {
             match node {
                 sm::Node::Text(text) => {
@@ -6191,33 +6199,33 @@ fn inline_content_for_parts(
                     let element_env = apply_element_zoom(&mut style, env);
                     let position = keyword(&style.values, sm::StyleProperty::Position);
                     if containing_item.is_some() && matches!(position, Some("absolute" | "fixed")) {
-                        if position == Some("absolute") && direct_child_of_item {
-                            if let Some(container) = containing_item {
-                                let container_positioned = items[container]
-                                    .position
-                                    .as_deref()
-                                    .is_some_and(|position| position != "static");
-                                let horizontal_inset_proven =
-                                    proven_non_auto_inset(&style.values, sm::StyleProperty::Left)
-                                        || proven_non_auto_inset(
-                                            &style.values,
-                                            sm::StyleProperty::Right,
-                                        );
-                                let vertical_inset_proven =
-                                    proven_non_auto_inset(&style.values, sm::StyleProperty::Top)
-                                        || proven_non_auto_inset(
-                                            &style.values,
-                                            sm::StyleProperty::Bottom,
-                                        );
-                                if items[container].atomic
-                                    && container_positioned
-                                    && horizontal_inset_proven
-                                    && vertical_inset_proven
-                                {
-                                    if let Some(subtree) = items[container].subtree.as_mut() {
-                                        subtree.out_of_flow.push(node.clone());
-                                    }
-                                }
+                        if position == Some("absolute")
+                            && direct_child_of_item
+                            && let Some(container) = containing_item
+                        {
+                            let container_positioned = items[container]
+                                .position
+                                .as_deref()
+                                .is_some_and(|position| position != "static");
+                            let horizontal_inset_proven =
+                                proven_non_auto_inset(&style.values, sm::StyleProperty::Left)
+                                    || proven_non_auto_inset(
+                                        &style.values,
+                                        sm::StyleProperty::Right,
+                                    );
+                            let vertical_inset_proven =
+                                proven_non_auto_inset(&style.values, sm::StyleProperty::Top)
+                                    || proven_non_auto_inset(
+                                        &style.values,
+                                        sm::StyleProperty::Bottom,
+                                    );
+                            if items[container].atomic
+                                && container_positioned
+                                && horizontal_inset_proven
+                                && vertical_inset_proven
+                                && let Some(subtree) = items[container].subtree.as_mut()
+                            {
+                                subtree.out_of_flow.push(node.clone());
                             }
                         }
                         continue;
@@ -6508,28 +6516,30 @@ fn inline_content_for_parts(
                             element.visual_children(),
                             &style,
                             element_env,
-                            items,
-                            chars,
+                            &mut InlineCharState {
+                                items,
+                                chars,
+                                measurer,
+                            },
                             item,
                             creates_item,
-                            measurer,
                         );
-                        if creates_item && let Some(item) = item.filter(|item| items[*item].atomic)
-                        {
-                            if !chars[content_start..].iter().any(|part| {
+                        if creates_item
+                            && let Some(item) = item.filter(|item| items[*item].atomic)
+                            && !chars[content_start..].iter().any(|part| {
                                 part.item
                                     .is_some_and(|nested| atomic_root(items, nested) == item)
-                            }) {
-                                chars.push(InlineChar {
-                                    tab: None,
-                                    break_all: false,
-                                    ch: '\u{fffc}',
-                                    item: Some(item),
-                                    node_id: None,
-                                    list_marker: false,
-                                    style: items[item].style.clone(),
-                                });
-                            }
+                            })
+                        {
+                            chars.push(InlineChar {
+                                tab: None,
+                                break_all: false,
+                                ch: '\u{fffc}',
+                                item: Some(item),
+                                node_id: None,
+                                list_marker: false,
+                                style: items[item].style.clone(),
+                            });
                         }
                     }
                 }
@@ -6537,11 +6547,13 @@ fn inline_content_for_parts(
                     &fragment.children,
                     inherited,
                     env,
-                    items,
-                    chars,
+                    &mut InlineCharState {
+                        items,
+                        chars,
+                        measurer,
+                    },
                     containing_item,
                     direct_child_of_item,
-                    measurer,
                 ),
                 _ => {}
             }
@@ -6565,11 +6577,13 @@ fn inline_content_for_parts(
             std::slice::from_ref(part.node),
             &part.inherited,
             env,
-            &mut items,
-            &mut chars,
+            &mut InlineCharState {
+                items: &mut items,
+                chars: &mut chars,
+                measurer,
+            },
             None,
             false,
-            measurer,
         );
     }
 
@@ -7509,23 +7523,25 @@ fn pending_calc_length_evidence(entry: &str) -> bool {
     ) && reason.trim() == sm::PENDING_CSS_CALCULATION
 }
 
+struct LeafSpec<'a> {
+    id: String,
+    kind: String,
+    tag: Option<String>,
+    style: &'a ComputedStyle,
+    text: String,
+    text_style: TextStyle,
+    intrinsic: Option<IntrinsicSize>,
+    inline_items: Vec<InlineItem>,
+    inline_tokens: Vec<InlineToken>,
+    list_marker: Option<PreparedListMarker>,
+    inline_align: Option<String>,
+    parent: Option<NodeId>,
+    measure_insets: Size<f64>,
+}
+
 impl<'a> Builder<'a> {
-    fn leaf(
-        &mut self,
-        id: String,
-        kind: String,
-        tag: Option<String>,
-        style: &ComputedStyle,
-        text: String,
-        text_style: TextStyle,
-        intrinsic: Option<IntrinsicSize>,
-        inline_items: Vec<InlineItem>,
-        inline_tokens: Vec<InlineToken>,
-        list_marker: Option<PreparedListMarker>,
-        inline_align: Option<String>,
-        parent: Option<NodeId>,
-    ) -> NodeId {
-        self.leaf_with_measure_insets(
+    fn leaf(&mut self, spec: LeafSpec<'_>) -> NodeId {
+        let LeafSpec {
             id,
             kind,
             tag,
@@ -7538,29 +7554,8 @@ impl<'a> Builder<'a> {
             list_marker,
             inline_align,
             parent,
-            Size {
-                width: 0.0,
-                height: 0.0,
-            },
-        )
-    }
-
-    fn leaf_with_measure_insets(
-        &mut self,
-        id: String,
-        kind: String,
-        tag: Option<String>,
-        style: &ComputedStyle,
-        text: String,
-        text_style: TextStyle,
-        intrinsic: Option<IntrinsicSize>,
-        inline_items: Vec<InlineItem>,
-        inline_tokens: Vec<InlineToken>,
-        list_marker: Option<PreparedListMarker>,
-        inline_align: Option<String>,
-        parent: Option<NodeId>,
-        measure_insets: Size<f64>,
-    ) -> NodeId {
+            measure_insets,
+        } = spec;
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
         let orientation = self
             .writing_mode_evidence
@@ -7794,7 +7789,7 @@ impl<'a> Builder<'a> {
                 None | Some("static")
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
-            float: physical_float_side(&style),
+            float: physical_float_side(style),
             transformed: matches!(
                 style.values.get(&sm::StyleProperty::Transform),
                 Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
@@ -7876,20 +7871,24 @@ impl<'a> Builder<'a> {
                 let (items, inline_tokens) =
                     inline_content_for(std::slice::from_ref(node), &style, self.env, self.measurer);
                 let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
-                vec![self.leaf(
-                    text.id.clone(),
-                    "text".to_owned(),
-                    None,
-                    &style,
-                    content,
-                    text_style(&style, self.env),
-                    None,
-                    items,
+                vec![self.leaf(LeafSpec {
+                    id: text.id.clone(),
+                    kind: "text".to_owned(),
+                    tag: None,
+                    style: &style,
+                    text: content,
+                    text_style: text_style(&style, self.env),
+                    intrinsic: None,
+                    inline_items: items,
                     inline_tokens,
-                    None,
-                    align,
+                    list_marker: None,
+                    inline_align: align,
                     parent,
-                )]
+                    measure_insets: Size {
+                        width: 0.0,
+                        height: 0.0,
+                    },
+                })]
             }
             sm::Node::Placeholder(placeholder) => {
                 let style = inherited_only(inherited);
@@ -7905,24 +7904,24 @@ impl<'a> Builder<'a> {
                 // text never wraps.
                 measure_style.line_height = Some(12.0);
                 measure_style.white_space = "nowrap".to_owned();
-                vec![self.leaf_with_measure_insets(
-                    placeholder.id.clone(),
-                    "placeholder".to_owned(),
-                    Some("div".to_owned()),
-                    &style,
-                    placeholder.reason.clone(),
-                    measure_style,
-                    None,
-                    Vec::new(),
-                    Vec::new(),
-                    None,
-                    None,
+                vec![self.leaf(LeafSpec {
+                    id: placeholder.id.clone(),
+                    kind: "placeholder".to_owned(),
+                    tag: Some("div".to_owned()),
+                    style: &style,
+                    text: placeholder.reason.clone(),
+                    text_style: measure_style,
+                    intrinsic: None,
+                    inline_items: Vec::new(),
+                    inline_tokens: Vec::new(),
+                    list_marker: None,
+                    inline_align: None,
                     parent,
-                    Size {
+                    measure_insets: Size {
                         width: 10.0,
                         height: 4.0,
                     },
-                )]
+                })]
             }
             sm::Node::Fragment(fragment) => fragment
                 .children
@@ -8286,20 +8285,24 @@ impl<'a> Builder<'a> {
         let text_style = text_style(&style, self.env);
         let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
         let id = format!("anonymous-block/{}", self.records.len());
-        let node = self.leaf(
+        let node = self.leaf(LeafSpec {
             id,
-            "anonymous-block".to_owned(),
-            None,
-            &style,
+            kind: "anonymous-block".to_owned(),
+            tag: None,
+            style: &style,
             text,
             text_style,
-            None,
-            items,
+            intrinsic: None,
+            inline_items: items,
             inline_tokens,
-            None,
-            align,
-            None,
-        );
+            list_marker: None,
+            inline_align: align,
+            parent: None,
+            measure_insets: Size {
+                width: 0.0,
+                height: 0.0,
+            },
+        });
         // CSS Overflow 3 §text-overflow ignores the anonymous block containers generated
         // around inline content: the truncation mode and clipping precondition come from
         // the non-anonymous block container that established the inline formatting context.
@@ -8669,24 +8672,24 @@ impl<'a> Builder<'a> {
                     text_style.white_space = "nowrap".to_owned();
                 }
                 let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
-                let node = self.leaf_with_measure_insets(
-                    element.id.clone(),
-                    "element".to_owned(),
-                    Some(element.tag.clone()),
-                    &style,
-                    content,
+                let node = self.leaf(LeafSpec {
+                    id: element.id.clone(),
+                    kind: "element".to_owned(),
+                    tag: Some(element.tag.clone()),
+                    style: &style,
+                    text: content,
                     text_style,
-                    None,
-                    Vec::new(),
-                    Vec::new(),
-                    None,
-                    align,
+                    intrinsic: None,
+                    inline_items: Vec::new(),
+                    inline_tokens: Vec::new(),
+                    list_marker: None,
+                    inline_align: align,
                     parent,
-                    Size {
+                    measure_insets: Size {
                         width: 0.0,
                         height: 0.0,
                     },
-                );
+                });
                 self.env = parent_env;
                 return vec![node];
             }
@@ -8695,24 +8698,24 @@ impl<'a> Builder<'a> {
             let text_style = text_style(&style, self.env);
             let text = select_measure_text(element, &text_style, self.measurer);
             let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
-            let node = self.leaf_with_measure_insets(
-                element.id.clone(),
-                "element".to_owned(),
-                Some(element.tag.clone()),
-                &style,
+            let node = self.leaf(LeafSpec {
+                id: element.id.clone(),
+                kind: "element".to_owned(),
+                tag: Some(element.tag.clone()),
+                style: &style,
                 text,
                 text_style,
-                None,
-                Vec::new(),
-                Vec::new(),
-                None,
-                align,
+                intrinsic: None,
+                inline_items: Vec::new(),
+                inline_tokens: Vec::new(),
+                list_marker: None,
+                inline_align: align,
                 parent,
-                Size {
+                measure_insets: Size {
                     width: 17.0,
                     height: 2.0,
                 },
-            );
+            });
             self.env = parent_env;
             return vec![node];
         }
@@ -8907,20 +8910,24 @@ impl<'a> Builder<'a> {
                         | "inline-flex"
                         | "inline-grid"
                 );
-            let node = self.leaf(
-                element.id.clone(),
-                "element".to_owned(),
-                Some(element.tag.clone()),
-                &style,
+            let node = self.leaf(LeafSpec {
+                id: element.id.clone(),
+                kind: "element".to_owned(),
+                tag: Some(element.tag.clone()),
+                style: &style,
                 text,
                 text_style,
                 intrinsic,
-                items,
+                inline_items: items,
                 inline_tokens,
                 list_marker,
-                align,
+                inline_align: align,
                 parent,
-            );
+                measure_insets: Size {
+                    width: 0.0,
+                    height: 0.0,
+                },
+            });
             if no_content && let Some(context) = self.tree.get_node_context_mut(node) {
                 context.no_content = true;
             }
@@ -9709,16 +9716,16 @@ fn measure_inline_tokens(
         fallback_line_height,
         floats,
         InlineMeasureOptions::default(),
-        None,
     )
 }
 
 /// Optional line-shaping inputs beyond the token run and its measure: the first-line
-/// indent of the block and the line-clamp limit of the block size.
+/// indent of the block, the line-clamp limit of the block size, and the container strut.
 #[derive(Clone, Copy, Default)]
 struct InlineMeasureOptions {
     first_line_indent: f64,
     max_lines: Option<usize>,
+    strut: Option<InlineStrut>,
 }
 
 /// Inline sizes always count every line box: Chrome 158 sizes a shrink-to-fit clamped
@@ -9732,11 +9739,11 @@ fn measure_inline_tokens_with_indent(
     fallback_line_height: f64,
     floats: &[FloatRect],
     options: InlineMeasureOptions,
-    strut: Option<InlineStrut>,
 ) -> (f64, f64) {
     let InlineMeasureOptions {
         first_line_indent,
         max_lines,
+        strut,
     } = options;
     if tokens.is_empty() {
         return (0.0, 0.0);
@@ -9758,7 +9765,6 @@ fn measure_inline_tokens_with_indent(
             fallback_line_height,
             &[],
             options,
-            strut,
         );
     }
     let tokens = prepare_inline_tokens(tokens, width_limit, no_wrap, floats);
@@ -9778,6 +9784,18 @@ fn measure_inline_tokens_with_indent(
     (width, clamped_lines_height(&lines, max_lines))
 }
 
+type InlineItemBounds = Vec<Option<(f64, f64, f64, f64)>>;
+
+struct InlineBlockLayout<'a> {
+    width: f64,
+    container_line_height: f64,
+    align: Option<&'a str>,
+    no_wrap: bool,
+    floats: &'a [FloatRect],
+    first_line_indent: f64,
+    strut: Option<InlineStrut>,
+}
+
 #[cfg(test)]
 fn inline_item_bounds(
     tokens: &[InlineToken],
@@ -9787,18 +9805,20 @@ fn inline_item_bounds(
     align: Option<&str>,
     no_wrap: bool,
     floats: &[FloatRect],
-) -> Vec<Option<(f64, f64, f64, f64)>> {
+) -> InlineItemBounds {
     inline_item_bounds_impl(
         tokens,
         None,
         item_count,
-        width,
-        container_line_height,
-        align,
-        no_wrap,
-        floats,
-        0.0,
-        None,
+        InlineBlockLayout {
+            width,
+            container_line_height,
+            align,
+            no_wrap,
+            floats,
+            first_line_indent: 0.0,
+            strut: None,
+        },
         None,
     )
 }
@@ -9806,53 +9826,23 @@ fn inline_item_bounds(
 fn inline_item_bounds_with_items_and_indent(
     tokens: &[InlineToken],
     items: &[InlineItem],
-    width: f64,
-    container_line_height: f64,
-    align: Option<&str>,
-    no_wrap: bool,
-    floats: &[FloatRect],
-    first_line_indent: f64,
-    strut: Option<InlineStrut>,
-) -> Vec<Option<(f64, f64, f64, f64)>> {
-    inline_item_bounds_impl(
-        tokens,
-        Some(items),
-        items.len(),
-        width,
-        container_line_height,
-        align,
-        no_wrap,
-        floats,
-        first_line_indent,
-        None,
-        strut,
-    )
+    layout: InlineBlockLayout<'_>,
+) -> InlineItemBounds {
+    inline_item_bounds_impl(tokens, Some(items), items.len(), layout, None)
 }
 
 fn inline_item_bounds_and_lines_with_items_and_indent(
     tokens: &[InlineToken],
     items: &[InlineItem],
-    width: f64,
-    container_line_height: f64,
-    align: Option<&str>,
-    no_wrap: bool,
-    floats: &[FloatRect],
-    first_line_indent: f64,
-    strut: Option<InlineStrut>,
-) -> (Vec<Option<(f64, f64, f64, f64)>>, Vec<Option<usize>>) {
+    layout: InlineBlockLayout<'_>,
+) -> (InlineItemBounds, Vec<Option<usize>>) {
     let mut item_lines = vec![None; items.len()];
     let bounds = inline_item_bounds_impl(
         tokens,
         Some(items),
         items.len(),
-        width,
-        container_line_height,
-        align,
-        no_wrap,
-        floats,
-        first_line_indent,
+        layout,
         Some(&mut item_lines),
-        strut,
     );
     (bounds, item_lines)
 }
@@ -9861,15 +9851,18 @@ fn inline_item_bounds_impl(
     tokens: &[InlineToken],
     items: Option<&[InlineItem]>,
     item_count: usize,
-    width: f64,
-    container_line_height: f64,
-    align: Option<&str>,
-    no_wrap: bool,
-    floats: &[FloatRect],
-    first_line_indent: f64,
+    layout: InlineBlockLayout<'_>,
     mut item_lines: Option<&mut Vec<Option<usize>>>,
-    strut: Option<InlineStrut>,
-) -> Vec<Option<(f64, f64, f64, f64)>> {
+) -> InlineItemBounds {
+    let InlineBlockLayout {
+        width,
+        container_line_height,
+        align,
+        no_wrap,
+        floats,
+        first_line_indent,
+        strut,
+    } = layout;
     let tokens = prepare_inline_tokens(tokens, Some(width), no_wrap, floats);
     let tokens = tokens.as_ref();
     let lines = layout_inline_tokens_with_indent(
@@ -10022,26 +10015,31 @@ fn inline_text_fragments(
 ) -> Vec<TextLineFragment> {
     inline_text_fragments_with_indent(
         tokens,
-        width,
-        container_line_height,
-        align,
-        no_wrap,
-        floats,
-        0.0,
-        None,
+        InlineBlockLayout {
+            width,
+            container_line_height,
+            align,
+            no_wrap,
+            floats,
+            first_line_indent: 0.0,
+            strut: None,
+        },
     )
 }
 
 fn inline_text_fragments_with_indent(
     tokens: &[InlineToken],
-    width: f64,
-    container_line_height: f64,
-    align: Option<&str>,
-    no_wrap: bool,
-    floats: &[FloatRect],
-    first_line_indent: f64,
-    strut: Option<InlineStrut>,
+    layout: InlineBlockLayout<'_>,
 ) -> Vec<TextLineFragment> {
+    let InlineBlockLayout {
+        width,
+        container_line_height,
+        align,
+        no_wrap,
+        floats,
+        first_line_indent,
+        strut,
+    } = layout;
     let tokens = prepare_inline_tokens(tokens, Some(width), no_wrap, floats);
     let tokens = tokens.as_ref();
     let lines = layout_inline_tokens_with_indent(
@@ -10154,7 +10152,7 @@ fn laid_out_inline_text_ids(items: &[InlineItem]) -> BTreeSet<String> {
         if let Some(subtree) = item.subtree.as_ref()
             && subtree.root.is_some()
         {
-            collect_source_text_ids(&subtree.element.visual_children(), &mut out);
+            collect_source_text_ids(subtree.element.visual_children(), &mut out);
         }
     }
     out
@@ -10428,15 +10426,18 @@ fn absolute_box(
             .unwrap_or(0.0);
         let text_lines = inline_text_fragments_with_indent(
             &record.inline_tokens,
-            content_width,
-            container_line_height,
-            physical_inline_align(record.inline_align.as_deref(), record.inline_rtl),
-            record.inline_no_wrap,
-            tree.get_node_context(record.taffy)
-                .map(|context| context.float_rects.as_slice())
-                .unwrap_or(&[]),
-            first_line_indent,
-            Some(record.container_strut),
+            InlineBlockLayout {
+                width: content_width,
+                container_line_height,
+                align: physical_inline_align(record.inline_align.as_deref(), record.inline_rtl),
+                no_wrap: record.inline_no_wrap,
+                floats: tree
+                    .get_node_context(record.taffy)
+                    .map(|context| context.float_rects.as_slice())
+                    .unwrap_or(&[]),
+                first_line_indent,
+                strut: Some(record.container_strut),
+            },
         );
         let laid_out_text_ids = laid_out_inline_text_ids(&record.inline_items);
         let mut text_lines: Vec<_> = text_lines
@@ -10498,15 +10499,18 @@ fn absolute_box(
             let bounds = inline_item_bounds_with_items_and_indent(
                 &record.inline_tokens,
                 &record.inline_items,
-                content_width,
-                container_line_height,
-                physical_inline_align(record.inline_align.as_deref(), record.inline_rtl),
-                record.inline_no_wrap,
-                tree.get_node_context(record.taffy)
-                    .map(|context| context.float_rects.as_slice())
-                    .unwrap_or(&[]),
-                first_line_indent,
-                Some(record.container_strut),
+                InlineBlockLayout {
+                    width: content_width,
+                    container_line_height,
+                    align: physical_inline_align(record.inline_align.as_deref(), record.inline_rtl),
+                    no_wrap: record.inline_no_wrap,
+                    floats: tree
+                        .get_node_context(record.taffy)
+                        .map(|context| context.float_rects.as_slice())
+                        .unwrap_or(&[]),
+                    first_line_indent,
+                    strut: Some(record.container_strut),
+                },
             );
             for (index, item) in record.inline_items.iter().enumerate() {
                 if inline_item_inside_laid_out_subtree(&record.inline_items, index)
@@ -11103,7 +11107,7 @@ fn atomic_containing_block_height_basis(
                 // Flexbox §9.4 step 11 / §9.8: after the line cross size is
                 // determined, a stretched item's cross size is definite for
                 // relayout of its contents, including in an auto-sized container.
-                if atomic_item_stretches_in_block_axis(style, &parent_style) {
+                if atomic_item_stretches_in_block_axis(style, parent_style) {
                     return Ok(AtomicOuterHeightBasis::Definite(used));
                 }
             }
@@ -11148,7 +11152,7 @@ fn atomic_containing_block_height_basis(
                 // CSS Grid 1 §11: after track sizing the grid area is definite for
                 // laying out the item, and a stretched item's resulting size is
                 // therefore definite for its contents.
-                if atomic_item_stretches_in_block_axis(style, &parent_style) {
+                if atomic_item_stretches_in_block_axis(style, parent_style) {
                     return Ok(AtomicOuterHeightBasis::Definite(used));
                 }
             }
@@ -11633,8 +11637,8 @@ fn compute_tree_layout(
                             InlineMeasureOptions {
                                 first_line_indent,
                                 max_lines: context.max_lines,
+                                strut: Some(context.container_strut),
                             },
-                            Some(context.container_strut),
                         );
                         TextMeasure {
                             width,
@@ -11667,8 +11671,8 @@ fn compute_tree_layout(
                             InlineMeasureOptions {
                                 first_line_indent: natural_indent,
                                 max_lines: context.max_lines,
+                                strut: Some(context.container_strut),
                             },
-                            Some(context.container_strut),
                         );
                         measured.width = measured.width.max(natural.min(limit));
                     }
@@ -11712,7 +11716,9 @@ fn svg_points(text: &str) -> Vec<(f64, f64)> {
         .filter_map(|part| part.parse::<f64>().ok())
         .collect();
     numbers
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|pair| (pair[0], pair[1]))
         .collect()
 }
@@ -14691,13 +14697,15 @@ fn prepare_inline_truncations(builder: &mut Builder<'_>) -> Result<(), LayoutErr
         let laid_out_text_ids = laid_out_inline_text_ids(&inline_items);
         let fragments: Vec<_> = inline_text_fragments_with_indent(
             &inline_tokens,
-            content_width,
-            container_line_height,
-            align,
-            record.inline_no_wrap,
-            floats,
-            first_line_indent,
-            Some(record.container_strut),
+            InlineBlockLayout {
+                width: content_width,
+                container_line_height,
+                align,
+                no_wrap: record.inline_no_wrap,
+                floats,
+                first_line_indent,
+                strut: Some(record.container_strut),
+            },
         )
         .into_iter()
         .filter(|fragment| {
@@ -14710,13 +14718,15 @@ fn prepare_inline_truncations(builder: &mut Builder<'_>) -> Result<(), LayoutErr
         let (bounds, item_lines) = inline_item_bounds_and_lines_with_items_and_indent(
             &inline_tokens,
             &inline_items,
-            content_width,
-            container_line_height,
-            align,
-            record.inline_no_wrap,
-            floats,
-            first_line_indent,
-            Some(record.container_strut),
+            InlineBlockLayout {
+                width: content_width,
+                container_line_height,
+                align,
+                no_wrap: record.inline_no_wrap,
+                floats,
+                first_line_indent,
+                strut: Some(record.container_strut),
+            },
         );
         let ellipsis_measure = measurer.measure("…", &record.inline_container_style, None);
         let ellipsis_width = ellipsis_measure.width;
@@ -14808,17 +14818,19 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
         let bounds = inline_item_bounds_with_items_and_indent(
             &record.inline_tokens,
             &record.inline_items,
-            content_width,
-            container_line_height,
-            physical_inline_align(record.inline_align.as_deref(), record.inline_rtl),
-            record.inline_no_wrap,
-            builder
-                .tree
-                .get_node_context(record.taffy)
-                .map(|context| context.float_rects.as_slice())
-                .unwrap_or(&[]),
-            first_line_indent,
-            Some(record.container_strut),
+            InlineBlockLayout {
+                width: content_width,
+                container_line_height,
+                align: physical_inline_align(record.inline_align.as_deref(), record.inline_rtl),
+                no_wrap: record.inline_no_wrap,
+                floats: builder
+                    .tree
+                    .get_node_context(record.taffy)
+                    .map(|context| context.float_rects.as_slice())
+                    .unwrap_or(&[]),
+                first_line_indent,
+                strut: Some(record.container_strut),
+            },
         );
         for (item_index, item) in record.inline_items.iter().enumerate() {
             let Some(subtree) = item.subtree.as_ref() else {
@@ -16492,7 +16504,7 @@ mod tests {
             .style
             .push(declaration(sm::StyleProperty::Height, px(20.0)));
         let mut host = element("shadow-host", "div", vec![sm::Node::Element(light)]);
-        host.shadow_root = Some(shadow_root);
+        host.shadow_root = Some(Box::new(shadow_root));
         element("layout-root", "div", vec![sm::Node::Element(host)])
     }
 
@@ -22902,8 +22914,8 @@ mod tests {
             InlineMeasureOptions {
                 first_line_indent: 20.0,
                 max_lines: None,
+                strut: None,
             },
-            None,
         );
         assert_eq!((width, height), (62.0, 12.0));
     }

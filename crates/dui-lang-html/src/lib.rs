@@ -678,10 +678,7 @@ fn subject_could_match(rule: &m::BuiltCssRule, dom: &Dom, index: usize) -> bool 
         return false;
     }
     let id = node.attrs.get("id").and_then(Value::as_str).unwrap_or("");
-    if subject.ids.iter().any(|wanted| wanted != id) {
-        return false;
-    }
-    true
+    subject.ids.iter().all(|wanted| wanted == id)
 }
 
 struct Build<'a> {
@@ -939,102 +936,102 @@ fn push_readable_stylesheet(
     }
 }
 
-fn stylesheet_import_evidence(
-    site_root: &Path,
-    site_prefix: &str,
-    base_site_path: &str,
-    project_path: &str,
-    sheet: m::ReadableStylesheet,
-    src: &str,
-    depth: usize,
-    seen: &mut BTreeSet<String>,
-    observed: &mut BTreeSet<m::StyleEvidenceKind>,
-    unreadable: &mut Vec<m::UnreadableStylesheet>,
-    readable: &mut Vec<m::ReadableStylesheet>,
-) {
-    if depth > 8 || seen.len() >= 32 {
-        unreadable.push(m::UnreadableStylesheet {
-            href: project_path.to_owned(),
-            reason: "stylesheet import closure exceeds the bounded scan".into(),
-        });
-        return;
-    }
-    if !seen.insert(project_path.to_owned()) {
-        return;
-    }
-    let file = match dui_css::StylesheetFile::parse(project_path.to_owned(), src.to_owned()) {
-        Ok(file) => file,
-        Err(_) => {
-            unreadable.push(m::UnreadableStylesheet {
+struct StylesheetImportEvidence<'a> {
+    site_root: &'a Path,
+    site_prefix: &'a str,
+    seen: &'a mut BTreeSet<String>,
+    observed: &'a mut BTreeSet<m::StyleEvidenceKind>,
+    unreadable: &'a mut Vec<m::UnreadableStylesheet>,
+    readable: &'a mut Vec<m::ReadableStylesheet>,
+}
+
+impl StylesheetImportEvidence<'_> {
+    fn scan(
+        &mut self,
+        base_site_path: &str,
+        project_path: &str,
+        sheet: m::ReadableStylesheet,
+        src: &str,
+        depth: usize,
+    ) {
+        if depth > 8 || self.seen.len() >= 32 {
+            self.unreadable.push(m::UnreadableStylesheet {
                 href: project_path.to_owned(),
-                reason: "stylesheet rules could not be extracted".into(),
+                reason: "stylesheet import closure exceeds the bounded scan".into(),
             });
             return;
         }
-    };
-    push_readable_stylesheet(readable, sheet);
-    for import in dui_css::fonts::scan_fonts(&file).imports {
-        observed.insert(m::StyleEvidenceKind::StylesheetImport);
-        let url = import.url;
-        if url.starts_with("//") || url.contains("://") {
-            unreadable.push(m::UnreadableStylesheet {
-                href: url,
-                reason: "external stylesheet rules are unavailable without fetching".into(),
-            });
-            continue;
+        if !self.seen.insert(project_path.to_owned()) {
+            return;
         }
-        if url.starts_with("data:") {
-            unreadable.push(m::UnreadableStylesheet {
-                href: url,
-                reason: "embedded stylesheet rules are not extracted".into(),
-            });
-            continue;
-        }
-        let Some(import_site) = normalize_relative(base_site_path, &url) else {
-            unreadable.push(m::UnreadableStylesheet {
-                href: url,
-                reason: "stylesheet reference escapes the served document root".into(),
-            });
-            continue;
+        let file = match dui_css::StylesheetFile::parse(project_path.to_owned(), src.to_owned()) {
+            Ok(file) => file,
+            Err(_) => {
+                self.unreadable.push(m::UnreadableStylesheet {
+                    href: project_path.to_owned(),
+                    reason: "stylesheet rules could not be extracted".into(),
+                });
+                return;
+            }
         };
-        let import_project = project_relative(site_prefix, &import_site);
-        let Some(full) = safe_project_path(site_root, &import_site) else {
-            unreadable.push(m::UnreadableStylesheet {
-                href: url,
-                reason: "stylesheet is unavailable inside the served document root".into(),
-            });
-            continue;
-        };
-        match fs::read(full) {
-            Ok(bytes) => match String::from_utf8(bytes) {
-                Ok(import_src) => stylesheet_import_evidence(
-                    site_root,
-                    site_prefix,
-                    &import_site,
-                    &import_project,
-                    m::ReadableStylesheet {
-                        href: Some(url.clone()),
-                        file: Some(import_project.clone()),
-                        cascade_file: None,
-                        source_start: None,
-                        source_end: None,
-                    },
-                    &import_src,
-                    depth + 1,
-                    seen,
-                    observed,
-                    unreadable,
-                    readable,
-                ),
-                Err(_) => unreadable.push(m::UnreadableStylesheet {
+        push_readable_stylesheet(self.readable, sheet);
+        for import in dui_css::fonts::scan_fonts(&file).imports {
+            self.observed.insert(m::StyleEvidenceKind::StylesheetImport);
+            let url = import.url;
+            if url.starts_with("//") || url.contains("://") {
+                self.unreadable.push(m::UnreadableStylesheet {
                     href: url,
-                    reason: "stylesheet is not UTF-8".into(),
+                    reason: "external stylesheet rules are unavailable without fetching".into(),
+                });
+                continue;
+            }
+            if url.starts_with("data:") {
+                self.unreadable.push(m::UnreadableStylesheet {
+                    href: url,
+                    reason: "embedded stylesheet rules are not extracted".into(),
+                });
+                continue;
+            }
+            let Some(import_site) = normalize_relative(base_site_path, &url) else {
+                self.unreadable.push(m::UnreadableStylesheet {
+                    href: url,
+                    reason: "stylesheet reference escapes the served document root".into(),
+                });
+                continue;
+            };
+            let import_project = project_relative(self.site_prefix, &import_site);
+            let Some(full) = safe_project_path(self.site_root, &import_site) else {
+                self.unreadable.push(m::UnreadableStylesheet {
+                    href: url,
+                    reason: "stylesheet is unavailable inside the served document root".into(),
+                });
+                continue;
+            };
+            match fs::read(full) {
+                Ok(bytes) => match String::from_utf8(bytes) {
+                    Ok(import_src) => self.scan(
+                        &import_site,
+                        &import_project,
+                        m::ReadableStylesheet {
+                            href: Some(url.clone()),
+                            file: Some(import_project.clone()),
+                            cascade_file: None,
+                            source_start: None,
+                            source_end: None,
+                        },
+                        &import_src,
+                        depth + 1,
+                    ),
+                    Err(_) => self.unreadable.push(m::UnreadableStylesheet {
+                        href: url,
+                        reason: "stylesheet is not UTF-8".into(),
+                    }),
+                },
+                Err(_) => self.unreadable.push(m::UnreadableStylesheet {
+                    href: url,
+                    reason: "stylesheet could not be read".into(),
                 }),
-            },
-            Err(_) => unreadable.push(m::UnreadableStylesheet {
-                href: url,
-                reason: "stylesheet could not be read".into(),
-            }),
+            }
         }
     }
 }
@@ -1163,9 +1160,15 @@ fn document_style_evidence(
                     continue;
                 };
                 match fs::read_to_string(full) {
-                    Ok(src) => stylesheet_import_evidence(
+                    Ok(src) => StylesheetImportEvidence {
                         site_root,
                         site_prefix,
+                        seen: &mut seen_imports,
+                        observed: &mut observed,
+                        unreadable: &mut unreadable,
+                        readable: &mut readable,
+                    }
+                    .scan(
                         &site_path,
                         &project_path,
                         m::ReadableStylesheet {
@@ -1177,10 +1180,6 @@ fn document_style_evidence(
                         },
                         &src,
                         0,
-                        &mut seen_imports,
-                        &mut observed,
-                        &mut unreadable,
-                        &mut readable,
                     ),
                     Err(_) => unreadable.push(m::UnreadableStylesheet {
                         href: href.to_owned(),
@@ -1195,9 +1194,15 @@ fn document_style_evidence(
                     && let Some(src) = dom.src.get(start..end)
                 {
                     let project_path = dom.path.clone();
-                    stylesheet_import_evidence(
+                    StylesheetImportEvidence {
                         site_root,
                         site_prefix,
+                        seen: &mut seen_imports,
+                        observed: &mut observed,
+                        unreadable: &mut unreadable,
+                        readable: &mut readable,
+                    }
+                    .scan(
                         &dom.site_path,
                         &project_path,
                         m::ReadableStylesheet {
@@ -1209,10 +1214,6 @@ fn document_style_evidence(
                         },
                         src,
                         0,
-                        &mut seen_imports,
-                        &mut observed,
-                        &mut unreadable,
-                        &mut readable,
                     );
                 }
             }

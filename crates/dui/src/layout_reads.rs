@@ -362,8 +362,7 @@ fn style_value(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm
     element
         .style
         .iter()
-        .filter(|declaration| declaration.property == property)
-        .last()
+        .rfind(|declaration| declaration.property == property)
         .map(|declaration| &declaration.value)
 }
 
@@ -378,8 +377,7 @@ fn keyword_or_initial<'a>(
     match element
         .style
         .iter()
-        .filter(|declaration| declaration.property == property)
-        .last()
+        .rfind(|declaration| declaration.property == property)
     {
         None => Some(initial),
         Some(declaration) if declaration.when.is_none() => match &declaration.value {
@@ -1222,15 +1220,14 @@ fn marker_style_may_affect_geometry(cascade: Option<&sm::BuiltCssCascade>) -> bo
     })
 }
 
-fn final_declaration<'a>(
-    element: &'a sm::Element,
+fn final_declaration(
+    element: &sm::Element,
     property: sm::StyleProperty,
-) -> Option<&'a sm::StyleDeclaration> {
+) -> Option<&sm::StyleDeclaration> {
     element
         .style
         .iter()
-        .filter(|declaration| declaration.property == property)
-        .last()
+        .rfind(|declaration| declaration.property == property)
 }
 
 fn keyword_final_value<'a>(
@@ -2075,7 +2072,7 @@ impl<'a> Context<'a> {
         let Some(entry) = self.elements.get(id) else {
             return false;
         };
-        let Some(value) = style_value(&entry.element, sm::StyleProperty::VerticalAlign) else {
+        let Some(value) = style_value(entry.element, sm::StyleProperty::VerticalAlign) else {
             return false;
         };
         if !vertical_align_length_value(value) {
@@ -2149,16 +2146,13 @@ impl<'a> Context<'a> {
         // expansion already applied the winning declaration, css-wide keywords and
         // inheritance, so it supersedes anything reconstructable from unmodeled winners.
         if self.has_list_style_type(id) {
-            match self.style_keyword(id, sm::StyleProperty::ListStyleType) {
-                Some(keyword) => values.type_ = Some(keyword.to_owned()),
-                None => return None,
-            }
+            values.type_ = Some(
+                self.style_keyword(id, sm::StyleProperty::ListStyleType)?
+                    .to_owned(),
+            );
         }
         if self.has_list_style_image(id) {
-            match self.modeled_list_image_kind(id) {
-                Some(keyword) => values.image = Some(keyword),
-                None => return None,
-            }
+            values.image = Some(self.modeled_list_image_kind(id)?);
         }
         values.proven().then_some(values)
     }
@@ -4135,7 +4129,7 @@ impl<'a> Context<'a> {
             match parent_proof.proof {
                 Proof::Hidden => return inherited(Proof::Hidden),
                 Proof::NoBox => {
-                    if self.fact(&parent).is_some() || self.boxes.get(&parent).is_some() {
+                    if self.fact(&parent).is_some() || self.boxes.contains_key(&parent) {
                         return inherited(Proof::Unproven(
                             "an ancestor's children are not laid out (display: contents)"
                                 .to_owned(),
@@ -4158,12 +4152,12 @@ impl<'a> Context<'a> {
             let flattened_contents_parent = self.display_value(&parent).as_deref()
                 == Some("contents")
                 && self.fact(&parent).is_none()
-                && self.boxes.get(&parent).is_none();
+                && !self.boxes.contains_key(&parent);
             if !inside_svg
                 && !flattened_contents_parent
                 && self.split_inline_child(&parent).is_none()
                 && self.fact(&parent).is_none()
-                && self.boxes.get(&parent).is_none()
+                && !self.boxes.contains_key(&parent)
             {
                 return folded(
                     element,
@@ -4239,7 +4233,7 @@ impl<'a> Context<'a> {
         if let Some(reason) = self.modeled_overflow_wrap_unknown(id) {
             return own(Proof::Unproven(reason));
         }
-        if let Some(reason) = self.modeled_list_marker_unknown(id, &node) {
+        if let Some(reason) = self.modeled_list_marker_unknown(id, node) {
             return own(Proof::Unproven(reason));
         }
         if element.tag == "textarea" && self.content_sizing_clamped(id, element, node) {
@@ -5720,16 +5714,14 @@ fn svg_number_prop(element: &sm::Element, name: &str, fallback: f64) -> Result<f
     };
     let text = raw.trim();
     let number = text.strip_suffix("px").unwrap_or(text);
-    if number.len() != text.len()
+    if (number.len() != text.len()
         || number
             .chars()
-            .all(|ch| ch.is_ascii_digit() || matches!(ch, '+' | '-' | '.' | 'e' | 'E'))
+            .all(|ch| ch.is_ascii_digit() || matches!(ch, '+' | '-' | '.' | 'e' | 'E')))
+        && let Ok(value) = number.parse::<f64>()
+        && value.is_finite()
     {
-        if let Ok(value) = number.parse::<f64>() {
-            if value.is_finite() {
-                return Ok(value);
-            }
-        }
+        return Ok(value);
     }
     Err(format!(
         "SVG attribute {name} is not a proven absolute length"
@@ -5967,14 +5959,12 @@ fn zero_transform_origin(element: &sm::Element) -> bool {
         element
             .style
             .iter()
-            .filter(|declaration| declaration.property == property)
-            .last()
+            .rfind(|declaration| declaration.property == property)
             .is_none_or(|declaration| match &declaration.value {
-                sm::StyleValue::Length { value, unit }
-                    if matches!(unit, sm::LengthUnit::Px | sm::LengthUnit::Dp) =>
-                {
-                    *value == 0.0
-                }
+                sm::StyleValue::Length {
+                    value,
+                    unit: sm::LengthUnit::Px | sm::LengthUnit::Dp,
+                } => *value == 0.0,
                 sm::StyleValue::Number { value } => *value == 0.0,
                 _ => false,
             })
@@ -6060,8 +6050,7 @@ fn svg_transform_matrix(element: &sm::Element) -> Result<SvgMatrix, String> {
     if let Some(declaration) = element
         .style
         .iter()
-        .filter(|declaration| declaration.property == sm::StyleProperty::Transform)
-        .last()
+        .rfind(|declaration| declaration.property == sm::StyleProperty::Transform)
     {
         match &declaration.value {
             sm::StyleValue::Transforms { operations } => {
@@ -6071,12 +6060,11 @@ fn svg_transform_matrix(element: &sm::Element) -> Result<SvgMatrix, String> {
                 return Ok(SvgMatrix::identity());
             }
             sm::StyleValue::Unresolved { reason, .. } => {
-                if let Some(raw) = attribute.as_deref() {
-                    if declaration.from.syntax == sm::StyleSyntax::Inline
-                        && declaration.from.text == format!("transform:{raw};")
-                    {
-                        return svg_attribute_transform_matrix(raw);
-                    }
+                if let Some(raw) = attribute.as_deref()
+                    && declaration.from.syntax == sm::StyleSyntax::Inline
+                    && declaration.from.text == format!("transform:{raw};")
+                {
+                    return svg_attribute_transform_matrix(raw);
                 }
                 return Err(format!("SVG CSS transform is unproven ({reason})"));
             }
@@ -6249,14 +6237,10 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
     }
     fn push_cubic(
         points: &mut Vec<(f64, f64)>,
-        x0: f64,
-        y0: f64,
-        x1: f64,
-        y1: f64,
-        x2: f64,
-        y2: f64,
-        x3: f64,
-        y3: f64,
+        (x0, y0): (f64, f64),
+        (x1, y1): (f64, f64),
+        (x2, y2): (f64, f64),
+        (x3, y3): (f64, f64),
     ) {
         push_point(points, x0, y0);
         push_point(points, x3, y3);
@@ -6335,15 +6319,11 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
     /// angles; only extrema inside the signed sweep contribute to the object bbox.
     fn push_arc(
         points: &mut Vec<(f64, f64)>,
-        x0: f64,
-        y0: f64,
-        rx: f64,
-        ry: f64,
+        (x0, y0): (f64, f64),
+        (rx, ry): (f64, f64),
         rotation: f64,
-        large_arc: bool,
-        sweep: bool,
-        x1: f64,
-        y1: f64,
+        (large_arc, sweep): (bool, bool),
+        (x1, y1): (f64, f64),
     ) -> Result<(), String> {
         if rx < 0.0 || ry < 0.0 {
             return Err("SVG elliptical arc has a negative radius".to_owned());
@@ -6478,17 +6458,7 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
                 };
                 let second = pair(&tokens, &mut index, x, y, relative)?;
                 let end = pair(&tokens, &mut index, x, y, relative)?;
-                push_cubic(
-                    &mut points,
-                    x,
-                    y,
-                    first.0,
-                    first.1,
-                    second.0,
-                    second.1,
-                    end.0,
-                    end.1,
-                );
+                push_cubic(&mut points, (x, y), first, second, end);
                 x = end.0;
                 y = end.1;
                 last_cubic_control = Some(second);
@@ -6520,15 +6490,11 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
                 let end = pair(&tokens, &mut index, x, y, relative)?;
                 push_arc(
                     &mut points,
-                    x,
-                    y,
-                    rx,
-                    ry,
+                    (x, y),
+                    (rx, ry),
                     rotation,
-                    large_arc,
-                    sweep,
-                    end.0,
-                    end.1,
+                    (large_arc, sweep),
+                    end,
                 )?;
                 x = end.0;
                 y = end.1;
@@ -6692,7 +6658,7 @@ fn svg_primitive_bbox(element: &sm::Element) -> Result<Option<SvgRect>, String> 
                 return Ok(None);
             }
             let mut rect: Option<SvgRect> = None;
-            for pair in values.chunks_exact(2) {
+            for pair in values.as_chunks::<2>().0 {
                 let point = SvgRect {
                     x: pair[0],
                     y: pair[1],
@@ -6796,8 +6762,7 @@ fn svg_element_display_none(element: &sm::Element) -> Result<bool, String> {
     let Some(declaration) = element
         .style
         .iter()
-        .filter(|declaration| declaration.property == sm::StyleProperty::Display)
-        .last()
+        .rfind(|declaration| declaration.property == sm::StyleProperty::Display)
     else {
         return Ok(false);
     };
@@ -6844,7 +6809,7 @@ fn svg_ancestor_transform_matrix(
         let Some(entry) = ctx.elements.get(&candidate) else {
             return Err("SVG ancestor is not in the settled model".to_owned());
         };
-        total = svg_transform_matrix(&entry.element)?.multiply(total);
+        total = svg_transform_matrix(entry.element)?.multiply(total);
         current = entry.parent.clone();
     }
     Err("SVG content has no SVG viewport".to_owned())
@@ -6869,7 +6834,7 @@ fn svg_measurement(
         };
         hidden_ancestor = hidden_ancestor
             || svg_never_rendered(&parent_entry.element.tag)
-            || svg_element_display_none(&parent_entry.element)?;
+            || svg_element_display_none(parent_entry.element)?;
         hidden_current = parent_entry.parent.clone();
     }
     if hidden_ancestor {

@@ -1102,7 +1102,7 @@ pub struct Element {
     /// a reader that supports this additive feature must use the root's slot assignment
     /// and scoped-tree evidence instead of treating light children as rendered content.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shadow_root: Option<ShadowRoot>,
+    pub shadow_root: Option<Box<ShadowRoot>>,
     pub location: Location,
 }
 

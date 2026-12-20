@@ -201,7 +201,7 @@ fn copy_screen_style_evidence(
 ) {
     for source in sources {
         for kind in &source.observed {
-            document.record_style_evidence(screen, Some(kind.clone()), None);
+            document.record_style_evidence(screen, Some(*kind), None);
         }
         for sheet in &source.unreadable_stylesheets {
             document.record_style_evidence(screen, None, Some(sheet.clone()));
@@ -549,9 +549,7 @@ fn execution_state_mut(inputs: &mut Value) -> Option<&mut serde_json::Map<String
         .as_object_mut()
 }
 
-fn execution_object_mut<'a>(
-    inputs: &'a mut Value,
-) -> Option<&'a mut serde_json::Map<String, Value>> {
+fn execution_object_mut(inputs: &mut Value) -> Option<&mut serde_json::Map<String, Value>> {
     let state = execution_state_mut(inputs)?;
     if state.get("execution").is_some() && !state.get("execution").is_some_and(Value::is_object) {
         return None;

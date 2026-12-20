@@ -278,7 +278,7 @@ pub(crate) fn render_grid_to_png(
     let img_h = (PAD_Y * 2 + (grid.rows() as i32) * CELL_H) as usize;
     let mut pixels = vec![0u8; img_w * img_h * 4];
 
-    for chunk in pixels.chunks_exact_mut(4) {
+    for chunk in pixels.as_chunks_mut::<4>().0 {
         chunk[0] = DEFAULT_BG[0];
         chunk[1] = DEFAULT_BG[1];
         chunk[2] = DEFAULT_BG[2];

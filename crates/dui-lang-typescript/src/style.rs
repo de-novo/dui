@@ -270,9 +270,7 @@ fn inline(f: &File, pair: Ast<'_>, value_text: Option<&str>) -> Option<(Vec<P>, 
     // by `", "`. A missing color, `currentcolor`, or a font- or viewport-relative
     // length stays unresolved instead of dropping a layer or keeping `rgb()`.
     if css_name == "box-shadow" {
-        let Some(raw) = value_text else {
-            return None;
-        };
+        let raw = value_text?;
         return Some((
             vec![P::BoxShadow],
             dui_css::cascade::typed_value("box-shadow", raw),

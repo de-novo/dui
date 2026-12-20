@@ -244,10 +244,8 @@ fn static_html_entries(model: &SourceModel) -> Vec<PathBuf> {
     let mut entries: Vec<String> = model
         .files
         .iter()
-        .filter_map(|file| {
-            (file.path.ends_with(".html") && file.path.starts_with("dist/"))
-                .then(|| file.path.trim_start_matches("dist/").to_owned())
-        })
+        .filter(|file| file.path.ends_with(".html") && file.path.starts_with("dist/"))
+        .map(|file| file.path.trim_start_matches("dist/").to_owned())
         .collect();
     entries.sort();
     entries.dedup();
@@ -683,13 +681,13 @@ fn manifest(extraction: &AstroExtraction, capture: bool) -> Value {
             ]
         }
     });
-    spec.as_object_mut().map(|fields| {
-        if let Some(first) = screen(entry_path).as_object() {
-            for (key, value) in first {
-                fields.insert(key.clone(), value.clone());
-            }
+    if let Some(fields) = spec.as_object_mut()
+        && let Some(first) = screen(entry_path).as_object()
+    {
+        for (key, value) in first {
+            fields.insert(key.clone(), value.clone());
         }
-    });
+    }
     spec
 }
 

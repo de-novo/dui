@@ -34,7 +34,7 @@ pub fn make(png: &[u8]) -> Result<Option<Vec<u8>>, String> {
         sums.iter_mut().for_each(|s| *s = [0; 4]);
         for row in rgba.chunks_exact(sw * 4).take(bottom).skip(top) {
             for (sum, &(left, right)) in sums.iter_mut().zip(&columns) {
-                for pixel in row[left * 4..right * 4].chunks_exact(4) {
+                for pixel in row[left * 4..right * 4].as_chunks::<4>().0 {
                     for (s, &v) in sum.iter_mut().zip(pixel) {
                         *s += u32::from(v);
                     }
@@ -51,10 +51,12 @@ pub fn make(png: &[u8]) -> Result<Option<Vec<u8>>, String> {
             );
         }
     }
-    let opaque = out.chunks_exact(4).all(|p| p[3] == 255);
+    let opaque = out.as_chunks::<4>().0.iter().all(|p| p[3] == 255);
     let (color, data) = if opaque {
         let rgb: Vec<u8> = out
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .flat_map(|p| [p[0], p[1], p[2]])
             .collect();
         (png::ColorType::Rgb, rgb)

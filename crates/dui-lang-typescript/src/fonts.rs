@@ -803,8 +803,10 @@ fn name_table_license(table: &[u8]) -> Option<String> {
             .get(strings.checked_add(offset)?..strings.checked_add(offset)?.checked_add(length)?)?;
         let text = if matches!(platform, 0 | 3) {
             let units: Vec<u16> = bytes
-                .chunks_exact(2)
-                .map(|part| u16::from_be_bytes([part[0], part[1]]))
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|part| u16::from_be_bytes(*part))
                 .collect();
             String::from_utf16_lossy(&units)
         } else {
@@ -855,6 +857,12 @@ fn font_extension(url: &str, format: Option<&str>, bytes: &[u8]) -> Option<Strin
     }
 }
 
+struct LocalFontBudget<'a> {
+    diagnostics: &'a mut Vec<m::Diagnostic>,
+    cache: &'a mut BTreeMap<String, Option<m::FontSource>>,
+    total_bytes: &'a mut u64,
+}
+
 fn local_font_source(
     project: &Path,
     project_root: &Path,
@@ -862,10 +870,13 @@ fn local_font_source(
     url: &str,
     format: Option<String>,
     location: &m::Location,
-    diagnostics: &mut Vec<m::Diagnostic>,
-    cache: &mut BTreeMap<String, Option<m::FontSource>>,
-    total_bytes: &mut u64,
+    budget: LocalFontBudget<'_>,
 ) -> Option<m::FontSource> {
+    let LocalFontBudget {
+        diagnostics,
+        cache,
+        total_bytes,
+    } = budget;
     let path = normalize_local_path(css_path, url)?;
     if let Some(cached) = cache.get(&path) {
         return cached.clone();
@@ -1414,9 +1425,11 @@ fn intake_sheet(
                     &url,
                     format,
                     &location,
-                    diagnostics,
-                    font_cache,
-                    total_bytes,
+                    LocalFontBudget {
+                        diagnostics,
+                        cache: font_cache,
+                        total_bytes,
+                    },
                 ) && !sources.contains(&source)
                 {
                     sources.push(source);

@@ -750,15 +750,17 @@ fn expand_command_with_os_language(
     drop(model_bytes);
     let mut execution_preparation = browserless_expand::prepare_model(
         &model,
-        model_path,
-        &component,
-        inputs_json.as_ref(),
-        state.as_deref(),
-        width,
-        height,
-        execution_model_sha256.as_deref(),
-        &execute,
-        execute.enabled.then_some(&expand_options),
+        &browserless_expand::PrepareModelRequest {
+            model_path,
+            component: &component,
+            inputs: inputs_json.as_ref(),
+            state: state.as_deref(),
+            width,
+            height,
+            model_sha256: execution_model_sha256.as_deref(),
+            options: &execute,
+            expand_options: execute.enabled.then_some(&expand_options),
+        },
     )?;
     // Offline proof collection needs the execution evidence, never the
     // substitute model. Leave existing outputs untouched on rejection.
@@ -775,7 +777,7 @@ fn expand_command_with_os_language(
         Some(prepared) => prepared,
         None => {
             let mut fixed_point_fonts = archive_text::FontSession::executing(model_path);
-            browserless_expand::PreparedExpansion::Expanded(
+            browserless_expand::PreparedExpansion::Expanded(Box::new(
                 browserless_expand::expand_container_query_fixed_point(
                     &mut fixed_point_fonts,
                     &execution_preparation.model,
@@ -783,7 +785,7 @@ fn expand_command_with_os_language(
                 )
                 .map_err(|e| failure(3, &e.to_string()))?
                 .expanded,
-            )
+            ))
         }
     };
     // Static and cached preparations borrow the input until expansion.
@@ -793,6 +795,7 @@ fn expand_command_with_os_language(
     drop(model);
     let (mut output, expanded_report, typed_cascade, unknown_sheets) = match prepared {
         browserless_expand::PreparedExpansion::Expanded(expanded) => {
+            let expanded = *expanded;
             let model = expanded_json::Document::new(expanded.model)
                 .map_err(|e| failure(3, &e.to_string()))?;
             let report = if omit_expansion_report {

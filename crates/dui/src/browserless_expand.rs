@@ -63,7 +63,7 @@ pub struct ExecuteOptions {
 }
 
 pub enum PreparedExpansion {
-    Expanded(dui_expand::ExpandedModel),
+    Expanded(Box<dui_expand::ExpandedModel>),
     Cached { model: Value, report: Value },
 }
 
@@ -2727,16 +2727,27 @@ fn convert_shadow_stylesheet(
     Ok(Value::Object(out))
 }
 
+struct ShadowConvertCtx<'a> {
+    project: Option<&'a Path>,
+    base_url: &'a str,
+    images: &'a std::collections::BTreeMap<String, Value>,
+    canvases: &'a std::collections::BTreeMap<String, Value>,
+    model_files: &'a std::collections::BTreeSet<&'a str>,
+}
+
 fn convert_shadow_boundary(
     boundary: &Value,
     light_ids: &BTreeMap<u64, String>,
     next_id: &mut u64,
-    project: Option<&Path>,
-    base_url: &str,
-    images: &std::collections::BTreeMap<String, Value>,
-    canvases: &std::collections::BTreeMap<String, Value>,
-    model_files: &std::collections::BTreeSet<&str>,
+    ctx: &ShadowConvertCtx<'_>,
 ) -> Result<Value, String> {
+    let ShadowConvertCtx {
+        project,
+        base_url,
+        images,
+        canvases,
+        model_files,
+    } = *ctx;
     let object = boundary.as_object().ok_or_else(shadow_evidence_invalid)?;
     let mut out = Map::new();
     for key in ["version", "mode", "slotAssignment", "projection"] {
@@ -2777,17 +2788,7 @@ fn convert_shadow_boundary(
             model_files,
         )
         .ok_or_else(shadow_evidence_invalid)?;
-        attach_shadow_roots(
-            raw_child,
-            &mut converted,
-            next_id,
-            project,
-            base_url,
-            images,
-            canvases,
-            model_files,
-            true,
-        )?;
+        attach_shadow_roots(raw_child, &mut converted, next_id, ctx, true)?;
         children.push((raw_child, converted));
     }
 
@@ -2858,11 +2859,7 @@ fn attach_shadow_roots(
     raw: &Value,
     converted: &mut Value,
     next_id: &mut u64,
-    project: Option<&Path>,
-    base_url: &str,
-    images: &std::collections::BTreeMap<String, Value>,
-    canvases: &std::collections::BTreeMap<String, Value>,
-    model_files: &std::collections::BTreeSet<&str>,
+    ctx: &ShadowConvertCtx<'_>,
     in_shadow: bool,
 ) -> Result<(), String> {
     if in_shadow {
@@ -2893,31 +2890,12 @@ fn attach_shadow_roots(
             converted.get_mut("children").and_then(Value::as_array_mut)
         {
             for (position, converted_child) in converted_children.iter_mut().enumerate() {
-                attach_shadow_roots(
-                    visible[position],
-                    converted_child,
-                    next_id,
-                    project,
-                    base_url,
-                    images,
-                    canvases,
-                    model_files,
-                    in_shadow,
-                )?;
+                attach_shadow_roots(visible[position], converted_child, next_id, ctx, in_shadow)?;
             }
         }
     }
     if let Some(boundary) = raw.get("shadowBoundary") {
-        let converted_boundary = convert_shadow_boundary(
-            boundary,
-            &light_ids,
-            next_id,
-            project,
-            base_url,
-            images,
-            canvases,
-            model_files,
-        )?;
+        let converted_boundary = convert_shadow_boundary(boundary, &light_ids, next_id, ctx)?;
         converted
             .as_object_mut()
             .ok_or_else(shadow_evidence_invalid)?
@@ -3232,17 +3210,27 @@ fn bound_screens_for_url<'a>(
     (Some(requested), screens)
 }
 
+struct MountProofTarget<'a> {
+    component_id: &'a str,
+    tag: Option<&'a str>,
+    location: &'a dui_core::source_model::Location,
+    end_line: u32,
+}
+
 fn entry_mount_proof(
     execution: &Value,
     tree: &Value,
     model: &SourceModel,
-    component_id: &str,
-    tag: Option<&str>,
-    location: &dui_core::source_model::Location,
-    end_line: u32,
+    target: &MountProofTarget<'_>,
     project: Option<&Path>,
     base_url: &str,
 ) -> bool {
+    let MountProofTarget {
+        component_id,
+        tag,
+        location,
+        end_line,
+    } = *target;
     if !settled_url_matches_route(execution, base_url) {
         return false;
     }
@@ -4399,16 +4387,25 @@ fn validate_shadow_boundaries(execution: &Value) -> Result<(), String> {
     Ok(())
 }
 
+struct ExecutedTreeValidation {
+    static_document: bool,
+    allow_static_module_scripts: bool,
+    route_shell: bool,
+}
+
 fn validate_executed_tree(
     model: &SourceModel,
     component: &str,
     execution: &Value,
     project: Option<&Path>,
     base_url: &str,
-    static_document: bool,
-    allow_static_module_scripts: bool,
-    route_shell: bool,
+    validation: ExecutedTreeValidation,
 ) -> Result<Option<Value>, String> {
+    let ExecutedTreeValidation {
+        static_document,
+        allow_static_module_scripts,
+        route_shell,
+    } = validation;
     validate_shadow_boundaries(execution)?;
     if static_document {
         validate_static_document_execution(execution, allow_static_module_scripts)?;
@@ -4544,10 +4541,12 @@ fn validate_executed_tree(
         execution,
         tree,
         model,
-        component,
-        root_tag,
-        proof_location,
-        end_line,
+        &MountProofTarget {
+            component_id: component,
+            tag: root_tag,
+            location: proof_location,
+            end_line,
+        },
         project,
         base_url,
     );
@@ -5026,9 +5025,7 @@ fn runtime_additive_node<'a>(
             remaining.push((child, Some(original)));
             continue;
         }
-        if child["provenance"].get("runtimeOwner").is_none() {
-            return None;
-        }
+        child["provenance"].get("runtimeOwner")?;
         count += runtime_additive_node(child, child_path, owner, paths, remaining, interactive)?;
     }
     Some(count)
@@ -5597,17 +5594,14 @@ fn unresolved_shadow_hosts(node: &Node) -> usize {
         if let Some(shadow_root) = &element.shadow_root
             && let Some(children) = &shadow_root.children
         {
-            count += children
-                .iter()
-                .map(|child| unresolved_shadow_hosts(child))
-                .sum::<usize>();
+            count += children.iter().map(unresolved_shadow_hosts).sum::<usize>();
         }
     }
     count
         + node
             .children()
-            .iter()
-            .map(|child| unresolved_shadow_hosts(child))
+            .into_iter()
+            .map(unresolved_shadow_hosts)
             .sum::<usize>()
 }
 
@@ -5670,11 +5664,13 @@ fn model_with_executed_root(
                     child,
                     &mut converted,
                     &mut next_id,
-                    project,
-                    base_url,
-                    &images,
-                    &canvases,
-                    &model_files,
+                    &ShadowConvertCtx {
+                        project,
+                        base_url,
+                        images: &images,
+                        canvases: &canvases,
+                        model_files: &model_files,
+                    },
                     false,
                 )?;
                 children.push(converted);
@@ -5697,11 +5693,13 @@ fn model_with_executed_root(
             tree,
             &mut converted,
             &mut next_id,
-            project,
-            base_url,
-            &images,
-            &canvases,
-            &model_files,
+            &ShadowConvertCtx {
+                project,
+                base_url,
+                images: &images,
+                canvases: &canvases,
+                model_files: &model_files,
+            },
             false,
         )?;
         converted
@@ -7208,13 +7206,14 @@ fn annotate_screen_font_face_evidence(
         .any(|s| s["kind"] == "style" && s["usesDocumentUrl"] == true)
         .then(|| InlineFontDocument::verified(model, execution, project_root, html))
         .flatten();
-    let evidence: Vec<(
+    type FontSheetEvidence = (
         FontSheetApplicability,
         Option<String>,
         BTreeSet<String>,
         BTreeSet<String>,
         Vec<ExecutedFontRule>,
-    )> = sheets
+    );
+    let evidence: Vec<FontSheetEvidence> = sheets
         .iter()
         .map(|sheet| {
             let mut hashes = BTreeSet::new();
@@ -7398,16 +7397,25 @@ fn apply_runtime_stylesheet_cascade(
     }
 }
 
+struct ServerDocumentBudget {
+    timeout: Duration,
+    memory_cap_bytes: u64,
+    cancellation: Option<Arc<AtomicBool>>,
+}
+
 fn server_document_html(
     project: &Path,
     route: &str,
     server: &Value,
     inputs: Option<&Value>,
     state: Option<&str>,
-    timeout: Duration,
-    memory_cap_bytes: u64,
-    cancellation: Option<Arc<AtomicBool>>,
+    budget: ServerDocumentBudget,
 ) -> Result<(tempfile::TempDir, PathBuf, Value), String> {
+    let ServerDocumentBudget {
+        timeout,
+        memory_cap_bytes,
+        cancellation,
+    } = budget;
     let entry = server.get("entry").and_then(Value::as_str).ok_or_else(|| {
         format!("execution-input-missing: route {route}: built server entry is not recorded")
     })?;
@@ -7937,9 +7945,11 @@ fn execute_probe_detailed(
         &execution.output,
         Some(&context.project_root),
         &proof_url,
-        context.static_document,
-        context.static_document_module_scripts,
-        context.route_shell,
+        ExecutedTreeValidation {
+            static_document: context.static_document,
+            allow_static_module_scripts: context.static_document_module_scripts,
+            route_shell: context.route_shell,
+        },
     ) {
         Ok(provenance) => provenance,
         Err(reason) => {
@@ -10782,16 +10792,27 @@ fn expand_container_query_fixed_point_with(
     })
 }
 
+type MeasurementFeedback = (Value, std::collections::BTreeMap<String, (f64, f64, f64)>);
+
+struct MeasurementViewport {
+    width: f64,
+    height: f64,
+    root_font_size: Option<f64>,
+}
+
 fn measurement_feedback(
     fonts: &mut crate::archive_text::FontSession<'_>,
     reads: &mut Value,
     model: &sm::SourceModel,
     component: &str,
-    width: f64,
-    height: f64,
-    root_font_size: Option<f64>,
+    viewport: MeasurementViewport,
     cascade_report: Option<&dui_expand::BuiltCssCascadeReport>,
-) -> Result<(Value, std::collections::BTreeMap<String, (f64, f64, f64)>), String> {
+) -> Result<MeasurementFeedback, String> {
+    let MeasurementViewport {
+        width,
+        height,
+        root_font_size,
+    } = viewport;
     let input = LayoutInput {
         component: component.to_owned(),
         width,
@@ -11069,9 +11090,11 @@ fn snapshot_feedback(
         &mut reads,
         &expanded.model,
         component,
-        width,
-        height,
-        options.root_font_size,
+        MeasurementViewport {
+            width,
+            height,
+            root_font_size: options.root_font_size,
+        },
         Some(&expanded.report.built_css_cascade),
     )
     .ok()?;
@@ -11891,20 +11914,32 @@ fn write_execution_report_augmented(
     write_execution_report(path, &report)
 }
 
+pub struct PrepareModelRequest<'a> {
+    pub model_path: &'a Path,
+    pub component: &'a str,
+    pub inputs: Option<&'a Value>,
+    pub state: Option<&'a str>,
+    pub width: Option<f64>,
+    pub height: Option<f64>,
+    pub model_sha256: Option<&'a str>,
+    pub options: &'a ExecuteOptions,
+    pub expand_options: Option<&'a dui_expand::ExpandOptions>,
+}
+
 pub fn prepare_model<'a>(
     model: &'a SourceModel,
-    model_path: &Path,
-    component: &str,
-    inputs: Option<&Value>,
-    state: Option<&str>,
-    width: Option<f64>,
-    height: Option<f64>,
-    model_sha256: Option<&str>,
-    options: &ExecuteOptions,
-    expand_options: Option<&dui_expand::ExpandOptions>,
+    request: &PrepareModelRequest<'_>,
 ) -> Result<ExecutionPreparation<'a>, (u8, Value)> {
-    prepare_model_impl(
-        model,
+    prepare_model_impl(model, request, true, None)
+}
+
+fn prepare_model_impl<'a>(
+    model: &'a SourceModel,
+    request: &PrepareModelRequest<'_>,
+    allow_observed_redirect: bool,
+    observed_redirect_report: Option<&Value>,
+) -> Result<ExecutionPreparation<'a>, (u8, Value)> {
+    let PrepareModelRequest {
         model_path,
         component,
         inputs,
@@ -11914,26 +11949,7 @@ pub fn prepare_model<'a>(
         model_sha256,
         options,
         expand_options,
-        true,
-        None,
-    )
-}
-
-#[allow(clippy::too_many_arguments)]
-fn prepare_model_impl<'a>(
-    model: &'a SourceModel,
-    model_path: &Path,
-    component: &str,
-    inputs: Option<&Value>,
-    state: Option<&str>,
-    width: Option<f64>,
-    height: Option<f64>,
-    model_sha256: Option<&str>,
-    options: &ExecuteOptions,
-    expand_options: Option<&dui_expand::ExpandOptions>,
-    allow_observed_redirect: bool,
-    observed_redirect_report: Option<&Value>,
-) -> Result<ExecutionPreparation<'a>, (u8, Value)> {
+    } = *request;
     if !options.enabled {
         return Ok(ExecutionPreparation {
             dependencies: Default::default(),
@@ -12109,9 +12125,11 @@ fn prepare_model_impl<'a>(
             server,
             inputs,
             state,
-            timeout,
-            memory,
-            options.cancellation.clone(),
+            ServerDocumentBudget {
+                timeout,
+                memory_cap_bytes: memory,
+                cancellation: options.cancellation.clone(),
+            },
         ) {
             Ok((directory, html, _server_output)) => {
                 server_html_tempdir = Some(directory);
@@ -12352,9 +12370,7 @@ fn prepare_model_impl<'a>(
                 ));
             }
             Some(module)
-        } else if html_has_module_scripts(&html) {
-            None
-        } else if shell_classic_scripts || route_shell {
+        } else if html_has_module_scripts(&html) || shell_classic_scripts || route_shell {
             None
         } else {
             return Ok(fallback(
@@ -12641,15 +12657,17 @@ fn prepare_model_impl<'a>(
                             };
                             let nested = prepare_model_impl(
                                 &proof.model,
-                                model_path,
-                                &proof.target_component,
-                                inputs,
-                                state,
-                                width,
-                                height,
-                                nested_model_sha256.as_deref(),
-                                &nested_options,
-                                nested_expand_options.as_ref(),
+                                &PrepareModelRequest {
+                                    model_path,
+                                    component: &proof.target_component,
+                                    inputs,
+                                    state,
+                                    width,
+                                    height,
+                                    model_sha256: nested_model_sha256.as_deref(),
+                                    options: &nested_options,
+                                    expand_options: nested_expand_options.as_ref(),
+                                },
                                 false,
                                 Some(&proof.report),
                             )?;
@@ -12866,9 +12884,11 @@ fn prepare_model_impl<'a>(
                 &mut reads,
                 feedback_model,
                 component,
-                layout_width,
-                layout_height,
-                expand_options.root_font_size,
+                MeasurementViewport {
+                    width: layout_width,
+                    height: layout_height,
+                    root_font_size: expand_options.root_font_size,
+                },
                 Some(&expanded.report.built_css_cascade),
             ) {
                 Ok(feedback) => feedback,
@@ -13291,7 +13311,7 @@ fn prepare_model_impl<'a>(
         model: Cow::Owned(executed_model),
         evidence: execution_output.get("metrics").cloned(),
         failure: None,
-        expanded: final_expanded.map(PreparedExpansion::Expanded),
+        expanded: final_expanded.map(|expanded| PreparedExpansion::Expanded(Box::new(expanded))),
         runtime_fonts: runtime_fonts::blobs(&execution_output),
     })
 }

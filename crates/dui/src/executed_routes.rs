@@ -447,22 +447,12 @@ fn component_for_export(
             return Some(exact);
         }
     }
-    if export == "default" {
-        if let Ok(src) = fs::read_to_string(module_source_path(model, module, source_root)?) {
-            for prefix in ["export default function ", "export default class "] {
-                if let Some(at) = src.find(prefix) {
-                    let name: String = src[at + prefix.len()..]
-                        .chars()
-                        .take_while(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '$'))
-                        .collect();
-                    let id = format!("{module}#{name}");
-                    if components.iter().any(|component| component.id == id) {
-                        return Some(id);
-                    }
-                }
-            }
-            if let Some(at) = src.find("export default ") {
-                let name: String = src[at + "export default ".len()..]
+    if export == "default"
+        && let Ok(src) = fs::read_to_string(module_source_path(model, module, source_root)?)
+    {
+        for prefix in ["export default function ", "export default class "] {
+            if let Some(at) = src.find(prefix) {
+                let name: String = src[at + prefix.len()..]
                     .chars()
                     .take_while(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '$'))
                     .collect();
@@ -470,6 +460,16 @@ fn component_for_export(
                 if components.iter().any(|component| component.id == id) {
                     return Some(id);
                 }
+            }
+        }
+        if let Some(at) = src.find("export default ") {
+            let name: String = src[at + "export default ".len()..]
+                .chars()
+                .take_while(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '$'))
+                .collect();
+            let id = format!("{module}#{name}");
+            if components.iter().any(|component| component.id == id) {
+                return Some(id);
             }
         }
     }
@@ -597,11 +597,13 @@ fn component_use(
     }
 }
 
+type AnalyzedRouteElement = (Option<String>, Vec<String>, Option<String>);
+
 fn analyze_element(
     element: &Value,
     model: &sm::SourceModel,
     project_root: &Path,
-) -> Result<(Option<String>, Vec<String>, Option<String>), String> {
+) -> Result<AnalyzedRouteElement, String> {
     let type_ref = element.get("type").cloned().unwrap_or(Value::Null);
     if type_ref.get("kind").and_then(Value::as_str) == Some("library")
         && type_ref.get("name").and_then(Value::as_str) == Some("Navigate")

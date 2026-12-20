@@ -251,7 +251,7 @@ fn take_next(state: &mut ServiceState) -> Option<(String, ExecutionWork, Arc<Ato
         let key = state.queued.remove(index)?;
         enum Action {
             Remove,
-            Start(String, ExecutionWork, Arc<AtomicBool>, u64),
+            Start(String, Box<ExecutionWork>, Arc<AtomicBool>, u64),
         }
         let action = if let Some(job) = state.jobs.get_mut(&key) {
             if job.result.is_some() || job.cancel.load(Ordering::SeqCst) {
@@ -260,7 +260,7 @@ fn take_next(state: &mut ServiceState) -> Option<(String, ExecutionWork, Arc<Ato
                 job.running = true;
                 Action::Start(
                     key.clone(),
-                    job.work.clone(),
+                    Box::new(job.work.clone()),
                     Arc::clone(&job.cancel),
                     job.generation,
                 )
@@ -277,7 +277,7 @@ fn take_next(state: &mut ServiceState) -> Option<(String, ExecutionWork, Arc<Ato
             Action::Start(key, work, cancel, generation) => {
                 state.background_running |= work.background;
                 state.running = state.running.saturating_add(1);
-                return Some((key, work, cancel, generation));
+                return Some((key, *work, cancel, generation));
             }
         }
     }
@@ -442,15 +442,17 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>, files: &mut Hash
     }
     let preparation = browserless_expand::prepare_model(
         work.model.source(),
-        &model_path,
-        &work.component,
-        inputs_json.as_ref(),
-        work.state.as_deref(),
-        Some(work.width),
-        work.height,
-        Some(model_sha256),
-        &execute,
-        Some(&expand_options),
+        &browserless_expand::PrepareModelRequest {
+            model_path: &model_path,
+            component: &work.component,
+            inputs: inputs_json.as_ref(),
+            state: work.state.as_deref(),
+            width: Some(work.width),
+            height: work.height,
+            model_sha256: Some(model_sha256),
+            options: &execute,
+            expand_options: Some(&expand_options),
+        },
     );
     if cancel.load(Ordering::SeqCst) {
         return error_response(work, "execution-cancelled: stale hot-reload generation");
@@ -607,15 +609,17 @@ mod tests {
             };
             let preparation = browserless_expand::prepare_model(
                 &model,
-                std::path::Path::new("unused"),
-                "root",
-                None,
-                Some("missing"),
-                None,
-                None,
-                None,
-                &options,
-                None,
+                &browserless_expand::PrepareModelRequest {
+                    model_path: std::path::Path::new("unused"),
+                    component: "root",
+                    inputs: None,
+                    state: Some("missing"),
+                    width: None,
+                    height: None,
+                    model_sha256: None,
+                    options: &options,
+                    expand_options: None,
+                },
             )
             .expect("prepare");
             assert_eq!(preparation.failure.is_some(), enabled);

@@ -128,7 +128,8 @@ pub fn width_condition(raw: &str) -> Option<m::Condition> {
             "max-width" => (None, width),
             _ => return None,
         };
-    } else if let Some(range) = feature.strip_prefix("width") {
+    } else {
+        let range = feature.strip_prefix("width")?;
         let range = range.trim_start();
         let (op, raw_length) = [">=", "<=", ">", "<", "="]
             .into_iter()
@@ -164,8 +165,6 @@ pub fn width_condition(raw: &str) -> Option<m::Condition> {
             }
             _ => return None,
         }
-    } else {
-        return None;
     }
     Some(m::Condition {
         min_width,

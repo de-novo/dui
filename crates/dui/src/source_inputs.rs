@@ -2096,25 +2096,34 @@ fn opaque_texts<'a>(expr: &'a Expr, out: &mut BTreeSet<&'a str>) {
     }
 }
 
+struct StateValueTarget<'a> {
+    slots: &'a mut Map<String, Value>,
+    expressions: &'a mut Map<String, Value>,
+    slot_provenance: &'a mut Map<String, Value>,
+    expression_provenance: &'a mut Map<String, Value>,
+}
+
 fn insert_state_value(
-    slots: &mut Map<String, Value>,
-    expressions: &mut Map<String, Value>,
-    slot_provenance: &mut Map<String, Value>,
-    expression_provenance: &mut Map<String, Value>,
+    target: &mut StateValueTarget<'_>,
     slot_id: Option<&str>,
     expression: Option<&str>,
     value: Value,
     provenance: String,
 ) {
     if let Some(id) = slot_id {
-        slots.entry(id).or_insert_with(|| value.clone());
-        slot_provenance
+        target.slots.entry(id).or_insert_with(|| value.clone());
+        target
+            .slot_provenance
             .entry(id)
             .or_insert_with(|| provenance.clone().into());
     }
     if let Some(text) = expression {
-        expressions.entry(text).or_insert_with(|| value.clone());
-        expression_provenance
+        target
+            .expressions
+            .entry(text)
+            .or_insert_with(|| value.clone());
+        target
+            .expression_provenance
             .entry(text)
             .or_insert_with(|| provenance.into());
     }
@@ -2164,6 +2173,12 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
     let mut expressions = Map::new();
     let mut slot_provenance = Map::new();
     let mut expression_provenance = Map::new();
+    let mut target = StateValueTarget {
+        slots: &mut slots,
+        expressions: &mut expressions,
+        slot_provenance: &mut slot_provenance,
+        expression_provenance: &mut expression_provenance,
+    };
     for component in &model.components {
         for slot in &component.slots {
             let at = location_label(&slot.location);
@@ -2172,10 +2187,7 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
             {
                 let key = slot.source.as_deref().unwrap_or(&slot.name);
                 insert_state_value(
-                    &mut slots,
-                    &mut expressions,
-                    &mut slot_provenance,
-                    &mut expression_provenance,
+                    &mut target,
                     Some(&slot.id),
                     None,
                     Value::Null,
@@ -2184,10 +2196,7 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
             }
             if let Some(Expr::StaticAsset { sha256, path }) = &slot.initial {
                 insert_state_value(
-                    &mut slots,
-                    &mut expressions,
-                    &mut slot_provenance,
-                    &mut expression_provenance,
+                    &mut target,
                     Some(&slot.id),
                     None,
                     json!({"$asset":sha256}),
@@ -2198,10 +2207,7 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
                 && let Some(value) = first_visit_input_value(project, model, first_visit)
             {
                 insert_state_value(
-                    &mut slots,
-                    &mut expressions,
-                    &mut slot_provenance,
-                    &mut expression_provenance,
+                    &mut target,
                     Some(&slot.id),
                     None,
                     value,
@@ -2217,10 +2223,7 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
                 }) = &slot.initial
             {
                 insert_state_value(
-                    &mut slots,
-                    &mut expressions,
-                    &mut slot_provenance,
-                    &mut expression_provenance,
+                    &mut target,
                     Some(&slot.id),
                     None,
                     Value::String(locale.clone()),
@@ -2235,10 +2238,7 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
                 && let Some((locale, catalog)) = catalog_value(initial)
             {
                 insert_state_value(
-                    &mut slots,
-                    &mut expressions,
-                    &mut slot_provenance,
-                    &mut expression_provenance,
+                    &mut target,
                     Some(&slot.id),
                     None,
                     catalog,
@@ -2273,10 +2273,7 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
                         continue;
                     };
                     insert_state_value(
-                        &mut slots,
-                        &mut expressions,
-                        &mut slot_provenance,
-                        &mut expression_provenance,
+                        &mut target,
                         None,
                         Some(text),
                         value,

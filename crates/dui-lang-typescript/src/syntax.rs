@@ -9,13 +9,43 @@ use dui_ports::{
 };
 use sha2::{Digest, Sha256};
 use std::{
-    cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex, MutexGuard},
 };
 use tree_sitter::{Node as Ast, Parser, Tree};
+
+#[derive(Default)]
+pub(crate) struct SyncCache<T>(Mutex<T>);
+
+impl<T> SyncCache<T> {
+    pub(crate) fn new(value: T) -> Self {
+        Self(Mutex::new(value))
+    }
+
+    pub(crate) fn lock(&self) -> MutexGuard<'_, T> {
+        self.0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    pub(crate) fn clear(&mut self)
+    where
+        T: Default,
+    {
+        *self
+            .0
+            .get_mut()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = T::default();
+    }
+}
+
+impl<T: Clone> Clone for SyncCache<T> {
+    fn clone(&self) -> Self {
+        Self::new(self.lock().clone())
+    }
+}
 
 #[derive(Clone)]
 pub struct File {
@@ -46,9 +76,9 @@ pub struct File {
     pub(crate) compiler_default_export: Option<CompilerDefaultExportResolution>,
     pub(crate) build_time_at_rules: Vec<crate::css_source::BuildTimeFinding>,
     pub(crate) build_time_imports: Vec<crate::css_source::BuildTimeFinding>,
-    pub(crate) assignment_cache: RefCell<BTreeMap<String, bool>>,
+    pub(crate) assignment_cache: SyncCache<BTreeMap<String, bool>>,
     /// Scope node IDs are local to this parsed tree.
-    pub(crate) mutation_cache: RefCell<BTreeMap<usize, Arc<crate::MutationSites>>>,
+    pub(crate) mutation_cache: SyncCache<BTreeMap<usize, Arc<crate::MutationSites>>>,
     pub sha256: String,
     /// Storage reads the compiler checked for this file; `None` when the compiler did not
     /// inspect it, so the syntax fallback applies. An empty list is an authoritative answer.
@@ -189,8 +219,8 @@ fn function_is_renderable(file: &File, function: Ast<'_>) -> bool {
 impl File {
     fn replace_tree(&mut self, tree: Tree) {
         self.tree = tree;
-        self.mutation_cache.get_mut().clear();
-        self.assignment_cache.get_mut().clear();
+        self.mutation_cache.clear();
+        self.assignment_cache.clear();
     }
 
     pub fn text(&self, n: Ast<'_>) -> &str {
@@ -2065,8 +2095,8 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         compiler_default_export: None,
         build_time_at_rules: Vec::new(),
         build_time_imports: Vec::new(),
-        assignment_cache: RefCell::new(BTreeMap::new()),
-        mutation_cache: RefCell::new(BTreeMap::new()),
+        assignment_cache: SyncCache::new(BTreeMap::new()),
+        mutation_cache: SyncCache::new(BTreeMap::new()),
         sha256: String::new(),
         compiler_session_reads: None,
         compiler_session_writes: Vec::new(),
@@ -2309,14 +2339,18 @@ struct CachedFile {
     file: Arc<File>,
 }
 
-#[ouroboros::self_referencing(pub_extras)]
-pub(crate) struct CachedSheet {
-    #[allow(dead_code)]
-    built: crate::built_css::BuiltCssFiles,
-    #[borrows(built)]
-    #[covariant]
-    pub(crate) sheet: crate::style::built::Sheet<'this>,
+#[allow(dead_code)] // ouroboros accesses the owned head field via raw pointers, triggering dead_code on `built`
+mod cached_sheet {
+    #[ouroboros::self_referencing(pub_extras)]
+    pub(crate) struct CachedSheet {
+        built: crate::built_css::BuiltCssFiles,
+        #[borrows(built)]
+        #[covariant]
+        pub(crate) sheet: crate::style::built::Sheet<'this>,
+    }
 }
+
+pub(crate) use cached_sheet::{CachedSheet, CachedSheetTryBuilder};
 
 pub(crate) struct CachedBuiltSheet {
     pub key: String,
@@ -2800,7 +2834,7 @@ mod tests {
             assert!(crate::local_is_mutated(&file, outer, "rows"));
         }
         assert!(Arc::ptr_eq(&writes, &crate::mutated_locals(&file, outer)));
-        assert_eq!(file.mutation_cache.borrow().len(), 1);
+        assert_eq!(file.mutation_cache.lock().len(), 1);
         let first_write = &writes["rows"];
         assert_eq!(
             &source[first_write.start as usize..first_write.end as usize],
@@ -2813,10 +2847,10 @@ mod tests {
             &empty,
             &crate::mutated_locals(&file, functions[1])
         ));
-        assert_eq!(file.mutation_cache.borrow().len(), 3);
+        assert_eq!(file.mutation_cache.lock().len(), 3);
 
         file.replace_tree(parser.parse(source, None).expect("reparse"));
-        assert!(file.mutation_cache.borrow().is_empty());
+        assert!(file.mutation_cache.lock().is_empty());
     }
 
     #[test]
