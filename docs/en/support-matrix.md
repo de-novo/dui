@@ -19,21 +19,21 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 134
+- Model properties: 138
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 491
+- Measured Chrome CSS properties with no model mapping: 498
 - Model properties with zero supported renderer cells anywhere: 3
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
-| `android` | 211/1428 |
-| `gpui` | 368/1942 |
-| `gtk` | 448/1411 |
-| `ios` | 3/1357 |
-| `macos-appkit` | 549/1357 |
-| `macos-swiftui` | 549/1357 |
-| `web` | 2164/2325 |
+| `android` | 211/1521 |
+| `gpui` | 368/2035 |
+| `gtk` | 448/1504 |
+| `ios` | 3/1450 |
+| `macos-appkit` | 549/1450 |
+| `macos-swiftui` | 549/1450 |
+| `web` | 2245/2412 |
 
 ## Table 1: model style properties
 
@@ -173,8 +173,12 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 | `zoom` | `all`, `zoom` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
 | `clipShape` | `all`, `clip`, `clip-path` | conservative, paint | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 9/11 | no |
-| `fontFeatures` | `font`, `font-feature-settings`, `font-kerning`, `font-variant`, `font-variant-alternates`, `font-variant-caps`, `font-variant-east-asian`, `font-variant-emoji`, `font-variant-ligatures`, `font-variant-numeric`, `font-variant-position` | conservative, font-shaping | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
-| `fontVariationAxes` | `font`, `font-optical-sizing`, `font-stretch`, `font-variation-settings` | conservative, font-shaping | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | no |
+| `textDecorationColor` | `all`, `text-decoration`, `text-decoration-color` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
+| `textDecorationStyle` | `all`, `text-decoration`, `text-decoration-style` | conservative, paint | no | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | yes |
+| `textDecorationThickness` | `all`, `text-decoration`, `text-decoration-thickness` | conservative, paint | no | no | 0/33 | 0/33 | 0/33 | 0/33 | 0/33 | 0/33 | 32/35 | yes |
+| `textUnderlineOffset` | `all`, `text-underline-offset` | conservative, paint | no | yes | 0/34 | 0/34 | 0/34 | 0/34 | 0/34 | 0/34 | 33/34 | yes |
+| `textUnderlinePosition` | `all`, `text-underline-position` | conservative, paint | no | yes | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | yes |
+| `textDecorationSkipInk` | `all`, `text-decoration-skip-ink` | conservative, paint | no | yes | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | yes |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
@@ -436,13 +440,26 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `flex-line-count` | conservative |
 | `flood-color` | conservative |
 | `flood-opacity` | conservative |
+| `font-feature-settings` | font-shaping |
+| `font-kerning` | font-shaping |
 | `font-language-override` | conservative |
+| `font-optical-sizing` | conservative |
 | `font-palette` | conservative |
 | `font-size-adjust` | conservative |
+| `font-stretch` | conservative |
 | `font-synthesis` | conservative |
 | `font-synthesis-small-caps` | conservative |
 | `font-synthesis-style` | conservative |
 | `font-synthesis-weight` | conservative |
+| `font-variant` | conservative |
+| `font-variant-alternates` | conservative |
+| `font-variant-caps` | conservative |
+| `font-variant-east-asian` | conservative |
+| `font-variant-emoji` | conservative |
+| `font-variant-ligatures` | font-shaping |
+| `font-variant-numeric` | font-shaping |
+| `font-variant-position` | conservative |
+| `font-variation-settings` | font-shaping |
 | `forced-color-adjust` | paint |
 | `frame-sizing` | conservative |
 | `grid-template-areas` | conservative |
@@ -614,11 +631,7 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-box-edge` | conservative |
 | `text-box-trim` | conservative |
 | `text-combine-upright` | conservative |
-| `text-decoration-color` | paint |
 | `text-decoration-inset` | conservative |
-| `text-decoration-skip-ink` | paint |
-| `text-decoration-style` | paint |
-| `text-decoration-thickness` | paint |
 | `text-emphasis` | conservative |
 | `text-emphasis-color` | conservative |
 | `text-emphasis-position` | conservative |
@@ -631,8 +644,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-shadow` | paint |
 | `text-size-adjust` | text-inflation |
 | `text-spacing-trim` | conservative |
-| `text-underline-offset` | paint |
-| `text-underline-position` | paint |
 | `text-wrap-mode` | conservative |
 | `timeline-scope` | conservative |
 | `timeline-trigger` | conservative |
@@ -680,6 +691,9 @@ These are the non-`style.*` cells present in the renderer matrices. The machine-
 
 | Cell | android | gpui | gtk | ios | macos-appkit | macos-swiftui | web |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| `input.text-decoration=full` | — | — | — | — | — | — | supported |
+| `input.text-decoration=line-only` | — | — | — | — | — | — | supported |
+| `input.text-decoration=none` | — | — | — | — | — | — | supported |
 | `motion.easing.cubicBezier` | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported | supported |
 | `motion.easing.ease` | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported | supported |
 | `motion.easing.ease-in` | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported | supported |

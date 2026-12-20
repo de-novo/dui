@@ -765,7 +765,12 @@ fn svg_presentation_attribute_applies(tag: &str, attr: &str, property: &str) -> 
 fn presentation_longhands(css_property: &str) -> Vec<&str> {
     match css_property {
         "overflow" => vec!["overflow-x", "overflow-y"],
-        "text-decoration" => vec!["text-decoration-line"],
+        "text-decoration" => vec![
+            "text-decoration-line",
+            "text-decoration-style",
+            "text-decoration-color",
+            "text-decoration-thickness",
+        ],
         other => vec![other],
     }
 }
@@ -2279,16 +2284,6 @@ fn subtree_autofocus_state(tree: &ElementTree, index: usize, depth: usize) -> Tr
     })
 }
 
-fn is_descendant(tree: &ElementTree, mut index: usize, ancestor: usize) -> bool {
-    while let Some(parent) = tree.element(index).parent {
-        if parent == ancestor {
-            return true;
-        }
-        index = parent;
-    }
-    false
-}
-
 fn descendants(tree: &ElementTree, index: usize, out: &mut Vec<usize>, depth: usize) {
     if depth > 64 {
         return;
@@ -2299,141 +2294,157 @@ fn descendants(tree: &ElementTree, index: usize, out: &mut Vec<usize>, depth: us
     }
 }
 
-fn match_relative_complex(
-    selector: &sm::CssSelectorAst,
-    selector_identity: usize,
+fn next_sibling(tree: &ElementTree, index: usize) -> Option<usize> {
+    let parent = tree.element(index).parent?;
+    let siblings = &tree.element(parent).children;
+    let position = siblings.iter().position(|sibling| *sibling == index)?;
+    siblings.get(position + 1).copied()
+}
+
+fn following_siblings(tree: &ElementTree, index: usize) -> Vec<usize> {
+    let Some(parent) = tree.element(index).parent else {
+        return Vec::new();
+    };
+    let siblings = &tree.element(parent).children;
+    siblings
+        .iter()
+        .position(|sibling| *sibling == index)
+        .map(|position| siblings[position + 1..].to_vec())
+        .unwrap_or_default()
+}
+
+fn relative_positions(
     tree: &ElementTree,
-    scope: usize,
-    candidate: usize,
-    depth: usize,
-) -> Tri {
-    if depth > 24 || selector.parse_error || selector.compounds.is_empty() {
-        return Tri::Maybe;
+    index: usize,
+    combinator: sm::CssCombinator,
+) -> Vec<usize> {
+    match combinator {
+        sm::CssCombinator::Child => tree.element(index).children.clone(),
+        sm::CssCombinator::Descendant => {
+            let mut positions = Vec::new();
+            descendants(tree, index, &mut positions, 0);
+            positions
+        }
+        sm::CssCombinator::AdjacentSibling => next_sibling(tree, index).into_iter().collect(),
+        sm::CssCombinator::GeneralSibling => following_siblings(tree, index),
     }
-    fn rec(
-        selector: &sm::CssSelectorAst,
-        selector_identity: usize,
-        tree: &ElementTree,
-        scope: usize,
+}
+
+type RelativeMatchCache = BTreeMap<(usize, usize), Tri>;
+
+struct RelativeMatcher<'a> {
+    selector: &'a sm::CssSelectorAst,
+    selector_identity: usize,
+    tree: &'a ElementTree,
+}
+
+impl RelativeMatcher<'_> {
+    fn step(
+        &self,
+        combinator: sm::CssCombinator,
         compound_index: usize,
         element_index: usize,
         depth: usize,
+        cache: &mut RelativeMatchCache,
     ) -> Tri {
+        if depth > 24 {
+            return Tri::Maybe;
+        }
+        if matches!(
+            combinator,
+            sm::CssCombinator::AdjacentSibling | sm::CssCombinator::GeneralSibling
+        ) && self.tree.element(element_index).positional_unknown
+        {
+            return Tri::Maybe;
+        }
+        let mut state = Tri::No;
+        for candidate in relative_positions(self.tree, element_index, combinator) {
+            state = state.or(self.compound(compound_index, candidate, depth + 1, cache));
+            if state == Tri::Yes {
+                break;
+            }
+        }
+        state
+    }
+
+    fn compound(
+        &self,
+        compound_index: usize,
+        element_index: usize,
+        depth: usize,
+        cache: &mut RelativeMatchCache,
+    ) -> Tri {
+        if depth > 24 {
+            return Tri::Maybe;
+        }
+        let key = (element_index, compound_index);
+        if let Some(cached) = cache.get(&key) {
+            return *cached;
+        }
         let own = match_compound(
-            &selector.compounds[compound_index],
-            selector_compound_identity(selector_identity, compound_index),
-            tree,
+            &self.selector.compounds[compound_index],
+            selector_compound_identity(self.selector_identity, compound_index),
+            self.tree,
             element_index,
             depth + 1,
         );
-        if own == Tri::No {
-            return Tri::No;
-        }
-        if compound_index == 0 {
-            return own;
-        }
-        let inside_scope = |inside: usize| inside != scope && is_descendant(tree, inside, scope);
-        let combinator = selector.combinators[compound_index - 1];
-        let rest = match combinator {
-            sm::CssCombinator::Child => tree
-                .element(element_index)
-                .parent
-                .filter(|parent| inside_scope(*parent))
-                .map(|parent| {
-                    rec(
-                        selector,
-                        selector_identity,
-                        tree,
-                        scope,
-                        compound_index - 1,
-                        parent,
-                        depth + 1,
-                    )
-                })
-                .unwrap_or(Tri::No),
-            sm::CssCombinator::Descendant => {
-                let mut state = Tri::No;
-                let mut current = tree.element(element_index).parent;
-                while let Some(ancestor) = current {
-                    if ancestor == scope || !inside_scope(ancestor) {
-                        break;
-                    }
-                    state = state.or(rec(
-                        selector,
-                        selector_identity,
-                        tree,
-                        scope,
-                        compound_index - 1,
-                        ancestor,
-                        depth + 1,
-                    ));
-                    if state == Tri::Yes {
-                        break;
-                    }
-                    current = tree.element(ancestor).parent;
-                }
-                state
-            }
-            sm::CssCombinator::AdjacentSibling => {
-                if tree.element(element_index).positional_unknown {
-                    Tri::Maybe
-                } else {
-                    previous_sibling(tree, element_index)
-                        .filter(|sibling| inside_scope(*sibling))
-                        .map(|sibling| {
-                            rec(
-                                selector,
-                                selector_identity,
-                                tree,
-                                scope,
-                                compound_index - 1,
-                                sibling,
-                                depth + 1,
-                            )
-                        })
-                        .unwrap_or(Tri::No)
-                }
-            }
-            sm::CssCombinator::GeneralSibling => {
-                let mut state = Tri::No;
-                if let Some(parent) = tree.element(element_index).parent {
-                    for sibling in tree
-                        .element(parent)
-                        .children
-                        .iter()
-                        .copied()
-                        .take_while(|sibling| *sibling != element_index)
-                    {
-                        if inside_scope(sibling) {
-                            state = state.or(rec(
-                                selector,
-                                selector_identity,
-                                tree,
-                                scope,
-                                compound_index - 1,
-                                sibling,
-                                depth + 1,
-                            ));
-                            if state == Tri::Yes {
-                                break;
-                            }
-                        }
-                    }
-                }
-                state
-            }
+        let state = if own == Tri::No {
+            Tri::No
+        } else if compound_index + 1 == self.selector.compounds.len() {
+            own
+        } else {
+            let rest = self.step(
+                self.selector.combinators[compound_index],
+                compound_index + 1,
+                element_index,
+                depth + 1,
+                cache,
+            );
+            own.and(rest)
         };
-        own.and(rest)
+        cache.insert(key, state);
+        state
     }
-    rec(
+}
+
+fn match_relative_selector(
+    selector: &sm::CssSelectorAst,
+    selector_identity: usize,
+    tree: &ElementTree,
+    anchor: usize,
+    depth: usize,
+) -> Tri {
+    if depth > 24
+        || selector.parse_error
+        || selector.compounds.is_empty()
+        || selector.combinators.len() + 1 != selector.compounds.len()
+    {
+        return Tri::Maybe;
+    }
+    let leading = selector
+        .relative_combinator
+        .unwrap_or(sm::CssCombinator::Descendant);
+    if matches!(
+        leading,
+        sm::CssCombinator::AdjacentSibling | sm::CssCombinator::GeneralSibling
+    ) && tree.element(anchor).positional_unknown
+    {
+        return Tri::Maybe;
+    }
+    let matcher = RelativeMatcher {
         selector,
         selector_identity,
         tree,
-        scope,
-        selector.compounds.len() - 1,
-        candidate,
-        depth + 1,
-    )
+    };
+    let mut state = Tri::No;
+    let mut cache = BTreeMap::new();
+    for candidate in relative_positions(tree, anchor, leading) {
+        state = state.or(matcher.compound(0, candidate, depth + 1, &mut cache));
+        if state == Tri::Yes {
+            break;
+        }
+    }
+    state
 }
 
 fn match_has(
@@ -2455,42 +2466,17 @@ fn match_has(
             out = out.or(Tri::Maybe);
             continue;
         }
-        let mut state = Tri::No;
-        let leading_child_relative = selector.parse_error
-            && selector.compounds.len() == 1
-            && selector.combinators.len() == 1
-            && selector.combinators[0] == sm::CssCombinator::Child;
-        if selector.parse_error && !leading_child_relative {
-            out = out.or(Tri::Maybe);
-            continue;
-        }
-        let mut candidates = Vec::new();
-        if leading_child_relative {
-            candidates.extend(tree.element(index).children.iter().copied());
-        } else {
-            descendants(tree, index, &mut candidates, 0);
-        }
-        for candidate in candidates {
-            state = state.or(if leading_child_relative {
-                match_compound(
-                    &selector.compounds[0],
-                    selector_compound_identity(nested_identity, 0),
-                    tree,
-                    candidate,
-                    depth + 1,
-                )
-            } else {
-                match_relative_complex(selector, nested_identity, tree, index, candidate, depth + 1)
-            });
-            if state == Tri::Yes {
-                break;
-            }
-        }
         // `:has()` is decided against the expanded render tree. Placeholder nodes are
         // concrete replacement UI in that tree, not hidden source elements that can later
         // acquire selector-matching classes; positional and attribute evidence still keep
         // genuinely opaque matches uncertain.
-        out = out.or(state);
+        out = out.or(match_relative_selector(
+            selector,
+            nested_identity,
+            tree,
+            index,
+            depth + 1,
+        ));
     }
     out
 }
@@ -9049,6 +9035,12 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::LineHeight => "line-height",
         P::LetterSpacing => "letter-spacing",
         P::TextDecorationLine => "text-decoration-line",
+        P::TextDecorationColor => "text-decoration-color",
+        P::TextDecorationStyle => "text-decoration-style",
+        P::TextDecorationThickness => "text-decoration-thickness",
+        P::TextUnderlineOffset => "text-underline-offset",
+        P::TextUnderlinePosition => "text-underline-position",
+        P::TextDecorationSkipInk => "text-decoration-skip-ink",
         P::Width => "width",
         P::Height => "height",
         P::MinWidth => "min-width",
@@ -9176,6 +9168,12 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "line-height" => P::LineHeight,
         "letter-spacing" => P::LetterSpacing,
         "text-decoration-line" => P::TextDecorationLine,
+        "text-decoration-color" => P::TextDecorationColor,
+        "text-decoration-style" => P::TextDecorationStyle,
+        "text-decoration-thickness" => P::TextDecorationThickness,
+        "text-underline-offset" => P::TextUnderlineOffset,
+        "text-underline-position" => P::TextUnderlinePosition,
+        "text-decoration-skip-ink" => P::TextDecorationSkipInk,
         "width" => P::Width,
         "height" => P::Height,
         "min-width" => P::MinWidth,
@@ -9545,6 +9543,7 @@ fn resolve_system_color(
             | P::BorderLeftColor
             | P::DotColor
             | P::ShadowColor
+            | P::TextDecorationColor
     ) {
         return decision;
     }
@@ -9603,6 +9602,7 @@ fn resolve_current_color(
             | P::BorderLeftColor
             | P::DotColor
             | P::ShadowColor
+            | P::TextDecorationColor
     ) {
         return decision;
     }
@@ -10422,15 +10422,25 @@ fn css_initial_value(css_property: &str, keyword: &str) -> Result<sm::StyleValue
         ));
     }
     Ok(match value {
-        sm::StyleValue::Unresolved { text, .. } => {
+        sm::StyleValue::Unresolved {
+            text,
+            reason,
+            refinement,
+        } => {
             // A bare identifier in a property grammar is always that property's keyword.
             // When the extraction-time parser only accepts a narrower keyword subset, the
             // spec initial is still the keyword itself; the union-model vocabulary gate
             // downstream decides whether the model can express it and names the value
-            // class precisely when it cannot. Composite initial values are never bare
-            // identifiers, so they keep the decomposition reason.
-            if css_ident(initial) {
+            // class precisely when it cannot. A parser that already proved a partial
+            // refinement keeps that evidence instead of degrading it to either form.
+            if css_ident(initial) && refinement.is_none() {
                 sm::StyleValue::Keyword { value: lower }
+            } else if refinement.is_some() {
+                sm::StyleValue::Unresolved {
+                    text,
+                    reason,
+                    refinement,
+                }
             } else {
                 sm::StyleValue::Unresolved {
                     text,
@@ -14365,7 +14375,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 20] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 23] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -14386,6 +14396,9 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 20] = [
     sm::StyleProperty::ListStyleType,
     sm::StyleProperty::ListStyleImage,
     sm::StyleProperty::ListStylePosition,
+    sm::StyleProperty::TextUnderlineOffset,
+    sm::StyleProperty::TextUnderlinePosition,
+    sm::StyleProperty::TextDecorationSkipInk,
 ];
 
 /// Units whose computed value depends on the element's own font metrics. A declared value in
@@ -14493,6 +14506,7 @@ fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::LetterSpacing
             | sm::StyleProperty::TabSize
             | sm::StyleProperty::TextIndent
+            | sm::StyleProperty::TextUnderlineOffset
     )
 }
 
@@ -14828,10 +14842,11 @@ fn compute_font_size_inherited(
     }
 }
 
-/// CSS Text 3 §8.1: a text-indent percentage is itself the computed value, while
-/// font-relative lengths become absolute on the element that declares them. Keep the
-/// percentage symbolic for layout and resolve only the compounding length components.
+/// Text-indent percentages keep their layout basis, and underline-offset percentages stay
+/// relative to the inheriting element's font size. Font-relative length components become
+/// absolute on the element that declares them while the percentage itself stays symbolic.
 fn compute_text_indent_inherited(
+    property: sm::StyleProperty,
     value: &sm::StyleValue,
     from: &sm::StyleSource,
     reference_font_size: Option<FontSizeState>,
@@ -14855,7 +14870,7 @@ fn compute_text_indent_inherited(
         }
         match resolve_inherited_length_px(
             length,
-            sm::StyleProperty::TextIndent,
+            property,
             reference_font_size,
             root_font_size,
             viewport,
@@ -14887,6 +14902,7 @@ fn compute_text_indent_inherited(
     match value {
         sm::StyleValue::Token { resolved, .. } => match resolved.as_deref() {
             Some(inner) => compute_text_indent_inherited(
+                property,
                 inner,
                 from,
                 reference_font_size,
@@ -14973,8 +14989,12 @@ fn compute_inherited_value(
     minimums: Option<sm::FontSizeMinimums>,
     depth: usize,
 ) -> (sm::StyleValue, Option<f64>) {
-    if property == sm::StyleProperty::TextIndent {
+    if matches!(
+        property,
+        sm::StyleProperty::TextIndent | sm::StyleProperty::TextUnderlineOffset
+    ) {
         return compute_text_indent_inherited(
+            property,
             value,
             from,
             reference_font_size,
@@ -15175,7 +15195,10 @@ fn value_compounds_on_inheritance(
         // An unbounded token chain proves nothing about its unit.
         return true;
     }
-    if !inherits_font_relative_length(property) && !is_box_length(property) {
+    if property != sm::StyleProperty::TextDecorationThickness
+        && !inherits_font_relative_length(property)
+        && !is_box_length(property)
+    {
         return false;
     }
     // Percentages on box dimensions and spacing stay percentages at computed-value
@@ -15183,7 +15206,10 @@ fn value_compounds_on_inheritance(
     let compounds = |unit| {
         length_unit_compounds_on_inheritance(unit)
             && (unit != sm::LengthUnit::Percent
-                || (!is_box_length(property) && property != sm::StyleProperty::TextIndent))
+                || (!is_box_length(property)
+                    && property != sm::StyleProperty::TextIndent
+                    && property != sm::StyleProperty::TextDecorationThickness
+                    && property != sm::StyleProperty::TextUnderlineOffset))
     };
     match value {
         sm::StyleValue::Token { resolved, .. } => resolved
@@ -15281,6 +15307,9 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::ListStyleType => "list-style-type",
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",
+        P::TextUnderlineOffset => "text-underline-offset",
+        P::TextUnderlinePosition => "text-underline-position",
+        P::TextDecorationSkipInk => "text-decoration-skip-ink",
         _ => return None,
     })
 }
@@ -15381,7 +15410,14 @@ fn inherited_context(
         if let Some(css_property) = inherited_property_css(property)
             && !matches!(
                 css_property,
-                "visibility" | "tab-size" | "word-break" | "text-indent" | "text-wrap-style"
+                "visibility"
+                    | "tab-size"
+                    | "word-break"
+                    | "text-indent"
+                    | "text-wrap-style"
+                    | "text-underline-offset"
+                    | "text-underline-position"
+                    | "text-decoration-skip-ink"
             )
         {
             let initial = if property == sm::StyleProperty::FontSize {
@@ -16954,9 +16990,9 @@ fn proven_parent_style_value(
     if !accepts_style_value(property, &winner_value) {
         return None;
     }
-    // Freeze an em box length at the parent's font size. Reusing the
-    // declaration would scale it again when the child changes font size.
-    if is_box_length(property)
+    // Freeze an em length that must be fixed before inheritance at the parent's
+    // font size. Reusing the declaration would scale it again when the child changes font size.
+    if (is_box_length(property) || property == sm::StyleProperty::TextDecorationThickness)
         && let sm::StyleValue::Length {
             value,
             unit: sm::LengthUnit::Em,

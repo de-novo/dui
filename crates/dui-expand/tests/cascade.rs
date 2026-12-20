@@ -4619,6 +4619,367 @@ fn text_decoration_inherit_uses_the_parent_computed_value() {
 }
 
 #[test]
+fn text_decoration_longhands_expand_to_model_values() {
+    let shorthand_rule = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "text-decoration",
+        vec![
+            json!({"cssProperty":"text-decoration-line","value":{"kind":"keyword","value":"underline overline"}}),
+            json!({"cssProperty":"text-decoration-style","value":{"kind":"keyword","value":"wavy"}}),
+            json!({"cssProperty":"text-decoration-color","value":{"kind":"color","value":"#ff0000"}}),
+            json!({"cssProperty":"text-decoration-thickness","value":{"kind":"length","value":2.0,"unit":"px"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "span",
+        "card",
+        vec![],
+        vec![
+            declaration("textDecorationLine", "text-decoration-line"),
+            declaration("textDecorationStyle", "text-decoration-style"),
+            declaration("textDecorationColor", "text-decoration-color"),
+            declaration("textDecorationThickness", "text-decoration-thickness"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, vec![shorthand_rule], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert_keyword(
+        &target,
+        sm::StyleProperty::TextDecorationLine,
+        "underline overline",
+    );
+    assert_keyword(&target, sm::StyleProperty::TextDecorationStyle, "wavy");
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationColor), Some(sm::StyleValue::Color { value, .. }) if value == "#ff0000"),
+        "decoration color expands: {target:#?}"
+    );
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Length { value, unit }) if *value == 2.0 && *unit == sm::LengthUnit::Px),
+        "decoration thickness expands: {target:#?}"
+    );
+}
+
+#[test]
+fn text_decoration_currentcolor_uses_the_element_computed_color() {
+    let color_rule = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#112233"}})],
+        json!(null),
+    );
+    let decoration_rule = rule(
+        "r2",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "text-decoration",
+        vec![
+            json!({"cssProperty":"text-decoration-line","value":{"kind":"keyword","value":"underline"}}),
+            json!({"cssProperty":"text-decoration-color","value":{"kind":"keyword","value":"currentcolor"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "span",
+        "card",
+        vec![],
+        vec![
+            declaration("color", "color"),
+            declaration("textDecorationColor", "text-decoration-color"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![color_rule, decoration_rule], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationColor), Some(sm::StyleValue::Color { value, .. }) if value == "#112233"),
+        "currentcolor resolves against the element color: {target:#?}"
+    );
+}
+
+#[test]
+fn text_decoration_system_color_uses_the_measured_scheme_color() {
+    let decoration_rule = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "text-decoration",
+        vec![
+            json!({"cssProperty":"text-decoration-color","value":{"kind":"keyword","value":"canvastext"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "span",
+        "card",
+        vec![],
+        vec![declaration("textDecorationColor", "text-decoration-color")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, vec![decoration_rule], vec![]);
+    close_static_document(&mut source);
+    let expanded = expand_with_media(
+        &source,
+        Some(800.0),
+        false,
+        MediaEnvironment {
+            prefers_color_scheme: Some(sm::ColorScheme::Light),
+            ..MediaEnvironment::default()
+        },
+    );
+    let target = target(&expanded.model);
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationColor), Some(sm::StyleValue::Color { value, .. }) if value == "#000000"),
+        "a system color resolves through the measured light profile: {target:#?}"
+    );
+}
+
+#[test]
+fn text_decoration_shorthand_system_color_survives_compiled_css() {
+    let elements = expand_stylesheet_with_media(
+        ".system{text-decoration:underline CanvasText}",
+        &["system"],
+        MediaEnvironment {
+            prefers_color_scheme: Some(sm::ColorScheme::Light),
+            ..MediaEnvironment::default()
+        },
+    );
+    let target = &elements[0];
+    assert!(
+        matches!(style_of(target, sm::StyleProperty::TextDecorationColor), Some(sm::StyleValue::Color { value, .. }) if value == "#000000"),
+        "the shorthand keyword must survive compiled CSS and resolve in the light scheme: {target:#?}"
+    );
+    assert!(
+        matches!(style_of(target, sm::StyleProperty::TextDecorationLine), Some(sm::StyleValue::Keyword { value }) if value == "underline"),
+        "the shorthand line longhand must survive with the color: {target:#?}"
+    );
+}
+
+#[test]
+fn inherited_underline_values_materialize_on_children_and_percentages_stay_relative() {
+    let parent_rules = [
+        rule(
+            "r1",
+            ".shell",
+            json!({"compounds":[class(&["shell"])]}),
+            [0, 1, 0],
+            None,
+            1,
+            false,
+            "font-size",
+            vec![
+                json!({"cssProperty":"font-size","value":{"kind":"length","value":20.0,"unit":"px"}}),
+            ],
+            json!(null),
+        ),
+        rule(
+            "r2",
+            ".shell",
+            json!({"compounds":[class(&["shell"])]}),
+            [0, 1, 0],
+            None,
+            2,
+            false,
+            "text-underline-offset",
+            vec![
+                json!({"cssProperty":"text-underline-offset","value":{"kind":"length","value":50.0,"unit":"percent"}}),
+            ],
+            json!(null),
+        ),
+        rule(
+            "r3",
+            ".shell",
+            json!({"compounds":[class(&["shell"])]}),
+            [0, 1, 0],
+            None,
+            3,
+            false,
+            "text-underline-position",
+            vec![
+                json!({"cssProperty":"text-underline-position","value":{"kind":"keyword","value":"under right"}}),
+            ],
+            json!(null),
+        ),
+        rule(
+            "r4",
+            ".shell",
+            json!({"compounds":[class(&["shell"])]}),
+            [0, 1, 0],
+            None,
+            4,
+            false,
+            "text-decoration-skip-ink",
+            vec![
+                json!({"cssProperty":"text-decoration-skip-ink","value":{"kind":"keyword","value":"all"}}),
+            ],
+            json!(null),
+        ),
+    ];
+    let target_node = element("target@0", "span", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, parent_rules.to_vec(), vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextUnderlineOffset), Some(sm::StyleValue::Length { value, unit }) if *value == 50.0 && *unit == sm::LengthUnit::Percent),
+        "an inherited underline-offset percentage stays relative: {target:#?}"
+    );
+    assert_keyword(
+        &target,
+        sm::StyleProperty::TextUnderlinePosition,
+        "under right",
+    );
+    assert_keyword(&target, sm::StyleProperty::TextDecorationSkipInk, "all");
+}
+
+#[test]
+fn font_dependent_initial_thickness_stays_unresolved() {
+    let thickness_rule = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "text-decoration-thickness",
+        vec![
+            json!({"cssProperty":"text-decoration-thickness","value":{"kind":"keyword","value":"initial"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "span",
+        "card",
+        vec![],
+        vec![declaration(
+            "textDecorationThickness",
+            "text-decoration-thickness",
+        )],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, vec![thickness_rule], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Unresolved { reason, refinement, .. }) if reason.contains("font metrics") && refinement.is_none()),
+        "initial auto thickness must stay unresolved and expansion must not pass its keyword refinement to a renderer: {target:#?}"
+    );
+    assert_eq!(expanded.report.refinement_values_removed, 1);
+}
+
+#[test]
+fn explicit_inherited_decoration_thickness_freezes_the_parent_font_relative_length() {
+    let child_style = vec![
+        direct_declaration(
+            "fontSize",
+            json!({"kind":"length","value":10.0,"unit":"px"}),
+            "font-size:10px;",
+        ),
+        direct_declaration(
+            "textDecorationThickness",
+            json!({"kind":"keyword","value":"inherit"}),
+            "text-decoration-thickness:inherit;",
+        ),
+    ];
+    let child = element("child@0", "span", "child", vec![], child_style);
+    let parent_style = vec![
+        direct_declaration(
+            "fontSize",
+            json!({"kind":"length","value":20.0,"unit":"px"}),
+            "font-size:20px;",
+        ),
+        direct_declaration(
+            "textDecorationThickness",
+            json!({"kind":"length","value":0.1,"unit":"em"}),
+            "text-decoration-thickness:.1em;",
+        ),
+    ];
+    let parent = element("parent@0", "div", "parent", vec![child], parent_style);
+    let root = element("root@0", "section", "shell", vec![parent], vec![]);
+    let dummy = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 1.0);
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(parent) = &root.children[0] else {
+        panic!("parent")
+    };
+    let sm::Node::Element(child) = &parent.children[0] else {
+        panic!("child")
+    };
+    assert!(
+        matches!(style_value(child, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Length { value, unit }) if *value == 2.0 && *unit == sm::LengthUnit::Px),
+        "explicit inherit must use the parent's computed 2px thickness rather than scaling .1em again on the child: {child:#?}"
+    );
+}
+
+#[test]
+fn explicit_inherited_decoration_thickness_percentage_stays_relative() {
+    let child_style = vec![direct_declaration(
+        "textDecorationThickness",
+        json!({"kind":"keyword","value":"inherit"}),
+        "text-decoration-thickness:inherit;",
+    )];
+    let child = element("child@0", "span", "child", vec![], child_style);
+    let parent_style = vec![
+        direct_declaration(
+            "fontSize",
+            json!({"kind":"length","value":20.0,"unit":"px"}),
+            "font-size:20px;",
+        ),
+        direct_declaration(
+            "textDecorationThickness",
+            json!({"kind":"length","value":12.5,"unit":"percent"}),
+            "text-decoration-thickness:12.5%;",
+        ),
+    ];
+    let parent = element("parent@0", "div", "parent", vec![child], parent_style);
+    let root = element("root@0", "section", "shell", vec![parent], vec![]);
+    let dummy = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 1.0);
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(parent) = &root.children[0] else {
+        panic!("parent")
+    };
+    let sm::Node::Element(child) = &parent.children[0] else {
+        panic!("child")
+    };
+    assert!(
+        matches!(style_value(child, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Length { value, unit }) if *value == 12.5 && *unit == sm::LengthUnit::Percent),
+        "a percentage thickness inherits as a relative value rather than freezing against the parent font: {child:#?}"
+    );
+}
+
+#[test]
 fn unproven_shorthand_custom_property_keeps_every_longhand_unresolved() {
     let uncertain = uncertain_universal_custom_rule(
         "r1",
@@ -6465,6 +6826,223 @@ fn a_definite_mismatch_disproves_a_partially_opaque_selector() {
     );
 }
 
+fn has_relative_width(before: Vec<Value>, after: Vec<Value>, nested: Value) -> sm::StyleValue {
+    has_relative_width_with_anchor_children(vec![], before, after, nested)
+}
+
+fn has_relative_width_with_anchor_children(
+    anchor_extra_children: Vec<Value>,
+    before: Vec<Value>,
+    after: Vec<Value>,
+    nested: Value,
+) -> sm::StyleValue {
+    let target_decl = declaration("width", "width");
+    let probe = element("probe@0", "span", "probe", vec![], vec![target_decl]);
+    let mut anchor_children = vec![probe];
+    anchor_children.extend(anchor_extra_children);
+    let anchor = element("anchor@0", "div", "anchor", anchor_children, vec![]);
+    let anchor_index = before.len();
+    let mut children = before;
+    children.push(anchor);
+    children.extend(after);
+    let root = element("root@0", "section", "shell", children, vec![]);
+    let mut challenger = rule(
+        "r2",
+        ".anchor:has(rel) .probe",
+        json!({"compounds":[
+            {"classes":["anchor"],"pseudoClasses":[{"name":"has","selectors":[nested]}]},
+            class(&["probe"]),
+        ],"combinators":["descendant"]}),
+        [0, 3, 0],
+        None,
+        2,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":17.0,"unit":"px"}})],
+        json!(null),
+    );
+    challenger["matchLimits"] = json!([":has()"]);
+    let base = width_rule("r1", json!({"compounds":[class(&["probe"])]}), 1, 10.0);
+    let expanded = expand(&model(root, vec![base, challenger], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(anchor) = &root.children[anchor_index] else {
+        panic!("anchor")
+    };
+    let sm::Node::Element(probe) = &anchor.children[0] else {
+        panic!("probe")
+    };
+    width(probe).cloned().expect("probe width")
+}
+
+fn sibling_element(id: &str, class_name: &str, children: Vec<Value>) -> Value {
+    element(id, "div", class_name, children, vec![])
+}
+
+fn proven_width(value: &sm::StyleValue, expected: f64, label: &str) {
+    assert!(
+        matches!(value, sm::StyleValue::Length { value, .. } if *value == expected),
+        "{label}: expected width {expected}, got {value:?}"
+    );
+}
+
+#[test]
+fn has_relative_sibling_combinators_use_following_closed_tree_order() {
+    let x = || sibling_element("x@0", "x", vec![]);
+    let other = || sibling_element("other@0", "other", vec![]);
+    let adjacent = json!({
+        "compounds":[class(&["x"])],
+        "relativeCombinator":"adjacent-sibling",
+    });
+    let general = json!({
+        "compounds":[class(&["x"])],
+        "relativeCombinator":"general-sibling",
+    });
+
+    proven_width(
+        &has_relative_width(vec![], vec![x()], adjacent.clone()),
+        17.0,
+        "adjacent hit",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![other(), x()], adjacent),
+        10.0,
+        "adjacent sibling skips a later non-adjacent match",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![other(), x()], general.clone()),
+        17.0,
+        "general sibling hit",
+    );
+    proven_width(
+        &has_relative_width(vec![x()], vec![other()], general),
+        10.0,
+        "general sibling ignores preceding siblings",
+    );
+}
+
+#[test]
+fn has_relative_sibling_combinators_continue_mixed_chains() {
+    let a_with_b = || sibling_element("a@0", "a", vec![sibling_element("b@0", "b", vec![])]);
+    let a_with_c = || sibling_element("a@0", "a", vec![sibling_element("c@0", "c", vec![])]);
+    let other = || sibling_element("other@0", "other", vec![]);
+    let adjacent_child = json!({
+        "compounds":[class(&["a"]),class(&["b"])],
+        "combinators":["child"],
+        "relativeCombinator":"adjacent-sibling",
+    });
+    let general_descendant = json!({
+        "compounds":[class(&["a"]),class(&["b"])],
+        "combinators":["descendant"],
+        "relativeCombinator":"general-sibling",
+    });
+
+    proven_width(
+        &has_relative_width(vec![], vec![a_with_b()], adjacent_child.clone()),
+        17.0,
+        "adjacent mixed-chain hit",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![a_with_c()], adjacent_child),
+        10.0,
+        "adjacent mixed-chain child miss",
+    );
+    proven_width(
+        &has_relative_width(
+            vec![],
+            vec![other(), a_with_b()],
+            general_descendant.clone(),
+        ),
+        17.0,
+        "general mixed-chain hit",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![other(), a_with_c()], general_descendant),
+        10.0,
+        "general mixed-chain descendant miss",
+    );
+
+    let child_descendant = json!({
+        "compounds":[class(&["a"]),class(&["b"])],
+        "combinators":["descendant"],
+        "relativeCombinator":"child",
+    });
+    proven_width(
+        &has_relative_width_with_anchor_children(
+            vec![a_with_b()],
+            vec![],
+            vec![],
+            child_descendant,
+        ),
+        17.0,
+        "child relative mixed-chain hit",
+    );
+}
+
+#[test]
+fn has_relative_sibling_popover_state_is_proven_open_or_closed() {
+    let popover = |open: Option<bool>| {
+        let mut node = sibling_element("pop@0", "pop", vec![]);
+        node["props"]["popover"] = json!({"kind":"literal","value":""});
+        if let Some(open) = open {
+            node["props"]["data-dui-popover-open"] =
+                json!({"kind":"literal","value":if open { "true" } else { "false" }});
+        }
+        node
+    };
+    let nested = json!({
+        "compounds":[{"classes":["pop"],"pseudoClasses":[{"name":"popover-open"}]}],
+        "relativeCombinator":"adjacent-sibling",
+    });
+
+    proven_width(
+        &has_relative_width(vec![], vec![popover(None)], nested.clone()),
+        10.0,
+        "a statically closed popover does not match :popover-open",
+    );
+    proven_width(
+        &has_relative_width(vec![], vec![popover(Some(true))], nested),
+        17.0,
+        "an observed open popover matches :popover-open",
+    );
+}
+
+#[test]
+fn opaque_component_sibling_keeps_has_relative_sibling_unresolved() {
+    let opaque = json!({
+        "kind":"element","id":"opaque@0","tag":"RuntimeIcon","module":"runtime-icon-package",
+        "props":{},"style":[],"children":[],"location":location(),
+    });
+    let nested = json!({
+        "compounds":[{"tag":"svg"}],
+        "relativeCombinator":"adjacent-sibling",
+    });
+    let value = has_relative_width(vec![], vec![opaque], nested);
+    assert!(
+        matches!(value, sm::StyleValue::Unresolved { .. }),
+        "an opaque sibling must not prove or disprove the relative selector: {value:?}"
+    );
+}
+
+#[test]
+fn uncertain_child_order_keeps_has_relative_sibling_unresolved() {
+    let placeholder = json!({
+        "kind":"placeholder","id":"placeholder@0","reason":"runtime child",
+        "location":location(),
+    });
+    let x = sibling_element("x@0", "x", vec![]);
+    let nested = json!({
+        "compounds":[class(&["x"])],
+        "relativeCombinator":"adjacent-sibling",
+    });
+    let value = has_relative_width(vec![], vec![placeholder, x], nested);
+    assert!(
+        matches!(value, sm::StyleValue::Unresolved { .. }),
+        "an uncertain following sibling position must keep the cascade unresolved: {value:?}"
+    );
+}
+
 #[test]
 fn has_uses_the_concrete_expanded_render_tree_for_placeholders() {
     let mut has_rule = rule(
@@ -7084,7 +7662,7 @@ fn undescribed_component_children_do_not_disprove_has_svg() {
     let has_svg = rule(
         "r2",
         ".card:has(>svg)",
-        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","argument":">svg","selectors":[{"compounds":[{"tag":"svg"}],"combinators":["child"],"parseError":true}]}]}]}),
+        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","argument":">svg","selectors":[{"compounds":[{"tag":"svg"}],"relativeCombinator":"child"}]}]}]}),
         [0, 1, 1],
         None,
         2,
@@ -11699,6 +12277,14 @@ fn generated_text_does_not_turn_the_host_into_a_nonempty_element() {
 }
 
 fn expand_stylesheet(css: &str, classes: &[&str]) -> Vec<sm::Element> {
+    expand_stylesheet_with_media(css, classes, MediaEnvironment::default())
+}
+
+fn expand_stylesheet_with_media(
+    css: &str,
+    classes: &[&str],
+    media: MediaEnvironment,
+) -> Vec<sm::Element> {
     let sheet =
         dui_css::StylesheetFile::parse("styles/app.css", css.into()).expect("parse stylesheet");
     let cascade = dui_css::parse_file(&sheet).model;
@@ -11721,7 +12307,7 @@ fn expand_stylesheet(css: &str, classes: &[&str]) -> Vec<sm::Element> {
     });
     source.files.sort_by(|a, b| a.path.cmp(&b.path));
     source.built_css_cascade = Some(cascade);
-    let expanded = expand(&source, Some(1440.0));
+    let expanded = expand_with_media(&source, Some(1440.0), false, media);
     let sm::Node::Element(root) = &expanded.model.components[0].root else {
         panic!("root");
     };

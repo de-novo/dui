@@ -2021,7 +2021,13 @@
         "zoom",
         "clipShape",
         "fontFeatures",
-        "fontVariationAxes"
+        "fontVariationAxes",
+        "textDecorationColor",
+        "textDecorationStyle",
+        "textDecorationThickness",
+        "textUnderlineOffset",
+        "textUnderlinePosition",
+        "textDecorationSkipInk"
       ]
     },
     "length": {
@@ -4007,6 +4013,9 @@
           "items": {
             "$ref": "#/$defs/cssCombinator"
           }
+        },
+        "relativeCombinator": {
+          "$ref": "#/$defs/cssCombinator"
         },
         "parseError": {
           "type": "boolean"
