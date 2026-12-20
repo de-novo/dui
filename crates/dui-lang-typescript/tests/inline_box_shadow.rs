@@ -137,8 +137,18 @@ fn built_box_shadow_uses_the_same_canonical_list() {
         "a multi-layer list must not collapse into shadowX: {:#?}",
         card.style
     );
-    assert_built_unresolved(child(root, "article"));
-    assert_built_unresolved(child(root, "aside"));
+    assert_eq!(
+        box_shadow(child(root, "article")),
+        &V::Keyword {
+            value: "0px 0.25rem 0.5rem #000000".into(),
+        }
+    );
+    assert_eq!(
+        box_shadow(child(root, "aside")),
+        &V::Keyword {
+            value: "1px 2px currentcolor".into(),
+        }
+    );
     assert_eq!(
         box_shadow(child(root, "header")),
         &V::Keyword {
@@ -165,15 +175,6 @@ fn box_shadow(element: &m::Element) -> &V {
         .collect();
     assert_eq!(found.len(), 1, "{:#?}", element.style);
     &found[0].value
-}
-
-fn assert_built_unresolved(element: &m::Element) {
-    let value = box_shadow(element);
-    assert!(
-        matches!(value, V::Unresolved { reason, .. } if reason == LOCAL_GRAMMAR),
-        "{}: {value:?}",
-        element.tag
-    );
 }
 
 fn shadow<'a>(root: &'a m::Element, needle: &str) -> &'a V {

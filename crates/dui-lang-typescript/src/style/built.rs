@@ -2421,8 +2421,7 @@ impl<'a> Sheet<'a> {
             return None;
         }
         if rule.name == "box-shadow" && property == P::BoxShadow {
-            let resolved = resolve_shadow_vars(rule.value, vars, 0)?;
-            return Some(dui_css::cascade::typed_value("box-shadow", &resolved));
+            return parse_box_shadow(rule.value, vars).map(|value| V::Keyword { value });
         }
         let raw = rule.value;
         let raw = if raw.contains("var(") {
