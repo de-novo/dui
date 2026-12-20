@@ -1875,6 +1875,322 @@ fn convert_node(
     }
 }
 
+fn report_node_has_model_content(node: &Value) -> bool {
+    match node.get("kind").and_then(Value::as_str) {
+        Some("element") => true,
+        Some("text") => node
+            .get("value")
+            .and_then(Value::as_str)
+            .is_some_and(|value| !value.is_empty()),
+        _ => false,
+    }
+}
+
+fn visible_report_children(children: &[Value]) -> Vec<&Value> {
+    children
+        .iter()
+        .filter(|child| report_node_has_model_content(child))
+        .collect()
+}
+
+fn strip_shadow_source_provenance(converted: &mut Value) {
+    if let Some(props) = converted.get_mut("props").and_then(Value::as_object_mut) {
+        props.remove("data-dui-provenance-source");
+        props.insert(
+            "data-dui-provenance".into(),
+            literal(Value::String("unmapped-runtime".to_owned())),
+        );
+        props.insert(
+            "data-dui-provenance-confidence".into(),
+            literal(Value::String("none".to_owned())),
+        );
+    }
+}
+
+fn collect_shadow_path_ids(
+    raw: &Value,
+    converted: &Value,
+    paths: &mut BTreeMap<String, String>,
+) -> Result<(), String> {
+    if raw.get("kind").and_then(Value::as_str) != Some("element") {
+        return Ok(());
+    }
+    let path = raw
+        .get("shadowPath")
+        .and_then(Value::as_str)
+        .ok_or_else(shadow_evidence_invalid)?;
+    let id = converted
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(shadow_evidence_invalid)?;
+    if paths.insert(path.to_owned(), id.to_owned()).is_some() {
+        return Err(shadow_evidence_invalid());
+    }
+    let raw_children = raw
+        .get("children")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    let visible = visible_report_children(raw_children);
+    let converted_children = converted
+        .get("children")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    if visible.len() != converted_children.len() {
+        return Err(shadow_evidence_invalid());
+    }
+    for (raw_child, converted_child) in visible.into_iter().zip(converted_children) {
+        collect_shadow_path_ids(raw_child, converted_child, paths)?;
+    }
+    Ok(())
+}
+
+fn convert_shadow_stylesheet(
+    sheet: &Value,
+    path_ids: &BTreeMap<String, String>,
+) -> Result<Value, String> {
+    let object = sheet.as_object().ok_or_else(shadow_evidence_invalid)?;
+    let mut out = Map::new();
+    let kind = shadow_string(object, "kind").ok_or_else(shadow_evidence_invalid)?;
+    out.insert("kind".into(), Value::String(kind.to_owned()));
+    if let Some(owner_path) = object.get("ownerPath").and_then(Value::as_str) {
+        let owner = path_ids
+            .get(owner_path)
+            .ok_or_else(shadow_evidence_invalid)?;
+        out.insert("owner".into(), Value::String(owner.clone()));
+    }
+    if let Some(href) = object.get("href").and_then(Value::as_str) {
+        out.insert("href".into(), Value::String(href.to_owned()));
+    }
+    if let Some(media) = object.get("media").and_then(Value::as_str)
+        && !media.is_empty()
+    {
+        out.insert("media".into(), Value::String(media.to_owned()));
+    }
+    out.insert(
+        "disabled".into(),
+        Value::Bool(
+            object
+                .get("disabled")
+                .and_then(Value::as_bool)
+                .ok_or_else(shadow_evidence_invalid)?,
+        ),
+    );
+    out.insert(
+        "status".into(),
+        Value::String(
+            shadow_string(object, "status")
+                .ok_or_else(shadow_evidence_invalid)?
+                .to_owned(),
+        ),
+    );
+    if let Some(css_text) = object.get("cssText").and_then(Value::as_str) {
+        out.insert("cssText".into(), Value::String(css_text.to_owned()));
+    }
+    if let Some(reason) = object.get("reason").and_then(Value::as_str) {
+        out.insert("reason".into(), Value::String(reason.to_owned()));
+    }
+    Ok(Value::Object(out))
+}
+
+fn convert_shadow_boundary(
+    boundary: &Value,
+    light_ids: &BTreeMap<u64, String>,
+    next_id: &mut u64,
+    project: Option<&Path>,
+    base_url: &str,
+    images: &std::collections::BTreeMap<String, Value>,
+    canvases: &std::collections::BTreeMap<String, Value>,
+    model_files: &std::collections::BTreeSet<&str>,
+) -> Result<Value, String> {
+    let object = boundary.as_object().ok_or_else(shadow_evidence_invalid)?;
+    let mut out = Map::new();
+    for key in ["version", "mode", "slotAssignment", "projection"] {
+        out.insert(
+            key.into(),
+            object
+                .get(key)
+                .cloned()
+                .ok_or_else(shadow_evidence_invalid)?,
+        );
+    }
+    if let Some(cause) = object.get("omittedCause") {
+        out.insert("omittedCause".into(), cause.clone());
+    }
+    if let Some(reason) = object.get("reason").and_then(Value::as_str) {
+        out.insert("reason".into(), Value::String(reason.to_owned()));
+    }
+    if object.get("projection").and_then(Value::as_str) == Some("omitted") {
+        return Ok(Value::Object(out));
+    }
+
+    let raw_children = object
+        .get("children")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    let mut children = Vec::new();
+    for raw_child in raw_children {
+        if !report_node_has_model_content(raw_child) {
+            continue;
+        }
+        let mut converted = convert_node(
+            raw_child,
+            next_id,
+            project,
+            base_url,
+            images,
+            canvases,
+            model_files,
+        )
+        .ok_or_else(shadow_evidence_invalid)?;
+        attach_shadow_roots(
+            raw_child,
+            &mut converted,
+            next_id,
+            project,
+            base_url,
+            images,
+            canvases,
+            model_files,
+            true,
+        )?;
+        children.push((raw_child, converted));
+    }
+
+    let mut path_ids = BTreeMap::new();
+    for (raw_child, converted) in &children {
+        collect_shadow_path_ids(raw_child, converted, &mut path_ids)?;
+    }
+
+    let slots = object
+        .get("slotAssignments")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    let mut converted_slots = Vec::new();
+    for slot in slots {
+        let slot_object = slot.as_object().ok_or_else(shadow_evidence_invalid)?;
+        let path = shadow_string(slot_object, "path").ok_or_else(shadow_evidence_invalid)?;
+        let slot_id = path_ids.get(path).ok_or_else(shadow_evidence_invalid)?;
+        let assigned = slot_object
+            .get("assigned")
+            .and_then(Value::as_array)
+            .ok_or_else(shadow_evidence_invalid)?;
+        let mut converted_assigned = Vec::new();
+        for entry in assigned {
+            let entry_object = entry.as_object().ok_or_else(shadow_evidence_invalid)?;
+            let kind = shadow_string(entry_object, "kind").ok_or_else(shadow_evidence_invalid)?;
+            let index =
+                shadow_u64(entry_object, "lightIndex").ok_or_else(shadow_evidence_invalid)?;
+            let mut converted_entry = Map::new();
+            converted_entry.insert("kind".into(), Value::String(kind.to_owned()));
+            if let Some(node_id) = light_ids.get(&index) {
+                converted_entry.insert("node".into(), Value::String(node_id.clone()));
+            } else if kind == "element" {
+                return Err(shadow_evidence_invalid());
+            }
+            converted_assigned.push(Value::Object(converted_entry));
+        }
+        converted_slots.push(json!({
+            "slot": slot_id,
+            "name": shadow_string(slot_object, "name").ok_or_else(shadow_evidence_invalid)?,
+            "assigned": converted_assigned,
+        }));
+    }
+
+    let sheets = object
+        .get("styleSheets")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    let mut converted_sheets = Vec::new();
+    for sheet in sheets {
+        converted_sheets.push(convert_shadow_stylesheet(sheet, &path_ids)?);
+    }
+
+    out.insert(
+        "children".into(),
+        Value::Array(
+            children
+                .into_iter()
+                .map(|(_, converted)| converted)
+                .collect(),
+        ),
+    );
+    out.insert("slots".into(), Value::Array(converted_slots));
+    out.insert("styleSheets".into(), Value::Array(converted_sheets));
+    Ok(Value::Object(out))
+}
+
+fn attach_shadow_roots(
+    raw: &Value,
+    converted: &mut Value,
+    next_id: &mut u64,
+    project: Option<&Path>,
+    base_url: &str,
+    images: &std::collections::BTreeMap<String, Value>,
+    canvases: &std::collections::BTreeMap<String, Value>,
+    model_files: &std::collections::BTreeSet<&str>,
+    in_shadow: bool,
+) -> Result<(), String> {
+    if in_shadow {
+        strip_shadow_source_provenance(converted);
+    }
+    if raw.get("kind").and_then(Value::as_str) != Some("element") {
+        return Ok(());
+    }
+    let mut light_ids = BTreeMap::new();
+    if let Some(raw_children) = raw.get("children").and_then(Value::as_array) {
+        let visible = visible_report_children(raw_children);
+        let converted_ids = converted
+            .get("children")
+            .and_then(Value::as_array)
+            .ok_or_else(shadow_evidence_invalid)?
+            .iter()
+            .filter_map(|child| child.get("id").and_then(Value::as_str).map(str::to_owned))
+            .collect::<Vec<_>>();
+        if visible.len() != converted_ids.len() {
+            return Err(shadow_evidence_invalid());
+        }
+        for (raw_child, converted_id) in visible.iter().zip(converted_ids.iter()) {
+            if let Some(index) = raw_child.get("childIndex").and_then(Value::as_u64) {
+                light_ids.insert(index, converted_id.clone());
+            }
+        }
+        if let Some(converted_children) =
+            converted.get_mut("children").and_then(Value::as_array_mut)
+        {
+            for (position, converted_child) in converted_children.iter_mut().enumerate() {
+                attach_shadow_roots(
+                    visible[position],
+                    converted_child,
+                    next_id,
+                    project,
+                    base_url,
+                    images,
+                    canvases,
+                    model_files,
+                    in_shadow,
+                )?;
+            }
+        }
+    }
+    if let Some(boundary) = raw.get("shadowBoundary") {
+        let converted_boundary = convert_shadow_boundary(
+            boundary,
+            &light_ids,
+            next_id,
+            project,
+            base_url,
+            images,
+            canvases,
+            model_files,
+        )?;
+        converted
+            .as_object_mut()
+            .ok_or_else(shadow_evidence_invalid)?
+            .insert("shadowRoot".into(), converted_boundary);
+    }
+    Ok(())
+}
+
 fn append_file_if_missing(files: &mut Vec<sm::SourceFile>, execution_bytes: &[u8]) {
     const PATH: &str = "browserless-dom.json";
     if files.iter().any(|file| file.path == PATH) {
@@ -2646,60 +2962,704 @@ fn conflicting_component_marker(
 
 // The worker witnesses object identity and slot order. Check the selected
 // tree independently before using it for either proof or layout feedback.
-fn validate_shadow_boundaries(execution: &Value) -> Result<(), String> {
-    let omitted =
-        || "execution-proof-missing: shadow tree omitted from the selected document".to_owned();
-    let mut hosts = 0u64;
-    let mut pending = vec![&execution["tree"]];
-    while let Some(node) = pending.pop() {
-        let children = node.get("children").and_then(Value::as_array);
-        if let Some(boundary) = node.get("shadowBoundary") {
-            hosts += 1;
-            let children = children.ok_or_else(omitted)?;
-            let represented = match boundary["projection"].as_str() {
-                Some("default-slot") => {
-                    boundary["slots"] == 1
-                        && children.len() <= 16384
-                        && boundary["assigned"].as_u64() == Some(children.len() as u64)
-                        && children.iter().all(|c| match c["kind"].as_str() {
-                            Some("text") => true,
-                            Some("element") => c["attributes"].get("slot").is_none_or(|v| v == ""),
-                            _ => false,
-                        })
-                }
-                Some("empty-live-region") => {
-                    let region = &boundary["region"];
-                    boundary["slots"] == 0
-                        && children.is_empty()
-                        && matches!(region["live"].as_str(), Some("polite" | "assertive"))
-                        && matches!(region["role"].as_str(), Some("status" | "alert"))
-                        && ["empty", "absolute", "zeroClip", "contained"]
-                            .iter()
-                            .all(|key| region[*key] == true)
-                }
-                _ => false,
-            };
-            if !represented
-                || node["kind"] != "element"
-                || boundary["version"] != 1
-                || boundary["mode"] != "open"
-                || boundary["nodes"] != 1
-                || boundary["nestedHosts"] != 0
-                || boundary["styleOwners"] != 0
-                || boundary["adoptedSheets"] != 0
-                || boundary.get("truncated").is_some()
-            {
-                return Err(omitted());
-            }
+const SHADOW_ROOT_NODE_LIMIT: u64 = 2048;
+const SHADOW_DOCUMENT_NODE_LIMIT: u64 = 16384;
+const SHADOW_LIGHT_CHILD_LIMIT: u64 = 16384;
+const SHADOW_TEXT_CHAR_LIMIT: usize = 65536;
+const SHADOW_SHEET_LIMIT: u64 = 64;
+const SHADOW_SHEET_CHAR_LIMIT: usize = 1024 * 1024;
+const SHADOW_SHEET_TOTAL_CHAR_LIMIT: usize = 4 * 1024 * 1024;
+
+fn shadow_evidence_invalid() -> String {
+    "execution-proof-missing: shadow boundary evidence is inconsistent with the selected document"
+        .to_owned()
+}
+
+fn shadow_object<'a>(value: &'a Value, allowed: &[&str]) -> Option<&'a Map<String, Value>> {
+    let object = value.as_object()?;
+    object
+        .keys()
+        .all(|key| allowed.contains(&key.as_str()))
+        .then_some(object)
+}
+
+fn shadow_u64(object: &Map<String, Value>, key: &str) -> Option<u64> {
+    object.get(key).and_then(Value::as_u64)
+}
+
+fn shadow_string<'a>(object: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
+    object.get(key).and_then(Value::as_str)
+}
+
+#[derive(Default)]
+struct ShadowTreeFacts {
+    nodes: u64,
+    slots: u64,
+    nested_hosts: u64,
+    style_owners: u64,
+    paths: BTreeMap<String, ShadowNodeInfo>,
+    slot_paths: Vec<String>,
+    sheet_owner_paths: Vec<String>,
+}
+
+struct ShadowNodeInfo {
+    tag: String,
+    slot_name: Option<String>,
+}
+
+fn shadow_stylesheet_owner(tag: &str, attributes: Option<&Map<String, Value>>) -> bool {
+    if tag == "style" {
+        return true;
+    }
+    if tag != "link" {
+        return false;
+    }
+    attributes
+        .and_then(|attributes| attributes.get("rel"))
+        .and_then(Value::as_str)
+        .is_some_and(|rel| {
+            rel.split_ascii_whitespace()
+                .any(|part| part.eq_ignore_ascii_case("stylesheet"))
+        })
+}
+
+fn validate_shadow_text(
+    node: &Value,
+    facts: &mut ShadowTreeFacts,
+    document_nodes: &mut u64,
+) -> Result<(), String> {
+    if shadow_object(node, &["kind", "value", "childIndex"]).is_none()
+        || node["kind"] != "text"
+        || !node["value"].is_string()
+        || node["childIndex"].as_u64().is_none()
+        || node["value"]
+            .as_str()
+            .is_none_or(|value| value.chars().count() > SHADOW_TEXT_CHAR_LIMIT)
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    facts.nodes += 1;
+    *document_nodes += 1;
+    if facts.nodes > SHADOW_ROOT_NODE_LIMIT || *document_nodes > SHADOW_DOCUMENT_NODE_LIMIT {
+        return Err(shadow_evidence_invalid());
+    }
+    Ok(())
+}
+
+fn validate_shadow_node_list(
+    children: &[Value],
+    parent_path: &str,
+    facts: &mut ShadowTreeFacts,
+    document_nodes: &mut u64,
+) -> Result<(), String> {
+    let mut ordinals = BTreeMap::<String, u64>::new();
+    let mut previous_child_index = None;
+    for child in children {
+        let child_index = child["childIndex"]
+            .as_u64()
+            .ok_or_else(shadow_evidence_invalid)?;
+        if previous_child_index.is_some_and(|previous| child_index <= previous) {
+            return Err(shadow_evidence_invalid());
         }
-        if let Some(children) = children {
-            pending.extend(children);
+        previous_child_index = Some(child_index);
+        match child["kind"].as_str() {
+            Some("text") => validate_shadow_text(child, facts, document_nodes)?,
+            Some("element") => {
+                let tag = child["tag"]
+                    .as_str()
+                    .filter(|tag| !tag.is_empty())
+                    .ok_or_else(shadow_evidence_invalid)?;
+                let ordinal = ordinals.entry(tag.to_owned()).or_insert(0);
+                *ordinal += 1;
+                let path = if parent_path.is_empty() {
+                    format!("/{tag}[{ordinal}]")
+                } else {
+                    format!("{parent_path}/{tag}[{ordinal}]")
+                };
+                validate_shadow_element(child, &path, facts, document_nodes)?;
+            }
+            _ => return Err(shadow_evidence_invalid()),
         }
     }
-    if let Some(count) = execution.pointer("/documentScripts/shadowHostCount")
-        && count.as_u64() != Some(hosts)
+    Ok(())
+}
+
+fn validate_shadow_element(
+    node: &Value,
+    expected_path: &str,
+    facts: &mut ShadowTreeFacts,
+    document_nodes: &mut u64,
+) -> Result<(), String> {
+    let object = shadow_object(
+        node,
+        &[
+            "kind",
+            "tag",
+            "attributes",
+            "control",
+            "popover",
+            "shadowPath",
+            "shadowBoundary",
+            "timeDependent",
+            "children",
+            "childIndex",
+        ],
+    )
+    .ok_or_else(shadow_evidence_invalid)?;
+    let tag = shadow_string(object, "tag")
+        .filter(|tag| !tag.is_empty())
+        .ok_or_else(shadow_evidence_invalid)?;
+    let attributes = object
+        .get("attributes")
+        .and_then(Value::as_object)
+        .filter(|attributes| attributes.values().all(Value::is_string))
+        .ok_or_else(shadow_evidence_invalid)?;
+    if object.get("shadowPath").and_then(Value::as_str) != Some(expected_path)
+        || object
+            .get("timeDependent")
+            .is_some_and(|value| !value.is_boolean())
+        || object
+            .get("control")
+            .is_some_and(|value| !value.is_object())
+        || object
+            .get("popover")
+            .is_some_and(|value| !value.is_object())
     {
-        return Err(omitted());
+        return Err(shadow_evidence_invalid());
+    }
+    facts.nodes += 1;
+    *document_nodes += 1;
+    if facts.nodes > SHADOW_ROOT_NODE_LIMIT || *document_nodes > SHADOW_DOCUMENT_NODE_LIMIT {
+        return Err(shadow_evidence_invalid());
+    }
+    if tag == "slot" {
+        facts.slots += 1;
+        facts.slot_paths.push(expected_path.to_owned());
+    }
+    if matches!(tag, "style" | "link") {
+        facts.style_owners += 1;
+    }
+    if shadow_stylesheet_owner(tag, Some(attributes)) {
+        facts.sheet_owner_paths.push(expected_path.to_owned());
+    }
+    if facts
+        .paths
+        .insert(
+            expected_path.to_owned(),
+            ShadowNodeInfo {
+                tag: tag.to_owned(),
+                slot_name: attributes
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+            },
+        )
+        .is_some()
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    if let Some(boundary) = object.get("shadowBoundary") {
+        facts.nested_hosts += 1;
+        validate_shadow_boundary(node, boundary, document_nodes)?;
+    }
+    let children = object
+        .get("children")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    validate_shadow_node_list(children, expected_path, facts, document_nodes)
+}
+
+struct ShadowLightChild {
+    kind: String,
+    slot_name: Option<String>,
+}
+
+fn shadow_light_children(host: &Value) -> Result<BTreeMap<u64, ShadowLightChild>, String> {
+    let children = host["children"]
+        .as_array()
+        .ok_or_else(shadow_evidence_invalid)?;
+    let mut out = BTreeMap::new();
+    let mut previous_child_index = None;
+    for child in children {
+        let index = child["childIndex"]
+            .as_u64()
+            .ok_or_else(shadow_evidence_invalid)?;
+        if previous_child_index.is_some_and(|previous| index <= previous) {
+            return Err(shadow_evidence_invalid());
+        }
+        previous_child_index = Some(index);
+        let kind = child["kind"]
+            .as_str()
+            .filter(|kind| matches!(*kind, "element" | "text"))
+            .ok_or_else(shadow_evidence_invalid)?;
+        let slot_name = if kind == "element" {
+            child["attributes"]
+                .as_object()
+                .and_then(|attributes| attributes.get("slot"))
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        } else {
+            None
+        };
+        if out
+            .insert(
+                index,
+                ShadowLightChild {
+                    kind: kind.to_owned(),
+                    slot_name,
+                },
+            )
+            .is_some()
+        {
+            return Err(shadow_evidence_invalid());
+        }
+    }
+    Ok(out)
+}
+
+fn validate_shadow_slots(
+    boundary: &Map<String, Value>,
+    facts: &ShadowTreeFacts,
+    light_children: &BTreeMap<u64, ShadowLightChild>,
+) -> Result<(), String> {
+    let slots = boundary
+        .get("slotAssignments")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    if slots.len() as u64 != facts.slots || slots.len() != facts.slot_paths.len() {
+        return Err(shadow_evidence_invalid());
+    }
+    let slot_assignment =
+        shadow_string(boundary, "slotAssignment").ok_or_else(shadow_evidence_invalid)?;
+    let mut actual: Vec<Vec<u64>> = Vec::with_capacity(slots.len());
+    let mut assigned_once = BTreeSet::new();
+    for (position, slot) in slots.iter().enumerate() {
+        let object = shadow_object(slot, &["path", "name", "assigned"])
+            .ok_or_else(shadow_evidence_invalid)?;
+        let path = shadow_string(object, "path").ok_or_else(shadow_evidence_invalid)?;
+        let info = facts.paths.get(path).ok_or_else(shadow_evidence_invalid)?;
+        if facts.slot_paths[position] != path || info.tag != "slot" {
+            return Err(shadow_evidence_invalid());
+        }
+        let name = shadow_string(object, "name").ok_or_else(shadow_evidence_invalid)?;
+        if name != info.slot_name.as_deref().unwrap_or("") {
+            return Err(shadow_evidence_invalid());
+        }
+        let assigned = object
+            .get("assigned")
+            .and_then(Value::as_array)
+            .ok_or_else(shadow_evidence_invalid)?;
+        let mut indexes = Vec::with_capacity(assigned.len());
+        let mut previous = None;
+        for entry in assigned {
+            let entry = shadow_object(entry, &["kind", "lightIndex"])
+                .ok_or_else(shadow_evidence_invalid)?;
+            let kind = shadow_string(entry, "kind").ok_or_else(shadow_evidence_invalid)?;
+            let index = shadow_u64(entry, "lightIndex").ok_or_else(shadow_evidence_invalid)?;
+            if index >= SHADOW_LIGHT_CHILD_LIMIT
+                || previous.is_some_and(|previous| index <= previous)
+                || !assigned_once.insert(index)
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            previous = Some(index);
+            let child = light_children
+                .get(&index)
+                .ok_or_else(shadow_evidence_invalid)?;
+            if child.kind != kind {
+                return Err(shadow_evidence_invalid());
+            }
+            indexes.push(index);
+        }
+        actual.push(indexes);
+    }
+
+    if slot_assignment == "manual" {
+        return Ok(());
+    }
+    if slot_assignment != "named" {
+        return Err(shadow_evidence_invalid());
+    }
+    let mut first_by_name = BTreeMap::<String, usize>::new();
+    for (position, slot) in slots.iter().enumerate() {
+        let name = slot["name"].as_str().ok_or_else(shadow_evidence_invalid)?;
+        first_by_name.entry(name.to_owned()).or_insert(position);
+    }
+    let mut expected = vec![Vec::new(); slots.len()];
+    for (index, child) in light_children {
+        let target = if child.kind == "text" {
+            first_by_name.get("")
+        } else {
+            match child.slot_name.as_deref().filter(|name| !name.is_empty()) {
+                Some(name) => first_by_name.get(name),
+                None => first_by_name.get(""),
+            }
+        };
+        if let Some(target) = target {
+            expected[*target].push(*index);
+        }
+    }
+    if expected != actual {
+        return Err(shadow_evidence_invalid());
+    }
+    Ok(())
+}
+
+fn validate_shadow_stylesheets(
+    boundary: &Map<String, Value>,
+    facts: &ShadowTreeFacts,
+) -> Result<(), String> {
+    let sheets = boundary
+        .get("styleSheets")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    if sheets.len() as u64 > SHADOW_SHEET_LIMIT {
+        return Err(shadow_evidence_invalid());
+    }
+    let adopted = shadow_u64(boundary, "adoptedSheets").ok_or_else(shadow_evidence_invalid)?;
+    let mut adopted_seen = 0u64;
+    let mut tree_owners = Vec::new();
+    let mut total_chars = 0usize;
+    let mut adopted_started = false;
+    for sheet in sheets {
+        let object = shadow_object(
+            sheet,
+            &[
+                "kind",
+                "ownerPath",
+                "href",
+                "media",
+                "disabled",
+                "status",
+                "cssText",
+                "reason",
+            ],
+        )
+        .ok_or_else(shadow_evidence_invalid)?;
+        let kind = shadow_string(object, "kind").ok_or_else(shadow_evidence_invalid)?;
+        if !matches!(kind, "style" | "link" | "adopted")
+            || !object.get("disabled").is_some_and(Value::is_boolean)
+            || object.get("media").is_some_and(|media| !media.is_string())
+        {
+            return Err(shadow_evidence_invalid());
+        }
+        if kind == "adopted" {
+            adopted_started = true;
+            adopted_seen += 1;
+            if object.contains_key("ownerPath") || object.contains_key("href") {
+                return Err(shadow_evidence_invalid());
+            }
+        } else {
+            if adopted_started {
+                return Err(shadow_evidence_invalid());
+            }
+            let owner = shadow_string(object, "ownerPath").ok_or_else(shadow_evidence_invalid)?;
+            let info = facts.paths.get(owner).ok_or_else(shadow_evidence_invalid)?;
+            if info.tag != kind {
+                return Err(shadow_evidence_invalid());
+            }
+            if kind == "link" {
+                if !object.get("href").is_some_and(Value::is_string) {
+                    return Err(shadow_evidence_invalid());
+                }
+            } else if object.contains_key("href") {
+                return Err(shadow_evidence_invalid());
+            }
+            tree_owners.push(owner.to_owned());
+        }
+        match shadow_string(object, "status").ok_or_else(shadow_evidence_invalid)? {
+            "readable" => {
+                let css = shadow_string(object, "cssText").ok_or_else(shadow_evidence_invalid)?;
+                let chars = css.chars().count();
+                if chars > SHADOW_SHEET_CHAR_LIMIT || object.contains_key("reason") {
+                    return Err(shadow_evidence_invalid());
+                }
+                total_chars += chars;
+                if total_chars > SHADOW_SHEET_TOTAL_CHAR_LIMIT {
+                    return Err(shadow_evidence_invalid());
+                }
+            }
+            "failed" | "unreadable" => {
+                if object.contains_key("cssText")
+                    || object
+                        .get("reason")
+                        .and_then(Value::as_str)
+                        .is_none_or(str::is_empty)
+                {
+                    return Err(shadow_evidence_invalid());
+                }
+            }
+            _ => return Err(shadow_evidence_invalid()),
+        }
+    }
+    if adopted_seen != adopted || tree_owners != facts.sheet_owner_paths {
+        return Err(shadow_evidence_invalid());
+    }
+    Ok(())
+}
+
+fn validate_shadow_projection(
+    host: &Value,
+    boundary: &Map<String, Value>,
+    facts: &ShadowTreeFacts,
+    light_children: &BTreeMap<u64, ShadowLightChild>,
+) -> Result<(), String> {
+    match shadow_string(boundary, "projection").ok_or_else(shadow_evidence_invalid)? {
+        "represented" => Ok(()),
+        "default-slot" => {
+            if facts.nodes != 1
+                || facts.slots != 1
+                || facts.nested_hosts != 0
+                || facts.style_owners != 0
+                || shadow_u64(boundary, "adoptedSheets") != Some(0)
+                || !boundary
+                    .get("styleSheets")
+                    .and_then(Value::as_array)
+                    .is_some_and(Vec::is_empty)
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            let children = boundary["children"]
+                .as_array()
+                .ok_or_else(shadow_evidence_invalid)?;
+            let [slot] = children.as_slice() else {
+                return Err(shadow_evidence_invalid());
+            };
+            if slot["tag"] != "slot"
+                || !slot["attributes"].as_object().is_some_and(Map::is_empty)
+                || !slot["children"].as_array().is_some_and(Vec::is_empty)
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            let light_count =
+                shadow_u64(boundary, "lightChildCount").ok_or_else(shadow_evidence_invalid)?;
+            if light_count as usize != light_children.len()
+                || light_count > SHADOW_LIGHT_CHILD_LIMIT
+                || !light_children
+                    .keys()
+                    .enumerate()
+                    .all(|(index, child_index)| *child_index == index as u64)
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            let assignments = boundary["slotAssignments"]
+                .as_array()
+                .ok_or_else(shadow_evidence_invalid)?;
+            let [assignment] = assignments.as_slice() else {
+                return Err(shadow_evidence_invalid());
+            };
+            let assigned = assignment["assigned"]
+                .as_array()
+                .ok_or_else(shadow_evidence_invalid)?;
+            if assignment["name"] != ""
+                || assigned.len() as u64 != light_count
+                || assigned.len() != light_children.len()
+                || !assigned
+                    .iter()
+                    .zip(light_children.iter())
+                    .all(|(entry, (index, child))| {
+                        entry["lightIndex"].as_u64() == Some(*index)
+                            && (child.kind == "text"
+                                || child.slot_name.as_deref().is_none_or(str::is_empty))
+                    })
+                || boundary
+                    .get("assigned")
+                    .is_some_and(|count| count.as_u64() != Some(assigned.len() as u64))
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            Ok(())
+        }
+        "empty-live-region" => {
+            if facts.nodes != 1
+                || facts.slots != 0
+                || facts.nested_hosts != 0
+                || facts.style_owners != 0
+                || shadow_u64(boundary, "adoptedSheets") != Some(0)
+                || shadow_u64(boundary, "lightChildCount") != Some(0)
+                || !light_children.is_empty()
+                || host["children"]
+                    .as_array()
+                    .is_none_or(|children| !children.is_empty())
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            let region = shadow_object(
+                boundary.get("region").ok_or_else(shadow_evidence_invalid)?,
+                &["live", "role", "empty", "absolute", "zeroClip", "contained"],
+            )
+            .ok_or_else(shadow_evidence_invalid)?;
+            if !matches!(shadow_string(region, "live"), Some("polite" | "assertive"))
+                || !matches!(shadow_string(region, "role"), Some("status" | "alert"))
+                || ["empty", "absolute", "zeroClip", "contained"]
+                    .iter()
+                    .any(|key| region[*key] != true)
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            Ok(())
+        }
+        _ => Err(shadow_evidence_invalid()),
+    }
+}
+
+fn validate_shadow_boundary(
+    host: &Value,
+    boundary: &Value,
+    document_nodes: &mut u64,
+) -> Result<(), String> {
+    let object = shadow_object(
+        boundary,
+        &[
+            "version",
+            "mode",
+            "slotAssignment",
+            "projection",
+            "omittedCause",
+            "reason",
+            "nodes",
+            "slots",
+            "nestedHosts",
+            "styleOwners",
+            "adoptedSheets",
+            "lightChildCount",
+            "children",
+            "slotAssignments",
+            "styleSheets",
+            "assigned",
+            "region",
+            "truncated",
+        ],
+    )
+    .ok_or_else(shadow_evidence_invalid)?;
+    if shadow_u64(object, "version") != Some(1)
+        || !matches!(
+            shadow_string(object, "slotAssignment"),
+            Some("named" | "manual")
+        )
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    match shadow_string(object, "mode") {
+        Some("closed") => {
+            if shadow_string(object, "projection") != Some("omitted")
+                || shadow_string(object, "omittedCause") != Some("closed")
+                || object.keys().any(|key| {
+                    !matches!(
+                        key.as_str(),
+                        "version"
+                            | "mode"
+                            | "slotAssignment"
+                            | "projection"
+                            | "omittedCause"
+                            | "reason"
+                    )
+                })
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            return Ok(());
+        }
+        Some("open") => {}
+        _ => return Err(shadow_evidence_invalid()),
+    }
+    let projection = shadow_string(object, "projection").ok_or_else(shadow_evidence_invalid)?;
+    for key in [
+        "nodes",
+        "slots",
+        "nestedHosts",
+        "styleOwners",
+        "adoptedSheets",
+        "lightChildCount",
+    ] {
+        if shadow_u64(object, key).is_none() {
+            return Err(shadow_evidence_invalid());
+        }
+    }
+    if shadow_u64(object, "lightChildCount").is_some_and(|count| count > SHADOW_LIGHT_CHILD_LIMIT) {
+        return Err(shadow_evidence_invalid());
+    }
+    if projection == "omitted" {
+        if !matches!(
+            shadow_string(object, "omittedCause"),
+            Some("truncated" | "unsupported")
+        ) || object.contains_key("children")
+            || object.contains_key("slotAssignments")
+            || object.contains_key("styleSheets")
+            || object.contains_key("region")
+            || object.contains_key("assigned")
+        {
+            return Err(shadow_evidence_invalid());
+        }
+        match shadow_string(object, "omittedCause") {
+            Some("truncated") if object.get("truncated") == Some(&Value::Bool(true)) => {}
+            Some("unsupported") if !object.contains_key("truncated") => {}
+            _ => return Err(shadow_evidence_invalid()),
+        }
+        return Ok(());
+    }
+    if object.contains_key("omittedCause")
+        || object.contains_key("reason")
+        || object.get("truncated") == Some(&Value::Bool(true))
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    let children = object
+        .get("children")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    let mut facts = ShadowTreeFacts::default();
+    validate_shadow_node_list(children, "", &mut facts, document_nodes)?;
+    if facts.nodes != shadow_u64(object, "nodes").ok_or_else(shadow_evidence_invalid)?
+        || facts.slots != shadow_u64(object, "slots").ok_or_else(shadow_evidence_invalid)?
+        || facts.nested_hosts
+            != shadow_u64(object, "nestedHosts").ok_or_else(shadow_evidence_invalid)?
+        || facts.style_owners
+            != shadow_u64(object, "styleOwners").ok_or_else(shadow_evidence_invalid)?
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    let light_children = shadow_light_children(host)?;
+    if shadow_u64(object, "lightChildCount").ok_or_else(shadow_evidence_invalid)?
+        != light_children.len() as u64
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    validate_shadow_slots(object, &facts, &light_children)?;
+    validate_shadow_stylesheets(object, &facts)?;
+    validate_shadow_projection(host, object, &facts, &light_children)
+}
+
+fn validate_light_shadow_boundaries(
+    node: &Value,
+    light_hosts: &mut u64,
+    document_nodes: &mut u64,
+) -> Result<(), String> {
+    if node["kind"] != "element" {
+        return Ok(());
+    }
+    if let Some(boundary) = node.get("shadowBoundary") {
+        *light_hosts += 1;
+        validate_shadow_boundary(node, boundary, document_nodes)?;
+    }
+    if let Some(children) = node["children"].as_array() {
+        for child in children {
+            validate_light_shadow_boundaries(child, light_hosts, document_nodes)?;
+        }
+    }
+    Ok(())
+}
+
+fn validate_shadow_boundaries(execution: &Value) -> Result<(), String> {
+    let mut light_hosts = 0u64;
+    let mut document_nodes = 0u64;
+    validate_light_shadow_boundaries(&execution["tree"], &mut light_hosts, &mut document_nodes)?;
+    if let Some(count) = execution.pointer("/documentScripts/shadowHostCount")
+        && count.as_u64() != Some(light_hosts)
+    {
+        return Err(
+            "execution-proof-missing: shadow tree omitted from the selected document".to_owned(),
+        );
     }
     Ok(())
 }
@@ -3895,6 +4855,29 @@ fn normalize_runtime_locations(
     }
 }
 
+fn unresolved_shadow_hosts(node: &Node) -> usize {
+    let mut count = 0;
+    if let Node::Element(element) = node {
+        count += usize::from(element.shadow_tree_is_unresolved());
+        if let Some(shadow_root) = &element.shadow_root
+            && let Some(children) = &shadow_root.children
+        {
+            count += children
+                .iter()
+                .map(|child| unresolved_shadow_hosts(child))
+                .sum::<usize>();
+        }
+    }
+    count
+        + node
+            .children()
+            .iter()
+            .map(|child| unresolved_shadow_hosts(child))
+            .sum::<usize>()
+}
+
+const SHADOW_ROOT_UNRESOLVED: &str = "shadow-root-unresolved";
+
 fn model_with_executed_root(
     model: &SourceModel,
     component: &str,
@@ -3926,7 +4909,8 @@ fn model_with_executed_root(
             .into_iter()
             .flatten()
             .find(|child| child.get("tag").and_then(Value::as_str) == Some("body"));
-        let children = body
+        let mut children = Vec::new();
+        for child in body
             .and_then(|body| body.get("children"))
             .and_then(Value::as_array)
             .into_iter()
@@ -3937,22 +4921,34 @@ fn model_with_executed_root(
                     Some("script" | "template")
                 )
             })
-            .filter_map(|child| {
-                convert_node(
+        {
+            if let Some(mut converted) = convert_node(
+                child,
+                &mut next_id,
+                project,
+                base_url,
+                &images,
+                &canvases,
+                &model_files,
+            ) {
+                attach_shadow_roots(
                     child,
+                    &mut converted,
                     &mut next_id,
                     project,
                     base_url,
                     &images,
                     &canvases,
                     &model_files,
-                )
-            })
-            .collect::<Vec<_>>();
+                    false,
+                )?;
+                children.push(converted);
+            }
+        }
         fragment["children"] = Value::Array(children);
         fragment
     } else {
-        convert_node(
+        let mut converted = convert_node(
             tree,
             &mut next_id,
             project,
@@ -3961,7 +4957,19 @@ fn model_with_executed_root(
             &canvases,
             &model_files,
         )
-        .ok_or_else(|| "execution output tree is not an element".to_owned())?
+        .ok_or_else(|| "execution output tree is not an element".to_owned())?;
+        attach_shadow_roots(
+            tree,
+            &mut converted,
+            &mut next_id,
+            project,
+            base_url,
+            &images,
+            &canvases,
+            &model_files,
+            false,
+        )?;
+        converted
     };
     normalize_runtime_locations(&mut root, &model_files, 0);
     let layout_taint = non_finite_layout_answers(execution);
@@ -4059,6 +5067,21 @@ fn model_with_executed_root(
             code:"runtime-only-document-elements".into(),
             message:"Generated document elements have no shipped source. Their visual effects are unverified.".into(),
             location:None,
+        });
+    }
+    let unresolved_shadow_count = unresolved_shadow_hosts(
+        converted
+            .components
+            .iter()
+            .find(|entry| entry.id == component)
+            .map(|entry| &entry.root)
+            .expect("selected component remains in the converted model"),
+    );
+    if unresolved_shadow_count > 0 {
+        converted.diagnostics.push(sm::Diagnostic {
+            code: SHADOW_ROOT_UNRESOLVED.to_owned(),
+            message: format!("The executed document contains {unresolved_shadow_count} shadow host(s) whose content or scoped style evidence is outside the exact default-slot, empty-live-region, or empty-sheetless-tree proofs. Their light children are not credited as rendered content, generated shadow content is not attributed to a source box, and the screen is unverified ({SHADOW_ROOT_UNRESOLVED})."),
+            location: None,
         });
     }
     converted.diagnostics.push(sm::Diagnostic {
@@ -11393,6 +12416,7 @@ pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
                         | NEVER_SETTLED_TIME_DEPENDENT
                         | TIMER_DRAIN_INCOMPLETE
                         | SCRIPT_ANIMATION_UNVERIFIED
+                        | SHADOW_ROOT_UNRESOLVED
                 )
             )
         })?;
@@ -11816,15 +12840,28 @@ mod tests {
         let valid = json!({
             "documentScripts":{"shadowHostCount":1},
             "tree":{"kind":"element","children":[
-                {"kind":"element","children":[{"kind":"text","value":"A"},{"kind":"element","attributes":{},"children":[]}],
-                "shadowBoundary":{"version":1,"mode":"open","projection":"default-slot","nodes":1,"slots":1,
-                "nestedHosts":0,"adoptedSheets":0,"styleOwners":0,"assigned":2}}
+                {"kind":"element","tag":"main","attributes":{},"children":[
+                    {"kind":"text","value":"A","childIndex":0},
+                    {"kind":"element","tag":"span","attributes":{},"children":[],"childIndex":1}
+                ],
+                "shadowBoundary":{
+                    "version":1,"mode":"open","slotAssignment":"named","projection":"default-slot",
+                    "nodes":1,"slots":1,"nestedHosts":0,"adoptedSheets":0,"styleOwners":0,"lightChildCount":2,
+                    "children":[{"kind":"element","tag":"slot","attributes":{},"shadowPath":"/slot[1]","children":[],"childIndex":0}],
+                    "slotAssignments":[{"path":"/slot[1]","name":"","assigned":[
+                        {"kind":"text","lightIndex":0},
+                        {"kind":"element","lightIndex":1}
+                    ]}],
+                    "styleSheets":[],"assigned":2
+                }}
             ]}
         });
         assert!(validate_shadow_boundaries(&valid).is_ok());
+        let mut weaker = valid.clone();
+        weaker["tree"]["children"][0]["shadowBoundary"]["projection"] = json!("represented");
+        assert!(validate_shadow_boundaries(&weaker).is_ok());
         for (field, value) in [
             ("version", json!(2)),
-            ("projection", json!("omitted")),
             ("assigned", json!(1)),
             ("mode", json!("closed")),
             ("nestedHosts", json!(1)),
@@ -11832,18 +12869,74 @@ mod tests {
             ("styleOwners", json!(1)),
             ("nodes", json!(2)),
             ("slots", json!(0)),
+            ("lightChildCount", json!(3)),
             ("truncated", json!(true)),
         ] {
             let mut bad = valid.clone();
             bad["tree"]["children"][0]["shadowBoundary"][field] = value;
             assert!(validate_shadow_boundaries(&bad).is_err(), "{field}");
         }
+        for (path, value) in [("/slot[2]", Value::Null), ("/slot[1]", json!("named"))] {
+            let mut bad = valid.clone();
+            if value.is_null() {
+                bad["tree"]["children"][0]["shadowBoundary"]["slotAssignments"][0]["path"] =
+                    json!(path);
+            } else {
+                bad["tree"]["children"][0]["shadowBoundary"]["slotAssignments"][0]["name"] = value;
+            }
+            assert!(validate_shadow_boundaries(&bad).is_err());
+        }
+        let mut bad = valid.clone();
+        bad["tree"]["children"][0]["shadowBoundary"]["slotAssignments"][0]["assigned"]
+            .as_array_mut()
+            .expect("assigned")
+            .reverse();
+        assert!(validate_shadow_boundaries(&bad).is_err());
+        let mut bad = valid.clone();
+        bad["tree"]["children"][0]["shadowBoundary"]["children"][0]["shadowPath"] =
+            json!("/slot[2]");
+        assert!(validate_shadow_boundaries(&bad).is_err());
+        let mut bad = valid.clone();
+        bad["tree"]["children"][0]["shadowBoundary"]["children"][0]["shippedXpath"] =
+            json!("/html[1]/body[1]/main[1]");
+        assert!(validate_shadow_boundaries(&bad).is_err());
         let mut bad = valid.clone();
         bad["documentScripts"]["shadowHostCount"] = json!(2);
         assert!(validate_shadow_boundaries(&bad).is_err());
         let mut bad = valid;
         bad["tree"]["children"][0]["children"][1]["attributes"]["slot"] = json!("named");
         assert!(validate_shadow_boundaries(&bad).is_err());
+    }
+
+    #[test]
+    fn closed_and_omitted_shadow_boundaries_are_explicitly_unknown_without_content() {
+        let host = json!({"kind":"element","tag":"main","attributes":{},"children":[]});
+        for boundary in [
+            json!({"version":1,"mode":"closed","slotAssignment":"named","projection":"omitted","omittedCause":"closed"}),
+            json!({"version":1,"mode":"open","slotAssignment":"named","projection":"omitted","omittedCause":"truncated","truncated":true,
+                "nodes":2048,"slots":0,"nestedHosts":0,"styleOwners":0,"adoptedSheets":0,"lightChildCount":0}),
+        ] {
+            let mut bounded_host = host.clone();
+            bounded_host["shadowBoundary"] = boundary;
+            let report = json!({
+                "documentScripts":{"shadowHostCount":1},
+                "tree":{"kind":"element","children":[bounded_host]}
+            });
+            assert!(validate_shadow_boundaries(&report).is_ok(), "{report}");
+        }
+        let mut leaked_host = host;
+        leaked_host["shadowBoundary"] = json!({
+            "version":1,"mode":"closed","slotAssignment":"named","projection":"omitted","omittedCause":"closed",
+            "children":[{"kind":"text","value":"secret","childIndex":0}]
+        });
+        let mut leaked = json!({
+            "documentScripts":{"shadowHostCount":1},
+            "tree":{"kind":"element","children":[leaked_host]}
+        });
+        assert!(validate_shadow_boundaries(&leaked).is_err());
+        leaked["tree"]["children"][0]["shadowBoundary"] =
+            json!({"version":1,"mode":"closed","slotAssignment":"named","projection":"omitted"});
+        assert!(validate_shadow_boundaries(&leaked).is_err());
     }
 
     #[test]

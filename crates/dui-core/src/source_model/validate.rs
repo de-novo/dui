@@ -1769,7 +1769,14 @@ impl<'a> Check<'a> {
                 },
             );
         }
-        if !represented && (shadow_root.slots.is_some() || shadow_root.style_sheets.is_some()) {
+        if represented {
+            if shadow_root.slots.is_none() || shadow_root.style_sheets.is_none() {
+                self.error(
+                    pointer,
+                    "represented shadow content requires slot and stylesheet lists, even when empty",
+                );
+            }
+        } else if shadow_root.slots.is_some() || shadow_root.style_sheets.is_some() {
             self.error(
                 pointer,
                 "omitted shadow content must not include slot or stylesheet details",
@@ -1779,6 +1786,15 @@ impl<'a> Check<'a> {
         let mut tree_nodes = Vec::new();
         if let Some(children) = &shadow_root.children {
             Self::shadow_tree_nodes(children, &mut tree_nodes);
+        }
+        for node in &tree_nodes {
+            if !matches!(node, Node::Element(_) | Node::Text(_)) {
+                self.error(
+                    format!("{pointer}/children"),
+                    "represented shadow trees contain only concrete element and text evidence",
+                );
+                break;
+            }
         }
         let tree_by_id: HashMap<&str, &Node> =
             tree_nodes.iter().map(|node| (node.id(), *node)).collect();

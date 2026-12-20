@@ -1024,6 +1024,55 @@ pub struct ShadowStyleSheet {
     pub reason: Option<String>,
 }
 
+impl Element {
+    /// The conservative visual child view available to consumers that do not implement
+    /// the WHATWG flat tree. Only the exact `default-slot` proof preserves light children
+    /// through a shadow host. An explicitly empty represented tree and the narrow
+    /// empty-live-region proof render no light children, while every other shadow host is
+    /// an unresolved unknown whose light children must not supply layout or rendering
+    /// evidence. This is not a general flat-tree traversal.
+    pub fn visual_children(&self) -> &[Node] {
+        if self.light_children_are_rendered() {
+            &self.children
+        } else {
+            &[]
+        }
+    }
+
+    /// Whether the exact default-slot proof makes the light children the
+    /// rendered flat-tree children in unchanged order.
+    pub fn light_children_are_rendered(&self) -> bool {
+        self.shadow_root
+            .as_ref()
+            .is_none_or(|root| root.projection == ShadowRootProjection::DefaultSlot)
+    }
+
+    /// Whether the shadow evidence proves that the host paints no shadow or
+    /// light-child content. This covers only an explicitly empty represented
+    /// tree without scoped sheets and the narrow visually empty live-region proof.
+    pub fn shadow_tree_is_visually_empty(&self) -> bool {
+        self.shadow_root
+            .as_ref()
+            .is_some_and(|root| match root.projection {
+                ShadowRootProjection::EmptyLiveRegion => true,
+                ShadowRootProjection::Represented => {
+                    root.children.as_ref().is_some_and(Vec::is_empty)
+                        && root.style_sheets.as_ref().is_some_and(Vec::is_empty)
+                }
+                _ => false,
+            })
+    }
+
+    /// Whether a shadow root exists but its rendered content is not proven by
+    /// the narrow consumer contract. Such a host is never a visually empty
+    /// leaf.
+    pub fn shadow_tree_is_unresolved(&self) -> bool {
+        self.shadow_root.is_some()
+            && !self.light_children_are_rendered()
+            && !self.shadow_tree_is_visually_empty()
+    }
+}
+
 /// A platform-neutral element kind, independent of the source tag spelling.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

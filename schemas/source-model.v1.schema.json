@@ -1521,7 +1521,9 @@
           },
           "else": {
             "required": [
-              "children"
+              "children",
+              "slots",
+              "styleSheets"
             ]
           }
         }

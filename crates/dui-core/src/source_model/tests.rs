@@ -1571,6 +1571,19 @@ fn closed_shadow_root_is_unknown_never_empty() {
 }
 
 #[test]
+fn represented_shadow_root_requires_complete_slot_and_stylesheet_lists() {
+    for key in ["slots", "styleSheets"] {
+        let mut invalid = shadow_representation_document();
+        invalid["components"][0]["root"]["shadowRoot"]
+            .as_object_mut()
+            .expect("shadow")
+            .remove(key);
+        let errors = rust_errors(&invalid);
+        assert!(!errors.is_empty(), "missing {key} must be rejected");
+    }
+}
+
+#[test]
 fn shadow_slot_and_stylesheet_references_stay_inside_their_trees() {
     for mutation in [
         json!({"slots": [{"slot":"missing","name":"","assigned":[]}]}),
