@@ -658,9 +658,7 @@ export function referenceCssFor(
       if (value.kind !== "fontVariationAxes" || !Array.isArray(value.axes)) break;
       const axes = value.axes.filter(
         (axis: Json) =>
-          typeof axis?.tag === "string" &&
-          axis.tag.length === 4 &&
-          typeof axis?.value === "number",
+          typeof axis?.tag === "string" && axis.tag.length === 4 && typeof axis?.value === "number",
       );
       if (axes.length) {
         css.push(
