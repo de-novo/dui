@@ -1883,11 +1883,13 @@ pub(crate) fn measurement_elements_with_report<'a>(
 /// `white-space: pre`.
 fn plain_inline_height_neutral_declaration(declaration: &sm::StyleDeclaration) -> bool {
     use sm::StyleProperty as P;
-    if declaration.when.is_some() || value_unresolved(&declaration.value) {
-        return false;
-    }
+    // Paint-only values never move or size a box, whatever condition or resolution the
+    // winner carries; only geometry-affecting properties need a proven unconditional value.
     if !dui_layout::property_affects_geometry(declaration.property) {
         return true;
+    }
+    if declaration.when.is_some() || value_unresolved(&declaration.value) {
+        return false;
     }
     match declaration.property {
         P::Display => matches!(
@@ -3942,7 +3944,10 @@ impl<'a> Context<'a> {
             ]
             .into_iter()
             .any(|p| style(p).is_some())
-            || element.style.iter().any(|s| s.when.is_some())
+            || element
+                .style
+                .iter()
+                .any(|s| s.when.is_some() && dui_layout::property_affects_geometry(s.property))
         {
             return false;
         }
@@ -8201,6 +8206,89 @@ mod tests {
             svg.unmodeled_style[0].css_property = name.into();
             svg.unresolved_style[0].css_property = Some(name.into());
             assert!(!unknowns(&svg).is_empty(), "{name}");
+        }
+    }
+
+    fn conditional_paint_only_declaration(
+        property: sm::StyleProperty,
+        css_property: &str,
+        unresolved: bool,
+        conditional: bool,
+    ) -> sm::StyleDeclaration {
+        sm::StyleDeclaration {
+            important: None,
+            property,
+            value: if unresolved {
+                sm::StyleValue::Unresolved {
+                    text: format!("{css_property}: unproven cascade winner"),
+                    reason: "test unresolved value".to_owned(),
+                    refinement: None,
+                }
+            } else {
+                sm::StyleValue::Keyword {
+                    value: "solid".to_owned(),
+                }
+            },
+            when: conditional.then_some(sm::Condition {
+                min_width: None,
+                max_width: None,
+                interaction: Some(sm::Interaction::Focus),
+                color_scheme: None,
+                expr: None,
+                equals: None,
+            }),
+            provenance: None,
+            cascade: None,
+            font_size_evidence: None,
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Stylesheet,
+                text: format!("{css_property}:solid"),
+                location: location(),
+            },
+        }
+    }
+
+    #[test]
+    fn paint_only_condition_or_resolution_never_blocks_inline_height_proofs() {
+        use sm::StyleProperty as P;
+        // CSS Basic User Interface 4 §5: outlines paint outside the border box and never
+        // move or size a box. A conditional or unresolved outline winner therefore stays
+        // neutral to the inline-height proof, exactly like a resolved paint-only value;
+        // only geometry-affecting properties may demand a proven unconditional winner.
+        for unresolved in [false, true] {
+            for conditional in [false, true] {
+                for paint_only in [P::OutlineStyle, P::OutlineColor, P::OutlineWidth, P::OutlineOffset] {
+                    let declaration = conditional_paint_only_declaration(
+                        paint_only,
+                        "outline-style",
+                        unresolved,
+                        conditional,
+                    );
+                    assert!(
+                        plain_inline_height_neutral_declaration(&declaration),
+                        "paint-only unresolved={unresolved} conditional={conditional}"
+                    );
+                }
+            }
+        }
+        // The same evidence on a geometry-affecting property must still discard the proof.
+        for (unresolved, conditional, expect_neutral) in [
+            (false, false, true),
+            (true, false, false),
+            (false, true, false),
+            (true, true, false),
+        ] {
+            let declaration = conditional_paint_only_declaration(
+                P::FontSize,
+                "font-size",
+                unresolved,
+                conditional,
+            );
+            assert_eq!(
+                plain_inline_height_neutral_declaration(&declaration),
+                expect_neutral,
+                "font-size unresolved={unresolved} conditional={conditional}"
+            );
         }
     }
 
