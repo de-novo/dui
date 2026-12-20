@@ -659,6 +659,7 @@ public final class AppKitNativeModelView: NSView {
             guard !style.issues.contains(where: { $0.property == property && $0.text == text && $0.unrenderable }) else { return }
             style.issues.append(NativeRenderIssue(property: property, text: text, reason: reason, unrenderable: true))
         }
+        style = nativeAnnotateDecorationDetailsUnsupported(style: style)
         let display = style.keyword("display", default: "block")
         if ["inline", "inline-block", "contents", "table", "table-cell", "table-row", "list-item", "inline-grid"].contains(display) {
             add("display", display, "AppKit stack layout has no exact CSS \(display) layout")

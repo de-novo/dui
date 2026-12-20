@@ -2604,7 +2604,7 @@ impl<'a> Check<'a> {
             refinement: Some(refinement),
             ..
         } = &declaration.value
-            && !accepts(declaration.property, refinement)
+            && !accepts_refinement(declaration.property, refinement)
         {
             self.error(
                 format!("{value_pointer}/refinement"),
@@ -2743,7 +2743,7 @@ impl<'a> Check<'a> {
             refinement: Some(refinement),
             ..
         } = &declaration.value
-            && !accepts(declaration.property, refinement)
+            && !accepts_refinement(declaration.property, refinement)
         {
             self.error(
                 format!("{value_pointer}/refinement"),
@@ -2851,7 +2851,7 @@ impl<'a> Check<'a> {
             refinement: Some(refinement),
             ..
         } = value
-            && !accepts(property, refinement)
+            && !accepts_refinement(property, refinement)
         {
             self.error(
                 format!("{pointer}/refinement"),
@@ -3837,6 +3837,29 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 _ => false,
             };
         }
+        P::TextDecorationLine => {
+            return match value {
+                StyleValue::Keyword { value } => {
+                    value == "inherit"
+                        || value == "none"
+                        || canonical_ordered_keywords(
+                            value,
+                            &["underline", "overline", "line-through"],
+                        )
+                }
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
+        P::TextUnderlinePosition => {
+            return match value {
+                StyleValue::Keyword { value } => {
+                    value == "inherit" || underline_position_keywords(value)
+                }
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
         P::GridColumnStart | P::GridRowStart => {
             return match value {
                 StyleValue::Number { value } => {
@@ -4106,12 +4129,22 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         ),
         P::FontStyle => (false, false, false, Some(&["normal", "italic"])),
         P::LineHeight => (true, true, false, Some(&["normal"])),
-        P::TextDecorationLine => (
+        P::TextDecorationLine => {
+            unreachable!("text decoration lines return before the scalar table")
+        }
+        P::TextDecorationColor => (false, false, true, Some(&[])),
+        P::TextDecorationStyle => (
             false,
             false,
             false,
-            Some(&["none", "underline", "overline", "line-through"]),
+            Some(&["solid", "double", "dotted", "dashed", "wavy"]),
         ),
+        P::TextDecorationThickness => (true, false, false, Some(&[])),
+        P::TextUnderlineOffset => (true, false, false, Some(&["auto"])),
+        P::TextUnderlinePosition => {
+            unreachable!("underline positions return before the scalar table")
+        }
+        P::TextDecorationSkipInk => (false, false, false, Some(&["auto", "none", "all"])),
         P::BorderCollapse => (false, false, false, Some(&["collapse", "separate"])),
         P::CaptionSide => (false, false, false, Some(&["top", "bottom"])),
         P::WordBreak => (
@@ -4315,6 +4348,44 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::DashPattern { .. }
         | StyleValue::Token { .. } => false,
     }
+}
+
+fn accepts_refinement(property: StyleProperty, value: &StyleValue) -> bool {
+    if accepts(property, value) {
+        return true;
+    }
+    property == StyleProperty::TextDecorationThickness
+        && matches!(
+            value,
+            StyleValue::Keyword { value } if value == "auto" || value == "from-font"
+        )
+}
+
+fn underline_position_keywords(value: &str) -> bool {
+    let tokens = value.split_ascii_whitespace().collect::<Vec<_>>();
+    match tokens.as_slice() {
+        ["auto"] | ["from-font"] | ["under"] | ["left"] | ["right"] => true,
+        [base, side] => matches!(*base, "from-font" | "under") && matches!(*side, "left" | "right"),
+        _ => false,
+    }
+}
+
+fn canonical_ordered_keywords(value: &str, order: &[&str]) -> bool {
+    let tokens = value.split_ascii_whitespace().collect::<Vec<_>>();
+    if tokens.is_empty() || tokens.len() > order.len() {
+        return false;
+    }
+    let mut position = 0usize;
+    for token in tokens {
+        let Some(found) = order.iter().position(|candidate| *candidate == token) else {
+            return false;
+        };
+        if found < position {
+            return false;
+        }
+        position = found + 1;
+    }
+    true
 }
 
 fn grid_span_keyword(value: &str) -> bool {

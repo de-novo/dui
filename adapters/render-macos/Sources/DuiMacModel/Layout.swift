@@ -127,7 +127,7 @@ public final class ModelSceneBuilder {
 
     private static let naturallyInherited: Set<String> = [
         "color", "fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing",
-        "textAlign", "textDecorationLine", "textTransform", "whiteSpace", "writingDirection", "fontOpticalSize", "lineSpacing",
+        "textAlign", "textDecorationLine", "textTransform", "textUnderlineOffset", "textUnderlinePosition", "textDecorationSkipInk", "whiteSpace", "writingDirection", "fontOpticalSize", "lineSpacing",
     ]
 
     private func computedStyle(_ declarations: [StyleDeclaration], parent: ComputedStyle, nodeId: String) -> ComputedStyle {

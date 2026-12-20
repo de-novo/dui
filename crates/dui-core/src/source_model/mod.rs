@@ -2447,6 +2447,24 @@ pub enum StyleProperty {
     /// concept covers native clipping inputs (rounded-rect bounds clipping, layer masks,
     /// clip shapes). Clipping never changes layout; hit testing is clipped with paint.
     ClipShape,
+    /// CSS Text Decoration text-decoration-color: the color of underline, overline and
+    /// line-through ink originating from this element. Decoration ink is paint-only.
+    TextDecorationColor,
+    /// CSS Text Decoration text-decoration-style: solid, double, dotted, dashed or wavy
+    /// decoration ink. The same on-screen concept covers native underline stroke patterns.
+    TextDecorationStyle,
+    /// CSS Text Decoration text-decoration-thickness: the stroke thickness of decoration
+    /// ink. Font-dependent automatic values stay unresolved until font metrics prove them.
+    TextDecorationThickness,
+    /// CSS Text Decoration text-underline-offset: the outward or inward offset of underline
+    /// ink from its zero position. Decoration ink is paint-only.
+    TextUnderlineOffset,
+    /// CSS Text Decoration text-underline-position: the zero position and horizontal side
+    /// selection for underline ink. Decoration ink is paint-only.
+    TextUnderlinePosition,
+    /// CSS Text Decoration text-decoration-skip-ink: whether underline and overline ink is
+    /// interrupted where it would cross glyph ink. Decoration ink is paint-only.
+    TextDecorationSkipInk,
     /// SVG 2 §13.4.1 fill: the paint inside the outline of a vector shape or text glyph.
     /// The same on-screen concept as a native vector drawable fill color, a shape-layer
     /// fill or a path fill paint. `none` paints nothing; a solid color paints uniformly;
@@ -3203,6 +3221,12 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::StyleProperty(StyleProperty::Zoom),
             ReaderFeature::StyleProperty(StyleProperty::ClipShape),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationColor),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationStyle),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationThickness),
+            ReaderFeature::StyleProperty(StyleProperty::TextUnderlineOffset),
+            ReaderFeature::StyleProperty(StyleProperty::TextUnderlinePosition),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationSkipInk),
             ReaderFeature::StyleProperty(StyleProperty::FillPaint),
             ReaderFeature::StyleProperty(StyleProperty::FillOpacity),
             ReaderFeature::StyleProperty(StyleProperty::StrokePaint),

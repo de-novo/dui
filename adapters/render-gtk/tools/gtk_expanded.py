@@ -31,7 +31,8 @@ from gtk_svg import SvgDocument, vector_color
 INHERITED = {
     "borderCollapse", "color", "fontFamily", "fontSize", "fontStyle",
     "fontWeight", "letterSpacing", "lineHeight", "textAlign",
-    "textTransform", "whiteSpace", "writingDirection",
+    "textTransform", "textUnderlineOffset", "textUnderlinePosition",
+    "textDecorationSkipInk", "whiteSpace", "writingDirection",
 }
 
 # UA fallback facts encoded by this renderer. They are deliberately small and
@@ -107,6 +108,12 @@ HARD_UNRENDERABLE_REASONS = {
     "borderCollapse": "GTK has no HTML table border-collapse layout",
     "fontOpticalSize": "GTK font CSS exposes variation settings but not the CSS optical-size shorthand semantics",
     "lineSpacing": "GTK exposes line-height, not independent line spacing",
+    "textDecorationColor": "the modeled decoration detail mapping is not implemented in the GTK text path",
+    "textDecorationStyle": "the modeled decoration detail mapping is not implemented in the GTK text path",
+    "textDecorationThickness": "the modeled decoration detail mapping is not implemented in the GTK text path",
+    "textUnderlineOffset": "GTK text decoration CSS has no underline offset control",
+    "textUnderlinePosition": "GTK text decoration CSS has no underline position control",
+    "textDecorationSkipInk": "GTK text decoration CSS has no skip-ink control",
 }
 
 @dataclass
@@ -292,6 +299,28 @@ def compute_style(node, parent_values, tokens, env, scope=None):
 def kw(values, name, default=None):
     v = values.get(name)
     return v.get("value") if isinstance(v, dict) and v.get("kind") == "keyword" else default
+
+DECORATION_DETAIL_PROPERTIES = (
+    "textDecorationColor",
+    "textDecorationStyle",
+    "textDecorationThickness",
+    "textUnderlineOffset",
+    "textUnderlinePosition",
+    "textDecorationSkipInk",
+)
+
+def decoration_detail_relevant(prop, values):
+    lines = set((kw(values, "textDecorationLine") or "").split())
+    any_line = bool(lines & {"underline", "overline", "line-through"})
+    underline = "underline" in lines
+    underline_or_overline = underline or "overline" in lines
+    if prop in ("textDecorationColor", "textDecorationStyle", "textDecorationThickness"):
+        return any_line
+    if prop in ("textUnderlineOffset", "textUnderlinePosition"):
+        return underline
+    if prop == "textDecorationSkipInk":
+        return underline_or_overline
+    return True
 
 def num(values, name, default=None):
     v = values.get(name)
@@ -780,6 +809,8 @@ class ExpandedBuilder:
         for prop in sorted(computed.declared):
             if self.shared_layout and prop in shared_geometry:
                 continue
+            if prop in DECORATION_DETAIL_PROPERTIES:
+                continue
             if prop in HARD_UNRENDERABLE_REASONS:
                 out.append(issue(prop, prop, "unrenderable: "+HARD_UNRENDERABLE_REASONS[prop], True))
             elif prop in PARTIAL_REASONS:
@@ -791,6 +822,9 @@ class ExpandedBuilder:
                 out.append(issue(prop, prop, "unrenderable: "+PARTIAL_REASONS[prop], True))
             elif prop not in LAYOUT_OR_VISUAL_PROPERTIES and prop not in INHERITED:
                 out.append(issue(prop, prop, "unrenderable: no native GTK or CSS-in-GTK API", True))
+        for prop in DECORATION_DETAIL_PROPERTIES:
+            if prop in computed.values and decoration_detail_relevant(prop, computed.values):
+                out.append(issue(prop, prop, "unrenderable: "+HARD_UNRENDERABLE_REASONS[prop], True))
         for prop in ("justifyItems","justifySelf","alignSelf","alignContent"):
             if kw(computed.values,prop)=="baseline":
                 out.append(issue(prop, prop, "unrenderable: GTK baseline alignment is only vertical and container-dependent", True))
