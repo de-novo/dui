@@ -1,7 +1,7 @@
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextFont {
     pub family: String,
@@ -18,9 +18,15 @@ pub struct TextFont {
     /// Empty means no variation instantiation beyond the font's default instance.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub variation_axes: Vec<sm::FontVariationAxis>,
+    /// OpenType numeric-figure selection when the caller proved it. Absent keeps the
+    /// font's default numeric figures. This is measurement input, not a guessed
+    /// rendering preference: platform measurers that cannot apply it must leave the
+    /// dependent measurement unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variant_numeric: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextStyle {
     pub font: TextFont,
@@ -319,6 +325,7 @@ mod tests {
                 letter_spacing: 0.0,
                 features: Vec::new(),
                 variation_axes: Vec::new(),
+                variant_numeric: None,
             },
             line_height: Some(line_height),
             white_space: "normal".to_owned(),

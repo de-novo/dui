@@ -185,11 +185,12 @@
                   "kind": "tracks",
                   "tracks": [
                     {
-                      "value": 22,
+                      "value": 18,
                       "unit": "px"
                     },
                     {
-                      "fr": 1
+                      "value": 22,
+                      "unit": "px"
                     }
                   ]
                 },

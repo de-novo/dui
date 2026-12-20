@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "scripts/generate-list-marker-fixtures.mts",
+  "viewport": {
+    "width": 320,
+    "height": 500
+  },
+  "fontFamily": "Arial",
+  "cases": [
+    {
+      "id": "ul-outside-disc",
+      "listTag": "ul",
+      "position": "outside",
+      "listStyleType": "disc",
+      "markerFontSize": 16,
+      "itemFontSize": 16,
+      "itemText": "alpha",
+      "counterText": "• ",
+      "counterStyle": "disc"
+    },
+    {
+      "id": "ul-inside-disc",
+      "listTag": "ul",
+      "position": "inside",
+      "listStyleType": "disc",
+      "markerFontSize": 16,
+      "itemFontSize": 16,
+      "itemText": "alpha",
+      "counterText": "• ",
+      "counterStyle": "disc"
+    },
+    {
+      "id": "ul-outside-square",
+      "listTag": "ul",
+      "position": "outside",
+      "listStyleType": "square",
+      "markerFontSize": 16,
+      "itemFontSize": 16,
+      "itemText": "alpha",
+      "counterText": "▪ ",
+      "counterStyle": "square"
+    },
+    {
+      "id": "ul-inside-square",
+      "listTag": "ul",
+      "position": "inside",
+      "listStyleType": "square",
+      "markerFontSize": 16,
+      "itemFontSize": 16,
+      "itemText": "alpha",
+      "counterText": "▪ ",
+      "counterStyle": "square"
+    },
+    {
+      "id": "ol-outside-decimal",
+      "listTag": "ol",
+      "position": "outside",
+      "listStyleType": "decimal",
+      "markerFontSize": 16,
+      "itemFontSize": 16,
+      "itemText": "alpha",
+      "counterText": "1. ",
+      "counterStyle": "decimal"
+    },
+    {
+      "id": "ol-inside-decimal",
+      "listTag": "ol",
+      "position": "inside",
+      "listStyleType": "decimal",
+      "markerFontSize": 16,
+      "itemFontSize": 16,
+      "itemText": "alpha",
+      "counterText": "1. ",
+      "counterStyle": "decimal"
+    },
+    {
+      "id": "ol-outside-lower-alpha",
+      "listTag": "ol",
+      "position": "outside",
+      "listStyleType": "lower-alpha",
+      "markerFontSize": 16,
+      "itemFontSize": 16,
+      "itemText": "alpha",
+      "counterText": "a. ",
+      "counterStyle": "lower-alpha"
+    },
+    {
+      "id": "ol-inside-lower-alpha",
+      "listTag": "ol",
+      "position": "inside",
+      "listStyleType": "lower-alpha",
+      "markerFontSize": 16,
+      "itemFontSize": 16,
+      "itemText": "alpha",
+      "counterText": "a. ",
+      "counterStyle": "lower-alpha"
+    },
+    {
+      "id": "large-marker",
+      "listTag": "ol",
+      "position": "outside",
+      "listStyleType": "decimal",
+      "markerFontSize": 32,
+      "itemFontSize": 16,
+      "itemText": "alpha",
+      "counterText": "1. ",
+      "counterStyle": "decimal"
+    },
+    {
+      "id": "none",
+      "listTag": "ul",
+      "position": "outside",
+      "listStyleType": "none",
+      "markerFontSize": 16,
+      "itemFontSize": 16,
+      "itemText": "alpha"
+    }
+  ]
+}

@@ -8113,6 +8113,31 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.inlineTruncation=clip",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=ellipsis",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "when.minWidth",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -8548,6 +8573,406 @@
       "cell": "style.appearance=textfield",
       "status": "unsupported",
       "reason": "native-control-appearance-not-implemented"
+    },
+    {
+      "cell": "style.outlineColor=color",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineColor=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineColor=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineColor=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineStyle=none",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineStyle=dotted",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineStyle=dashed",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineStyle=solid",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineStyle=double",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineStyle=groove",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineStyle=ridge",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineStyle=inset",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineStyle=outset",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineStyle=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineStyle=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineStyle=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:px",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:rem",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:em",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:ex",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:cap",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:ic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:lh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:rlh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:pt",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:dp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:vw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:vh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:svw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:svh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:lvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:lvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:dvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:dvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:vmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:vmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=length:sp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=clamp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineWidth=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:px",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:rem",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:em",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:ex",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:cap",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:ic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:lh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:rlh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:pt",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:dp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:vw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:vh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:svw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:svh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:lvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:lvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:dvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:dvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:vmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:vmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=length:sp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=clamp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.outlineOffset=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
     }
   ]
 }

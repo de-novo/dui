@@ -12,6 +12,7 @@ mod chromium;
 mod coverage;
 mod declared_shell;
 mod design_audit;
+mod document_ancestry;
 mod electron;
 mod executed_routes;
 mod expand_font_assets;
@@ -600,7 +601,7 @@ fn expand_command_with_os_language(
         return Err(failure(2, "expand requires a schema-v1 model path"));
     };
     let model_bytes = fs::read(model_path).map_err(|e| failure(2, &e.to_string()))?;
-    let model: dui_core::source_model::SourceModel =
+    let mut model: dui_core::source_model::SourceModel =
         serde_json::from_slice(&model_bytes).map_err(|e| failure(2, &e.to_string()))?;
     let component = match (component, screen_id) {
         (Some(_), Some(_)) => {
@@ -697,6 +698,11 @@ fn expand_command_with_os_language(
     } else {
         None
     };
+    document_ancestry::verify_archived_proofs(
+        &mut model,
+        model_path.parent().unwrap_or_else(|| Path::new(".")),
+        inputs_json.as_ref(),
+    );
     let mut values = source_inputs::selected_values(inputs_json.as_ref(), state.as_deref())
         .map_err(|reason| failure(2, &reason))?;
     if let Some(language) = cli_language {

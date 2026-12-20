@@ -353,7 +353,7 @@
                         "property": "columnSpan",
                         "value": {
                           "kind": "keyword",
-                          "value": "none"
+                          "value": "all"
                         },
                         "from": {
                           "syntax": "inline",

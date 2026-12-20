@@ -274,7 +274,7 @@
                 "property": "float",
                 "value": {
                   "kind": "keyword",
-                  "value": "right"
+                  "value": "none"
                 },
                 "from": {
                   "syntax": "inline",

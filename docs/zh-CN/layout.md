@@ -1,6 +1,9 @@
 # 共享布局引擎
+> 也未同步 `inlineTruncation` 的行内溢出省略号布局规则与盒树新增的 `inlineEllipses` 输出（#1582）。
+> 2026-12-20：英文版新增 document ancestry projection 的布局输入规则：已证明的惰性外部组件边界不产生盒、选择器祖先或定位依赖；`omittedComponentAncestors` 只是来源证据，绝不能具体化为盒（#1035）。本译文尚未同步。
 > 2026-12-20：英文版新增文本装饰的 paint-only 几何规则（装饰墨迹不影响尺寸、位置、换行、baseline 或 scrollable overflow；propagation 不是普通继承）（#1580）。本译文尚未同步。
 > 2026-12-19：英文版新增 `TextFont::features`/`TextFont::variation_axes` 测量输入（CSS Fonts 4 §6–7 的解析并集映射）、归档测量器的整形应用规则，以及外部 JSON-lines 测量协议携带这两个字段的规则（#1583）。本译文尚未同步。
+> 2026-12-19：英文版更新：CSS 数学函数 `calc()`/`min()`/`max()`/`clamp()`（任意嵌套）以源码模型的类型化 `lengthExpression` 树到达布局，不再重新解析文本，按视口、字体度量、容器查询与百分比基求值（#1565）。本译文尚未同步。
 > 2026-12-19：英文版新增容器查询宽度条件的 expand→layout 有界不动点、经布局证明的 content-box inline size 输入，以及测量读取守卫按未决规则收窄的规则（#1519）。本译文尚未同步。
 > 也未同步行内原子根元素百分比高度的外层包含块规则（stretch/flex/grid 区域的确定基准、`auto`/zero/`none` 回退与未证明基准）（#1533）。
 > 也未同步行内原子容器（`inline-block`/`inline-flex`/`inline-grid`）的子树独立布局、收缩适应尺寸、百分比 padding 与 `inline-table` 未解析证据规则（#1532）。

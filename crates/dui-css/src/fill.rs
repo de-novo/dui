@@ -8,6 +8,7 @@ fn fill_length(raw: &str) -> Option<m::Length> {
     match length(raw)? {
         V::Length { value, unit } => Some(m::Length { value, unit }),
         V::Clamp { .. }
+        | V::LengthExpression { .. }
         | V::Color { .. }
         | V::Number { .. }
         | V::Keyword { .. }
@@ -18,6 +19,9 @@ fn fill_length(raw: &str) -> Option<m::Length> {
         | V::ClipShape { .. }
         | V::FontFeatures { .. }
         | V::FontVariationAxes { .. }
+        | V::DashPattern { .. }
+        | V::BorderSpacing { .. }
+        | V::Position { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => None,
     }
@@ -508,54 +512,108 @@ pub fn parse_box(raw: &str) -> Option<m::FillBox> {
 }
 
 pub fn parse_position(raw: &str) -> Option<m::FillPosition> {
-    let ws = words(raw);
-    let axis = |word: &str, horizontal: bool| -> Option<m::FillAxisPosition> {
-        let alignment = match word {
-            "left" if horizontal => 0.0,
-            "top" if !horizontal => 0.0,
-            "right" if horizontal => 1.0,
-            "bottom" if !horizontal => 1.0,
-            "center" => 0.5,
-            _ => {
-                if let Some(percent) = word.strip_suffix('%') {
-                    percent.parse::<f64>().ok()? / 100.0
-                } else if fill_length(word).is_some() {
-                    0.0
-                } else {
-                    return None;
-                }
-            }
-        };
-        let offset = if fill_length(word).is_some() && !word.ends_with('%') {
-            fill_length(word)
-        } else {
-            None
-        };
-        Some(m::FillAxisPosition { alignment, offset })
+    // CSS keywords and units are ASCII case-insensitive. Position components contain no
+    // case-sensitive identifiers or strings, so normalize each component once.
+    let ws = words(raw)
+        .into_iter()
+        .map(|word| word.to_ascii_lowercase())
+        .collect::<Vec<_>>();
+    let length_percentage_axis = |word: &str| -> Option<m::FillAxisPosition> {
+        if let Some(percent) = word.strip_suffix('%') {
+            return Some(m::FillAxisPosition {
+                alignment: percent.parse::<f64>().ok()? / 100.0,
+                offset: None,
+            });
+        }
+        let offset = fill_length(word)?;
+        Some(m::FillAxisPosition {
+            alignment: 0.0,
+            offset: Some(offset),
+        })
     };
+    let keyword_axis = |word: &str, horizontal: bool| -> Option<m::FillAxisPosition> {
+        let alignment = match (word, horizontal) {
+            ("left", true) | ("top", false) => 0.0,
+            ("right", true) | ("bottom", false) => 1.0,
+            ("center", _) => 0.5,
+            _ => return None,
+        };
+        Some(m::FillAxisPosition {
+            alignment,
+            offset: None,
+        })
+    };
+    let axis = |word: &str, horizontal: bool| -> Option<m::FillAxisPosition> {
+        keyword_axis(word, horizontal).or_else(|| length_percentage_axis(word))
+    };
+    let center = || m::FillAxisPosition {
+        alignment: 0.5,
+        offset: None,
+    };
+    let horizontal_keyword = |word: &str| matches!(word, "left" | "right" | "center");
+    let vertical_keyword = |word: &str| matches!(word, "top" | "bottom" | "center");
     match ws.as_slice() {
         [one] => {
-            let x = axis(one, true)?;
+            let one = one.as_str();
+            // CSS Backgrounds 3 §2.6 keeps the historical one-keyword form: a vertical
+            // keyword supplies the vertical axis and the omitted horizontal axis is center.
+            if matches!(one, "top" | "bottom") {
+                Some(m::FillPosition {
+                    x: center(),
+                    y: keyword_axis(one, false)?,
+                })
+            } else {
+                Some(m::FillPosition {
+                    x: axis(one, true)?,
+                    y: center(),
+                })
+            }
+        }
+        [first, second] => {
+            let first = first.as_str();
+            let second = second.as_str();
+            // The keyword-only production is unordered (`&&` in the CSS Values
+            // `<position>` grammar), so `bottom right` and `right bottom` are the
+            // same position. Ambiguous centers backtrack onto the opposite axes.
+            let first_is_keyword = horizontal_keyword(first) || vertical_keyword(first);
+            let second_is_keyword = horizontal_keyword(second) || vertical_keyword(second);
+            if first_is_keyword && second_is_keyword {
+                if horizontal_keyword(first) && vertical_keyword(second) {
+                    return Some(m::FillPosition {
+                        x: keyword_axis(first, true)?,
+                        y: keyword_axis(second, false)?,
+                    });
+                }
+                if vertical_keyword(first) && horizontal_keyword(second) {
+                    return Some(m::FillPosition {
+                        x: keyword_axis(second, true)?,
+                        y: keyword_axis(first, false)?,
+                    });
+                }
+                return None;
+            }
             Some(m::FillPosition {
-                x,
-                y: m::FillAxisPosition {
-                    alignment: 0.5,
-                    offset: None,
-                },
+                x: axis(first, true)?,
+                y: axis(second, false)?,
             })
         }
-        [x, y] => Some(m::FillPosition {
-            x: axis(x, true)?,
-            y: axis(y, false)?,
-        }),
-        // Edge-offset forms such as `right 10px bottom` are normalized into alignment+offset.
+        // Edge-offset forms such as `right 10px bottom 20px` are normalized into
+        // alignment+offset. Generic `<position>` accepts the two axis pairs in either order
+        // and explicitly rejects the three-value background-position legacy form.
         [a, b, c, d] => {
-            let edge = |edge: &str, offset: &str, horizontal: bool| {
+            let edge_axis = |edge: &str, offset: &str, horizontal: bool| {
                 let positive = if horizontal {
                     edge == "right"
                 } else {
                     edge == "bottom"
                 };
+                if horizontal {
+                    if !matches!(edge, "left" | "right") {
+                        return None;
+                    }
+                } else if !matches!(edge, "top" | "bottom") {
+                    return None;
+                }
                 let mut v = fill_length(offset)?;
                 if positive {
                     v.value = -v.value;
@@ -565,10 +623,22 @@ pub fn parse_position(raw: &str) -> Option<m::FillPosition> {
                     offset: Some(v),
                 })
             };
-            Some(m::FillPosition {
-                x: edge(a, b, true)?,
-                y: edge(c, d, false)?,
-            })
+            let pair = |edge: &str, offset: &str| {
+                edge_axis(edge, offset, true)
+                    .map(|axis| (true, axis))
+                    .or_else(|| edge_axis(edge, offset, false).map(|axis| (false, axis)))
+            };
+            let (first_horizontal, first) = pair(a, b)?;
+            let (second_horizontal, second) = pair(c, d)?;
+            if first_horizontal == second_horizontal {
+                return None;
+            }
+            let (x, y) = if first_horizontal {
+                (first, second)
+            } else {
+                (second, first)
+            };
+            Some(m::FillPosition { x, y })
         }
         _ => None,
     }

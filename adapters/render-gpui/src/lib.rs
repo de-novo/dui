@@ -23,6 +23,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 mod shared;
+pub mod viewer;
 pub use shared::{
     GlyphCoverage, SharedLayout, SharedPaintContext, flatten_boxes, flatten_layout_evidence,
     layout_shared, render_shared_tree, shared_paint_context,
@@ -467,7 +468,13 @@ fn compute_style(
         .get("fontSize")
         .and_then(|value| match value {
             RValue::Length(LengthValue::Px(px)) => Some(*px),
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => None,
         })
         .unwrap_or(env.root_font_size);
     for declaration in node
@@ -554,7 +561,13 @@ fn document_inherited_values(
             .get("fontSize")
             .and_then(|value| match value {
                 RValue::Length(LengthValue::Px(px)) => Some(*px),
-                _ => None,
+                RValue::Length(_)
+                | RValue::Number(_)
+                | RValue::Color(_)
+                | RValue::Keyword(_)
+                | RValue::Tracks(_)
+                | RValue::Transforms(_)
+                | RValue::FillLayers(_) => None,
             })
             .unwrap_or(env.root_font_size);
         for declaration in model
@@ -623,7 +636,12 @@ fn as_length(value: &RValue) -> Option<LengthValue> {
     match value {
         RValue::Length(length) => Some(*length),
         RValue::Number(number) if *number == 0.0 => Some(LengthValue::Px(0.0)),
-        _ => None,
+        RValue::Number(_)
+        | RValue::Color(_)
+        | RValue::Keyword(_)
+        | RValue::Tracks(_)
+        | RValue::Transforms(_)
+        | RValue::FillLayers(_) => None,
     }
 }
 
@@ -727,7 +745,13 @@ fn set_size(
                 "GPUI Length has no fit-content value",
             ));
         }
-        _ => as_length(value)
+        RValue::Length(_)
+        | RValue::Number(_)
+        | RValue::Color(_)
+        | RValue::Keyword(_)
+        | RValue::Tracks(_)
+        | RValue::Transforms(_)
+        | RValue::FillLayers(_) => as_length(value)
             .map(|length| {
                 if uses_content_box_conversion(property) {
                     content_box_length(length, content_extra)
@@ -1538,7 +1562,12 @@ fn dot_pattern_spec(
         values.get("dotRadius").and_then(px_length_value),
         values.get("dotColor").and_then(|value| match value {
             RValue::Color(color) => Some(*color),
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => None,
         }),
         values.get("tileWidth").and_then(px_length_value),
         values.get("tileHeight").and_then(px_length_value),
@@ -1671,7 +1700,12 @@ fn apply_values(
                     "GPUI has no native inline or table display mode",
                 )),
             },
-            _ => issues.push(unsupported("display", "expected a keyword")),
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => issues.push(unsupported("display", "expected a keyword")),
         }
     }
     if let Some(value) = values.get("direction") {
@@ -1689,7 +1723,12 @@ fn apply_values(
                 }
                 _ => issues.push(unsupported("direction", "unknown layout direction")),
             },
-            _ => issues.push(unsupported("direction", "expected a keyword")),
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => issues.push(unsupported("direction", "expected a keyword")),
         }
     }
     let grid_layout = matches!(
@@ -1714,7 +1753,12 @@ fn apply_values(
                 "baseline" => Some(AlignItems::Baseline),
                 _ => None,
             },
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => None,
         };
         if let Some(align) = align {
             element.style().align_items = Some(align);
@@ -1734,7 +1778,12 @@ fn apply_values(
                 "baseline" => Some(Some(AlignSelf::Baseline)),
                 _ => None,
             },
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => None,
         };
         if let Some(align) = align {
             element.style().align_self = align;
@@ -1755,7 +1804,12 @@ fn apply_values(
                 "spaceEvenly" => Some(AlignContent::SpaceEvenly),
                 _ => None,
             },
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => None,
         };
         if let Some(align) = align {
             element.style().align_content = Some(align);
@@ -1778,7 +1832,12 @@ fn apply_values(
                 "spaceEvenly" => Some(JustifyContent::SpaceEvenly),
                 _ => None,
             },
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => None,
         };
         if let Some(justify) = justify {
             element.style().justify_content = Some(justify);
@@ -1808,7 +1867,15 @@ fn apply_values(
             RValue::Keyword(keyword) if keyword == "nowrap" => {
                 element.style().flex_wrap = Some(gpui::FlexWrap::NoWrap)
             }
-            _ => issues.push(unsupported("wrap", "GPUI supports wrap and nowrap only")),
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => {
+                issues.push(unsupported("wrap", "GPUI supports wrap and nowrap only"))
+            }
         }
     }
     if let Some(value) = values.get("flexBasis") {
@@ -1817,7 +1884,13 @@ fn apply_values(
             RValue::Keyword(keyword) if keyword == "auto" => {
                 element.style().flex_basis = Some(Length::Auto)
             }
-            _ => match as_length(value) {
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => match as_length(value) {
                 Some(length) => element.style().flex_basis = Some(gpui_length(length)),
                 None => issues.push(unsupported("flexBasis", "expected a length or auto")),
             },
@@ -1841,7 +1914,12 @@ fn apply_values(
                     "auto" => None,
                     _ => None,
                 },
-                _ => None,
+                RValue::Length(_)
+                | RValue::Number(_)
+                | RValue::Color(_)
+                | RValue::Tracks(_)
+                | RValue::Transforms(_)
+                | RValue::FillLayers(_) => None,
             };
             if let Some(overflow) = overflow {
                 if axis {
@@ -1867,7 +1945,12 @@ fn apply_values(
                     "fixed and sticky positioning have no native GPUI API",
                 )),
             },
-            _ => issues.push(unsupported("position", "expected a keyword")),
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => issues.push(unsupported("position", "expected a keyword")),
         }
     }
     for (property, side) in [
@@ -1901,7 +1984,13 @@ fn apply_values(
         used.insert("boxSizing");
         match value {
             RValue::Keyword(keyword) if keyword == "content-box" || keyword == "border-box" => {}
-            _ => issues.push(unsupported(
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => issues.push(unsupported(
                 "boxSizing",
                 "expected content-box or border-box",
             )),
@@ -1961,7 +2050,13 @@ fn apply_values(
                         _ => {}
                     }
                 }
-                _ => match as_length(value) {
+                RValue::Length(_)
+                | RValue::Number(_)
+                | RValue::Color(_)
+                | RValue::Keyword(_)
+                | RValue::Tracks(_)
+                | RValue::Transforms(_)
+                | RValue::FillLayers(_) => match as_length(value) {
                     Some(length) => {
                         let definite = gpui_definite(length);
                         let gp = gpui_length(length);
@@ -2054,7 +2149,15 @@ fn apply_values(
         match value {
             RValue::Keyword(keyword) if keyword == "italic" => element = element.italic(),
             RValue::Keyword(keyword) if keyword == "normal" => element = element.not_italic(),
-            _ => issues.push(unsupported("fontStyle", "GPUI supports normal and italic")),
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => {
+                issues.push(unsupported("fontStyle", "GPUI supports normal and italic"))
+            }
         }
     }
     if let Some(value) = values.get("lineHeight") {
@@ -2062,7 +2165,13 @@ fn apply_values(
         match value {
             RValue::Number(number) => element = element.line_height(relative(*number as f32)),
             RValue::Length(length) => element = element.line_height(gpui_definite(*length)),
-            _ => issues.push(unsupported("lineHeight", "expected a length or number")),
+            RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => {
+                issues.push(unsupported("lineHeight", "expected a length or number"))
+            }
         }
     }
     if let Some(value) = values.get("textAlign") {
@@ -2074,7 +2183,12 @@ fn apply_values(
                 "left" | "start" | "justify" => element = element.text_align(TextAlign::Left),
                 _ => issues.push(unsupported("textAlign", "unknown text alignment")),
             },
-            _ => issues.push(unsupported("textAlign", "expected a keyword")),
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => issues.push(unsupported("textAlign", "expected a keyword")),
         }
     }
     if let Some(value) = values.get("textDecorationLine") {
@@ -2089,7 +2203,14 @@ fn apply_values(
                     "unsupported decoration line",
                 )),
             },
-            _ => issues.push(unsupported("textDecorationLine", "expected a keyword")),
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => {
+                issues.push(unsupported("textDecorationLine", "expected a keyword"))
+            }
         }
     }
     if let Some(value) = values.get("whiteSpace") {
@@ -2101,7 +2222,13 @@ fn apply_values(
             RValue::Keyword(keyword) if keyword == "normal" => {
                 element = element.whitespace_normal()
             }
-            _ => issues.push(unsupported(
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => issues.push(unsupported(
                 "whiteSpace",
                 "GPUI supports normal and nowrap only",
             )),
@@ -2240,7 +2367,12 @@ fn apply_values(
                 Ok(shadows) => element.style().box_shadow = Some(shadows),
                 Err(error) => issues.push(error),
             },
-            _ => issues.push(unsupported(
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => issues.push(unsupported(
                 "boxShadow",
                 "expected canonical serialized shadow keyword",
             )),
@@ -2282,7 +2414,12 @@ fn apply_values(
                     .get("shadowColor")
                     .and_then(|value| match value {
                         RValue::Color(color) => Some(hsla(*color)),
-                        _ => None,
+                        RValue::Length(_)
+                        | RValue::Number(_)
+                        | RValue::Keyword(_)
+                        | RValue::Tracks(_)
+                        | RValue::Transforms(_)
+                        | RValue::FillLayers(_) => None,
                     })
                     .unwrap_or_else(|| hsla(0x000000ff)),
                 offset: point(px(x), px(y)),
@@ -2687,7 +2824,12 @@ fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
         .get("fontFamily")
         .and_then(|value| match value {
             RValue::Keyword(families) => Some(families.clone()),
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => None,
         })
         .and_then(|families| {
             families
@@ -2710,7 +2852,12 @@ fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
             .get("fontWeight")
             .and_then(|value| match value {
                 RValue::Number(weight) => Some(FontWeight(*weight as f32)),
-                _ => None,
+                RValue::Length(_)
+                | RValue::Color(_)
+                | RValue::Keyword(_)
+                | RValue::Tracks(_)
+                | RValue::Transforms(_)
+                | RValue::FillLayers(_) => None,
             })
             .unwrap_or_default(),
         style: match values.get("fontStyle") {
@@ -2725,7 +2872,12 @@ fn inline_text_run(values: &BTreeMap<String, RValue>, len: usize) -> TextRun {
         .get("color")
         .and_then(|value| match value {
             RValue::Color(color) => Some(hsla(*color)),
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::FillLayers(_) => None,
         })
         .unwrap_or_else(|| hsla(0x000000ff));
     let decoration = values.get("textDecorationLine");
@@ -3235,7 +3387,7 @@ fn string_prop(node: &Value, name: &str) -> Option<String> {
     match literal_prop(node, name)? {
         Value::String(text) => Some(text),
         Value::Number(number) => Some(number.to_string()),
-        _ => None,
+        Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
     }
 }
 
@@ -3288,7 +3440,12 @@ fn svg_attr_name(name: &str) -> Option<String> {
 fn svg_dom_id(node: &Value) -> Option<String> {
     if let Some(id) = literal_prop(node, "id").and_then(|value| match value {
         Value::String(text) if !text.is_empty() => Some(text),
-        _ => None,
+        Value::Null
+        | Value::Bool(_)
+        | Value::Number(_)
+        | Value::String(_)
+        | Value::Array(_)
+        | Value::Object(_) => None,
     }) {
         return Some(id);
     }
@@ -3373,7 +3530,9 @@ fn serialize_svg_node(node: &Value, out: &mut String, depth: usize) -> Result<()
                 Value::String(text) => text,
                 Value::Number(number) => number.to_string(),
                 Value::Bool(value) => value.to_string(),
-                _ => return Err(format!("inline SVG attribute {name} is not scalar")),
+                Value::Null | Value::Array(_) | Value::Object(_) => {
+                    return Err(format!("inline SVG attribute {name} is not scalar"));
+                }
             };
             out.push(' ');
             out.push_str(&attr);
@@ -3426,7 +3585,9 @@ fn serialized_inline_svg(node: &Value, color: Option<u32>) -> Result<String, Str
 fn svg_viewbox(node: &Value) -> Option<(f32, f32, f32, f32)> {
     let text = match literal_prop(node, "viewBox")? {
         Value::String(text) => text,
-        _ => return None,
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_) => {
+            return None;
+        }
     };
     let numbers = text
         .split(|character: char| character.is_whitespace() || character == ',')
@@ -3459,7 +3620,11 @@ fn record_svg_geometry(
         let preserve = literal_prop(model, "preserveAspectRatio")
             .and_then(|value| match value {
                 Value::String(text) => Some(text),
-                _ => None,
+                Value::Null
+                | Value::Bool(_)
+                | Value::Number(_)
+                | Value::Array(_)
+                | Value::Object(_) => None,
             })
             .unwrap_or_else(|| "xMidYMid meet".to_owned());
         if preserve.starts_with("none") {
@@ -3622,7 +3787,12 @@ fn render_image_or_svg_node(
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
     let color = computed.values.get("color").and_then(|value| match value {
         RValue::Color(color) => Some(*color),
-        _ => None,
+        RValue::Length(_)
+        | RValue::Number(_)
+        | RValue::Keyword(_)
+        | RValue::Tracks(_)
+        | RValue::Transforms(_)
+        | RValue::FillLayers(_) => None,
     });
     let serialized_svg = if tag == "svg" {
         serialized_inline_svg(node, color).ok()
@@ -3731,13 +3901,13 @@ fn selected_option_text(select: &Value) -> Option<Result<String, String>> {
     let select_value = literal_prop(select, "value").and_then(|value| match value {
         Value::String(text) => Some(text),
         Value::Number(number) => Some(number.to_string()),
-        _ => None,
+        Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
     });
     let option_value = |option: &Value| {
         literal_prop(option, "value").and_then(|value| match value {
             Value::String(text) => Some(text),
             Value::Number(number) => Some(number.to_string()),
-            _ => None,
+            Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
         })
     };
     let selected = select_value
@@ -3928,6 +4098,130 @@ fn collect_tokens(model: &Value) -> BTreeMap<String, Value> {
         .collect()
 }
 
+fn report_list_marker(
+    node: &Value,
+    values: &BTreeMap<String, RValue>,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+    report: &mut RenderReport,
+) {
+    let Some(marker) = node.get("marker") else {
+        return;
+    };
+    let content = marker.get("content").unwrap_or(&Value::Null);
+    let content_kind = content.get("kind").and_then(Value::as_str).unwrap_or("");
+    if content_kind == "unresolved" {
+        report.push(issue(
+            "listMarkerContent",
+            "list marker content",
+            content
+                .get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("list marker content is unresolved"),
+            false,
+        ));
+        return;
+    }
+    if content_kind == "image" {
+        report.push(issue(
+            "listMarkerContent",
+            "list marker image",
+            "list marker images are unsupported by the GPUI renderer",
+            true,
+        ));
+        return;
+    }
+    let visible_text = content_kind == "text"
+        && content
+            .get("text")
+            .and_then(Value::as_str)
+            .is_some_and(|text| !text.is_empty());
+    if !visible_text {
+        return;
+    }
+    if let Some(position) = marker.get("position")
+        && position.get("kind").and_then(Value::as_str) == Some("unresolved")
+    {
+        report.push(issue(
+            "listMarkerPosition",
+            "list marker position",
+            position
+                .get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("list marker position is unresolved"),
+            false,
+        ));
+    }
+    if let Some(font) = marker.get("font") {
+        match font.get("kind").and_then(Value::as_str) {
+            Some("unresolved") => report.push(issue(
+                "listMarkerFont",
+                "list marker font",
+                font.get("reason")
+                    .and_then(Value::as_str)
+                    .unwrap_or("list marker font is unresolved"),
+                false,
+            )),
+            Some("resolved") => {
+                if let Some(letter_spacing) = font.get("letterSpacing") {
+                    match resolve_style_value(
+                        letter_spacing,
+                        "listMarkerLetterSpacing",
+                        values,
+                        tokens,
+                        env,
+                        env.root_font_size,
+                        env.width,
+                        0,
+                    ) {
+                        Ok(RValue::Keyword(keyword)) if keyword == "normal" => {}
+                        Ok(RValue::Length(length))
+                            if match length {
+                                LengthValue::Px(px) => px.abs() <= 0.001,
+                                LengthValue::Fraction(fraction) => fraction.abs() <= 0.001,
+                            } => {}
+                        Ok(_) => report.push(issue(
+                            "listMarkerLetterSpacing",
+                            "list marker letter-spacing",
+                            "nonzero marker letter-spacing is unsupported by the GPUI renderer",
+                            true,
+                        )),
+                        Err(error) => report.push(error),
+                    }
+                }
+            }
+            _ => report.push(issue(
+                "listMarkerFont",
+                "list marker font",
+                "list marker font evidence is missing or unsupported",
+                false,
+            )),
+        }
+    }
+    if let Some(color) = marker.get("color") {
+        match resolve_style_value(
+            color,
+            "listMarkerColor",
+            values,
+            tokens,
+            env,
+            env.root_font_size,
+            env.width,
+            0,
+        ) {
+            Ok(RValue::Color(_)) => {}
+            Ok(RValue::Keyword(keyword)) if keyword.eq_ignore_ascii_case("currentcolor") => {}
+            Ok(_) => report.push(issue(
+                "listMarkerColor",
+                "list marker color",
+                "list marker color is unsupported by the GPUI renderer",
+                true,
+            )),
+            Err(error) => report.push(error),
+        }
+    }
+}
+
 fn collect_report_node(
     node: &Value,
     parent_values: &BTreeMap<String, RValue>,
@@ -3943,6 +4237,7 @@ fn collect_report_node(
         for item in computed.issues {
             report.push(item);
         }
+        report_list_marker(node, &computed.values, tokens, env, report);
         // Re-run application against a detached div so unsupported native features use the
         // same decision path as painting. Layout is unaffected by this detached analysis.
         let (_, unrenderable) = apply_values(div(), &computed.values, env);
@@ -4456,6 +4751,111 @@ mod tests {
         };
         assert!(!item.unrenderable);
         assert!(item.text.contains("var(--x)"));
+    }
+
+    fn marker_report_model(marker: Value) -> Value {
+        json!({
+            "documentStyle":{
+                "rootFontSize":{"value":16,"unit":"px"},
+                "colorScheme":"light"
+            },
+            "components":[{"root":{
+                "kind":"element",
+                "id":"item",
+                "tag":"li",
+                "style":[],
+                "marker":marker,
+                "children":[]
+            }}]
+        })
+    }
+
+    fn resolved_marker_font(letter_spacing: Value) -> Value {
+        json!({
+            "kind":"resolved",
+            "family":{"kind":"keyword","value":"Arial"},
+            "size":{"kind":"length","value":16,"unit":"px"},
+            "weight":{"kind":"number","value":400},
+            "style":{"kind":"keyword","value":"normal"},
+            "letterSpacing":letter_spacing,
+            "lineHeight":{"kind":"keyword","value":"normal"},
+            "whiteSpace":{"kind":"keyword","value":"pre"},
+            "textTransform":{"kind":"keyword","value":"none"},
+            "variantNumeric":{"kind":"keyword","value":"tabular-nums"}
+        })
+    }
+
+    #[test]
+    fn resolved_text_list_marker_is_not_reported() {
+        let model = marker_report_model(json!({
+            "position":{"kind":"outside"},
+            "content":{"kind":"text","text":"1. ","counterStyle":"decimal"},
+            "font":resolved_marker_font(json!({"kind":"keyword","value":"normal"}))
+        }));
+        let report = analyze_model(&model, &env());
+        assert!(
+            report
+                .unresolved
+                .iter()
+                .chain(report.unrenderable.iter())
+                .all(|item| !item.property.starts_with("listMarker")),
+            "unexpected marker issues: {report:?}"
+        );
+    }
+
+    #[test]
+    fn image_and_nonzero_letter_spacing_list_markers_are_reported_unrenderable() {
+        let image_model = marker_report_model(json!({
+            "position":{"kind":"outside"},
+            "content":{"kind":"image","image":{"kind":"image","paint":{"kind":"solid"}}},
+            "font":resolved_marker_font(json!({"kind":"keyword","value":"normal"}))
+        }));
+        let report = analyze_model(&image_model, &env());
+        assert!(
+            report
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "listMarkerContent"),
+            "image marker must be unrenderable: {report:?}"
+        );
+
+        let spaced_model = marker_report_model(json!({
+            "position":{"kind":"outside"},
+            "content":{"kind":"text","text":"1. ","counterStyle":"decimal"},
+            "font":resolved_marker_font(json!({"kind":"length","value":1,"unit":"px"}))
+        }));
+        let report = analyze_model(&spaced_model, &env());
+        assert!(
+            report
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "listMarkerLetterSpacing"),
+            "nonzero marker letter-spacing must be unrenderable: {report:?}"
+        );
+    }
+
+    #[test]
+    fn unresolved_list_marker_facets_are_reported_unresolved() {
+        let model = marker_report_model(json!({
+            "position":{"kind":"unresolved","reason":"position test"},
+            "content":{"kind":"text","text":"1. "},
+            "font":{"kind":"unresolved","reason":"font test"},
+            "color":{"kind":"unresolved","text":"var(--marker)","reason":"color test"}
+        }));
+        let report = analyze_model(&model, &env());
+        for (property, reason) in [
+            ("listMarkerPosition", "position test"),
+            ("listMarkerFont", "font test"),
+            ("listMarkerColor", "color test"),
+        ] {
+            assert!(
+                report
+                    .unresolved
+                    .iter()
+                    .any(|item| { item.property == property && item.reason.contains(reason) }),
+                "missing {property} issue: {report:?}"
+            );
+        }
     }
 
     #[test]

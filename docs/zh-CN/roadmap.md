@@ -150,7 +150,7 @@ flowchart TD
 | 6. Slots, state, and lists | v0.3.0 | 在 UI 中切换槽位值、已声明状态和列表数量（0、1、many）。根据列表项 schema 自动生成 mock 项。隐藏或未知类型保持为占位。 | 切换 `isOpen` 或列表数量时，画面在无网络、无处理函数的情况下变化。已保存的值集会保留。 |
 | 7. Optional render machine | v0.3.x | 通用校验任务：输入 surface、cell、state、size，输出 frame、render tree 和 fidelity。关于常驻渲染服务器和并发浏览器工作的议题（[#343](https://github.com/de-novo/dui/issues/343)、[#344](https://github.com/de-novo/dui/issues/344)）属于这条轨道，而不是默认地图。 | 任务运行时记录保真度。默认地图 CI 仍不使用浏览器。 |
 | 8. Figma export | after v0.3.0 | 仅根据模型创建画板和变体。在可能时把 token 名称映射为 Figma 变量。 | 只读导出不需要快照。 |
-| 9. GPUI canvas | from v1.0.0 | 尝试单一的 Rust/GPUI 画布渲染器：在桌面上以原生方式运行，在 Web 应用画布中以 WASM 运行（WebGPU，回退为 WebGL2）。React 外壳（列表、设置、表单）留在画布之外。基础组件使用 GPUI Kit。 | 前提：包含网页后端的稳定官方 `gpui` crate；已验证韩语 IME 和文本选择。规划仅存在于 Web 的缺口：用于无障碍、文本选择和查找的 DOM 覆盖层；打包字体；在上游提供稳定版退出选项之前，默认 Web 构建需要 nightly Rust；单一画布窗口。对照 TypeScript 渲染器测量打包体积和标签页内存并记录数字（已公布的参考值是 Zed 的 Delta 网页打包，约 23MB）。在这些测量上胜出之前，GPUI 画布保持为可选项。在此之前，默认屏幕渲染器仍是最小 TypeScript/DOM 渲染器。 |
+| 9. GPUI canvas | from v1.0.0 | 尝试单一的 Rust/GPUI 画布渲染器：在桌面上以原生方式运行，在 Web 应用画布中以 WASM 运行（WebGPU，回退为 WebGL2）。React 外壳（列表、设置、表单）留在画布之外。基础组件使用 GPUI Kit。 | 前提：包含网页后端的稳定官方 `gpui` crate；已验证韩语 IME 和文本选择。规划仅存在于 Web 的缺口：用于无障碍、文本选择和查找的 DOM 覆盖层；打包字体；在上游提供稳定版退出选项之前，默认 Web 构建需要 nightly Rust；单一画布窗口。对照 TypeScript 渲染器测量打包体积和标签页内存并记录数字（已公布的参考值是 Zed 的 Delta 网页打包，约 23MB）。在这些测量上胜出之前，GPUI 画布保持为可选项。在此之前，默认屏幕渲染器仍是最小 TypeScript/DOM 渲染器。应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）：所有交互界面都迁移到该应用；参见 [GPUI 应用边界](#gpui-app-boundary)。 |
 
 **第 2 阶段测量（2026-11-27）。** 在一台笔记本上用发布构建端到端运行 `dui map --build-dir`，每项在同一主目录中运行两次（[#368](https://github.com/de-novo/dui/issues/368)）。对显式目标的第二次运行会重新渲染所有格子，因此截图路径从中得不到加速。文件变更后的真正增量更新属于第 5 阶段。
 
@@ -187,6 +187,13 @@ flowchart TD
 **GPUI 画布（自 v1.0.0）。** 在默认近似渲染器就位之后，从优化出发，尝试单一的 Rust/GPUI 画布渲染器：同一份代码在桌面上以原生方式运行，在 Web 应用画布中以 WASM 运行（WebGPU，回退为 WebGL2）。React 外壳（列表、设置、表单）留在画布之外。基础组件来自 GPUI Kit。这是在应用内运行的渲染器，不是无头浏览器，也不改变默认地图路径的[绝不做的事](#never)规则。
 
 GPUI Kit 的 Web 路径是组件展示，而非经过验证的生产 Web 应用路径，因此这仍是一次尝试。须等到官方 `gpui` crate 稳定且包含网页后端，并在该后端上验证韩语 IME 和文本选择之后再开始。需要预先规划的仅存在于 Web 的缺口如下：浏览器后端没有无障碍树（桌面端使用 AccessKit），因此用 DOM 覆盖层补齐无障碍、文本选择和查找；无法读取系统字体，必须打包字体；在上游提供稳定版退出选项之前，默认 Web 构建需要 nightly Rust；网页后端只使用一个画布窗口。应用内搜索、选择和快捷键在 GPUI 中实现一次，供桌面和 Web 共用。必须对照 TypeScript 渲染器测量打包体积和标签页内存并记录数字。已公布的参考值是 Zed 的 Delta 网页打包，约 23MB；该数字既不是 dui 的测量结果，也不是目标。在这些测量上胜出之前，GPUI 画布保持为可选项。在此之前，默认屏幕渲染器是最小 TypeScript/DOM 渲染器。
+
+<a id="gpui-app-boundary"></a>
+**GPUI 应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）。** 只有静态的 `dui.sh` 落地页和文档页（`site/index.html`、`site/architecture.html`、`site/cli.html`、`site/examples.html`）保持为静态 HTML。所有交互式 dui 功能都运行在同一个 GPUI 应用上（桌面端原生运行，浏览器中以单线程 WebAssembly 运行），并按 `dui-layout` 几何位置直接绘制带版本的源模型。范围包括 `dui.sh/demo/` 展示、`dui open`、`dui desktop` 卡片、2D 屏幕地图、状态、槽位和宽度切换、元素检查器、diff 与对比、评论和搜索。替换目标：
+- `apps/canvas` 中的 HTML 近似渲染器（`ApproximateModelFrame.tsx`、`directCss.ts`）及其外围的 React/DOM 地图。
+- 默认的捕获 PNG 卡片：`CaptureCard.tsx`、桌面查看器的 PNG `RenderImage` 卡片，以及 Pages 演示的 PNG 归档。
+
+`--capture` PNG 仅作为可选的像素验证证据保留，不会填充默认卡片。各目标何时退役，仍由第 9 阶段的切换条件和验证（spike，[#1494](https://github.com/de-novo/dui/issues/1494)）决定；单一查看器的决定见 [#1493](https://github.com/de-novo/dui/issues/1493)。
 
 **托管方向。** 正在考虑类似 Sentry 的模式：核心 CLI（`dui map`、diff、本地渲染和 JSON 导出）保持开源，日后可由托管服务保存带有代码位置映射的 CI 上传、在每个 pull request 上展示界面对比、与 Figma 插件同步，并把设计评论关联回代码位置，同时提供团队权限。这只是待探索的方向，并非承诺。
 

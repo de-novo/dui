@@ -274,7 +274,7 @@
                 "property": "borderRightWidth",
                 "value": {
                   "kind": "length",
-                  "value": 5,
+                  "value": 18,
                   "unit": "px"
                 },
                 "from": {

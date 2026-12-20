@@ -274,7 +274,7 @@
                 "property": "aspectRatio",
                 "value": {
                   "kind": "number",
-                  "value": 1.5
+                  "value": 2.75
                 },
                 "from": {
                   "syntax": "inline",

@@ -186,12 +186,12 @@
                   "axes": [
                     {
                       "tag": "opsz",
-                      "value": 14,
+                      "value": 30,
                       "origin": "optical-sizing"
                     },
                     {
                       "tag": "wght",
-                      "value": 650,
+                      "value": 300,
                       "origin": "font-matching"
                     }
                   ]

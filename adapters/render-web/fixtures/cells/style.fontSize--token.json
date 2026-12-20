@@ -183,7 +183,7 @@
                 "property": "fontSize",
                 "value": {
                   "kind": "length",
-                  "value": 24,
+                  "value": 37,
                   "unit": "px"
                 },
                 "from": {

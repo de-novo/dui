@@ -155,7 +155,10 @@ pub fn parse_stylesheet(
 /// CSS identifiers also accept non-ASCII code points (CSS Syntax §4.2). Outside strings,
 /// comments and escapes, give the grammar ASCII name bytes of equal length. Otherwise a
 /// sequence of valid class names can turn the entire stylesheet into one ERROR node.
-/// Selectors and values still come from the original source.
+/// Escapes are valid identifier code points too (CSS Syntax §2.1): `\#` or a hex escape
+/// can occur in an ID selector even though the grammar accepts escapes only in class
+/// names. Replace each complete escape with same-length ASCII name bytes so the grammar
+/// sees the same rule structure. Selectors and values still come from the original source.
 pub fn parser_input(src: &str) -> Cow<'_, str> {
     let bytes = src.as_bytes();
     let mut masked: Option<Vec<u8>> = None;
@@ -167,8 +170,10 @@ pub fn parser_input(src: &str) -> Cow<'_, str> {
             }
             quote @ (b'"' | b'\'') => i = skip_string(bytes, i + 1, quote),
             b'\\' => {
-                i += 2;
-                while bytes.get(i).is_some_and(|byte| byte & 0xc0 == 0x80) {
+                if let Some(end) = crate::syntax::consume_css_escape(src, i) {
+                    masked.get_or_insert_with(|| bytes.to_vec())[i..end].fill(b'x');
+                    i = end;
+                } else {
                     i += 1;
                 }
             }
@@ -308,6 +313,18 @@ mod tests {
     }
 
     #[test]
+    fn valid_ident_escapes_are_masked_without_changing_offsets() {
+        let src = r"#\# .before{content:'\#'}#\31 23 .after{display:grid}";
+        let masked = parser_input(src);
+        assert_eq!(masked.len(), src.len());
+        assert_eq!(
+            masked,
+            r"#xx .before{content:'\#'}#xxxx23 .after{display:grid}"
+        );
+        assert_eq!(parser_input(".a\\\n{color:red}"), ".a\\\n{color:red}");
+    }
+
+    #[test]
     fn non_ascii_names_keep_selector_text_offsets_and_later_rules() {
         let css = ".ͼ1.활성{color:red} .編集{display:flex} .next{display:grid}";
         let file = StylesheetFile::parse("x.css", css.into()).expect("parse");
@@ -319,7 +336,20 @@ mod tests {
         assert_eq!(rules[1].selector, ".編集");
         assert_eq!(rules[2].declarations[0].from.text, "display:grid");
         let escaped = r#".\한{content:"한"}/*한*/"#;
-        assert_eq!(parser_input(escaped), escaped);
+        let masked = parser_input(escaped);
+        assert_eq!(masked.len(), escaped.len());
+        assert_eq!(masked, ".xxxx{content:\"한\"}/*한*/");
+        let file = StylesheetFile::parse("escaped.css", escaped.into()).expect("parse");
+        assert!(!file.tree.root_node().has_error());
+        let table = crate::parse_file(&file);
+        assert_eq!(
+            table.model.rules[0].selector,
+            escaped.split('{').next().expect("selector")
+        );
+        assert_eq!(
+            table.model.rules[0].selector_ast.compounds[0].classes,
+            vec!["한"]
+        );
     }
 
     #[test]

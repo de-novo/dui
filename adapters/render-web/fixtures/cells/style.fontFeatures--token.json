@@ -186,11 +186,11 @@
                   "settings": [
                     {
                       "tag": "kern",
-                      "value": 0
+                      "value": 1
                     },
                     {
-                      "tag": "tnum",
-                      "value": 1
+                      "tag": "liga",
+                      "value": 0
                     }
                   ]
                 },

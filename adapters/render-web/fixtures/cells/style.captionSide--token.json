@@ -274,7 +274,7 @@
                 "property": "captionSide",
                 "value": {
                   "kind": "keyword",
-                  "value": "bottom"
+                  "value": "top"
                 },
                 "from": {
                   "syntax": "inline",

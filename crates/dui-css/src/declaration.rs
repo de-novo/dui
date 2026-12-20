@@ -537,6 +537,157 @@ fn zoom_value(raw: &str) -> V {
     }
 }
 
+fn outline_unresolved(raw: &str, reason: &str) -> V {
+    V::Unresolved {
+        text: raw.into(),
+        reason: reason.into(),
+        refinement: None,
+    }
+}
+
+fn length_has_percent(value: &V) -> bool {
+    match value {
+        V::Length { unit, .. } => *unit == m::LengthUnit::Percent,
+        V::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            min.unit == m::LengthUnit::Percent
+                || preferred.unit == m::LengthUnit::Percent
+                || max.unit == m::LengthUnit::Percent
+        }
+        _ => false,
+    }
+}
+
+fn length_nonnegative(value: &V) -> bool {
+    match value {
+        V::Length { value, .. } => value.is_finite() && *value >= 0.0,
+        V::Clamp {
+            min,
+            preferred,
+            max,
+        } => min.value >= 0.0 && preferred.value >= 0.0 && max.value >= 0.0,
+        _ => false,
+    }
+}
+
+/// CSS Basic User Interface 4 §4.2. The `thin`/`medium`/`thick` keyword thicknesses are
+/// implementation-defined (CSS Backgrounds 3 §3.3 `<line-width>`), so the keyword stays
+/// as written and expansion converts it with the reference engine's mapping, exactly as
+/// border widths do. Lengths are non-negative and never percentages.
+fn outline_width_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let lower = raw.trim().to_ascii_lowercase();
+    if matches!(lower.as_str(), "thin" | "medium" | "thick") {
+        return V::Keyword { value: lower };
+    }
+    match length_or_calc(raw) {
+        Some(value) if length_nonnegative(&value) && !length_has_percent(&value) => value,
+        Some(_) => outline_unresolved(
+            raw,
+            "outline-width must be a non-negative length and never uses percentages",
+        ),
+        None => outline_unresolved(raw, "Unsupported outline-width value"),
+    }
+}
+
+/// CSS Basic User Interface 4 §4.3. `auto` is a valid specified keyword, but it draws
+/// the platform-dependent focus ring, whose appearance the environment does not prove;
+/// `hidden` is not a legal outline style at all.
+pub(crate) fn outline_style_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let lower = raw.trim().to_ascii_lowercase();
+    if lower == "auto" {
+        return outline_unresolved(
+            raw,
+            "outline-style auto draws the platform-dependent focus ring whose appearance is not proven",
+        );
+    }
+    if matches!(
+        lower.as_str(),
+        "none" | "dotted" | "dashed" | "solid" | "double" | "groove" | "ridge" | "inset" | "outset"
+    ) {
+        return V::Keyword { value: lower };
+    }
+    outline_unresolved(raw, "Unsupported outline-style value")
+}
+
+/// CSS Basic User Interface 4 §4.4. When outline-style is not `auto`, `auto` computes to
+/// currentColor; expansion resolves that proven case. Otherwise `auto` represents the
+/// platform accent color, which the environment does not prove. `invert` was retired
+/// from the specification and current engines reject it.
+pub(crate) fn outline_color_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let trimmed = raw.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    if lower == "auto" {
+        return outline_unresolved(
+            raw,
+            "outline-color auto computes to currentColor unless outline-style is auto; the platform accent color is not proven",
+        );
+    }
+    if lower == "invert" {
+        return outline_unresolved(
+            raw,
+            "outline-color invert was retired from CSS Basic User Interface 4 and is unsupported",
+        );
+    }
+    if lower == "-webkit-focus-ring-color" {
+        return outline_unresolved(raw, "the platform focus-ring color is not proven");
+    }
+    if lower == "currentcolor" {
+        return V::Keyword {
+            value: "currentcolor".into(),
+        };
+    }
+    if let Some(value) = color(raw) {
+        return value;
+    }
+    if !trimmed.is_empty()
+        && trimmed
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+    {
+        // System color keywords resolve through the measured user-agent profile during
+        // expansion, exactly as on the border color properties.
+        return V::Keyword {
+            value: trimmed.into(),
+        };
+    }
+    outline_unresolved(raw, "Unsupported outline-color value")
+}
+
+/// CSS Basic User Interface 4 §4.5. The signed length may be negative, shrinking the
+/// outline into the border box. The `inset` keyword (csswg-drafts issue 13765) uses the
+/// negated used outline width yet computes to the keyword itself, so the used offset
+/// behind it — platform-dependent for the automatic width it exists for — is not a
+/// length the signed-length model can prove.
+fn outline_offset_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let lower = raw.trim().to_ascii_lowercase();
+    if lower == "inset" {
+        return outline_unresolved(
+            raw,
+            "outline-offset inset computes to the keyword itself and uses the negated used outline width, a value the reference engine does not implement",
+        );
+    }
+    match length_or_calc(raw) {
+        Some(value) if !length_has_percent(&value) => value,
+        Some(_) => outline_unresolved(raw, "outline-offset never uses percentages"),
+        None => outline_unresolved(raw, "Unsupported outline-offset value"),
+    }
+}
+
 fn keyword_value(raw: &str, values: &[(&str, &str)]) -> Option<V> {
     if let Some(keyword) = css_wide_keyword(raw) {
         return Some(V::Keyword { value: keyword });
@@ -1239,6 +1390,23 @@ fn text_underline_position_value(raw: &str) -> V {
     }
 }
 
+fn object_position_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    crate::fill::parse_position(raw).map_or_else(
+        || V::Unresolved {
+            text: raw.into(),
+            reason: "Unsupported object-position value".into(),
+            refinement: None,
+        },
+        |position| V::Position {
+            x: position.x,
+            y: position.y,
+        },
+    )
+}
+
 pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
     if let Some(mapped) = crate::value::flex_keyword(name, Some(raw), raw) {
         return Some(mapped);
@@ -1383,6 +1551,40 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             ),
             "clip-path" => (vec![P::ClipShape], crate::clip::clip_path_value(raw)),
             "clip" => (vec![P::ClipShape], crate::clip::legacy_clip_value(raw)),
+            "fill" => (vec![P::FillPaint], Some(crate::paint::paint_value(raw))),
+            "stroke" => (vec![P::StrokePaint], Some(crate::paint::paint_value(raw))),
+            "fill-opacity" => (
+                vec![P::FillOpacity],
+                Some(crate::paint::paint_opacity_value(raw)),
+            ),
+            "stroke-opacity" => (
+                vec![P::StrokeOpacity],
+                Some(crate::paint::paint_opacity_value(raw)),
+            ),
+            "stroke-width" => (
+                vec![P::StrokeWidth],
+                Some(crate::paint::stroke_width_or_offset_value(raw, true)),
+            ),
+            "stroke-dashoffset" => (
+                vec![P::StrokeDashOffset],
+                Some(crate::paint::stroke_width_or_offset_value(raw, false)),
+            ),
+            "stroke-linecap" => (
+                vec![P::StrokeLineCap],
+                Some(crate::paint::stroke_linecap_value(raw)),
+            ),
+            "stroke-linejoin" => (
+                vec![P::StrokeLineJoin],
+                Some(crate::paint::stroke_linejoin_value(raw)),
+            ),
+            "stroke-miterlimit" => (
+                vec![P::StrokeMiterlimit],
+                Some(crate::paint::stroke_miterlimit_value(raw)),
+            ),
+            "stroke-dasharray" => (
+                vec![P::StrokeDashArray],
+                Some(crate::paint::stroke_dasharray_value(raw)),
+            ),
             "letter-spacing" => (vec![P::LetterSpacing], crate::value::letter_spacing(raw)),
             "line-height" => (vec![P::LineHeight], crate::value::line_height(raw)),
             "gap" => (vec![P::Gap], crate::value::uniform_gap(raw)),
@@ -1522,6 +1724,10 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             ),
             "background-color" => (vec![P::Background], color(raw)),
             "border-color" => (vec![P::BorderColor], color(raw)),
+            "outline-width" => (vec![P::OutlineWidth], Some(outline_width_value(raw))),
+            "outline-style" => (vec![P::OutlineStyle], Some(outline_style_value(raw))),
+            "outline-color" => (vec![P::OutlineColor], Some(outline_color_value(raw))),
+            "outline-offset" => (vec![P::OutlineOffset], Some(outline_offset_value(raw))),
             "flex-grow" => (vec![P::Grow], crate::value::grow_factor(raw)),
             "flex-shrink" => (vec![P::Shrink], crate::value::grow_factor(raw)),
             "translate" => (
@@ -1552,6 +1758,23 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 keyword_value(raw, &[("fixed", "fixed"), ("content", "content")]),
             ),
             "zoom" => (vec![P::Zoom], Some(zoom_value(raw))),
+            "object-fit" => (
+                vec![P::ReplacedContentFit],
+                keyword_value(
+                    raw,
+                    &[
+                        ("fill", "fill"),
+                        ("contain", "contain"),
+                        ("cover", "cover"),
+                        ("none", "none"),
+                        ("scale-down", "scale-down"),
+                    ],
+                ),
+            ),
+            "object-position" => (
+                vec![P::ReplacedContentPosition],
+                Some(object_position_value(raw)),
+            ),
             "appearance" | "-webkit-appearance" => (
                 vec![P::Appearance],
                 matches!(raw, "none" | "auto" | "textfield" | "menulist" | "button")
@@ -1600,6 +1823,11 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 };
                 (vec![P::TabSize], parsed)
             }
+            "table-layout" => (
+                vec![P::TableLayout],
+                keyword_value(raw, &[("auto", "auto"), ("fixed", "fixed")]),
+            ),
+            "border-spacing" => (vec![P::BorderSpacing], crate::value::border_spacing(raw)),
             "opacity" => (
                 vec![P::Opacity],
                 raw.parse::<f64>()
@@ -1867,6 +2095,79 @@ mod tests {
                 matches!(value, V::Unresolved { .. }),
                 "{invalid}: {value:?}"
             );
+        }
+    }
+
+    #[test]
+    fn object_fit_parses_its_closed_keyword_set() {
+        for raw in ["fill", "contain", "cover", "none", "SCALE-DOWN"] {
+            let Some((props, V::Keyword { value })) = declaration("object-fit", raw) else {
+                panic!("object-fit must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::ReplacedContentFit]);
+            assert_eq!(value, raw.to_ascii_lowercase());
+        }
+        let Some((_, V::Keyword { value })) = declaration("object-fit", "inherit") else {
+            panic!("CSS-wide keyword must stay generic")
+        };
+        assert_eq!(value, "inherit");
+        for raw in ["scaleDown", "auto", "fill fill", "var(--fit)", ""] {
+            let Some((props, value)) = declaration("object-fit", raw) else {
+                panic!("object-fit must keep a declaration: {raw}")
+            };
+            assert_eq!(props, vec![P::ReplacedContentFit]);
+            assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
+        }
+    }
+
+    #[test]
+    fn object_position_parses_spec_position_forms() {
+        let cases = [
+            ("center", (0.5, None, 0.5, None)),
+            ("top", (0.5, None, 0.0, None)),
+            ("25% 75%", (0.25, None, 0.75, None)),
+            ("bottom right", (1.0, None, 1.0, None)),
+            ("10px 20px", (0.0, Some(10.0), 0.0, Some(20.0))),
+            (
+                "right 10px bottom 20px",
+                (1.0, Some(-10.0), 1.0, Some(-20.0)),
+            ),
+            (
+                "bottom 20px right 10px",
+                (1.0, Some(-10.0), 1.0, Some(-20.0)),
+            ),
+        ];
+        for (raw, (x_alignment, x_offset, y_alignment, y_offset)) in cases {
+            let Some((props, V::Position { x, y })) = declaration("object-position", raw) else {
+                panic!("object-position must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::ReplacedContentPosition]);
+            assert_eq!(x.alignment, x_alignment, "{raw}");
+            assert_eq!(
+                x.offset.as_ref().map(|length| length.value),
+                x_offset,
+                "{raw}"
+            );
+            assert_eq!(y.alignment, y_alignment, "{raw}");
+            assert_eq!(
+                y.offset.as_ref().map(|length| length.value),
+                y_offset,
+                "{raw}"
+            );
+        }
+        for raw in [
+            "top 20px",
+            "left 10px top",
+            "left 10px top 20px bottom",
+            "left 10px bottom 20px right",
+            "var(--position)",
+            "",
+        ] {
+            let Some((props, value)) = declaration("object-position", raw) else {
+                panic!("object-position must keep a declaration: {raw}")
+            };
+            assert_eq!(props, vec![P::ReplacedContentPosition]);
+            assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
         }
     }
 
@@ -2156,7 +2457,6 @@ mod tests {
             "hanging each-line 0",
             "2em 3em",
             "hanging",
-            "calc(1px + 1%)",
             "",
         ] {
             let Some((props, value)) = declaration("text-indent", raw) else {
@@ -2165,6 +2465,14 @@ mod tests {
             assert_eq!(props, vec![P::TextIndent]);
             assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
         }
+        let Some((props, value)) = declaration("text-indent", "calc(1px + 1%)") else {
+            panic!("text-indent must keep a percentage calculation");
+        };
+        assert_eq!(props, vec![P::TextIndent]);
+        assert!(
+            matches!(value, V::LengthExpression { .. }),
+            "calc(1px + 1%): {value:?}"
+        );
     }
 
     #[test]

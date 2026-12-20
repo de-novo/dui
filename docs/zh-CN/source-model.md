@@ -1,7 +1,13 @@
 # dui 源码模型
+> 2026-12-20: 英文版新增了 `outline` union 样式概念：`outlineStyle`/`outlineWidth`/`outlineColor`/`outlineOffset` 四个属性的词汇表行、`outline` 简写分解与 `auto` 解析规则、纯绘制分类以及各平台映射表（#1584）。本译文尚未同步。
+> 2026-12-20：英文版新增矢量绘制 union 样式概念：SVG 2 §13 的 `fillPaint`/`strokePaint`/`fillOpacity`/`strokeOpacity`/`strokeWidth`/`strokeLineCap`/`strokeLineJoin`/`strokeMiterlimit`/`strokeDashArray`/`strokeDashOffset` 十个模型属性、`dashPattern` 值结构、呈现属性与样式表胜出者在同一级联中相遇的规则（SVG 2 §6.6）、`currentcolor` 的继承解析、`url()` 绘制服务器与 `context-fill`/`context-stroke` 的 unresolved 处理，以及各平台映射表（#1579）。本译文尚未同步。
+> 2026-12-20：英文版新增 `inlineTruncation`（CSS `text-overflow` 的行内溢出截断）模型属性、CSS 映射规则和省略号共享布局输出说明（#1582）。本译文尚未同步。
+> 2026-12-20：英文版新增 document ancestry proof 合约、version-1 build element mapping intake artifact、expansion-only `omittedComponentAncestors` 证据，以及缺失、过期、歧义、动态或 settled-only 证据保持保守边界的规则（#1035）。本译文尚未同步。
 > 2026-12-20：英文版新增 shadow host 边界证据规则：版本化 `shadowRoot` 记录 shadow tree、slot 分配、嵌套根、闭合/截断省略和 scoped stylesheet 顺序；缺少 slot/stylesheet 列表是证据不完整，未证明的 shadow host 保持 unverified/unknown 而不是空叶子（#1350）。本译文尚未同步。
 > 2026-12-20：英文版为观测重定向规则补充了 fail-closed 条款：只要状态集中任一状态播种了没有值形态证明的键（既不是声明 fixture，也没有编译器形态证明——`sessionWrites` 写入形态、`consumerShapeProof` 读取证明或 schema 证明的 typed mock——例如 `runtime-observed` 不透明字符串），即使所有状态都稳定在同一目标也不记录边。报告以 `state-input-unproven: <state>: <key> has no proven value shape` 失败关闭，相关状态条目携带 `unprovenInputs`（#1015）。本译文尚未同步。
 > 2026-12-19：英文版记录两项决定。(1) 观察到的导航只有在该路由确定性状态集（默认状态与所有适用的 `mock:` 状态）下的执行全部到达同一具体目标路由时，才成为 `evidence: "observed-all-states"` 的重定向边；状态不一致或任一状态在稳定前失败时不记录边，按状态分别报告（#1015）。实现细节已加入英文版：仅当默认状态执行因离开请求路由而失败时才进行证明，最多为默认执行加三个 mock 状态执行，每次执行都受相同的超时与内存上限约束；更大的状态集无法证明；只绑定 slot 或表达式的状态无法执行并阻止证明；只有一个可运行状态亦不能证明边。(2) 服务器数据始终是模拟状态：响应体形状已证明（与观察到的 method 和 URL 匹配的类型事实，或对 GraphQL 请求而言，所观察 operation 文档能通过验证的项目内唯一 GraphQL schema（introspection 结果或 SDL））的待处理请求，无论 method 与来源，默认获得带 `mock:` 来源的确定性模拟响应；形状无法证明的请求以 `response-shape-unproven` 原因保持待处理并报告为未解析；Fetch 标准网络错误（“后端不可达”）只是用户显式选择的可选状态，绝非默认（#1552）。本译文尚未同步。
+> 2026-12-19：英文版新增 `tableLayout`/`borderSpacing` 模型属性与 `borderSpacing` 复合值，并新增 fixed table layout 只读取类型化值的规则（#1565）。本译文尚未同步。
+> 2026-12-19：英文版新增一等模型值 `lengthExpression`：CSS Values and Units Level 4 §10 数学函数 `calc()`/`min()`/`max()`/`clamp()`（任意嵌套）经类型检查后表示为类型化表达式树（叶子为 `dimension`/`number`，运算符为 `sum`/`negate`/`product`/`invert`/`min`/`max`/`clamp`），在 `var()` 替换后由编译后 CSS 构建，下游永不重新解析文本；布局按属性的百分比基（CSS2 §10.1、§10.3.7、§10.5——绝对定位盒相对其包含块的 padding box）连同视口、字体度量与容器查询基求值；规范无法求值的输入（不支持的单位、`calc(10px + 5)` 或 `calc(1px * 1px)` 等类型不匹配、`attr()`、除以零）保持带精确原因的 unresolved；布局中不再有任何样式文本解析，`table-layout: fixed` 与 `border-spacing` 的布局行为随之移除，胜出声明作为受跟踪缺口保留在 `unmodeledStyle` 中（#1565）。本译文尚未同步。
 > 2026-12-20：英文版新增文本装饰颜色、线型、粗细、下划线偏移、下划线位置和 skip-ink 的模型属性、CSS 简写/长写映射、继承规则以及 paint-only 布局读取规则（#1580）。本译文尚未同步。
 > 2026-12-19：英文版新增规则：`:has()` 相对选择器在展开后的具体渲染树中求值；除后代默认与前置 child 外，前置 next-sibling/subsequent-sibling（包括其后的相对复杂选择器链）也得到支持，开放兄弟位置、opaque 属性和未证明 class 证据保持不确定（#1586）。本译文尚未同步。
 > 2026-12-19：英文版新增规则：字体整形输入（`font-feature-settings`、`font-kerning`、`font-variant-*` 长写与简写、`font-variation-settings`、`font-optical-sizing`、`font-width`/`font-stretch`）按 CSS Fonts 4 §6–7 的两个并集概念 `fontFeatures`/`fontVariationAxes` 模型属性逐元素合成（#1583）。特性映射遵循 §7.2 优先级顺序（非零 `letter-spacing` 关闭连字，低级设置最后应用）；轴映射依次为 `font-weight`→`wght`（font-matching）、斜体→`ital`、`font-optical-sizing: auto`→按计算字体大小的 `opsz`（optical-sizing）、显式 `font-variation-settings`（explicit）最后应用。两个模型属性均可继承；无法解析的输入以精确原因和部分映射 refinement 保持 unresolved。归档测量器以解析后的特性与轴整形（`wght` 按 §7.4 钳制，未知轴与浏览器一致地忽略），并更新了针对无特性回退的守卫依据。本译文尚未同步。
@@ -50,7 +56,7 @@
 > 也未同步 `captionSide`、`verticalAlign`、`overflowWrap` 词汇，以及 `display: contents` 子盒提升、原子 inline 内窄范围 float 提取和 emergency wrapping 边界说明（#957）。
 > 也未同步在派发视口 scroll 事件期间请求的 animation-frame 回调属于同一次渲染更新、不计为时间状态的规则（#957）。
 > 也未同步把声明的路由重定向记录为顶层 `redirectEdges`（`RedirectEdge` reader feature）而非屏幕、`stacks.toml` `[stack.route_records]` 数据、纯链解析（`resolve_redirect`）以及只接受在目标路由稳定的执行证明的规则（#915）。
-> 也未同步 `@container` 尺寸查询的结构化证据与逐元素求值、`scale`/`rotate` 独立属性合成、SVG transform 呈现属性的无单位语法、document-root 已证明继承种子，以及 `listStyleType` 模型属性。
+> 也未同步 `@container` 尺寸查询的结构化证据与逐元素求值、`scale`/`rotate` 独立属性合成、SVG transform 呈现属性的无单位语法和 document-root 已证明继承种子。
 > 也未同步 CSS multi-column（`columns`、`column-count`、`column-width`、`column-fill`、`column-span`、`break-inside`）模型以及已证明 whole-box 平衡布局规则。
 > 也未同步 `--screen` 屏幕寻址展开以及 viewer/card 执行传递共享路由屏幕 concrete route 的规则。
 > 也未同步 never-settled 执行报告中 `settled` 的 quiet-settle 含义、`completedWithoutFatalError` 字段，以及所有 virtual timer/animation-frame mutation 的 time-dependent/unverified 规则。
@@ -61,6 +67,7 @@
 > 也未同步执行器在每个应用程序任务之后观察完整 microtask checkpoint、再选择下一个 virtual timer 的 event-loop 顺序规则。
 > 也未同步执行时间状态规则（`executedDocument.time`、`time:` 来源、最多 8 个状态、settle 后 10000 ms 范围、zero-delay continuation 归属，以及 `--execute-time-ms` 和 viewer `time` 选择）。
 > 也未同步 `clipShape` 剪辑形状 union 样式概念（`clip-path` 基本形状与遗留 `clip`）、其值结构说明与各平台映射表（#1566）。
+> 也未同步 `replacedContentFit`/`replacedContentPosition` 替换内容适配与位置 union 样式概念（CSS `object-fit`/`object-position`）、`position` 值结构说明与各平台映射表（#1581）。
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。
 > 也未同步 browserless worker 的 V8 battery-saver 模式及大 jsdom 应用在机器负载下 CPU 预算消耗的测量策略说明（#975）。
 > 2026-12-09：英文版新增静态远程样式表证据说明（#969）。本译文尚未同步。
@@ -303,7 +310,7 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 [遮罩层](https://www.w3.org/TR/css-masking-1/#the-mask-image-rendering-model)影响绘制结果。标准和受支持的带前缀遮罩层声明保留绘制诊断，同时允许测量 CSS 盒子。仅当原始声明列表与模型一致、没有竞争的内联简写或重复声明，且没有未知样式表或可能启用动画的重要规则可以覆盖它时，测量桥才会排除内联 [`animation-name: none`](https://www.w3.org/TR/css-animations-1/#animation-name) 对测量的影响。此判定仅用于几何测量，保留动画证据。
 
-布局读取与级联共用同一个 `list-style` 解析器。每个胜出的长属性只取对应的分量，包括省略时的重置值。可见的列表标记、标记图像以及可能的 `::marker` 内容仍需单独的证据。
+列表标记几何遵循 [CSS Lists 3](https://www.w3.org/TR/css-lists-3/)：`outside` 位置的标记位于列表项首行基线之前，因此图像标记只有在图像高于该行时才会增加首行高度。在带有附加 `marker` 字段的模型中，携带标记片段且尺寸有限的 `list-marker` 子盒是文本标记的正面几何证据；`none` 和空文本没有标记几何。未解析的位置、内容或字体证据、缺失的盒以及标记特有的布局证据会使读取保持未知。图像标记尚未布局。既有的窄范围证明仅在图像位于 `outside`、水平 LTR 上下文已证明、没有任何 `::marker` 规则可能改变标记度量、图像是已证明的本地 PNG、GIF 或 SVG 资源，且实际高度不超过列表项首行基线时回答读取。`inside` 图像、渐变或其他尺寸未知的图像、过大的图像以及不确定的样式证据保持未解析。没有 `marker` 字段的旧模型使用保守重建：每个胜出的 `list-style` longhand 只取自身 component（包括省略时的 reset）；文本标记仍保持未知，而相同的小型 outside 图像证明继续适用。
 
 即使属性没有基础声明，动画也可能改变几何尺寸或位置。展开时将胜出的动画声明保留为未建模证据。仅当动画名称明确、所有样式表均可读取，且所有同名关键帧定义只改变支持的颜色、不透明度或盒阴影时，布局读取才可以忽略其几何影响。绘制仍未验证。缺失定义、规则冲突、自定义属性、变换或滤镜会使几何信息保持未证实状态。
 
@@ -608,6 +615,16 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 在行内内容中，处于正常流且为 `display: inline` 或 `display: block` 的 `br` 会结束当前行。隐藏的换行不添加空格或新行。不换行空格保留在词内。纯文本的 `pretty` 调整按强制换行分段进行。对于含换行和简单行内文本的 `balance` 标题，只有每段都匹配一条完整且等高的实测行时才能确认块高度。此依据无法确定换行元素自身的坐标。
 
 展开后的 HTML 元素可包含 `generatedText.before` 和 `generatedText.after`。每项的 `text` 保存编译后 CSS 中胜出的字符串，`location` 保存声明位置。仅支持单个带引号的字符串，源文本最多 4096 字节，解码 CSS 转义后必须是非空的 UTF-8 字符串且不超过 512 字节。渲染器从原元素继承样式。若需要单独的盒子或字体、匹配不确定、样式表不可读或内容为计数器等动态值，则无法确定字符串。这些伪元素不添加 DOM 子节点或源文本，也不改变选择器匹配结果。若未测量生成字符的宽度，无浏览器执行中依赖该宽度的几何读取仍标为未验证。
+
+`listStyleType` 接受开放式 counter-style keyword 或 `none`；`listStyleImage` 接受 image 或 `none`；`listStylePosition` 限定为 `inside` 或 `outside`。这三个继承声明是输入，而 `marker` 是展开阶段据此证明的生成结果。
+
+display 已证明为 `list-item` 或 display 仍未知的展开 HTML 元素可携带附加可选字段 `marker`。该字段是仅展开阶段生成的内容，绝不是 DOM 子节点：不改变兄弟路径、`:empty`、源文本或选择器匹配。`position` 为 `inside`、`outside` 或 `unresolved`；`content` 为 `none`、`text`、`image` 或 `unresolved`；`font` 为 `resolved` 或 `unresolved`。文本标记的 `text` 是包含前缀和后缀的计数器表示。`counterStyle` 记录生成该文本的预定义样式；即使字符串相同，字面量字符串也没有该字段。`color` 仅在存在标记专用颜色证据时出现；缺省表示使用原元素颜色。读取器特性为 `ListMarker`。在标记建模之前写出的模型、非列表项元素、已证明不生成盒的元素，以及 SVG 或 opaque-component 边界都没有该字段。
+
+展开按树顺序根据 `ol`/`ul` 用户代理规则求值 HTML `list-item` 计数器，包括 `ol[start]`、`reversed`、`li[value]`，以及已证明的 `counter-reset`、`counter-increment` 和 `counter-set` 输入。计数器文本实现 [CSS Counter Styles 3](https://www.w3.org/TR/css-counter-styles-3/) 预定义的 `disc`、`circle`、`square`；decimal 和数字 numeric 样式 `decimal`、`decimal-leading-zero`、`arabic-indic`、`bengali`、`cambodian`/`khmer`、`cjk-decimal`、`devanagari`、`gujarati`、`gurmukhi`、`kannada`、`lao`、`malayalam`、`mongolian`、`myanmar`、`oriya`、`persian`、`tamil`、`telugu`、`thai`、`tibetan`；alphabetic 样式 `lower-alpha`/`lower-latin`、`upper-alpha`/`upper-latin`、`lower-greek`、`hiragana`、`hiragana-iroha`、`katakana`、`katakana-iroha`；additive 样式 `lower-roman`、`upper-roman`、`armenian`/`upper-armenian`、`lower-armenian`、`georgian`、`hebrew`。应用其规定的范围、后缀、负号、零填充和十进制回退。自定义 `@counter-style` 规则、其他预定义样式、未知标识符和未证明的计数器序列均以带原因的 unresolved 保留。
+
+展开先应用[必需的用户代理 `::marker` 规则](https://www.w3.org/TR/css-lists-3/#marker-pseudo)，再匹配作者 `::marker` 规则。作者规则可以证明 `content: normal`、`content: none`、一个字面量 content 字符串、颜色，或已建模的 font 属性（`font-family`、`font-size`、`font-weight`、`font-style`、`line-height`、`letter-spacing`、`white-space`、`text-transform`、`font-variant-numeric`）。CSS-wide keyword 只有在其继承、initial 或 user-agent referent 已证明时才解析。模型记录的 font 值是计算值：绝对长度以 px 表示，weight 是数字；渲染器不再对原始声明进行层叠。动态 content、不确定的选择器匹配、不支持的值形式，以及其他影响几何的 `::marker` 属性会使相应 content 或 font 保持 unresolved。未证明的标记颜色保留为 `color` 中的 unresolved style value，不会猜测绘制颜色。
+
+在共享 HTML 布局中，已建模的文本标记首先作为列表项首行中的一个原子 run 测量。inside 标记在该行开头占据 inline 前进宽度。outside 标记水平前进宽度为 0，但其 font metrics 仍留在首行，因此片段移动前可能抬高该行。随后布局把这些片段移入按首行 baseline 对齐的 generated `OWNER_ID::marker` 盒（kind 为 `list-marker`）。按照 CSS Counter Styles 3 的许可，`disc`、`circle`、`square` 使用 UA 选择的 symbolic glyph 几何，而不是计数器字符的前进宽度。`none` 和空文本不生成盒。图像标记、强制换行或跨多行断裂、受支持范围外的 white-space 或 text-transform、缺失 font metrics，以及 unresolved position、content 或 font 方面，都会使 list-marker geometry 以带原因的 unresolved 保留而不猜测。目前只有 Web 输入映射到这一概念；原生输入映射留待后续工作。无法绘制已建模标记的渲染器必须报告 unsupported，而不是使用原始源码 CSS。
 
 当编译后的 `table-layout: fixed` 声明胜出且表格宽度为显式长度或百分比时，布局引擎采用首行单元格的非百分比宽度，将剩余宽度平均分给自动列。后续行即使内容溢出也使用相同的列宽。分离边框时，在单元格之间及表格外沿预留水平和垂直 `border-spacing`，合并边框时间距为 0。可选字段 `unmodeledStyle[].substitutedValue` 在保留原始声明的同时记录有界变量替换后的间距值。非继承的已注册 `<length>` 必须在替换后通过校验。相对长度在布局时计算。该近似结果保留未验证证据。间距未知、合并单元格、显式列元素或不支持的宽度仍采用固有尺寸计算。参见 [CSS 2 表格布局](https://www.w3.org/TR/CSS22/tables.html#fixed-table-layout)。
 

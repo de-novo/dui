@@ -10,47 +10,27 @@ pub(super) struct Tracks {
     y: f64,
 }
 
-fn value(declaration: &sm::UnmodeledStyle) -> &str {
-    let text = declaration.substituted_value.as_deref().unwrap_or_else(|| {
-        declaration
-            .text
-            .split_once(':')
-            .map_or(declaration.text.as_str(), |(_, v)| v)
-    });
-    let text = text.trim().trim_end_matches(';').trim_end();
-    text.strip_suffix("!important").unwrap_or(text).trim()
+fn spacing_axis(
+    expression: &sm::LengthExpressionNode,
+    env: LayoutEnvironment,
+    font: f64,
+) -> Option<f64> {
+    let px = length_expression_px(expression, env, font, None, None)?;
+    (px.is_finite() && (px as f32).is_finite()).then_some(px.max(0.0))
 }
 
-fn spacing(text: &str, env: LayoutEnvironment, font: f64) -> Option<(f64, f64)> {
-    if text.len() > 512 || text.contains('%') || !calc_operators_have_required_whitespace(text) {
+fn spacing(value: &sm::StyleValue, env: LayoutEnvironment, font: f64) -> Option<(f64, f64)> {
+    let sm::StyleValue::BorderSpacing {
+        horizontal,
+        vertical,
+    } = value
+    else {
         return None;
-    }
-    let mut parser = CalcParser::new(text, env, font);
-    let next = |parser: &mut CalcParser<'_>| {
-        let value = eval_calc(&parser.parse_primary()?, 0.0, None)?;
-        match value {
-            CalcNumeric::Number(0.0) => Some(0.0),
-            CalcNumeric::Length(parts)
-                if parts.containerless()
-                    && parts.percent == 0.0
-                    && parts.px >= 0.0
-                    && (parts.px as f32).is_finite() =>
-            {
-                Some(parts.px)
-            }
-            _ => None,
-        }
     };
-    let x = next(&mut parser)?;
-    if parser.pos == text.len() {
-        return Some((x, x));
-    }
-    if !parser.bytes.get(parser.pos)?.is_ascii_whitespace() {
-        return None;
-    }
-    let y = next(&mut parser)?;
-    parser.skip_ws();
-    (parser.pos == text.len()).then_some((x, y))
+    Some((
+        spacing_axis(horizontal, env, font)?,
+        spacing_axis(vertical, env, font)?,
+    ))
 }
 
 fn children(element: &sm::Element) -> impl Iterator<Item = Option<&sm::Element>> {
@@ -69,12 +49,8 @@ pub(super) fn tracks(
     style: &ComputedStyle,
     env: LayoutEnvironment,
 ) -> Option<Tracks> {
-    let mut layout = table
-        .unmodeled_style
-        .iter()
-        .filter(|d| d.css_property == "table-layout");
-    if !value(layout.next()?).eq_ignore_ascii_case("fixed")
-        || layout.next().is_some()
+    let _ = table;
+    if keyword(&style.values, P::TableLayout) != Some("fixed")
         || !matches!(style.values.get(&P::Width), Some(sm::StyleValue::Length{value,..}) if *value >= 0.0 && value.is_finite())
     {
         return None;
@@ -82,16 +58,15 @@ pub(super) fn tracks(
     let font = specified_font_size_of(style, env, env.root_font_size);
     let (x, y) = if keyword(&style.values, P::BorderCollapse) == Some("collapse") {
         (0.0, 0.0)
+    } else if let Some(value) = style.values.get(&P::BorderSpacing) {
+        spacing(value, env, font)?
+    } else if style.unresolved_values.contains_key(&P::BorderSpacing) {
+        return None;
     } else {
-        let mut declarations = table
-            .unmodeled_style
-            .iter()
-            .filter(|d| d.css_property == "border-spacing");
-        let gaps = spacing(value(declarations.next()?), env, font)?;
-        if declarations.next().is_some() {
-            return None;
-        }
-        gaps
+        // CSS 2.1 §17.6.1: the initial value is zero. Unlike the former raw-text
+        // evidence, an absent typed winner is unambiguous once expansion has cascaded
+        // the property; a winning but unproven declaration is handled above.
+        (0.0, 0.0)
     };
     let mut widths = Vec::new();
     let mut rows = Vec::new();

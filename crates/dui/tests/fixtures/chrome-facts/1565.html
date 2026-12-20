@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>1565 chrome facts</title>
+<!-- reference viewport: 800x600. Generated synthetic probes for typed CSS math
+     functions: percentage/viewport mixes on width and margin, nested min/max/clamp,
+     an absolutely positioned percent-basis box, and invalid type mixes.
+     Empty fixed-height boxes only, so geometry never depends on font metrics. -->
+<style>
+  body { margin: 0; }
+  div { box-sizing: border-box; }
+  .c400 { width: 400px; }
+  .rel { position: relative; width: 400px; height: 60px; }
+  .probe { height: 10px; }
+
+  /* calc with % and vw on width: 50% of 400 + 10vw of 800 = 200 + 80 */
+  #a-width { width: calc(50% + 10vw); }
+
+  /* calc with % and vw on margin: 25% of 400 + 5vw of 800 = 100 + 40 */
+  #b-margin { margin-inline-start: calc(25% + 5vw); width: 10px; }
+
+  /* nested min/max: min(256, max(120, (800-400)/2 - 10 = 190)) */
+  #c-nested { width: min(16rem, max(120px, calc((100vw - 100%) / 2 - 10px))); }
+
+  /* clamp on margin, preferred between min and max:
+     clamp(12, (800-400)/2 - 180 = 20, 40) */
+  #f-clamp { margin-inline-start: clamp(0.75rem, calc((100vw - 100%) / 2 - 180px), 2.5rem); width: 10px; }
+
+  /* nested calc functions flatten: (800-400)/2 - clamp(10, 8, 20) - clamp(5, 6, 8) = 200 - 10 - 6 */
+  #h-nested-calc { width: calc(calc((100vw - 100%) / 2) - clamp(10px, 1vw, 20px) - clamp(5px, 1vh, 8px)); }
+
+  /* font-root and viewport units mix: 2rem + 1vw = 32 + 8 */
+  #g-fontmix { width: calc(2rem + 1vw); }
+
+  /* invalid type mixes: number plus length, and length times length. They are
+     absolutely positioned so their deliberately unresolved widths cannot feed the
+     conservative position proof of the in-flow probes. */
+  #e-invalid-add { position: absolute; top: 20px; width: calc(10px + 5); height: 10px; }
+  #e-invalid-mul { position: absolute; top: 40px; width: calc(1px * 1px); height: 10px; }
+
+  /* absolutely positioned percent-basis box: inset-inline-start 100% of the 400px
+     padding box; width uses the same padding-box basis */
+  #d-absolute {
+    position: absolute;
+    inset-inline-start: 100%;
+    width: min(16rem, calc((100vw - 100%) / 2 - 10px));
+    height: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="c400">
+  <div class="probe" id="a-width"></div>
+  <div class="probe" id="b-margin"></div>
+  <div class="probe" id="c-nested"></div>
+  <div class="probe" id="f-clamp"></div>
+  <div class="probe" id="h-nested-calc"></div>
+  <div class="probe" id="g-fontmix"></div>
+</div>
+<div class="rel">
+  <div id="d-absolute"></div>
+  <div class="probe" id="e-invalid-add"></div>
+  <div class="probe" id="e-invalid-mul"></div>
+</div>
+
+<script>
+(function () {
+  var ids = [
+    "a-width",
+    "b-margin",
+    "c-nested",
+    "f-clamp",
+    "h-nested-calc",
+    "g-fontmix",
+    "e-invalid-add",
+    "e-invalid-mul",
+    "d-absolute"
+  ];
+  function rectOf(el) {
+    var r = el.getBoundingClientRect();
+    if (!isFinite(r.x) || !isFinite(r.y) || !isFinite(r.width) || !isFinite(r.height)) {
+      return "unknown";
+    }
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  }
+  function collect() {
+    var answer = {};
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (!el) continue;
+      answer[ids[i]] = { rect: rectOf(el) };
+    }
+    document.body.dataset.answer = JSON.stringify(answer);
+  }
+  if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
+    document.fonts.ready.then(collect);
+  } else {
+    collect();
+  }
+})();
+</script>
+</body>
+</html>

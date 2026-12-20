@@ -3,12 +3,12 @@
 //! aliases do not loop.
 
 use super::{
-    Component, Condition, Edge, EdgeTarget, Expr, FontSource, GridTrack, Location, Match, Motion,
-    MotionEasing, MotionTrigger, Node, ReaderCapabilities, ReaderFeature, RedirectEdge,
-    RedirectTarget, ReducedMotion, RemoteResource, SCHEMA_VERSION, ShadowAssignedNodeKind,
-    ShadowRootMode, ShadowRootOmission, ShadowRootProjection, ShadowSlotAssignment,
-    ShadowStyleSheetKind, ShadowStyleSheetStatus, Slot, SourceModel, StyleDeclaration,
-    StyleProperty, StyleSyntax, StyleValue, TransformOperation, TypeRef,
+    Component, Condition, DocumentAncestryProof, Edge, EdgeTarget, Expr, FontSource, GridTrack,
+    Location, Match, Motion, MotionEasing, MotionTrigger, Node, ReaderCapabilities, ReaderFeature,
+    RedirectEdge, RedirectTarget, ReducedMotion, RemoteResource, SCHEMA_VERSION,
+    ShadowAssignedNodeKind, ShadowRootMode, ShadowRootOmission, ShadowRootProjection,
+    ShadowSlotAssignment, ShadowStyleSheetKind, ShadowStyleSheetStatus, Slot, SourceModel,
+    StyleDeclaration, StyleProperty, StyleSyntax, StyleValue, TransformOperation, TypeRef,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
@@ -62,6 +62,200 @@ struct NodeScope<'a> {
     component: &'a Component,
     lists: Vec<&'a str>,
     bindings: BTreeSet<&'a str>,
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum StaticNodeKind {
+    Element,
+    Other,
+}
+
+#[derive(Clone, Copy)]
+struct StaticNodeInfo<'a> {
+    kind: StaticNodeKind,
+    parent: Option<&'a str>,
+    element: Option<&'a super::Element>,
+}
+
+fn retain_static_node<'a>(
+    node: &'a Node,
+    parent: Option<&'a str>,
+    out: &mut BTreeMap<&'a str, StaticNodeInfo<'a>>,
+) {
+    let (kind, element) = match node {
+        Node::Element(element) => (StaticNodeKind::Element, Some(element)),
+        Node::Fragment(_)
+        | Node::Layer(_)
+        | Node::Instance(_)
+        | Node::Text(_)
+        | Node::Branch(_)
+        | Node::List(_)
+        | Node::Outlet(_)
+        | Node::RenderFunction(_)
+        | Node::Invoke(_)
+        | Node::CreateElement(_)
+        | Node::Placeholder(_) => (StaticNodeKind::Other, None),
+    };
+    out.insert(
+        node.id(),
+        StaticNodeInfo {
+            kind,
+            parent,
+            element,
+        },
+    );
+    let id = node.id();
+    match node {
+        Node::Element(element) => {
+            for child in &element.children {
+                retain_static_node(child, Some(id), out);
+            }
+        }
+        Node::Fragment(fragment) => {
+            for child in &fragment.children {
+                retain_static_node(child, Some(id), out);
+            }
+        }
+        Node::Layer(layer) => {
+            for child in &layer.children {
+                retain_static_node(child, Some(id), out);
+            }
+        }
+        Node::Instance(instance) => {
+            for child in &instance.children {
+                retain_static_node(child, Some(id), out);
+            }
+        }
+        Node::Branch(branch) => {
+            for arm in &branch.arms {
+                for child in &arm.children {
+                    retain_static_node(child, Some(id), out);
+                }
+            }
+        }
+        Node::List(list) => {
+            for child in &list.children {
+                retain_static_node(child, Some(id), out);
+            }
+        }
+        Node::RenderFunction(function) => {
+            for child in &function.children {
+                retain_static_node(child, Some(id), out);
+            }
+        }
+        Node::CreateElement(create) => {
+            for child in &create.children {
+                retain_static_node(child, Some(id), out);
+            }
+        }
+        Node::Text(_) | Node::Outlet(_) | Node::Invoke(_) | Node::Placeholder(_) => {}
+    }
+}
+
+fn lowercase_sha256(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
+}
+
+fn schema_relative_path(value: &str) -> bool {
+    !value.is_empty()
+        && !value.starts_with('/')
+        && !value.contains('\\')
+        && !value
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
+}
+
+fn app_relative_path(value: &str) -> bool {
+    value == "." || schema_relative_path(value)
+}
+
+fn document_xpath(value: &str) -> bool {
+    if !value.starts_with('/') || value.len() == 1 {
+        return false;
+    }
+    value.split('/').skip(1).all(|segment| {
+        let Some(open) = segment.find('[') else {
+            return false;
+        };
+        let tag = &segment[..open];
+        let index = &segment[open..];
+        !tag.is_empty()
+            && tag
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+            && index.starts_with('[')
+            && index.ends_with(']')
+            && index[1..index.len() - 1].len() <= 8
+            && !index[1..index.len() - 1].is_empty()
+            && index[1..index.len() - 1]
+                .bytes()
+                .all(|byte| byte.is_ascii_digit())
+            && !index[1..index.len() - 1].starts_with('0')
+    })
+}
+
+fn direct_document_xpath(parent: &str, child: &str) -> bool {
+    child.len() > parent.len()
+        && child.starts_with(parent)
+        && child[parent.len()..].starts_with('/')
+        && !child[parent.len() + 1..].contains('/')
+}
+
+fn concrete_route_path(route: &str) -> bool {
+    route.starts_with('/')
+        && !route.contains(['*', '#', '?'])
+        && !route.split('/').any(|segment| segment.starts_with(':'))
+}
+
+fn intrinsic_document_endpoint(element: &super::Element) -> bool {
+    element.module.is_none()
+        && element
+            .tag
+            .bytes()
+            .next()
+            .is_some_and(|byte| byte.is_ascii_lowercase())
+        && element
+            .tag
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+}
+
+fn inert_external_component(element: &super::Element) -> bool {
+    element.module.is_some()
+        && element.package.is_none()
+        && element.role.is_none()
+        && element.role_provenance.is_none()
+        && element.prop_sources.is_empty()
+        && element.props.is_empty()
+        && element.class_evidence.is_none()
+        && element.style.is_empty()
+        && element.unresolved_style.is_empty()
+        && element.unmodeled_style.is_empty()
+        && element.generated_text.is_none()
+        && element.children.len() == 1
+}
+
+fn static_element_chain<'a>(
+    infos: &BTreeMap<&'a str, StaticNodeInfo<'a>>,
+    root: &str,
+    leaf: &'a str,
+) -> Option<Vec<&'a str>> {
+    let mut chain = vec![leaf];
+    let mut current = leaf;
+    while current != root {
+        let info = infos.get(current)?;
+        let parent = info.parent?;
+        if infos.get(parent)?.kind != StaticNodeKind::Element {
+            return None;
+        }
+        chain.push(parent);
+        current = parent;
+    }
+    chain.reverse();
+    Some(chain)
 }
 
 struct Check<'a> {
@@ -360,6 +554,8 @@ impl<'a> Check<'a> {
         for (index, component) in model.components.iter().enumerate() {
             self.component(&format!("/components/{index}"), component);
         }
+
+        self.document_ancestry();
 
         for (index, motion) in model.motion.iter().enumerate() {
             self.motion(&format!("/motion/{index}"), motion);
@@ -922,6 +1118,56 @@ impl<'a> Check<'a> {
         }
     }
 
+    fn length_expression(&mut self, pointer: &str, expression: &super::LengthExpressionNode) {
+        use super::LengthExpressionNode as Node;
+        match expression {
+            Node::Dimension { value, .. } | Node::Number { value } => {
+                if !value.is_finite() {
+                    self.error(format!("{pointer}/value"), "must be a finite number");
+                }
+            }
+            Node::Sum { terms } => {
+                if terms.is_empty() {
+                    self.error(format!("{pointer}/terms"), "must list at least one term");
+                }
+                for (index, term) in terms.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/terms/{index}"), term);
+                }
+            }
+            Node::Negate { value } | Node::Invert { value } => {
+                self.length_expression(&format!("{pointer}/value"), value);
+            }
+            Node::Product { factors } => {
+                if factors.is_empty() {
+                    self.error(
+                        format!("{pointer}/factors"),
+                        "must list at least one factor",
+                    );
+                }
+                for (index, factor) in factors.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/factors/{index}"), factor);
+                }
+            }
+            Node::Min { values } | Node::Max { values } => {
+                if values.is_empty() {
+                    self.error(format!("{pointer}/values"), "must list at least one value");
+                }
+                for (index, value) in values.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/values/{index}"), value);
+                }
+            }
+            Node::Clamp {
+                min,
+                preferred,
+                max,
+            } => {
+                self.length_expression(&format!("{pointer}/min"), min);
+                self.length_expression(&format!("{pointer}/preferred"), preferred);
+                self.length_expression(&format!("{pointer}/max"), max);
+            }
+        }
+    }
+
     fn style_value(&mut self, pointer: &str, value: &StyleValue) {
         match value {
             StyleValue::Length { value, .. } | StyleValue::Number { value } => {
@@ -937,6 +1183,24 @@ impl<'a> Check<'a> {
                 for (name, length) in [("min", min), ("preferred", preferred), ("max", max)] {
                     if !length.value.is_finite() {
                         self.error(format!("{pointer}/{name}/value"), "must be a finite number");
+                    }
+                }
+            }
+            StyleValue::LengthExpression { expression } => {
+                self.length_expression(&format!("{pointer}/expression"), expression);
+            }
+            StyleValue::BorderSpacing {
+                horizontal,
+                vertical,
+            } => {
+                self.length_expression(&format!("{pointer}/horizontal"), horizontal);
+                self.length_expression(&format!("{pointer}/vertical"), vertical);
+                for (axis, expression) in [("horizontal", horizontal), ("vertical", vertical)] {
+                    if expression.contains_percentage() {
+                        self.error(
+                            format!("{pointer}/{axis}"),
+                            "border-spacing lengths cannot be percentages",
+                        );
                     }
                 }
             }
@@ -1072,6 +1336,26 @@ impl<'a> Check<'a> {
                     }
                 }
             }
+            StyleValue::DashPattern { dashes } => {
+                if dashes.is_empty() {
+                    self.error(
+                        format!("{pointer}/dashes"),
+                        "must list at least one dash length",
+                    );
+                }
+                for (index, dash) in dashes.iter().enumerate() {
+                    self.clip_length(&format!("{pointer}/dashes/{index}"), dash, true);
+                }
+            }
+            StyleValue::Position { x, y } => {
+                self.fill_position(
+                    &format!("{pointer}/position"),
+                    &super::FillPosition {
+                        x: x.clone(),
+                        y: y.clone(),
+                    },
+                );
+            }
             StyleValue::Token { resolved, .. } => {
                 if let Some(resolved) = resolved {
                     if let StyleValue::Token { .. } = resolved.as_ref() {
@@ -1102,6 +1386,71 @@ impl<'a> Check<'a> {
                 }
             }
         }
+    }
+
+    fn list_marker(&mut self, pointer: &str, marker: &super::ListMarker) {
+        match &marker.position {
+            super::ListMarkerPosition::Inside | super::ListMarkerPosition::Outside => {}
+            super::ListMarkerPosition::Unresolved { reason } => {
+                self.non_empty(format!("{pointer}/position/reason"), reason);
+            }
+        }
+        match &marker.content {
+            super::ListMarkerContent::None => {}
+            super::ListMarkerContent::Text {
+                text,
+                counter_style,
+            } => {
+                if text.len() > 512 || text.contains('\0') {
+                    self.error(format!("{pointer}/content/text"), "invalid marker text");
+                }
+                if counter_style
+                    .as_ref()
+                    .is_some_and(|style| style.is_empty() || style.len() > 64)
+                {
+                    self.error(
+                        format!("{pointer}/content/counterStyle"),
+                        "invalid counter style name",
+                    );
+                }
+            }
+            super::ListMarkerContent::Image { image } => {
+                if !matches!(image.as_ref(), StyleValue::Image { .. }) {
+                    self.error(
+                        format!("{pointer}/content/image"),
+                        "must be an image style value",
+                    );
+                }
+                self.style_value(&format!("{pointer}/content/image"), image);
+            }
+            super::ListMarkerContent::Unresolved { reason } => {
+                self.non_empty(format!("{pointer}/content/reason"), reason);
+            }
+        }
+        match &marker.font {
+            super::ListMarkerFont::Resolved(font) => {
+                for (name, value) in [
+                    ("family", &font.family),
+                    ("size", &font.size),
+                    ("weight", &font.weight),
+                    ("style", &font.style),
+                    ("letterSpacing", &font.letter_spacing),
+                    ("lineHeight", &font.line_height),
+                    ("whiteSpace", &font.white_space),
+                    ("textTransform", &font.text_transform),
+                    ("variantNumeric", &font.variant_numeric),
+                ] {
+                    self.style_value(&format!("{pointer}/font/{name}"), value);
+                }
+            }
+            super::ListMarkerFont::Unresolved { reason } => {
+                self.non_empty(format!("{pointer}/font/reason"), reason);
+            }
+        }
+        if let Some(color) = &marker.color {
+            self.style_value(&format!("{pointer}/color"), color);
+        }
+        self.location(&format!("{pointer}/location"), &marker.location);
     }
 
     fn fill_layer(&mut self, pointer: &str, layer: &super::FillLayer) {
@@ -1661,6 +2010,291 @@ impl<'a> Check<'a> {
         }
     }
 
+    fn document_ancestry(&mut self) {
+        let model = self.model;
+        let files: BTreeMap<&str, &str> = model
+            .files
+            .iter()
+            .map(|file| (file.path.as_str(), file.sha256.as_str()))
+            .collect();
+        let mut infos_by_component = BTreeMap::new();
+        for component in &model.components {
+            let mut infos = BTreeMap::new();
+            retain_static_node(&component.root, None, &mut infos);
+            infos_by_component.insert(component.id.as_str(), infos);
+        }
+        let mut prior_key: Option<(String, String, String)> = None;
+        for (index, proof) in model.document_ancestry.iter().enumerate() {
+            let pointer = format!("/documentAncestry/{index}");
+            self.document_ancestry_proof(
+                &pointer,
+                proof,
+                &files,
+                &infos_by_component,
+                &mut prior_key,
+            );
+        }
+    }
+
+    fn document_ancestry_proof(
+        &mut self,
+        pointer: &str,
+        proof: &DocumentAncestryProof,
+        files: &BTreeMap<&str, &str>,
+        infos_by_component: &BTreeMap<&str, BTreeMap<&str, StaticNodeInfo<'_>>>,
+        prior_key: &mut Option<(String, String, String)>,
+    ) {
+        if !app_relative_path(&proof.app) {
+            self.error(
+                format!("{pointer}/app"),
+                "invalid project-relative app path",
+            );
+        }
+        if !concrete_route_path(&proof.route) {
+            self.error(
+                format!("{pointer}/route"),
+                "route must be a concrete route path starting with `/`",
+            );
+        }
+        self.non_empty(format!("{pointer}/initialState"), &proof.initial_state);
+        if !schema_relative_path(&proof.output) {
+            self.error(
+                format!("{pointer}/output"),
+                "invalid project-relative output path",
+            );
+        }
+        if !lowercase_sha256(&proof.document_sha256) {
+            self.error(
+                format!("{pointer}/documentSha256"),
+                "expected a lowercase SHA-256 hex digest",
+            );
+        }
+        if !lowercase_sha256(&proof.build.id_sha256) {
+            self.error(
+                format!("{pointer}/build/idSha256"),
+                "expected a lowercase SHA-256 hex digest",
+            );
+        }
+        if !lowercase_sha256(&proof.build.mapping_sha256) {
+            self.error(
+                format!("{pointer}/build/mappingSha256"),
+                "expected a lowercase SHA-256 hex digest",
+            );
+        }
+        for (input_index, input) in proof.build.inputs.iter().enumerate() {
+            let input_pointer = format!("{pointer}/build/inputs/{input_index}");
+            if !schema_relative_path(&input.path) {
+                self.error(
+                    format!("{input_pointer}/path"),
+                    "invalid project-relative input path",
+                );
+            }
+            if !lowercase_sha256(&input.sha256) {
+                self.error(
+                    format!("{input_pointer}/sha256"),
+                    "expected a lowercase SHA-256 hex digest",
+                );
+            }
+            match files.get(input.path.as_str()) {
+                Some(sha256) if *sha256 == input.sha256 => {}
+                Some(_) => self.error(
+                    input_pointer,
+                    "input digest does not match the source model file bytes",
+                ),
+                None => self.error(input_pointer, "input is not part of the source model files"),
+            }
+        }
+        for (input_index, pair) in proof.build.inputs.windows(2).enumerate() {
+            if let [left, right] = pair
+                && left.path >= right.path
+            {
+                let message = if left.path == right.path {
+                    format!("duplicate build input {:?}", right.path)
+                } else {
+                    format!(
+                        "build inputs must sort by path at index {}",
+                        input_index + 1
+                    )
+                };
+                self.error(format!("{pointer}/build/inputs"), message);
+            }
+        }
+        for (name, endpoint) in [("parent", &proof.parent), ("child", &proof.child)] {
+            self.non_empty(format!("{pointer}/{name}/element"), &endpoint.element);
+            if !document_xpath(&endpoint.document) {
+                self.error(
+                    format!("{pointer}/{name}/document"),
+                    "expected an occurrence XPath such as /html[1]/body[1]",
+                );
+            }
+        }
+        if proof.document_path.len() != 2
+            || proof.document_path[0] != proof.parent.document
+            || proof.document_path[1] != proof.child.document
+            || !direct_document_xpath(&proof.parent.document, &proof.child.document)
+        {
+            self.error(
+                format!("{pointer}/documentPath"),
+                "a direct edge must contain exactly the parent then child document occurrences",
+            );
+        }
+        if proof.source_instance_path.is_empty()
+            || proof
+                .source_instance_path
+                .iter()
+                .collect::<BTreeSet<_>>()
+                .len()
+                != proof.source_instance_path.len()
+        {
+            self.error(
+                format!("{pointer}/sourceInstancePath"),
+                "must be a non-empty path without repeated elements",
+            );
+        }
+        let key = (
+            proof.route.clone(),
+            proof.parent.element.clone(),
+            proof.child.element.clone(),
+        );
+        if let Some(prior) = prior_key
+            && *prior >= key
+        {
+            let message = if *prior == key {
+                "duplicate document ancestry proof".to_owned()
+            } else {
+                "document ancestry proofs must sort by route, parent and child".to_owned()
+            };
+            self.error(pointer, message);
+        }
+        *prior_key = Some(key);
+
+        let mut selected = None;
+        for (component_id, infos) in infos_by_component {
+            if infos.contains_key(proof.parent.element.as_str())
+                || infos.contains_key(proof.child.element.as_str())
+            {
+                if selected.is_some() {
+                    self.error(
+                        format!("{pointer}/sourceInstancePath"),
+                        "endpoint elements must not span component definitions",
+                    );
+                }
+                selected = Some((*component_id, infos));
+            }
+        }
+        let Some((component_id, infos)) = selected else {
+            self.error(
+                format!("{pointer}/sourceInstancePath"),
+                "endpoint elements do not exist in the source model",
+            );
+            return;
+        };
+        if !infos.contains_key(proof.parent.element.as_str())
+            || !infos.contains_key(proof.child.element.as_str())
+        {
+            self.error(
+                format!("{pointer}/sourceInstancePath"),
+                "both endpoints must belong to the same component definition",
+            );
+            return;
+        }
+        let Some(component) = self.model.component(component_id) else {
+            return;
+        };
+        let chain = static_element_chain(infos, component.root.id(), &proof.child.element);
+        let Some(chain) = chain else {
+            self.error(
+                format!("{pointer}/sourceInstancePath"),
+                "the child endpoint has no statically present element-only path from the component root",
+            );
+            return;
+        };
+        let expected: Vec<&str> = proof
+            .source_instance_path
+            .iter()
+            .map(String::as_str)
+            .collect();
+        if chain != expected {
+            self.error(
+                format!("{pointer}/sourceInstancePath"),
+                "must equal the complete static element path from the component root to the child endpoint",
+            );
+            return;
+        }
+        let Some(parent_index) = chain
+            .iter()
+            .position(|id| *id == proof.parent.element.as_str())
+        else {
+            self.error(
+                format!("{pointer}/parent/element"),
+                "the parent endpoint is outside the child endpoint's static element path",
+            );
+            return;
+        };
+        let child_index = chain.len() - 1;
+        if parent_index >= child_index {
+            self.error(
+                format!("{pointer}/parent/element"),
+                "the parent endpoint must precede the child endpoint",
+            );
+            return;
+        }
+        let mut required_files = BTreeSet::new();
+        for (chain_index, id) in chain.iter().enumerate() {
+            let Some(info) = infos.get(id) else {
+                self.error(
+                    format!("{pointer}/sourceInstancePath/{chain_index}"),
+                    "path element does not exist in the same component",
+                );
+                continue;
+            };
+            let Some(element) = info.element else {
+                self.error(
+                    format!("{pointer}/sourceInstancePath/{chain_index}"),
+                    "every path step must be an element",
+                );
+                continue;
+            };
+            required_files.insert(element.location.file.as_str());
+            if chain_index == parent_index || chain_index == child_index {
+                if !intrinsic_document_endpoint(element) {
+                    self.error(
+                        format!("{pointer}/sourceInstancePath/{chain_index}"),
+                        "document ancestry endpoints must be intrinsic elements",
+                    );
+                }
+            } else if chain_index > parent_index
+                && chain_index < child_index
+                && !inert_external_component(element)
+            {
+                self.error(
+                    format!("{pointer}/sourceInstancePath/{chain_index}"),
+                    "only inert external component boundaries may intervene in a proven direct edge",
+                );
+            }
+        }
+        for file in required_files {
+            if !proof.build.inputs.iter().any(|input| input.path == file) {
+                self.error(
+                    format!("{pointer}/build/inputs"),
+                    format!(
+                        "proof-critical source file {file:?} is not bound into the build inputs"
+                    ),
+                );
+            }
+        }
+        for id in &chain[parent_index + 1..child_index] {
+            if self.model.edges.iter().any(|edge| edge.from == *id)
+                || self.model.motion.iter().any(|motion| motion.target == *id)
+            {
+                self.error(
+                    format!("{pointer}/sourceInstancePath"),
+                    format!("boundary {id:?} has edge or motion semantics and cannot be omitted"),
+                );
+            }
+        }
+    }
+
     fn component(&mut self, pointer: &str, component: &'a Component) {
         self.non_empty(format!("{pointer}/id"), &component.id);
         self.non_empty(format!("{pointer}/name"), &component.name);
@@ -2145,6 +2779,21 @@ impl<'a> Check<'a> {
                             self.location(&format!("{path}/location"), &text.location);
                         }
                     }
+                }
+                if let Some(marker) = &element.marker {
+                    self.list_marker(&format!("{pointer}/marker"), marker);
+                }
+                for (index, omitted) in element.omitted_component_ancestors.iter().enumerate() {
+                    let omitted_pointer = format!("{pointer}/omittedComponentAncestors/{index}");
+                    self.non_empty(format!("{omitted_pointer}/id"), &omitted.id);
+                    self.non_empty(format!("{omitted_pointer}/tag"), &omitted.tag);
+                    if omitted.module.is_none() {
+                        self.error(
+                            format!("{omitted_pointer}/module"),
+                            "omitted ancestors must identify an external component module",
+                        );
+                    }
+                    self.location(&format!("{omitted_pointer}/location"), &omitted.location);
                 }
                 for (index, style) in element.unmodeled_style.iter().enumerate() {
                     let style_pointer = format!("{pointer}/unmodeledStyle/{index}");
@@ -2966,6 +3615,8 @@ impl<'a> Check<'a> {
             }
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
+            | StyleValue::LengthExpression { .. }
+            | StyleValue::BorderSpacing { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
@@ -2976,6 +3627,8 @@ impl<'a> Check<'a> {
             | StyleValue::ClipShape { .. }
             | StyleValue::FontFeatures { .. }
             | StyleValue::FontVariationAxes { .. }
+            | StyleValue::DashPattern { .. }
+            | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -3106,6 +3759,8 @@ impl<'a> Check<'a> {
             }
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
+            | StyleValue::LengthExpression { .. }
+            | StyleValue::BorderSpacing { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
@@ -3116,6 +3771,8 @@ impl<'a> Check<'a> {
             | StyleValue::ClipShape { .. }
             | StyleValue::FontFeatures { .. }
             | StyleValue::FontVariationAxes { .. }
+            | StyleValue::DashPattern { .. }
+            | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -3218,6 +3875,8 @@ impl<'a> Check<'a> {
             }
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
+            | StyleValue::LengthExpression { .. }
+            | StyleValue::BorderSpacing { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
@@ -3228,6 +3887,8 @@ impl<'a> Check<'a> {
             | StyleValue::ClipShape { .. }
             | StyleValue::FontFeatures { .. }
             | StyleValue::FontVariationAxes { .. }
+            | StyleValue::DashPattern { .. }
+            | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -3322,12 +3983,7 @@ impl<'a> Check<'a> {
         if edge.id != format!("redirect:{}", edge.from) {
             self.error(format!("{pointer}/id"), "must be redirect:<from>");
         }
-        let concrete = |route: &str| {
-            route.starts_with('/')
-                && !route.contains(['*', '#', '?'])
-                && !route.split('/').any(|segment| segment.starts_with(':'))
-        };
-        if !concrete(&edge.from) {
+        if !concrete_route_path(&edge.from) {
             self.error(
                 format!("{pointer}/from"),
                 "must be a concrete route path starting with /",
@@ -3499,6 +4155,24 @@ impl FeatureScan {
                 | P::FieldSizing
                 | P::Zoom
                 | P::ClipShape
+                | P::FillPaint
+                | P::FillOpacity
+                | P::StrokePaint
+                | P::StrokeWidth
+                | P::StrokeLineCap
+                | P::StrokeLineJoin
+                | P::StrokeMiterlimit
+                | P::StrokeDashArray
+                | P::StrokeDashOffset
+                | P::StrokeOpacity
+                | P::TableLayout
+                | P::BorderSpacing
+                | P::ReplacedContentFit
+                | P::ReplacedContentPosition
+                | P::OutlineColor
+                | P::OutlineStyle
+                | P::OutlineWidth
+                | P::OutlineOffset
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
@@ -3538,6 +4212,9 @@ impl FeatureScan {
         }
         if !model.redirect_edges.is_empty() {
             self.mark(ReaderFeature::RedirectEdge, "/redirectEdges");
+        }
+        if !model.document_ancestry.is_empty() {
+            self.mark(ReaderFeature::DocumentAncestry, "/documentAncestry");
         }
         if model
             .document_style
@@ -3659,6 +4336,49 @@ impl FeatureScan {
         }
     }
 
+    fn length_expression(&mut self, pointer: &str, expression: &super::LengthExpressionNode) {
+        use super::LengthExpressionNode as Node;
+        match expression {
+            Node::Dimension { value, unit } => {
+                self.length(
+                    pointer,
+                    &super::Length {
+                        value: *value,
+                        unit: *unit,
+                    },
+                );
+            }
+            Node::Number { .. } => {}
+            Node::Sum { terms } => {
+                for (index, term) in terms.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/terms/{index}"), term);
+                }
+            }
+            Node::Negate { value } | Node::Invert { value } => {
+                self.length_expression(&format!("{pointer}/value"), value);
+            }
+            Node::Product { factors } => {
+                for (index, factor) in factors.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/factors/{index}"), factor);
+                }
+            }
+            Node::Min { values } | Node::Max { values } => {
+                for (index, value) in values.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/values/{index}"), value);
+                }
+            }
+            Node::Clamp {
+                min,
+                preferred,
+                max,
+            } => {
+                self.length_expression(&format!("{pointer}/min"), min);
+                self.length_expression(&format!("{pointer}/preferred"), preferred);
+                self.length_expression(&format!("{pointer}/max"), max);
+            }
+        }
+    }
+
     fn style_value(&mut self, pointer: &str, value: &StyleValue) {
         match value {
             StyleValue::Length { value, unit } => {
@@ -3678,6 +4398,17 @@ impl FeatureScan {
                 self.length(&format!("{pointer}/min"), min);
                 self.length(&format!("{pointer}/preferred"), preferred);
                 self.length(&format!("{pointer}/max"), max);
+            }
+            StyleValue::LengthExpression { expression } => {
+                self.mark(ReaderFeature::LengthExpressionValue, pointer);
+                self.length_expression(&format!("{pointer}/expression"), expression);
+            }
+            StyleValue::BorderSpacing {
+                horizontal,
+                vertical,
+            } => {
+                self.length_expression(&format!("{pointer}/horizontal"), horizontal);
+                self.length_expression(&format!("{pointer}/vertical"), vertical);
             }
             StyleValue::Color { .. } | StyleValue::Number { .. } | StyleValue::Keyword { .. } => {}
             StyleValue::Tracks { tracks } => {
@@ -3700,6 +4431,18 @@ impl FeatureScan {
                 }
             }
             StyleValue::FontFeatures { .. } | StyleValue::FontVariationAxes { .. } => {}
+            StyleValue::DashPattern { dashes } => {
+                for (index, dash) in dashes.iter().enumerate() {
+                    self.length(&format!("{pointer}/dashes/{index}"), dash);
+                }
+            }
+            StyleValue::Position { x, y } => {
+                for (axis, value) in [("x", x), ("y", y)] {
+                    if let Some(offset) = &value.offset {
+                        self.length(&format!("{pointer}/{axis}/offset"), offset);
+                    }
+                }
+            }
             StyleValue::Token { resolved, .. } => {
                 if let Some(resolved) = resolved {
                     self.style_value(&format!("{pointer}/resolved"), resolved);
@@ -3887,6 +4630,12 @@ impl FeatureScan {
                         &format!("{pointer}/propSources"),
                     );
                 }
+                if !element.omitted_component_ancestors.is_empty() {
+                    self.mark(
+                        ReaderFeature::DocumentAncestry,
+                        &format!("{pointer}/omittedComponentAncestors"),
+                    );
+                }
                 for (index, source) in element.prop_sources.iter().enumerate() {
                     self.expr(&format!("{pointer}/propSources/{index}"), source);
                 }
@@ -3895,6 +4644,30 @@ impl FeatureScan {
                 }
                 for (index, declaration) in element.style.iter().enumerate() {
                     self.declaration(&format!("{pointer}/style/{index}"), declaration);
+                }
+                if let Some(marker) = &element.marker {
+                    self.mark(ReaderFeature::ListMarker, &format!("{pointer}/marker"));
+                    if let super::ListMarkerContent::Image { image } = &marker.content {
+                        self.style_value(&format!("{pointer}/marker/content/image"), image);
+                    }
+                    if let super::ListMarkerFont::Resolved(font) = &marker.font {
+                        for (name, value) in [
+                            ("family", &font.family),
+                            ("size", &font.size),
+                            ("weight", &font.weight),
+                            ("style", &font.style),
+                            ("letterSpacing", &font.letter_spacing),
+                            ("lineHeight", &font.line_height),
+                            ("whiteSpace", &font.white_space),
+                            ("textTransform", &font.text_transform),
+                            ("variantNumeric", &font.variant_numeric),
+                        ] {
+                            self.style_value(&format!("{pointer}/marker/font/{name}"), value);
+                        }
+                    }
+                    if let Some(color) = &marker.color {
+                        self.style_value(&format!("{pointer}/marker/color"), color);
+                    }
                 }
                 self.nodes(&format!("{pointer}/children"), &element.children);
                 if let Some(shadow_root) = &element.shadow_root {
@@ -4217,6 +4990,27 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 _ => false,
             };
         }
+        P::StrokeDashArray => {
+            return match value {
+                StyleValue::DashPattern { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                _ => false,
+            };
+        }
+        P::BorderSpacing => {
+            return match value {
+                StyleValue::BorderSpacing { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "inherit",
+                _ => false,
+            };
+        }
+        P::ReplacedContentPosition => {
+            return match value {
+                StyleValue::Position { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "inherit",
+                _ => false,
+            };
+        }
         P::BackgroundClip => {
             return match value {
                 StyleValue::Keyword { value } => matches!(
@@ -4261,6 +5055,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Unresolved { .. } => true,
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
+                | StyleValue::LengthExpression { .. }
+                | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
@@ -4269,6 +5065,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::ClipShape { .. }
                 | StyleValue::FontFeatures { .. }
                 | StyleValue::FontVariationAxes { .. }
+                | StyleValue::DashPattern { .. }
+                | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -4283,6 +5081,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Unresolved { .. } => true,
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
+                | StyleValue::LengthExpression { .. }
+                | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
@@ -4291,6 +5091,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::ClipShape { .. }
                 | StyleValue::FontFeatures { .. }
                 | StyleValue::FontVariationAxes { .. }
+                | StyleValue::DashPattern { .. }
+                | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -4303,6 +5105,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Unresolved { .. } => true,
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
+                | StyleValue::LengthExpression { .. }
+                | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
@@ -4311,6 +5115,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::ClipShape { .. }
                 | StyleValue::FontFeatures { .. }
                 | StyleValue::FontVariationAxes { .. }
+                | StyleValue::DashPattern { .. }
+                | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -4365,6 +5171,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::LineBreakStrategy => (false, false, false, Some(&["greedy", "balance", "pretty"])),
         P::FieldSizing => (false, false, false, Some(&["fixed", "content"])),
         P::Zoom => (false, true, false, Some(&[])),
+        P::ReplacedContentFit => (
+            false,
+            false,
+            false,
+            Some(&["fill", "contain", "cover", "none", "scale-down"]),
+        ),
         // CSS Lists 3: counter-style names are open-ended custom idents, so the keyword
         // set cannot be closed; `none` is the layout-relevant absence of a marker.
         P::ListStyleType => (false, false, false, None),
@@ -4540,6 +5352,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::TextDecorationSkipInk => (false, false, false, Some(&["auto", "none", "all"])),
         P::BorderCollapse => (false, false, false, Some(&["collapse", "separate"])),
         P::CaptionSide => (false, false, false, Some(&["top", "bottom"])),
+        P::TableLayout => (false, false, false, Some(&["auto", "fixed"])),
         P::WordBreak => (
             false,
             false,
@@ -4607,6 +5420,17 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::BorderTopColor | P::BorderRightColor | P::BorderBottomColor | P::BorderLeftColor => {
             (false, false, true, Some(&[]))
         }
+        P::OutlineColor => (false, false, true, Some(&[])),
+        P::OutlineStyle => (
+            false,
+            false,
+            false,
+            Some(&[
+                "none", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset", "outset",
+            ]),
+        ),
+        P::OutlineWidth => (true, false, false, Some(&[])),
+        P::OutlineOffset => (true, false, false, Some(&[])),
         P::TextAlign => (
             false,
             false,
@@ -4658,6 +5482,20 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::MaxLines => (false, true, false, Some(&["none"])),
         // CSS Overflow 4 §block-ellipsis. A custom string is not modeled yet.
         P::BlockEllipsis => (false, false, false, Some(&["ellipsis", "no-ellipsis"])),
+        // SVG 2 §13.2 <paint>: a solid color, the `none` absence of paint, or the
+        // `currentcolor` keyword the expansion resolves against the element's own color.
+        // Paint servers and context paints never enter the scalar model as keywords.
+        P::FillPaint | P::StrokePaint => (false, false, true, Some(&["none", "currentcolor"])),
+        P::FillOpacity | P::StrokeOpacity => (false, true, false, Some(&[])),
+        // SVG 2 §13.5.3: lengths only; unitless numbers convert to absolute user-unit
+        // lengths at computed-value time, so no number form remains in the model.
+        P::StrokeWidth | P::StrokeDashOffset => (true, false, false, Some(&[])),
+        P::StrokeLineCap => (false, false, false, Some(&["butt", "round", "square"])),
+        P::StrokeLineJoin => (false, false, false, Some(&["miter", "round", "bevel"])),
+        P::StrokeMiterlimit => (false, true, false, Some(&[])),
+        // CSS Overflow 3 §text-overflow. Strings and two-edge lists are valid input
+        // but need glyph coverage or an edge-pair representation, so they stay unresolved.
+        P::InlineTruncation => (false, false, false, Some(&["clip", "ellipsis"])),
         P::GridAutoRows
         | P::GridAutoColumns
         | P::GridTemplateColumns
@@ -4673,9 +5511,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::ClipShape
         | P::FontFeatures
         | P::FontVariationAxes
-        | P::BackgroundClip => {
+        | P::BorderSpacing
+        | P::ReplacedContentPosition
+        | P::BackgroundClip
+        | P::StrokeDashArray => {
             unreachable!(
-                "grid, transform, fill, font-map and background-clip values return before the scalar table"
+                "grid, transform, fill, clip, font-map, position and background-clip values return before the scalar table"
             )
         }
     };
@@ -4685,6 +5526,10 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 && (!matches!(property, P::ColumnWidth) || *unit != super::LengthUnit::Percent)
                 && (!matches!(property, P::TabSize)
                     || (value.is_finite() && *value >= 0.0 && *unit != super::LengthUnit::Percent))
+                && (!matches!(property, P::OutlineWidth)
+                    || (value.is_finite() && *value >= 0.0 && *unit != super::LengthUnit::Percent))
+                && (!matches!(property, P::OutlineOffset) || *unit != super::LengthUnit::Percent)
+                && (!matches!(property, P::StrokeWidth) || (value.is_finite() && *value >= 0.0))
         }
         StyleValue::Clamp {
             min,
@@ -4703,7 +5548,24 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                         && min.unit != super::LengthUnit::Percent
                         && preferred.unit != super::LengthUnit::Percent
                         && max.unit != super::LengthUnit::Percent))
+                && (!matches!(property, P::OutlineWidth)
+                    || (min.value >= 0.0
+                        && preferred.value >= 0.0
+                        && max.value >= 0.0
+                        && min.unit != super::LengthUnit::Percent
+                        && preferred.unit != super::LengthUnit::Percent
+                        && max.unit != super::LengthUnit::Percent))
+                && (!matches!(property, P::OutlineOffset)
+                    || (min.unit != super::LengthUnit::Percent
+                        && preferred.unit != super::LengthUnit::Percent
+                        && max.unit != super::LengthUnit::Percent))
         }
+        StyleValue::LengthExpression { expression } => {
+            length
+                && (!matches!(property, P::ColumnWidth | P::TabSize)
+                    || !expression.contains_percentage())
+        }
+        StyleValue::BorderSpacing { .. } => false,
         StyleValue::Number { value } => {
             number
                 && (!matches!(property, P::Order | P::ZIndex) || value.fract() == 0.0)
@@ -4712,6 +5574,10 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 && (!matches!(property, P::Zoom) || (value.is_finite() && *value >= 0.0))
                 && (!matches!(property, P::ColumnCount | P::MaxLines)
                     || (value.is_finite() && *value >= 1.0 && value.fract() == 0.0))
+                && (!matches!(property, P::FillOpacity | P::StrokeOpacity)
+                    || (value.is_finite() && *value >= 0.0 && *value <= 1.0))
+                && (!matches!(property, P::StrokeMiterlimit)
+                    || (value.is_finite() && *value >= 0.0))
         }
         StyleValue::Color { .. } => color,
         StyleValue::Keyword { value } => {
@@ -4725,6 +5591,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::ClipShape { .. }
         | StyleValue::FontFeatures { .. }
         | StyleValue::FontVariationAxes { .. }
+        | StyleValue::DashPattern { .. }
+        | StyleValue::Position { .. }
         | StyleValue::Token { .. } => false,
     }
 }
@@ -4824,7 +5692,7 @@ fn binding_names(pattern: &super::BindingPattern) -> Vec<&str> {
 }
 
 #[cfg(test)]
-mod zoom_acceptance_tests {
+mod acceptance_tests {
     use super::*;
 
     #[test]
@@ -4841,6 +5709,54 @@ mod zoom_acceptance_tests {
             &StyleValue::Keyword {
                 value: "inherit".to_owned()
             }
+        ));
+    }
+
+    #[test]
+    fn outline_values_follow_their_css_ui_value_types() {
+        use super::super::LengthUnit;
+        let length = |value, unit| StyleValue::Length { value, unit };
+        let keyword = |value: &str| StyleValue::Keyword {
+            value: value.to_owned(),
+        };
+        assert!(accepts(
+            StyleProperty::OutlineColor,
+            &StyleValue::Color {
+                value: "#112233".into(),
+                css: None,
+            }
+        ));
+        for style in [
+            "none", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset", "outset",
+        ] {
+            assert!(accepts(StyleProperty::OutlineStyle, &keyword(style)));
+        }
+        for width in ["thin", "medium", "thick"] {
+            assert!(!accepts(StyleProperty::OutlineWidth, &keyword(width)));
+        }
+        assert!(accepts(
+            StyleProperty::OutlineWidth,
+            &length(2.0, LengthUnit::Px)
+        ));
+        assert!(accepts(
+            StyleProperty::OutlineOffset,
+            &length(-2.0, LengthUnit::Px)
+        ));
+        assert!(accepts(StyleProperty::OutlineStyle, &keyword("inherit")));
+        assert!(!accepts(StyleProperty::OutlineStyle, &keyword("auto")));
+        assert!(!accepts(StyleProperty::OutlineColor, &keyword("auto")));
+        assert!(!accepts(StyleProperty::OutlineColor, &keyword("invert")));
+        assert!(!accepts(
+            StyleProperty::OutlineWidth,
+            &length(-1.0, LengthUnit::Px)
+        ));
+        assert!(!accepts(
+            StyleProperty::OutlineWidth,
+            &length(10.0, LengthUnit::Percent)
+        ));
+        assert!(!accepts(
+            StyleProperty::OutlineOffset,
+            &length(10.0, LengthUnit::Percent)
         ));
     }
 }
