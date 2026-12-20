@@ -1049,6 +1049,7 @@ dependencies = [
  "smallvec",
  "usvg 0.45.1",
  "wasm-bindgen",
+ "wasm-bindgen-futures",
  "web-sys",
 ]
 

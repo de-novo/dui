@@ -47,7 +47,34 @@ struct ModelView {
     shared: Option<SharedState>,
 }
 
+fn open_map(input: Result<String, String>) {
+    gpui_platform::application().run(move |cx| {
+        cx.on_action(quit);
+        cx.set_menus(vec![
+            Menu::new("dui").items([MenuItem::action("Quit", Quit)]),
+        ]);
+        cx.activate(true);
+        let opening = cx.open_window(WindowOptions::default(), move |window, cx| {
+            cx.new(|cx| dui_render_gpui::viewer::Viewer::new(input, |_| {}, window, cx))
+        });
+        cx.spawn(async move |_| {
+            if let Err(error) = opening.await {
+                eprintln!("dui-render-gpui: failed to open map: {error}");
+                process::exit(3);
+            }
+        })
+        .detach();
+    });
+}
+
 fn main() {
+    if env::args().nth(1).as_deref() == Some("--map") {
+        let input = match env::args().nth(2) {
+            Some(path) => fs::read_to_string(path).map_err(|e| e.to_string()),
+            None => Ok(dui_render_gpui::viewer::demo()),
+        };
+        return open_map(input);
+    }
     let args = parse_args().unwrap_or_else(|message| {
         eprintln!("dui-render-gpui: {message}");
         process::exit(2);
@@ -247,7 +274,7 @@ fn parse_args() -> Result<Args, String> {
                 }
             }
             "--help" | "-h" => {
-                return Err("usage: dui-render-gpui --input MODEL.json [--width 390] [--height 844] [--font-scale 1] [--color-scheme light] [--report-out report.json] [--bounds-out bounds.json] [--asset-dir DIR] [--component ID] [--layout-mode shared|legacy]".to_string());
+                return Err("usage: dui-render-gpui --map [ARCHIVE.json] | dui-render-gpui --input MODEL.json [--width 390] [--height 844] [--font-scale 1] [--color-scheme light] [--report-out report.json] [--bounds-out bounds.json] [--asset-dir DIR] [--component ID] [--layout-mode shared|legacy]".to_string());
             }
             unknown => return Err(format!("unknown argument {unknown}")),
         }

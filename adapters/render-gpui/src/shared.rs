@@ -18,8 +18,8 @@ use dui_layout::{
 use gpui::prelude::*;
 use gpui::{
     App, BorderStyle, Bounds, ContentMask, Corners, Edges, Font, FontFallbacks, FontFeatures,
-    FontStyle, FontWeight, Hsla, Pixels, Point, SharedString, StrikethroughStyle, TextAlign, TextRun,
-    UnderlineStyle, Window, WindowTextSystem, fill, point, px, size,
+    FontStyle, FontWeight, Hsla, Pixels, Point, SharedString, StrikethroughStyle, TextAlign,
+    TextRun, UnderlineStyle, Window, WindowTextSystem, fill, point, px, size,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -666,10 +666,7 @@ fn collect_shared_styles(
                     .styles
                     .insert(id.to_owned(), computed.values.clone());
                 context.nodes.insert(id.to_owned(), node.clone());
-                if let Some(color) = node
-                    .get("marker")
-                    .and_then(|marker| marker.get("color"))
-                {
+                if let Some(color) = node.get("marker").and_then(|marker| marker.get("color")) {
                     match resolve_style_value(
                         color,
                         "color",
@@ -1404,12 +1401,16 @@ fn control_display_text(node: &Value) -> Option<String> {
             let value = literal_prop(node, "value").and_then(|value| match value {
                 Value::String(text) => Some(text),
                 Value::Number(number) => Some(number.to_string()),
-                _ => None,
+                Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
             });
             value.or_else(|| {
                 literal_prop(node, "placeholder").and_then(|value| match value {
                     Value::String(text) => Some(text),
-                    _ => None,
+                    Value::Null
+                    | Value::Bool(_)
+                    | Value::Number(_)
+                    | Value::Array(_)
+                    | Value::Object(_) => None,
                 })
             })
         }
@@ -1429,7 +1430,7 @@ fn select_is_closed(node: &Value) -> bool {
         .and_then(|value| match value {
             Value::Number(number) => number.as_f64(),
             Value::String(text) => text.parse::<f64>().ok(),
-            _ => None,
+            Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
         })
         .unwrap_or(1.0);
     !multiple && size <= 1.0
@@ -1507,7 +1508,14 @@ fn paint_control_text(
         hsla(color_value(values, "color").unwrap_or(0x000000ff)),
         opacity,
     );
-    let mut runs = fallback_text_runs(window.text_system(), &text, "system-ui", weight, italic, None);
+    let mut runs = fallback_text_runs(
+        window.text_system(),
+        &text,
+        "system-ui",
+        weight,
+        italic,
+        None,
+    );
     for run in &mut runs {
         run.color = ink;
     }
@@ -1542,7 +1550,60 @@ fn paint_control_text(
     let _ = line.paint(origin, line_height, TextAlign::Left, None, window, cx);
 }
 
+/// Project a completed tree into map space. Box positions are absolute but
+/// fragments and marker symbols are relative to their containing box.
+fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
+    node.x = f32::from(origin.x) as f64 + node.x * scale;
+    node.y = f32::from(origin.y) as f64 + node.y * scale;
+    node.width *= scale;
+    node.height *= scale;
+    for edges in [&mut node.border, &mut node.padding] {
+        edges.left *= scale;
+        edges.right *= scale;
+        edges.top *= scale;
+        edges.bottom *= scale;
+    }
+    for line in &mut node.text_lines {
+        line.x *= scale;
+        line.y *= scale;
+        line.width *= scale;
+        line.height *= scale;
+        line.baseline *= scale;
+        line.style.font.size *= scale;
+        if let Some(marker) = &mut line.marker_symbol {
+            marker.x *= scale;
+            marker.y *= scale;
+            marker.width *= scale;
+            marker.height *= scale;
+        }
+    }
+    for child in &mut node.children {
+        project(child, origin, scale);
+    }
+}
+
+pub(crate) fn paint_card(
+    layout: &SharedLayout,
+    context: &SharedPaintContext,
+    env: &RenderEnv,
+    origin: Point<Pixels>,
+    scale: f32,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let mut root = layout.tree.root.clone();
+    project(&mut root, origin, scale.into());
+    SharedPainter {
+        context,
+        env,
+        scale,
+        coverage: &layout.coverage,
+    }
+    .paint_box(&root, window, cx);
+}
+
 struct SharedPainter<'a> {
+    scale: f32,
     context: &'a SharedPaintContext,
     env: &'a RenderEnv,
     coverage: &'a GlyphCoverage,
@@ -1555,6 +1616,18 @@ impl<'a> SharedPainter<'a> {
         }
         let empty = BTreeMap::new();
         let values = self.context.styles.get(&node.id).unwrap_or(&empty);
+        let mut scaled;
+        let values = if self.scale == 1.0 {
+            values
+        } else {
+            scaled = values.clone();
+            for value in scaled.values_mut() {
+                if let crate::RValue::Length(crate::LengthValue::Px(length)) = value {
+                    *length *= self.scale;
+                }
+            }
+            &scaled
+        };
         let clips =
             |axis: &str| matches!(keyword(values, axis), Some("hidden" | "clip" | "scroll"));
         let rect = frame(node);
@@ -1673,6 +1746,7 @@ pub fn render_shared_tree(
         move |bounds, _, window, cx| {
             window.paint_quad(fill(bounds, hsla(background)));
             let painter = SharedPainter {
+                scale: 1.0,
                 context: &styles,
                 env: &env,
                 coverage: &coverage,
