@@ -48,7 +48,9 @@ fn style_value(value: &RValue) -> String {
         RValue::Number(n) => n.to_string(),
         RValue::Color(n) => format!("#{n:08x}"),
         RValue::Keyword(s) => s.clone(),
-        RValue::Tracks(v) | RValue::Transforms(v) | RValue::FillLayers(v) => v.to_string(),
+        RValue::Tracks(v) | RValue::Transforms(v) | RValue::Position(v) | RValue::FillLayers(v) => {
+            v.to_string()
+        }
     }
 }
 

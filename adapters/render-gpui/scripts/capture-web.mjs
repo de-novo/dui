@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { dashboard } from "../fixtures/dashboard.mjs";
 
 const adapterRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -16,8 +17,9 @@ function option(name, fallback) {
 }
 
 const fallback = process.argv.includes("--webgl2");
-const prefix = fallback ? "map-webgl2" : "map";
 const width = Number(option("--width", "390"));
+const dashboardCards = process.argv.includes("--dashboard") ? (width < 760 ? 1 : 3) : 0;
+const prefix = (dashboardCards ? "dashboard" : "map") + (fallback ? "-webgl2" : "");
 const height = Number(option("--height", "844"));
 const output = option(
   "--out",
@@ -368,12 +370,19 @@ async function verifyRun(call, dir) {
 }
 
 let runDir;
+let fixtureDir;
 let server;
 let chromeSession;
 let ws;
 try {
   if (option("--dui", null)) runDir = await prepareRun(option("--dui"));
-  server = await startStaticServer(dist);
+  if (dashboardCards) {
+    fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), "dui-dashboard-"));
+    fs.cpSync(dist, fixtureDir, { recursive: true });
+    fs.writeFileSync(path.join(fixtureDir, "dashboard.json"), JSON.stringify(dashboard(dashboardCards)));
+  }
+  server = await startStaticServer(fixtureDir ?? dist);
+  if (dashboardCards) server.url += "?archive=dashboard.json";
   chromeSession = await startChrome();
   const page = await connectPage(chromeSession.endpoint);
   ws = page.ws;
@@ -503,9 +512,13 @@ try {
   if (state.missingByProbe?.["한국어"] !== 0 || state.missingByProbe?.["中文漢字"] !== 0) process.exitCode = 1;
   if (environment.overflow !== 0 || !Number.isInteger(state.probeMissing) || state.probeMissing > 1) process.exitCode = 1;
   if (state.ready !== true) process.exitCode = 1;
+  if (dashboardCards && (state.unrenderable || state.unresolved ||
+      backend !== (fallback ? "WebGL2" : "WebGPU") ||
+      environment.innerWidth !== width || environment.innerHeight !== height)) process.exitCode = 1;
   if (backend === "unknown" || (fallback && backend !== "WebGL2")) process.exitCode = 1;
   if (errors.length || environment.crossOriginIsolated || environment.canvasCount !== 1 ||
-      state.cards < 40 || state.painted !== state.cards || state.edges < 1 ||
+      (dashboardCards ? state.cards !== dashboardCards : state.cards < 40 || state.edges < 1) ||
+      state.painted !== state.cards ||
       !environment.firstMapFrameMs) process.exitCode = 1;
 } catch (error) {
   console.error(error.stack || error.message);
@@ -521,4 +534,5 @@ try {
   }
   if (server) server.child.kill("SIGTERM");
   if (runDir) fs.rmSync(runDir, { recursive: true, force: true });
+  if (fixtureDir) fs.rmSync(fixtureDir, { recursive: true, force: true });
 }

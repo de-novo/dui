@@ -4,7 +4,7 @@
 //! screenshot that window. It is an opt-in evidence path, never part of the default map path.
 
 use dui_render_gpui::{
-    BoundsRecorder, RenderEnv, SharedLayout, analyze_model, canvas_background,
+    BoundsRecorder, RenderEnv, SharedLayout, analyze_for_layout, canvas_background,
     flatten_layout_evidence, layout_shared, render_env_for_model, render_model_with_bounds,
     render_shared_tree, resolve_document_color_scheme, shared_paint_context,
 };
@@ -112,7 +112,7 @@ fn main() {
         unresolved_labels: true,
         asset_dir: args.asset_dir.clone(),
     };
-    let report = analyze_model(&model, &env);
+    let report = analyze_for_layout(&model, &env, args.layout_mode == "shared");
     if let Some(path) = &args.report_out {
         match serde_json::to_string_pretty(&report) {
             Ok(json) => {
