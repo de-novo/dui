@@ -1404,12 +1404,16 @@ fn control_display_text(node: &Value) -> Option<String> {
             let value = literal_prop(node, "value").and_then(|value| match value {
                 Value::String(text) => Some(text),
                 Value::Number(number) => Some(number.to_string()),
-                _ => None,
+                Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
             });
             value.or_else(|| {
                 literal_prop(node, "placeholder").and_then(|value| match value {
                     Value::String(text) => Some(text),
-                    _ => None,
+                    Value::Null
+                    | Value::Bool(_)
+                    | Value::Number(_)
+                    | Value::Array(_)
+                    | Value::Object(_) => None,
                 })
             })
         }
@@ -1429,7 +1433,7 @@ fn select_is_closed(node: &Value) -> bool {
         .and_then(|value| match value {
             Value::Number(number) => number.as_f64(),
             Value::String(text) => text.parse::<f64>().ok(),
-            _ => None,
+            Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
         })
         .unwrap_or(1.0);
     !multiple && size <= 1.0
