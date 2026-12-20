@@ -43,6 +43,130 @@ fn rust_errors(document: &Value) -> Vec<String> {
     }
 }
 
+fn document_ancestry_model() -> Value {
+    let zero = "0".repeat(64);
+    let location = || json!({"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1});
+    let element = |id: &str, tag: &str, module: Option<&str>, children: Vec<Value>| {
+        let mut node = json!({
+            "kind":"element","id":id,"tag":tag,"props":{},"style":[],
+            "children":children,"location":location(),
+        });
+        if let Some(module) = module {
+            node["module"] = json!(module);
+        }
+        node
+    };
+    let main = element(
+        "main",
+        "main",
+        None,
+        vec![json!({
+            "kind":"text","id":"text","parts":[{"kind":"literal","value":"Details"}],
+            "location":location(),
+        })],
+    );
+    let div = element("div", "div", None, vec![main]);
+    let gamma = element("gamma", "Gamma", Some("boundary-package"), vec![div]);
+    let beta = element("beta", "Beta", Some("boundary-package"), vec![gamma]);
+    let alpha = element("alpha", "Alpha", Some("boundary-package"), vec![beta]);
+    let body = element("body", "body", None, vec![alpha]);
+    let html = element("html", "html", None, vec![body]);
+    json!({
+        "schemaVersion":1,"extractor":{"name":"test","version":"0"},
+        "files":[{"path":"src/test.tsx","language":"typescript","sha256":zero}],
+        "screens":[{
+            "id":"route:/","name":"root","route":"/","component":"root",
+            "origin":"syntax","location":location(),
+        }],
+        "components":[{
+            "id":"root","name":"root","location":location(),"root":html,
+        }],
+        "documentAncestry":[{
+            "identity":"build-element-mapping",
+            "app":".",
+            "route":"/",
+            "initialState":"default",
+            "output":"dist/index.html",
+            "documentSha256":zero,
+            "build":{
+                "idSha256":zero,
+                "mappingSha256":zero,
+                "inputs":[{"path":"src/test.tsx","sha256":zero}],
+            },
+            "parent":{"element":"body","document":"/html[1]/body[1]"},
+            "child":{"element":"div","document":"/html[1]/body[1]/div[1]"},
+            "sourceInstancePath":["html","body","alpha","beta","gamma","div"],
+            "documentPath":["/html[1]/body[1]","/html[1]/body[1]/div[1]"],
+        }],
+    })
+}
+
+#[test]
+fn document_ancestry_requires_exact_static_path_inert_boundaries_and_reader_support() {
+    let document = document_ancestry_model();
+    let text = document.to_string();
+    let model = SourceModel::from_json(&text).expect("document ancestry evidence validates");
+    assert!(
+        model
+            .required_features()
+            .contains(&ReaderFeature::DocumentAncestry)
+    );
+    let errors = SourceModel::from_json_with_capabilities(&text, &ReaderCapabilities::base())
+        .expect_err("base reader must reject document ancestry evidence");
+    assert!(
+        errors
+            .iter()
+            .any(|error| error.message.contains("DocumentAncestry"))
+    );
+
+    for (name, mutate) in [
+        (
+            "wrong static path",
+            Box::new(|document: &mut Value| {
+                document["documentAncestry"][0]["sourceInstancePath"] =
+                    json!(["html", "body", "beta", "gamma", "div"]);
+            }) as Mutation,
+        ),
+        (
+            "external endpoint",
+            Box::new(|document: &mut Value| {
+                document["components"][0]["root"]["children"][0]["module"] =
+                    json!("boundary-package");
+            }) as Mutation,
+        ),
+        (
+            "effectful intermediate",
+            Box::new(|document: &mut Value| {
+                document["components"][0]["root"]["children"][0]["children"][0]["props"]["data-effect"] =
+                    json!({"kind":"literal","value":"effect"});
+            }) as Mutation,
+        ),
+        (
+            "indirect document edge",
+            Box::new(|document: &mut Value| {
+                document["documentAncestry"][0]["child"]["document"] =
+                    json!("/html[1]/body[1]/aside[1]/div[1]");
+                document["documentAncestry"][0]["documentPath"][1] =
+                    json!("/html[1]/body[1]/aside[1]/div[1]");
+            }) as Mutation,
+        ),
+        (
+            "template route scope",
+            Box::new(|document: &mut Value| {
+                document["documentAncestry"][0]["route"] = json!("/posts/:id");
+            }) as Mutation,
+        ),
+    ] {
+        let mut invalid = document.clone();
+        mutate(&mut invalid);
+        let errors = rust_errors(&invalid);
+        assert!(
+            !errors.is_empty(),
+            "{name} must reject document ancestry evidence"
+        );
+    }
+}
+
 #[test]
 fn remote_resource_request_origin_must_be_an_http_origin() {
     let entry = |origin: Option<&str>| {
@@ -497,6 +621,43 @@ fn word_break_requires_an_aware_reader_and_its_own_keywords() {
     assert!(errors.iter().any(|e| e.message.contains("WordBreak")));
     doc["components"][0]["root"]["style"][0]["value"]["value"] = json!("anywhere");
     assert!(!rust_errors(&doc).is_empty());
+}
+
+#[test]
+fn replaced_content_properties_require_aware_readers() {
+    let mut doc = reference();
+    for (property, value, feature) in [
+        (
+            "replacedContentFit",
+            json!({"kind":"keyword", "value":"cover"}),
+            ReaderFeature::StyleProperty(StyleProperty::ReplacedContentFit),
+        ),
+        (
+            "replacedContentPosition",
+            json!({
+                "kind":"position",
+                "x":{"alignment":1.0,"offset":{"value":-10.0,"unit":"px"}},
+                "y":{"alignment":0.5}
+            }),
+            ReaderFeature::StyleProperty(StyleProperty::ReplacedContentPosition),
+        ),
+    ] {
+        let style = &mut doc["components"][0]["root"]["style"][0];
+        style["property"] = json!(property);
+        style["value"] = value;
+        let serialized = doc.to_string();
+        let model = SourceModel::from_json(&serialized).expect("current reader");
+        assert!(model.required_features().contains(&feature));
+        let errors =
+            SourceModel::from_json_with_capabilities(&serialized, &ReaderCapabilities::base())
+                .expect_err("strict base reader");
+        assert!(
+            errors
+                .iter()
+                .any(|error| error.message.contains("ReplacedContent")),
+            "missing replaced-content feature error: {errors:?}"
+        );
+    }
 }
 
 #[test]
