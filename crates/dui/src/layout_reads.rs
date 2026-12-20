@@ -554,13 +554,14 @@ fn unresolved_style_may_affect_layout(
 ///
 /// A property whose layout effect the spec table limits to a rendering condition
 /// (`layoutDependsOn`) does not count when the layout bridge rules that condition out:
-/// `dui-layout` lays out with zero-thickness (overlay) scrollbars and performs no text
-/// inflation, as the reference engine does. Font-shaping inputs are modeled now: their
-/// resolved union reaches the measurer as `fontFeatures`/`fontVariationAxes`, so exact
-/// measurement applies them and unresolved union values degrade geometry through the
-/// generic rule above. Unmodeled font-shaping evidence survives only in artifacts that
-/// predate the union model; measurement of those artifacts never receives the inputs,
-/// so the leftover entries cannot change anything the layout computes.
+/// `dui-layout` reports unproven classic-scrollbar space through the box's unresolved
+/// entries and performs no text inflation, as the reference engine does. Font-shaping
+/// inputs are modeled now: their resolved union reaches the measurer as
+/// `fontFeatures`/`fontVariationAxes`, so exact measurement applies them and unresolved
+/// union values degrade geometry through the generic rule above. Unmodeled font-shaping
+/// evidence survives only in artifacts that predate the union model; measurement of those
+/// artifacts never receives the inputs, so the leftover entries cannot change anything
+/// the layout computes.
 fn own_geometry_unknowns(
     element: &sm::Element,
     node: Option<&BoxNode>,
@@ -589,6 +590,17 @@ fn own_geometry_unknowns(
                 continue;
             }
             if property == Some(sm::StyleProperty::BorderWidth) && zero_border_edges(element, node)
+            {
+                continue;
+            }
+            // CSS Scrollbars 1 §3 and CSS Overflow 3 §5.1: the scroll-indicator
+            // thickness and gutter apply to scroll containers only, so their unproven
+            // values cannot change the geometry of any other element.
+            if !scroll_container
+                && matches!(
+                    property,
+                    Some(sm::StyleProperty::ScrollbarWidth | sm::StyleProperty::ScrollbarGutter)
+                )
             {
                 continue;
             }
@@ -726,102 +738,6 @@ fn simple_css_keyword(text: &str) -> Option<String> {
 fn declaration_is_for_property(text: &str, property: &str) -> bool {
     text.split_once(':')
         .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case(property))
-}
-
-fn unmodeled_keyword_winner(element: &sm::Element, property: &str) -> Option<Option<String>> {
-    let mut entries = element
-        .unmodeled_style
-        .iter()
-        .filter(|style| style.css_property == property);
-    let Some(entry) = entries.next() else {
-        return Some(None);
-    };
-    if entries.next().is_some() {
-        return None;
-    }
-    let raw = entry.substituted_value.as_deref().map_or_else(
-        || declaration_value_text(&entry.text),
-        declaration_value_text,
-    );
-    simple_css_keyword(raw).map(Some)
-}
-
-fn modeled_overflow_keyword(element: &sm::Element, property: sm::StyleProperty) -> Option<String> {
-    match element
-        .style
-        .iter()
-        .rfind(|declaration| declaration.property == property)
-    {
-        None => Some("visible".to_owned()),
-        Some(sm::StyleDeclaration {
-            when: None,
-            value: sm::StyleValue::Keyword { value },
-            ..
-        }) => {
-            let value = value.to_ascii_lowercase();
-            matches!(
-                value.as_str(),
-                "visible" | "hidden" | "clip" | "scroll" | "auto" | "overlay"
-            )
-            .then_some(value)
-        }
-        _ => None,
-    }
-}
-
-/// Whether Chrome-classic scrollbars can reduce the element's content-box inline size.
-/// `dui-layout` itself uses zero-thickness scrollbars, so a layout-proven input width may
-/// be used for a container query only when the gutter is proven absent. The overflow pair
-/// conversion follows CSS Overflow 3 §3.1; `stable` follows §5.1. Overlay scrollbars are
-/// UA-defined, so `auto` and the legacy `overlay` alias stay conservative.
-fn classic_scrollbar_may_consume_inline_width(element: &sm::Element) -> bool {
-    if unmodeled_keyword_winner(element, "scrollbar-width")
-        .is_some_and(|winner| winner.as_deref() == Some("none"))
-    {
-        return false;
-    }
-    let mut axes = Vec::new();
-    for property in [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY] {
-        let Some(value) = modeled_overflow_keyword(element, property) else {
-            return true;
-        };
-        axes.push(if value == "overlay" {
-            "auto".to_owned()
-        } else {
-            value
-        });
-    }
-    let non_clipping_axes = axes
-        .iter()
-        .map(|value| !matches!(value.as_str(), "visible" | "clip"))
-        .collect::<Vec<_>>();
-    let mut computed = axes.clone();
-    for axis in 0..2 {
-        let other = 1 - axis;
-        if non_clipping_axes[other] {
-            if axes[axis] == "visible" {
-                computed[axis] = "auto".to_owned();
-            } else if axes[axis] == "clip" {
-                computed[axis] = "hidden".to_owned();
-            }
-        }
-    }
-    let block = computed[1].as_str();
-    if matches!(block, "auto" | "scroll") {
-        return true;
-    }
-    let gutter = match unmodeled_keyword_winner(element, "scrollbar-gutter") {
-        Some(None) => "auto".to_owned(),
-        Some(Some(value)) => value,
-        None => return true,
-    };
-    if matches!(gutter.as_str(), "auto" | "initial" | "unset") {
-        return false;
-    }
-    if gutter == "stable" {
-        return matches!(block, "hidden" | "auto" | "scroll");
-    }
-    true
 }
 
 /// Whether the one winning unmodeled declaration for a property is the literal initial
@@ -1150,6 +1066,19 @@ fn vertical_align_length_unproven(display: &str, tag: &str) -> bool {
     applies && !implemented
 }
 
+/// CSS Scrollbars 1 §3 and CSS Overflow 3 §5.1: the scroll-indicator thickness and
+/// gutter apply to scroll containers only, so an undecided `scrollbar-width` or
+/// `scrollbar-gutter` declaration cannot change the geometry of an element that cannot
+/// be a scroll container. Every other property follows its modeled geometry effect.
+fn undecided_value_affects_geometry(property: sm::StyleProperty, scroll_container: bool) -> bool {
+    dui_layout::property_affects_geometry(property)
+        && (scroll_container
+            || !matches!(
+                property,
+                sm::StyleProperty::ScrollbarWidth | sm::StyleProperty::ScrollbarGutter
+            ))
+}
+
 /// An element `dui-layout` did not lay out as a box of its own although its parent is
 /// laid out: it is part of an ancestor's inline content (text with nested inline
 /// elements, or a form control's options), which the ancestor's box measures as a whole.
@@ -1162,17 +1091,24 @@ fn folded(
     ignored_unmodeled: &std::collections::BTreeSet<String>,
     float_inapplicable: bool,
     vertical_align_unproven: bool,
+    scroll_container: bool,
 ) -> LocalProof {
     let column = ["col", "colgroup"]
         .iter()
         .any(|tag| element.tag.eq_ignore_ascii_case(tag));
     let unknown = vertical_align_unproven
         || column
-        || !own_geometry_unknowns(element, None, true, ignored_unmodeled, float_inapplicable)
-            .is_empty()
+        || !own_geometry_unknowns(
+            element,
+            None,
+            scroll_container,
+            ignored_unmodeled,
+            float_inapplicable,
+        )
+        .is_empty()
         || element.style.iter().any(|declaration| {
-            dui_layout::property_affects_geometry(declaration.property)
-                && value_unresolved(&declaration.value)
+            value_unresolved(&declaration.value)
+                && undecided_value_affects_geometry(declaration.property, scroll_container)
         });
     LocalProof {
         proof,
@@ -3440,7 +3376,6 @@ impl<'a> Context<'a> {
             || !finite(node)
             || !horizontal_axis(&self.elements, id)
             || proven_inline_size_container_type(entry.element).is_none()
-            || classic_scrollbar_may_consume_inline_width(entry.element)
             || matches!(
                 self.display_value(id).as_deref(),
                 None | Some("none" | "contents")
@@ -3458,14 +3393,24 @@ impl<'a> Context<'a> {
         if explicit_inline_containment {
             ignored.insert("contain".to_owned());
         }
-        own_geometry_unknowns(
+        let unknowns = own_geometry_unknowns(
             &element,
             Some(node),
             scroll_container,
             &ignored,
             float_inapplicable,
-        )
-        .is_empty()
+        );
+        // Scrollbar-space unknowns are axis-specific. A horizontal scroll indicator can
+        // only consume block-axis space at the block-end edge, so it never changes the
+        // content-box inline size this proof is about; an inline-edge (vertical)
+        // indicator unknown is already ruled out because every caller requires the
+        // engine's axis-aware `inline_size_input_proven` fact first.
+        unknowns.iter().all(|(property, _)| {
+            matches!(
+                property,
+                Some(sm::StyleProperty::ScrollbarWidth | sm::StyleProperty::ScrollbarGutter)
+            )
+        })
     }
 
     /// Whether containment isolates the unknown box from the read's inline size.
@@ -3557,6 +3502,8 @@ impl<'a> Context<'a> {
             let width = node.width
                 - node.border.left
                 - node.border.right
+                - node.scrollbar.left
+                - node.scrollbar.right
                 - node.padding.left
                 - node.padding.right;
             // Container queries evaluate in unscaled CSS pixels, but the box tree is
@@ -4101,10 +4048,10 @@ impl<'a> Context<'a> {
                 .style_keyword(id, P::Display)
                 .unwrap_or_else(|| dui_layout::default_display(&element.tag))
                 != "inline"
-            || !own_geometry_unknowns(element, None, true, &Default::default(), false).is_empty()
+            || !own_geometry_unknowns(element, None, false, &Default::default(), false).is_empty()
             || element.style.iter().any(|d| {
-                dui_layout::property_affects_geometry(d.property)
-                    && (d.when.is_some() || value_unresolved(&d.value))
+                (d.when.is_some() || value_unresolved(&d.value))
+                    && undecided_value_affects_geometry(d.property, false)
             })
             || [
                 P::BorderWidth,
@@ -4224,6 +4171,7 @@ impl<'a> Context<'a> {
                     &ignored_unmodeled,
                     float_inapplicable,
                     vertical_align_unproven,
+                    self.scrollbar_geometry_applicable(id),
                 );
             }
         }
@@ -4266,6 +4214,7 @@ impl<'a> Context<'a> {
                     &ignored_unmodeled,
                     float_inapplicable,
                     vertical_align_unproven,
+                    self.scrollbar_geometry_applicable(id),
                 );
             }
         }
@@ -4276,6 +4225,7 @@ impl<'a> Context<'a> {
                 &ignored_unmodeled,
                 float_inapplicable,
                 vertical_align_unproven,
+                self.scrollbar_geometry_applicable(id),
             );
         };
         if !finite(node) {
@@ -4807,6 +4757,26 @@ impl<'a> Context<'a> {
             .any(|value| !matches!(value, None | Some("visible" | "clip")))
     }
 
+    /// Whether an undecided scroll-indicator declaration can change this element's
+    /// geometry at all. CSS Overflow 3 §5.1: only a scroll container reserves
+    /// scroll-indicator space, and an element whose overflow is proven `visible` or
+    /// `clip` on both axes never is one. The settled declarations are the evidence:
+    /// folded inline content has no layout fact, but its cascade is complete. An
+    /// undecided or non-keyword overflow winner stays conservative, and such an
+    /// element independently taints through overflow's own geometry effect.
+    fn scrollbar_geometry_applicable(&self, id: &str) -> bool {
+        use sm::StyleProperty as P;
+        let Some(entry) = self.elements.get(id) else {
+            return true;
+        };
+        [P::OverflowX, P::OverflowY].into_iter().any(|property| {
+            !matches!(
+                keyword_final_value(entry.element, property, "visible"),
+                Some("visible" | "clip")
+            )
+        })
+    }
+
     /// Whether the element clips its descendants' overflow; `None` when `clip` makes the
     /// answer axis-dependent.
     fn clips(&self, id: &str) -> Option<bool> {
@@ -5303,10 +5273,20 @@ impl<'a> Context<'a> {
             return None;
         }
         let clips = self.clips(id)?;
-        let padding_left = node.x + node.border.left;
-        let padding_top = node.y + node.border.top;
-        let client_width = (node.width - node.border.left - node.border.right).max(0.0);
-        let client_height = (node.height - node.border.top - node.border.bottom).max(0.0);
+        let padding_left = node.x + node.border.left + node.scrollbar.left;
+        let padding_top = node.y + node.border.top + node.scrollbar.top;
+        let client_width = (node.width
+            - node.border.left
+            - node.border.right
+            - node.scrollbar.left
+            - node.scrollbar.right)
+            .max(0.0);
+        let client_height = (node.height
+            - node.border.top
+            - node.border.bottom
+            - node.scrollbar.top
+            - node.scrollbar.bottom)
+            .max(0.0);
         let mut right = Some(padding_left + client_width);
         let mut bottom = Some(padding_top + client_height);
         let contained = self.position(id) != "static";
@@ -5372,8 +5352,22 @@ fn hidden_box_json() -> Value {
 }
 
 fn resize_dimensions(node: &BoxNode, zoom: f64) -> Value {
-    let client_width = (node.width - node.border.left - node.border.right).max(0.0) / zoom;
-    let client_height = (node.height - node.border.top - node.border.bottom).max(0.0) / zoom;
+    // Scroll-indicator edges sit inside the border box in the same layout units as the
+    // border edges; everything converts back to unzoomed CSS units by the same factor.
+    let client_width = (node.width
+        - node.border.left
+        - node.border.right
+        - node.scrollbar.left
+        - node.scrollbar.right)
+        .max(0.0)
+        / zoom;
+    let client_height = (node.height
+        - node.border.top
+        - node.border.bottom
+        - node.scrollbar.top
+        - node.scrollbar.bottom)
+        .max(0.0)
+        / zoom;
     let content_width = (client_width - (node.padding.left + node.padding.right) / zoom).max(0.0);
     let content_height = (client_height - (node.padding.top + node.padding.bottom) / zoom).max(0.0);
     json!({
@@ -5452,8 +5446,18 @@ fn proven_box_json(
     if let Some(height) = ctx.unscaled_rounded_size(id, node.height) {
         put(&mut out, "offsetHeight", height);
     }
-    let client_width = (node.width - node.border.left - node.border.right).max(0.0);
-    let client_height = (node.height - node.border.top - node.border.bottom).max(0.0);
+    let client_width = (node.width
+        - node.border.left
+        - node.border.right
+        - node.scrollbar.left
+        - node.scrollbar.right)
+        .max(0.0);
+    let client_height = (node.height
+        - node.border.top
+        - node.border.bottom
+        - node.scrollbar.top
+        - node.scrollbar.bottom)
+        .max(0.0);
     match inline_item {
         // A non-atomic inline box has no client area and no scrolling area (CSSOM View §4),
         // and a ResizeObserver reports zero sizes for it.
@@ -5478,28 +5482,75 @@ fn proven_box_json(
         // An atomic inline box's padding and border are not in the box tree.
         Some(true) => {}
         None => {
-            if let Some(width) = ctx.unscaled_rounded_size(id, client_width) {
+            // Unproven classic scroll-indicator space consumes content-box size on one
+            // axis only. It never moves or sizes the outer border box, so the box stays
+            // proven while exactly the affected content-box measurements stay unknown.
+            let (inline_unknowns, block_unknowns) = ctx
+                .fact(id)
+                .map(|fact| {
+                    (
+                        fact.scrollbar_inline_unknowns.clone(),
+                        fact.scrollbar_block_unknowns.clone(),
+                    )
+                })
+                .unwrap_or_default();
+            let inline_unknown = !inline_unknowns.is_empty();
+            let block_unknown = !block_unknowns.is_empty();
+            let mut unproven_metrics = Map::new();
+            let mut unproven = |out: &mut Map<String, Value>, key: &str, reasons: &[String]| {
+                out.remove(key);
+                unproven_metrics.insert(
+                    key.to_owned(),
+                    Value::Array(reasons.iter().map(|r| json!(r)).collect()),
+                );
+            };
+            if inline_unknown {
+                unproven(&mut out, "clientWidth", &inline_unknowns);
+            } else if let Some(width) = ctx.unscaled_rounded_size(id, client_width) {
                 put(&mut out, "clientWidth", width);
             }
-            if let Some(height) = ctx.unscaled_rounded_size(id, client_height) {
+            if block_unknown {
+                unproven(&mut out, "clientHeight", &block_unknowns);
+            } else if let Some(height) = ctx.unscaled_rounded_size(id, client_height) {
                 put(&mut out, "clientHeight", height);
             }
-            if let Some(left) = ctx.unscaled_rounded(id, node.border.left) {
+            if let Some(left) = ctx.unscaled_rounded(id, node.border.left + node.scrollbar.left) {
                 put(&mut out, "clientLeft", left);
             }
-            if let Some(top) = ctx.unscaled_rounded(id, node.border.top) {
+            if let Some(top) = ctx.unscaled_rounded(id, node.border.top + node.scrollbar.top) {
                 put(&mut out, "clientTop", top);
             }
             if let Some(zoom) = zoom {
-                out.insert("resize".to_owned(), resize_dimensions(node, zoom));
+                let mut resize = resize_dimensions(node, zoom);
+                if inline_unknown {
+                    resize.as_object_mut().map(|r| r.remove("contentWidth"));
+                }
+                if block_unknown {
+                    resize.as_object_mut().map(|r| r.remove("contentHeight"));
+                }
+                out.insert("resize".to_owned(), resize);
             }
             if let Some((width, height)) = ctx.scroll_size(id, node) {
                 if let Some(width) = width {
-                    put(&mut out, "scrollWidth", width);
+                    if inline_unknown {
+                        unproven(&mut out, "scrollWidth", &inline_unknowns);
+                    } else {
+                        put(&mut out, "scrollWidth", width);
+                    }
                 }
                 if let Some(height) = height {
-                    put(&mut out, "scrollHeight", height);
+                    if block_unknown {
+                        unproven(&mut out, "scrollHeight", &block_unknowns);
+                    } else {
+                        put(&mut out, "scrollHeight", height);
+                    }
                 }
+            }
+            if !unproven_metrics.is_empty() {
+                out.insert(
+                    "unprovenMetrics".to_owned(),
+                    Value::Object(unproven_metrics),
+                );
             }
         }
     }
@@ -7303,84 +7354,6 @@ mod tests {
     }
 
     #[test]
-    fn container_width_proof_accounts_for_classic_scrollbar_gutters() {
-        let case = |x: Option<&str>, y: Option<&str>, gutter: Option<&str>, width: Option<&str>| {
-            let mut target = element("target", "div", vec![]);
-            for (property, value) in [
-                (sm::StyleProperty::OverflowX, x),
-                (sm::StyleProperty::OverflowY, y),
-            ] {
-                if let Some(value) = value {
-                    keyword_style(
-                        &mut target,
-                        property,
-                        match property {
-                            sm::StyleProperty::OverflowX => "overflow-x",
-                            _ => "overflow-y",
-                        },
-                        value,
-                    );
-                }
-            }
-            for (property, value) in [("scrollbar-gutter", gutter), ("scrollbar-width", width)] {
-                if let Some(value) = value {
-                    add_unmodeled(
-                        &mut target,
-                        property,
-                        &format!("{property}:{value}"),
-                        sm::StyleSyntax::Stylesheet,
-                        None,
-                    );
-                }
-            }
-            classic_scrollbar_may_consume_inline_width(&target)
-        };
-
-        assert!(
-            !case(None, None, None, None),
-            "the initial overflow pair is visible"
-        );
-        assert!(case(None, Some("scroll"), None, None));
-        assert!(case(None, Some("overlay"), None, None));
-        assert!(
-            case(Some("auto"), Some("visible"), None, None),
-            "a scrollable x axis computes visible y to auto"
-        );
-        assert!(
-            !case(Some("clip"), Some("visible"), None, None),
-            "clip is not scrollable and does not convert the other axis"
-        );
-        assert!(case(None, Some("hidden"), Some("stable"), None));
-        assert!(!case(None, Some("hidden"), Some("auto"), None));
-        assert!(!case(None, Some("visible"), Some("stable"), None));
-        assert!(
-            !case(None, Some("scroll"), None, Some("none")),
-            "scrollbar-width:none proves that no gutter is present"
-        );
-
-        let mut ambiguous = element("target", "div", vec![]);
-        add_unmodeled(
-            &mut ambiguous,
-            "scrollbar-gutter",
-            "scrollbar-gutter:auto",
-            sm::StyleSyntax::Stylesheet,
-            None,
-        );
-        let duplicate = ambiguous.unmodeled_style[0].clone();
-        ambiguous.unmodeled_style.push(duplicate);
-        assert!(classic_scrollbar_may_consume_inline_width(&ambiguous));
-
-        let mut invalid = element("target", "div", vec![]);
-        keyword_style(
-            &mut invalid,
-            sm::StyleProperty::OverflowY,
-            "overflow-y",
-            "bogus",
-        );
-        assert!(classic_scrollbar_may_consume_inline_width(&invalid));
-    }
-
-    #[test]
     fn preformatted_inline_proof_accepts_inapplicable_inherited_declarations() {
         // Inherited properties materialize on every element as computed winners,
         // including `border-spacing` and `caption-side`, which apply only to table
@@ -7704,6 +7677,7 @@ mod tests {
             height,
             border: Default::default(),
             padding: Default::default(),
+            scrollbar: Default::default(),
             unresolved: Vec::new(),
             block_ellipsis: None,
             inline_ellipses: Vec::new(),
@@ -7734,6 +7708,430 @@ mod tests {
                 f: y,
             }),
         }
+    }
+
+    fn scrollbar_measurement_fixture(unresolved: bool) -> (Map<String, Value>, Vec<Value>) {
+        scrollbar_measurement_fixture_with_edges(
+            unresolved,
+            dui_layout::EdgeSizes {
+                left: 0.0,
+                top: 0.0,
+                right: 15.0,
+                bottom: 15.0,
+            },
+        )
+    }
+
+    fn scrollbar_measurement_fixture_with_edges(
+        unresolved: bool,
+        scrollbar: dui_layout::EdgeSizes,
+    ) -> (Map<String, Value>, Vec<Value>) {
+        let mut target = element("target", "div", vec![]);
+        xpath(&mut target, "/html[1]/body[1]/div[1]");
+        let mut body = element("body", "body", vec![sm::Node::Element(target)]);
+        xpath(&mut body, "/html[1]/body[1]");
+        let mut html = element("html", "html", vec![sm::Node::Element(body)]);
+        xpath(&mut html, "/html[1]");
+        let root = sm::Node::Element(html);
+
+        let mut target_box = test_box("target", "div", 20.0, 30.0, 142.0, 134.0, vec![]);
+        target_box.border = dui_layout::EdgeSizes {
+            left: 9.0,
+            top: 3.0,
+            right: 5.0,
+            bottom: 7.0,
+        };
+        target_box.padding = dui_layout::EdgeSizes {
+            left: 16.0,
+            top: 10.0,
+            right: 12.0,
+            bottom: 14.0,
+        };
+        target_box.scrollbar = scrollbar;
+        // Unproven classic scroll-indicator space is axis-scoped fact evidence, never a
+        // whole-box unresolved entry: the outer border box does not depend on it.
+        let axis_unknowns = if unresolved {
+            vec!["scrollbarWidth: scrollbar type is not proven by the environment".to_owned()]
+        } else {
+            Vec::new()
+        };
+        let body_box = test_box("body", "body", 0.0, 0.0, 200.0, 200.0, vec![target_box]);
+        let html_box = test_box("html", "html", 0.0, 0.0, 200.0, 200.0, vec![body_box]);
+        let tree = BoxTree {
+            component: "root".to_owned(),
+            viewport: dui_layout::Size2 {
+                width: 200.0,
+                height: 200.0,
+            },
+            root: html_box,
+        };
+        // The gutter evidence only applies to scroll containers, so the fixture target
+        // is one: both overflow axes sit in the scrolling keywords.
+        let facts = LayoutFacts::from([
+            ("html".into(), fact("block")),
+            ("body".into(), fact("block")),
+            (
+                "target".into(),
+                NodeLayoutFacts {
+                    display: Some("block".to_owned()),
+                    overflow_x: Some("auto".to_owned()),
+                    overflow_y: Some("auto".to_owned()),
+                    scrollbar_inline_unknowns: axis_unknowns.clone(),
+                    scrollbar_block_unknowns: axis_unknowns.clone(),
+                    ..Default::default()
+                },
+            ),
+        ]);
+        measurement_boxes(
+            measurement_elements_with_report(&root, None, None, None),
+            &tree,
+            &facts,
+            &Default::default(),
+            true,
+            None,
+            &Default::default(),
+        )
+    }
+
+    #[test]
+    fn proven_scrollbar_gutters_reduce_client_and_resize_measurements() {
+        let (boxes, unresolved) = scrollbar_measurement_fixture(false);
+        assert!(unresolved.is_empty(), "{unresolved:?}");
+        let target = &boxes["/html[1]/body[1]/div[1]"];
+        assert_eq!(target["clientWidth"], json!(113.0), "{target:#?}");
+        assert_eq!(target["clientHeight"], json!(109.0), "{target:#?}");
+        assert_eq!(target["clientLeft"], json!(9.0), "{target:#?}");
+        assert_eq!(target["clientTop"], json!(3.0), "{target:#?}");
+        assert_eq!(target["resize"]["contentWidth"], json!(85.0), "{target:#?}");
+        assert_eq!(
+            target["resize"]["contentHeight"],
+            json!(85.0),
+            "{target:#?}"
+        );
+    }
+
+    #[test]
+    fn unproven_scrollbar_gutter_scopes_to_content_box_measurements() {
+        let (boxes, unresolved) = scrollbar_measurement_fixture(true);
+        // The outer border box and every metric that does not depend on the content-box
+        // size stay proven; only the axis-affected content-box measurements are unknown.
+        assert!(unresolved.is_empty(), "{unresolved:#?}");
+        let target = &boxes["/html[1]/body[1]/div[1]"];
+        assert_eq!(target["offsetWidth"], json!(142.0), "{target:#?}");
+        assert_eq!(target["offsetHeight"], json!(134.0), "{target:#?}");
+        assert_eq!(target["width"], json!(142.0), "{target:#?}");
+        assert_eq!(target["height"], json!(134.0), "{target:#?}");
+        assert!(target.get("clientWidth").is_none(), "{target:#?}");
+        assert!(target.get("clientHeight").is_none(), "{target:#?}");
+        for metric in ["clientWidth", "clientHeight"] {
+            let reasons = &target["unprovenMetrics"][metric];
+            assert!(
+                reasons.as_array().is_some_and(|reasons| {
+                    reasons.iter().any(|reason| {
+                        reason
+                            .as_str()
+                            .is_some_and(|reason| reason.contains("scrollbar type is not proven"))
+                    })
+                }),
+                "{metric}: {target:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn proven_left_scrollbar_gutter_counts_in_client_left() {
+        let (boxes, unresolved) = scrollbar_measurement_fixture_with_edges(
+            false,
+            dui_layout::EdgeSizes {
+                left: 15.0,
+                top: 0.0,
+                right: 15.0,
+                bottom: 0.0,
+            },
+        );
+        assert!(unresolved.is_empty(), "{unresolved:?}");
+        let target = &boxes["/html[1]/body[1]/div[1]"];
+        assert_eq!(target["clientLeft"], json!(24.0), "{target:#?}");
+        assert_eq!(target["clientWidth"], json!(98.0), "{target:#?}");
+        assert_eq!(target["resize"]["contentWidth"], json!(70.0), "{target:#?}");
+        assert_eq!(
+            target["resize"]["contentHeight"],
+            json!(100.0),
+            "{target:#?}"
+        );
+    }
+
+    /// The seven scroll containers of the committed `1585.html` probe page, mirrored
+    /// exactly: three overflowing `overflow: scroll` containers at each `scrollbar-width`
+    /// keyword, three `overflow: hidden` containers at each `scrollbar-gutter` value, and
+    /// one overflowing pair-colored container, in the probe page's document order.
+    /// Positions and xpaths follow the page's own structure so the committed Chrome
+    /// reference values compare element for element. The gutter cases use `hidden` so
+    /// presence follows the computed style alone (per css-overflow-3 the gutter is
+    /// present for `hidden`+`stable`, absent for `hidden`+`auto`): content-overflow
+    /// dependent presence is reported unknown by design and cannot carry reference
+    /// geometry.
+    fn scrollbar_chrome_probe_model(environment: sm::ScrollbarEnvironment) -> sm::SourceModel {
+        use sm::StyleProperty as P;
+        let mut body_children = Vec::new();
+        for (index, (id, overflow, width, gutter, pair, percent_child)) in [
+            ("wauto", "scroll", Some("auto"), None, false, false),
+            ("wthin", "scroll", Some("thin"), None, false, false),
+            ("wnone", "scroll", Some("none"), None, false, false),
+            ("gauto", "hidden", None, Some("auto"), false, true),
+            ("gstable", "hidden", None, Some("stable"), false, true),
+            (
+                "gboth",
+                "hidden",
+                None,
+                Some("stable both-edges"),
+                false,
+                true,
+            ),
+            ("colorpair", "scroll", Some("auto"), None, true, false),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let container_xpath = format!("/html[1]/body[1]/div[{}]", index + 1);
+            let mut child = element(&format!("{id}-child"), "div", vec![]);
+            xpath(&mut child, &format!("{container_xpath}/div[1]"));
+            px_style(
+                &mut child,
+                P::Height,
+                if percent_child { 20.0 } else { 120.0 },
+            );
+            if percent_child {
+                child.style.push(sm::StyleDeclaration {
+                    important: None,
+                    property: P::Width,
+                    value: sm::StyleValue::Length {
+                        value: 100.0,
+                        unit: sm::LengthUnit::Percent,
+                    },
+                    when: None,
+                    provenance: None,
+                    cascade: None,
+                    font_size_evidence: None,
+                    from: sm::StyleSource {
+                        syntax: sm::StyleSyntax::Inline,
+                        text: "width:100%".to_owned(),
+                        location: location(),
+                    },
+                });
+            } else {
+                px_style(&mut child, P::Width, 140.0);
+            }
+            let mut container = element(id, "div", vec![sm::Node::Element(child)]);
+            xpath(&mut container, &container_xpath);
+            px_style(&mut container, P::Width, 100.0);
+            px_style(&mut container, P::Height, 100.0);
+            keyword_style(&mut container, P::OverflowX, "overflow-x", overflow);
+            keyword_style(&mut container, P::OverflowY, "overflow-y", overflow);
+            keyword_style(&mut container, P::Position, "position", "relative");
+            if let Some(width) = width {
+                keyword_style(&mut container, P::ScrollbarWidth, "scrollbar-width", width);
+            }
+            if let Some(gutter) = gutter {
+                keyword_style(
+                    &mut container,
+                    P::ScrollbarGutter,
+                    "scrollbar-gutter",
+                    gutter,
+                );
+            }
+            if pair {
+                container.style.push(sm::StyleDeclaration {
+                    important: None,
+                    property: P::ScrollbarColor,
+                    value: sm::StyleValue::ScrollbarColor {
+                        thumb: "#ff0000".to_owned(),
+                        thumb_css: Some("rgb(255,0,0)".to_owned()),
+                        track: "#0000ff".to_owned(),
+                        track_css: Some("rgb(0,0,255)".to_owned()),
+                    },
+                    when: None,
+                    provenance: None,
+                    cascade: None,
+                    font_size_evidence: None,
+                    from: sm::StyleSource {
+                        syntax: sm::StyleSyntax::Inline,
+                        text: "scrollbar-color:rgb(255,0,0) rgb(0,0,255)".to_owned(),
+                        location: location(),
+                    },
+                });
+            }
+            body_children.push(sm::Node::Element(container));
+        }
+        let mut body = element("body", "body", body_children);
+        xpath(&mut body, "/html[1]/body[1]");
+        // The probe page zeroes the body margin; every other box keeps initial values.
+        px_style(&mut body, P::MarginTop, 0.0);
+        px_style(&mut body, P::MarginBottom, 0.0);
+        px_style(&mut body, P::MarginStart, 0.0);
+        px_style(&mut body, P::MarginEnd, 0.0);
+        let mut html = element("html", "html", vec![sm::Node::Element(body)]);
+        xpath(&mut html, "/html[1]");
+        sm::SourceModel {
+            schema_version: sm::SCHEMA_VERSION,
+            extractor: sm::Extractor {
+                name: "scrollbar-chrome-fixture".to_owned(),
+                version: "0".to_owned(),
+            },
+            files: Vec::new(),
+            screens: Vec::new(),
+            components: vec![sm::Component {
+                id: "probe".to_owned(),
+                name: "Scrollbar probe".to_owned(),
+                location: location(),
+                slots: Vec::new(),
+                root: sm::Node::Element(html),
+            }],
+            document_style: None,
+            built_css_cascade: None,
+            motion: Vec::new(),
+            item_schemas: Vec::new(),
+            session_reads: Vec::new(),
+            session_writes: Vec::new(),
+            fetch_reads: Vec::new(),
+            tokens: Vec::new(),
+            edges: Vec::new(),
+            redirect_edges: Vec::new(),
+            diagnostics: Vec::new(),
+            mock_values: Vec::new(),
+            viewport_values: Vec::new(),
+            document_ancestry: Vec::new(),
+            environment: Some(sm::ExpansionEnvironment {
+                language: Some("en-US".to_owned()),
+                language_source: sm::LanguageSource::State,
+                font_minimums: None,
+                scrollbar: Some(environment),
+            }),
+            executed_document: None,
+        }
+    }
+
+    fn assert_reference_close(actual: &Value, expected: f64, label: String) {
+        let value = actual.as_f64().unwrap_or(f64::NAN);
+        assert!(
+            (value - expected).abs() < 0.01,
+            "{label}: expected {expected}, got {actual}"
+        );
+    }
+
+    /// Lays out the mirrored probe model under one scroll-indicator environment and
+    /// compares every container's measurement reads and child geometry with the committed
+    /// Chrome reference values of that configuration.
+    fn assert_scrollbar_chrome_reference(
+        reference_json: &str,
+        environment: sm::ScrollbarEnvironment,
+    ) {
+        let reference: Value = serde_json::from_str(reference_json).expect("reference json");
+        let model = scrollbar_chrome_probe_model(environment);
+        let input = dui_layout::LayoutInput {
+            component: "probe".to_owned(),
+            width: 800.0,
+            height: 600.0,
+            root_font_size: None,
+            font_scale: None,
+            color_scheme: None,
+            zoom: None,
+        };
+        let mut measurer = dui_layout::DeterministicTextMeasurer::default();
+        let (tree, facts) = dui_layout::layout_model_with_facts(&model, &input, &mut measurer)
+            .expect("scrollbar probe layout");
+        let elements =
+            measurement_elements_with_report(&model.components[0].root, None, None, None);
+        let (boxes, unresolved) = measurement_boxes(
+            elements,
+            &tree,
+            &facts,
+            &Default::default(),
+            true,
+            None,
+            &Default::default(),
+        );
+        assert!(unresolved.is_empty(), "{unresolved:#?}");
+        let order = [
+            "wauto",
+            "wthin",
+            "wnone",
+            "gauto",
+            "gstable",
+            "gboth",
+            "colorpair",
+        ];
+        let containers = reference["containers"].as_object().expect("containers");
+        for (index, id) in order.into_iter().enumerate() {
+            let expected = &containers[id];
+            let container_xpath = format!("/html[1]/body[1]/div[{}]", index + 1);
+            let child_xpath = format!("{container_xpath}/div[1]");
+            let container = &boxes[&container_xpath];
+            let child = &boxes[&child_xpath];
+            for key in [
+                "clientWidth",
+                "clientHeight",
+                "clientLeft",
+                "clientTop",
+                "offsetWidth",
+                "offsetHeight",
+                "scrollWidth",
+                "scrollHeight",
+            ] {
+                assert_reference_close(
+                    &container[key],
+                    expected[key].as_f64().expect("reference number"),
+                    format!("{id} {key}"),
+                );
+            }
+            assert_reference_close(
+                &child["offsetWidth"],
+                expected["childWidth"].as_f64().expect("reference number"),
+                format!("{id} childWidth"),
+            );
+            assert_reference_close(
+                &child["offsetHeight"],
+                expected["childHeight"].as_f64().expect("reference number"),
+                format!("{id} childHeight"),
+            );
+            assert_reference_close(
+                &child["offsetLeft"],
+                expected["childX"].as_f64().expect("reference number"),
+                format!("{id} childX"),
+            );
+            assert_reference_close(
+                &child["offsetTop"],
+                expected["childY"].as_f64().expect("reference number"),
+                format!("{id} childY"),
+            );
+        }
+    }
+
+    /// The classic configuration reserves proven thickness: `auto` 15px and `thin` 11px
+    /// on the probed platform build, recorded in the committed reference data.
+    #[test]
+    fn chrome_reference_scrollbar_geometry_and_reads_match_classic() {
+        assert_scrollbar_chrome_reference(
+            include_str!("../tests/fixtures/chrome-facts/1585.classic.chrome.json"),
+            sm::ScrollbarEnvironment {
+                kind: sm::ScrollbarType::Classic,
+                auto_thickness: Some(15.0),
+                thin_thickness: Some(11.0),
+            },
+        );
+    }
+
+    /// Overlay scroll indicators reserve no space at any width or gutter value.
+    #[test]
+    fn chrome_reference_scrollbar_geometry_and_reads_match_overlay() {
+        assert_scrollbar_chrome_reference(
+            include_str!("../tests/fixtures/chrome-facts/1585.overlay.chrome.json"),
+            sm::ScrollbarEnvironment {
+                kind: sm::ScrollbarType::Overlay,
+                auto_thickness: None,
+                thin_thickness: None,
+            },
+        );
     }
 
     #[test]
@@ -9199,6 +9597,7 @@ mod tests {
             height: 10.0,
             border: Default::default(),
             padding: Default::default(),
+            scrollbar: Default::default(),
             unresolved: Vec::new(),
             block_ellipsis: None,
             inline_ellipses: Vec::new(),

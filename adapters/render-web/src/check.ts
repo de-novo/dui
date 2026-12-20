@@ -365,6 +365,13 @@ async function main(): Promise<void> {
   const outRoot = resolve(adapterRoot, "out");
   rmSync(join(outRoot, "html"), { recursive: true, force: true });
   mkdirSync(outRoot, { recursive: true });
+  // A cell's fixture spec can require a capture browser whose scrollbars differ from the
+  // hidden default: scroll-indicator effects are invisible when scrollbars are hidden.
+  const captureScrollbars = new Map<string, "hidden" | "classic">();
+  for (const cell of executableCells) {
+    const spec = readJson(resolve(adapterRoot, "fixtures/specs", cellFileName(cell)));
+    captureScrollbars.set(cell, spec.capture?.scrollbarType === "classic" ? "classic" : "hidden");
+  }
   console.log(
     JSON.stringify({
       renderer: chromeExecutable(),
@@ -372,7 +379,14 @@ async function main(): Promise<void> {
       executable: executableCells.length,
     }),
   );
-  const cdp = await ChromeCdp.launch();
+  const browsers = new Map<"hidden" | "classic", Promise<ChromeCdp>>();
+  const browserFor = (kind: "hidden" | "classic"): Promise<ChromeCdp> => {
+    const existing = browsers.get(kind);
+    if (existing) return existing;
+    const launched = ChromeCdp.launch({ scrollbars: kind });
+    browsers.set(kind, launched);
+    return launched;
+  };
   const failures: string[] = [];
   const supportedPassed: string[] = [];
   const placeholderOnlyPassed: string[] = [];
@@ -401,6 +415,7 @@ async function main(): Promise<void> {
           continue;
         }
         const expectedSupported = supported.has(cell);
+        const cdp = await browserFor(captureScrollbars.get(cell) ?? "hidden");
         try {
           let result;
           try {
@@ -437,7 +452,10 @@ async function main(): Promise<void> {
     };
     await Promise.all(Array.from({ length: Math.min(2, cells.length) }, () => worker()));
   } finally {
-    await cdp.close();
+    const settled = await Promise.allSettled(browsers.values());
+    for (const entry of settled) {
+      if (entry.status === "fulfilled") await entry.value.close();
+    }
   }
   const summary = {
     ok: failures.length === 0,

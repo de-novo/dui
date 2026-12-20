@@ -2097,6 +2097,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::FillLayers { .. }
             | m::StyleValue::Image { .. }
             | m::StyleValue::ClipShape { .. }
+            | m::StyleValue::ScrollbarColor { .. }
             | m::StyleValue::FontFeatures { .. }
             | m::StyleValue::FontVariationAxes { .. }
             | m::StyleValue::DashPattern { .. }
@@ -5235,6 +5236,9 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::FieldSizing => "field-sizing",
         P::Zoom => "zoom",
         P::ClipShape => "clip-path",
+        P::ScrollbarWidth => "scrollbar-width",
+        P::ScrollbarColor => "scrollbar-color",
+        P::ScrollbarGutter => "scrollbar-gutter",
         P::FillPaint => "fill",
         P::FillOpacity => "fill-opacity",
         P::StrokePaint => "stroke",

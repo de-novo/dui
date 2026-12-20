@@ -240,6 +240,8 @@ const INHERITED_PROPERTIES = new Set([
   // CSS Overflow 4 §block-ellipsis: Inherited: yes.
   "blockEllipsis",
   "overflowWrap",
+  // CSS Scrollbars 1 §2: Inherited: yes.
+  "scrollbarColor",
   "textAlign",
   "textIndent",
   "textUnderlineOffset",
@@ -2637,6 +2639,18 @@ function applyResolvedStyle(
   setNumber("order", "order");
   setKeyword("overflow-x", "overflowX");
   setKeyword("overflow-y", "overflowY");
+  // CSS Scrollbars 1 and CSS Overflow 3 §5: the modeled scroll-indicator values are
+  // the web input concepts themselves, so they map back onto their CSS properties.
+  setKeyword("scrollbar-width", "scrollbarWidth");
+  setKeyword("scrollbar-gutter", "scrollbarGutter");
+  const scrollbarColor = values.scrollbarColor;
+  if (scrollbarColor?.kind === "keyword") {
+    style.setProperty("scrollbar-color", String(scrollbarColor.value));
+  } else if (scrollbarColor?.kind === "scrollbarColor") {
+    const thumb = String(scrollbarColor.thumbCss ?? scrollbarColor.thumb);
+    const track = String(scrollbarColor.trackCss ?? scrollbarColor.track);
+    style.setProperty("scrollbar-color", `${thumb} ${track}`);
+  }
 
   const align = keywordCss(values.alignItems);
   if (align)

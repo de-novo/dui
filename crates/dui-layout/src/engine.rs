@@ -94,6 +94,11 @@ pub struct BoxNode {
     pub border: EdgeSizes,
     #[serde(default)]
     pub padding: EdgeSizes,
+    /// Physical space reserved for classic scroll indicators inside the border box.
+    /// This is separate from author padding even though CSS paints the gutter as an
+    /// extension of the padding area.
+    #[serde(default)]
+    pub scrollbar: EdgeSizes,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unresolved: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -186,6 +191,17 @@ pub struct NodeLayoutFacts {
     /// Resolved metrics of a textarea leaf, before native control sizing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub textarea_style: Option<TextStyle>,
+    /// Axis-specific reasons the inline-axis content box of this scroll container is
+    /// not proven: an unproven classic vertical scroll indicator or gutter would consume
+    /// inline content-box space. The outer border box does not depend on them; readers
+    /// of the content-box inline size (`clientWidth`, query-container inline sizes) and
+    /// geometry derived from it treat them as the blocking evidence.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scrollbar_inline_unknowns: Vec<String>,
+    /// The block-axis counterpart of `scrollbar_inline_unknowns` (`clientHeight`,
+    /// query-container block sizes).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scrollbar_block_unknowns: Vec<String>,
 }
 
 /// Facts for every laid-out node of one layout, keyed by model node id.
@@ -296,6 +312,7 @@ impl TextIndent {
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
             | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::ScrollbarColor { .. }
             | sm::StyleValue::FontFeatures { .. }
             | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
@@ -330,6 +347,7 @@ impl TextIndent {
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
             | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::ScrollbarColor { .. }
             | sm::StyleValue::FontFeatures { .. }
             | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
@@ -681,6 +699,10 @@ struct Record {
     height_auto: Option<bool>,
     percentage_height_basis: bool,
     border_box: bool,
+    scrollbar: EdgeSizes,
+    scrollbar_content_shift: f64,
+    scrollbar_inline_unknowns: Vec<String>,
+    scrollbar_block_unknowns: Vec<String>,
     overflow_x: Option<String>,
     overflow_y: Option<String>,
     container_type: Option<String>,
@@ -829,6 +851,7 @@ struct Builder<'a> {
     contained: BTreeSet<String>,
     writing_mode_evidence: BTreeMap<String, WritingModeOrientation>,
     scrollbar_gutter_risks: BTreeMap<String, ScrollbarGutterRisk>,
+    scrollbar_environment: Option<sm::ScrollbarEnvironment>,
 }
 
 fn keyword(
@@ -1476,6 +1499,7 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::FontFeatures { .. }
@@ -1686,6 +1710,7 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
         sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Number { .. } => None,
     }
@@ -1828,6 +1853,7 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
@@ -1858,6 +1884,7 @@ fn value_has_percentage_length_expression(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
@@ -2887,6 +2914,396 @@ fn grid_item_placement(
         } else {
             grid_placement_value(end_line)
         },
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ScrollbarPresence {
+    Absent,
+    Present,
+    Unknown,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ScrollbarWidthValue {
+    Auto,
+    Thin,
+    None,
+    Unknown,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ScrollbarGutterValue {
+    Auto,
+    Stable,
+    StableBothEdges,
+    Unknown,
+}
+
+/// One element's classic-scrollbar reservation plan. `vertical` is the vertical scroll
+/// indicator at an inline edge; `horizontal` is the horizontal indicator at the block
+/// end. Taffy represents each gutter with one scalar thickness, so `stable both-edges`
+/// uses a doubled scalar only when no horizontal gutter needs the single thickness, and
+/// the resulting one-sided content-frame offset is corrected in the final box tree.
+#[derive(Clone, Debug)]
+struct ScrollbarLayoutPlan {
+    taffy_thickness: f64,
+    edges: EdgeSizes,
+    content_shift: f64,
+    vertical: ScrollbarPresence,
+    horizontal: ScrollbarPresence,
+    overflow_axes: Option<[String; 2]>,
+    force_vertical_scroll: bool,
+    inline_unknown: bool,
+    block_unknown: bool,
+    inline_reasons: Vec<String>,
+    block_reasons: Vec<String>,
+}
+
+fn scrollbar_width_value(style: &ComputedStyle) -> ScrollbarWidthValue {
+    if style
+        .unresolved_values
+        .contains_key(&sm::StyleProperty::ScrollbarWidth)
+    {
+        return ScrollbarWidthValue::Unknown;
+    }
+    match keyword(&style.values, sm::StyleProperty::ScrollbarWidth).unwrap_or("auto") {
+        "auto" | "initial" | "unset" => ScrollbarWidthValue::Auto,
+        "thin" => ScrollbarWidthValue::Thin,
+        "none" => ScrollbarWidthValue::None,
+        _ => ScrollbarWidthValue::Unknown,
+    }
+}
+
+fn scrollbar_gutter_value(style: &ComputedStyle) -> ScrollbarGutterValue {
+    if style
+        .unresolved_values
+        .contains_key(&sm::StyleProperty::ScrollbarGutter)
+    {
+        return ScrollbarGutterValue::Unknown;
+    }
+    match keyword(&style.values, sm::StyleProperty::ScrollbarGutter).unwrap_or("auto") {
+        "auto" | "initial" | "unset" => ScrollbarGutterValue::Auto,
+        "stable" => ScrollbarGutterValue::Stable,
+        "stable both-edges" => ScrollbarGutterValue::StableBothEdges,
+        _ => ScrollbarGutterValue::Unknown,
+    }
+}
+
+fn overflow_input_keyword(value: Option<&str>) -> Option<String> {
+    match value.unwrap_or("visible") {
+        "visible" | "initial" | "unset" => Some("visible".to_owned()),
+        "hidden" => Some("hidden".to_owned()),
+        "clip" => Some("clip".to_owned()),
+        "scroll" => Some("scroll".to_owned()),
+        "auto" | "overlay" => Some("auto".to_owned()),
+        _ => None,
+    }
+}
+
+/// CSS Overflow 3 §3.1 pair conversion: when one axis neither clips nor stays visible,
+/// `visible` computes to `auto` and `clip` computes to `hidden` on the other axis.
+fn computed_overflow_axes(style: &ComputedStyle) -> Option<[String; 2]> {
+    if style
+        .unresolved_values
+        .contains_key(&sm::StyleProperty::OverflowX)
+        || style
+            .unresolved_values
+            .contains_key(&sm::StyleProperty::OverflowY)
+    {
+        return None;
+    }
+    let axes = [
+        overflow_input_keyword(keyword(&style.values, sm::StyleProperty::OverflowX))?,
+        overflow_input_keyword(keyword(&style.values, sm::StyleProperty::OverflowY))?,
+    ];
+    let mut computed = axes.clone();
+    for axis in 0..2 {
+        let other = 1 - axis;
+        if !matches!(axes[other].as_str(), "visible" | "clip") {
+            if axes[axis] == "visible" {
+                computed[axis] = "auto".to_owned();
+            } else if axes[axis] == "clip" {
+                computed[axis] = "hidden".to_owned();
+            }
+        }
+    }
+    Some(computed)
+}
+
+fn taffy_overflow(value: &str) -> Overflow {
+    match value {
+        "hidden" => Overflow::Hidden,
+        "scroll" | "auto" => Overflow::Scroll,
+        "clip" => Overflow::Clip,
+        _ => Overflow::Visible,
+    }
+}
+
+fn push_scrollbar_reason(reasons: &mut Vec<String>, reason: &str) {
+    if !reasons.iter().any(|entry| entry == reason) {
+        reasons.push(reason.to_owned());
+    }
+}
+
+/// Compute the reserved classic-scrollbar space from specification inputs. No value is
+/// guessed: overlay and `scrollbar-width:none` prove zero, a proven classic thickness
+/// proves the nonzero reservation, and every other potentially space-consuming case
+/// carries an axis-specific unknown. `overflow:auto` remains unknown when its presence
+/// depends on content overflow; this engine does not treat the no-scrollbar first pass
+/// as proof of the final overflow state.
+fn scrollbar_layout_plan(
+    style: &ComputedStyle,
+    environment: Option<sm::ScrollbarEnvironment>,
+    orientation: WritingModeOrientation,
+) -> ScrollbarLayoutPlan {
+    let width = scrollbar_width_value(style);
+    let gutter = scrollbar_gutter_value(style);
+    let overflow_axes = computed_overflow_axes(style);
+    let stable = matches!(
+        gutter,
+        ScrollbarGutterValue::Stable | ScrollbarGutterValue::StableBothEdges
+    );
+    let mut vertical = ScrollbarPresence::Unknown;
+    let mut horizontal = ScrollbarPresence::Unknown;
+    if width == ScrollbarWidthValue::None {
+        vertical = ScrollbarPresence::Absent;
+        horizontal = ScrollbarPresence::Absent;
+    } else if let Some([inline, block]) = overflow_axes.as_ref() {
+        vertical = match block.as_str() {
+            "scroll" => ScrollbarPresence::Present,
+            "auto" if stable => ScrollbarPresence::Present,
+            "auto" => ScrollbarPresence::Unknown,
+            "hidden" if stable => ScrollbarPresence::Present,
+            "hidden" if gutter == ScrollbarGutterValue::Unknown => ScrollbarPresence::Unknown,
+            "hidden" => ScrollbarPresence::Absent,
+            _ => ScrollbarPresence::Absent,
+        };
+        horizontal = match inline.as_str() {
+            "scroll" => ScrollbarPresence::Present,
+            "auto" => ScrollbarPresence::Unknown,
+            _ => ScrollbarPresence::Absent,
+        };
+        if width == ScrollbarWidthValue::Unknown {
+            if vertical != ScrollbarPresence::Absent {
+                vertical = ScrollbarPresence::Unknown;
+            }
+            if horizontal != ScrollbarPresence::Absent {
+                horizontal = ScrollbarPresence::Unknown;
+            }
+        }
+    }
+
+    let mut inline_reasons = Vec::new();
+    let mut block_reasons = Vec::new();
+    let mut inline_unknown = false;
+    let mut block_unknown = false;
+    let vertical_potential = vertical != ScrollbarPresence::Absent;
+    let horizontal_potential = horizontal != ScrollbarPresence::Absent;
+    // A vertical (inline-edge) scroll indicator consumes inline content-box space, a
+    // horizontal one consumes block space. Each reason is attributed to the axis whose
+    // content box it can change; the outer border box never depends on it.
+    fn thickness_reason(
+        inline: &mut Vec<String>,
+        block: &mut Vec<String>,
+        reason: &str,
+        vertical_potential: bool,
+        horizontal_potential: bool,
+    ) {
+        if vertical_potential {
+            push_scrollbar_reason(inline, reason);
+        }
+        if horizontal_potential {
+            push_scrollbar_reason(block, reason);
+        }
+    }
+    let mut thickness = 0.0;
+    let mut thickness_unknown = false;
+    let mut zero_proven =
+        width == ScrollbarWidthValue::None || (!vertical_potential && !horizontal_potential);
+    if width == ScrollbarWidthValue::Unknown && (vertical_potential || horizontal_potential) {
+        thickness_unknown = true;
+        thickness_reason(
+            &mut inline_reasons,
+            &mut block_reasons,
+            "scrollbarWidth: used width keyword is not proven",
+            vertical_potential,
+            horizontal_potential,
+        );
+    } else if vertical_potential || horizontal_potential {
+        match environment {
+            Some(sm::ScrollbarEnvironment {
+                kind: sm::ScrollbarType::Overlay,
+                ..
+            }) => {
+                zero_proven = true;
+            }
+            Some(sm::ScrollbarEnvironment {
+                kind: sm::ScrollbarType::Classic,
+                auto_thickness,
+                thin_thickness,
+            }) => {
+                let proven = match width {
+                    ScrollbarWidthValue::Auto => auto_thickness,
+                    ScrollbarWidthValue::Thin => thin_thickness,
+                    _ => None,
+                };
+                if let Some(value) = proven.filter(|value| value.is_finite() && *value > 0.0) {
+                    thickness = value;
+                } else {
+                    thickness_unknown = true;
+                    let value_name = match width {
+                        ScrollbarWidthValue::Thin => "thin",
+                        _ => "auto",
+                    };
+                    thickness_reason(
+                        &mut inline_reasons,
+                        &mut block_reasons,
+                        &format!(
+                            "scrollbarWidth: classic {value_name} scrollbar thickness is not proven by the environment"
+                        ),
+                        vertical_potential,
+                        horizontal_potential,
+                    );
+                }
+            }
+            None => {
+                thickness_unknown = true;
+                thickness_reason(
+                    &mut inline_reasons,
+                    &mut block_reasons,
+                    "scrollbarWidth: scrollbar type is not proven by the environment",
+                    vertical_potential,
+                    horizontal_potential,
+                );
+            }
+        }
+    }
+
+    if thickness_unknown {
+        inline_unknown |= vertical_potential;
+        block_unknown |= horizontal_potential;
+    }
+    if !zero_proven {
+        if vertical == ScrollbarPresence::Unknown {
+            inline_unknown = true;
+            push_scrollbar_reason(
+                &mut inline_reasons,
+                "scrollbarWidth: vertical scrollbar presence depends on unproven content overflow or an unproven gutter value",
+            );
+        }
+        if horizontal == ScrollbarPresence::Unknown {
+            block_unknown = true;
+            push_scrollbar_reason(
+                &mut block_reasons,
+                "scrollbarWidth: horizontal scrollbar presence depends on unproven content overflow",
+            );
+        }
+        if orientation != WritingModeOrientation::Horizontal
+            && (vertical_potential || horizontal_potential)
+        {
+            inline_unknown = true;
+            block_unknown = true;
+            thickness_reason(
+                &mut inline_reasons,
+                &mut block_reasons,
+                "scrollbarWidth: scrollbar edges in non-horizontal writing mode are not proven",
+                vertical_potential,
+                horizontal_potential,
+            );
+        }
+    }
+
+    let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+    let mut edges = EdgeSizes::default();
+    let mut content_shift = 0.0;
+    // Overflow-dependent presence starts from the specification's no-scrollbar first
+    // pass. Only a proven-present gutter reserves solver space; an unknown presence is
+    // reported through `unresolved` rather than guessed as either present or absent.
+    let mut taffy_thickness =
+        if vertical == ScrollbarPresence::Present || horizontal == ScrollbarPresence::Present {
+            thickness
+        } else {
+            0.0
+        };
+    let both_edges = gutter == ScrollbarGutterValue::StableBothEdges
+        && vertical == ScrollbarPresence::Present
+        && thickness > 0.0
+        && !thickness_unknown
+        && orientation == WritingModeOrientation::Horizontal;
+    if both_edges {
+        if horizontal == ScrollbarPresence::Absent {
+            taffy_thickness = thickness * 2.0;
+            edges.left = thickness;
+            edges.right = thickness;
+            content_shift = if rtl { -thickness } else { thickness };
+        } else {
+            inline_unknown = true;
+            push_scrollbar_reason(
+                &mut inline_reasons,
+                "scrollbarGutter: stable both-edges with horizontal scrollbar space is not representable in the layout solver",
+            );
+            if rtl {
+                edges.left = thickness;
+            } else {
+                edges.right = thickness;
+            }
+        }
+    } else if thickness > 0.0 && vertical == ScrollbarPresence::Present {
+        if rtl {
+            edges.left = thickness;
+        } else {
+            edges.right = thickness;
+        }
+    }
+    if thickness > 0.0 && horizontal == ScrollbarPresence::Present {
+        edges.bottom = thickness;
+    }
+
+    let force_vertical_scroll = thickness > 0.0
+        && vertical == ScrollbarPresence::Present
+        && overflow_axes
+            .as_ref()
+            .is_some_and(|axes| axes[1] == "hidden");
+
+    ScrollbarLayoutPlan {
+        taffy_thickness,
+        edges,
+        content_shift,
+        vertical,
+        horizontal,
+        overflow_axes,
+        force_vertical_scroll,
+        inline_unknown,
+        block_unknown,
+        inline_reasons,
+        block_reasons,
+    }
+}
+
+fn apply_scrollbar_layout(plan: &ScrollbarLayoutPlan, out: &mut Style) {
+    out.scrollbar_width = plan.taffy_thickness as f32;
+    if let Some([inline, block]) = &plan.overflow_axes {
+        // Taffy reserves the scalar on every axis mapped to Scroll. CSS `auto` only
+        // sometimes has a scrollbar; while that presence is unproven, clip the axis like
+        // hidden in the solver instead of letting the other axis's proven gutter force a
+        // guessed gutter here. Measurements remain blocked by the unresolved evidence.
+        let inline = if plan.horizontal == ScrollbarPresence::Unknown && inline == "auto" {
+            "hidden"
+        } else {
+            inline.as_str()
+        };
+        let block = if plan.vertical == ScrollbarPresence::Unknown && block == "auto" {
+            "hidden"
+        } else {
+            block.as_str()
+        };
+        out.overflow.x = taffy_overflow(inline);
+        out.overflow.y = if plan.force_vertical_scroll {
+            Overflow::Scroll
+        } else {
+            taffy_overflow(block)
+        };
     }
 }
 
@@ -7046,6 +7463,27 @@ fn multicol_column_count_width(
     Some((count, width))
 }
 
+/// Partition the layout-unresolved copy: paint-only or scroll-indicator evidence never
+/// enters `BoxNode::unresolved`. `scrollbarColor` only paints the indicator (CSS
+/// Scrollbars 1 §2), and `scrollbarWidth`/`scrollbarGutter` values can reserve space
+/// only inside the border box of a scroll container; where that reservation is unproven
+/// the uncertainty is carried axis-specifically in the box's layout facts instead of
+/// poisoning the outer border box. The raw entries are returned for that axis merge.
+fn split_scrollbar_unresolved(unresolved: Vec<String>) -> (Vec<String>, Vec<String>) {
+    let mut layout = Vec::new();
+    let mut scroll_indicator = Vec::new();
+    for entry in unresolved {
+        match crate::style::unresolved_entry_property(&entry) {
+            Some(sm::StyleProperty::ScrollbarColor) => {}
+            Some(sm::StyleProperty::ScrollbarWidth | sm::StyleProperty::ScrollbarGutter) => {
+                push_scrollbar_reason(&mut scroll_indicator, &entry);
+            }
+            _ => layout.push(entry),
+        }
+    }
+    (layout, scroll_indicator)
+}
+
 fn push_unresolved_once(unresolved: &mut Vec<String>, reason: &str) {
     if !unresolved.iter().any(|entry| entry == reason) {
         unresolved.push(reason.to_owned());
@@ -7124,6 +7562,22 @@ impl<'a> Builder<'a> {
         measure_insets: Size<f64>,
     ) -> NodeId {
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
+        let orientation = self
+            .writing_mode_evidence
+            .get(&id)
+            .copied()
+            .unwrap_or(WritingModeOrientation::Horizontal);
+        let scrollbar_plan = scrollbar_layout_plan(style, self.scrollbar_environment, orientation);
+        apply_scrollbar_layout(&scrollbar_plan, &mut taffy_style);
+        if scrollbar_plan.inline_unknown || scrollbar_plan.block_unknown {
+            self.scrollbar_gutter_risks.insert(
+                id.clone(),
+                ScrollbarGutterRisk {
+                    inline: scrollbar_plan.inline_unknown,
+                    block: scrollbar_plan.block_unknown,
+                },
+            );
+        }
         if taffy_style.aspect_ratio.is_none()
             && let Some((natural_width, natural_height)) = intrinsic.and_then(IntrinsicSize::pair)
             && natural_width > 0.0
@@ -7270,7 +7724,20 @@ impl<'a> Builder<'a> {
         let leaf_display = keyword(&style.values, sm::StyleProperty::Display)
             .map(str::to_owned)
             .or_else(|| tag.as_deref().map(|tag| default_display(tag).to_owned()));
-        let mut unresolved = style.unresolved.clone();
+        let (mut unresolved, scroll_indicator_evidence) =
+            split_scrollbar_unresolved(style.unresolved.clone());
+        let mut scrollbar_inline_unknowns = scrollbar_plan.inline_reasons.clone();
+        let mut scrollbar_block_unknowns = scrollbar_plan.block_reasons.clone();
+        if scrollbar_plan.inline_unknown {
+            for entry in &scroll_indicator_evidence {
+                push_scrollbar_reason(&mut scrollbar_inline_unknowns, entry);
+            }
+        }
+        if scrollbar_plan.block_unknown {
+            for entry in &scroll_indicator_evidence {
+                push_scrollbar_reason(&mut scrollbar_block_unknowns, entry);
+            }
+        }
         if rtl_indent_unsupported {
             unresolved.push(
                 "textIndent: inline-start indentation in rtl direction is unsupported".to_owned(),
@@ -7357,6 +7824,10 @@ impl<'a> Builder<'a> {
             height_auto: css_size_auto_with_pending(style, sm::StyleProperty::Height),
             percentage_height_basis: height_basis_uses_percentage(&style.values),
             border_box: keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box"),
+            scrollbar: scrollbar_plan.edges,
+            scrollbar_content_shift: scrollbar_plan.content_shift,
+            scrollbar_inline_unknowns,
+            scrollbar_block_unknowns,
             overflow_x: keyword(&style.values, sm::StyleProperty::OverflowX).map(str::to_owned),
             overflow_y: keyword(&style.values, sm::StyleProperty::OverflowY).map(str::to_owned),
             container_type: keyword(&style.values, sm::StyleProperty::ContainerType)
@@ -7590,6 +8061,10 @@ impl<'a> Builder<'a> {
             height_auto: None,
             percentage_height_basis: false,
             border_box: false,
+            scrollbar: EdgeSizes::default(),
+            scrollbar_content_shift: 0.0,
+            scrollbar_inline_unknowns: Vec::new(),
+            scrollbar_block_unknowns: Vec::new(),
             overflow_x: None,
             overflow_y: None,
             container_type: None,
@@ -7670,6 +8145,10 @@ impl<'a> Builder<'a> {
             height_auto: None,
             percentage_height_basis: false,
             border_box: false,
+            scrollbar: EdgeSizes::default(),
+            scrollbar_content_shift: 0.0,
+            scrollbar_inline_unknowns: Vec::new(),
+            scrollbar_block_unknowns: Vec::new(),
             overflow_x: None,
             overflow_y: None,
             container_type: None,
@@ -8461,6 +8940,22 @@ impl<'a> Builder<'a> {
         };
         let mut children = Vec::new();
         let mut taffy_style = taffy_style(&style, self.env, &element.tag, false);
+        let orientation = self
+            .writing_mode_evidence
+            .get(&element.id)
+            .copied()
+            .unwrap_or(WritingModeOrientation::Horizontal);
+        let scrollbar_plan = scrollbar_layout_plan(&style, self.scrollbar_environment, orientation);
+        apply_scrollbar_layout(&scrollbar_plan, &mut taffy_style);
+        if scrollbar_plan.inline_unknown || scrollbar_plan.block_unknown {
+            self.scrollbar_gutter_risks.insert(
+                element.id.clone(),
+                ScrollbarGutterRisk {
+                    inline: scrollbar_plan.inline_unknown,
+                    block: scrollbar_plan.block_unknown,
+                },
+            );
+        }
         if element.tag == "svg"
             && taffy_style.aspect_ratio.is_none()
             && let Some((natural_width, natural_height)) = intrinsic.and_then(IntrinsicSize::pair)
@@ -8600,7 +9095,20 @@ impl<'a> Builder<'a> {
                 record.parent = Some(node);
             }
         }
-        let mut unresolved = style.unresolved.clone();
+        let (mut unresolved, scroll_indicator_evidence) =
+            split_scrollbar_unresolved(style.unresolved.clone());
+        let mut scrollbar_inline_unknowns = scrollbar_plan.inline_reasons.clone();
+        let mut scrollbar_block_unknowns = scrollbar_plan.block_reasons.clone();
+        if scrollbar_plan.inline_unknown {
+            for entry in &scroll_indicator_evidence {
+                push_scrollbar_reason(&mut scrollbar_inline_unknowns, entry);
+            }
+        }
+        if scrollbar_plan.block_unknown {
+            for entry in &scroll_indicator_evidence {
+                push_scrollbar_reason(&mut scrollbar_block_unknowns, entry);
+            }
+        }
         if line_clamp_lines(
             &style,
             Some(
@@ -8674,6 +9182,10 @@ impl<'a> Builder<'a> {
             height_auto: css_size_auto_with_pending(&style, sm::StyleProperty::Height),
             percentage_height_basis: height_basis_uses_percentage(&style.values),
             border_box: keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box"),
+            scrollbar: scrollbar_plan.edges,
+            scrollbar_content_shift: scrollbar_plan.content_shift,
+            scrollbar_inline_unknowns,
+            scrollbar_block_unknowns,
             overflow_x: keyword(&style.values, sm::StyleProperty::OverflowX).map(str::to_owned),
             overflow_y: keyword(&style.values, sm::StyleProperty::OverflowY).map(str::to_owned),
             container_type: keyword(&style.values, sm::StyleProperty::ContainerType)
@@ -9810,6 +10322,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             height,
             border: EdgeSizes::default(),
             padding: EdgeSizes::default(),
+            scrollbar: EdgeSizes::default(),
             unresolved: Vec::new(),
             text_lines,
             block_ellipsis: None,
@@ -9862,6 +10375,7 @@ fn absolute_box(
             right: f64::from(layout.padding.right),
             bottom: f64::from(layout.padding.bottom),
         },
+        scrollbar: record.scrollbar,
         unresolved: record.unresolved.clone(),
         text_lines: Vec::new(),
         block_ellipsis: None,
@@ -10012,6 +10526,7 @@ fn absolute_box(
                         height: bottom - top,
                         border: EdgeSizes::default(),
                         padding: EdgeSizes::default(),
+                        scrollbar: EdgeSizes::default(),
                         unresolved: item.unresolved.clone(),
                         text_lines: Vec::new(),
                         block_ellipsis: None,
@@ -10023,6 +10538,7 @@ fn absolute_box(
                     {
                         item_box.border = root.border;
                         item_box.padding = root.padding;
+                        item_box.scrollbar = root.scrollbar;
                         // The nested layout owns the atomic element's flow geometry. If it
                         // resolved a calc that the parent-line probe had only recorded as
                         // pending, do not keep that stale evidence beside the proven result.
@@ -11653,131 +12169,6 @@ impl ScrollbarGutterRisk {
     }
 }
 
-fn unmodeled_keyword_winner(element: &sm::Element, property: &str) -> Option<Option<String>> {
-    let mut entries = element
-        .unmodeled_style
-        .iter()
-        .filter(|style| style.css_property == property);
-    let Some(entry) = entries.next() else {
-        return Some(None);
-    };
-    if entries.next().is_some() {
-        return None;
-    }
-    unmodeled_simple_keyword(entry).map(Some)
-}
-
-fn modeled_overflow_keyword(element: &sm::Element, property: sm::StyleProperty) -> Option<String> {
-    match element
-        .style
-        .iter()
-        .rfind(|declaration| declaration.property == property)
-    {
-        None => Some("visible".to_owned()),
-        Some(sm::StyleDeclaration {
-            when: None,
-            value: sm::StyleValue::Keyword { value },
-            ..
-        }) => {
-            let value = value.to_ascii_lowercase();
-            matches!(
-                value.as_str(),
-                "visible" | "hidden" | "clip" | "scroll" | "auto" | "overlay"
-            )
-            .then_some(value)
-        }
-        _ => None,
-    }
-}
-
-/// Whether classic scrollbars can reduce each physical content-box axis. The layout
-/// engine uses zero-thickness scrollbars, so query-container geometry is evidence only
-/// where the corresponding gutter is proven absent. Overflow pair conversion follows
-/// CSS Overflow 3 §3.1; `scrollbar-gutter` reserves inline-edge space per §5.1.
-fn classic_scrollbar_gutter_risk(element: &sm::Element) -> ScrollbarGutterRisk {
-    let unknown = ScrollbarGutterRisk {
-        inline: true,
-        block: true,
-    };
-    if element.unmodeled_style.iter().any(|style| {
-        matches!(
-            style.css_property.as_str(),
-            "overflow" | "overflow-x" | "overflow-y" | "overflow-inline" | "overflow-block"
-        )
-    }) {
-        return unknown;
-    }
-    if unmodeled_keyword_winner(element, "scrollbar-width")
-        .is_some_and(|winner| winner.as_deref() == Some("none"))
-    {
-        return ScrollbarGutterRisk::default();
-    }
-    let mut axes = Vec::new();
-    for property in [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY] {
-        let Some(value) = modeled_overflow_keyword(element, property) else {
-            return unknown;
-        };
-        axes.push(if value == "overlay" {
-            "auto".to_owned()
-        } else {
-            value
-        });
-    }
-    let non_clipping_axes = axes
-        .iter()
-        .map(|value| !matches!(value.as_str(), "visible" | "clip"))
-        .collect::<Vec<_>>();
-    let mut computed = axes.clone();
-    for axis in 0..2 {
-        let other = 1 - axis;
-        if non_clipping_axes[other] {
-            if axes[axis] == "visible" {
-                computed[axis] = "auto".to_owned();
-            } else if axes[axis] == "clip" {
-                computed[axis] = "hidden".to_owned();
-            }
-        }
-    }
-    let inline_axis = computed[0].as_str();
-    let block_axis = computed[1].as_str();
-    let mut risk = ScrollbarGutterRisk {
-        inline: matches!(block_axis, "auto" | "scroll"),
-        block: matches!(inline_axis, "auto" | "scroll"),
-    };
-    let gutter = match unmodeled_keyword_winner(element, "scrollbar-gutter") {
-        Some(None) => "auto".to_owned(),
-        Some(Some(value)) => value,
-        None => {
-            risk.inline = true;
-            return risk;
-        }
-    };
-    if matches!(gutter.as_str(), "auto" | "initial" | "unset") {
-        return risk;
-    }
-    if gutter == "stable" {
-        risk.inline |= matches!(block_axis, "hidden" | "auto" | "scroll");
-        return risk;
-    }
-    risk.inline = true;
-    risk
-}
-
-fn collect_scrollbar_gutter_risks(
-    node: &sm::Node,
-    out: &mut BTreeMap<String, ScrollbarGutterRisk>,
-) {
-    if let sm::Node::Element(element) = node {
-        let risk = classic_scrollbar_gutter_risk(element);
-        if risk != ScrollbarGutterRisk::default() {
-            out.insert(element.id.clone(), risk);
-        }
-    }
-    for child in node.children() {
-        collect_scrollbar_gutter_risks(child, out);
-    }
-}
-
 fn container_axis_fallback(env: LayoutEnvironment, axis: ContainerAxis) -> f64 {
     // CSS Containment 3 §6: without an eligible query container the unit uses the
     // small-viewport size. dui's layout environment is one settled viewport, so the large,
@@ -12275,6 +12666,7 @@ fn resolve_container_value(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
@@ -12770,6 +13162,7 @@ fn style_value_length_expression(value: &sm::StyleValue) -> Option<&sm::LengthEx
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::BorderSpacing { .. }
@@ -15119,8 +15512,7 @@ fn layout_impl(
     }
     let mut writing_mode_evidence = BTreeMap::new();
     collect_writing_mode_evidence(&component.root, None, &mut writing_mode_evidence);
-    let mut scrollbar_gutter_risks = BTreeMap::new();
-    collect_scrollbar_gutter_risks(&component.root, &mut scrollbar_gutter_risks);
+    let scrollbar_gutter_risks = BTreeMap::new();
     let mut builder = Builder {
         env,
         tree: TaffyTree::new(),
@@ -15138,6 +15530,10 @@ fn layout_impl(
         contained: BTreeSet::new(),
         writing_mode_evidence,
         scrollbar_gutter_risks,
+        scrollbar_environment: model
+            .environment
+            .as_ref()
+            .and_then(|environment| environment.scrollbar),
     };
     builder.tree.disable_rounding();
     let layout_width = width_basis.unwrap_or(input.width);
@@ -15246,6 +15642,13 @@ fn layout_impl(
     let multicol = multicol_facts(&builder);
     apply_multicol_postprocess(&mut root_box, &multicol);
     apply_svg_geometry(&mut root_box, &component.root);
+    let scrollbar_shifts = builder
+        .records
+        .iter()
+        .filter(|record| record.scrollbar_content_shift.abs() > 0.0001)
+        .map(|record| (record.model_id.clone(), record.scrollbar_content_shift))
+        .collect::<BTreeMap<_, _>>();
+    apply_scrollbar_content_shifts(&mut root_box, &scrollbar_shifts);
     let facts = layout_facts(&builder);
     Ok((
         BoxTree {
@@ -15296,6 +15699,49 @@ fn multicol_facts(builder: &Builder<'_>) -> BTreeMap<String, MulticolRecordFacts
         );
     }
     out
+}
+
+fn translate_box_geometry(node: &mut BoxNode, dx: f64, dy: f64) {
+    node.x += dx;
+    node.y += dy;
+    for line in &mut node.text_lines {
+        line.x += dx;
+        line.y += dy;
+    }
+    if let Some(ellipsis) = &mut node.block_ellipsis {
+        ellipsis.x += dx;
+        ellipsis.y += dy;
+    }
+    for child in &mut node.children {
+        translate_box_geometry(child, dx, dy);
+    }
+}
+
+/// Move only the contents of `node`. `stable both-edges` is represented to the solver
+/// as one doubled inline-end gutter because the solver exposes a single scrollbar
+/// thickness; shifting the content frame by the other edge's thickness converts that
+/// representation into the symmetric pair required by CSS Overflow 3 §5.2.
+fn translate_box_contents(node: &mut BoxNode, dx: f64, dy: f64) {
+    for line in &mut node.text_lines {
+        line.x += dx;
+        line.y += dy;
+    }
+    if let Some(ellipsis) = &mut node.block_ellipsis {
+        ellipsis.x += dx;
+        ellipsis.y += dy;
+    }
+    for child in &mut node.children {
+        translate_box_geometry(child, dx, dy);
+    }
+}
+
+fn apply_scrollbar_content_shifts(node: &mut BoxNode, shifts: &BTreeMap<String, f64>) {
+    if let Some(dx) = shifts.get(&node.id).copied().filter(|dx| dx.abs() > 0.0001) {
+        translate_box_contents(node, dx, 0.0);
+    }
+    for child in &mut node.children {
+        apply_scrollbar_content_shifts(child, shifts);
+    }
 }
 
 fn translate_tree(node: &mut BoxNode, dx: f64, dy: f64) {
@@ -15510,6 +15956,8 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                 margin,
                 effective_zoom: Some(record.effective_zoom),
                 inline_item: None,
+                scrollbar_inline_unknowns: record.scrollbar_inline_unknowns.clone(),
+                scrollbar_block_unknowns: record.scrollbar_block_unknowns.clone(),
                 max_lines: record.max_lines,
                 pretty_wrapped: record.inline_tokens.first().is_some_and(|t| t.pretty)
                     && record.column_count.is_none()
@@ -15562,6 +16010,8 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     margin: EdgeSizes::default(),
                     effective_zoom: Some(item.effective_zoom),
                     inline_item: Some(item.atomic),
+                    scrollbar_inline_unknowns: Vec::new(),
+                    scrollbar_block_unknowns: Vec::new(),
                     max_lines: None,
                     pretty_wrapped: false,
                     inline_size_contained: false,
@@ -17279,6 +17729,386 @@ mod tests {
         assert!(child.unresolved.is_empty(), "{child:?}");
     }
 
+    fn scrollbar_test_tree(
+        root: sm::Element,
+        kind: sm::ScrollbarType,
+        auto_thickness: Option<f64>,
+        thin_thickness: Option<f64>,
+    ) -> BoxTree {
+        scrollbar_test_tree_facts(root, kind, auto_thickness, thin_thickness).0
+    }
+
+    fn scrollbar_test_tree_facts(
+        root: sm::Element,
+        kind: sm::ScrollbarType,
+        auto_thickness: Option<f64>,
+        thin_thickness: Option<f64>,
+    ) -> (BoxTree, LayoutFacts) {
+        let mut model = test_model(root);
+        model.environment = Some(sm::ExpansionEnvironment {
+            scrollbar: Some(sm::ScrollbarEnvironment {
+                kind,
+                auto_thickness,
+                thin_thickness,
+            }),
+            ..Default::default()
+        });
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            color_scheme: None,
+            zoom: None,
+        };
+        let mut measurer = DeterministicTextMeasurer::default();
+        layout_model_with_facts(&model, &input, &mut measurer).expect("layout test model")
+    }
+
+    fn layout_test_tree_facts(root: sm::Element) -> (BoxTree, LayoutFacts) {
+        let model = test_model(root);
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            color_scheme: None,
+            zoom: None,
+        };
+        let mut measurer = DeterministicTextMeasurer::default();
+        layout_model_with_facts(&model, &input, &mut measurer).expect("layout test model")
+    }
+
+    fn scrollbar_case(
+        width: &str,
+        gutter: &str,
+        overflow_x: &str,
+        overflow_y: &str,
+        environment: Option<(sm::ScrollbarType, Option<f64>, Option<f64>)>,
+    ) -> BoxTree {
+        use sm::StyleProperty as P;
+        let mut inner = element("inner", "div", Vec::new());
+        inner.style.push(declaration(P::Height, px(10.0)));
+        let mut outer = element("scroller", "div", vec![sm::Node::Element(inner)]);
+        outer.style.extend([
+            declaration(P::Width, px(100.0)),
+            declaration(P::Height, px(100.0)),
+            declaration(P::OverflowX, keyword(overflow_x)),
+            declaration(P::OverflowY, keyword(overflow_y)),
+            declaration(P::ScrollbarWidth, keyword(width)),
+            declaration(P::ScrollbarGutter, keyword(gutter)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(outer)]);
+        if let Some((kind, auto, thin)) = environment {
+            scrollbar_test_tree(root, kind, auto, thin)
+        } else {
+            layout_test_tree(root)
+        }
+    }
+
+    fn scrollbar_case_facts(
+        width: &str,
+        gutter: &str,
+        overflow_x: &str,
+        overflow_y: &str,
+        environment: Option<(sm::ScrollbarType, Option<f64>, Option<f64>)>,
+    ) -> (BoxTree, LayoutFacts) {
+        use sm::StyleProperty as P;
+        let mut inner = element("inner", "div", Vec::new());
+        inner.style.push(declaration(P::Height, px(10.0)));
+        let mut outer = element("scroller", "div", vec![sm::Node::Element(inner)]);
+        outer.style.extend([
+            declaration(P::Width, px(100.0)),
+            declaration(P::Height, px(100.0)),
+            declaration(P::OverflowX, keyword(overflow_x)),
+            declaration(P::OverflowY, keyword(overflow_y)),
+            declaration(P::ScrollbarWidth, keyword(width)),
+            declaration(P::ScrollbarGutter, keyword(gutter)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(outer)]);
+        if let Some((kind, auto, thin)) = environment {
+            scrollbar_test_tree_facts(root, kind, auto, thin)
+        } else {
+            layout_test_tree_facts(root)
+        }
+    }
+
+    #[test]
+    fn proven_classic_scrollbars_reserve_their_environment_thickness() {
+        let tree = scrollbar_case(
+            "auto",
+            "auto",
+            "scroll",
+            "scroll",
+            Some((sm::ScrollbarType::Classic, Some(15.0), Some(11.0))),
+        );
+        let outer = box_by_id(&tree, "scroller");
+        let inner = box_by_id(&tree, "inner");
+        assert!((outer.width - 100.0).abs() < 0.001, "{outer:?}");
+        assert!((outer.height - 100.0).abs() < 0.001, "{outer:?}");
+        assert!((outer.scrollbar.right - 15.0).abs() < 0.001, "{outer:?}");
+        assert!((outer.scrollbar.bottom - 15.0).abs() < 0.001, "{outer:?}");
+        assert!((inner.width - 85.0).abs() < 0.001, "{inner:?}");
+        assert!(outer.unresolved.is_empty(), "{outer:?}");
+    }
+
+    #[test]
+    fn thin_none_and_overlay_scrollbar_space_are_proven() {
+        let thin = scrollbar_case(
+            "thin",
+            "auto",
+            "scroll",
+            "scroll",
+            Some((sm::ScrollbarType::Classic, Some(15.0), Some(11.0))),
+        );
+        let thin_outer = box_by_id(&thin, "scroller");
+        assert!(
+            (thin_outer.scrollbar.right - 11.0).abs() < 0.001,
+            "{thin_outer:?}"
+        );
+        assert!(
+            (thin_outer.scrollbar.bottom - 11.0).abs() < 0.001,
+            "{thin_outer:?}"
+        );
+
+        let none = scrollbar_case(
+            "none",
+            "stable",
+            "scroll",
+            "scroll",
+            Some((sm::ScrollbarType::Classic, Some(15.0), Some(11.0))),
+        );
+        let none_outer = box_by_id(&none, "scroller");
+        let none_inner = box_by_id(&none, "inner");
+        assert_eq!(none_outer.scrollbar, EdgeSizes::default());
+        assert!((none_inner.width - 100.0).abs() < 0.001, "{none_inner:?}");
+        assert!(none_outer.unresolved.is_empty(), "{none_outer:?}");
+
+        let overlay = scrollbar_case(
+            "auto",
+            "stable",
+            "scroll",
+            "scroll",
+            Some((sm::ScrollbarType::Overlay, None, None)),
+        );
+        let overlay_outer = box_by_id(&overlay, "scroller");
+        let overlay_inner = box_by_id(&overlay, "inner");
+        assert_eq!(overlay_outer.scrollbar, EdgeSizes::default());
+        assert!(
+            (overlay_inner.width - 100.0).abs() < 0.001,
+            "{overlay_inner:?}"
+        );
+        assert!(overlay_outer.unresolved.is_empty(), "{overlay_outer:?}");
+    }
+
+    #[test]
+    fn stable_gutter_reserves_inline_space_without_a_horizontal_scrollbar() {
+        let tree = scrollbar_case(
+            "auto",
+            "stable",
+            "hidden",
+            "scroll",
+            Some((sm::ScrollbarType::Classic, Some(15.0), Some(11.0))),
+        );
+        let outer = box_by_id(&tree, "scroller");
+        let inner = box_by_id(&tree, "inner");
+        assert!((outer.scrollbar.right - 15.0).abs() < 0.001, "{outer:?}");
+        assert_eq!(outer.scrollbar.bottom, 0.0, "{outer:?}");
+        assert!((inner.width - 85.0).abs() < 0.001, "{inner:?}");
+        assert!(outer.unresolved.is_empty(), "{outer:?}");
+    }
+
+    #[test]
+    fn stable_both_edges_splits_the_proven_inline_gutter() {
+        let tree = scrollbar_case(
+            "auto",
+            "stable both-edges",
+            "hidden",
+            "scroll",
+            Some((sm::ScrollbarType::Classic, Some(15.0), Some(11.0))),
+        );
+        let outer = box_by_id(&tree, "scroller");
+        let inner = box_by_id(&tree, "inner");
+        assert!((outer.scrollbar.left - 15.0).abs() < 0.001, "{outer:?}");
+        assert!((outer.scrollbar.right - 15.0).abs() < 0.001, "{outer:?}");
+        assert_eq!(outer.scrollbar.bottom, 0.0, "{outer:?}");
+        assert!((inner.x - outer.x - 15.0).abs() < 0.001, "{inner:?}");
+        assert!((inner.width - 70.0).abs() < 0.001, "{inner:?}");
+        assert!(outer.unresolved.is_empty(), "{outer:?}");
+    }
+
+    #[test]
+    fn classic_scrollbar_space_composes_with_padding_and_border() {
+        use sm::StyleProperty as P;
+        let mut inner = element("inner", "div", Vec::new());
+        inner.style.push(declaration(P::Height, px(10.0)));
+        let mut outer = element("scroller", "div", vec![sm::Node::Element(inner)]);
+        outer.style.extend([
+            declaration(P::Width, px(100.0)),
+            declaration(P::Height, px(100.0)),
+            declaration(P::PaddingStart, px(16.0)),
+            declaration(P::PaddingEnd, px(12.0)),
+            declaration(P::PaddingTop, px(10.0)),
+            declaration(P::PaddingBottom, px(14.0)),
+            declaration(P::BorderLeftWidth, px(9.0)),
+            declaration(P::BorderRightWidth, px(5.0)),
+            declaration(P::BorderTopWidth, px(3.0)),
+            declaration(P::BorderBottomWidth, px(7.0)),
+            declaration(P::OverflowX, keyword("scroll")),
+            declaration(P::OverflowY, keyword("scroll")),
+            declaration(P::ScrollbarWidth, keyword("auto")),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(outer)]);
+        let tree = scrollbar_test_tree(root, sm::ScrollbarType::Classic, Some(15.0), Some(11.0));
+        let outer = box_by_id(&tree, "scroller");
+        let inner = box_by_id(&tree, "inner");
+        assert!((outer.width - 142.0).abs() < 0.001, "{outer:?}");
+        assert!((outer.height - 134.0).abs() < 0.001, "{outer:?}");
+        assert!((inner.x - outer.x - 25.0).abs() < 0.001, "{inner:?}");
+        assert!((inner.y - outer.y - 13.0).abs() < 0.001, "{inner:?}");
+        assert!((inner.width - 85.0).abs() < 0.001, "{inner:?}");
+        assert!(outer.unresolved.is_empty(), "{outer:?}");
+    }
+
+    #[test]
+    fn rtl_stable_both_edges_centers_the_doubled_solver_gutter() {
+        use sm::StyleProperty as P;
+        let mut inner = element("inner", "div", Vec::new());
+        inner.style.push(declaration(P::Height, px(10.0)));
+        let mut outer = element("scroller", "div", vec![sm::Node::Element(inner)]);
+        outer.style.extend([
+            declaration(P::Width, px(100.0)),
+            declaration(P::Height, px(100.0)),
+            declaration(P::WritingDirection, keyword("rtl")),
+            declaration(P::OverflowX, keyword("hidden")),
+            declaration(P::OverflowY, keyword("scroll")),
+            declaration(P::ScrollbarGutter, keyword("stable both-edges")),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(outer)]);
+        let tree = scrollbar_test_tree(root, sm::ScrollbarType::Classic, Some(15.0), Some(11.0));
+        let outer = box_by_id(&tree, "scroller");
+        let inner = box_by_id(&tree, "inner");
+        assert!((outer.scrollbar.left - 15.0).abs() < 0.001, "{outer:?}");
+        assert!((outer.scrollbar.right - 15.0).abs() < 0.001, "{outer:?}");
+        assert!((inner.x - outer.x - 15.0).abs() < 0.001, "{inner:?}");
+        assert!((inner.width - 70.0).abs() < 0.001, "{inner:?}");
+        assert!(outer.unresolved.is_empty(), "{outer:?}");
+    }
+
+    #[test]
+    fn unproven_scrollbar_environment_and_overflow_stay_unknown() {
+        // The uncertainty is axis-scoped fact evidence on the scroll container, never
+        // whole-box unresolved evidence: the outer border box does not depend on it.
+        let (unknown_environment, facts) =
+            scrollbar_case_facts("auto", "stable", "hidden", "scroll", None);
+        let outer = box_by_id(&unknown_environment, "scroller");
+        assert!(
+            !outer
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("scrollbarWidth")),
+            "{outer:?}"
+        );
+        let scroller_facts = &facts["scroller"];
+        assert!(
+            scroller_facts
+                .scrollbar_inline_unknowns
+                .iter()
+                .any(|entry| entry
+                    == "scrollbarWidth: scrollbar type is not proven by the environment"),
+            "{scroller_facts:?}"
+        );
+
+        let (missing_thickness, missing_facts) = scrollbar_case_facts(
+            "thin",
+            "stable",
+            "hidden",
+            "scroll",
+            Some((sm::ScrollbarType::Classic, Some(15.0), None)),
+        );
+        let thin_outer = box_by_id(&missing_thickness, "scroller");
+        assert!(
+            !thin_outer
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("scrollbarWidth")),
+            "{thin_outer:?}"
+        );
+        assert!(
+            missing_facts["scroller"]
+                .scrollbar_inline_unknowns
+                .iter()
+                .any(|entry| entry
+                    == "scrollbarWidth: classic thin scrollbar thickness is not proven by the environment"),
+            "{:?}",
+            missing_facts["scroller"]
+        );
+
+        let (auto_overflow, auto_facts) = scrollbar_case_facts(
+            "auto",
+            "auto",
+            "hidden",
+            "auto",
+            Some((sm::ScrollbarType::Classic, Some(15.0), Some(11.0))),
+        );
+        let auto_outer = box_by_id(&auto_overflow, "scroller");
+        assert!(
+            !auto_outer
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("scrollbarWidth")),
+            "{auto_outer:?}"
+        );
+        // overflow-x hidden proves the horizontal indicator absent, so only the
+        // inline-axis content box is uncertain.
+        assert!(
+            auto_facts["scroller"]
+                .scrollbar_inline_unknowns
+                .iter()
+                .any(|entry| entry
+                    == "scrollbarWidth: vertical scrollbar presence depends on unproven content overflow or an unproven gutter value"),
+            "{:?}",
+            auto_facts["scroller"]
+        );
+        assert!(
+            auto_facts["scroller"].scrollbar_block_unknowns.is_empty(),
+            "{:?}",
+            auto_facts["scroller"]
+        );
+
+        let (mixed, mixed_facts) = scrollbar_case_facts(
+            "auto",
+            "auto",
+            "scroll",
+            "auto",
+            Some((sm::ScrollbarType::Classic, Some(15.0), Some(11.0))),
+        );
+        let mixed_outer = box_by_id(&mixed, "scroller");
+        assert_eq!(mixed_outer.scrollbar.right, 0.0, "{mixed_outer:?}");
+        assert!(
+            (mixed_outer.scrollbar.bottom - 15.0).abs() < 0.001,
+            "{mixed_outer:?}"
+        );
+        assert!(
+            !mixed_outer
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("scrollbarWidth")),
+            "{mixed_outer:?}"
+        );
+        assert!(
+            mixed_facts["scroller"]
+                .scrollbar_inline_unknowns
+                .iter()
+                .any(|entry| entry
+                    == "scrollbarWidth: vertical scrollbar presence depends on unproven content overflow or an unproven gutter value"),
+            "{:?}",
+            mixed_facts["scroller"]
+        );
+    }
+
     #[test]
     fn classic_scrollbar_gutters_keep_container_units_unproven() {
         use sm::StyleProperty as P;
@@ -17303,15 +18133,9 @@ mod tests {
                 }
             }
             if let Some(value) = scrollbar_width {
-                container.unmodeled_style.push(sm::UnmodeledStyle {
-                    substituted_value: None,
-                    css_property: "scrollbar-width".into(),
-                    syntax: sm::StyleSyntax::Stylesheet,
-                    text: format!("scrollbar-width:{value}"),
-                    affects_paint: false,
-                    affects_layout: true,
-                    location: location(),
-                });
+                container
+                    .style
+                    .push(declaration(P::ScrollbarWidth, keyword(value)));
             }
             let root = element("root", "div", vec![sm::Node::Element(container)]);
             let input = LayoutInput {

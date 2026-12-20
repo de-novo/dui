@@ -16,6 +16,7 @@ export type CellValue =
   | { kind: "transform"; operation: string }
   | { kind: "fillLayers" }
   | { kind: "clipShape"; shape: string }
+  | { kind: "scrollbarColor" }
   | { kind: "fontFeatures" }
   | { kind: "fontVariationAxes" }
   | { kind: "dashPattern" }
@@ -45,6 +46,7 @@ export type PropertyAcceptance = {
   transforms: boolean;
   fillLayers: boolean;
   clipShape: boolean;
+  scrollbarColor: boolean;
   fontFeatures: boolean;
   fontVariationAxes: boolean;
   dashPattern: boolean;
@@ -98,7 +100,7 @@ export function deriveAcceptance(): {
   const accepts = validate.slice(validate.indexOf("fn accepts"));
   const keywords = [
     ...new Set(
-      [...accepts.matchAll(/"([A-Za-z][A-Za-z0-9-]*)"/g)]
+      [...accepts.matchAll(/"([A-Za-z][A-Za-z0-9-]*(?: [A-Za-z0-9-]+)*)"/g)]
         .map((match) => match[1])
         .filter((word) => !["grid", "transform"].includes(word) || true),
     ),
@@ -156,6 +158,11 @@ export function deriveAcceptance(): {
         },
       ],
     });
+    push(property, "scrollbarColor", {
+      kind: "scrollbarColor",
+      thumb: "#112233",
+      track: "#445566",
+    });
     push(property, "fontFeatures", {
       kind: "fontFeatures",
       settings: [{ tag: "tnum", value: 1 }],
@@ -202,6 +209,7 @@ export function deriveAcceptance(): {
       transforms: false,
       fillLayers: false,
       clipShape: false,
+      scrollbarColor: false,
       fontFeatures: false,
       fontVariationAxes: false,
       dashPattern: false,
@@ -223,6 +231,7 @@ export function deriveAcceptance(): {
     else if (key.probe === "transforms") entry.transforms = true;
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
+    else if (key.probe === "scrollbarColor") entry.scrollbarColor = true;
     else if (key.probe === "fontFeatures") entry.fontFeatures = true;
     else if (key.probe === "fontVariationAxes") entry.fontVariationAxes = true;
     else if (key.probe === "dashPattern") entry.dashPattern = true;
@@ -276,6 +285,7 @@ export function deriveCells(): {
         style(property, { kind: "clipShape", shape }, `clipShape:${shape}`);
       }
     }
+    if (accepted.scrollbarColor) style(property, { kind: "scrollbarColor" }, "scrollbarColor");
     if (accepted.fontFeatures) style(property, { kind: "fontFeatures" }, "fontFeatures");
     if (accepted.fontVariationAxes)
       style(property, { kind: "fontVariationAxes" }, "fontVariationAxes");
