@@ -9093,6 +9093,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::ClipShape => "clip-path",
         P::ReplacedContentFit => "object-fit",
         P::ReplacedContentPosition => "object-position",
+        P::InlineTruncation => "text-overflow",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::ListStyleType => "list-style-type",
@@ -9229,6 +9230,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "clip-path" | "clip" => P::ClipShape,
         "object-fit" => P::ReplacedContentFit,
         "object-position" => P::ReplacedContentPosition,
+        "text-overflow" => P::InlineTruncation,
         _ => return None,
     })
 }

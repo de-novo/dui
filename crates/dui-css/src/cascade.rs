@@ -2646,6 +2646,34 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             raw_unresolved(raw, "Unsupported word-break value")
         };
     }
+    if css_property == "text-overflow" {
+        if let Some(keyword) = css_wide_keyword(raw) {
+            return m::StyleValue::Keyword {
+                value: keyword.into(),
+            };
+        }
+        let lower = raw.to_ascii_lowercase();
+        if matches!(lower.as_str(), "clip" | "ellipsis") {
+            return m::StyleValue::Keyword { value: lower };
+        }
+        let parts = crate::value::css_components(raw).unwrap_or_default();
+        if parts.len() > 1 {
+            return raw_unresolved(
+                raw,
+                "text-overflow two-edge values are not representable in the model",
+            );
+        }
+        if raw.starts_with('\'') || raw.starts_with('"') {
+            return raw_unresolved(
+                raw,
+                "text-overflow string requires proof that the fonts cover its glyphs",
+            );
+        }
+        if lower == "fade" || lower.starts_with("fade(") {
+            return raw_unresolved(raw, "text-overflow fade is not representable in the model");
+        }
+        return raw_unresolved(raw, "Unsupported text-overflow value");
+    }
     if css_property == "container-type" {
         let value = raw.to_ascii_lowercase();
         return if matches!(value.as_str(), "normal" | "size" | "inline-size")
@@ -4756,6 +4784,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::ClipShape => "clip-path",
         P::ReplacedContentFit => "object-fit",
         P::ReplacedContentPosition => "object-position",
+        P::InlineTruncation => "text-overflow",
         P::ListStyleType => "list-style-type",
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",
@@ -6631,6 +6660,33 @@ mod tests {
                 m::StyleValue::Unresolved { .. }
             ));
         }
+    }
+
+    #[test]
+    fn text_overflow_accepts_end_modes_and_keeps_unproven_strings_unresolved() {
+        for (raw, expected) in [
+            ("clip", "clip"),
+            ("ELLIPSIS", "ellipsis"),
+            ("inherit", "inherit"),
+            ("unset", "unset"),
+        ] {
+            assert!(
+                matches!(typed_value("text-overflow", raw), m::StyleValue::Keyword { value } if value == expected),
+                "{raw}"
+            );
+        }
+        assert!(matches!(
+            typed_value("text-overflow", "\"..\""),
+            m::StyleValue::Unresolved { ref reason, .. } if reason.contains("glyph")
+        ));
+        assert!(matches!(
+            typed_value("text-overflow", "ellipsis clip"),
+            m::StyleValue::Unresolved { ref reason, .. } if reason.contains("two-edge")
+        ));
+        assert!(matches!(
+            typed_value("text-overflow", "fade"),
+            m::StyleValue::Unresolved { ref reason, .. } if reason.contains("fade")
+        ));
     }
 
     #[test]

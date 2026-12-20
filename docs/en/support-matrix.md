@@ -19,21 +19,21 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 140
+- Model properties: 141
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 496
+- Measured Chrome CSS properties with no model mapping: 495
 - Model properties with zero supported renderer cells anywhere: 2
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
-| `android` | 211/1521 |
-| `gpui` | 368/2050 |
-| `gtk` | 448/1504 |
-| `ios` | 3/1450 |
-| `macos-appkit` | 549/1450 |
-| `macos-swiftui` | 549/1450 |
-| `web` | 2262/2427 |
+| `android` | 211/1526 |
+| `gpui` | 368/2055 |
+| `gtk` | 448/1509 |
+| `ios` | 3/1455 |
+| `macos-appkit` | 549/1455 |
+| `macos-swiftui` | 549/1455 |
+| `web` | 2266/2432 |
 
 ## Table 1: model style properties
 
@@ -181,6 +181,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `textDecorationSkipInk` | `all`, `text-decoration-skip-ink` | conservative, paint | no | yes | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | yes |
 | `replacedContentFit` | `all`, `object-fit` | conservative, paint | no | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | no |
 | `replacedContentPosition` | `all`, `object-position` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | no |
+| `inlineTruncation` | `text-overflow` | paint | no | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | yes |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
@@ -639,7 +640,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-fit` | conservative |
 | `text-justify` | conservative |
 | `text-orientation` | conservative |
-| `text-overflow` | paint |
 | `text-rendering` | conservative |
 | `text-shadow` | paint |
 | `text-size-adjust` | text-inflation |

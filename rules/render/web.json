@@ -17099,6 +17099,42 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=unresolved"
     },
     {
+      "cell": "style.inlineTruncation=clip",
+      "status": "supported",
+      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--clip.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=clip"
+    },
+    {
+      "cell": "style.inlineTruncation=ellipsis",
+      "status": "supported",
+      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--ellipsis.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=ellipsis"
+    },
+    {
+      "cell": "style.inlineTruncation=inherit",
+      "status": "supported",
+      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=inherit"
+    },
+    {
+      "cell": "style.inlineTruncation=token",
+      "status": "supported",
+      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=token"
+    },
+    {
+      "cell": "style.inlineTruncation=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=unresolved"
+    },
+    {
       "cell": "style.textDecorationThickness=auto",
       "status": "unsupported",
       "reason": "placeholder-only",

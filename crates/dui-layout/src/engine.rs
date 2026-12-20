@@ -18,6 +18,7 @@ use taffy::{
     MinTrackSizingFunction, NodeId, Overflow, RepetitionCount, TrackSizingFunction,
     compute_leaf_layout,
 };
+use unicode_segmentation::UnicodeSegmentation;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -103,14 +104,21 @@ pub struct BoxNode {
     /// `blockEllipsis: no-ellipsis`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub block_ellipsis: Option<BlockEllipsisAnchor>,
+    /// Inline overflow ellipses placed by layout, one per overflowing line box. Their
+    /// coordinates use the same box coordinate space as text fragments (CSS Overflow 3
+    /// §text-overflow). The fragments in `textLines` have already been clipped around them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub inline_ellipses: Vec<BlockEllipsisAnchor>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
 }
 
-/// The position of a block overflow ellipsis, in the same coordinates as text fragments.
-/// `available` is the inline space left between the anchor and the line box end; an
-/// ellipsis wider than that displaces content at the end of the line (CSS Overflow 4
-/// §block-ellipsis), which a renderer must do with its own font metrics.
+/// The position of an overflow ellipsis, in the same coordinates as text fragments.
+/// `available` is the inline space left between the anchor and the applicable line-box
+/// end edge. For a block overflow ellipsis whose ellipsis is wider than that space,
+/// content at the end of the line is displaced (CSS Overflow 4 §block-ellipsis), which a
+/// renderer must do with its own font metrics. Inline overflow ellipses are already
+/// measured and placed by layout (CSS Overflow 3 §text-overflow).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BlockEllipsisAnchor {
@@ -664,6 +672,19 @@ struct Record {
     overrides: StyleOverrideFacts,
     max_lines: Option<usize>,
     block_ellipsis: bool,
+    inline_truncation: bool,
+    inline_truncation_overflow_x: Option<String>,
+    inline_truncation_overflow_y: Option<String>,
+    inline_rtl: bool,
+    inline_container_style: TextStyle,
+    inline_truncations: BTreeMap<usize, InlineTruncationLine>,
+}
+
+#[derive(Clone, Debug, Default)]
+struct InlineTruncationLine {
+    fragments: Vec<TextLineFragment>,
+    hidden_items: BTreeSet<usize>,
+    anchor: Option<BlockEllipsisAnchor>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -3353,6 +3374,21 @@ fn physical_float_side(style: &ComputedStyle) -> Option<String> {
         "right" => Some("right".to_owned()),
         "inline-start" => Some(if rtl { "right" } else { "left" }.to_owned()),
         "inline-end" => Some(if rtl { "left" } else { "right" }.to_owned()),
+        _ => None,
+    }
+}
+
+/// Reduce logical and legacy text alignment to the physical inline positions the
+/// fragmenter understands. With no explicit alignment, the initial `start` edge follows
+/// the bidi paragraph direction (CSS Text 3 §text-align).
+fn physical_inline_align(align: Option<&str>, rtl: bool) -> Option<&'static str> {
+    match align {
+        Some("center" | "-webkit-center") => Some("center"),
+        Some("right" | "-webkit-right") => Some("right"),
+        Some("left" | "-webkit-left") => None,
+        Some("start") => rtl.then_some("right"),
+        Some("end") => (!rtl).then_some("right"),
+        None => rtl.then_some("right"),
         _ => None,
     }
 }
@@ -7675,7 +7711,7 @@ impl<'a> Builder<'a> {
         }
         let context = LeafContext {
             text,
-            style: text_style,
+            style: text_style.clone(),
             container_normal_line_height,
             container_strut,
             intrinsic,
@@ -7805,6 +7841,15 @@ impl<'a> Builder<'a> {
             overrides: style_override_facts(style),
             max_lines: leaf_max_lines,
             block_ellipsis: block_ellipsis(style),
+            inline_truncation: keyword(&style.values, sm::StyleProperty::InlineTruncation)
+                == Some("ellipsis"),
+            inline_truncation_overflow_x: keyword(&style.values, sm::StyleProperty::OverflowX)
+                .map(str::to_owned),
+            inline_truncation_overflow_y: keyword(&style.values, sm::StyleProperty::OverflowY)
+                .map(str::to_owned),
+            inline_rtl: keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl"),
+            inline_container_style: text_style.clone(),
+            inline_truncations: BTreeMap::new(),
         });
         node
     }
@@ -8026,6 +8071,12 @@ impl<'a> Builder<'a> {
             overrides: StyleOverrideFacts::default(),
             max_lines: None,
             block_ellipsis: false,
+            inline_truncation: false,
+            inline_truncation_overflow_x: None,
+            inline_truncation_overflow_y: None,
+            inline_rtl: false,
+            inline_container_style: TextStyle::default(),
+            inline_truncations: BTreeMap::new(),
         });
         if use_outer_table && let Some(table_context) = self.table_columns.as_mut() {
             table_context.rows.push(node);
@@ -8100,6 +8151,12 @@ impl<'a> Builder<'a> {
             overrides: StyleOverrideFacts::default(),
             max_lines: None,
             block_ellipsis: false,
+            inline_truncation: false,
+            inline_truncation_overflow_x: None,
+            inline_truncation_overflow_y: None,
+            inline_rtl: false,
+            inline_container_style: TextStyle::default(),
+            inline_truncations: BTreeMap::new(),
         });
         self.tables.push(TableLayoutPlan {
             fixed: None,
@@ -8214,7 +8271,7 @@ impl<'a> Builder<'a> {
         let text_style = text_style(&style, self.env);
         let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
         let id = format!("anonymous-block/{}", self.records.len());
-        Some(self.leaf(
+        let node = self.leaf(
             id,
             "anonymous-block".to_owned(),
             None,
@@ -8227,7 +8284,20 @@ impl<'a> Builder<'a> {
             None,
             align,
             None,
-        ))
+        );
+        // CSS Overflow 3 §text-overflow ignores the anonymous block containers generated
+        // around inline content: the truncation mode and clipping precondition come from
+        // the non-anonymous block container that established the inline formatting context.
+        if keyword(&inherited.values, sm::StyleProperty::InlineTruncation) == Some("ellipsis")
+            && let Some(record) = self.records.iter_mut().find(|record| record.taffy == node)
+        {
+            record.inline_truncation = true;
+            record.inline_truncation_overflow_x =
+                keyword(&inherited.values, sm::StyleProperty::OverflowX).map(str::to_owned);
+            record.inline_truncation_overflow_y =
+                keyword(&inherited.values, sm::StyleProperty::OverflowY).map(str::to_owned);
+        }
+        Some(node)
     }
 
     fn flush_anonymous_block(
@@ -8923,6 +8993,12 @@ impl<'a> Builder<'a> {
             overrides: style_override_facts(&style),
             max_lines: None,
             block_ellipsis: false,
+            inline_truncation: false,
+            inline_truncation_overflow_x: None,
+            inline_truncation_overflow_y: None,
+            inline_rtl: false,
+            inline_container_style: TextStyle::default(),
+            inline_truncations: BTreeMap::new(),
         });
         if role == Some(TableRole::Row)
             && let Some(table_context) = self.table_columns.as_mut()
@@ -9516,6 +9592,7 @@ fn inline_item_bounds(
         floats,
         0.0,
         None,
+        None,
     )
 }
 
@@ -9540,8 +9617,37 @@ fn inline_item_bounds_with_items_and_indent(
         no_wrap,
         floats,
         first_line_indent,
+        None,
         strut,
     )
+}
+
+fn inline_item_bounds_and_lines_with_items_and_indent(
+    tokens: &[InlineToken],
+    items: &[InlineItem],
+    width: f64,
+    container_line_height: f64,
+    align: Option<&str>,
+    no_wrap: bool,
+    floats: &[FloatRect],
+    first_line_indent: f64,
+    strut: Option<InlineStrut>,
+) -> (Vec<Option<(f64, f64, f64, f64)>>, Vec<Option<usize>>) {
+    let mut item_lines = vec![None; items.len()];
+    let bounds = inline_item_bounds_impl(
+        tokens,
+        Some(items),
+        items.len(),
+        width,
+        container_line_height,
+        align,
+        no_wrap,
+        floats,
+        first_line_indent,
+        Some(&mut item_lines),
+        strut,
+    );
+    (bounds, item_lines)
 }
 
 fn inline_item_bounds_impl(
@@ -9554,6 +9660,7 @@ fn inline_item_bounds_impl(
     no_wrap: bool,
     floats: &[FloatRect],
     first_line_indent: f64,
+    mut item_lines: Option<&mut Vec<Option<usize>>>,
     strut: Option<InlineStrut>,
 ) -> Vec<Option<(f64, f64, f64, f64)>> {
     let tokens = prepare_inline_tokens(tokens, Some(width), no_wrap, floats);
@@ -9568,7 +9675,10 @@ fn inline_item_bounds_impl(
         strut,
     );
     let mut bounds = vec![None::<(f64, f64, f64, f64)>; item_count];
-    for line in &lines {
+    if let Some(lines_out) = item_lines.as_deref_mut() {
+        lines_out.fill(None);
+    }
+    for (line_index, line) in lines.iter().enumerate() {
         let line_y = line.y;
         let line_baseline = line_y + line.baseline;
         let available_width = if line.available_width.is_finite() {
@@ -9582,9 +9692,6 @@ fn inline_item_bounds_impl(
                 Some("right") | Some("end") | Some("-webkit-right") => available_width - line.width,
                 _ => 0.0,
             };
-        if line.indent >= 0.0 {
-            cursor = cursor.max(0.0);
-        }
         for entry in &line.entries {
             if let Some(token_index) = entry.token {
                 let token = &tokens[token_index];
@@ -9594,6 +9701,9 @@ fn inline_item_bounds_impl(
                     .is_some_and(|replaced| replaced.strut.is_some());
                 for segment in &token.segments {
                     if let Some(item) = segment.item {
+                        if let Some(lines_out) = item_lines.as_deref_mut() {
+                            lines_out[item] = Some(line_index);
+                        }
                         let baseline_atomic = segment.item.is_some_and(|item| {
                             items.is_some_and(|items| {
                                 items[item].atomic
@@ -9750,9 +9860,6 @@ fn inline_text_fragments_with_indent(
                 Some("right") | Some("end") | Some("-webkit-right") => available_width - line.width,
                 _ => 0.0,
             };
-        if line.indent >= 0.0 {
-            cursor = cursor.max(0.0);
-        }
         let line_fragment_start = fragments.len();
         for entry in &line.entries {
             if let Some(token_index) = entry.token {
@@ -9832,6 +9939,18 @@ fn collect_source_text_ids(nodes: &[sm::Node], out: &mut BTreeSet<String>) {
             _ => {}
         }
     }
+}
+
+fn laid_out_inline_text_ids(items: &[InlineItem]) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for item in items {
+        if let Some(subtree) = item.subtree.as_ref()
+            && subtree.root.is_some()
+        {
+            collect_source_text_ids(&subtree.element.visual_children(), &mut out);
+        }
+    }
+    out
 }
 
 fn translate_box_node(node: &BoxNode, dx: f64, dy: f64) -> BoxNode {
@@ -10003,6 +10122,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             unresolved: Vec::new(),
             text_lines,
             block_ellipsis: None,
+            inline_ellipses: Vec::new(),
             children: Vec::new(),
         },
     );
@@ -10054,6 +10174,7 @@ fn absolute_box(
         unresolved: record.unresolved.clone(),
         text_lines: Vec::new(),
         block_ellipsis: None,
+        inline_ellipses: Vec::new(),
         children: Vec::new(),
     };
     if let Some(ids) = children.get(&u64::from(record.taffy)) {
@@ -10100,7 +10221,7 @@ fn absolute_box(
             &record.inline_tokens,
             content_width,
             container_line_height,
-            record.inline_align.as_deref(),
+            physical_inline_align(record.inline_align.as_deref(), record.inline_rtl),
             record.inline_no_wrap,
             tree.get_node_context(record.taffy)
                 .map(|context| context.float_rects.as_slice())
@@ -10108,23 +10229,21 @@ fn absolute_box(
             first_line_indent,
             Some(record.container_strut),
         );
-        let mut laid_out_text_ids = BTreeSet::new();
-        for item in &record.inline_items {
-            if let Some(subtree) = item.subtree.as_ref()
-                && subtree.root.is_some()
-            {
-                collect_source_text_ids(&subtree.element.visual_children(), &mut laid_out_text_ids);
-            }
-        }
-        let text_lines: Vec<_> = text_lines
+        let laid_out_text_ids = laid_out_inline_text_ids(&record.inline_items);
+        let mut text_lines: Vec<_> = text_lines
             .into_iter()
             .filter(|fragment| {
-                fragment
-                    .node_id
-                    .as_ref()
-                    .is_none_or(|id| !laid_out_text_ids.contains(id))
+                !record.inline_truncations.contains_key(&fragment.line)
+                    && fragment
+                        .node_id
+                        .as_ref()
+                        .is_none_or(|id| !laid_out_text_ids.contains(id))
             })
             .collect();
+        for truncation in record.inline_truncations.values() {
+            text_lines.extend(truncation.fragments.iter().cloned());
+        }
+        text_lines.sort_by_key(|fragment| fragment.line);
         let text_height = text_lines
             .iter()
             .map(|fragment| fragment.y + fragment.height)
@@ -10154,13 +10273,25 @@ fn absolute_box(
                     block_ellipsis_anchor(&out.text_lines, limit, fragment_x + content_width);
             }
         }
+        out.inline_ellipses = record
+            .inline_truncations
+            .values()
+            .filter_map(|truncation| truncation.anchor.clone())
+            .filter(|anchor| record.max_lines.is_none_or(|limit| anchor.line < limit))
+            .map(|mut anchor| {
+                anchor.x += fragment_x;
+                anchor.y += fragment_y + vertical_shift;
+                anchor.baseline += fragment_y + vertical_shift;
+                anchor
+            })
+            .collect();
         if !record.inline_items.is_empty() {
             let bounds = inline_item_bounds_with_items_and_indent(
                 &record.inline_tokens,
                 &record.inline_items,
                 content_width,
                 container_line_height,
-                record.inline_align.as_deref(),
+                physical_inline_align(record.inline_align.as_deref(), record.inline_rtl),
                 record.inline_no_wrap,
                 tree.get_node_context(record.taffy)
                     .map(|context| context.float_rects.as_slice())
@@ -10169,7 +10300,12 @@ fn absolute_box(
                 Some(record.container_strut),
             );
             for (index, item) in record.inline_items.iter().enumerate() {
-                if inline_item_inside_laid_out_subtree(&record.inline_items, index) {
+                if inline_item_inside_laid_out_subtree(&record.inline_items, index)
+                    || record
+                        .inline_truncations
+                        .values()
+                        .any(|truncation| truncation.hidden_items.contains(&index))
+                {
                     continue;
                 }
                 if let Some((left, top, right, bottom)) = bounds.get(index).copied().flatten() {
@@ -10188,6 +10324,7 @@ fn absolute_box(
                         unresolved: item.unresolved.clone(),
                         text_lines: Vec::new(),
                         block_ellipsis: None,
+                        inline_ellipses: Vec::new(),
                         children: Vec::new(),
                     };
                     if let Some(subtree) = &item.subtree
@@ -13802,6 +13939,504 @@ fn inline_atomic_subtree_probe(
     Ok((root, facts))
 }
 
+const INLINE_TRUNCATION_EPSILON: f64 = 0.01;
+
+#[derive(Clone, Copy, Debug)]
+enum TruncationUnitKind {
+    Text(usize),
+    Atomic(usize),
+}
+
+#[derive(Clone, Copy, Debug)]
+struct TruncationUnit {
+    kind: TruncationUnitKind,
+    start: f64,
+    end: f64,
+}
+
+fn grapheme_boundaries(text: &str) -> Vec<usize> {
+    let mut boundaries: Vec<usize> = text
+        .grapheme_indices(true)
+        .map(|(index, _)| index)
+        .collect();
+    boundaries.push(text.len());
+    boundaries
+}
+
+fn trim_fragment_prefix(
+    fragment: &TextLineFragment,
+    max_width: f64,
+    force_first: bool,
+    measurer: &mut dyn TextMeasurer,
+) -> Option<TextLineFragment> {
+    if fragment.width <= max_width + INLINE_TRUNCATION_EPSILON {
+        return Some(fragment.clone());
+    }
+    let boundaries = grapheme_boundaries(&fragment.text);
+    let mut chosen = None;
+    for end in boundaries.iter().copied().skip(1) {
+        let prefix = &fragment.text[..end];
+        let width = if end == fragment.text.len() {
+            fragment.width
+        } else {
+            measurer.measure(prefix, &fragment.style, None).width
+        };
+        if width <= max_width + INLINE_TRUNCATION_EPSILON {
+            chosen = Some((end, width));
+        } else {
+            break;
+        }
+    }
+    if chosen.is_none() && force_first && boundaries.len() > 1 {
+        let end = boundaries[1];
+        let width = measurer
+            .measure(&fragment.text[..end], &fragment.style, None)
+            .width;
+        chosen = Some((end, width));
+    }
+    let (end, width) = chosen?;
+    if end == 0 {
+        return None;
+    }
+    let mut out = fragment.clone();
+    out.text = fragment.text[..end].to_owned();
+    out.width = width.max(0.0);
+    Some(out)
+}
+
+fn trim_fragment_suffix(
+    fragment: &TextLineFragment,
+    max_width: f64,
+    force_first: bool,
+    measurer: &mut dyn TextMeasurer,
+) -> Option<TextLineFragment> {
+    if fragment.width <= max_width + INLINE_TRUNCATION_EPSILON {
+        return Some(fragment.clone());
+    }
+    let boundaries = grapheme_boundaries(&fragment.text);
+    let mut chosen = None;
+    for start in boundaries.iter().copied().skip(1) {
+        if start == fragment.text.len() {
+            continue;
+        }
+        let suffix = &fragment.text[start..];
+        let width = measurer.measure(suffix, &fragment.style, None).width;
+        if width <= max_width + INLINE_TRUNCATION_EPSILON {
+            chosen = Some((start, width));
+            break;
+        }
+    }
+    if chosen.is_none() && force_first && boundaries.len() > 1 {
+        let start = boundaries[boundaries.len() - 2];
+        let width = measurer
+            .measure(&fragment.text[start..], &fragment.style, None)
+            .width;
+        chosen = Some((start, width));
+    }
+    let (start, width) = chosen?;
+    if start >= fragment.text.len() {
+        return None;
+    }
+    let mut out = fragment.clone();
+    out.text = fragment.text[start..].to_owned();
+    out.width = width.max(0.0);
+    // The kept visual suffix ends where the untruncated fragment ended. Measuring the
+    // suffix independently is intentional: cutting a shaped run must not reshape or move
+    // the content that remains visible.
+    out.x = fragment.x + (fragment.width - out.width).max(0.0);
+    Some(out)
+}
+
+fn truncation_units_for_line(
+    line_index: usize,
+    fragments: &[TextLineFragment],
+    items: &[InlineItem],
+    bounds: &[Option<(f64, f64, f64, f64)>],
+    item_lines: &[Option<usize>],
+) -> Vec<TruncationUnit> {
+    let mut units = Vec::new();
+    for (index, fragment) in fragments.iter().enumerate() {
+        let object_placeholder = fragment.node_id.is_none() && fragment.text == "\u{fffc}";
+        if !fragment.text.is_empty() && !object_placeholder {
+            units.push(TruncationUnit {
+                kind: TruncationUnitKind::Text(index),
+                start: fragment.x,
+                end: fragment.x + fragment.width,
+            });
+        }
+    }
+    for (index, item) in items.iter().enumerate() {
+        if !item.atomic
+            || inline_item_inside_laid_out_subtree(items, index)
+            || item_lines.get(index).copied().flatten() != Some(line_index)
+        {
+            continue;
+        }
+        if let Some(Some((left, _, right, _))) = bounds.get(index) {
+            units.push(TruncationUnit {
+                kind: TruncationUnitKind::Atomic(index),
+                start: *left - item.margin_left,
+                end: *right + item.margin_right,
+            });
+        }
+    }
+    units
+}
+
+struct InlineTruncationLineInput<'a> {
+    line_index: usize,
+    line: &'a InlineLine,
+    line_fragments: &'a [TextLineFragment],
+    units: Vec<TruncationUnit>,
+    rtl: bool,
+    ellipsis_measure: TextMeasure,
+    container_style: &'a TextStyle,
+    width: f64,
+}
+
+fn truncate_inline_line(
+    input: InlineTruncationLineInput<'_>,
+    measurer: &mut dyn TextMeasurer,
+) -> Option<InlineTruncationLine> {
+    let InlineTruncationLineInput {
+        line_index,
+        line,
+        line_fragments,
+        mut units,
+        rtl,
+        ellipsis_measure,
+        container_style,
+        width,
+    } = input;
+    let ellipsis_width = ellipsis_measure.width;
+    if units.is_empty() {
+        return None;
+    }
+    let available_width = if line.available_width.is_finite() {
+        line.available_width
+    } else {
+        width.max(0.0)
+    };
+    if !available_width.is_finite() {
+        return None;
+    }
+    let left_edge = line.x;
+    let right_edge = line.x + available_width;
+    let content_start = units
+        .iter()
+        .map(|unit| unit.start)
+        .fold(f64::INFINITY, f64::min);
+    let content_end = units
+        .iter()
+        .map(|unit| unit.end)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let overflows_end = if rtl {
+        content_start < left_edge - INLINE_TRUNCATION_EPSILON
+    } else {
+        content_end > right_edge + INLINE_TRUNCATION_EPSILON
+    };
+    if !overflows_end {
+        return None;
+    }
+
+    if rtl {
+        units.sort_by(|a, b| {
+            b.end
+                .total_cmp(&a.end)
+                .then_with(|| b.start.total_cmp(&a.start))
+        });
+    } else {
+        units.sort_by(|a, b| {
+            a.start
+                .total_cmp(&b.start)
+                .then_with(|| a.end.total_cmp(&b.end))
+        });
+    }
+    let cutoff = if rtl {
+        left_edge + ellipsis_width
+    } else {
+        right_edge - ellipsis_width
+    };
+    let mut fragments = Vec::new();
+    let mut hidden_items = BTreeSet::new();
+    let mut truncation_started = false;
+    let mut protected_first = false;
+    let mut visible_start = None::<f64>;
+    let mut visible_end = None::<f64>;
+    macro_rules! note_visible {
+        ($start:expr, $end:expr) => {{
+            visible_start = Some(visible_start.map_or($start, |current: f64| current.min($start)));
+            visible_end = Some(visible_end.map_or($end, |current: f64| current.max($end)));
+        }};
+    }
+
+    for (position, unit) in units.iter().copied().enumerate() {
+        let fits = if rtl {
+            unit.start >= cutoff - INLINE_TRUNCATION_EPSILON
+        } else {
+            unit.end <= cutoff + INLINE_TRUNCATION_EPSILON
+        };
+        if !truncation_started && fits {
+            match unit.kind {
+                TruncationUnitKind::Text(index) => {
+                    let fragment = line_fragments[index].clone();
+                    note_visible!(fragment.x, fragment.x + fragment.width);
+                    fragments.push(fragment);
+                }
+                TruncationUnitKind::Atomic(_) => {
+                    note_visible!(unit.start, unit.end);
+                }
+            }
+            continue;
+        }
+        if !truncation_started {
+            truncation_started = true;
+            protected_first = position == 0;
+            match unit.kind {
+                TruncationUnitKind::Text(index) => {
+                    let fragment = &line_fragments[index];
+                    let available = if rtl {
+                        unit.end - cutoff
+                    } else {
+                        cutoff - unit.start
+                    };
+                    let trimmed = if rtl {
+                        trim_fragment_suffix(fragment, available, position == 0, measurer)
+                    } else {
+                        trim_fragment_prefix(fragment, available, position == 0, measurer)
+                    };
+                    if let Some(fragment) = trimmed {
+                        note_visible!(fragment.x, fragment.x + fragment.width);
+                        fragments.push(fragment);
+                    }
+                }
+                TruncationUnitKind::Atomic(index) => {
+                    if position == 0 {
+                        note_visible!(unit.start, unit.end);
+                    } else {
+                        hidden_items.insert(index);
+                    }
+                }
+            }
+            continue;
+        }
+        if let TruncationUnitKind::Atomic(index) = unit.kind {
+            hidden_items.insert(index);
+        }
+    }
+
+    let (Some(visible_start), Some(visible_end)) = (visible_start, visible_end) else {
+        return Some(InlineTruncationLine {
+            fragments,
+            hidden_items,
+            anchor: None,
+        });
+    };
+    let insert_ellipsis = if protected_first {
+        if rtl {
+            visible_start > left_edge + INLINE_TRUNCATION_EPSILON
+        } else {
+            visible_end < right_edge - INLINE_TRUNCATION_EPSILON
+        }
+    } else {
+        true
+    };
+    let mut anchor = None;
+    if insert_ellipsis {
+        let x = if rtl {
+            visible_start - ellipsis_width
+        } else {
+            visible_end
+        };
+        let segment_top = line.y + (line.line_height - ellipsis_measure.height).max(0.0) / 2.0;
+        let baseline = segment_top + ellipsis_measure.ascent;
+        let available = if rtl { x - left_edge } else { right_edge - x };
+        let ellipsis_anchor = BlockEllipsisAnchor {
+            line: line_index,
+            x,
+            y: line.y,
+            height: line.line_height,
+            baseline,
+            available,
+            style: container_style.clone(),
+        };
+        fragments.push(TextLineFragment {
+            line: line_index,
+            text: "…".to_owned(),
+            node_id: None,
+            x,
+            y: line.y,
+            width: ellipsis_width,
+            height: line.line_height,
+            baseline,
+            style: container_style.clone(),
+            list_marker: false,
+            marker_symbol: None,
+        });
+        anchor = Some(ellipsis_anchor);
+    }
+    fragments.sort_by(|a, b| a.x.total_cmp(&b.x).then_with(|| a.text.cmp(&b.text)));
+    Some(InlineTruncationLine {
+        fragments,
+        hidden_items,
+        anchor,
+    })
+}
+
+fn prepare_inline_truncations(builder: &mut Builder<'_>) -> Result<(), LayoutError> {
+    let tree = &builder.tree;
+    let measurer = &mut *builder.measurer;
+    for record in &mut builder.records {
+        if !record.inline_truncation || record.inline_tokens.is_empty() {
+            continue;
+        }
+        if record.max_lines.is_some() {
+            push_unresolved_once(
+                &mut record.unresolved,
+                "inlineTruncation: interaction with maxLines is not proven",
+            );
+            continue;
+        }
+        let clipping_overflow =
+            |value| matches!(value, Some("hidden" | "scroll" | "auto" | "clip"));
+        if !clipping_overflow(record.inline_truncation_overflow_x.as_deref())
+            && !clipping_overflow(record.inline_truncation_overflow_y.as_deref())
+        {
+            continue;
+        }
+        if !matches!(
+            record.display.as_deref(),
+            Some(
+                "block"
+                    | "flow-root"
+                    | "inline-block"
+                    | "list-item"
+                    | "table-cell"
+                    | "table-caption"
+            )
+        ) {
+            continue;
+        }
+        let inline_tokens = record.inline_tokens.clone();
+        let inline_items = record.inline_items.clone();
+        let layout = tree
+            .layout(record.taffy)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        let border_left = f64::from(layout.border.left);
+        let padding_left = f64::from(layout.padding.left);
+        let content_width = (f64::from(layout.size.width)
+            - border_left
+            - f64::from(layout.border.right)
+            - padding_left
+            - f64::from(layout.padding.right))
+        .max(0.0);
+        let container_line_height = inline_tokens
+            .iter()
+            .map(|token| token.line_height)
+            .fold(0.0f64, f64::max);
+        let first_line_indent = tree
+            .get_node_context(record.taffy)
+            .and_then(|context| {
+                context
+                    .text_indent
+                    .as_ref()
+                    .and_then(|indent| indent.px(Some(content_width), false))
+            })
+            .unwrap_or(0.0);
+        let floats = tree
+            .get_node_context(record.taffy)
+            .map(|context| context.float_rects.as_slice())
+            .unwrap_or(&[]);
+        let align = physical_inline_align(record.inline_align.as_deref(), record.inline_rtl);
+        let prepared = prepare_inline_tokens(
+            &inline_tokens,
+            Some(content_width),
+            record.inline_no_wrap,
+            floats,
+        );
+        let lines = layout_inline_tokens_with_indent(
+            prepared.as_ref(),
+            Some(content_width),
+            record.inline_no_wrap,
+            container_line_height,
+            floats,
+            first_line_indent,
+            Some(record.container_strut),
+        );
+        let laid_out_text_ids = laid_out_inline_text_ids(&inline_items);
+        let fragments: Vec<_> = inline_text_fragments_with_indent(
+            &inline_tokens,
+            content_width,
+            container_line_height,
+            align,
+            record.inline_no_wrap,
+            floats,
+            first_line_indent,
+            Some(record.container_strut),
+        )
+        .into_iter()
+        .filter(|fragment| {
+            fragment
+                .node_id
+                .as_ref()
+                .is_none_or(|id| !laid_out_text_ids.contains(id))
+        })
+        .collect();
+        let (bounds, item_lines) = inline_item_bounds_and_lines_with_items_and_indent(
+            &inline_tokens,
+            &inline_items,
+            content_width,
+            container_line_height,
+            align,
+            record.inline_no_wrap,
+            floats,
+            first_line_indent,
+            Some(record.container_strut),
+        );
+        let ellipsis_measure = measurer.measure("…", &record.inline_container_style, None);
+        let ellipsis_width = ellipsis_measure.width;
+        if !ellipsis_width.is_finite() || ellipsis_width < 0.0 {
+            push_unresolved_once(
+                &mut record.unresolved,
+                "inlineTruncation: ellipsis measurement is not proven",
+            );
+            continue;
+        }
+        let mut truncations = BTreeMap::new();
+        for (line_index, line) in lines.iter().enumerate() {
+            let line_fragments: Vec<_> = fragments
+                .iter()
+                .filter(|fragment| fragment.line == line_index)
+                .cloned()
+                .collect();
+            let units = truncation_units_for_line(
+                line_index,
+                &line_fragments,
+                &inline_items,
+                &bounds,
+                &item_lines,
+            );
+            if let Some(truncation) = truncate_inline_line(
+                InlineTruncationLineInput {
+                    line_index,
+                    line,
+                    line_fragments: &line_fragments,
+                    units,
+                    rtl: record.inline_rtl,
+                    ellipsis_measure,
+                    container_style: &record.inline_container_style,
+                    width: content_width,
+                },
+                measurer,
+            ) {
+                truncations.insert(line_index, truncation);
+            }
+        }
+        record.inline_truncations = truncations;
+    }
+    Ok(())
+}
+
 fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutError> {
     struct Job {
         record_index: usize,
@@ -13850,7 +14485,7 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
             &record.inline_items,
             content_width,
             container_line_height,
-            record.inline_align.as_deref(),
+            physical_inline_align(record.inline_align.as_deref(), record.inline_rtl),
             record.inline_no_wrap,
             builder
                 .tree
@@ -14661,6 +15296,7 @@ fn layout_impl(
         }
     }
     prepare_inline_out_of_flow(&mut builder)?;
+    prepare_inline_truncations(&mut builder)?;
     let mut root_box = absolute_root_box(&builder, root)?;
     let multicol = multicol_facts(&builder);
     apply_multicol_postprocess(&mut root_box, &multicol);
@@ -21308,6 +21944,280 @@ mod tests {
         assert!(box_by_id(&tree, "fit").block_ellipsis.is_none());
         assert!(box_by_id(&tree, "exact").block_ellipsis.is_none());
         assert!(box_by_id(&tree, "c1").unresolved.is_empty());
+    }
+
+    fn inline_truncation_case(id: &str, children: Vec<sm::Node>, mode: &str) -> sm::Element {
+        let mut node = element(id, "div", children);
+        node.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(sm::StyleProperty::Width, px(50.0)),
+            declaration(sm::StyleProperty::WhiteSpace, keyword("nowrap")),
+            declaration(sm::StyleProperty::OverflowX, keyword("hidden")),
+            declaration(sm::StyleProperty::OverflowY, keyword("hidden")),
+            declaration(sm::StyleProperty::InlineTruncation, keyword(mode)),
+        ]);
+        node
+    }
+
+    #[test]
+    fn inline_truncation_places_the_ellipsis_without_changing_geometry() {
+        let ellipsis =
+            inline_truncation_case("target", vec![text("target-text", "abcdefgh")], "ellipsis");
+        let fit = inline_truncation_case("fit", vec![text("fit-text", "abc")], "ellipsis");
+        let clip = inline_truncation_case("clip", vec![text("clip-text", "abcdefgh")], "clip");
+        let tree = layout_test_tree(element(
+            "root",
+            "div",
+            vec![
+                sm::Node::Element(ellipsis),
+                sm::Node::Element(fit),
+                sm::Node::Element(clip),
+            ],
+        ));
+        let target = box_by_id(&tree, "target");
+        assert_eq!(target.width, 50.0);
+        assert!(target.unresolved.is_empty(), "{target:#?}");
+        let texts: Vec<_> = target
+            .text_lines
+            .iter()
+            .map(|fragment| fragment.text.as_str())
+            .collect();
+        assert_eq!(texts, vec!["abcd", "…"], "{target:#?}");
+        let kept = &target.text_lines[0];
+        let ellipsis = &target.text_lines[1];
+        assert!((kept.width - 33.28).abs() < 0.01, "{kept:#?}");
+        assert!((ellipsis.x - (kept.x + kept.width)).abs() < 0.01);
+        assert!((ellipsis.width - 16.0).abs() < 0.01);
+        assert_eq!(target.inline_ellipses.len(), 1);
+        let anchor = &target.inline_ellipses[0];
+        assert_eq!(anchor.line, 0);
+        assert!((anchor.x - ellipsis.x).abs() < 0.01);
+        assert!((anchor.y - ellipsis.y).abs() < 0.01);
+        assert!((anchor.baseline - ellipsis.baseline).abs() < 0.01);
+
+        let fit = box_by_id(&tree, "fit");
+        assert_eq!(
+            fit.text_lines
+                .iter()
+                .map(|fragment| fragment.text.as_str())
+                .collect::<Vec<_>>(),
+            vec!["abc"]
+        );
+        assert!(fit.inline_ellipses.is_empty());
+        let clip = box_by_id(&tree, "clip");
+        assert_eq!(
+            clip.text_lines
+                .iter()
+                .map(|fragment| fragment.text.as_str())
+                .collect::<Vec<_>>(),
+            vec!["abcdefgh"]
+        );
+        assert!(clip.inline_ellipses.is_empty());
+        assert_eq!(clip.width, target.width);
+        assert_eq!(clip.height, target.height);
+    }
+
+    #[test]
+    fn inline_truncation_rtl_uses_the_opposite_physical_edge() {
+        let mut target =
+            inline_truncation_case("rtl", vec![text("rtl-text", "abcdefgh")], "ellipsis");
+        target.style.push(declaration(
+            sm::StyleProperty::WritingDirection,
+            keyword("rtl"),
+        ));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(target)]));
+        let target = box_by_id(&tree, "rtl");
+        let texts: Vec<_> = target
+            .text_lines
+            .iter()
+            .map(|fragment| fragment.text.as_str())
+            .collect();
+        assert_eq!(texts, vec!["…", "efgh"], "{target:#?}");
+        let ellipsis = &target.text_lines[0];
+        let kept = &target.text_lines[1];
+        assert!(ellipsis.x < kept.x, "{target:#?}");
+        assert!((ellipsis.x + ellipsis.width - kept.x).abs() < 0.01);
+        assert!((kept.x + kept.width - 50.0).abs() < 0.01);
+        assert_eq!(target.inline_ellipses.len(), 1);
+    }
+
+    #[test]
+    fn inline_truncation_trims_across_nested_span_boundaries() {
+        let nested = element("nested", "span", vec![text("nested-text", "abcdef")]);
+        let target = inline_truncation_case(
+            "target",
+            vec![text("before", "aa"), sm::Node::Element(nested)],
+            "ellipsis",
+        );
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(target)]));
+        let target = box_by_id(&tree, "target");
+        let texts: Vec<_> = target
+            .text_lines
+            .iter()
+            .map(|fragment| (fragment.node_id.as_deref(), fragment.text.as_str()))
+            .collect();
+        assert_eq!(
+            texts,
+            vec![
+                (Some("before"), "aa"),
+                (Some("nested-text"), "ab"),
+                (None, "…")
+            ],
+            "{target:#?}"
+        );
+    }
+
+    #[test]
+    fn inline_truncation_uses_the_non_anonymous_block_container_value() {
+        let block = element("after", "div", vec![text("after-text", "next")]);
+        let target = inline_truncation_case(
+            "target",
+            vec![text("before", "abcdefgh"), sm::Node::Element(block)],
+            "ellipsis",
+        );
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(target)]));
+        let target = box_by_id(&tree, "target");
+        assert!(target.text_lines.is_empty(), "{target:#?}");
+        let anonymous = target
+            .children
+            .iter()
+            .find(|child| child.kind == "anonymous-block")
+            .expect("anonymous block");
+        assert_eq!(
+            anonymous
+                .text_lines
+                .iter()
+                .map(|fragment| fragment.text.as_str())
+                .collect::<Vec<_>>(),
+            vec!["abcd", "…"],
+            "{anonymous:#?}"
+        );
+        assert_eq!(anonymous.inline_ellipses.len(), 1);
+    }
+
+    #[test]
+    fn inline_truncation_uses_a_non_visible_overflow_in_either_axis() {
+        for (x, y, ellipses) in [
+            (Some("visible"), Some("hidden"), true),
+            (Some("visible"), Some("clip"), true),
+            (None, Some("hidden"), true),
+            (Some("clip"), None, true),
+            (Some("visible"), Some("visible"), false),
+        ] {
+            let mut target =
+                inline_truncation_case("target", vec![text("target-text", "abcdefgh")], "ellipsis");
+            target.style.retain(|declaration| {
+                !matches!(
+                    declaration.property,
+                    sm::StyleProperty::OverflowX | sm::StyleProperty::OverflowY
+                )
+            });
+            if let Some(x) = x {
+                target
+                    .style
+                    .push(declaration(sm::StyleProperty::OverflowX, keyword(x)));
+            }
+            if let Some(y) = y {
+                target
+                    .style
+                    .push(declaration(sm::StyleProperty::OverflowY, keyword(y)));
+            }
+            let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(target)]));
+            let target = box_by_id(&tree, "target");
+            assert_eq!(
+                target
+                    .text_lines
+                    .iter()
+                    .any(|fragment| fragment.text == "…"),
+                ellipses,
+                "overflow-x: {x:?}, overflow-y: {y:?}: {target:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn inline_truncation_hides_atomic_inlines_without_splitting_them() {
+        let mut atomic = element("atomic", "span", vec![]);
+        atomic.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("inline-block")),
+            declaration(sm::StyleProperty::Width, px(40.0)),
+            declaration(sm::StyleProperty::Height, px(10.0)),
+        ]);
+        let target = inline_truncation_case(
+            "target",
+            vec![
+                text("before", "aa"),
+                sm::Node::Element(atomic),
+                text("after", "z"),
+            ],
+            "ellipsis",
+        );
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(target)]));
+        let target = box_by_id(&tree, "target");
+        let texts: Vec<_> = target
+            .text_lines
+            .iter()
+            .map(|fragment| fragment.text.as_str())
+            .collect();
+        assert_eq!(texts, vec!["aa", "…"], "{target:#?}");
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        assert!(
+            !boxes.iter().any(|node| node.id == "atomic"),
+            "the overflowing atomic inline must be hidden as one unit: {target:#?}"
+        );
+    }
+
+    #[test]
+    fn inline_truncation_leaves_a_partially_visible_first_edge_ellipsis() {
+        let mut target =
+            inline_truncation_case("target", vec![text("target-text", "abcdefgh")], "ellipsis");
+        target
+            .style
+            .retain(|declaration| declaration.property != sm::StyleProperty::Width);
+        target
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(20.0)));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(target)]));
+        let target = box_by_id(&tree, "target");
+        let texts: Vec<_> = target
+            .text_lines
+            .iter()
+            .map(|fragment| fragment.text.as_str())
+            .collect();
+        assert_eq!(texts, vec!["a", "…"], "{target:#?}");
+        let ellipsis = &target.text_lines[1];
+        assert!(ellipsis.x < 20.0, "{target:#?}");
+        assert!(ellipsis.x + ellipsis.width > 20.0, "{target:#?}");
+        assert_eq!(target.inline_ellipses.len(), 1);
+        assert!(
+            target.inline_ellipses[0].available < ellipsis.width,
+            "{target:#?}"
+        );
+    }
+
+    #[test]
+    fn inline_truncation_clips_a_first_atomic_inline_rather_than_ellipsizing_it() {
+        let mut atomic = element("atomic", "span", vec![text("atomic-text", "in")]);
+        atomic.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("inline-block")),
+            declaration(sm::StyleProperty::Width, px(60.0)),
+            declaration(sm::StyleProperty::Height, px(10.0)),
+        ]);
+        let target = inline_truncation_case("target", vec![sm::Node::Element(atomic)], "ellipsis");
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(target)]));
+        let target = box_by_id(&tree, "target");
+        assert!(
+            !target
+                .text_lines
+                .iter()
+                .any(|fragment| fragment.text == "…"),
+            "{target:#?}"
+        );
+        assert!(target.inline_ellipses.is_empty(), "{target:#?}");
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        assert!(boxes.iter().any(|node| node.id == "atomic"));
     }
 
     /// Lines of nested blocks count toward the clamp (CSS Overflow 4 §max-lines; Chrome

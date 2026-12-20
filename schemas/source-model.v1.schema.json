@@ -2403,7 +2403,8 @@
         "textUnderlinePosition",
         "textDecorationSkipInk",
         "replacedContentFit",
-        "replacedContentPosition"
+        "replacedContentPosition",
+        "inlineTruncation"
       ]
     },
     "length": {

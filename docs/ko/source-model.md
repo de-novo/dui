@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-20: 영어판에 `inlineTruncation`(CSS `text-overflow`의 줄 안 overflow 잘림) 모델 속성, CSS 매핑 규칙, 공유 ellipsis 레이아웃 출력 설명이 추가되었다(#1582). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 document ancestry proof 계약, version-1 build element mapping intake artifact, expansion-only `omittedComponentAncestors` 증거, 그리고 누락·오래됨·모호·동적 또는 settled-only 증거를 보수적 경계로 유지하는 규칙이 추가되었다(#1035). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 shadow host 경계 증거 규칙이 추가되었다. 버전화된 `shadowRoot`가 shadow tree, slot 배정, 중첩 root, closed/truncated omission과 scoped stylesheet 순서를 기록한다. slot/stylesheet 목록이 없으면 증거가 불완전하며, 증명되지 않은 shadow host는 빈 leaf가 아니라 unverified/unknown으로 남는다(#1350). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판의 관측 리다이렉트 규칙에 fail-closed 조항이 추가되었다: 상태 집합의 어떤 상태든 값 형태 증명이 없는 시드 키(declared fixture가 아니면서 `sessionWrites` writer 형태, `consumerShapeProof` reader 증명, 스키마 증명 typed mock 같은 컴파일러 형태 증명이 없는 키——예컨대 `runtime-observed` 불투명 문자열)를 심으면 모든 상태가 같은 대상에 정착해도 edge를 기록하지 않는다. 보고서는 `state-input-unproven: <state>: <key> has no proven value shape`로 fail-closed하고 해당 상태 항목은 `unprovenInputs`을 싣는다(#1015). 이 번역은 아직 반영하지 않았다.

@@ -827,6 +827,9 @@ export function referenceCssFor(
     case "listStylePosition":
       pushKeyword(css, "list-style-position", value);
       break;
+    case "inlineTruncation":
+      pushKeyword(css, "text-overflow", value);
+      break;
     case "textIndent":
       push(css, "text-indent", scalar);
       break;

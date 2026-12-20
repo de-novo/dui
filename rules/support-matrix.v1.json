@@ -11848,6 +11848,64 @@
         }
       },
       "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "text-overflow",
+      "cssInputNames": [
+        "text-overflow"
+      ],
+      "directChromeCssInputNames": [
+        "text-overflow"
+      ],
+      "effectClasses": [
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-overflow"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "text-overflow"
+      ],
+      "inherited": false,
+      "property": "inlineTruncation",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 5
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 5
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 5
+        },
+        "ios": {
+          "supported": 0,
+          "total": 5
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 5
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 5
+        },
+        "web": {
+          "supported": 4,
+          "total": 5
+        }
+      },
+      "viewerCssProperty": "text-overflow"
     }
   ],
   "nonStyleCells": [
@@ -15842,13 +15900,6 @@
       "cssProperty": "text-orientation"
     },
     {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "text-overflow"
-    },
-    {
       "affectsLayout": true,
       "affectsPaint": true,
       "category": "conservative",
@@ -16160,38 +16211,38 @@
   "summary": {
     "chromePropertiesMeasured": 716,
     "inputConverterRegistryEntries": 0,
-    "modelProperties": 140,
+    "modelProperties": 141,
     "modelPropertiesWithoutRendererSupport": 2,
     "renderers": {
       "android": {
         "supported": 211,
-        "total": 1521
+        "total": 1526
       },
       "gpui": {
         "supported": 368,
-        "total": 2050
+        "total": 2055
       },
       "gtk": {
         "supported": 448,
-        "total": 1504
+        "total": 1509
       },
       "ios": {
         "supported": 3,
-        "total": 1450
+        "total": 1455
       },
       "macos-appkit": {
         "supported": 549,
-        "total": 1450
+        "total": 1455
       },
       "macos-swiftui": {
         "supported": 549,
-        "total": 1450
+        "total": 1455
       },
       "web": {
-        "supported": 2262,
-        "total": 2427
+        "supported": 2266,
+        "total": 2432
       }
     },
-    "unmappedChromeProperties": 496
+    "unmappedChromeProperties": 495
   }
 }

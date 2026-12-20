@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-20：英文版新增 `inlineTruncation`（CSS `text-overflow` 的行内溢出截断）模型属性、CSS 映射规则和省略号共享布局输出说明（#1582）。本译文尚未同步。
 > 2026-12-20：英文版新增 document ancestry proof 合约、version-1 build element mapping intake artifact、expansion-only `omittedComponentAncestors` 证据，以及缺失、过期、歧义、动态或 settled-only 证据保持保守边界的规则（#1035）。本译文尚未同步。
 > 2026-12-20：英文版新增 shadow host 边界证据规则：版本化 `shadowRoot` 记录 shadow tree、slot 分配、嵌套根、闭合/截断省略和 scoped stylesheet 顺序；缺少 slot/stylesheet 列表是证据不完整，未证明的 shadow host 保持 unverified/unknown 而不是空叶子（#1350）。本译文尚未同步。
 > 2026-12-20：英文版为观测重定向规则补充了 fail-closed 条款：只要状态集中任一状态播种了没有值形态证明的键（既不是声明 fixture，也没有编译器形态证明——`sessionWrites` 写入形态、`consumerShapeProof` 读取证明或 schema 证明的 typed mock——例如 `runtime-observed` 不透明字符串），即使所有状态都稳定在同一目标也不记录边。报告以 `state-input-unproven: <state>: <key> has no proven value shape` 失败关闭，相关状态条目携带 `unprovenInputs`（#1015）。本译文尚未同步。

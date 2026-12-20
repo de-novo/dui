@@ -5208,6 +5208,9 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::MaxLines => (false, true, false, Some(&["none"])),
         // CSS Overflow 4 §block-ellipsis. A custom string is not modeled yet.
         P::BlockEllipsis => (false, false, false, Some(&["ellipsis", "no-ellipsis"])),
+        // CSS Overflow 3 §text-overflow. Strings and two-edge lists are valid input
+        // but need glyph coverage or an edge-pair representation, so they stay unresolved.
+        P::InlineTruncation => (false, false, false, Some(&["clip", "ellipsis"])),
         P::GridAutoRows
         | P::GridAutoColumns
         | P::GridTemplateColumns
