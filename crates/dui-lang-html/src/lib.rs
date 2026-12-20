@@ -871,6 +871,7 @@ impl Build<'_> {
             generated_text: None,
             omitted_component_ancestors: Vec::new(),
             children,
+            shadow_root: None,
             location: node.location.clone(),
         }))
     }

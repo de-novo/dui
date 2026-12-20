@@ -7047,6 +7047,7 @@ mod tests {
             generated_text: None,
             omitted_component_ancestors: Vec::new(),
             children,
+            shadow_root: None,
             location: location(),
         }
     }
