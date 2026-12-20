@@ -2416,7 +2416,11 @@
         "strokeMiterlimit",
         "strokeDashArray",
         "strokeDashOffset",
-        "strokeOpacity"
+        "strokeOpacity",
+        "outlineColor",
+        "outlineStyle",
+        "outlineWidth",
+        "outlineOffset"
       ]
     },
     "length": {

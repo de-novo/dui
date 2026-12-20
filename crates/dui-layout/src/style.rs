@@ -764,6 +764,10 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::ReplacedContentFit => "replacedContentFit",
             sm::StyleProperty::ReplacedContentPosition => "replacedContentPosition",
             sm::StyleProperty::InlineTruncation => "inlineTruncation",
+            sm::StyleProperty::OutlineColor => "outlineColor",
+            sm::StyleProperty::OutlineStyle => "outlineStyle",
+            sm::StyleProperty::OutlineWidth => "outlineWidth",
+            sm::StyleProperty::OutlineOffset => "outlineOffset",
         }
     }
 }
@@ -818,6 +822,12 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::Isolation
         | sm::StyleProperty::ColorScheme
         | sm::StyleProperty::ClipShape
+        // CSS Basic User Interface 4 §5: outlines are drawn outside the border box and
+        // do not affect the size or position of any box.
+        | sm::StyleProperty::OutlineColor
+        | sm::StyleProperty::OutlineStyle
+        | sm::StyleProperty::OutlineWidth
+        | sm::StyleProperty::OutlineOffset
         | sm::StyleProperty::FillPaint
         | sm::StyleProperty::FillOpacity
         | sm::StyleProperty::StrokePaint

@@ -9192,6 +9192,7 @@ fn resolve_custom_properties(
                 ) && matches!(typed, sm::StyleValue::FillLayers { .. });
                 if accepts_style_value(property, &typed)
                     || border_width_keyword_value(property, &typed)
+                    || outline_width_keyword_value(property, &typed)
                     || fill_scalar_context
                 {
                     Decision::Winner {
@@ -9371,6 +9372,10 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::ListStylePosition => "list-style-position",
         P::Transform => "transform",
         P::TransformOriginX | P::TransformOriginY => "transform-origin",
+        P::OutlineColor => "outline-color",
+        P::OutlineStyle => "outline-style",
+        P::OutlineWidth => "outline-width",
+        P::OutlineOffset => "outline-offset",
         _ => return None,
     })
 }
@@ -9502,6 +9507,10 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "list-style-position" => P::ListStylePosition,
         "transform" | "translate" | "rotate" | "scale" => P::Transform,
         "clip-path" | "clip" => P::ClipShape,
+        "outline-color" => P::OutlineColor,
+        "outline-style" => P::OutlineStyle,
+        "outline-width" => P::OutlineWidth,
+        "outline-offset" => P::OutlineOffset,
         "fill" => P::FillPaint,
         "fill-opacity" => P::FillOpacity,
         "stroke" => P::StrokePaint,
@@ -9839,6 +9848,7 @@ fn resolve_system_color(
             | P::BorderRightColor
             | P::BorderBottomColor
             | P::BorderLeftColor
+            | P::OutlineColor
             | P::DotColor
             | P::ShadowColor
             | P::TextDecorationColor
@@ -9871,6 +9881,109 @@ fn resolve_system_color(
             }
         }
         decision => decision,
+    }
+}
+
+/// CSS Basic User Interface 4 §4.4: when outline-style is not `auto`, `outline-color:
+/// auto` computes to currentColor. The style decision is independent evidence on the
+/// same element; only a proven concrete line style (including the initial `none` when
+/// no declaration competes) proves the branch. Every other outcome keeps the precise
+/// unresolved auto value.
+fn resolve_outline_color_auto(
+    decision: Decision,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let is_auto = matches!(
+        &decision,
+        Decision::Winner {
+            value: sm::StyleValue::Unresolved { text, reason, .. },
+            ..
+        } if text.trim().eq_ignore_ascii_case("auto") && reason.starts_with("outline-color auto")
+    );
+    if !is_auto {
+        return decision;
+    }
+    let css_property = "outline-style";
+    let rule_ids = exact_rule_ids(table, tree.table_identity, css_property);
+    let style_decision = if rule_ids.is_empty() {
+        Decision::Absent
+    } else {
+        let properties = singleton(css_property);
+        let decided = decide_simple(
+            table,
+            &rule_ids,
+            &properties,
+            None,
+            None,
+            Some(rule_ids.identity),
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        );
+        resolve_custom_properties(
+            decided,
+            sm::StyleProperty::OutlineStyle,
+            &properties,
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        )
+    };
+    let proven_non_auto = match &style_decision {
+        Decision::Winner {
+            value: sm::StyleValue::Keyword { value },
+            ..
+        } => matches!(
+            value.to_ascii_lowercase().as_str(),
+            "none"
+                | "dotted"
+                | "dashed"
+                | "solid"
+                | "double"
+                | "groove"
+                | "ridge"
+                | "inset"
+                | "outset"
+        ),
+        // No competing outline-style declaration leaves the initial `none`, which is a
+        // concrete non-auto line style.
+        Decision::Absent => true,
+        _ => false,
+    };
+    if !proven_non_auto {
+        return decision;
+    }
+    let Decision::Winner {
+        from,
+        rule_id,
+        declaration_css_property,
+        ..
+    } = decision
+    else {
+        return decision;
+    };
+    match current_color_value(table, tree, element, viewport, color_scheme) {
+        Some(color) => Decision::Winner {
+            value: color,
+            from,
+            rule_id,
+            declaration_css_property,
+        },
+        None => {
+            let reason = "outline-color auto computes to currentcolor, which depends on an unproven user-agent or inherited color".to_owned();
+            Decision::Unresolved {
+                reason: reason.clone(),
+                reasons: vec![reason],
+                winner_from: None,
+            }
+        }
     }
 }
 
@@ -12817,6 +12930,11 @@ fn decide_declaration_uncached(
         viewport,
         color_scheme,
     );
+    let decision = if property == sm::StyleProperty::OutlineColor {
+        resolve_outline_color_auto(decision, table, tree, element, viewport, color_scheme)
+    } else {
+        decision
+    };
     let decision = if property == sm::StyleProperty::Transform {
         let translate =
             independent_translate_decision(table, tree, element, viewport, color_scheme);
@@ -12947,6 +13065,7 @@ fn decide_declaration_uncached(
     if let Decision::Winner { value, from, .. } = &decision
         && !accepts_style_value(property, value)
         && !border_width_keyword_value(property, value)
+        && !outline_width_keyword_value(property, value)
         && !intermediate_match_parent
         && !pending_explicit_inherit
     {
@@ -13114,6 +13233,7 @@ fn collect_decisions(
                         if !explicit_inherit
                             && !accepts_style_value(declaration.property, value)
                             && !border_width_keyword_value(declaration.property, value)
+                            && !outline_width_keyword_value(declaration.property, value)
                         {
                             let reason = union_model_rejection_reason(
                                 declaration.property,
@@ -17264,6 +17384,21 @@ pub(crate) fn border_width_keyword_value(
         )
 }
 
+/// CSS Basic User Interface 4 §4.2 uses the same `<line-width>` type as border widths.
+/// The keyword thicknesses are implementation-defined, so they stay outside the neutral
+/// model vocabulary and compute to the reference engine's absolute lengths below.
+pub(crate) fn outline_width_keyword_value(
+    property: sm::StyleProperty,
+    value: &sm::StyleValue,
+) -> bool {
+    property == sm::StyleProperty::OutlineWidth
+        && matches!(
+            value,
+            sm::StyleValue::Keyword { value }
+                if dui_css::value::border_width_keyword_px(value).is_some()
+        )
+}
+
 fn unresolved_border_width(text: String, reason: &str) -> sm::StyleValue {
     sm::StyleValue::Unresolved {
         text,
@@ -17504,6 +17639,103 @@ fn compute_border_widths_node(
         sm::Node::CreateElement(create) => {
             for child in &mut create.children {
                 compute_border_widths_node(child, viewport, color_scheme);
+            }
+        }
+        sm::Node::Text(_)
+        | sm::Node::Outlet(_)
+        | sm::Node::Invoke(_)
+        | sm::Node::Placeholder(_) => {}
+    }
+}
+
+fn specified_outline_width_keyword_px(value: &sm::StyleValue) -> Option<f64> {
+    match value {
+        sm::StyleValue::Keyword { value } => dui_css::value::border_width_keyword_px(value),
+        sm::StyleValue::Unresolved { text, reason, .. }
+            if reason == crate::NO_NEUTRAL_TYPED_REPRESENTATION =>
+        {
+            dui_css::value::border_width_keyword_px(text.trim())
+        }
+        _ => None,
+    }
+}
+
+/// Unlike border widths, the outline width does not compute to zero when the style is
+/// none: CSS Basic User Interface 4 removed that special case (csswg issue 11494) and
+/// the reference engine keeps the specified thickness, so only the keyword conversion
+/// remains.
+fn computed_outline_width_value(value: &sm::StyleValue, text: &str) -> sm::StyleValue {
+    if let Some(px) = specified_outline_width_keyword_px(value) {
+        return sm::StyleValue::Length {
+            value: px,
+            unit: sm::LengthUnit::Px,
+        };
+    }
+    match value {
+        sm::StyleValue::Keyword { value: keyword } => sm::StyleValue::Unresolved {
+            text: text.to_owned(),
+            reason: format!(
+                "the winning outline-width keyword `{keyword}` is outside the union model outline-width keyword vocabulary"
+            ),
+            refinement: None,
+        },
+        _ => value.clone(),
+    }
+}
+
+fn compute_outline_widths_element(element: &mut sm::Element) {
+    for declaration in &mut element.style {
+        if declaration.property != sm::StyleProperty::OutlineWidth {
+            continue;
+        }
+        declaration.value =
+            computed_outline_width_value(&declaration.value, &declaration.from.text);
+    }
+}
+
+fn compute_outline_widths_node(node: &mut sm::Node) {
+    match node {
+        sm::Node::Element(element) => {
+            compute_outline_widths_element(element);
+            for child in &mut element.children {
+                compute_outline_widths_node(child);
+            }
+        }
+        sm::Node::Layer(layer) => {
+            for child in &mut layer.children {
+                compute_outline_widths_node(child);
+            }
+        }
+        sm::Node::Fragment(fragment) => {
+            for child in &mut fragment.children {
+                compute_outline_widths_node(child);
+            }
+        }
+        sm::Node::Instance(instance) => {
+            for child in &mut instance.children {
+                compute_outline_widths_node(child);
+            }
+        }
+        sm::Node::Branch(branch) => {
+            for arm in &mut branch.arms {
+                for child in &mut arm.children {
+                    compute_outline_widths_node(child);
+                }
+            }
+        }
+        sm::Node::List(list) => {
+            for child in &mut list.children {
+                compute_outline_widths_node(child);
+            }
+        }
+        sm::Node::RenderFunction(function) => {
+            for child in &mut function.children {
+                compute_outline_widths_node(child);
+            }
+        }
+        sm::Node::CreateElement(create) => {
+            for child in &mut create.children {
+                compute_outline_widths_node(child);
             }
         }
         sm::Node::Text(_)
@@ -19335,7 +19567,8 @@ fn decide_with_merged_table(
         match decision {
             Decision::Winner { value, .. }
                 if accepts_style_value(property, &value)
-                    || border_width_keyword_value(property, &value) =>
+                    || border_width_keyword_value(property, &value)
+                    || outline_width_keyword_value(property, &value) =>
             {
                 ComputedValueProjection::Value(value)
             }
@@ -19346,6 +19579,7 @@ fn decide_with_merged_table(
     resolve_explicit_inherit_node(root, None, &proven_default, viewport, color_scheme);
     compose_grid_placement_node(root);
     compute_border_widths_node(root, viewport, color_scheme);
+    compute_outline_widths_node(root);
     let unknown_sheets = applicable_unknown_sheets(table, viewport, color_scheme);
     if !unknown_sheets.is_empty() {
         degrade_element_attached_declarations(

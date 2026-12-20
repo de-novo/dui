@@ -4117,6 +4117,10 @@ impl FeatureScan {
                 | P::BorderSpacing
                 | P::ReplacedContentFit
                 | P::ReplacedContentPosition
+                | P::OutlineColor
+                | P::OutlineStyle
+                | P::OutlineWidth
+                | P::OutlineOffset
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
@@ -5341,6 +5345,17 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::BorderTopColor | P::BorderRightColor | P::BorderBottomColor | P::BorderLeftColor => {
             (false, false, true, Some(&[]))
         }
+        P::OutlineColor => (false, false, true, Some(&[])),
+        P::OutlineStyle => (
+            false,
+            false,
+            false,
+            Some(&[
+                "none", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset", "outset",
+            ]),
+        ),
+        P::OutlineWidth => (true, false, false, Some(&[])),
+        P::OutlineOffset => (true, false, false, Some(&[])),
         P::TextAlign => (
             false,
             false,
@@ -5434,6 +5449,9 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 && (!matches!(property, P::ColumnWidth) || *unit != super::LengthUnit::Percent)
                 && (!matches!(property, P::TabSize)
                     || (value.is_finite() && *value >= 0.0 && *unit != super::LengthUnit::Percent))
+                && (!matches!(property, P::OutlineWidth)
+                    || (value.is_finite() && *value >= 0.0 && *unit != super::LengthUnit::Percent))
+                && (!matches!(property, P::OutlineOffset) || *unit != super::LengthUnit::Percent)
                 && (!matches!(property, P::StrokeWidth) || (value.is_finite() && *value >= 0.0))
         }
         StyleValue::Clamp {
@@ -5451,6 +5469,17 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                         && preferred.value >= 0.0
                         && max.value >= 0.0
                         && min.unit != super::LengthUnit::Percent
+                        && preferred.unit != super::LengthUnit::Percent
+                        && max.unit != super::LengthUnit::Percent))
+                && (!matches!(property, P::OutlineWidth)
+                    || (min.value >= 0.0
+                        && preferred.value >= 0.0
+                        && max.value >= 0.0
+                        && min.unit != super::LengthUnit::Percent
+                        && preferred.unit != super::LengthUnit::Percent
+                        && max.unit != super::LengthUnit::Percent))
+                && (!matches!(property, P::OutlineOffset)
+                    || (min.unit != super::LengthUnit::Percent
                         && preferred.unit != super::LengthUnit::Percent
                         && max.unit != super::LengthUnit::Percent))
         }
@@ -5580,7 +5609,7 @@ fn binding_names(pattern: &super::BindingPattern) -> Vec<&str> {
 }
 
 #[cfg(test)]
-mod zoom_acceptance_tests {
+mod acceptance_tests {
     use super::*;
 
     #[test]
@@ -5597,6 +5626,54 @@ mod zoom_acceptance_tests {
             &StyleValue::Keyword {
                 value: "inherit".to_owned()
             }
+        ));
+    }
+
+    #[test]
+    fn outline_values_follow_their_css_ui_value_types() {
+        use super::super::LengthUnit;
+        let length = |value, unit| StyleValue::Length { value, unit };
+        let keyword = |value: &str| StyleValue::Keyword {
+            value: value.to_owned(),
+        };
+        assert!(accepts(
+            StyleProperty::OutlineColor,
+            &StyleValue::Color {
+                value: "#112233".into(),
+                css: None,
+            }
+        ));
+        for style in [
+            "none", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset", "outset",
+        ] {
+            assert!(accepts(StyleProperty::OutlineStyle, &keyword(style)));
+        }
+        for width in ["thin", "medium", "thick"] {
+            assert!(!accepts(StyleProperty::OutlineWidth, &keyword(width)));
+        }
+        assert!(accepts(
+            StyleProperty::OutlineWidth,
+            &length(2.0, LengthUnit::Px)
+        ));
+        assert!(accepts(
+            StyleProperty::OutlineOffset,
+            &length(-2.0, LengthUnit::Px)
+        ));
+        assert!(accepts(StyleProperty::OutlineStyle, &keyword("inherit")));
+        assert!(!accepts(StyleProperty::OutlineStyle, &keyword("auto")));
+        assert!(!accepts(StyleProperty::OutlineColor, &keyword("auto")));
+        assert!(!accepts(StyleProperty::OutlineColor, &keyword("invert")));
+        assert!(!accepts(
+            StyleProperty::OutlineWidth,
+            &length(-1.0, LengthUnit::Px)
+        ));
+        assert!(!accepts(
+            StyleProperty::OutlineWidth,
+            &length(10.0, LengthUnit::Percent)
+        ));
+        assert!(!accepts(
+            StyleProperty::OutlineOffset,
+            &length(10.0, LengthUnit::Percent)
         ));
     }
 }

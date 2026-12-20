@@ -19,21 +19,21 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 153
+- Model properties: 157
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 483
+- Measured Chrome CSS properties with no model mapping: 478
 - Model properties with zero supported renderer cells anywhere: 2
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
-| `android` | 211/1526 |
-| `gpui` | 368/2162 |
-| `gtk` | 448/1509 |
-| `ios` | 3/1455 |
-| `macos-appkit` | 549/1455 |
-| `macos-swiftui` | 549/1455 |
-| `web` | 2370/2548 |
+| `android` | 211/1606 |
+| `gpui` | 368/2242 |
+| `gtk` | 448/1589 |
+| `ios` | 3/1535 |
+| `macos-appkit` | 549/1535 |
+| `macos-swiftui` | 549/1535 |
+| `web` | 2447/2629 |
 
 ## Table 1: model style properties
 
@@ -194,6 +194,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `strokeDashArray` | `all`, `stroke-dasharray` | conservative, paint | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
 | `strokeDashOffset` | `all`, `stroke-dashoffset` | conservative, paint | no | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
 | `strokeOpacity` | `all`, `stroke-opacity` | conservative, paint | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
+| `outlineColor` | `all`, `outline`, `outline-color` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
+| `outlineStyle` | `all`, `outline`, `outline-style` | conservative, paint | no | no | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 11/12 | yes |
+| `outlineWidth` | `all`, `outline`, `outline-width` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 31/32 | yes |
+| `outlineOffset` | `all`, `outline-offset` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 32/33 | yes |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
@@ -515,11 +519,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `offset-position` | conservative |
 | `offset-rotate` | conservative |
 | `orphans` | conservative |
-| `outline` | paint |
-| `outline-color` | paint |
-| `outline-offset` | paint |
-| `outline-style` | paint |
-| `outline-width` | paint |
 | `overflow-anchor` | interaction |
 | `overflow-clip-margin` | conservative |
 | `overlay` | conservative |

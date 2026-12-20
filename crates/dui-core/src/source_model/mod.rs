@@ -2902,6 +2902,18 @@ pub enum StyleProperty {
     /// beside the remaining content (CSS Overflow 3 §text-overflow). A custom string is
     /// part of the same concept but remains unresolved unless font glyph coverage proves it.
     InlineTruncation,
+    /// CSS Basic User Interface 4 outline-color: the color of the outline painted around
+    /// the element outside its border box. Platform- or inversion-dependent forms stay
+    /// unresolved until their appearance is proven.
+    OutlineColor,
+    /// CSS Basic User Interface 4 outline-style: whether and in which pattern the outline
+    /// ring is painted. Outlines never affect layout.
+    OutlineStyle,
+    /// CSS Basic User Interface 4 outline-width: the thickness of the outline ring.
+    OutlineWidth,
+    /// CSS Basic User Interface 4 outline-offset: the signed distance from the border-box
+    /// edge at which the outline ring is drawn.
+    OutlineOffset,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -3753,6 +3765,10 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::BorderSpacing),
             ReaderFeature::StyleProperty(StyleProperty::ReplacedContentFit),
             ReaderFeature::StyleProperty(StyleProperty::ReplacedContentPosition),
+            ReaderFeature::StyleProperty(StyleProperty::OutlineColor),
+            ReaderFeature::StyleProperty(StyleProperty::OutlineStyle),
+            ReaderFeature::StyleProperty(StyleProperty::OutlineWidth),
+            ReaderFeature::StyleProperty(StyleProperty::OutlineOffset),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

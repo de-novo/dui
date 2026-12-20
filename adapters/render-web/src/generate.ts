@@ -487,7 +487,8 @@ function valueForCell(cell: Cell): Json {
   if (value.kind === "length") {
     const decoration = DECORATION_LENGTH_PROPERTIES.has(cell.property ?? "");
     return length(
-      decoration ? decorationLengthExample(value.unit) : (LENGTH_EXAMPLES[value.unit] ?? 24),
+      value.value ??
+        (decoration ? decorationLengthExample(value.unit) : (LENGTH_EXAMPLES[value.unit] ?? 24)),
       value.unit,
     );
   }
@@ -726,6 +727,10 @@ function representativeValue(property: string): Json {
     borderLeftStyle: keyword("groove"),
     borderRadius: length(8),
     borderWidth: length(4),
+    outlineWidth: length(4),
+    outlineStyle: keyword("dashed"),
+    outlineColor: color("#ff0000"),
+    outlineOffset: length(3),
     overflowY: keyword("hidden"),
     writingDirection: keyword("rtl"),
     boxSizing: keyword("border-box"),
@@ -1086,6 +1091,21 @@ function sceneFor(property: string): SceneNode {
     property === "transformOriginY"
   ) {
     return boxScene({ child: true });
+  }
+  // Outlines draw outside the border edge (CSS Basic User Interface 4 §3.1), so the
+  // target needs slack on every side inside the clipped stage. Width, color and offset
+  // cells are invisible without a line style, which the scene therefore carries; style
+  // cells rely on the initial medium thickness both renderers share.
+  if (property === "outlineWidth" || property === "outlineColor" || property === "outlineOffset") {
+    return boxScene({
+      parentStyle: [decl("paddingTop", length(28)), decl("paddingStart", length(28))],
+      targetStyle: [decl("outlineStyle", keyword("solid"))],
+    });
+  }
+  if (property === "outlineStyle") {
+    return boxScene({
+      parentStyle: [decl("paddingTop", length(28)), decl("paddingStart", length(28))],
+    });
   }
   if (property === "replacedContentFit") return replacedContentScene();
   // Positions are only visible when the concrete object differs from the content box.

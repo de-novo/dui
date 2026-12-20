@@ -71,11 +71,24 @@ function equalAndPixel(hex: string): Json[] {
 }
 
 function unresolvedCell(cell: Cell): { model: Json; spec: Json } {
+  // For the outline properties the unresolved fixture carries the exact `auto` value
+  // the cascade produces: the platform focus-ring appearance and accent color are
+  // unproven, so `auto` must stay unresolved rather than be guessed (CSS Basic User
+  // Interface 4 §4.3-4.4). Cells that carry their own unresolved value (such as the
+  // decoration thickness keywords) keep it; the outline fallback only applies when the
+  // cell does not name a value of its own.
+  const autoReasons: Record<string, string> = {
+    outlineStyle:
+      "outline-style auto draws the platform-dependent focus ring whose appearance is not proven",
+    outlineColor:
+      "outline-color auto computes to currentColor unless outline-style is auto; the platform accent color is not proven",
+  };
   const cellValue = cell.value?.kind === "unresolved" ? cell.value : undefined;
+  const autoReason = autoReasons[cell.property ?? ""];
   const value = {
     kind: "unresolved",
-    text: cellValue?.text ?? `${cell.property}: unresolved fixture`,
-    reason: cellValue?.reason ?? "cell fixture",
+    text: cellValue?.text ?? (autoReason ? "auto" : `${cell.property}: unresolved fixture`),
+    reason: cellValue?.reason ?? autoReason ?? "cell fixture",
     ...(cellValue?.refinement ? { refinement: cellValue.refinement } : {}),
   };
   const scene = ["listStyleType", "listStylePosition", "listStyleImage"].includes(
