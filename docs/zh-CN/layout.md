@@ -1,4 +1,5 @@
 # 共享布局引擎
+> 2026-12-20：英文版新增多根（fragment、skip-link + `<header>` + `<main>` + `<footer>`、混合文本/元素根）布局规则：单元素根保持原行为，多个顶层项按文档顺序在常规流视口块容器中全部获得有限几何（#1611、#1494）。本译文尚未同步。
 > 也未同步 `inlineTruncation` 的行内溢出省略号布局规则与盒树新增的 `inlineEllipses` 输出（#1582）。
 > 2026-12-20：英文版新增 document ancestry projection 的布局输入规则：已证明的惰性外部组件边界不产生盒、选择器祖先或定位依赖；`omittedComponentAncestors` 只是来源证据，绝不能具体化为盒（#1035）。本译文尚未同步。
 > 2026-12-20：英文版新增文本装饰的 paint-only 几何规则（装饰墨迹不影响尺寸、位置、换行、baseline 或 scrollable overflow；propagation 不是普通继承）（#1580）。本译文尚未同步。

@@ -3681,7 +3681,11 @@ fn split_flow_node<'n>(
                 return;
             }
             let (style, display) = element_inline_display(element, inherited, env);
-            if inline_display(&display) {
+            let out_of_flow = matches!(
+                keyword(&style.values, sm::StyleProperty::Position),
+                Some("absolute" | "fixed")
+            );
+            if inline_display(&display) && !out_of_flow {
                 if display == "inline" && inline_subtree_has_block(element, &style, env) {
                     for child in element.visual_children() {
                         split_flow_node(child, &style, env, out);
@@ -7695,14 +7699,24 @@ impl<'a> Builder<'a> {
         inherited: &ComputedStyle,
         env: LayoutEnvironment,
     ) -> Option<(Vec<&'n sm::Node>, usize)> {
-        let child = children.get(start)?;
+        let refs: Vec<&'n sm::Node> = children.iter().collect();
+        Self::consecutive_cell_row_refs(&refs, start, inherited, env)
+    }
+
+    fn consecutive_cell_row_refs<'n>(
+        children: &[&'n sm::Node],
+        start: usize,
+        inherited: &ComputedStyle,
+        env: LayoutEnvironment,
+    ) -> Option<(Vec<&'n sm::Node>, usize)> {
+        let child = *children.get(start)?;
         if node_table_role(child, inherited, env) != Some(TableRole::Cell) {
             return None;
         }
         let mut row_nodes = vec![child];
         let mut next = start + 1;
         while next < children.len() {
-            let sibling = &children[next];
+            let sibling = children[next];
             if whitespace_only_text(sibling) {
                 next += 1;
                 continue;
@@ -7839,16 +7853,26 @@ impl<'a> Builder<'a> {
         inherited: &ComputedStyle,
         marker: Option<&PreparedListMarker>,
     ) -> Vec<NodeId> {
+        let refs: Vec<&sm::Node> = element.visual_children().iter().collect();
+        self.build_flow_children(&refs, inherited, marker)
+    }
+
+    fn build_flow_children(
+        &mut self,
+        nodes: &[&sm::Node],
+        inherited: &ComputedStyle,
+        marker: Option<&PreparedListMarker>,
+    ) -> Vec<NodeId> {
         let mut children = Vec::new();
         let mut pending_marker = marker;
         let mut inline_run: Vec<FlowInlineNode<'_>> = Vec::new();
         let mut has_inflow_child = false;
         let child_items = self.child_item_context != ItemContext::Flow;
         let mut index = 0usize;
-        while index < element.visual_children().len() {
-            let child = &element.visual_children()[index];
+        while index < nodes.len() {
+            let child = nodes[index];
             if let Some((row_nodes, next)) =
-                Self::consecutive_cell_row(element.visual_children(), index, inherited, self.env)
+                Self::consecutive_cell_row_refs(nodes, index, inherited, self.env)
             {
                 let marker_for_line = if !has_inflow_child {
                     pending_marker
@@ -7926,6 +7950,150 @@ impl<'a> Builder<'a> {
             children.push(node);
         }
         children
+    }
+
+    fn wrap_root_children(
+        &mut self,
+        id: String,
+        children: Vec<NodeId>,
+    ) -> Result<NodeId, LayoutError> {
+        let mut ordered_children = children.clone();
+        ordered_children.sort_by_key(|child| {
+            self.records
+                .iter()
+                .find(|record| record.taffy == *child)
+                .map(|record| record.order)
+                .unwrap_or(0)
+        });
+        let node = self
+            .tree
+            .new_with_children(
+                Style {
+                    display: Display::Block,
+                    ..Default::default()
+                },
+                &ordered_children,
+            )
+            .map_err(|error| LayoutError(error.to_string()))?;
+        for child in &children {
+            if let Some(record) = self
+                .records
+                .iter_mut()
+                .find(|record| record.taffy == *child && record.parent.is_none())
+            {
+                record.parent = Some(node);
+            }
+        }
+        self.records.push(Record {
+            model_id: id,
+            kind: "fragment".to_owned(),
+            tag: None,
+            taffy: node,
+            parent: None,
+            unresolved: Vec::new(),
+            inline_items: Vec::new(),
+            inline_tokens: Vec::new(),
+            list_marker: None,
+            inline_align: None,
+            inline_vertical_align: None,
+            inline_no_wrap: false,
+            translate_x: None,
+            translate_y: None,
+            order: 0,
+            unresolved_values: BTreeMap::new(),
+            font_size: self.env.root_font_size,
+            font: self.env.font,
+            container_strut: fallback_inline_strut(
+                self.env.font.lh.unwrap_or(self.env.root_font_size * 1.2),
+            ),
+            effective_zoom: self.env.zoom,
+            positioned: false,
+            position: None,
+            float: None,
+            transformed: false,
+            display: Some("block".to_owned()),
+            break_inside: None,
+            column_span: None,
+            column_count: None,
+            column_width: None,
+            column_fill: None,
+            column_gap: None,
+            width_auto: Some(true),
+            height_auto: Some(true),
+            percentage_height_basis: false,
+            border_box: false,
+            overflow_x: None,
+            overflow_y: None,
+            container_type: None,
+            container_type_unknown: false,
+            overrides: StyleOverrideFacts::default(),
+            max_lines: None,
+            block_ellipsis: false,
+            inline_truncation: false,
+            inline_truncation_overflow_x: None,
+            inline_truncation_overflow_y: None,
+            inline_rtl: false,
+            inline_container_style: TextStyle::default(),
+            inline_truncations: BTreeMap::new(),
+        });
+        Ok(node)
+    }
+
+    fn build_root(
+        &mut self,
+        root_node: &sm::Node,
+        inherited: &ComputedStyle,
+    ) -> Result<Option<NodeId>, LayoutError> {
+        if let sm::Node::Fragment(fragment) = root_node {
+            let mut flat = Vec::new();
+            flatten_fragment_nodes(root_node, &mut flat);
+            let preserve_whitespace = matches!(
+                keyword(&inherited.values, sm::StyleProperty::WhiteSpace),
+                Some("pre" | "pre-wrap")
+            );
+            let substantive: Vec<&sm::Node> = flat
+                .iter()
+                .copied()
+                .filter(|node| preserve_whitespace || !whitespace_only_text(node))
+                .collect();
+            if substantive.is_empty() {
+                return Ok(None);
+            }
+            if substantive.len() == 1 {
+                let roots = self.build_node(substantive[0], inherited, None);
+                return match roots.as_slice() {
+                    [] => Ok(None),
+                    [only] => Ok(Some(*only)),
+                    _ => self
+                        .wrap_root_children(fragment.id.clone(), roots)
+                        .map(Some),
+                };
+            }
+            let children = self.build_flow_children(&flat, inherited, None);
+            return match children.as_slice() {
+                [] => Ok(None),
+                [only]
+                    if self
+                        .records
+                        .iter()
+                        .find(|record| record.taffy == *only)
+                        .is_some_and(|record| record.kind != "anonymous-block") =>
+                {
+                    Ok(Some(*only))
+                }
+                _ => self
+                    .wrap_root_children(fragment.id.clone(), children)
+                    .map(Some),
+            };
+        }
+        let roots = self.build_node(root_node, inherited, None);
+        match roots.as_slice() {
+            [] => Ok(None),
+            [only] => Ok(Some(*only)),
+            _ => self
+                .wrap_root_children(root_node.id().to_owned(), roots)
+                .map(Some),
+        }
     }
 
     fn build_element(
@@ -11279,44 +11447,114 @@ fn apply_svg_child_geometry(
     }
 }
 
+fn flatten_fragment_nodes<'n>(node: &'n sm::Node, out: &mut Vec<&'n sm::Node>) {
+    if let sm::Node::Fragment(fragment) = node {
+        for child in &fragment.children {
+            flatten_fragment_nodes(child, out);
+        }
+    } else {
+        out.push(node);
+    }
+}
+
+fn find_model_node_by_id<'n>(nodes: &[&'n sm::Node], id: &str) -> Option<&'n sm::Node> {
+    nodes.iter().copied().find(|child| match child {
+        sm::Node::Element(element) => element.id == id,
+        sm::Node::Text(text) => text.id == id,
+        sm::Node::Fragment(fragment) => fragment.id == id,
+        sm::Node::Placeholder(placeholder) => placeholder.id == id,
+        sm::Node::Layer(layer) => layer.id == id,
+        sm::Node::Instance(_)
+        | sm::Node::Branch(_)
+        | sm::Node::List(_)
+        | sm::Node::Outlet(_)
+        | sm::Node::RenderFunction(_)
+        | sm::Node::Invoke(_)
+        | sm::Node::CreateElement(_) => false,
+    })
+}
+
+fn apply_svg_geometry_children(box_children: &mut [BoxNode], model_children: &[&sm::Node]) {
+    for child_box in box_children {
+        if child_box.kind == "anonymous-block" || child_box.kind == "fragment" {
+            apply_svg_geometry_children(&mut child_box.children, model_children);
+            continue;
+        }
+        if let Some(child_node) = find_model_node_by_id(model_children, &child_box.id) {
+            apply_svg_geometry(child_box, child_node);
+        }
+    }
+}
+
 fn apply_svg_geometry(box_node: &mut BoxNode, node: &sm::Node) {
-    if let sm::Node::Element(element) = node
-        && element.id == box_node.id
-    {
-        if element.tag == "svg" {
-            let transform = svg_transform(element, box_node.width, box_node.height);
-            for child_box in &mut box_node.children {
-                if let Some(child_element) = element.visual_children().iter().find_map(|child| {
-                    if let sm::Node::Element(candidate) = child
-                        && candidate.id == child_box.id
+    match node {
+        sm::Node::Fragment(_) => {
+            let mut flat = Vec::new();
+            flatten_fragment_nodes(node, &mut flat);
+            if let Some(matched) = find_model_node_by_id(&flat, &box_node.id) {
+                apply_svg_geometry(box_node, matched);
+            } else {
+                apply_svg_geometry_children(&mut box_node.children, &flat);
+            }
+        }
+        sm::Node::Element(element) if element.id == box_node.id => {
+            if element.tag == "svg" {
+                let transform = svg_transform(element, box_node.width, box_node.height);
+                for child_box in &mut box_node.children {
+                    if let Some(child_element) =
+                        element.visual_children().iter().find_map(|child| {
+                            if let sm::Node::Element(candidate) = child
+                                && candidate.id == child_box.id
+                            {
+                                Some(candidate)
+                            } else {
+                                None
+                            }
+                        })
                     {
-                        Some(candidate)
-                    } else {
-                        None
+                        apply_svg_child_geometry(
+                            child_element,
+                            child_box,
+                            box_node.x,
+                            box_node.y,
+                            transform,
+                        );
                     }
-                }) {
-                    apply_svg_child_geometry(
-                        child_element,
-                        child_box,
-                        box_node.x,
-                        box_node.y,
-                        transform,
-                    );
                 }
             }
+            let mut flat = Vec::new();
+            for child in element.visual_children() {
+                flatten_fragment_nodes(child, &mut flat);
+            }
+            apply_svg_geometry_children(&mut box_node.children, &flat);
         }
-        for child_box in &mut box_node.children {
-            if let Some(child_node) = element.visual_children().iter().find(|child| match child {
-                sm::Node::Element(element) => element.id == child_box.id,
-                sm::Node::Text(text) => text.id == child_box.id,
-                sm::Node::Fragment(fragment) => fragment.id == child_box.id,
-                sm::Node::Placeholder(placeholder) => placeholder.id == child_box.id,
-                sm::Node::Layer(layer) => layer.id == child_box.id,
-                _ => false,
-            }) {
-                apply_svg_geometry(child_box, child_node);
+        sm::Node::Element(element) => {
+            let mut flat = Vec::new();
+            for child in element.visual_children() {
+                flatten_fragment_nodes(child, &mut flat);
+            }
+            if let Some(matched) = find_model_node_by_id(&flat, &box_node.id) {
+                apply_svg_geometry(box_node, matched);
+            } else {
+                apply_svg_geometry_children(&mut box_node.children, &flat);
             }
         }
+        sm::Node::Layer(layer) => {
+            let mut flat = Vec::new();
+            for child in &layer.children {
+                flatten_fragment_nodes(child, &mut flat);
+            }
+            apply_svg_geometry_children(&mut box_node.children, &flat);
+        }
+        sm::Node::Text(_)
+        | sm::Node::Placeholder(_)
+        | sm::Node::Instance(_)
+        | sm::Node::Branch(_)
+        | sm::Node::List(_)
+        | sm::Node::Outlet(_)
+        | sm::Node::RenderFunction(_)
+        | sm::Node::Invoke(_)
+        | sm::Node::CreateElement(_) => {}
     }
 }
 
@@ -14903,8 +15141,7 @@ fn layout_impl(
     };
     builder.tree.disable_rounding();
     let layout_width = width_basis.unwrap_or(input.width);
-    let roots = builder.build_node(&component.root, &document_values, None);
-    let Some(root) = roots.first().copied() else {
+    let Some(root) = builder.build_root(&component.root, &document_values)? else {
         return Err(LayoutError(
             "component expands to no layout nodes".to_owned(),
         ));
@@ -26770,5 +27007,267 @@ mod tests {
                 .any(|entry| entry.contains("column-span all")),
             "{spanner:?}"
         );
+    }
+
+    fn layout_test_node(root: sm::Node) -> BoxTree {
+        let mut model = test_model(element("unused", "div", Vec::new()));
+        model.components[0].root = root;
+        let mut measurer = DeterministicTextMeasurer::default();
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            zoom: None,
+            color_scheme: None,
+        };
+        layout_model(&model, &input, &mut measurer).expect("layout test node")
+    }
+
+    fn fragment(id: &str, children: Vec<sm::Node>) -> sm::Node {
+        sm::Node::Fragment(sm::Fragment {
+            id: id.to_owned(),
+            provides: None,
+            children,
+            location: location(),
+        })
+    }
+
+    fn sized_block(id: &str, tag: &str, height: f64, children: Vec<sm::Node>) -> sm::Node {
+        let mut node = element(id, tag, children);
+        node.style
+            .push(declaration(sm::StyleProperty::Height, px(height)));
+        sm::Node::Element(node)
+    }
+
+    #[test]
+    fn multi_root_skip_link_header_main_footer_all_receive_finite_geometry() {
+        let skip = sm::Node::Element(element(
+            "skip-link",
+            "a",
+            vec![text("skip-text", "Skip to content")],
+        ));
+        let root = fragment(
+            "page#root",
+            vec![
+                skip,
+                sized_block("hdr", "header", 64.0, vec![text("hdr-t", "Header")]),
+                sized_block("main", "main", 300.0, vec![text("main-t", "Main")]),
+                sized_block("ftr", "footer", 80.0, vec![text("ftr-t", "Footer")]),
+            ],
+        );
+        let tree = layout_test_node(root);
+        assert_eq!(tree.root.id, "page#root");
+        assert_eq!(tree.root.kind, "fragment");
+        let skip_box = box_by_id(&tree, "skip-link");
+        let hdr = box_by_id(&tree, "hdr");
+        let main = box_by_id(&tree, "main");
+        let ftr = box_by_id(&tree, "ftr");
+        for node in [skip_box, hdr, main, ftr] {
+            assert!(
+                node.x.is_finite()
+                    && node.y.is_finite()
+                    && node.width.is_finite()
+                    && node.height.is_finite(),
+                "non-finite box: {node:?}"
+            );
+            assert!(node.width > 0.0 && node.height > 0.0, "empty box: {node:?}");
+        }
+        assert!(skip_box.y >= 0.0 && hdr.y > skip_box.y);
+        assert!((hdr.width - 500.0).abs() < 0.01);
+        assert!((main.y - (hdr.y + 64.0)).abs() < 0.01);
+        assert!((main.width - 500.0).abs() < 0.01);
+        assert!((ftr.y - (main.y + 300.0)).abs() < 0.01);
+        assert!((ftr.width - 500.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn multi_root_positioned_skip_link_stays_out_of_flow_while_siblings_stack_from_top() {
+        let mut skip = element("skip-link", "a", vec![text("skip-text", "Skip to content")]);
+        skip.style.push(declaration(
+            sm::StyleProperty::Position,
+            keyword("absolute"),
+        ));
+        skip.style
+            .push(declaration(sm::StyleProperty::Left, px(-9999.0)));
+        skip.style
+            .push(declaration(sm::StyleProperty::Top, px(0.0)));
+        let root = fragment(
+            "astro#root",
+            vec![
+                sm::Node::Element(skip),
+                sized_block("hdr", "header", 64.0, Vec::new()),
+                sized_block("main", "main", 240.0, Vec::new()),
+                sized_block("ftr", "footer", 48.0, Vec::new()),
+            ],
+        );
+        let tree = layout_test_node(root);
+        let skip_box = box_by_id(&tree, "skip-link");
+        let hdr = box_by_id(&tree, "hdr");
+        let main = box_by_id(&tree, "main");
+        let ftr = box_by_id(&tree, "ftr");
+        assert!((skip_box.x - (-9999.0)).abs() < 0.01, "{skip_box:?}");
+        assert!(skip_box.y.abs() < 0.01, "{skip_box:?}");
+        assert!(
+            skip_box.width > 0.0 && skip_box.height > 0.0,
+            "{skip_box:?}"
+        );
+        assert!(hdr.y.abs() < 0.01, "header must start at top: {hdr:?}");
+        assert!((main.y - 64.0).abs() < 0.01, "{main:?}");
+        assert!((ftr.y - 304.0).abs() < 0.01, "{ftr:?}");
+    }
+
+    #[test]
+    fn multi_root_react_fragment_and_nested_fragments_with_whitespace_stack_in_order() {
+        let nested = fragment(
+            "nested#frag",
+            vec![
+                sized_block("sec-a", "section", 40.0, Vec::new()),
+                text("ws-inner", "\n  "),
+                sized_block("sec-b", "section", 60.0, Vec::new()),
+            ],
+        );
+        let root = fragment(
+            "react#root",
+            vec![
+                text("ws-lead", "   \n"),
+                nested,
+                text("ws-mid", "  "),
+                sized_block("aside-c", "aside", 50.0, Vec::new()),
+                text("ws-trail", "\n"),
+            ],
+        );
+        let tree = layout_test_node(root);
+        assert_eq!(tree.root.children.len(), 3, "{:?}", tree.root.children);
+        let a = box_by_id(&tree, "sec-a");
+        let b = box_by_id(&tree, "sec-b");
+        let c = box_by_id(&tree, "aside-c");
+        assert!(a.y.abs() < 0.01 && (a.height - 40.0).abs() < 0.01);
+        assert!((b.y - 40.0).abs() < 0.01 && (b.height - 60.0).abs() < 0.01);
+        assert!((c.y - 100.0).abs() < 0.01 && (c.height - 50.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn multi_root_mixed_text_and_element_roots_preserve_all_content() {
+        let root = fragment(
+            "mixed#root",
+            vec![
+                text("intro", "Intro text"),
+                sized_block("body", "section", 100.0, Vec::new()),
+                text("outro", "Outro text"),
+            ],
+        );
+        let tree = layout_test_node(root);
+        assert_eq!(tree.root.children.len(), 3, "{:?}", tree.root.children);
+        let intro = &tree.root.children[0];
+        let body = box_by_id(&tree, "body");
+        let outro = &tree.root.children[2];
+        assert_eq!(intro.kind, "anonymous-block");
+        assert!(
+            intro
+                .text_lines
+                .iter()
+                .any(|line| line.text.contains("Intro"))
+        );
+        assert!(intro.height > 0.0 && body.y >= intro.height - 0.01);
+        assert!((body.height - 100.0).abs() < 0.01);
+        assert_eq!(outro.kind, "anonymous-block");
+        assert!(
+            outro
+                .text_lines
+                .iter()
+                .any(|line| line.text.contains("Outro"))
+        );
+        assert!((outro.y - (body.y + 100.0)).abs() < 0.01);
+    }
+
+    #[test]
+    fn multi_root_inline_elements_share_single_inline_formatting_context() {
+        let root = fragment(
+            "inline#root",
+            vec![
+                sm::Node::Element(element("first", "span", vec![text("t1", "Hello ")])),
+                sm::Node::Element(element("second", "span", vec![text("t2", "world")])),
+            ],
+        );
+        let tree = layout_test_node(root);
+        let first = box_by_id(&tree, "first");
+        let second = box_by_id(&tree, "second");
+        assert!(first.width > 0.0 && first.height > 0.0, "{first:?}");
+        assert!(second.width > 0.0 && second.height > 0.0, "{second:?}");
+        assert!(
+            second.x >= first.x + first.width - 0.5,
+            "inline siblings should sit side-by-side: first={first:?}, second={second:?}"
+        );
+        assert!((first.y - second.y).abs() < 1.0, "{first:?} vs {second:?}");
+    }
+
+    #[test]
+    fn single_element_inside_fragment_keeps_unwrapped_root_compatibility() {
+        let root = fragment(
+            "single#root",
+            vec![
+                text("ws-1", " \n "),
+                sized_block("only", "main", 120.0, Vec::new()),
+                text("ws-2", " "),
+            ],
+        );
+        let tree = layout_test_node(root);
+        assert_eq!(tree.root.id, "only");
+        assert_eq!(tree.root.kind, "element");
+        assert_eq!(tree.root.tag.as_deref(), Some("main"));
+        assert!((tree.root.height - 120.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn display_contents_root_with_multiple_children_lays_out_all_children() {
+        let mut wrapper = element(
+            "wrapper",
+            "div",
+            vec![
+                sized_block("hdr", "header", 50.0, Vec::new()),
+                sized_block("main", "main", 100.0, Vec::new()),
+            ],
+        );
+        wrapper
+            .style
+            .push(declaration(sm::StyleProperty::Display, keyword("contents")));
+        let tree = layout_test_tree(wrapper);
+        let hdr = box_by_id(&tree, "hdr");
+        let main = box_by_id(&tree, "main");
+        assert!(hdr.y.abs() < 0.01 && (hdr.height - 50.0).abs() < 0.01);
+        assert!((main.y - 50.0).abs() < 0.01 && (main.height - 100.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn multi_root_fragment_still_applies_svg_child_geometry() {
+        let mut rect = element("svg-rect", "rect", Vec::new());
+        let lit = |s: &str| sm::Expr::Literal {
+            value: serde_json::Value::String(s.to_owned()),
+        };
+        rect.props.insert("x".to_owned(), lit("2"));
+        rect.props.insert("y".to_owned(), lit("4"));
+        rect.props.insert("width".to_owned(), lit("10"));
+        rect.props.insert("height".to_owned(), lit("12"));
+        let mut svg = element("icon", "svg", vec![sm::Node::Element(rect)]);
+        svg.props.insert("viewBox".to_owned(), lit("0 0 24 24"));
+        svg.style
+            .push(declaration(sm::StyleProperty::Display, keyword("block")));
+        svg.style
+            .push(declaration(sm::StyleProperty::Width, px(24.0)));
+        svg.style
+            .push(declaration(sm::StyleProperty::Height, px(24.0)));
+        let root = fragment(
+            "svg-page#root",
+            vec![
+                sized_block("hdr", "header", 40.0, vec![sm::Node::Element(svg)]),
+                sized_block("main", "main", 100.0, Vec::new()),
+            ],
+        );
+        let tree = layout_test_node(root);
+        let rect_box = box_by_id(&tree, "svg-rect");
+        assert!((rect_box.width - 10.0).abs() < 0.01, "{rect_box:?}");
+        assert!((rect_box.height - 12.0).abs() < 0.01, "{rect_box:?}");
     }
 }
