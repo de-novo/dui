@@ -8257,7 +8257,12 @@ mod tests {
         // only geometry-affecting properties may demand a proven unconditional winner.
         for unresolved in [false, true] {
             for conditional in [false, true] {
-                for paint_only in [P::OutlineStyle, P::OutlineColor, P::OutlineWidth, P::OutlineOffset] {
+                for paint_only in [
+                    P::OutlineStyle,
+                    P::OutlineColor,
+                    P::OutlineWidth,
+                    P::OutlineOffset,
+                ] {
                     let declaration = conditional_paint_only_declaration(
                         paint_only,
                         "outline-style",

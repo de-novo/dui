@@ -12009,6 +12009,30 @@
   ],
   "nonStyleCells": [
     {
+      "cell": "input.text-decoration=full",
+      "renderers": {
+        "web": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "cell": "input.text-decoration=line-only",
+      "renderers": {
+        "web": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "cell": "input.text-decoration=none",
+      "renderers": {
+        "web": {
+          "status": "supported"
+        }
+      }
+    },
+    {
       "cell": "motion.easing.cubicBezier",
       "renderers": {
         "android": {

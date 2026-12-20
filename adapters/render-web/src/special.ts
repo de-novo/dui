@@ -86,8 +86,7 @@ function unresolvedCell(cell: Cell): { model: Json; spec: Json } {
   const autoReason = autoReasons[cell.property ?? ""];
   const value = {
     kind: "unresolved",
-    text:
-      cellValue?.text ?? (autoReason ? "auto" : `${cell.property}: unresolved fixture`),
+    text: cellValue?.text ?? (autoReason ? "auto" : `${cell.property}: unresolved fixture`),
     reason: cellValue?.reason ?? autoReason ?? "cell fixture",
     ...(cellValue?.refinement ? { refinement: cellValue.refinement } : {}),
   };

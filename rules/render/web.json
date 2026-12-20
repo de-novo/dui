@@ -11393,20 +11393,6 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderStyle=hidden"
     },
     {
-      "cell": "style.borderStyle=dotted",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderStyle",
-      "fixture": "adapters/render-web/fixtures/cells/style.borderStyle--dotted.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.borderStyle=dotted"
-    },
-    {
-      "cell": "style.borderStyle=dashed",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderStyle",
-      "fixture": "adapters/render-web/fixtures/cells/style.borderStyle--dashed.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.borderStyle=dashed"
-    },
-    {
       "cell": "style.borderStyle=solid",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderStyle",
@@ -11419,6 +11405,20 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderStyle",
       "fixture": "adapters/render-web/fixtures/cells/style.borderStyle--double.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderStyle=double"
+    },
+    {
+      "cell": "style.borderStyle=dotted",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderStyle--dotted.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderStyle=dotted"
+    },
+    {
+      "cell": "style.borderStyle=dashed",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderStyle--dashed.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderStyle=dashed"
     },
     {
       "cell": "style.borderStyle=groove",
@@ -11746,20 +11746,6 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopStyle=hidden"
     },
     {
-      "cell": "style.borderTopStyle=dotted",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopStyle",
-      "fixture": "adapters/render-web/fixtures/cells/style.borderTopStyle--dotted.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopStyle=dotted"
-    },
-    {
-      "cell": "style.borderTopStyle=dashed",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopStyle",
-      "fixture": "adapters/render-web/fixtures/cells/style.borderTopStyle--dashed.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopStyle=dashed"
-    },
-    {
       "cell": "style.borderTopStyle=solid",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopStyle",
@@ -11772,6 +11758,20 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopStyle",
       "fixture": "adapters/render-web/fixtures/cells/style.borderTopStyle--double.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopStyle=double"
+    },
+    {
+      "cell": "style.borderTopStyle=dotted",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopStyle--dotted.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopStyle=dotted"
+    },
+    {
+      "cell": "style.borderTopStyle=dashed",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderTopStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderTopStyle--dashed.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopStyle=dashed"
     },
     {
       "cell": "style.borderTopStyle=groove",
@@ -12099,20 +12099,6 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightStyle=hidden"
     },
     {
-      "cell": "style.borderRightStyle=dotted",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightStyle",
-      "fixture": "adapters/render-web/fixtures/cells/style.borderRightStyle--dotted.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightStyle=dotted"
-    },
-    {
-      "cell": "style.borderRightStyle=dashed",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightStyle",
-      "fixture": "adapters/render-web/fixtures/cells/style.borderRightStyle--dashed.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightStyle=dashed"
-    },
-    {
       "cell": "style.borderRightStyle=solid",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightStyle",
@@ -12125,6 +12111,20 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightStyle",
       "fixture": "adapters/render-web/fixtures/cells/style.borderRightStyle--double.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightStyle=double"
+    },
+    {
+      "cell": "style.borderRightStyle=dotted",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderRightStyle--dotted.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightStyle=dotted"
+    },
+    {
+      "cell": "style.borderRightStyle=dashed",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderRightStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderRightStyle--dashed.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightStyle=dashed"
     },
     {
       "cell": "style.borderRightStyle=groove",
@@ -12452,20 +12452,6 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomStyle=hidden"
     },
     {
-      "cell": "style.borderBottomStyle=dotted",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomStyle",
-      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomStyle--dotted.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomStyle=dotted"
-    },
-    {
-      "cell": "style.borderBottomStyle=dashed",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomStyle",
-      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomStyle--dashed.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomStyle=dashed"
-    },
-    {
       "cell": "style.borderBottomStyle=solid",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomStyle",
@@ -12478,6 +12464,20 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomStyle",
       "fixture": "adapters/render-web/fixtures/cells/style.borderBottomStyle--double.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomStyle=double"
+    },
+    {
+      "cell": "style.borderBottomStyle=dotted",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomStyle--dotted.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomStyle=dotted"
+    },
+    {
+      "cell": "style.borderBottomStyle=dashed",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderBottomStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderBottomStyle--dashed.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomStyle=dashed"
     },
     {
       "cell": "style.borderBottomStyle=groove",
@@ -12805,20 +12805,6 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftStyle=hidden"
     },
     {
-      "cell": "style.borderLeftStyle=dotted",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftStyle",
-      "fixture": "adapters/render-web/fixtures/cells/style.borderLeftStyle--dotted.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftStyle=dotted"
-    },
-    {
-      "cell": "style.borderLeftStyle=dashed",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftStyle",
-      "fixture": "adapters/render-web/fixtures/cells/style.borderLeftStyle--dashed.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftStyle=dashed"
-    },
-    {
       "cell": "style.borderLeftStyle=solid",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftStyle",
@@ -12831,6 +12817,20 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftStyle",
       "fixture": "adapters/render-web/fixtures/cells/style.borderLeftStyle--double.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftStyle=double"
+    },
+    {
+      "cell": "style.borderLeftStyle=dotted",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderLeftStyle--dotted.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftStyle=dotted"
+    },
+    {
+      "cell": "style.borderLeftStyle=dashed",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderLeftStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderLeftStyle--dashed.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftStyle=dashed"
     },
     {
       "cell": "style.borderLeftStyle=groove",
@@ -16984,22 +16984,6 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationSkipInk=unresolved"
     },
     {
-      "cell": "style.textDecorationThickness=auto",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "mapping": "adapter draws an explicit labelled unresolved placeholder",
-      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=auto"
-    },
-    {
-      "cell": "style.textDecorationThickness=from-font",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "mapping": "adapter draws an explicit labelled unresolved placeholder",
-      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--from-font.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=from-font"
-    },
-    {
       "cell": "style.outlineColor=color",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineColor",
@@ -17036,20 +17020,6 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=none"
     },
     {
-      "cell": "style.outlineStyle=dotted",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
-      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--dotted.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=dotted"
-    },
-    {
-      "cell": "style.outlineStyle=dashed",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
-      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--dashed.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=dashed"
-    },
-    {
       "cell": "style.outlineStyle=solid",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
@@ -17062,6 +17032,20 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
       "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--double.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=double"
+    },
+    {
+      "cell": "style.outlineStyle=dotted",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--dotted.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=dotted"
+    },
+    {
+      "cell": "style.outlineStyle=dashed",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.outlineStyle--dashed.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.outlineStyle=dashed"
     },
     {
       "cell": "style.outlineStyle=groove",
@@ -17562,6 +17546,43 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.outlineOffset--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.outlineOffset=unresolved"
+    },
+    {
+      "cell": "style.textDecorationThickness=auto",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=auto"
+    },
+    {
+      "cell": "style.textDecorationThickness=from-font",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--from-font.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=from-font"
+    },
+    {
+      "cell": "input.text-decoration=full",
+      "status": "supported",
+      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--full.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=full"
+    },
+    {
+      "cell": "input.text-decoration=line-only",
+      "status": "supported",
+      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--line-only.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=line-only"
+    },
+    {
+      "cell": "input.text-decoration=none",
+      "status": "supported",
+      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=none"
     },
     {
       "cell": "style.outlineOffset=length:negative-px",

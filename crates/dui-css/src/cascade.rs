@@ -7615,11 +7615,7 @@ mod tests {
                 "-webkit-focus-ring-color",
                 "platform focus-ring color is not proven",
             ),
-            (
-                "outline-offset",
-                "inset",
-                "computes to the keyword itself",
-            ),
+            ("outline-offset", "inset", "computes to the keyword itself"),
         ] {
             let value = typed_value(property, raw);
             let m::StyleValue::Unresolved {

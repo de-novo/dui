@@ -8571,6 +8571,64 @@ root.dataset.probe = [box.x,box.y,box.width,box.height,root.offsetWidth].join(',
 }
 
 #[test]
+fn split_inline_proofs_ignore_paint_only_outline_uncertainty() {
+    // Regression coverage for the corpus vector: once outlines are modeled, cascade
+    // uncertainty about them surfaces as unresolved values in element.style (Tailwind v4
+    // preflight carries `:-moz-focusring { outline: auto }` on every page). Paint-only
+    // evidence can never move or size a box (CSS Basic UI 4 section 5), so the split-inline
+    // union proof must answer exactly as if the declaration were absent, while the same
+    // uncertainty about a geometry-affecting property must still discard the proof.
+    for (css, expected) in [
+        // An unconditional unresolved paint-only winner. The y offset is the first empty
+        // fragment's strut line: the inline is split around its block child exactly as in
+        // a browser, and the union is the child rectangle shifted by that line.
+        (".wrap{outline-style:auto}", "0,20,200,20"),
+        // The Tailwind preflight pattern: an undecided pseudo-class keeps the cascade
+        // winner unproven, but every longhand stays paint-only.
+        (
+            ".wrap:-moz-focusring{outline-style:solid;outline-width:2px}",
+            "0,20,200,20",
+        ),
+        // Negative control: the same cascade uncertainty about a geometry-affecting
+        // property must keep the read unproven.
+        (".wrap:-moz-focusring{width:50px}", "NaN,NaN,NaN,NaN"),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let script = format!(
+            r#"
+const sheet = document.createElement('style');
+sheet.textContent = 'html,body{{margin:0;padding:0}} main{{width:200px;line-height:20px}} div{{height:20px}} {css}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+root.className = 'host';
+const span = document.createElement('span');
+span.className = 'wrap';
+span.appendChild(document.createElement('div'));
+root.appendChild(span);
+document.body.appendChild(root);
+const box = span.getBoundingClientRect();
+root.dataset.probe = [box.x,box.y,box.width,box.height].join(',');
+"#,
+        );
+        write_fixture(directory.path(), &script);
+        let out = directory.path().join("expanded.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let host = find_element_by_class(&root, "host").expect("host");
+        assert_eq!(
+            host["props"]["data-probe"]["value"],
+            serde_json::json!(expected),
+            "{css}"
+        );
+    }
+}
+#[test]
 fn typography_proofs_respect_cascade_text_and_marker_contents() {
     for (css, text, known) in [
         (

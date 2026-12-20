@@ -690,6 +690,9 @@ These are the non-`style.*` cells present in the renderer matrices. The machine-
 
 | Cell | android | gpui | gtk | ios | macos-appkit | macos-swiftui | web |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| `input.text-decoration=full` | — | — | — | — | — | — | supported |
+| `input.text-decoration=line-only` | — | — | — | — | — | — | supported |
+| `input.text-decoration=none` | — | — | — | — | — | — | supported |
 | `motion.easing.cubicBezier` | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported | supported |
 | `motion.easing.ease` | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported | supported |
 | `motion.easing.ease-in` | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported | supported |
