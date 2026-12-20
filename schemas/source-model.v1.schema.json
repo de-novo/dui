@@ -394,6 +394,32 @@
         }
       }
     },
+    "scrollbarEnvironment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "classic",
+            "overlay"
+          ],
+          "description": "Whether the environment uses classic scrollbars that consume gutter space or overlay scrollbars that reserve none."
+        },
+        "autoThickness": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Proven classic-scrollbar thickness for scrollbar-width:auto, in CSS pixels."
+        },
+        "thinThickness": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Proven classic-scrollbar thickness for scrollbar-width:thin, in CSS pixels."
+        }
+      }
+    },
     "expansionEnvironment": {
       "type": "object",
       "additionalProperties": false,
@@ -418,6 +444,9 @@
         },
         "fontMinimums": {
           "$ref": "#/$defs/fontSizeMinimums"
+        },
+        "scrollbar": {
+          "$ref": "#/$defs/scrollbarEnvironment"
         }
       }
     },
@@ -2396,6 +2425,9 @@
         "fieldSizing",
         "zoom",
         "clipShape",
+        "scrollbarWidth",
+        "scrollbarColor",
+        "scrollbarGutter",
         "fontFeatures",
         "fontVariationAxes",
         "textDecorationColor",
@@ -2973,6 +3005,9 @@
         },
         {
           "$ref": "#/$defs/fontVariationAxesValue"
+        },
+        {
+          "$ref": "#/$defs/scrollbarColorValue"
         }
       ]
     },
@@ -3204,6 +3239,9 @@
         },
         {
           "$ref": "#/$defs/fontVariationAxesValue"
+        },
+        {
+          "$ref": "#/$defs/scrollbarColorValue"
         }
       ]
     },
@@ -6253,6 +6291,36 @@
               }
             }
           }
+        }
+      }
+    },
+    "scrollbarColorValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "thumb",
+        "track"
+      ],
+      "properties": {
+        "kind": {
+          "const": "scrollbarColor"
+        },
+        "thumb": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+        },
+        "thumbCss": {
+          "type": "string",
+          "minLength": 1
+        },
+        "track": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+        },
+        "trackCss": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },

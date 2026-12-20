@@ -701,6 +701,71 @@ fn keyword_value(raw: &str, values: &[(&str, &str)]) -> Option<V> {
         })
 }
 
+/// CSS Overflow 3 §5.2. `stable` and `both-edges` are a set in either source order;
+/// the model keeps one canonical keyword serialization.
+fn scrollbar_gutter_value(raw: &str) -> Option<V> {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return Some(V::Keyword { value: keyword });
+    }
+    let parts = split_track_list(raw)
+        .into_iter()
+        .map(str::to_ascii_lowercase)
+        .collect::<Vec<_>>();
+    let value = match parts.as_slice() {
+        [one] if one == "auto" => "auto",
+        [one] if one == "stable" => "stable",
+        [first, second]
+            if (first == "stable" && second == "both-edges")
+                || (first == "both-edges" && second == "stable") =>
+        {
+            "stable both-edges"
+        }
+        _ => return None,
+    };
+    Some(V::Keyword {
+        value: value.into(),
+    })
+}
+
+/// CSS Scrollbars 1 §2: two colors, thumb first and track second. Functional
+/// color notation is tokenized with its parentheses intact before each color is
+/// converted by the shared color parser.
+fn scrollbar_color_value(raw: &str) -> Option<V> {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return Some(V::Keyword { value: keyword });
+    }
+    if raw.trim().eq_ignore_ascii_case("auto") {
+        return Some(V::Keyword {
+            value: "auto".into(),
+        });
+    }
+    let parts = split_track_list(raw);
+    let [thumb, track] = parts.as_slice() else {
+        return None;
+    };
+    let thumb_value = color(thumb)?;
+    let track_value = color(track)?;
+    let (
+        V::Color {
+            value: thumb,
+            css: thumb_css,
+        },
+        V::Color {
+            value: track,
+            css: track_css,
+        },
+    ) = (thumb_value, track_value)
+    else {
+        return None;
+    };
+    Some(V::ScrollbarColor {
+        thumb,
+        thumb_css,
+        track,
+        track_css,
+    })
+}
+
 pub const FONT_SHAPING_PENDING_REASON: &str =
     "font shaping input requires cascade-time union resolution";
 
@@ -1757,6 +1822,12 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 vec![P::FieldSizing],
                 keyword_value(raw, &[("fixed", "fixed"), ("content", "content")]),
             ),
+            "scrollbar-width" => (
+                vec![P::ScrollbarWidth],
+                keyword_value(raw, &[("auto", "auto"), ("thin", "thin"), ("none", "none")]),
+            ),
+            "scrollbar-color" => (vec![P::ScrollbarColor], scrollbar_color_value(raw)),
+            "scrollbar-gutter" => (vec![P::ScrollbarGutter], scrollbar_gutter_value(raw)),
             "zoom" => (vec![P::Zoom], Some(zoom_value(raw))),
             "object-fit" => (
                 vec![P::ReplacedContentFit],
@@ -1866,6 +1937,76 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scrollbar_width_parses_only_its_keywords() {
+        for raw in ["auto", "thin", "NONE"] {
+            let Some((props, V::Keyword { value })) = declaration("scrollbar-width", raw) else {
+                panic!("scrollbar-width must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::ScrollbarWidth]);
+            assert_eq!(value, raw.to_ascii_lowercase());
+        }
+        let Some((_, V::Keyword { value })) = declaration("scrollbar-width", "inherit") else {
+            panic!("scrollbar-width CSS-wide keyword must parse")
+        };
+        assert_eq!(value, "inherit");
+        for invalid in ["thick", "10px", "auto thin", ""] {
+            let Some((props, value)) = declaration("scrollbar-width", invalid) else {
+                panic!("invalid scrollbar-width must keep a declaration: {invalid}")
+            };
+            assert_eq!(props, vec![P::ScrollbarWidth]);
+            assert!(
+                matches!(value, V::Unresolved { .. }),
+                "{invalid}: {value:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn scrollbar_color_parses_auto_and_exactly_two_colors() {
+        let Some((props, V::Keyword { value })) = declaration("scrollbar-color", "AUTO") else {
+            panic!("scrollbar-color auto must parse")
+        };
+        assert_eq!(props, vec![P::ScrollbarColor]);
+        assert_eq!(value, "auto");
+
+        let Some((props, value)) = declaration("scrollbar-color", "rgb(10 20 30 / 50%) #456")
+        else {
+            panic!("scrollbar-color pair must keep a declaration")
+        };
+        assert_eq!(props, vec![P::ScrollbarColor]);
+        let V::ScrollbarColor {
+            thumb,
+            thumb_css,
+            track,
+            track_css,
+        } = value
+        else {
+            panic!("expected a scrollbar color pair: {value:?}")
+        };
+        assert_eq!(thumb, "#0a141e80");
+        assert_eq!(thumb_css, None);
+        assert_eq!(track, "#445566");
+        assert_eq!(track_css, None);
+
+        for invalid in [
+            "#112233",
+            "#112233 #445566 #778899",
+            "auto #112233",
+            "transparent",
+            "",
+        ] {
+            let Some((props, value)) = declaration("scrollbar-color", invalid) else {
+                panic!("invalid scrollbar-color must keep a declaration: {invalid}")
+            };
+            assert_eq!(props, vec![P::ScrollbarColor]);
+            assert!(
+                matches!(value, V::Unresolved { .. }),
+                "{invalid}: {value:?}"
+            );
+        }
+    }
 
     #[test]
     fn text_decoration_longhands_parse_spec_values() {
@@ -1986,6 +2127,38 @@ mod tests {
             };
             assert_eq!(props, vec![P::TextDecorationSkipInk]);
             assert_eq!(value, keyword);
+        }
+    }
+
+    #[test]
+    fn scrollbar_gutter_parses_keyword_sets_in_canonical_order() {
+        for (raw, expected) in [
+            ("auto", "auto"),
+            ("stable", "stable"),
+            ("stable both-edges", "stable both-edges"),
+            ("BOTH-EDGES STABLE", "stable both-edges"),
+        ] {
+            let Some((props, V::Keyword { value })) = declaration("scrollbar-gutter", raw) else {
+                panic!("scrollbar-gutter must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::ScrollbarGutter]);
+            assert_eq!(value, expected, "{raw}");
+        }
+        for invalid in [
+            "both-edges",
+            "stable stable",
+            "auto stable",
+            "stable both-edges both-edges",
+            "",
+        ] {
+            let Some((props, value)) = declaration("scrollbar-gutter", invalid) else {
+                panic!("invalid scrollbar-gutter must keep a declaration: {invalid}")
+            };
+            assert_eq!(props, vec![P::ScrollbarGutter]);
+            assert!(
+                matches!(value, V::Unresolved { .. }),
+                "{invalid}: {value:?}"
+            );
         }
     }
 
