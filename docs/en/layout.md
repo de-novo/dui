@@ -222,19 +222,20 @@ The first Android shared-mode evidence is in `../evidence/render-android/725/`. 
 
 - Complete inline formatting and line breaking, including bidi and baselines.
 - Audit Taffy's implicit grid track behavior against browsers and map explicit `tracks` values.
-- SVG interior geometry: execution answers `getBoundingClientRect` for SVG content from the proven outer `<svg>` box ([#980](https://github.com/de-novo/dui/issues/980)). These answers come from layout reads, not from layout: dui-layout still lays out only the outer box. They cover object bounding boxes, without stroke, for these cases:
-  - `rect`, `circle`, `ellipse` with both radii, `line`, `polyline`, `polygon` and `path`. Cubic and quadratic extrema are solved exactly.
-  - Containers `g` and `a`.
-  - The outer viewport's `viewBox` and `preserveAspectRatio` in their exact grammar.
-  - SVG `transform` lists, and proven CSS transforms of the content and of its HTML ancestors.
-  - Never-rendered sources such as `defs`, `title`, `marker` and `pattern`, which return empty boxes.
+- SVG interior geometry: execution answers `getBoundingClientRect` for SVG content from the proven outer `<svg>` box ([#980](https://github.com/de-novo/dui/issues/980)). These answers come from layout reads, not from layout: dui-layout still lays out only the outer box. They cover object bounding boxes, without stroke, transformed through the composed 2D affine CTM (SVG 2 §15.5, CSSOM View §7) for these cases:
+  - `rect`, `circle`, `ellipse` (including SVG 2 §10.4 `auto` radius), `line`, `polyline`, `polygon`, explicitly sized `image`, and `path` (`M/L/H/V/C/S/Q/T/A/Z` and relative commands, with exact cubic, quadratic, and elliptical-arc extrema). Zero-sized `rect`/`circle`/`ellipse` shapes follow SVG 2 non-rendering rules and do not expand parent container unions.
+  - Containers `g`, `a`, and nested `svg` viewports (with their own `x`/`y`/`width`/`height`/`viewBox`/`preserveAspectRatio`/`transform`).
+  - Outer and nested viewport `viewBox` and `preserveAspectRatio` in their exact grammar, plus percentage lengths resolved against the proven nearest SVG viewport.
+  - Full SVG 2 `transform` lists (`translate`, `scale`, `rotate`, `skewX`, `skewY`, `matrix`), proven CSS `transform` and pixel `transform-origin` on SVG content, and proven CSS transforms of the outer `<svg>` and its HTML ancestors.
+  - Never-rendered sources and their descendants (`defs`, `title`, `desc`, `metadata`, `symbol`, `marker`, `pattern`, `clipPath`, `mask`, gradients, `filter` / `fe*`, `script`, `style`, `view`, animation elements) plus `display: none` elements/subtrees, which return empty `(0, 0, 0, 0)` boxes.
 
   The answer stays unproven, with a reason, in these cases:
-  - elliptical arcs, `use`, SVG text, nested `svg` viewports, `switch` and auto-sized `image`;
-  - path data that does not begin with a moveto;
-  - number lists containing anything other than finite numbers;
-  - a zero-width or zero-height child that would join a parent's union;
-  - a geometry property (`x`, `y`, `width`, `height`, `cx`, `cy`, `r`, `rx`, `ry`, `d`) decided by anything other than its own presentation attribute.
+  - `use`, SVG text (`text`, `tspan`, `textPath`), `foreignObject`, `switch`, and auto-sized `image`;
+  - percentage lengths without a proven enclosing viewport, non-literal attribute values, and non-absolute length units (`em`, `rem`, etc.);
+  - path data that does not begin with a moveto or contains negative arc radii;
+  - number lists containing anything other than finite numbers, or singular `skewX`/`skewY` angles (±90°);
+  - a zero-width or zero-height rendered child that would join a parent's union;
+  - a geometry property (`x`, `y`, `width`, `height`, `cx`, `cy`, `r`, `rx`, `ry`, `d`) decided by anything other than its own presentation attribute, or unproven/independent CSS transform properties (`translate`, `rotate`, `scale`, `transform-box`, conditional rules).
 
   Whether SVG interior geometry moves into a renderer-specific paint tree remains open.
 - Complete baseline alignment and inline-box metrics now that measurers can report platform `line-height: normal` metrics.
