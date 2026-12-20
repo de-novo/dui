@@ -2534,6 +2534,7 @@ struct ElementInput<'a> {
     unresolved_style: &'a [sm::UnresolvedStyle],
     unmodeled_style: &'a [sm::UnmodeledStyle],
     children: &'a [sm::Node],
+    shadow_root: Option<&'a sm::ShadowRoot>,
     location: &'a sm::Location,
 }
 
@@ -6418,6 +6419,7 @@ impl<'a> Expander<'a> {
                 unresolved_style: &[],
                 unmodeled_style: &[],
                 children: &children,
+                shadow_root: None,
                 location: &runtime_location(scope),
             },
             scope,
@@ -6683,6 +6685,7 @@ impl<'a> Expander<'a> {
             unmodeled_style: Vec::new(),
             generated_text: None,
             children,
+            shadow_root: None,
             location: location.clone(),
         })
     }
@@ -7283,6 +7286,7 @@ impl<'a> Expander<'a> {
             unresolved_style,
             unmodeled_style,
             children,
+            shadow_root,
             location,
         } = input;
         if Self::is_route_outlet_element(role, children)
@@ -7360,6 +7364,13 @@ impl<'a> Expander<'a> {
                 location,
             );
         }
+        let expanded_shadow_root = shadow_root.map(|root| sm::ShadowRoot {
+            children: root
+                .children
+                .as_ref()
+                .map(|children| self.expand_nodes(children, scope, stack)),
+            ..root.clone()
+        });
         vec![sm::Node::Element(sm::Element {
             prop_sources: vec![],
             id: instance_id,
@@ -7375,6 +7386,7 @@ impl<'a> Expander<'a> {
             unmodeled_style,
             generated_text: None,
             children: expanded_children,
+            shadow_root: expanded_shadow_root,
             location: location.clone(),
         })]
     }
@@ -7434,6 +7446,7 @@ impl<'a> Expander<'a> {
                     unresolved_style: &element.unresolved_style,
                     unmodeled_style: &element.unmodeled_style,
                     children: &element.children,
+                    shadow_root: element.shadow_root.as_ref(),
                     location: &element.location,
                 },
                 scope,
@@ -7749,6 +7762,7 @@ impl<'a> Expander<'a> {
                         unresolved_style: &[],
                         unmodeled_style: &[],
                         children: &create.children,
+                        shadow_root: None,
                         location: &create.location,
                     },
                     scope,
@@ -7808,7 +7822,13 @@ fn assign_expanded_ids(
         let children: Vec<&mut sm::Node> = match node {
             sm::Node::Element(node) => {
                 node.id = candidate;
-                node.children.iter_mut().collect()
+                let mut children: Vec<&mut sm::Node> = node.children.iter_mut().collect();
+                if let Some(shadow_root) = &mut node.shadow_root
+                    && let Some(shadow_children) = &mut shadow_root.children
+                {
+                    children.extend(shadow_children.iter_mut());
+                }
+                children
             }
             sm::Node::Layer(node) => {
                 node.id = candidate;
@@ -7881,6 +7901,45 @@ fn assign_expanded_ids(
         raw_dom_attrs_closed,
         &mut dom_attrs_closed,
     );
+
+    fn remap_shadow_references(node: &mut sm::Node, mapping: &BTreeMap<String, String>) {
+        if let sm::Node::Element(element) = node
+            && let Some(shadow_root) = &mut element.shadow_root
+        {
+            if let Some(slots) = &mut shadow_root.slots {
+                for slot in slots {
+                    if let Some(mapped) = mapping.get(&slot.slot) {
+                        slot.slot = mapped.clone();
+                    }
+                    for assigned in &mut slot.assigned {
+                        if let Some(node_id) = &mut assigned.node
+                            && let Some(mapped) = mapping.get(node_id)
+                        {
+                            *node_id = mapped.clone();
+                        }
+                    }
+                }
+            }
+            if let Some(sheets) = &mut shadow_root.style_sheets {
+                for sheet in sheets {
+                    if let Some(owner) = &mut sheet.owner
+                        && let Some(mapped) = mapping.get(owner)
+                    {
+                        *owner = mapped.clone();
+                    }
+                }
+            }
+            if let Some(children) = &mut shadow_root.children {
+                for child in children {
+                    remap_shadow_references(child, mapping);
+                }
+            }
+        }
+        for child in node.children_mut() {
+            remap_shadow_references(child, mapping);
+        }
+    }
+    remap_shadow_references(root, &mapping);
     (mapping, dom_attrs_closed)
 }
 
@@ -8675,6 +8734,7 @@ fn expand_model_inner(
             unmodeled_style: Vec::new(),
             generated_text: None,
             children: expanded,
+            shadow_root: None,
             location: target_location,
         })
     } else {

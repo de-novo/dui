@@ -667,7 +667,7 @@ impl ItemContext {
         if self != Self::FlexRow || keyword(&style.values, P::MinWidth) != Some("fit") {
             return;
         }
-        let [sm::Node::Text(text)] = element.children.as_slice() else {
+        let [sm::Node::Text(text)] = element.visual_children() else {
             return;
         };
         if !matches!(
@@ -2448,7 +2448,7 @@ fn subtree_text(nodes: &[sm::Node]) -> String {
     for node in nodes {
         match node {
             sm::Node::Text(_) => out.push_str(&node_text(node)),
-            sm::Node::Element(element) => out.push_str(&subtree_text(&element.children)),
+            sm::Node::Element(element) => out.push_str(&subtree_text(element.visual_children())),
             sm::Node::Fragment(fragment) => out.push_str(&subtree_text(&fragment.children)),
             _ => {}
         }
@@ -2463,7 +2463,7 @@ fn select_options<'n>(nodes: &'n [sm::Node], out: &mut Vec<&'n sm::Element>) {
                 out.push(element);
             }
             sm::Node::Element(element) if element.tag.eq_ignore_ascii_case("optgroup") => {
-                select_options(&element.children, out);
+                select_options(element.visual_children(), out);
             }
             sm::Node::Fragment(fragment) => select_options(&fragment.children, out),
             _ => {}
@@ -2477,7 +2477,7 @@ fn select_measure_text(
     measurer: &mut dyn TextMeasurer,
 ) -> String {
     let mut options = Vec::new();
-    select_options(&element.children, &mut options);
+    select_options(element.visual_children(), &mut options);
     let mut widest = String::new();
     let mut widest_width = 0.0;
     for option in options {
@@ -3476,7 +3476,7 @@ fn contents_child_hoists_as_independent_box(
             if display == "contents" {
                 return !display_contents_flattens_tag(&element.tag)
                     || element
-                        .children
+                        .visual_children()
                         .iter()
                         .all(|child| contents_child_hoists_as_independent_box(child, &style, env));
             }
@@ -3491,7 +3491,7 @@ fn contents_child_hoists_as_independent_box(
 
 fn flow_break(element: &sm::Element, style: &ComputedStyle, display: &str) -> bool {
     element.tag.eq_ignore_ascii_case("br")
-        && element.children.is_empty()
+        && element.visual_children().is_empty()
         && matches!(display, "inline" | "block" | "none")
         && physical_float_side(style).is_none()
         && !matches!(
@@ -3575,7 +3575,7 @@ fn inline_subtree_has_block(
     env: LayoutEnvironment,
 ) -> bool {
     element
-        .children
+        .visual_children()
         .iter()
         .any(|child| inline_subtree_node_has_block(child, inherited, env))
 }
@@ -3682,7 +3682,8 @@ fn inline_replaced_element(element: &sm::Element) -> bool {
     // A childless control emits no text to carry its box through line breaking.
     // Keep populated textareas on the content path so their text is retained.
     matches!(element.tag.as_str(), "img" | "canvas" | "svg")
-        || (element.children.is_empty() && matches!(element.tag.as_str(), "input" | "textarea"))
+        || (element.visual_children().is_empty()
+            && matches!(element.tag.as_str(), "input" | "textarea"))
 }
 
 fn replaced_element_tag(tag: &str) -> bool {
@@ -3736,7 +3737,7 @@ fn split_flow_node<'n>(
             let (style, display) = element_inline_display(element, inherited, env);
             if inline_display(&display) {
                 if display == "inline" && inline_subtree_has_block(element, &style, env) {
-                    for child in &element.children {
+                    for child in element.visual_children() {
                         split_flow_node(child, &style, env, out);
                     }
                 } else {
@@ -3760,6 +3761,7 @@ fn split_flow_node<'n>(
 }
 
 const REPLACED_SIZE_UNKNOWN: &str = "replaced element size is unknown";
+const SHADOW_ROOT_UNKNOWN: &str = "shadow root content is unknown";
 const FLOAT_INSIDE_INLINE_UNKNOWN: &str =
     "float: floated box inside inline content requires block-in-inline layout";
 
@@ -5067,7 +5069,7 @@ fn control_content_size(
             .props
             .get("data-dui-control-value")
             .and_then(literal_expr)
-            .unwrap_or_else(|| subtree_text(&element.children))
+            .unwrap_or_else(|| subtree_text(element.visual_children()))
     } else {
         control_value_text(element)
     };
@@ -5954,7 +5956,7 @@ fn inline_content_for_parts(
                     } else {
                         let content_start = chars.len();
                         append_chars(
-                            &element.children,
+                            element.visual_children(),
                             &style,
                             element_env,
                             items,
@@ -6873,8 +6875,8 @@ fn measure_table_columns(
         rows: &mut Vec<MeasuredRow<'n>>,
     ) {
         let mut index = 0usize;
-        while index < element.children.len() {
-            let child = &element.children[index];
+        while index < element.visual_children().len() {
+            let child = &element.visual_children()[index];
             if whitespace_only_text(child) {
                 index += 1;
                 continue;
@@ -6896,8 +6898,8 @@ fn measure_table_columns(
                 Some(TableRole::Cell) => {
                     let mut cells = vec![(child, child_style)];
                     let mut next = index + 1;
-                    while next < element.children.len() {
-                        let sibling = &element.children[next];
+                    while next < element.visual_children().len() {
+                        let sibling = &element.visual_children()[next];
                         if whitespace_only_text(sibling) {
                             next += 1;
                             continue;
@@ -7425,6 +7427,7 @@ impl<'a> Builder<'a> {
                     unmodeled_style: Vec::new(),
                     generated_text: None,
                     children: layer.children.clone(),
+                    shadow_root: None,
                     location: layer.location.clone(),
                 };
                 self.build_element(&element, inherited, parent)
@@ -7658,14 +7661,14 @@ impl<'a> Builder<'a> {
     ) -> Vec<NodeId> {
         let mut children = Vec::new();
         let mut index = 0usize;
-        while index < element.children.len() {
-            let child = &element.children[index];
+        while index < element.visual_children().len() {
+            let child = &element.visual_children()[index];
             if whitespace_only_text(child) {
                 index += 1;
                 continue;
             }
             if let Some((row_nodes, next)) =
-                Self::consecutive_cell_row(&element.children, index, inherited, self.env)
+                Self::consecutive_cell_row(element.visual_children(), index, inherited, self.env)
             {
                 children.push(self.build_anonymous_table_row(&row_nodes, inherited, true));
                 index = next;
@@ -7756,10 +7759,10 @@ impl<'a> Builder<'a> {
         let mut has_inflow_child = false;
         let child_items = self.child_item_context != ItemContext::Flow;
         let mut index = 0usize;
-        while index < element.children.len() {
-            let child = &element.children[index];
+        while index < element.visual_children().len() {
+            let child = &element.visual_children()[index];
             if let Some((row_nodes, next)) =
-                Self::consecutive_cell_row(&element.children, index, inherited, self.env)
+                Self::consecutive_cell_row(element.visual_children(), index, inherited, self.env)
             {
                 if let Some(node) =
                     self.flush_anonymous_block(&mut inline_run, inherited, !has_inflow_child)
@@ -7818,6 +7821,9 @@ impl<'a> Builder<'a> {
         parent: Option<NodeId>,
     ) -> Vec<NodeId> {
         let mut style = compute_style(&element.style, inherited, self.env);
+        if element.shadow_tree_is_unresolved() {
+            push_unresolved_once(&mut style.unresolved, SHADOW_ROOT_UNKNOWN);
+        }
         self.child_item_context
             .resolve_fit_minimum(element, &mut style);
         let parent_env = self.env;
@@ -7863,7 +7869,7 @@ impl<'a> Builder<'a> {
                     .props
                     .get("data-dui-control-value")
                     .and_then(literal_expr)
-                    .unwrap_or_else(|| subtree_text(&element.children))
+                    .unwrap_or_else(|| subtree_text(element.visual_children()))
             } else {
                 control_value_text(element)
             };
@@ -7934,12 +7940,12 @@ impl<'a> Builder<'a> {
         if display == "contents" && display_contents_flattens_tag(&element.tag) {
             let parent_item_context = self.child_item_context != ItemContext::Flow;
             let independent_children = element
-                .children
+                .visual_children()
                 .iter()
                 .all(|child| contents_child_hoists_as_independent_box(child, &style, self.env));
             if parent_item_context || independent_children {
                 let mut children = Vec::new();
-                for child in &element.children {
+                for child in element.visual_children() {
                     children.extend(self.build_node(child, &style, None));
                 }
                 self.env = parent_env;
@@ -7947,23 +7953,23 @@ impl<'a> Builder<'a> {
             }
         }
         let full_line =
-            display == "block" && fills_inline_line(&element.children, &style, self.env);
+            display == "block" && fills_inline_line(element.visual_children(), &style, self.env);
         let inline_group = !full_line
             && matches!(
                 display,
                 "block" | "inline-block" | "inline" | "table-cell" | "table-caption"
             )
-            && !element.children.is_empty()
+            && !element.visual_children().is_empty()
             && element
-                .children
+                .visual_children()
                 .iter()
                 .all(|child| inline_level(child, &style, self.env));
-        let all_text = !element.children.is_empty()
+        let all_text = !element.visual_children().is_empty()
             && element
-                .children
+                .visual_children()
                 .iter()
                 .all(|child| matches!(child, sm::Node::Text(_)));
-        let no_children = element.children.is_empty();
+        let no_children = element.visual_children().is_empty();
         let intrinsic = if replaced_size_unknown.is_some() {
             Some(IntrinsicSize::full(0.0, 0.0))
         } else if text_entry_control(element) && control_fixed_size_applies(element, &style) {
@@ -8009,10 +8015,10 @@ impl<'a> Builder<'a> {
                 .map(|(width, height)| IntrinsicSize::full(width * zoom, height * zoom))
         };
         if all_text || no_children || inline_group {
-            let text = subtree_text(&element.children);
+            let text = subtree_text(element.visual_children());
             let text_style = text_style(&style, self.env);
             let (items, mut inline_tokens) = if inline_group || all_text {
-                inline_content_for(&element.children, &style, self.env, self.measurer)
+                inline_content_for(element.visual_children(), &style, self.env, self.measurer)
             } else {
                 (Vec::new(), Vec::new())
             };
@@ -8171,7 +8177,7 @@ impl<'a> Builder<'a> {
         ) {
             children.extend(self.build_table_children(element, &style));
         } else if role == Some(TableRole::Row) || full_line {
-            for child in &element.children {
+            for child in element.visual_children() {
                 children.extend(self.build_node(child, &style, child_parent_placeholder));
             }
         } else {
@@ -9094,7 +9100,7 @@ fn collect_source_text_ids(nodes: &[sm::Node], out: &mut BTreeSet<String>) {
             sm::Node::Text(text) => {
                 out.insert(text.id.clone());
             }
-            sm::Node::Element(element) => collect_source_text_ids(&element.children, out),
+            sm::Node::Element(element) => collect_source_text_ids(element.visual_children(), out),
             sm::Node::Fragment(fragment) => collect_source_text_ids(&fragment.children, out),
             _ => {}
         }
@@ -9247,7 +9253,7 @@ fn absolute_box(
             if let Some(subtree) = item.subtree.as_ref()
                 && subtree.root.is_some()
             {
-                collect_source_text_ids(&subtree.element.children, &mut laid_out_text_ids);
+                collect_source_text_ids(&subtree.element.visual_children(), &mut laid_out_text_ids);
             }
         }
         let text_lines: Vec<_> = text_lines
@@ -10738,7 +10744,7 @@ fn apply_svg_child_geometry(
         box_node.height = height * transform.scale;
     }
     for child_box in &mut box_node.children {
-        if let Some(child_element) = element.children.iter().find_map(|child| {
+        if let Some(child_element) = element.visual_children().iter().find_map(|child| {
             if let sm::Node::Element(candidate) = child
                 && candidate.id == child_box.id
             {
@@ -10759,7 +10765,7 @@ fn apply_svg_geometry(box_node: &mut BoxNode, node: &sm::Node) {
         if element.tag == "svg" {
             let transform = svg_transform(element, box_node.width, box_node.height);
             for child_box in &mut box_node.children {
-                if let Some(child_element) = element.children.iter().find_map(|child| {
+                if let Some(child_element) = element.visual_children().iter().find_map(|child| {
                     if let sm::Node::Element(candidate) = child
                         && candidate.id == child_box.id
                     {
@@ -10779,7 +10785,7 @@ fn apply_svg_geometry(box_node: &mut BoxNode, node: &sm::Node) {
             }
         }
         for child_box in &mut box_node.children {
-            if let Some(child_node) = element.children.iter().find(|child| match child {
+            if let Some(child_node) = element.visual_children().iter().find(|child| match child {
                 sm::Node::Element(element) => element.id == child_box.id,
                 sm::Node::Text(text) => text.id == child_box.id,
                 sm::Node::Fragment(fragment) => fragment.id == child_box.id,
@@ -12615,7 +12621,12 @@ fn inline_subtree_model(
 }
 
 fn apply_resolved_atomic_child_heights(element: &mut sm::Element, items: &[InlineItem]) {
-    for child in &mut element.children {
+    let visual_children = if element.light_children_are_rendered() {
+        element.children.as_mut_slice()
+    } else {
+        &mut []
+    };
+    for child in visual_children {
         let sm::Node::Element(child) = child else {
             continue;
         };
@@ -14186,6 +14197,7 @@ mod tests {
             unmodeled_style: Vec::new(),
             generated_text: None,
             children,
+            shadow_root: None,
             location: location(),
         }
     }
@@ -14339,6 +14351,130 @@ mod tests {
             .into_iter()
             .find(|node| node.id == id)
             .unwrap_or_else(|| panic!("missing box {id}"))
+    }
+
+    fn tree_has_box(tree: &BoxTree, id: &str) -> bool {
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        boxes.into_iter().any(|node| node.id == id)
+    }
+
+    fn shadow_host(shadow_root: sm::ShadowRoot) -> sm::Element {
+        let mut light = element("light-child", "div", Vec::new());
+        light
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(20.0)));
+        light
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(20.0)));
+        let mut host = element("shadow-host", "div", vec![sm::Node::Element(light)]);
+        host.shadow_root = Some(shadow_root);
+        element("layout-root", "div", vec![sm::Node::Element(host)])
+    }
+
+    fn shadow_root(
+        projection: sm::ShadowRootProjection,
+        children: Option<Vec<sm::Node>>,
+        slots: Option<Vec<sm::ShadowSlot>>,
+        style_sheets: Option<Vec<sm::ShadowStyleSheet>>,
+    ) -> sm::ShadowRoot {
+        sm::ShadowRoot {
+            version: 1,
+            mode: sm::ShadowRootMode::Open,
+            slot_assignment: sm::ShadowSlotAssignment::Named,
+            projection,
+            omitted_cause: None,
+            reason: None,
+            children,
+            slots,
+            style_sheets,
+        }
+    }
+
+    #[test]
+    fn unresolved_shadow_host_does_not_layout_light_children() {
+        let mut root = shadow_root(sm::ShadowRootProjection::Omitted, None, None, None);
+        root.mode = sm::ShadowRootMode::Closed;
+        root.omitted_cause = Some(sm::ShadowRootOmission::Closed);
+        let tree = layout_test_tree(shadow_host(root));
+        assert!(!tree_has_box(&tree, "light-child"));
+        assert!(
+            box_by_id(&tree, "shadow-host")
+                .unresolved
+                .iter()
+                .any(|reason| reason == SHADOW_ROOT_UNKNOWN)
+        );
+    }
+
+    #[test]
+    fn exact_default_slot_shadow_host_lays_out_light_children() {
+        let root = shadow_root(
+            sm::ShadowRootProjection::DefaultSlot,
+            Some(vec![sm::Node::Element(element(
+                "shadow-slot",
+                "slot",
+                Vec::new(),
+            ))]),
+            Some(vec![sm::ShadowSlot {
+                slot: "shadow-slot".to_owned(),
+                name: String::new(),
+                assigned: vec![sm::ShadowAssignedNode {
+                    kind: sm::ShadowAssignedNodeKind::Element,
+                    node: Some("light-child".to_owned()),
+                }],
+            }]),
+            Some(Vec::new()),
+        );
+        let tree = layout_test_tree(shadow_host(root));
+        assert!(tree_has_box(&tree, "light-child"));
+        assert!(
+            !box_by_id(&tree, "shadow-host")
+                .unresolved
+                .iter()
+                .any(|reason| reason == SHADOW_ROOT_UNKNOWN)
+        );
+    }
+
+    #[test]
+    fn empty_shadow_tree_suppresses_light_children_but_scoped_sheets_stay_unknown() {
+        let empty = shadow_root(
+            sm::ShadowRootProjection::Represented,
+            Some(Vec::new()),
+            Some(Vec::new()),
+            Some(Vec::new()),
+        );
+        let tree = layout_test_tree(shadow_host(empty));
+        assert!(!tree_has_box(&tree, "light-child"));
+        assert!(
+            !box_by_id(&tree, "shadow-host")
+                .unresolved
+                .iter()
+                .any(|reason| reason == SHADOW_ROOT_UNKNOWN)
+        );
+
+        let sheeted = shadow_root(
+            sm::ShadowRootProjection::Represented,
+            Some(Vec::new()),
+            Some(Vec::new()),
+            Some(vec![sm::ShadowStyleSheet {
+                kind: sm::ShadowStyleSheetKind::Adopted,
+                owner: None,
+                href: None,
+                media: None,
+                disabled: false,
+                status: sm::ShadowStyleSheetStatus::Readable,
+                css_text: Some(":host { display: block; }".to_owned()),
+                reason: None,
+            }]),
+        );
+        let tree = layout_test_tree(shadow_host(sheeted));
+        assert!(!tree_has_box(&tree, "light-child"));
+        assert!(
+            box_by_id(&tree, "shadow-host")
+                .unresolved
+                .iter()
+                .any(|reason| reason == SHADOW_ROOT_UNKNOWN)
+        );
     }
 
     fn select_fixture(id: &str) -> sm::Element {
