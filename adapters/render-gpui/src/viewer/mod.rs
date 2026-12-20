@@ -8,7 +8,7 @@ mod ui;
 pub use fixture::demo;
 
 use crate::RenderEnv;
-use archive::Archive;
+pub use archive::Archive;
 use camera::{Camera, Pos, Rect};
 use gpui::{prelude::*, *};
 use serde_json::Value;
@@ -47,12 +47,12 @@ pub struct Viewer {
 
 impl Viewer {
     pub fn new(
-        input: Result<String, String>,
+        input: Result<Archive, String>,
         status: fn(Value),
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let (mut archive, error) = match input.and_then(|s| Archive::read(&s)) {
+        let (mut archive, error) = match input {
             Ok(data) => (data, None),
             Err(message) => (Archive::default(), Some(message)),
         };
@@ -75,6 +75,28 @@ impl Viewer {
             filter: String::new(),
             searching: false,
             status,
+        }
+    }
+
+    #[cfg(target_family = "wasm")]
+    pub fn web_input(
+        &mut self,
+        command: &str,
+        value: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match command {
+            "filter" => {
+                if self.filter != value {
+                    self.filter = value;
+                    self.apply_filter(window);
+                    cx.notify();
+                }
+            }
+            "theme" => self.action(Action::Theme, window, cx),
+            "viewport" => self.action(Action::Viewport, window, cx),
+            _ => {}
         }
     }
 

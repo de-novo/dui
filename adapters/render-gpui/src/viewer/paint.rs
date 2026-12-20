@@ -76,6 +76,34 @@ fn caption(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) 
 }
 
 impl Viewer {
+    fn selection(&self) -> Option<serde_json::Value> {
+        let card = &self.archive.cards[self.selected?];
+        let mut source = card.source.clone();
+        let mut text = String::new();
+        if let Ok(frame) = &card.frame {
+            let root = &frame.layout.tree.root;
+            let node = self
+                .node
+                .as_ref()
+                .and_then(|id| find(root, id))
+                .unwrap_or(root);
+            if let Some(loc) = frame
+                .context
+                .nodes
+                .get(&node.id)
+                .and_then(|n| super::archive::location(&n["location"]))
+            {
+                source = loc;
+            }
+            for fragment in node.text_lines.iter().filter(|f| !f.list_marker) {
+                text.push_str(&fragment.text);
+            }
+        }
+        Some(
+            json!({"name":card.name,"source":source,"text":text,"error":card.frame.as_ref().err()}),
+        )
+    }
+
     pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {
         let colors = Palette::new(self.dark());
         let mut rects = vec![None; self.archive.cards.len()];
@@ -172,7 +200,15 @@ impl Viewer {
                 }
             }
         });
+        let probe = self
+            .archive
+            .cards
+            .iter()
+            .find_map(|card| card.frame.as_ref().ok())
+            .map(|f| &f.layout);
         (self.status)(json!({
+            "selection":self.selection(),"probeMissing":probe.map(|p| p.probe_missing),
+            "missingByProbe":probe.map(|p| &p.missing_by_probe),
             "ready":self.error.is_none(),"error":self.error,"renderer":"gpui","layoutMode":"shared",
             "width":f32::from(window.viewport_size().width),"height":f32::from(window.viewport_size().height),
             "cards":self.archive.cards.len(),"painted":painted,"visible":self.visible.len(),"edges":self.archive.edges.len(),

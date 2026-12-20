@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { spawn } from "node:child_process";
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
@@ -189,6 +190,31 @@ async function evaluate(call, expression, awaitPromise = false) {
   return result.result?.value;
 }
 
+// Generate exactly the JSON served by a saved run and the Pages overview decoder.
+// Keep the private HOME and all unrelated run files outside the HTTP root.
+async function prepareRun(binary) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "dui-gpui-run-"));
+  const dir = fs.mkdtempSync(path.join(dist, "test-run-"));
+  try {
+    fs.copyFileSync(path.join(adapterRoot, "fixtures/run/App.tsx"), path.join(home, "App.tsx"));
+    const result = JSON.parse(execFileSync(path.resolve(binary), ["map", ".", "--entry", "App.tsx"], {
+      cwd: home, env: { ...process.env, HOME: home, DUI_OFFLINE: "1" },
+    }));
+    for (const file of ["graph.json", "source-model.json"]) {
+      fs.copyFileSync(path.join(result.output, file), path.join(dir, file));
+    }
+    const { decodeOverview } = await import("../../../apps/canvas/src/data/overview.ts");
+    const graph = JSON.parse(fs.readFileSync(path.join(dir, "graph.json")));
+    fs.writeFileSync(path.join(dir, "overview.json"), JSON.stringify(decodeOverview(graph)));
+    return dir;
+  } catch (error) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    throw error;
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+}
+
 async function exerciseMap(call, initial) {
   const passed = [];
   const center = width / 2;
@@ -258,13 +284,95 @@ async function exerciseMap(call, initial) {
   await check("minus", (s) => s.zoom < enlarged.zoom);
   await key("0", "Digit0");
   await check("reset", (s) => s.zoom === reset.zoom);
+  await key("v", "KeyV");
+  await check("phone viewport", (s) => s.viewport[0] === 390);
+  const { x, y } = await evaluate(call, `(() => {
+    const field = document.querySelector("#find");
+    window.compositionEvents = [];
+    for (const name of ["compositionstart","compositionupdate","compositionend"]) {
+      field.addEventListener(name, () => window.compositionEvents.push(name));
+    }
+    const r = field.getBoundingClientRect();
+    return {x: r.x + 12, y: r.y + 20};
+  })()`);
+  await call("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await call("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  await call("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await delay(250);
+  assert.equal(await evaluate(call, "document.activeElement.id"), "find");
+  for (const text of ["ㅅ", "서", "서울"]) {
+    await call("Input.imeSetComposition", { text, selectionStart: text.length, selectionEnd: text.length });
+    await check("preedit " + text, (s) => s.filter === text);
+  }
+  await call("Input.insertText", { text: "서울" });
+  await check("Korean search", (s) => s.filter === "서울" && s.visible === 5);
+  const events = await evaluate(call, "window.compositionEvents");
+  assert.equal(events.at(0), "compositionstart");
+  assert(events.includes("compositionupdate"));
+  assert.equal(events.at(-1), "compositionend");
+  await key("Enter", "Enter");
+  await key("ArrowRight", "ArrowRight");
+  await check("Korean selection", (s) => s.selection?.name === "서울 Explore");
+  assert.match(await evaluate(call, 'document.querySelector("#status").textContent'), /서울 Explore, 5 of 40 screens, dark theme, 390×844/);
+  await call("Emulation.setTouchEmulationEnabled", { enabled: false });
+  const selected = await evaluate(call, "JSON.parse(document.documentElement.dataset.duiGpui)");
+  await click(selected.pan[0] + 195 * selected.zoom, selected.pan[1] + 120 * selected.zoom);
+  await check("selected text", (s) => s.selection?.text === "서울");
+  await call("Browser.grantPermissions", {
+    origin: new URL(server.url).origin, permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"],
+  });
+  for (const [field, expected] of [["text", "서울"], ["source", "Guide.tsx:16:1"]]) {
+    await evaluate(call, `(() => {
+      const field = document.querySelector("#field");
+      field.value = "${field}";
+      field.dispatchEvent(new Event("change"));
+      document.querySelector("#copy").click();
+    })()`);
+    await delay(100);
+    assert.equal(await evaluate(call, "navigator.clipboard.readText()", true), expected);
+    passed.push("copy " + field);
+  }
+  assert.equal(await evaluate(call, "document.documentElement.scrollWidth - innerWidth"), 0);
   return passed;
 }
 
+async function verifyRun(call, dir) {
+  const results = [];
+  for (const file of ["", "/graph.json", "/overview.json", "/source-model.json"]) {
+    const url = new URL(server.url);
+    url.searchParams.set("archive", path.basename(dir) + file);
+    await call("Page.navigate", { url: url.href });
+    await delay(150);
+    const state = await evaluate(call, `new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(Error("Run load timed out")), 15000);
+      function read() {
+        const s = JSON.parse(document.documentElement.dataset.duiGpui || "{}");
+        if (!s.ready && !s.error) return requestAnimationFrame(read);
+        clearTimeout(timer);
+        resolve({...s, overflow: document.documentElement.scrollWidth - innerWidth});
+      }
+      read();
+    })`, true);
+    assert.equal(state.ready, true, JSON.stringify(state));
+    assert.equal(state.cards, 2);
+    assert.equal(state.edges, 2);
+    assert.equal(state.painted, 2);
+    assert.equal(state.layoutMode, "shared");
+    assert.equal(state.overflow, 0);
+    assert.equal(state.missingByProbe["한국어"], 0);
+    assert.equal(state.missingByProbe["中文漢字"], 0);
+    assert(state.probeMissing <= 1);
+    results.push({ input: file || "directory", painted: state.painted, edges: state.edges, overflow: state.overflow });
+  }
+  return results;
+}
+
+let runDir;
 let server;
 let chromeSession;
 let ws;
 try {
+  if (option("--dui", null)) runDir = await prepareRun(option("--dui"));
   server = await startStaticServer(dist);
   chromeSession = await startChrome();
   const page = await connectPage(chromeSession.endpoint);
@@ -274,6 +382,13 @@ try {
   const errors = [];
   ws.addEventListener("message", (event) => {
     const message = JSON.parse(String(event.data));
+    if (message.method === "Network.responseReceived") {
+      const response = message.params.response;
+      if (response.status >= 400) errors.push(`HTTP ${response.status}`);
+      if (response.mimeType === "image/png" || message.params.type === "Image") {
+        errors.push("Unexpected image request");
+      }
+    }
     if (message.method === "Runtime.exceptionThrown") {
       errors.push(message.params.exceptionDetails.exception?.description ?? "Uncaught exception");
     }
@@ -285,6 +400,7 @@ try {
     consoleMessages.push(text);
   });
   await call("Page.enable");
+  await call("Network.enable");
   await call("Runtime.enable");
   await call("Emulation.setDeviceMetricsOverride", {
     width,
@@ -333,6 +449,7 @@ try {
     `(() => ({
       firstMapFrameMs: window.firstMapFrame,
       wasmBytes: window.mapMemory?.buffer.byteLength,
+      overflow: document.documentElement.scrollWidth - innerWidth,
       innerWidth: window.innerWidth,
       innerHeight: window.innerHeight,
       devicePixelRatio: window.devicePixelRatio,
@@ -359,7 +476,10 @@ try {
   const heap = await call("Runtime.getHeapUsage");
   const interactions = state.ready && process.argv.includes("--interact")
     ? await exerciseMap(call, state) : [];
+  const initialMessages = consoleMessages.slice();
+  const archives = runDir ? await verifyRun(call, runDir) : [];
   const report = {
+    archives,
     output: path.basename(output),
     errors,
     heap,
@@ -375,11 +495,13 @@ try {
       crossOriginEmbedderPolicy: server.responseHeaders["cross-origin-embedder-policy"] ?? null,
       server: server.responseHeaders.server ?? null,
     },
-    consoleMessages,
+    consoleMessages: initialMessages,
   };
   fs.mkdirSync(path.dirname(reportOut), { recursive: true });
   fs.writeFileSync(reportOut, `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report));
+  if (state.missingByProbe?.["한국어"] !== 0 || state.missingByProbe?.["中文漢字"] !== 0) process.exitCode = 1;
+  if (environment.overflow !== 0 || !Number.isInteger(state.probeMissing) || state.probeMissing > 1) process.exitCode = 1;
   if (state.ready !== true) process.exitCode = 1;
   if (backend === "unknown" || (fallback && backend !== "WebGL2")) process.exitCode = 1;
   if (errors.length || environment.crossOriginIsolated || environment.canvasCount !== 1 ||
@@ -398,4 +520,5 @@ try {
     } catch {}
   }
   if (server) server.child.kill("SIGTERM");
+  if (runDir) fs.rmSync(runDir, { recursive: true, force: true });
 }

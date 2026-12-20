@@ -55,7 +55,14 @@ fn open_map(input: Result<String, String>) {
         ]);
         cx.activate(true);
         let opening = cx.open_window(WindowOptions::default(), move |window, cx| {
-            cx.new(|cx| dui_render_gpui::viewer::Viewer::new(input, |_| {}, window, cx))
+            cx.new(|cx| {
+                dui_render_gpui::viewer::Viewer::new(
+                    input.and_then(|text| dui_render_gpui::viewer::Archive::read(&text)),
+                    |_| {},
+                    window,
+                    cx,
+                )
+            })
         });
         cx.spawn(async move |_| {
             if let Err(error) = opening.await {

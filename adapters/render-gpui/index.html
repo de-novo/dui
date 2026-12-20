@@ -6,6 +6,7 @@
     <title>dui · Screen map</title>
     <link rel="icon" href="data:," />
     <link data-trunk rel="rust" data-bin="dui-render-gpui-web" data-wasm-opt="z" />
+    <link data-trunk rel="copy-dir" href="fonts" />
     <style>
       html,
       body {
@@ -15,7 +16,80 @@
         overflow: hidden;
         background: #ffffff;
       }
+      :root { --ink: #191919; --surface: white; --control: #eee; --hover: #d4d4d4; }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --ink: #f1f1f1;
+        --surface: #202020;
+        --control: #303030;
+        --hover: #444;
+      }
+      #tools, #selection {
+        position: fixed;
+        z-index: 1;
+        right: 20px;
+        top: 10px;
+        gap: 8px;
+      }
+      #tools:not([hidden]), #selection:not([hidden]) { display: flex; }
+      button, input, select {
+        font: 14px system-ui, sans-serif;
+        color: var(--ink);
+        background: var(--control);
+        border: 0;
+        border-radius: 6px;
+        padding: 0 10px;
+        height: 44px;
+        min-width: 0;
+        box-sizing: border-box;
+      }
+      input { font-size: 16px; }
+      input::placeholder { color: var(--ink); opacity: .75; }
+      button, select { cursor: pointer; }
+      button:hover, select:hover { background: var(--hover); }
+      :focus-visible, input:focus { outline: 2px solid #ef803f; }
+      #viewport { width: 104px; }
+      #theme { width: 64px; }
+      #find { width: 200px; }
+      #selection {
+        top: auto;
+        right: 1px;
+        bottom: 65px;
+        padding: 8px;
+        background: var(--surface);
+        width: 302px;
+      }
+      #value { flex: 1; }
+      #status {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      @media (max-width: 759px) {
+        #tools { right: 8px; left: 84px; }
+        #find { flex: 1; }
+        #selection { width: auto; left: 1px; }
+      }
     </style>
   </head>
-  <body></body>
+  <body>
+    <div id="tools" role="group" aria-label="Map controls" hidden>
+      <input id="find" name="screen" type="search" inputmode="search" enterkeyhint="search"
+        aria-label="Find screen by name or route" aria-keyshortcuts="/" placeholder="Find…"
+        autocomplete="off" autocapitalize="none" spellcheck="false" />
+      <button id="viewport" type="button">Viewport</button>
+      <button id="theme" type="button">Theme</button>
+    </div>
+    <div id="selection" role="group" aria-label="Inspector selection" hidden>
+      <select id="field" aria-label="Inspector field">
+        <option value="source">Source</option>
+        <option value="text">Text</option>
+      </select>
+      <input id="value" readonly aria-label="Source location" />
+      <button id="copy" type="button">Copy</button>
+    </div>
+    <div id="status" role="status" aria-live="polite" aria-atomic="true">Loading map</div>
+  </body>
 </html>
