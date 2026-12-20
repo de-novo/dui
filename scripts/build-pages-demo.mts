@@ -17,7 +17,7 @@ import {
 } from "./prepare-showcase.mts";
 import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
-import { decodeOverview } from "../apps/canvas/src/data/overview.ts";
+import { decodeOverview } from "./lib/overview.ts";
 
 const root = process.cwd();
 const duiBin = process.env.DUI_BIN || path.join(root, "target", "release", "dui");

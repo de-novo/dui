@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { decodeOverview } from "../apps/canvas/src/data/overview.ts";
+import { decodeOverview } from "./lib/overview.ts";
 import { projects, verifyProject, type ShowcaseProject } from "./prepare-showcase.mts";
 
 const widths = [390, 1440];
