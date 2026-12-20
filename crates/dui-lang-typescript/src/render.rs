@@ -3844,6 +3844,7 @@ impl Context<'_> {
             unmodeled_style: vec![],
             generated_text: None,
             children: vec![],
+            shadow_root: None,
             location: location.clone(),
         };
         if let Some((value, _)) = &hook.style {
@@ -5549,6 +5550,7 @@ impl Context<'_> {
             unmodeled_style: vec![],
             generated_text: None,
             children: vec![],
+            shadow_root: None,
             location: location.clone(),
         };
         let package_callee = if el.role != Some(m::ElementRole::RouteOutlet)

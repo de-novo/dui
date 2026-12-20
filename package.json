@@ -47,6 +47,7 @@
     "check:settle": "tsc --project scripts && cargo build --locked && node scripts/check-settle.mts",
     "check:tsx-model": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-tsx-model.mts",
     "check:state-attributes": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-state-attributes.mts",
+    "check:shadow-host-boundaries": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-shadow-host-boundaries.mts",
     "check:jsx-locals": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-jsx-locals.mts",
     "check:source-model": "tsc --project scripts && node scripts/check-source-model.mts",
     "check:html-model": "tsc --project scripts && node scripts/check-html-model.mts",
@@ -86,6 +87,6 @@
     "jsdom": "31.0.1",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   }
 }
