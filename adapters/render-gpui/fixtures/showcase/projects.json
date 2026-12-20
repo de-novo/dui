@@ -1,0 +1,33 @@
+{
+  "projects": [
+    {
+      "id": "workspace",
+      "name": "Workspace · TSX",
+      "framework": "react-tsx",
+      "summary": "Real dui map TSX archive with declared states, diff, comments & unverified card",
+      "archive": "workspace/overview.json",
+      "sourceInputs": "workspace/source-inputs.json",
+      "diff": "workspace/diff.json",
+      "comments": "workspace/comments.json",
+      "screenCount": 5
+    },
+    {
+      "id": "dispatch",
+      "name": "Dispatch · HTML+CSS",
+      "framework": "html-css",
+      "summary": "Real dui map examples/dispatch archive with declared dialog overlay, diff & comments",
+      "archive": "dispatch/graph.json",
+      "diff": "dispatch/diff.json",
+      "comments": "dispatch/comments.json",
+      "screenCount": 3
+    },
+    {
+      "id": "city-guide",
+      "name": "City Guide · 40",
+      "framework": "builtin-demo",
+      "summary": "40-screen multi-locale stress fixture with CJK/Korean typography & slot cycling",
+      "builtin": "demo",
+      "screenCount": 40
+    }
+  ]
+}

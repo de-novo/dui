@@ -98,11 +98,19 @@ export function connect(dispatch) {
       showValue();
     }
     const message = [
-      next?.name, next?.error, state.visible + " of " + state.cards + " screens",
-      state.theme + " theme", viewport.textContent,
+      next?.name,
+      next?.error,
+      state.visible + " of " + state.cards + " screens",
+      state.theme + " theme",
+      viewport.textContent,
+      state.activeProject,
+      next?.state,
+      next?.overlay,
+      state.tab,
     ].filter(Boolean).join(", ");
     if (message !== status.textContent) status.textContent = message;
   }
+  window.__duiGpuiDispatch = (command, val = "") => dispatch(String(command), String(val));
   new MutationObserver(sync).observe(root, { attributeFilter: ["data-dui-gpui"] });
   sync();
 }

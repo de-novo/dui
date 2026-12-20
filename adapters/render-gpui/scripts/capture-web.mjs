@@ -202,8 +202,9 @@ async function prepareRun(binary) {
     const result = JSON.parse(execFileSync(path.resolve(binary), ["map", ".", "--entry", "App.tsx"], {
       cwd: home, env: { ...process.env, HOME: home, DUI_OFFLINE: "1" },
     }));
-    for (const file of ["graph.json", "source-model.json"]) {
-      fs.copyFileSync(path.join(result.output, file), path.join(dir, file));
+    for (const file of ["graph.json", "source-model.json", "source-inputs.json"]) {
+      const src = path.join(result.output, file);
+      if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dir, file));
     }
     const { decodeOverview } = await import("../../../apps/canvas/src/data/overview.ts");
     const graph = JSON.parse(fs.readFileSync(path.join(dir, "graph.json")));
@@ -334,8 +335,128 @@ async function exerciseMap(call, initial) {
     assert.equal(await evaluate(call, "navigator.clipboard.readText()", true), expected);
     passed.push("copy " + field);
   }
+  // Return keyboard focus from #value/#copy back to GPUI canvas textarea.
+  await evaluate(call, 'document.querySelector("textarea").focus()');
+  // Slice 3: Inspector tabs (empty diff/comments on City Guide)
+  await key("2", "Digit2");
+  await check("empty diff tab", (s) => s.tab === "diff" && s.hasDiff === false);
+  await key("3", "Digit3");
+  await check("empty comments tab", (s) => s.tab === "comments" && s.commentCount === 0);
+  await key("1", "Digit1");
+  await check("inspect tab", (s) => s.tab === "inspect");
+
+  // Slice 3: Multi-project switcher -> Workspace TSX (real dui map expansion)
+  await key("p", "KeyP");
+  await check(
+    "switch project workspace",
+    (s) =>
+      s.activeProject === "workspace" &&
+      s.cards === 5 &&
+      s.painted === 4 &&
+      s.hasDiff === true &&
+      s.commentCount === 3,
+  );
+  // Select /overview: must not invent states or overlays
+  await evaluate(call, 'window.__duiGpuiDispatch("select", "/overview")');
+  await check(
+    "overview has no invented states",
+    (s) => s.selection?.route === "/overview" && (s.states?.length ?? 0) === 0,
+  );
+  // Select /orders: switch declared states from source-inputs.json
+  await evaluate(call, 'window.__duiGpuiDispatch("select", "/orders")');
+  await check(
+    "orders declared states",
+    (s) =>
+      s.selection?.route === "/orders" &&
+      s.state === "default" &&
+      Array.isArray(s.states) &&
+      s.states.includes("empty") &&
+      s.states.includes("filter-open"),
+  );
+  await evaluate(call, 'window.__duiGpuiDispatch("state", "empty")');
+  await check("state switch empty", (s) => s.state === "empty");
+  await evaluate(call, 'window.__duiGpuiDispatch("state", "filter-open")');
+  await check("state switch filter-open", (s) => s.state === "filter open");
+  // Diff & Comments tabs on Workspace
+  await key("2", "Digit2");
+  await check(
+    "workspace diff tab",
+    (s) => s.tab === "diff" && s.diffSummary?.changed === 2 && s.diffSummary?.added === 1,
+  );
+  await key("3", "Digit3");
+  await check(
+    "workspace comments tab",
+    (s) => s.tab === "comments" && s.openComments === 2 && s.screenComments === 2,
+  );
+  // Select /billing: must remain unverified · not-rendered with zero PNG requests
+  await evaluate(call, 'window.__duiGpuiDispatch("select", "/billing")');
+  await check(
+    "unverified missing-model screen",
+    (s) =>
+      s.selection?.route === "/billing" &&
+      String(s.selection?.error || "").includes("unverified · not-rendered"),
+  );
+
+  // Slice 3: Multi-project switcher -> Dispatch HTML+CSS with declared <dialog> overlay
+  await key("p", "KeyP");
+  await check(
+    "switch project dispatch",
+    (s) => s.activeProject === "dispatch" && s.cards === 3 && s.painted === 3,
+  );
+  await evaluate(call, 'window.__duiGpuiDispatch("select", "/collection.html")');
+  await check(
+    "dispatch declared overlay",
+    (s) =>
+      s.selection?.route === "/collection.html" &&
+      Array.isArray(s.overlays) &&
+      s.overlays.includes("instructions"),
+  );
+  await key("o", "KeyO");
+  await check("overlay open", (s) => s.overlay === "instructions");
+  await key("o", "KeyO");
+  await check("overlay closed", (s) => s.overlay === null);
+  // Cycle back to City Guide
+  await key("p", "KeyP");
+  await check("switch project back", (s) => s.activeProject === "city-guide" && s.cards === 40);
+
   assert.equal(await evaluate(call, "document.documentElement.scrollWidth - innerWidth"), 0);
   return passed;
+}
+
+async function verifyManifest(call) {
+  const results = [];
+  for (const manifestFile of ["showcase/projects.json", "showcase/runs.json"]) {
+    const url = new URL(server.url);
+    url.searchParams.set("manifest", manifestFile);
+    await call("Page.navigate", { url: url.href });
+    await delay(150);
+    const state = await evaluate(call, `new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(Error("Manifest load timed out")), 15000);
+      function read() {
+        const s = JSON.parse(document.documentElement.dataset.duiGpui || "{}");
+        if (!s.ready && !s.error) return requestAnimationFrame(read);
+        clearTimeout(timer);
+        resolve({...s, overflow: document.documentElement.scrollWidth - innerWidth});
+      }
+      read();
+    })`, true);
+    assert.equal(state.ready, true, JSON.stringify(state));
+    assert.equal(state.activeProject, "workspace");
+    assert.equal(state.cards, 5);
+    assert.equal(state.painted, 4);
+    assert.equal(state.hasDiff, true);
+    assert.equal(state.commentCount, 3);
+    assert.equal(state.overflow, 0);
+    results.push({
+      manifest: manifestFile,
+      projects: state.projects?.length ?? 0,
+      activeProject: state.activeProject,
+      cards: state.cards,
+      painted: state.painted,
+      overflow: state.overflow,
+    });
+  }
+  return results;
 }
 
 async function verifyRun(call, dir) {
@@ -393,9 +514,9 @@ try {
     const message = JSON.parse(String(event.data));
     if (message.method === "Network.responseReceived") {
       const response = message.params.response;
-      if (response.status >= 400) errors.push(`HTTP ${response.status}`);
+      if (response.status >= 400) errors.push(`HTTP ${response.status} ${response.url}`);
       if (response.mimeType === "image/png" || message.params.type === "Image") {
-        errors.push("Unexpected image request");
+        errors.push(`Unexpected image request ${response.url}`);
       }
     }
     if (message.method === "Runtime.exceptionThrown") {
@@ -485,10 +606,13 @@ try {
   const heap = await call("Runtime.getHeapUsage");
   const interactions = state.ready && process.argv.includes("--interact")
     ? await exerciseMap(call, state) : [];
+  const manifests = state.ready && process.argv.includes("--interact")
+    ? await verifyManifest(call) : [];
   const initialMessages = consoleMessages.slice();
   const archives = runDir ? await verifyRun(call, runDir) : [];
   const report = {
     archives,
+    manifests,
     output: path.basename(output),
     errors,
     heap,

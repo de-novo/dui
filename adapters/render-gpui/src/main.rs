@@ -47,7 +47,7 @@ struct ModelView {
     shared: Option<SharedState>,
 }
 
-fn open_map(input: Result<String, String>) {
+fn open_map(input: Option<Result<String, String>>) {
     gpui_platform::application().run(move |cx| {
         cx.on_action(quit);
         cx.set_menus(vec![
@@ -55,13 +55,20 @@ fn open_map(input: Result<String, String>) {
         ]);
         cx.activate(true);
         let opening = cx.open_window(WindowOptions::default(), move |window, cx| {
-            cx.new(|cx| {
-                dui_render_gpui::viewer::Viewer::new(
-                    input.and_then(|text| dui_render_gpui::viewer::Archive::read(&text)),
+            cx.new(|cx| match input {
+                Some(file) => dui_render_gpui::viewer::Viewer::new(
+                    file.and_then(|text| dui_render_gpui::viewer::Archive::read(&text)),
                     |_| {},
                     window,
                     cx,
-                )
+                ),
+                None => dui_render_gpui::viewer::Viewer::new_workspace(
+                    dui_render_gpui::viewer::builtin_showcase(),
+                    0,
+                    |_| {},
+                    window,
+                    cx,
+                ),
             })
         });
         cx.spawn(async move |_| {
@@ -76,10 +83,9 @@ fn open_map(input: Result<String, String>) {
 
 fn main() {
     if env::args().nth(1).as_deref() == Some("--map") {
-        let input = match env::args().nth(2) {
-            Some(path) => fs::read_to_string(path).map_err(|e| e.to_string()),
-            None => Ok(dui_render_gpui::viewer::demo()),
-        };
+        let input = env::args()
+            .nth(2)
+            .map(|path| fs::read_to_string(path).map_err(|e| e.to_string()));
         return open_map(input);
     }
     let args = parse_args().unwrap_or_else(|message| {

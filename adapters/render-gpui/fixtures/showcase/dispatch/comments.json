@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "id": "cmt-disp-1",
+      "author": "hana",
+      "body": "Verify the native <dialog id=\"instructions\"> overlay can be toggled directly from /collection.html.",
+      "status": "open",
+      "location": {
+        "kind": "screen",
+        "path": "/collection.html",
+        "source": "collection.html:29:9"
+      }
+    },
+    {
+      "id": "cmt-disp-2",
+      "author": "dev",
+      "body": "Pickup board transition links cleanly to Market Street collection view.",
+      "status": "resolved",
+      "location": {
+        "kind": "transition",
+        "path": "/",
+        "to": "/collection.html",
+        "source": "index.html:21:11"
+      }
+    }
+  ]
+}

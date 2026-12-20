@@ -1,0 +1,37 @@
+{
+  "sourceInputs": {
+    "defaultState": "default",
+    "states": {
+      "default": {
+        "slots": {
+          "App.tsx#Orders.status": "ready",
+          "App.tsx#Orders.showFilter": false,
+          "App.tsx#Settings.density": "comfortable"
+        }
+      },
+      "empty": {
+        "slots": {
+          "App.tsx#Orders.status": "empty",
+          "App.tsx#Orders.showFilter": false
+        }
+      },
+      "error": {
+        "slots": {
+          "App.tsx#Orders.status": "error",
+          "App.tsx#Orders.showFilter": false
+        }
+      },
+      "filter-open": {
+        "slots": {
+          "App.tsx#Orders.status": "ready",
+          "App.tsx#Orders.showFilter": true
+        }
+      },
+      "compact": {
+        "slots": {
+          "App.tsx#Settings.density": "compact"
+        }
+      }
+    }
+  }
+}

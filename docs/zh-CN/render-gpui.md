@@ -2,6 +2,8 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
+> ⚠️ 本译文可能已过时，请以[英文原文](../en/render-gpui.md)为准。
+
 > 状态：dui 0.4 G3 实验实现。1983 个单元中 368 个已有官方渲染器证明，1615 个仍为 unsupported。
 >
 > 目标角色（2026-12-18 决定）：此适配器是桌面和 Web 的 GPUI viewer 所使用的单一 GPUI renderer 的起点。GPUI 0.3 升级和 Web 构建在 [#1494](https://github.com/de-novo/dui/issues/1494) 中跟踪。

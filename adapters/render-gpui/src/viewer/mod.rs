@@ -1,22 +1,139 @@
 //! A single GPUI view shared by the desktop and WebAssembly entry points.
 mod archive;
 mod camera;
+pub mod evidence;
 #[path = "../../fixtures/map.rs"]
 mod fixture;
+pub mod manifest;
 mod paint;
 mod ui;
 pub use fixture::demo;
 
 use crate::RenderEnv;
-pub use archive::Archive;
+pub use archive::{Archive, SourceInputs};
 use camera::{Camera, Pos, Rect};
+pub use evidence::{CommentList, DiffReport};
 use gpui::{prelude::*, *};
+pub use manifest::{ProjectEntry, ProjectManifest, validate_relative_path};
 use serde_json::Value;
+use std::collections::BTreeMap;
 
 const BAR: f32 = 64.;
-const PANEL: f32 = 320.;
+const PROJECT_BAR: f32 = 40.;
+const PANEL: f32 = 340.;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum InspectorTab {
+    Inspect,
+    Diff,
+    Comments,
+}
+
+impl InspectorTab {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Inspect => "inspect",
+            Self::Diff => "diff",
+            Self::Comments => "comments",
+        }
+    }
+}
+
+pub struct ProjectBundle {
+    pub entry: ProjectEntry,
+    pub archive: Result<Archive, String>,
+}
+
+/// Built-in multi-project showcase bundled for default web and desktop `--map` launches:
+/// 1. City Guide (40-screen multi-locale stress map — active by default)
+/// 2. Workspace · TSX (real `dui map` TSX expansion with declared states, diff, comments & unverified card)
+/// 3. Dispatch · HTML+CSS (real `dui map examples/dispatch` with declared `<dialog>` overlay, diff & comments)
+pub fn builtin_showcase() -> Vec<ProjectBundle> {
+    let city = ProjectBundle {
+        entry: ProjectEntry {
+            key: "city-guide".into(),
+            name: "City Guide · 40".into(),
+            branch: Some("main".into()),
+            version: Some("demo".into()),
+            archive: "builtin:demo".into(),
+            source_inputs: None,
+            diff: None,
+            comments: None,
+        },
+        archive: Archive::read(&demo()),
+    };
+
+    let workspace_archive = (|| -> Result<Archive, String> {
+        let overview: Value = serde_json::from_str(include_str!(
+            "../../fixtures/showcase/workspace/overview.json"
+        ))
+        .map_err(|e| e.to_string())?;
+        let model = Archive::read(include_str!(
+            "../../fixtures/showcase/workspace/source-model.json"
+        ));
+        let models = BTreeMap::from([("source-model.json".into(), model)]);
+        let mut archive = Archive::from_run(&overview, &models)?;
+        let inputs = SourceInputs::parse(include_str!(
+            "../../fixtures/showcase/workspace/source-inputs.json"
+        ))?;
+        archive.attach_source_inputs(&inputs);
+        let diff = DiffReport::parse(include_str!("../../fixtures/showcase/workspace/diff.json"))?;
+        archive.attach_diff(diff);
+        let comments = CommentList::parse(include_str!(
+            "../../fixtures/showcase/workspace/comments.json"
+        ))?;
+        archive.attach_comments(comments);
+        Ok(archive)
+    })();
+    let workspace = ProjectBundle {
+        entry: ProjectEntry {
+            key: "workspace".into(),
+            name: "Workspace · TSX".into(),
+            branch: Some("main".into()),
+            version: Some("tsx".into()),
+            archive: "showcase/workspace/overview.json".into(),
+            source_inputs: Some("showcase/workspace/source-inputs.json".into()),
+            diff: Some("showcase/workspace/diff.json".into()),
+            comments: Some("showcase/workspace/comments.json".into()),
+        },
+        archive: workspace_archive,
+    };
+
+    let dispatch_archive = (|| -> Result<Archive, String> {
+        let graph: Value =
+            serde_json::from_str(include_str!("../../fixtures/showcase/dispatch/graph.json"))
+                .map_err(|e| e.to_string())?;
+        let model = Archive::read(include_str!(
+            "../../fixtures/showcase/dispatch/source-model.json"
+        ));
+        let models = BTreeMap::from([("source-model.json".into(), model)]);
+        let mut archive = Archive::from_run(&graph, &models)?;
+        let diff = DiffReport::parse(include_str!("../../fixtures/showcase/dispatch/diff.json"))?;
+        archive.attach_diff(diff);
+        let comments = CommentList::parse(include_str!(
+            "../../fixtures/showcase/dispatch/comments.json"
+        ))?;
+        archive.attach_comments(comments);
+        Ok(archive)
+    })();
+    let dispatch = ProjectBundle {
+        entry: ProjectEntry {
+            key: "dispatch".into(),
+            name: "Dispatch · HTML".into(),
+            branch: Some("main".into()),
+            version: Some("html".into()),
+            archive: "showcase/dispatch/graph.json".into(),
+            source_inputs: None,
+            diff: Some("showcase/dispatch/diff.json".into()),
+            comments: Some("showcase/dispatch/comments.json".into()),
+        },
+        archive: dispatch_archive,
+    };
+
+    vec![city, workspace, dispatch]
+}
+
+#[derive(Clone)]
 enum Action {
     Zoom(f32),
     Fit,
@@ -26,9 +143,17 @@ enum Action {
     Close,
     Slot(usize),
     Step(isize),
+    Project(usize),
+    Tab(InspectorTab),
+    State(usize),
+    Overlay(Option<usize>),
+    SelectScreen(usize),
+    CopyLocation(String),
 }
 
 pub struct Viewer {
+    projects: Vec<ProjectBundle>,
+    active_project: usize,
     archive: Archive,
     error: Option<String>,
     env: RenderEnv,
@@ -39,6 +164,8 @@ pub struct Viewer {
     visible: Vec<usize>,
     selected: Option<usize>,
     node: Option<String>,
+    tab: InspectorTab,
+    comment_source: Option<String>,
     drag: Option<(Pos, Pos)>,
     filter: String,
     searching: bool,
@@ -52,7 +179,50 @@ impl Viewer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let (mut archive, error) = match input {
+        let single = ProjectBundle {
+            entry: ProjectEntry {
+                key: "default".into(),
+                name: "Archive".into(),
+                branch: None,
+                version: None,
+                archive: "archive".into(),
+                source_inputs: None,
+                diff: None,
+                comments: None,
+            },
+            archive: input,
+        };
+        Self::new_workspace(vec![single], 0, status, window, cx)
+    }
+
+    pub fn new_workspace(
+        mut projects: Vec<ProjectBundle>,
+        active: usize,
+        status: fn(Value),
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        if projects.is_empty() {
+            projects.push(ProjectBundle {
+                entry: ProjectEntry {
+                    key: "empty".into(),
+                    name: "Empty".into(),
+                    branch: None,
+                    version: None,
+                    archive: "empty".into(),
+                    source_inputs: None,
+                    diff: None,
+                    comments: None,
+                },
+                archive: Err("No projects in manifest".into()),
+            });
+        }
+        let active_project = active.min(projects.len() - 1);
+        let initial = std::mem::replace(
+            &mut projects[active_project].archive,
+            Ok(Archive::default()),
+        );
+        let (mut archive, error) = match initial {
             Ok(data) => (data, None),
             Err(message) => (Archive::default(), Some(message)),
         };
@@ -62,6 +232,8 @@ impl Viewer {
         window.focus(&focus, cx);
         Self {
             visible: (0..archive.cards.len()).collect(),
+            projects,
+            active_project,
             archive,
             error,
             env,
@@ -71,6 +243,8 @@ impl Viewer {
             area: Rect::default(),
             selected: None,
             node: None,
+            tab: InspectorTab::Inspect,
+            comment_source: None,
             drag: None,
             filter: String::new(),
             searching: false,
@@ -96,19 +270,90 @@ impl Viewer {
             }
             "theme" => self.action(Action::Theme, window, cx),
             "viewport" => self.action(Action::Viewport, window, cx),
+            "project" => {
+                let target = self
+                    .projects
+                    .iter()
+                    .position(|p| p.entry.key == value)
+                    .or_else(|| value.parse::<usize>().ok());
+                if let Some(index) = target {
+                    self.action(Action::Project(index), window, cx);
+                }
+            }
+            "tab" => {
+                let tab = match value.as_str() {
+                    "inspect" => Some(InspectorTab::Inspect),
+                    "diff" => Some(InspectorTab::Diff),
+                    "comments" => Some(InspectorTab::Comments),
+                    _ => None,
+                };
+                if let Some(tab) = tab {
+                    self.action(Action::Tab(tab), window, cx);
+                }
+            }
+            "state" => {
+                if let Some(i) = self.selected {
+                    let target = self.archive.cards[i]
+                        .states
+                        .iter()
+                        .position(|s| s.id == value || s.label == value)
+                        .or_else(|| value.parse::<usize>().ok());
+                    if let Some(idx) = target {
+                        self.action(Action::State(idx), window, cx);
+                    }
+                }
+            }
+            "overlay" => {
+                if let Some(i) = self.selected {
+                    if value.is_empty() || value == "none" || value == "base" {
+                        self.action(Action::Overlay(None), window, cx);
+                    } else {
+                        let target = self.archive.cards[i]
+                            .overlays
+                            .iter()
+                            .position(|o| o.name == value || o.id == value)
+                            .or_else(|| value.parse::<usize>().ok());
+                        if let Some(idx) = target {
+                            self.action(Action::Overlay(Some(idx)), window, cx);
+                        }
+                    }
+                }
+            }
+            "select" => {
+                let target = self
+                    .archive
+                    .cards
+                    .iter()
+                    .position(|c| c.route == value || c.name == value)
+                    .or_else(|| value.parse::<usize>().ok());
+                if let Some(idx) = target {
+                    self.action(Action::SelectScreen(idx), window, cx);
+                }
+            }
             _ => {}
         }
+    }
+
+    fn has_projects(&self) -> bool {
+        self.projects.len() > 1
+    }
+
+    fn top_inset(&self) -> f32 {
+        BAR + if self.has_projects() { PROJECT_BAR } else { 0. }
     }
 
     fn viewport(&self) -> Size<Pixels> {
         size(px(self.env.width), px(self.env.height))
     }
+
     fn small(&self, window: &Window) -> bool {
         window.viewport_size().width < px(760.)
     }
+
     fn map_area(&self, window: &Window) -> Rect {
         let mut space = window.viewport_size();
-        space.height -= px(2. * BAR);
+        let top = self.top_inset();
+        space.height -= px(top + BAR);
         if self.selected.is_some() {
             if self.small(window) {
                 space.height -= self.sheet_height(window)
@@ -118,13 +363,15 @@ impl Viewer {
         }
         space.height = space.height.max(px(1.));
         Rect {
-            origin: point(px(0.), px(BAR)),
+            origin: point(px(0.), px(top)),
             size: space,
         }
     }
+
     fn sheet_height(&self, window: &Window) -> Pixels {
-        (window.viewport_size().height * 0.37).min(px(PANEL))
+        (window.viewport_size().height * 0.42).min(px(360.))
     }
+
     fn fit(&mut self, window: &Window) {
         self.area = self.map_area(window);
         let links: std::collections::BTreeSet<_> = self.archive.edges.iter().copied().collect();
@@ -136,12 +383,52 @@ impl Viewer {
         self.camera = Camera::fit(self.area, self.viewport(), self.visible.len(), &linked);
     }
 
+    fn switch_project(&mut self, index: usize, window: &Window) {
+        if index >= self.projects.len() || index == self.active_project {
+            return;
+        }
+        let prev = match self.error.take() {
+            Some(err) => Err(err),
+            None => Ok(std::mem::take(&mut self.archive)),
+        };
+        self.projects[self.active_project].archive = prev;
+        self.active_project = index;
+        let next = std::mem::replace(
+            &mut self.projects[self.active_project].archive,
+            Ok(Archive::default()),
+        );
+        match next {
+            Ok(mut archive) => {
+                archive.layout(&self.env, window, None);
+                self.archive = archive;
+                self.error = None;
+            }
+            Err(err) => {
+                self.archive = Archive::default();
+                self.error = Some(err);
+            }
+        }
+        self.filter.clear();
+        self.searching = false;
+        self.selected = None;
+        self.node = None;
+        self.comment_source = None;
+        self.overview = None;
+        self.tab = InspectorTab::Inspect;
+        self.visible = (0..self.archive.cards.len()).collect();
+        self.fit(window);
+    }
+
     fn select(&mut self, i: usize, window: &Window) {
+        if i >= self.archive.cards.len() {
+            return;
+        }
         if self.selected.is_none() {
             self.overview = Some(self.camera);
         }
         self.selected = Some(i);
         self.node = None;
+        self.comment_source = None;
         self.searching = false;
         self.area = self.map_area(window);
         let target = Camera::fit(self.area, self.viewport(), 1, &[]);
@@ -158,6 +445,7 @@ impl Viewer {
     fn close(&mut self, window: &Window) {
         self.selected = None;
         self.node = None;
+        self.comment_source = None;
         self.area = self.map_area(window);
         if let Some(saved) = self.overview.take() {
             self.camera = saved;
@@ -230,6 +518,39 @@ impl Viewer {
                     self.archive.layout(&self.env, window, Some(i));
                 }
             }
+            Action::State(index) => {
+                if let Some(i) = self.selected {
+                    self.archive.cards[i].select_state(index);
+                    self.archive.layout(&self.env, window, Some(i));
+                }
+            }
+            Action::Overlay(overlay) => {
+                if let Some(i) = self.selected {
+                    self.archive.cards[i].select_overlay(overlay);
+                    self.archive.layout(&self.env, window, Some(i));
+                }
+            }
+            Action::Project(index) => self.switch_project(index, window),
+            Action::Tab(tab) => {
+                self.tab = tab;
+                self.comment_source = None;
+                if self.selected.is_none()
+                    && let Some(&first) = self.visible.first()
+                {
+                    self.select(first, window);
+                }
+            }
+            Action::SelectScreen(index) => {
+                if !self.visible.contains(&index) {
+                    self.filter.clear();
+                    self.visible = (0..self.archive.cards.len()).collect();
+                    self.fit(window);
+                }
+                self.select(index, window);
+            }
+            Action::CopyLocation(loc) => {
+                self.comment_source = Some(loc);
+            }
             Action::Step(step) => {
                 if !self.visible.is_empty() {
                     let pos = self
@@ -289,7 +610,38 @@ impl Viewer {
                 "/" => Action::Filter,
                 "v" => Action::Viewport,
                 "t" => Action::Theme,
-                "s" => Action::Slot(0),
+                "p" if self.has_projects() => {
+                    Action::Project((self.active_project + 1) % self.projects.len())
+                }
+                "1" => Action::Tab(InspectorTab::Inspect),
+                "2" => Action::Tab(InspectorTab::Diff),
+                "3" => Action::Tab(InspectorTab::Comments),
+                "s" => {
+                    if let Some(i) = self.selected
+                        && !self.archive.cards[i].states.is_empty()
+                    {
+                        let next = (self.archive.cards[i].active_state + 1)
+                            % self.archive.cards[i].states.len();
+                        Action::State(next)
+                    } else {
+                        Action::Slot(0)
+                    }
+                }
+                "o" => {
+                    if let Some(i) = self.selected
+                        && !self.archive.cards[i].overlays.is_empty()
+                    {
+                        let card = &self.archive.cards[i];
+                        let next = match card.active_overlay {
+                            None => Some(0),
+                            Some(idx) if idx + 1 < card.overlays.len() => Some(idx + 1),
+                            Some(_) => None,
+                        };
+                        Action::Overlay(next)
+                    } else {
+                        return;
+                    }
+                }
                 _ => return,
             };
             self.action(action, window, cx);
@@ -316,6 +668,7 @@ impl Viewer {
             }
             if let Ok(frame) = &self.archive.cards[i].frame {
                 self.node = paint::hit(&frame.layout.tree.root, local).map(|n| n.id.clone());
+                self.comment_source = None;
             }
         } else {
             self.close(window);
@@ -335,5 +688,121 @@ mod tests {
         let m = dui_core::source_model::SourceModel::from_json(&super::demo()).expect("fixture");
         assert_eq!(m.screens.len(), 40);
         assert_eq!(m.screen_edges().len(), 32);
+    }
+
+    #[test]
+    fn builtin_showcase_loads_all_three_projects_with_evidence() {
+        let bundles = super::builtin_showcase();
+        assert_eq!(bundles.len(), 3);
+
+        // 1. City Guide (40 screens, no diff/comments)
+        let city = bundles[0].archive.as_ref().expect("city guide");
+        assert_eq!(city.cards.len(), 40);
+        assert!(city.diff.is_none());
+        assert!(city.comments.is_empty());
+
+        // 2. Workspace TSX (real dui map expansion + unverified billing card)
+        let ws = bundles[1].archive.as_ref().expect("workspace");
+        assert_eq!(ws.cards.len(), 5);
+        let orders = ws
+            .cards
+            .iter()
+            .find(|c| c.route == "/orders")
+            .expect("orders screen");
+        assert!(orders.states.len() >= 4);
+        assert_eq!(orders.active_state_label(), Some("default"));
+        let billing = ws
+            .cards
+            .iter()
+            .find(|c| c.route == "/billing")
+            .expect("billing screen");
+        assert!(
+            billing
+                .frame
+                .as_ref()
+                .is_err_and(|e| e.contains("unverified · not-rendered"))
+        );
+        let diff = ws.diff.as_ref().expect("workspace diff");
+        assert_eq!(diff.summary.changed, 2);
+        assert_eq!(diff.summary.added, 1);
+        assert_eq!(ws.comments.len(), 3);
+
+        // 3. Dispatch HTML+CSS (real dui map examples/dispatch with declared dialog overlay)
+        let disp = bundles[2].archive.as_ref().expect("dispatch");
+        assert_eq!(disp.cards.len(), 3);
+        let collection = disp
+            .cards
+            .iter()
+            .find(|c| c.route == "/collection.html")
+            .expect("collection screen");
+        assert_eq!(collection.overlays.len(), 1);
+        assert_eq!(collection.overlays[0].name, "instructions");
+        assert!(disp.diff.is_some());
+        assert_eq!(disp.comments.len(), 2);
+    }
+
+    #[test]
+    fn real_showcase_state_and_overlay_switching_projects_real_ui() {
+        let env = crate::RenderEnv::default();
+        let mut bundles = super::builtin_showcase();
+
+        // Workspace: /orders switches between declared states; /overview invents none.
+        let ws = bundles[1].archive.as_mut().expect("workspace");
+        let overview = ws
+            .cards
+            .iter()
+            .find(|c| c.route == "/overview")
+            .expect("overview");
+        assert!(!overview.has_controls());
+
+        let orders = ws
+            .cards
+            .iter_mut()
+            .find(|c| c.route == "/orders")
+            .expect("orders");
+        let ready_json = orders.model(&env).to_string();
+        assert!(ready_json.contains("Active shipments"));
+        assert!(!ready_json.contains("No orders queued"));
+
+        let empty_idx = orders
+            .states
+            .iter()
+            .position(|s| s.id == "empty")
+            .expect("empty state");
+        orders.select_state(empty_idx);
+        let empty_json = orders.model(&env).to_string();
+        assert!(empty_json.contains("No orders queued"));
+        assert!(!empty_json.contains("Active shipments"));
+
+        let filter_idx = orders
+            .states
+            .iter()
+            .position(|s| s.id == "filter-open")
+            .expect("filter-open state");
+        orders.select_state(filter_idx);
+        let filter_json = orders.model(&env).to_string();
+        assert!(filter_json.contains("Region filter active"));
+        assert!(filter_json.contains("서울 물류센터"));
+
+        // Dispatch: /collection.html toggles its declared <dialog id="instructions"> overlay.
+        let disp = bundles[2].archive.as_mut().expect("dispatch");
+        let collection = disp
+            .cards
+            .iter_mut()
+            .find(|c| c.route == "/collection.html")
+            .expect("collection");
+        let base_json = collection.model(&env).to_string();
+        assert!(!base_json.contains("dui:overlay-host"));
+        collection.select_overlay(Some(0));
+        let overlay_json = collection.model(&env).to_string();
+        assert!(overlay_json.contains("dui:overlay-host"));
+        assert!(overlay_json.contains("instructions"));
+        collection.select_overlay(None);
+        assert!(
+            !collection
+                .model(&env)
+                .to_string()
+                .contains("dui:overlay-host")
+        );
     }
 }
