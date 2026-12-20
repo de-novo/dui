@@ -13615,6 +13615,42 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridTemplateRows=unresolved"
     },
     {
+      "cell": "style.gridTemplateAreas=gridAreas",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridTemplateAreas",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridTemplateAreas--gridAreas.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridTemplateAreas=gridAreas"
+    },
+    {
+      "cell": "style.gridTemplateAreas=none",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridTemplateAreas",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridTemplateAreas--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridTemplateAreas=none"
+    },
+    {
+      "cell": "style.gridTemplateAreas=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridTemplateAreas",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridTemplateAreas--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridTemplateAreas=inherit"
+    },
+    {
+      "cell": "style.gridTemplateAreas=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridTemplateAreas",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridTemplateAreas--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridTemplateAreas=token"
+    },
+    {
+      "cell": "style.gridTemplateAreas=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridTemplateAreas--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridTemplateAreas=unresolved"
+    },
+    {
       "cell": "style.gridAutoFlow=row",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridAutoFlow",
@@ -13796,6 +13832,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnStart=number"
     },
     {
+      "cell": "style.gridColumnStart=gridLine",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridColumnStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnStart--gridLine.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnStart=gridLine"
+    },
+    {
       "cell": "style.gridColumnStart=auto",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridColumnStart",
@@ -13830,6 +13873,13 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridColumnEnd",
       "fixture": "adapters/render-web/fixtures/cells/style.gridColumnEnd--number.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnEnd=number"
+    },
+    {
+      "cell": "style.gridColumnEnd=gridLine",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridColumnEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnEnd--gridLine.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnEnd=gridLine"
     },
     {
       "cell": "style.gridColumnEnd=auto",
@@ -13897,6 +13947,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowStart=number"
     },
     {
+      "cell": "style.gridRowStart=gridLine",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridRowStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridRowStart--gridLine.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowStart=gridLine"
+    },
+    {
       "cell": "style.gridRowStart=auto",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridRowStart",
@@ -13931,6 +13988,13 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridRowEnd",
       "fixture": "adapters/render-web/fixtures/cells/style.gridRowEnd--number.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowEnd=number"
+    },
+    {
+      "cell": "style.gridRowEnd=gridLine",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridRowEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridRowEnd--gridLine.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowEnd=gridLine"
     },
     {
       "cell": "style.gridRowEnd=auto",
