@@ -238,7 +238,7 @@
                 "property": "inlineTruncation",
                 "value": {
                   "kind": "keyword",
-                  "value": "ellipsis"
+                  "value": "clip"
                 },
                 "from": {
                   "syntax": "inline",

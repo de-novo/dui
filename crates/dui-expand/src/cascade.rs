@@ -7058,6 +7058,60 @@ fn css_length_text(length: &sm::Length) -> String {
     )
 }
 
+fn length_expression_css_text(expression: &sm::LengthExpressionNode) -> String {
+    use sm::LengthExpressionNode as Node;
+    match expression {
+        Node::Dimension { value, unit } => css_length_text(&sm::Length {
+            value: *value,
+            unit: *unit,
+        }),
+        Node::Number { value } => css_number(*value),
+        Node::Sum { terms } => format!(
+            "calc({})",
+            terms
+                .iter()
+                .map(length_expression_css_text)
+                .collect::<Vec<_>>()
+                .join(" + ")
+        ),
+        Node::Negate { value } => format!("calc(-1 * {})", length_expression_css_text(value)),
+        Node::Product { factors } => format!(
+            "calc({})",
+            factors
+                .iter()
+                .map(length_expression_css_text)
+                .collect::<Vec<_>>()
+                .join(" * ")
+        ),
+        Node::Invert { value } => format!("calc(1 / {})", length_expression_css_text(value)),
+        Node::Min { values } | Node::Max { values } => {
+            let name = if matches!(expression, Node::Min { .. }) {
+                "min"
+            } else {
+                "max"
+            };
+            format!(
+                "{name}({})",
+                values
+                    .iter()
+                    .map(length_expression_css_text)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        }
+        Node::Clamp {
+            min,
+            preferred,
+            max,
+        } => format!(
+            "clamp({}, {}, {})",
+            length_expression_css_text(min),
+            length_expression_css_text(preferred),
+            length_expression_css_text(max)
+        ),
+    }
+}
+
 fn position_axis_css_text(axis: &sm::FillAxisPosition) -> String {
     let alignment = css_number(axis.alignment * 100.0);
     let Some(offset) = &axis.offset else {
@@ -7104,6 +7158,21 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
             css_length_text(preferred),
             css_length_text(max)
         )),
+        sm::StyleValue::LengthExpression { expression } => {
+            Some(length_expression_css_text(expression))
+        }
+        sm::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } => {
+            let horizontal = length_expression_css_text(horizontal);
+            let vertical = length_expression_css_text(vertical);
+            Some(if horizontal == vertical {
+                horizontal
+            } else {
+                format!("{horizontal} {vertical}")
+            })
+        }
         sm::StyleValue::Color { value, .. } => Some(value.clone()),
         sm::StyleValue::Number { value } => Some(css_number(*value)),
         sm::StyleValue::Keyword { value } => Some(value.clone()),
@@ -7670,6 +7739,131 @@ enum Substitution {
     Unknown,
 }
 
+/// The winning registration for a custom property registered with the `<length>`
+/// syntax. Other typed syntaxes stay unmodeled: their computed-value-time
+/// validation is not proven here, so consumers keep the unknown environment.
+fn length_registration<'a>(
+    table: &'a sm::BuiltCssCascade,
+    name: &str,
+) -> Option<&'a sm::BuiltCssRegisteredProperty> {
+    table
+        .registered_properties
+        .iter()
+        .rev()
+        .find(|registration| registration.name == name)
+        .filter(|registration| registration.syntax.trim() == "<length>")
+}
+
+thread_local! {
+    static LENGTH_REGISTERED_VALUE_CACHE: RefCell<
+        BTreeMap<(usize, usize, String, usize), CustomEnvironmentValue>,
+    > = RefCell::new(BTreeMap::new());
+}
+
+/// Custom-property resolution for substitution consumers. A `<length>`-registered
+/// property follows its registration semantics here because the substitution
+/// validates the computed type before exposing the value; every other consumer
+/// keeps the conservative unregistered-or-unknown environment.
+fn custom_property_value_for_substitution(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    name: &str,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> CustomEnvironmentValue {
+    let Some(registration) = length_registration(table, name) else {
+        return custom_property_value(table, tree, element, name, viewport, color_scheme);
+    };
+    let key = (
+        tree.evaluation_scope,
+        tree.table_identity,
+        name.to_owned(),
+        element,
+    );
+    if let Some(value) =
+        LENGTH_REGISTERED_VALUE_CACHE.with(|cache| cache.borrow().get(&key).cloned())
+    {
+        return value;
+    }
+    let value = custom_property_value_uncached(
+        table,
+        tree,
+        element,
+        name,
+        viewport,
+        color_scheme,
+        RegistrationSemantics::Valid(registration),
+    );
+    LENGTH_REGISTERED_VALUE_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, value.clone());
+    });
+    value
+}
+
+/// CSS Values 4 §5 length units: absolute, font-relative, viewport-relative
+/// (including the small/large/dynamic prefixes) and container query units.
+const REGISTERED_LENGTH_UNITS: &[&str] = &[
+    "px", "cm", "mm", "q", "in", "pt", "pc", "em", "rem", "ex", "rex", "cap", "rcap", "ch", "rch",
+    "ic", "ric", "lh", "rlh", "vw", "vh", "vi", "vb", "vmin", "vmax", "lvw", "lvh", "lvi", "lvb",
+    "lvmin", "lvmax", "svw", "svh", "svi", "svb", "svmin", "svmax", "dvw", "dvh", "dvi", "dvb",
+    "dvmin", "dvmax", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax",
+];
+
+/// Whether the text parses as one CSS `<length>`: a length dimension, a unitless
+/// zero, or one complete math function type-checking as a length (CSS Values 4
+/// §10.9). Percentages never match a plain `<length>` syntax.
+fn valid_registered_length_text(text: &str) -> bool {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    if dui_css::math::math_function_value(trimmed) {
+        return dui_css::math::complete_math_function_value(trimmed)
+            && dui_css::math::length_expression(trimmed).is_ok();
+    }
+    if trimmed == "0" {
+        return true;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    REGISTERED_LENGTH_UNITS.iter().any(|unit| {
+        lower
+            .strip_suffix(unit)
+            .and_then(|number| number.parse::<f64>().ok())
+            .is_some_and(|value| value.is_finite())
+    })
+}
+
+/// css-properties-values-api-1 §3: when a registered custom property's substituted
+/// value violates its `<length>` syntax, the property is invalid at computed-value
+/// time and resets to the registered initial value; without an initial value the
+/// computed value is the guaranteed-invalid value, which invalidates the consumer.
+fn validate_registered_length(
+    nested: Substitution,
+    registration: &sm::BuiltCssRegisteredProperty,
+) -> Substitution {
+    let violates = match &nested {
+        Substitution::Value { text, .. } => !valid_registered_length_text(text),
+        Substitution::Invalid => true,
+        Substitution::Unknown => return nested,
+    };
+    if !violates {
+        return nested;
+    }
+    let Some(initial) = registration.initial_value.as_deref() else {
+        return Substitution::Invalid;
+    };
+    if valid_registered_length_text(initial) {
+        Substitution::Value {
+            text: initial.trim().to_owned(),
+            exact_typed: None,
+            standalone: true,
+        }
+    } else {
+        Substitution::Invalid
+    }
+}
+
 fn substitute_vars(
     text: &str,
     table: &sm::BuiltCssCascade,
@@ -7739,7 +7933,14 @@ fn substitute_vars(
         let environment = if active.contains(name) {
             CustomEnvironmentValue::Invalid
         } else {
-            custom_property_value(table, tree, element, name, viewport, color_scheme)
+            custom_property_value_for_substitution(
+                table,
+                tree,
+                element,
+                name,
+                viewport,
+                color_scheme,
+            )
         };
         let replacement = match environment {
             CustomEnvironmentValue::Value {
@@ -7767,6 +7968,10 @@ fn substitute_vars(
                     }
                 };
                 active.remove(name);
+                let nested = match length_registration(table, name) {
+                    Some(registration) => validate_registered_length(nested, registration),
+                    None => nested,
+                };
                 if matches!(nested, Substitution::Invalid) {
                     if let Some(fallback) = fallback {
                         substitute_vars(
@@ -8626,6 +8831,21 @@ fn parse_backdrop_blur_text(text: &str, viewport: Option<Viewport>) -> Option<sm
     parse_length_text(inner).or_else(|| parse_calc_length_viewport(inner, viewport))
 }
 
+fn typed_math_substitution(
+    css_property: &str,
+    text: &str,
+) -> Option<Result<sm::StyleValue, String>> {
+    if !dui_css::math::complete_math_function_value(text) {
+        return None;
+    }
+    Some(
+        match dui_css::cascade::typed_value(css_property, text.trim()) {
+            sm::StyleValue::Unresolved { reason, .. } => Err(reason),
+            value => Ok(value),
+        },
+    )
+}
+
 fn parse_substituted_value(text: &str, viewport: Option<Viewport>) -> Option<sm::StyleValue> {
     let text = text.trim();
     if let Some(value) = parse_length_text(text) {
@@ -8906,29 +9126,54 @@ fn resolve_custom_properties(
                     &text,
                 ))
             } else {
-                exact_typed
-                    .or_else(|| {
-                        (property == sm::StyleProperty::FontFamily)
-                            .then(|| normalize_font_family_list(&text))
-                            .flatten()
-                            .map(|value| sm::StyleValue::Keyword { value })
-                    })
-                    .or_else(|| {
-                        dui_css::declaration(&declaration_css_property, &text)
-                            .map(|(_, value)| value)
-                            .filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. }))
-                    })
-                    .or_else(|| parse_substituted_value(&text, viewport))
-                    .or_else(|| {
-                        (property == sm::StyleProperty::BoxShadow)
-                            .then(|| parse_box_shadow_text(&text))
-                            .flatten()
-                    })
-                    .or_else(|| {
-                        (property == sm::StyleProperty::BackdropBlur)
-                            .then(|| parse_backdrop_blur_text(&text, viewport))
-                            .flatten()
-                    })
+                // A parse must fit the consuming grammar before it can win.
+                // Scalar-shaped first parses of a compound value (such as a
+                // border-spacing pair) fall through to the property-aware
+                // parser instead of dropping the substituted declaration.
+                let fits_property = |value: &sm::StyleValue| {
+                    accepts_style_value(property, value)
+                        || border_width_keyword_value(property, value)
+                        || (matches!(
+                            property,
+                            sm::StyleProperty::DotRadius
+                                | sm::StyleProperty::DotColor
+                                | sm::StyleProperty::TileWidth
+                                | sm::StyleProperty::TileHeight
+                        ) && matches!(value, sm::StyleValue::FillLayers { .. }))
+                };
+                let mut first_unfit = None;
+                let mut accepted = None;
+                for candidate in [
+                    exact_typed,
+                    (property == sm::StyleProperty::FontFamily)
+                        .then(|| normalize_font_family_list(&text))
+                        .flatten()
+                        .map(|value| sm::StyleValue::Keyword { value }),
+                    parse_calc_length_viewport(&text, viewport),
+                    typed_math_substitution(&declaration_css_property, &text).and_then(Result::ok),
+                    dui_css::declaration(&declaration_css_property, &text)
+                        .map(|(_, value)| value)
+                        .filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. })),
+                    parse_substituted_value(&text, viewport),
+                    (property == sm::StyleProperty::BoxShadow)
+                        .then(|| parse_box_shadow_text(&text))
+                        .flatten(),
+                    (property == sm::StyleProperty::BackdropBlur)
+                        .then(|| parse_backdrop_blur_text(&text, viewport))
+                        .flatten(),
+                ]
+                .into_iter()
+                .flatten()
+                {
+                    if fits_property(&candidate) {
+                        accepted = Some(candidate);
+                        break;
+                    }
+                    if first_unfit.is_none() {
+                        first_unfit = Some(candidate);
+                    }
+                }
+                accepted.or(first_unfit)
             };
             if let Some(typed) = typed {
                 let fill_scalar_context = matches!(
@@ -8952,10 +9197,16 @@ fn resolve_custom_properties(
                     Decision::Absent
                 }
             } else {
+                let reason = typed_math_substitution(&declaration_css_property, &text)
+                    .and_then(Result::err)
+                    .unwrap_or_else(|| {
+                        "CSS value after custom-property substitution requires unsupported evaluation"
+                            .into()
+                    });
                 Decision::Winner {
                     value: sm::StyleValue::Unresolved {
                         text,
-                        reason: "CSS value after custom-property substitution requires unsupported evaluation".into(),
+                        reason,
                         refinement: None,
                     },
                     from,
@@ -8973,6 +9224,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::Order => "order",
         P::TextAlign => "text-align",
         P::BorderCollapse => "border-collapse",
+        P::TableLayout => "table-layout",
+        P::BorderSpacing => "border-spacing",
         P::CaptionSide => "caption-side",
         P::VerticalAlign => "vertical-align",
         P::TextTransform => "text-transform",
@@ -9111,6 +9364,8 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "order" => P::Order,
         "text-align" => P::TextAlign,
         "border-collapse" => P::BorderCollapse,
+        "table-layout" => P::TableLayout,
+        "border-spacing" => P::BorderSpacing,
         "caption-side" => P::CaptionSide,
         "vertical-align" => P::VerticalAlign,
         "text-transform" => P::TextTransform,
@@ -9132,10 +9387,12 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "border-left-color" => P::BorderLeftColor,
         "border-left-style" => P::BorderLeftStyle,
         "position" => P::Position,
-        "top" => P::Top,
-        "right" => P::Right,
-        "bottom" => P::Bottom,
-        "left" => P::Left,
+        // Schedule both spellings even if a physical declaration is the
+        // only candidate. The decision still requires proven axis mapping.
+        "top" | "inset-block-start" => P::Top,
+        "right" | "inset-inline-end" => P::Right,
+        "bottom" | "inset-block-end" => P::Bottom,
+        "left" | "inset-inline-start" => P::Left,
         "z-index" => P::ZIndex,
         "display" => P::Display,
         "float" => P::Float,
@@ -10022,12 +10279,14 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
             style_value_css_text(value).and_then(|text| fill_size_list_text(&text).map(Some))
         }
         sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Token { .. } => None,
     }
@@ -12226,7 +12485,9 @@ fn union_model_rejection_reason(
         value => {
             let class = match value {
                 sm::StyleValue::Length { .. } => "length value",
-                sm::StyleValue::Clamp { .. } => "length calculation",
+                sm::StyleValue::Clamp { .. } | sm::StyleValue::LengthExpression { .. } => {
+                    "length calculation"
+                }
                 sm::StyleValue::Number { .. } => "numeric value",
                 sm::StyleValue::Color { .. } => "color value",
                 sm::StyleValue::Tracks { .. } => "grid track list",
@@ -12234,6 +12495,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
+                sm::StyleValue::BorderSpacing { .. } => "border spacing pair",
                 sm::StyleValue::Position { .. } => "position value",
                 sm::StyleValue::Unresolved { .. } => "unresolved value",
                 sm::StyleValue::Keyword { .. } | sm::StyleValue::Token { .. } => {
@@ -13339,82 +13601,6 @@ fn unmodeled_candidate_rule_ids(
 // type. Limit this path to whole spacing components with no inheritance,
 // where the consumer and declaration share the same font environment.
 // Do not cache the candidate as a general custom-property token stream.
-fn substituted_spacing(
-    raw: &str,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    index: usize,
-    viewport: Option<Viewport>,
-    scheme: Option<sm::ColorScheme>,
-) -> Option<String> {
-    if !raw.contains("var(") || raw.len() > 512 {
-        return None;
-    }
-    if let Substitution::Value { text, .. } = substitute_vars(
-        raw,
-        table,
-        tree,
-        index,
-        viewport,
-        scheme,
-        &mut BTreeSet::new(),
-        0,
-    ) {
-        return (text.len() <= 512).then_some(text);
-    }
-    let mut lengths = Vec::new();
-    for component in raw.split_ascii_whitespace() {
-        if lengths.len() == 2 {
-            return None;
-        }
-        let name = component.strip_prefix("var(")?.strip_suffix(')')?;
-        let registration = table
-            .registered_properties
-            .iter()
-            .rev()
-            .find(|r| r.name == name)?;
-        if registration.inherits || registration.syntax.trim() != "<length>" {
-            return None;
-        }
-        let CustomEnvironmentValue::Value { raw, element, .. } = custom_property_value_uncached(
-            table,
-            tree,
-            index,
-            name,
-            viewport,
-            scheme,
-            RegistrationSemantics::Valid(registration),
-        ) else {
-            return None;
-        };
-        if element.is_some_and(|at| at != index) || raw.len() > 512 {
-            return None;
-        }
-        let Substitution::Value { text, .. } = substitute_vars(
-            &raw,
-            table,
-            tree,
-            index,
-            viewport,
-            scheme,
-            &mut BTreeSet::new(),
-            0,
-        ) else {
-            return None;
-        };
-        let length =
-            parse_length_text(&text).or_else(|| parse_calc_length_viewport(&text, viewport))?;
-        if !matches!(&length, sm::StyleValue::Length {value,unit: sm::LengthUnit::Px | sm::LengthUnit::Rem | sm::LengthUnit::Em} if value.is_finite() && *value >= 0.0)
-        {
-            return None;
-        }
-        // Keep relative units until layout has the actual root and cell font sizes.
-        lengths.push(text.trim().to_owned());
-    }
-    let text = lengths.join(" ");
-    (!text.is_empty() && text.len() <= 512).then_some(text)
-}
-
 #[allow(clippy::too_many_arguments)]
 fn collect_unmodeled_decisions(
     node: &sm::Node,
@@ -13453,18 +13639,7 @@ fn collect_unmodeled_decisions(
                         continue;
                     }
                     let effect = dui_css::property_effects::classify(css_property);
-                    let substituted_value = if css_property == "border-spacing" {
-                        custom_declaration_raw_text(&from.text).and_then(|raw| {
-                            substituted_spacing(
-                                raw,
-                                table,
-                                tree,
-                                element_index,
-                                viewport,
-                                color_scheme,
-                            )
-                        })
-                    } else if animation_timing_declaration_property(css_property) {
+                    let substituted_value = if animation_timing_declaration_property(css_property) {
                         substituted_animation_value(
                             &from.text,
                             table,
@@ -14407,7 +14582,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 23] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 24] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -14425,6 +14600,7 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 23] = [
     sm::StyleProperty::TextIndent,
     sm::StyleProperty::LineBreakStrategy,
     sm::StyleProperty::CaptionSide,
+    sm::StyleProperty::BorderSpacing,
     sm::StyleProperty::ListStyleType,
     sm::StyleProperty::ListStyleImage,
     sm::StyleProperty::ListStylePosition,
@@ -14527,6 +14703,925 @@ fn resolve_inherited_length_px(
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+struct InheritedMathValue {
+    value: f64,
+    length_power: i32,
+}
+
+fn inherited_math_value(
+    expression: &sm::LengthExpressionNode,
+    property: sm::StyleProperty,
+    reference_font_size: Option<FontSizeState>,
+    root_font_size: Option<FontSizeState>,
+    viewport: Option<Viewport>,
+    depth: usize,
+) -> Result<Option<InheritedMathValue>, String> {
+    use sm::LengthExpressionNode as Node;
+    if depth > 16 {
+        return Err(
+            "Cannot resolve inherited border-spacing because the calculation is too deep".into(),
+        );
+    }
+    let same_type = |left: InheritedMathValue, right: InheritedMathValue| {
+        left.length_power == right.length_power
+    };
+    match expression {
+        Node::Number { value } => Ok(Some(InheritedMathValue {
+            value: *value,
+            length_power: 0,
+        })),
+        Node::Dimension { value, unit } => resolve_inherited_length_px(
+            &sm::Length {
+                value: *value,
+                unit: *unit,
+            },
+            property,
+            reference_font_size,
+            root_font_size,
+            viewport,
+        )
+        .map(|px| {
+            px.map(|value| InheritedMathValue {
+                value,
+                length_power: 1,
+            })
+        }),
+        Node::Sum { terms } => {
+            let mut total: Option<InheritedMathValue> = None;
+            for term in terms {
+                let Some(next) = inherited_math_value(
+                    term,
+                    property,
+                    reference_font_size,
+                    root_font_size,
+                    viewport,
+                    depth + 1,
+                )?
+                else {
+                    return Ok(None);
+                };
+                total = Some(match total {
+                    Some(mut total) => {
+                        if !same_type(total, next) {
+                            return Err(
+                                "Cannot resolve inherited border-spacing because the calculation types do not match"
+                                    .into(),
+                            );
+                        }
+                        total.value += next.value;
+                        total
+                    }
+                    None => next,
+                });
+            }
+            Ok(total)
+        }
+        Node::Negate { value } => {
+            let Some(mut value) = inherited_math_value(
+                value,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            value.value = -value.value;
+            Ok(Some(value))
+        }
+        Node::Product { factors } => {
+            let mut total: Option<InheritedMathValue> = None;
+            for factor in factors {
+                let Some(next) = inherited_math_value(
+                    factor,
+                    property,
+                    reference_font_size,
+                    root_font_size,
+                    viewport,
+                    depth + 1,
+                )?
+                else {
+                    return Ok(None);
+                };
+                total = Some(match total {
+                    Some(mut total) => {
+                        total.value *= next.value;
+                        total.length_power += next.length_power;
+                        total
+                    }
+                    None => next,
+                });
+            }
+            Ok(total)
+        }
+        Node::Invert { value } => {
+            let Some(mut value) = inherited_math_value(
+                value,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            value.value = 1.0 / value.value;
+            value.length_power = -value.length_power;
+            Ok(Some(value))
+        }
+        Node::Min { values } | Node::Max { values } => {
+            let maximum = matches!(expression, Node::Max { .. });
+            let mut result: Option<InheritedMathValue> = None;
+            for value in values {
+                let Some(next) = inherited_math_value(
+                    value,
+                    property,
+                    reference_font_size,
+                    root_font_size,
+                    viewport,
+                    depth + 1,
+                )?
+                else {
+                    return Ok(None);
+                };
+                result = Some(match result {
+                    Some(mut result) => {
+                        if !same_type(result, next) {
+                            return Err(
+                                "Cannot resolve inherited border-spacing because the calculation types do not match"
+                                    .into(),
+                            );
+                        }
+                        result.value = if maximum {
+                            result.value.max(next.value)
+                        } else {
+                            result.value.min(next.value)
+                        };
+                        result
+                    }
+                    None => next,
+                });
+            }
+            Ok(result)
+        }
+        Node::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            let Some(min) = inherited_math_value(
+                min,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            let Some(preferred) = inherited_math_value(
+                preferred,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            let Some(max) = inherited_math_value(
+                max,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            if !same_type(min, preferred) || !same_type(min, max) {
+                return Err(
+                    "Cannot resolve inherited border-spacing because the calculation types do not match"
+                        .into(),
+                );
+            }
+            let value = if preferred.value <= min.value {
+                min.value
+            } else if preferred.value >= max.value {
+                max.value
+            } else {
+                preferred.value
+            };
+            Ok(Some(InheritedMathValue {
+                value,
+                length_power: min.length_power,
+            }))
+        }
+    }
+}
+
+fn inherited_math_length_px(
+    expression: &sm::LengthExpressionNode,
+    property: sm::StyleProperty,
+    reference_font_size: Option<FontSizeState>,
+    root_font_size: Option<FontSizeState>,
+    viewport: Option<Viewport>,
+) -> Result<Option<f64>, String> {
+    let Some(value) = inherited_math_value(
+        expression,
+        property,
+        reference_font_size,
+        root_font_size,
+        viewport,
+        0,
+    )?
+    else {
+        return Ok(None);
+    };
+    if value.length_power != 1 {
+        return Err(
+            "Cannot resolve inherited border-spacing because the calculation is not a length"
+                .into(),
+        );
+    }
+    Ok(Some(value.value))
+}
+
+fn spacing_dimension(px: f64) -> sm::LengthExpressionNode {
+    sm::LengthExpressionNode::Dimension {
+        value: px,
+        unit: sm::LengthUnit::Px,
+    }
+}
+
+/// References a length calculation can resolve against at computed-value time.
+/// Any basis left `None` keeps its terms symbolic, per CSS Values and Units 4
+/// §10.11: a math function is computed only to the extent possible.
+#[derive(Clone, Copy, Debug)]
+struct ComputedMathContext {
+    /// The font size `em` resolves against: the parent font for `font-size`
+    /// itself, the element's own font for every other property.
+    em_px: Option<f64>,
+    /// The basis a percentage resolves against. Most length properties keep
+    /// percentages symbolic at computed-value time because their basis is the
+    /// containing block, which is layout information. Font-relative consumers
+    /// pass the reference font size instead.
+    percent_px: Option<f64>,
+    root_px: Option<f64>,
+    viewport: Option<Viewport>,
+}
+
+/// One evaluated node: either a number with its unit signature, or a partially
+/// simplified symbolic node for the parts whose basis is unproven.
+#[derive(Clone, Debug)]
+enum ComputedMath {
+    Numeric {
+        value: f64,
+        length_power: i32,
+        percent_power: i32,
+    },
+    Symbolic(sm::LengthExpressionNode),
+}
+
+impl ComputedMath {
+    fn scalar(value: f64) -> Self {
+        ComputedMath::Numeric {
+            value,
+            length_power: 0,
+            percent_power: 0,
+        }
+    }
+
+    fn length_px(value: f64) -> Self {
+        ComputedMath::Numeric {
+            value,
+            length_power: 1,
+            percent_power: 0,
+        }
+    }
+
+    fn percentage(value: f64) -> Self {
+        ComputedMath::Numeric {
+            value,
+            length_power: 0,
+            percent_power: 1,
+        }
+    }
+
+    fn same_signature(&self, other: &ComputedMath) -> bool {
+        match (self, other) {
+            (
+                ComputedMath::Numeric {
+                    length_power: left_length,
+                    percent_power: left_percent,
+                    ..
+                },
+                ComputedMath::Numeric {
+                    length_power: right_length,
+                    percent_power: right_percent,
+                    ..
+                },
+            ) => left_length == right_length && left_percent == right_percent,
+            _ => false,
+        }
+    }
+
+    /// Re-embed a numeric outcome as a node inside a symbolic parent. Only the
+    /// unit signatures a dimension or number literal can express are
+    /// representable; anything else means the partial simplification cannot be
+    /// written down faithfully and the original subtree must be kept.
+    fn as_node(&self) -> Option<sm::LengthExpressionNode> {
+        match self {
+            ComputedMath::Numeric {
+                value,
+                length_power,
+                percent_power,
+            } => match (length_power, percent_power) {
+                (1, 0) => Some(sm::LengthExpressionNode::Dimension {
+                    value: *value,
+                    unit: sm::LengthUnit::Px,
+                }),
+                (0, 1) => Some(sm::LengthExpressionNode::Dimension {
+                    value: *value,
+                    unit: sm::LengthUnit::Percent,
+                }),
+                (0, 0) => Some(sm::LengthExpressionNode::Number { value: *value }),
+                _ => None,
+            },
+            ComputedMath::Symbolic(node) => Some(node.clone()),
+        }
+    }
+}
+
+fn normalize_math_zero(value: f64) -> f64 {
+    if value == 0.0 { 0.0 } else { value }
+}
+
+fn eval_computed_math_dimension(
+    value: f64,
+    unit: sm::LengthUnit,
+    context: &ComputedMathContext,
+) -> ComputedMath {
+    use sm::LengthUnit as U;
+    let symbolic = || ComputedMath::Symbolic(sm::LengthExpressionNode::Dimension { value, unit });
+    let px = |v: f64| ComputedMath::length_px(normalize_math_zero(v));
+    match unit {
+        U::Px | U::Dp => px(value),
+        U::Pt => px(value * 96.0 / 72.0),
+        U::Em => context.em_px.map_or_else(symbolic, |em| px(value * em)),
+        U::Rem => context
+            .root_px
+            .map_or_else(symbolic, |root| px(value * root)),
+        U::Percent => context.percent_px.map_or_else(
+            || ComputedMath::percentage(normalize_math_zero(value)),
+            |reference| px(value * reference / 100.0),
+        ),
+        U::Vw | U::Svw | U::Lvw | U::Dvw => context
+            .viewport
+            .map_or_else(symbolic, |vp| px(value * vp.width / 100.0)),
+        U::Vh | U::Svh | U::Lvh | U::Dvh => context
+            .viewport
+            .and_then(|vp| vp.height)
+            .map_or_else(symbolic, |height| px(value * height / 100.0)),
+        U::Vmin => context
+            .viewport
+            .and_then(|vp| vp.height.map(|height| vp.width.min(height)))
+            .map_or_else(symbolic, |edge| px(value * edge / 100.0)),
+        U::Vmax => context
+            .viewport
+            .and_then(|vp| vp.height.map(|height| vp.width.max(height)))
+            .map_or_else(symbolic, |edge| px(value * edge / 100.0)),
+        U::Ch
+        | U::Ex
+        | U::Cap
+        | U::Ic
+        | U::Lh
+        | U::Rlh
+        | U::Sp
+        | U::Cqw
+        | U::Cqh
+        | U::Cqi
+        | U::Cqb
+        | U::Cqmin
+        | U::Cqmax => symbolic(),
+    }
+}
+
+/// Evaluate one math-expression node as far as computed-value-time references
+/// allow. Numeric folding follows the CSS Values and Units 4 §10.9 type algebra:
+/// sums, minima and maxima require one shared unit signature, products scale
+/// signatures, and a percentage never mixes numerically with an absolute length
+/// because the two bases differ.
+fn eval_computed_math(
+    node: &sm::LengthExpressionNode,
+    context: &ComputedMathContext,
+    depth: usize,
+) -> ComputedMath {
+    use sm::LengthExpressionNode as Node;
+    if depth > 16 {
+        return ComputedMath::Symbolic(node.clone());
+    }
+    match node {
+        Node::Dimension { value, unit } => eval_computed_math_dimension(*value, *unit, context),
+        Node::Number { value } => ComputedMath::scalar(normalize_math_zero(*value)),
+        Node::Negate { value } => match eval_computed_math(value, context, depth + 1) {
+            ComputedMath::Numeric {
+                value,
+                length_power,
+                percent_power,
+            } => ComputedMath::Numeric {
+                value: normalize_math_zero(-value),
+                length_power,
+                percent_power,
+            },
+            ComputedMath::Symbolic(inner) => ComputedMath::Symbolic(Node::Negate {
+                value: Box::new(inner),
+            }),
+        },
+        Node::Sum { terms } => {
+            let evaluated: Vec<ComputedMath> = terms
+                .iter()
+                .map(|term| eval_computed_math(term, context, depth + 1))
+                .collect();
+            if evaluated
+                .iter()
+                .all(|term| matches!(term, ComputedMath::Numeric { .. }))
+                && evaluated
+                    .iter()
+                    .all(|term| term.same_signature(&evaluated[0]))
+            {
+                let total = evaluated.iter().fold(0.0, |total, term| match term {
+                    ComputedMath::Numeric { value, .. } => total + value,
+                    ComputedMath::Symbolic(_) => total,
+                });
+                let ComputedMath::Numeric {
+                    length_power,
+                    percent_power,
+                    ..
+                } = evaluated[0]
+                else {
+                    return ComputedMath::Symbolic(node.clone());
+                };
+                return ComputedMath::Numeric {
+                    value: normalize_math_zero(total),
+                    length_power,
+                    percent_power,
+                };
+            }
+            let mut simplified = Vec::with_capacity(terms.len());
+            for evaluated_term in &evaluated {
+                let Some(reified) = evaluated_term.as_node() else {
+                    return ComputedMath::Symbolic(node.clone());
+                };
+                simplified.push(reified);
+            }
+            ComputedMath::Symbolic(Node::Sum { terms: simplified })
+        }
+        Node::Product { factors } => {
+            let evaluated: Vec<ComputedMath> = factors
+                .iter()
+                .map(|factor| eval_computed_math(factor, context, depth + 1))
+                .collect();
+            if evaluated
+                .iter()
+                .all(|factor| matches!(factor, ComputedMath::Numeric { .. }))
+            {
+                let mut value = 1.0;
+                let mut length_power = 0;
+                let mut percent_power = 0;
+                for factor in &evaluated {
+                    let ComputedMath::Numeric {
+                        value: factor_value,
+                        length_power: factor_length,
+                        percent_power: factor_percent,
+                    } = factor
+                    else {
+                        continue;
+                    };
+                    value *= factor_value;
+                    length_power += factor_length;
+                    percent_power += factor_percent;
+                }
+                return ComputedMath::Numeric {
+                    value: normalize_math_zero(value),
+                    length_power,
+                    percent_power,
+                };
+            }
+            // Multiply scalar factors through when exactly one non-scalar factor
+            // remains; scalar multiplication never changes a unit signature.
+            let mut scalar = 1.0;
+            let mut scalars = 0usize;
+            let mut rest: Vec<&ComputedMath> = Vec::new();
+            for factor in &evaluated {
+                match factor {
+                    ComputedMath::Numeric {
+                        value,
+                        length_power: 0,
+                        percent_power: 0,
+                    } => {
+                        scalar *= value;
+                        scalars += 1;
+                    }
+                    _ => rest.push(factor),
+                }
+            }
+            if scalars > 0 && rest.len() == 1 {
+                match rest[0] {
+                    ComputedMath::Numeric {
+                        value,
+                        length_power,
+                        percent_power,
+                    } => {
+                        return ComputedMath::Numeric {
+                            value: normalize_math_zero(value * scalar),
+                            length_power: *length_power,
+                            percent_power: *percent_power,
+                        };
+                    }
+                    ComputedMath::Symbolic(inner) => {
+                        if scalar == 1.0 {
+                            return ComputedMath::Symbolic(inner.clone());
+                        }
+                        return ComputedMath::Symbolic(Node::Product {
+                            factors: vec![
+                                Node::Number {
+                                    value: normalize_math_zero(scalar),
+                                },
+                                inner.clone(),
+                            ],
+                        });
+                    }
+                }
+            }
+            let mut simplified = Vec::with_capacity(evaluated.len());
+            if scalars > 0 && scalar != 1.0 {
+                simplified.push(Node::Number {
+                    value: normalize_math_zero(scalar),
+                });
+            }
+            for evaluated_factor in &evaluated {
+                if scalars > 0
+                    && matches!(
+                        evaluated_factor,
+                        ComputedMath::Numeric {
+                            length_power: 0,
+                            percent_power: 0,
+                            ..
+                        }
+                    )
+                {
+                    continue;
+                }
+                let Some(reified) = evaluated_factor.as_node() else {
+                    return ComputedMath::Symbolic(node.clone());
+                };
+                simplified.push(reified);
+            }
+            ComputedMath::Symbolic(Node::Product {
+                factors: simplified,
+            })
+        }
+        Node::Invert { value } => match eval_computed_math(value, context, depth + 1) {
+            ComputedMath::Numeric {
+                value,
+                length_power,
+                percent_power,
+            } => ComputedMath::Numeric {
+                value: 1.0 / value,
+                length_power: -length_power,
+                percent_power: -percent_power,
+            },
+            ComputedMath::Symbolic(inner) => ComputedMath::Symbolic(Node::Invert {
+                value: Box::new(inner),
+            }),
+        },
+        Node::Min { values } | Node::Max { values } => {
+            let maximum = matches!(node, Node::Max { .. });
+            let evaluated: Vec<ComputedMath> = values
+                .iter()
+                .map(|value| eval_computed_math(value, context, depth + 1))
+                .collect();
+            if evaluated
+                .iter()
+                .all(|value| matches!(value, ComputedMath::Numeric { .. }))
+                && evaluated
+                    .iter()
+                    .all(|value| value.same_signature(&evaluated[0]))
+            {
+                let mut result = match &evaluated[0] {
+                    ComputedMath::Numeric { value, .. } => *value,
+                    ComputedMath::Symbolic(_) => 0.0,
+                };
+                for value in &evaluated[1..] {
+                    let ComputedMath::Numeric { value: next, .. } = value else {
+                        continue;
+                    };
+                    result = if maximum {
+                        result.max(*next)
+                    } else {
+                        result.min(*next)
+                    };
+                }
+                let ComputedMath::Numeric {
+                    length_power,
+                    percent_power,
+                    ..
+                } = evaluated[0]
+                else {
+                    return ComputedMath::Symbolic(node.clone());
+                };
+                return ComputedMath::Numeric {
+                    value: normalize_math_zero(result),
+                    length_power,
+                    percent_power,
+                };
+            }
+            let mut simplified = Vec::with_capacity(values.len());
+            for evaluated_value in &evaluated {
+                let Some(reified) = evaluated_value.as_node() else {
+                    return ComputedMath::Symbolic(node.clone());
+                };
+                simplified.push(reified);
+            }
+            if maximum {
+                ComputedMath::Symbolic(Node::Max { values: simplified })
+            } else {
+                ComputedMath::Symbolic(Node::Min { values: simplified })
+            }
+        }
+        Node::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            let min_evaluated = eval_computed_math(min, context, depth + 1);
+            let preferred_evaluated = eval_computed_math(preferred, context, depth + 1);
+            let max_evaluated = eval_computed_math(max, context, depth + 1);
+            if min_evaluated.same_signature(&preferred_evaluated)
+                && preferred_evaluated.same_signature(&max_evaluated)
+                && let (
+                    ComputedMath::Numeric { value: lo, .. },
+                    ComputedMath::Numeric { value: mid, .. },
+                    ComputedMath::Numeric { value: hi, .. },
+                ) = (&min_evaluated, &preferred_evaluated, &max_evaluated)
+            {
+                let ComputedMath::Numeric {
+                    length_power,
+                    percent_power,
+                    ..
+                } = min_evaluated
+                else {
+                    return ComputedMath::Symbolic(node.clone());
+                };
+                // CSS Values and Units 4 §10.10: clamp(MIN, VAL, MAX) is
+                // max(MIN, min(VAL, MAX)); the minimum wins when the bounds are
+                // not ordered.
+                return ComputedMath::Numeric {
+                    value: normalize_math_zero(lo.max(mid.min(*hi))),
+                    length_power,
+                    percent_power,
+                };
+            }
+            let (Some(min_node), Some(preferred_node), Some(max_node)) = (
+                min_evaluated.as_node(),
+                preferred_evaluated.as_node(),
+                max_evaluated.as_node(),
+            ) else {
+                return ComputedMath::Symbolic(node.clone());
+            };
+            ComputedMath::Symbolic(Node::Clamp {
+                min: Box::new(min_node),
+                preferred: Box::new(preferred_node),
+                max: Box::new(max_node),
+            })
+        }
+    }
+}
+
+/// CSS Values and Units 4 §10.11 applied to one length calculation: evaluate
+/// the expression against the proven computed-value-time references. A fully
+/// numeric absolute result becomes a plain length, a fully numeric percentage
+/// stays a percentage (its layout basis is unknown here), and a partially
+/// symbolic result stays a length expression with only the unproven terms left
+/// symbolic.
+fn computed_length_expression_value(
+    expression: &sm::LengthExpressionNode,
+    context: &ComputedMathContext,
+) -> Option<sm::StyleValue> {
+    match eval_computed_math(expression, context, 0) {
+        ComputedMath::Numeric {
+            value,
+            length_power: 1,
+            percent_power: 0,
+        } if value.is_finite() => Some(sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        }),
+        ComputedMath::Numeric {
+            value,
+            length_power: 0,
+            percent_power: 1,
+        } if value.is_finite() => Some(sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Percent,
+        }),
+        ComputedMath::Numeric { .. } => None,
+        ComputedMath::Symbolic(simplified) => {
+            if simplified == *expression {
+                return None;
+            }
+            Some(sm::StyleValue::LengthExpression {
+                expression: simplified,
+            })
+        }
+    }
+}
+
+fn eval_computed_clamp_component(
+    length: &sm::Length,
+    context: &ComputedMathContext,
+) -> ComputedMath {
+    eval_computed_math_dimension(length.value, length.unit, context)
+}
+
+/// Evaluate the length calculation inside one declaration value against the
+/// proven computed-value-time references, rewriting it in place. Only math
+/// forms change: plain lengths keep their specified units, and anything whose
+/// basis is unproven keeps its symbolic terms.
+fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMathContext) {
+    match value {
+        sm::StyleValue::LengthExpression { expression } => {
+            if let Some(evaluated) = computed_length_expression_value(expression, context) {
+                *value = evaluated;
+            }
+        }
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            let components = [min.clone(), preferred.clone(), max.clone()];
+            let evaluated = components
+                .iter()
+                .map(|component| eval_computed_clamp_component(component, context))
+                .collect::<Vec<_>>();
+            let mut rewritten = components.clone();
+            let mut all_px = true;
+            let mut px_values = [0.0; 3];
+            for (index, outcome) in evaluated.iter().enumerate() {
+                match outcome {
+                    ComputedMath::Numeric {
+                        value,
+                        length_power: 1,
+                        percent_power: 0,
+                    } if value.is_finite() => {
+                        rewritten[index] = sm::Length {
+                            value: *value,
+                            unit: sm::LengthUnit::Px,
+                        };
+                        px_values[index] = *value;
+                    }
+                    ComputedMath::Numeric {
+                        value,
+                        length_power: 0,
+                        percent_power: 1,
+                    } if value.is_finite() => {
+                        rewritten[index] = sm::Length {
+                            value: *value,
+                            unit: sm::LengthUnit::Percent,
+                        };
+                        all_px = false;
+                    }
+                    _ => all_px = false,
+                }
+            }
+            if all_px {
+                // CSS Values and Units 4 §10.10: with every argument numeric the
+                // clamp collapses to max(MIN, min(VAL, MAX)) at computed-value time.
+                *value = sm::StyleValue::Length {
+                    value: px_values[0].max(px_values[1].min(px_values[2])),
+                    unit: sm::LengthUnit::Px,
+                };
+            } else if rewritten != components {
+                *value = sm::StyleValue::Clamp {
+                    min: rewritten[0].clone(),
+                    preferred: rewritten[1].clone(),
+                    max: rewritten[2].clone(),
+                };
+            }
+        }
+        sm::StyleValue::Token { resolved, .. } => {
+            if let Some(inner) = resolved.as_deref_mut() {
+                evaluate_computed_math_value(inner, context);
+            }
+        }
+        sm::StyleValue::Length { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. }
+        | sm::StyleValue::Unresolved { .. } => {}
+    }
+}
+
+fn spacing_expression_has_local_context_unit(expression: &sm::LengthExpressionNode) -> bool {
+    let mut local = false;
+    expression.dimensions(&mut |_, unit| {
+        local |= length_unit_compounds_on_inheritance(unit)
+            || matches!(
+                unit,
+                sm::LengthUnit::Cqw
+                    | sm::LengthUnit::Cqh
+                    | sm::LengthUnit::Cqi
+                    | sm::LengthUnit::Cqb
+                    | sm::LengthUnit::Cqmin
+                    | sm::LengthUnit::Cqmax
+            );
+    });
+    local
+}
+
+fn compute_border_spacing_inherited(
+    horizontal: &sm::LengthExpressionNode,
+    vertical: &sm::LengthExpressionNode,
+    value: &sm::StyleValue,
+    from: &sm::StyleSource,
+    reference_font_size: Option<FontSizeState>,
+    root_font_size: Option<FontSizeState>,
+    viewport: Option<Viewport>,
+) -> (sm::StyleValue, Option<f64>) {
+    let property = sm::StyleProperty::BorderSpacing;
+    let horizontal_px = inherited_math_length_px(
+        horizontal,
+        property,
+        reference_font_size,
+        root_font_size,
+        viewport,
+    );
+    let vertical_px = inherited_math_length_px(
+        vertical,
+        property,
+        reference_font_size,
+        root_font_size,
+        viewport,
+    );
+    let unresolved = |reason: String| {
+        (
+            sm::StyleValue::Unresolved {
+                text: from.text.clone(),
+                reason,
+                refinement: None,
+            },
+            None,
+        )
+    };
+    match (horizontal_px, vertical_px) {
+        // CSS Values 4 §10.12 clamps a top-level calculation to the property's
+        // range at computed-value time. Literal negatives are rejected during
+        // parsing; a finite negative result here therefore clamps to zero.
+        (Ok(Some(x)), Ok(Some(y)))
+            if x.is_finite() && y.is_finite() && (x as f32).is_finite() && (y as f32).is_finite() =>
+        {
+            (
+                sm::StyleValue::BorderSpacing {
+                    horizontal: spacing_dimension(x.max(0.0)),
+                    vertical: spacing_dimension(y.max(0.0)),
+                },
+                None,
+            )
+        }
+        (Err(reason), _) | (_, Err(reason)) => unresolved(reason),
+        (Ok(Some(_)), Ok(Some(_))) => unresolved(
+            "Cannot resolve inherited border-spacing because a length is non-finite".into(),
+        ),
+        _ if spacing_expression_has_local_context_unit(horizontal)
+            || spacing_expression_has_local_context_unit(vertical) =>
+        {
+            unresolved(
+                "Cannot resolve inherited border-spacing because it depends on element font metrics or container units"
+                    .into(),
+            )
+        }
+        // Root, viewport and platform-scale units are identical on a descendant, so an
+        // unresolved environment does not change the inherited meaning of the calculation.
+        _ => (value.clone(), None),
+    }
+}
+
 /// Inherited properties whose computed value is an absolute length even when declared in
 /// font-relative units (CSS Fonts 4, CSS Inline 3 `line-height`, CSS Text 3 `letter-spacing`
 /// and `tab-size`).
@@ -14539,6 +15634,8 @@ fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::TabSize
             | sm::StyleProperty::TextIndent
             | sm::StyleProperty::TextUnderlineOffset
+            // CSS 2.1 §17.6.1: the computed value is two absolute lengths.
+            | sm::StyleProperty::BorderSpacing
     )
 }
 
@@ -14862,6 +15959,68 @@ fn compute_font_size_inherited(
             }
             (value.clone(), None)
         }
+        sm::StyleValue::LengthExpression { expression } => {
+            // CSS Fonts 4 §2.5: the computed value of font-size is an absolute
+            // length. `em` and percentage terms resolve against the parent font,
+            // `rem` against the root font, and viewport units against the proven
+            // viewport; everything else stays symbolic per CSS Values 4 §10.11.
+            let context = ComputedMathContext {
+                em_px: parent_font_size.map(|parent| parent.specified),
+                percent_px: parent_font_size.map(|parent| parent.specified),
+                root_px: root_font_size.map(|root| root.specified),
+                viewport,
+            };
+            // Chromium's percentage-typed exception: a calculation whose numeric
+            // type is a homogeneous percentage follows the percentage provenance
+            // path rather than the absolute one. Classify with the font references
+            // removed so only genuinely percentage-typed calculations qualify.
+            let percentage_typed = matches!(
+                eval_computed_math(
+                    expression,
+                    &ComputedMathContext {
+                        em_px: None,
+                        percent_px: None,
+                        root_px: root_font_size.map(|root| root.specified),
+                        viewport,
+                    },
+                    0,
+                ),
+                ComputedMath::Numeric {
+                    length_power: 0,
+                    percent_power: 1,
+                    ..
+                }
+            );
+            if let ComputedMath::Numeric {
+                value: specified,
+                length_power: 1,
+                percent_power: 0,
+            } = eval_computed_math(expression, &context, 0)
+                && specified.is_finite()
+                && specified >= 0.0
+            {
+                let absolutely_sized = if percentage_typed {
+                    parent_font_size
+                        .map(|parent| parent.absolutely_sized)
+                        .unwrap_or(false)
+                } else {
+                    true
+                };
+                if let Some(state) = FontSizeState::new(specified, absolutely_sized, minimums) {
+                    return (
+                        sm::StyleValue::Length {
+                            value: state.computed,
+                            unit: sm::LengthUnit::Px,
+                        },
+                        Some(state),
+                    );
+                }
+            }
+            if let Some(simplified) = computed_length_expression_value(expression, &context) {
+                return (simplified, None);
+            }
+            (value.clone(), None)
+        }
         sm::StyleValue::Number { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
@@ -14869,7 +16028,8 @@ fn compute_font_size_inherited(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
-        | sm::StyleValue::Position { .. } => (value.clone(), None),
+        | sm::StyleValue::BorderSpacing { .. } => (value.clone(), None),
+        sm::StyleValue::Position { .. } => (value.clone(), None),
     }
 }
 
@@ -14996,6 +16156,7 @@ fn compute_text_indent_inherited(
             }
         }
         sm::StyleValue::Number { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
@@ -15003,6 +16164,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
@@ -15183,6 +16345,46 @@ fn compute_inherited_value(
                 _ => (value.clone(), None),
             }
         }
+        sm::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } => compute_border_spacing_inherited(
+            horizontal,
+            vertical,
+            value,
+            from,
+            reference_font_size,
+            root_font_size,
+            viewport,
+        ),
+        sm::StyleValue::LengthExpression { expression } => {
+            // These inherited properties are font-relative: `em` and percentage
+            // terms resolve against the element's reference font size, mirroring
+            // resolve_inherited_length_px, so the computed calculation freezes
+            // at the declaring element rather than compounding on inheritance.
+            let context = ComputedMathContext {
+                em_px: reference_font_size.map(|font| font.specified),
+                percent_px: reference_font_size.map(|font| {
+                    if property == sm::StyleProperty::LineHeight {
+                        font.computed
+                    } else {
+                        font.specified
+                    }
+                }),
+                root_px: root_font_size.map(|root| root.specified),
+                viewport,
+            };
+            match computed_length_expression_value(expression, &context) {
+                Some(
+                    evaluated @ sm::StyleValue::Length {
+                        value: px,
+                        unit: sm::LengthUnit::Px,
+                    },
+                ) => (evaluated, Some(px)),
+                Some(evaluated) => (evaluated, None),
+                None => (value.clone(), None),
+            }
+        }
         sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
@@ -15252,6 +16454,25 @@ fn value_compounds_on_inheritance(
         } => [min.unit, preferred.unit, max.unit]
             .into_iter()
             .any(compounds),
+        sm::StyleValue::LengthExpression { expression } => {
+            let mut compounds_on_inheritance = false;
+            expression.dimensions(&mut |_, unit| {
+                compounds_on_inheritance |= compounds(unit);
+            });
+            compounds_on_inheritance
+        }
+        sm::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } => {
+            let mut compounds_on_inheritance = false;
+            for expression in [horizontal, vertical] {
+                expression.dimensions(&mut |_, unit| {
+                    compounds_on_inheritance |= compounds(unit);
+                });
+            }
+            compounds_on_inheritance
+        }
         sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
@@ -15332,6 +16553,7 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::TextIndent => "text-indent",
         P::LineBreakStrategy => "text-wrap-style",
         P::CaptionSide => "caption-side",
+        P::BorderSpacing => "border-spacing",
         P::ListStyleType => "list-style-type",
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",
@@ -16778,6 +18000,13 @@ fn resolve_inherited_keywords_node(
                             );
                             (computed, None)
                         };
+                        if property == sm::StyleProperty::BorderSpacing
+                            && computed != value
+                            && !matches!(computed, sm::StyleValue::Unresolved { .. })
+                            && let Some(declaration) = element.style.get_mut(index)
+                        {
+                            declaration.value = computed.clone();
+                        }
                         if property == sm::StyleProperty::FontSize {
                             own_font_size = font_state;
                             // Font-size keywords have no independent meaning in the layout
@@ -16786,7 +18015,15 @@ fn resolve_inherited_keywords_node(
                             // the inheritance context. Relative length forms stay as written
                             // here; the audit reads their specified/computed evidence.
                             if let Some(declaration) = element.style.get_mut(index) {
-                                if matches!(value, sm::StyleValue::Keyword { .. }) {
+                                // A length calculation computes to an absolute length
+                                // at computed-value time as far as its references are
+                                // proven (CSS Values 4 §10.11), so keep that computed
+                                // form in the winning declaration just like a keyword's.
+                                if matches!(
+                                    value,
+                                    sm::StyleValue::Keyword { .. }
+                                        | sm::StyleValue::LengthExpression { .. }
+                                ) {
                                     declaration.value = computed.clone();
                                 }
                                 declaration.font_size_evidence =
@@ -16872,6 +18109,27 @@ fn resolve_inherited_keywords_node(
                 viewport,
                 color_scheme,
             );
+            // CSS Values and Units 4 §10.11: a calculation computes as far as
+            // possible at computed-value time. With the element's font size now
+            // final, evaluate length calculations on every non-inherited length
+            // property: `em` against the element's own font, `rem` against the
+            // root font, viewport units against the proven viewport. A percentage
+            // stays symbolic because its basis is layout information.
+            let math_context = ComputedMathContext {
+                em_px: own_font_size.map(|font| font.specified),
+                percent_px: None,
+                root_px: root_font_size.map(|root| root.specified),
+                viewport,
+            };
+            for declaration in &mut element.style {
+                if INHERITED_PROPERTIES.contains(&declaration.property)
+                    || style_condition_state(declaration.when.as_ref(), viewport, color_scheme)
+                        == Tri::No
+                {
+                    continue;
+                }
+                evaluate_computed_math_value(&mut declaration.value, &math_context);
+            }
             let child_font_context = InheritedFontContext {
                 base_initial_font_size: font_context.base_initial_font_size,
                 root_font_size,

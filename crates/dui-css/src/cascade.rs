@@ -2090,6 +2090,7 @@ impl IntoLength for Option<m::StyleValue> {
         match self? {
             m::StyleValue::Length { value, unit } => Some(m::Length { value, unit }),
             m::StyleValue::Clamp { .. }
+            | m::StyleValue::LengthExpression { .. }
             | m::StyleValue::Color { .. }
             | m::StyleValue::Number { .. }
             | m::StyleValue::Keyword { .. }
@@ -2098,6 +2099,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::FillLayers { .. }
             | m::StyleValue::Image { .. }
             | m::StyleValue::ClipShape { .. }
+            | m::StyleValue::BorderSpacing { .. }
             | m::StyleValue::Position { .. }
             | m::StyleValue::Token { .. }
             | m::StyleValue::Unresolved { .. } => None,
@@ -2607,6 +2609,37 @@ fn raw_unresolved(text: &str, reason: &str) -> m::StyleValue {
     }
 }
 
+/// How a property's grammar consumes dimensionless numbers in math functions.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum MathNumberKind {
+    /// `<integer>` only: number-typed calculations are valid and round to the
+    /// nearest integer at the end of the conversion (CSS Values 4 §10.9).
+    Integer,
+    /// `<number>` only: number-typed calculations are valid as written.
+    Number,
+    /// The grammar accepts both a dimensionless number and a length or
+    /// percentage, so either math result type is valid.
+    NumberOrLength,
+}
+
+fn math_number_kind(css_property: &str) -> Option<MathNumberKind> {
+    Some(match css_property {
+        "z-index" | "order" | "orphans" | "widows" | "column-count" => MathNumberKind::Integer,
+        "opacity" | "flex-grow" | "flex-shrink" | "font-weight" | "font-size-adjust" => {
+            MathNumberKind::Number
+        }
+        "line-height" | "tab-size" => MathNumberKind::NumberOrLength,
+        _ => return None,
+    })
+}
+
+/// CSS Values and Units 4 §5.2: rounding to the nearest integer rounds in the
+/// direction of +∞ when the fractional portion is exactly 0.5.
+fn round_math_integer(value: f64) -> f64 {
+    let rounded = (value + 0.5).floor();
+    if rounded == 0.0 { 0.0 } else { rounded }
+}
+
 pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     let raw = raw.trim();
     if raw.contains("var(") {
@@ -2630,6 +2663,7 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             | "text-underline-offset"
             | "text-underline-position"
             | "text-decoration-skip-ink"
+            | "border-spacing"
             | "object-fit"
             | "object-position"
     ) && let Some((_, value)) = declaration(css_property, raw)
@@ -2710,44 +2744,83 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         css_property,
         "grid-column-start" | "grid-column-end" | "grid-row-start" | "grid-row-end"
     );
+    let whole_math_function = crate::math::complete_math_function_value(raw);
     if let Some((_, value)) = declaration(css_property, raw)
-        && (!matches!(value, m::StyleValue::Unresolved { .. })
+        && (!matches!(value, m::StyleValue::Unresolved { .. }) && !whole_math_function
             || grid_line_property
             || implicit_grid)
     {
         return value;
     }
-    if raw.contains("calc(")
-        || raw.contains("clamp(")
-        || raw.contains("min(")
-        || raw.contains("max(")
+    let lower = raw.to_ascii_lowercase();
+    if lower.contains("calc(")
+        || lower.contains("clamp(")
+        || lower.contains("min(")
+        || lower.contains("max(")
     {
-        if (raw.starts_with("calc(") || raw.starts_with("min(") || raw.starts_with("max("))
+        let number_kind = math_number_kind(css_property);
+        if (raw.starts_with("calc(")
+            || raw.starts_with("min(")
+            || raw.starts_with("max(")
+            || raw.starts_with("clamp("))
             && let Some(value) =
                 crate::evaluation::calc_value(raw, &std::collections::BTreeMap::new())
         {
             match value {
                 crate::evaluation::CalcValue::Length(length) => {
-                    return m::StyleValue::Length {
-                        value: length.value,
-                        unit: length.unit,
-                    };
+                    // A length-typed calculation is only valid where the property's
+                    // grammar accepts a length. On `<integer>`/`<number>`-only
+                    // properties fall through to the property-appropriate error.
+                    if !matches!(
+                        number_kind,
+                        Some(MathNumberKind::Integer | MathNumberKind::Number)
+                    ) {
+                        return m::StyleValue::Length {
+                            value: length.value,
+                            unit: length.unit,
+                        };
+                    }
                 }
-                crate::evaluation::CalcValue::Number(value)
-                    if matches!(
-                        css_property,
-                        "line-height" | "opacity" | "flex-grow" | "flex-shrink" | "order"
-                    ) =>
-                {
-                    return m::StyleValue::Number { value };
-                }
-                crate::evaluation::CalcValue::Number(_) => {}
+                crate::evaluation::CalcValue::Number(value) => match number_kind {
+                    Some(MathNumberKind::Integer) => {
+                        return m::StyleValue::Number {
+                            value: round_math_integer(value),
+                        };
+                    }
+                    Some(MathNumberKind::Number | MathNumberKind::NumberOrLength) => {
+                        return m::StyleValue::Number { value };
+                    }
+                    None => {}
+                },
             }
         }
-        if let Some(value) = crate::value::length(raw) {
+        // `<integer>`/`<number>`-only grammars reject length math outright; parsing
+        // the text as a length here would invent a value the property cannot take.
+        if !matches!(
+            number_kind,
+            Some(MathNumberKind::Integer | MathNumberKind::Number)
+        ) && let Some(value) = crate::value::length(raw)
+        {
             return value;
         }
-        return raw_unresolved(raw, m::PENDING_CSS_CALCULATION);
+        let reason = if whole_math_function {
+            let expectation = match number_kind {
+                Some(MathNumberKind::Integer | MathNumberKind::Number) => {
+                    crate::math::MathTypeExpectation::Number
+                }
+                Some(MathNumberKind::NumberOrLength) | None => {
+                    crate::math::MathTypeExpectation::LengthPercentage
+                }
+            };
+            crate::math::typed_expression(raw, expectation)
+                .err()
+                .map_or(m::PENDING_CSS_CALCULATION.into(), |error| {
+                    error.reason().to_owned()
+                })
+        } else {
+            m::PENDING_CSS_CALCULATION.into()
+        };
+        return raw_unresolved(raw, &reason);
     }
     if css_property == "backdrop-filter"
         && let Some(inner) = raw.strip_prefix("blur(").and_then(|v| v.strip_suffix(')'))
@@ -4665,6 +4738,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Order => "order",
         P::TextAlign => "text-align",
         P::BorderCollapse => "border-collapse",
+        P::TableLayout => "table-layout",
+        P::BorderSpacing => "border-spacing",
         P::CaptionSide => "caption-side",
         P::VerticalAlign => "vertical-align",
         P::TextTransform => "text-transform",
@@ -6702,6 +6777,110 @@ mod tests {
                 unit: m::LengthUnit::Px
             }
         );
+    }
+
+    #[test]
+    fn length_math_functions_become_typed_expressions_without_losing_eager_values() {
+        assert_eq!(
+            typed_value("width", "calc(10px + 2px)"),
+            m::StyleValue::Length {
+                value: 12.0,
+                unit: m::LengthUnit::Px
+            }
+        );
+        let mixed = typed_value("width", "min(16rem, calc((100vw - 100%) / 2 - 10px))");
+        let m::StyleValue::LengthExpression { expression } = mixed else {
+            panic!("mixed length math must stay typed: {mixed:?}");
+        };
+        assert!(matches!(expression, m::LengthExpressionNode::Min { .. }));
+
+        let margin = expand_declaration(
+            "margin",
+            "calc(100% - 10px) 0",
+            false,
+            source("margin:calc(100% - 10px) 0"),
+        );
+        assert!(margin.longhands.iter().any(|longhand| {
+            longhand.css_property == "margin-top"
+                && matches!(longhand.value, m::StyleValue::LengthExpression { .. })
+        }));
+
+        let invalid = typed_value("width", "calc(1px + 2)");
+        let m::StyleValue::Unresolved { reason, .. } = invalid else {
+            panic!("type-mismatched math must stay unresolved: {invalid:?}");
+        };
+        assert!(reason.contains("type mismatch"), "{reason}");
+        let attr = typed_value("width", "calc(attr(data-width type(<number>)) * 1px)");
+        let m::StyleValue::Unresolved { reason, .. } = attr else {
+            panic!("attr() math must stay unresolved: {attr:?}");
+        };
+        assert!(reason.contains("attr()"), "{reason}");
+    }
+
+    #[test]
+    fn table_layout_and_border_spacing_parse_typed_values() {
+        assert_eq!(
+            typed_value("table-layout", "fixed"),
+            m::StyleValue::Keyword {
+                value: "fixed".into()
+            }
+        );
+        let spacing = typed_value("border-spacing", "calc(.25rem * .5) 4px");
+        let m::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } = spacing
+        else {
+            panic!("border-spacing must be typed: {spacing:?}");
+        };
+        assert!(
+            matches!(
+                horizontal,
+                m::LengthExpressionNode::Dimension {
+                    value,
+                    unit: m::LengthUnit::Rem,
+                } if (value - 0.125).abs() < 0.000001
+            ),
+            "{horizontal:?}"
+        );
+        assert!(
+            matches!(
+                vertical,
+                m::LengthExpressionNode::Dimension {
+                    value: 4.0,
+                    unit: m::LengthUnit::Px,
+                }
+            ),
+            "{vertical:?}"
+        );
+        let clamped = typed_value("border-spacing", "calc(2px - 5px)");
+        assert!(
+            matches!(
+                clamped,
+                m::StyleValue::BorderSpacing {
+                    horizontal: m::LengthExpressionNode::Dimension {
+                        value: 0.0,
+                        unit: m::LengthUnit::Px,
+                    },
+                    ..
+                }
+            ),
+            "negative calculation must clamp to zero: {clamped:?}"
+        );
+        let mixed = typed_value("border-spacing", "calc(1em + 2px)");
+        assert!(
+            matches!(mixed, m::StyleValue::BorderSpacing { .. }),
+            "mixed font/absolute math must stay typed: {mixed:?}"
+        );
+        for invalid in ["10%", "-1px", "1px 2px 3px", "auto"] {
+            assert!(
+                matches!(
+                    typed_value("border-spacing", invalid),
+                    m::StyleValue::Unresolved { .. }
+                ),
+                "{invalid}"
+            );
+        }
     }
 
     #[test]

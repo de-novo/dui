@@ -220,7 +220,7 @@
                 "property": "writingDirection",
                 "value": {
                   "kind": "keyword",
-                  "value": "rtl"
+                  "value": "ltr"
                 },
                 "from": {
                   "syntax": "inline",

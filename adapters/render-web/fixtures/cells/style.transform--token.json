@@ -276,15 +276,8 @@
                   "kind": "transforms",
                   "operations": [
                     {
-                      "translate": {
-                        "x": {
-                          "value": 8,
-                          "unit": "px"
-                        },
-                        "y": {
-                          "value": 5,
-                          "unit": "px"
-                        }
+                      "rotate": {
+                        "degrees": -10
                       }
                     }
                   ]

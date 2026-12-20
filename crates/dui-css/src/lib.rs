@@ -13,6 +13,7 @@ pub mod evaluation;
 pub mod fill;
 pub mod fonts;
 pub mod grammar;
+pub mod math;
 pub mod properties;
 pub mod property_effects;
 pub mod property_values;

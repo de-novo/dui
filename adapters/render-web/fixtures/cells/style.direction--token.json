@@ -183,7 +183,7 @@
                 "property": "direction",
                 "value": {
                   "kind": "keyword",
-                  "value": "row"
+                  "value": "column"
                 },
                 "from": {
                   "syntax": "inline",

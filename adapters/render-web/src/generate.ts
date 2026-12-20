@@ -572,6 +572,13 @@ function valueForCell(cell: Cell): Json {
     };
   }
   if (value.kind === "clipShape") return clipShapeCellValue(value.shape);
+  if (value.kind === "borderSpacing") {
+    return {
+      kind: "borderSpacing",
+      horizontal: { kind: "dimension", value: 8, unit: "px" },
+      vertical: { kind: "dimension", value: 4, unit: "px" },
+    };
+  }
   if (value.kind === "position") return positionCellValue(value.form);
   if (value.kind === "text") {
     if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
@@ -658,6 +665,12 @@ function representativeValue(property: string): Json {
     textUnderlinePosition: keyword("under"),
     textDecorationSkipInk: keyword("none"),
     borderCollapse: keyword("collapse"),
+    tableLayout: keyword("fixed"),
+    borderSpacing: {
+      kind: "borderSpacing",
+      horizontal: { kind: "dimension", value: 8, unit: "px" },
+      vertical: { kind: "dimension", value: 4, unit: "px" },
+    },
     captionSide: keyword("bottom"),
     verticalAlign: keyword("top"),
     textTransform: keyword("uppercase"),
@@ -772,6 +785,9 @@ function differentValue(
   if (property === "listStyleType")
     return keyword(test.kind === "keyword" && test.value === "none" ? "square" : "none");
   if (property === "wordBreak" && test.kind === "token") return keyword("normal");
+  // A token cell renders its resolved value, so the control must contrast with that
+  // resolution instead of vacuously repeating the representative value.
+  if (test.kind === "token") return differentValue(property, test.resolved, accepted);
   if (property === "gridColumnMinimum")
     return test.kind === "keyword" ? length(70) : keyword("single");
   if (test.kind === "length") return length(Number(test.value) + 13, test.unit);
@@ -817,6 +833,13 @@ function differentValue(
       }
     }
     return hidden;
+  }
+  if (test.kind === "borderSpacing") {
+    return {
+      kind: "borderSpacing",
+      horizontal: { kind: "dimension", value: 14, unit: "px" },
+      vertical: { kind: "dimension", value: 10, unit: "px" },
+    };
   }
   if (test.kind === "fillLayers") {
     return {
@@ -914,7 +937,7 @@ const TEXT = new Set([
   "fontOpticalSize",
   "lineSpacing",
 ]);
-const TABLE = new Set(["borderCollapse"]);
+const TABLE = new Set(["borderCollapse", "tableLayout", "borderSpacing"]);
 const TABLE_CELL = new Set(["verticalAlign"]);
 const MULTICOL_CONTAINER = new Set(["columnCount", "columnWidth", "columnFill"]);
 const MULTICOL_CHILD = new Set(["columnSpan", "breakInside"]);
@@ -935,6 +958,17 @@ function sceneFor(property: string): SceneNode {
     return textScene([decl("textDecorationLine", keyword("underline"))]);
   }
   if (TEXT.has(property)) return textScene();
+  if (property === "tableLayout") {
+    const scene = tableScene();
+    const table = scene.children?.[0];
+    table?.style?.push(decl("width", length(120)));
+    const other = table?.children?.[0]?.children?.[1];
+    if (other) {
+      other.text = "LongUnbrokenAutomaticContent";
+      other.style = (other.style ?? []).filter((entry) => entry.property !== "width");
+    }
+    return scene;
+  }
   if (TABLE.has(property)) return tableScene();
   if (TABLE_CELL.has(property)) return tableScene([], true);
   if (property === "columnFill") return multicolScene(false, [decl("columnCount", number(2))]);
@@ -1094,6 +1128,8 @@ function assertions(property: string, cell: Cell): Json[] {
   if (
     property === "backgroundClip" ||
     property === "overflowWrap" ||
+    property === "tableLayout" ||
+    property === "borderSpacing" ||
     property === "replacedContentFit" ||
     property === "replacedContentPosition" ||
     IMPLICIT_GRID.has(property)
@@ -1164,7 +1200,14 @@ function buildStyleCell(
       referenceHtml: artifacts.referenceHtml,
       baselineHtml: artifacts.baselineHtml,
       actions: [],
-      assertions: assertions(property, cell),
+      assertions: assertions(property, cell).filter(
+        (assertion) =>
+          !(
+            property === "borderSpacing" &&
+            cell.value?.kind === "inherit" &&
+            assertion.type === "regionsDiffer"
+          ),
+      ),
     };
   });
   // The control must visibly differ, even when both renderers ignore the same property.

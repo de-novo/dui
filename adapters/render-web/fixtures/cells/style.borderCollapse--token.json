@@ -109,7 +109,7 @@
                 "property": "borderCollapse",
                 "value": {
                   "kind": "keyword",
-                  "value": "collapse"
+                  "value": "separate"
                 },
                 "from": {
                   "syntax": "inline",

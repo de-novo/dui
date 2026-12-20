@@ -274,7 +274,7 @@
                 "property": "visibility",
                 "value": {
                   "kind": "keyword",
-                  "value": "hidden"
+                  "value": "visible"
                 },
                 "from": {
                   "syntax": "inline",

@@ -31,6 +31,8 @@ pub const DIRECT: &[(&str, P)] = &[
     ("order", P::Order),
     ("text-align", P::TextAlign),
     ("border-collapse", P::BorderCollapse),
+    ("table-layout", P::TableLayout),
+    ("border-spacing", P::BorderSpacing),
     ("caption-side", P::CaptionSide),
     ("vertical-align", P::VerticalAlign),
     ("text-transform", P::TextTransform),

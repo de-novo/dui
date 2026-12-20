@@ -274,7 +274,7 @@
                 "property": "dotRadius",
                 "value": {
                   "kind": "length",
-                  "value": 2,
+                  "value": 15,
                   "unit": "px"
                 },
                 "from": {

@@ -16992,6 +16992,71 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationSkipInk=unresolved"
     },
     {
+      "cell": "style.tableLayout=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tableLayout",
+      "fixture": "adapters/render-web/fixtures/cells/style.tableLayout--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tableLayout=auto"
+    },
+    {
+      "cell": "style.tableLayout=fixed",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tableLayout",
+      "fixture": "adapters/render-web/fixtures/cells/style.tableLayout--fixed.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tableLayout=fixed"
+    },
+    {
+      "cell": "style.tableLayout=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tableLayout",
+      "fixture": "adapters/render-web/fixtures/cells/style.tableLayout--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tableLayout=inherit"
+    },
+    {
+      "cell": "style.tableLayout=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tableLayout",
+      "fixture": "adapters/render-web/fixtures/cells/style.tableLayout--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tableLayout=token"
+    },
+    {
+      "cell": "style.tableLayout=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.tableLayout--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tableLayout=unresolved"
+    },
+    {
+      "cell": "style.borderSpacing=borderSpacing",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderSpacing",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderSpacing--borderSpacing.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderSpacing=borderSpacing"
+    },
+    {
+      "cell": "style.borderSpacing=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderSpacing",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderSpacing--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderSpacing=inherit"
+    },
+    {
+      "cell": "style.borderSpacing=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderSpacing",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderSpacing--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderSpacing=token"
+    },
+    {
+      "cell": "style.borderSpacing=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderSpacing--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderSpacing=unresolved"
+    },
+    {
       "cell": "style.replacedContentFit=fill",
       "status": "supported",
       "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",

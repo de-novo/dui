@@ -1867,7 +1867,7 @@ fn custom_rule(
     out
 }
 
-fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
+fn var_value_rule(id: &str, order: u32, css_property: &str, text: &str) -> Value {
     rule(
         id,
         "test",
@@ -1876,12 +1876,16 @@ fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
         None,
         order,
         false,
-        "width",
+        css_property,
         vec![
-            json!({"cssProperty":"width","value":{"kind":"unresolved","text":text,"reason":"CSS custom property depends on the element cascade environment"}}),
+            json!({"cssProperty":css_property,"value":{"kind":"unresolved","text":text,"reason":"CSS custom property depends on the element cascade environment"}}),
         ],
         json!(null),
     )
+}
+
+fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
+    var_value_rule(id, order, "width", text)
 }
 
 fn custom_width_case_with_registrations(
@@ -4488,6 +4492,303 @@ fn font_var_shorthand_preserves_size_line_height_pair() {
     assert!(
         matches!(border_value(&target, sm::StyleProperty::FontSize), Some(sm::StyleValue::Length { value, unit }) if (*value - 0.875).abs() < 0.000001 && *unit == sm::LengthUnit::Rem),
         "{target:#?}"
+    );
+}
+
+fn custom_length_substitution_case(
+    model_property: &str,
+    css_property: &str,
+    value_text: &str,
+    custom_values: Vec<(&str, &str)>,
+) -> sm::Element {
+    let target_decl = declaration(model_property, css_property);
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut rules = Vec::new();
+    for (index, (name, raw)) in custom_values.iter().enumerate() {
+        rules.push(custom_rule(
+            &format!("r-custom-{index}"),
+            "shell",
+            index as u32 + 1,
+            false,
+            None,
+            name,
+            json!({"kind":"unresolved","text":raw,"reason":"Cannot determine style value locally from built CSS"}),
+        ));
+    }
+    rules.push(var_value_rule(
+        "r-value",
+        rules.len() as u32 + 1,
+        css_property,
+        value_text,
+    ));
+    let source = model(root, rules, vec![]);
+    target(&expand(&source, Some(800.0)).model)
+}
+
+fn assert_length_expression(target: &sm::Element, property: sm::StyleProperty) {
+    let value = style_value(target, property);
+    assert!(
+        matches!(value, Some(sm::StyleValue::LengthExpression { .. })),
+        "{property:?} must be a typed length expression: {target:#?}"
+    );
+}
+
+#[test]
+fn substituted_custom_property_math_becomes_typed_across_length_properties() {
+    // `ch` needs layout font metrics, so the calculation cannot compute at
+    // computed-value time and the typed expression is what the audit sees.
+    let raw = "calc(1.5ch + .75rem + calc(1px * 2))";
+    for (model_property, css_property, property) in [
+        ("width", "width", sm::StyleProperty::Width),
+        ("height", "height", sm::StyleProperty::Height),
+        ("top", "top", sm::StyleProperty::Top),
+        ("marginTop", "margin-top", sm::StyleProperty::MarginTop),
+        (
+            "paddingStart",
+            "padding-inline-start",
+            sm::StyleProperty::PaddingStart,
+        ),
+        ("rowGap", "row-gap", sm::StyleProperty::RowGap),
+        (
+            "borderTopLeftRadius",
+            "border-top-left-radius",
+            sm::StyleProperty::BorderTopLeftRadius,
+        ),
+        ("fontSize", "font-size", sm::StyleProperty::FontSize),
+        ("lineHeight", "line-height", sm::StyleProperty::LineHeight),
+    ] {
+        let target = custom_length_substitution_case(
+            model_property,
+            css_property,
+            "var(--h)",
+            vec![("--h", raw)],
+        );
+        assert_length_expression(&target, property);
+    }
+}
+
+#[test]
+fn substituted_custom_property_math_survives_box_shorthand_decomposition() {
+    let raw = "calc(1.5ch + .75rem + calc(1px * 2))";
+    for (model_property, css_property, property) in [
+        ("marginTop", "margin", sm::StyleProperty::MarginTop),
+        ("paddingStart", "padding", sm::StyleProperty::PaddingStart),
+        (
+            "borderTopLeftRadius",
+            "border-radius",
+            sm::StyleProperty::BorderTopLeftRadius,
+        ),
+    ] {
+        let target = custom_length_substitution_case(
+            model_property,
+            css_property,
+            "var(--h)",
+            vec![("--h", raw)],
+        );
+        assert_length_expression(&target, property);
+    }
+}
+
+#[test]
+fn nested_var_inside_substituted_calc_becomes_typed() {
+    let target = custom_length_substitution_case(
+        "height",
+        "height",
+        "calc(var(--x) + 1px)",
+        vec![("--x", ".75ch")],
+    );
+    assert_length_expression(&target, sm::StyleProperty::Height);
+}
+
+#[test]
+fn var_fallback_math_substitution_becomes_typed() {
+    let target = custom_length_substitution_case(
+        "height",
+        "height",
+        "var(--missing, calc(1ch + 2px))",
+        vec![],
+    );
+    assert_length_expression(&target, sm::StyleProperty::Height);
+}
+
+#[test]
+fn invalid_math_substitution_stays_unresolved_with_the_type_error() {
+    let target = custom_length_substitution_case(
+        "height",
+        "height",
+        "var(--bad)",
+        vec![("--bad", "calc(1px + 2)")],
+    );
+    let value = style_value(&target, sm::StyleProperty::Height);
+    let Some(sm::StyleValue::Unresolved { reason, .. }) = value else {
+        panic!("invalid substitution must stay unresolved: {target:#?}");
+    };
+    assert!(reason.contains("type mismatch"), "{reason}");
+}
+
+fn assert_border_spacing_dimensions(
+    target: &sm::Element,
+    horizontal: (f64, sm::LengthUnit),
+    vertical: (f64, sm::LengthUnit),
+) {
+    let value = style_value(target, sm::StyleProperty::BorderSpacing);
+    let Some(sm::StyleValue::BorderSpacing {
+        horizontal: x,
+        vertical: y,
+    }) = value
+    else {
+        panic!("borderSpacing must be a typed pair: {target:#?}");
+    };
+    for (node, (expected, unit), axis) in [(x, horizontal, "horizontal"), (y, vertical, "vertical")]
+    {
+        assert!(
+            matches!(
+                node,
+                sm::LengthExpressionNode::Dimension { value, unit: actual }
+                    if (value - expected).abs() < 0.000001 && *actual == unit
+            ),
+            "{axis}: {node:?}"
+        );
+    }
+}
+
+fn table_target_with_rules(rules: Vec<Value>) -> sm::Element {
+    let target_node = element("target@0", "table", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, rules, vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    target(&expanded.model)
+}
+
+#[test]
+fn table_layout_and_border_spacing_reach_the_expanded_model() {
+    let target = table_target_with_rules(vec![
+        grid_rule("r1-table-layout", 1, "table-layout", "fixed"),
+        grid_rule(
+            "r2-border-spacing",
+            2,
+            "border-spacing",
+            "calc(.25rem * .5) 4px",
+        ),
+    ]);
+    assert!(
+        matches!(
+            style_value(&target, sm::StyleProperty::TableLayout),
+            Some(sm::StyleValue::Keyword { value }) if value == "fixed"
+        ),
+        "{target:#?}"
+    );
+    // CSS 2.1 §17.6.1: the computed value is two absolute lengths. The root
+    // font-size is the proven initial 16px here, so 0.125rem computes to 2px.
+    assert_border_spacing_dimensions(
+        &target,
+        (2.0, sm::LengthUnit::Px),
+        (4.0, sm::LengthUnit::Px),
+    );
+    assert!(
+        !target.unmodeled_style.iter().any(|declaration| matches!(
+            declaration.css_property.as_str(),
+            "table-layout" | "border-spacing"
+        )),
+        "modeled table properties must not remain unmodeled: {target:#?}"
+    );
+}
+
+#[test]
+fn substituted_multi_component_border_spacing_becomes_typed() {
+    let target = custom_length_substitution_case(
+        "borderSpacing",
+        "border-spacing",
+        "var(--s) 4px",
+        vec![("--s", "calc(.25rem * .5)")],
+    );
+    // CSS 2.1 §17.6.1: the computed value is two absolute lengths. The root
+    // font-size is the proven initial 16px here, so 0.125rem computes to 2px.
+    assert_border_spacing_dimensions(
+        &target,
+        (2.0, sm::LengthUnit::Px),
+        (4.0, sm::LengthUnit::Px),
+    );
+}
+
+#[test]
+fn one_component_border_spacing_calc_supplies_both_axes() {
+    let target = custom_length_substitution_case(
+        "borderSpacing",
+        "border-spacing",
+        "var(--missing, calc(1em + 2px))",
+        vec![],
+    );
+    let value = style_value(&target, sm::StyleProperty::BorderSpacing);
+    let Some(sm::StyleValue::BorderSpacing {
+        horizontal,
+        vertical,
+    }) = value
+    else {
+        panic!("borderSpacing must be a typed pair: {target:#?}");
+    };
+    assert_eq!(horizontal, vertical);
+    // CSS 2.1 §17.6.1: the computed value is two absolute lengths. The element
+    // font-size is the proven initial 16px here, so calc(1em + 2px) is 18px.
+    assert!(
+        matches!(
+            horizontal,
+            sm::LengthExpressionNode::Dimension { value, unit: sm::LengthUnit::Px }
+                if (value - 18.0).abs() < 0.000001
+        ),
+        "{horizontal:?}"
+    );
+}
+
+#[test]
+fn border_spacing_computes_to_absolute_lengths_before_inheritance() {
+    let inner = element("inner@0", "table", "inner", vec![], vec![]);
+    let outer = element("outer@0", "table", "outer", vec![inner], vec![]);
+    let root = element("root@0", "section", "shell", vec![outer], vec![]);
+    let mut source = model(
+        root,
+        vec![
+            parsed_class_css_rule("r1-font", 1, "outer", "font-size", "20px"),
+            parsed_class_css_rule(
+                "r2-spacing",
+                2,
+                "outer",
+                "border-spacing",
+                "calc(.5em + 2px) 4px",
+            ),
+            parsed_class_css_rule("r3-inherit", 3, "inner", "border-spacing", "inherit"),
+        ],
+        vec![],
+    );
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(outer) = &root.children[0] else {
+        panic!("outer")
+    };
+    assert_border_spacing_dimensions(outer, (12.0, sm::LengthUnit::Px), (4.0, sm::LengthUnit::Px));
+    let sm::Node::Element(inner) = &outer.children[0] else {
+        panic!("inner")
+    };
+    assert_border_spacing_dimensions(inner, (12.0, sm::LengthUnit::Px), (4.0, sm::LengthUnit::Px));
+}
+
+#[test]
+fn negative_border_spacing_calculation_clamps_to_zero() {
+    let target = table_target_with_rules(vec![grid_rule(
+        "r1-spacing",
+        1,
+        "border-spacing",
+        "calc(2px - 5px) 4px",
+    )]);
+    assert_border_spacing_dimensions(
+        &target,
+        (0.0, sm::LengthUnit::Px),
+        (4.0, sm::LengthUnit::Px),
     );
 }
 
@@ -13814,4 +14115,120 @@ fn animated_position_keeps_the_legacy_clip_unresolved() {
         reason.contains("animation") || reason.contains("absolutely positioned"),
         "unexpected reason: {reason}"
     );
+}
+
+fn math_eval_case(css_property: &str, model_property: &str, raw: &str) -> sm::Element {
+    let target_decl = declaration(model_property, css_property);
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(
+        root,
+        vec![parsed_class_css_rule("r1", 1, "card", css_property, raw)],
+        vec![],
+    );
+    // Real extractions close the document shell: html/body carry proven class
+    // lists, so a class rule is disproved on them and the inherited font stays
+    // proven. Mirror that or the synthetic shell keeps every font unproven.
+    close_static_document(&mut source);
+    target(&expand(&source, Some(390.0)).model)
+}
+
+fn assert_length_px(target: &sm::Element, property: sm::StyleProperty, expected: f64) {
+    let value = style_value(target, property);
+    assert!(
+        matches!(
+            value,
+            Some(sm::StyleValue::Length { value, unit })
+                if (*value - expected).abs() < 0.000001 && *unit == sm::LengthUnit::Px
+        ),
+        "{property:?} must compute to {expected}px: {target:#?}"
+    );
+}
+
+#[test]
+fn length_math_computes_to_absolute_px_across_length_properties() {
+    // CSS Values and Units 4 §10.11: a calculation computes as far as possible at
+    // computed-value time. At the 390px viewport with the proven 16px root font,
+    // 1.375rem is 22px and 1.5vw is 5.85px, so the sum is 27.85px wherever the
+    // calculation appears — font-size is not a special case.
+    for (css_property, model_property, property) in [
+        ("font-size", "fontSize", sm::StyleProperty::FontSize),
+        ("width", "width", sm::StyleProperty::Width),
+        ("min-height", "minHeight", sm::StyleProperty::MinHeight),
+    ] {
+        let target = math_eval_case(css_property, model_property, "calc(1.375rem + 1.5vw)");
+        assert_length_px(&target, property, 27.85);
+        let target = math_eval_case(css_property, model_property, "min(1rem, 3.8vw)");
+        assert_length_px(&target, property, 14.82);
+    }
+}
+
+#[test]
+fn width_math_with_containing_block_percentage_stays_a_length_expression() {
+    // A width percentage resolves against the containing block, which is layout
+    // information. The rem term still computes to absolute px; only the
+    // percentage stays symbolic per CSS Values and Units 4 §10.11.
+    let target = math_eval_case("width", "width", "calc(100% - 2rem)");
+    let value = style_value(&target, sm::StyleProperty::Width);
+    let Some(sm::StyleValue::LengthExpression { expression }) = value else {
+        panic!("calc(100% - 2rem) must stay a length expression: {target:#?}");
+    };
+    let sm::LengthExpressionNode::Sum { terms } = expression else {
+        panic!("the calculation must keep its sum shape: {expression:?}");
+    };
+    assert!(
+        terms.iter().any(|term| matches!(
+            term,
+            sm::LengthExpressionNode::Dimension {
+                value,
+                unit: sm::LengthUnit::Percent,
+            } if (*value - 100.0).abs() < 0.000001
+        )),
+        "the percentage term must stay symbolic: {terms:?}"
+    );
+    assert!(
+        terms.iter().any(|term| matches!(
+            term,
+            sm::LengthExpressionNode::Dimension {
+                value,
+                unit: sm::LengthUnit::Px,
+            } if (*value + 32.0).abs() < 0.000001
+        )),
+        "the rem term must compute to -32px at the proven 16px root font: {terms:?}"
+    );
+}
+
+#[test]
+fn integer_math_on_z_index_computes_and_rounds() {
+    // CSS Values and Units 4 §10.9: a calculation resolving to <number> is valid
+    // where <integer> is expected; the result rounds to the nearest integer at
+    // the end of the conversion.
+    let target = math_eval_case("z-index", "zIndex", "calc(10 + 5)");
+    let value = style_value(&target, sm::StyleProperty::ZIndex);
+    assert!(
+        matches!(value, Some(sm::StyleValue::Number { value }) if (*value - 15.0).abs() < 0.000001),
+        "calc(10 + 5) must compute to 15: {target:#?}"
+    );
+    let target = math_eval_case("z-index", "zIndex", "calc(10 + 1.4)");
+    let value = style_value(&target, sm::StyleProperty::ZIndex);
+    assert!(
+        matches!(value, Some(sm::StyleValue::Number { value }) if (*value - 11.0).abs() < 0.000001),
+        "calc(10 + 1.4) must round to 11: {target:#?}"
+    );
+}
+
+#[test]
+fn length_math_on_z_index_reports_a_number_type_error() {
+    let target = math_eval_case("z-index", "zIndex", "calc(10px + 5px)");
+    let value = style_value(&target, sm::StyleProperty::ZIndex);
+    assert!(
+        !matches!(value, Some(sm::StyleValue::Number { .. })),
+        "length math is invalid on z-index: {target:#?}"
+    );
+    if let Some(sm::StyleValue::Unresolved { reason, .. }) = value {
+        assert!(
+            !reason.contains("expected a length"),
+            "the reason must not claim a length was expected on an <integer> property: {reason}"
+        );
+    }
 }

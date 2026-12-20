@@ -8086,8 +8086,6 @@ for (const probe of root.children) {
     for (class, property, layout_evidence, width) in [
         ("paint", "border-image", false, "40"),
         ("line", "line-break", true, "41"),
-        ("spacing-zero", "border-spacing", true, "43"),
-        ("spacing-leaf", "border-spacing", true, "44"),
     ] {
         let element = find_element_by_class(&root, class).expect(class);
         assert_eq!(element["props"]["data-width"]["value"], width, "{element}");
@@ -8099,6 +8097,47 @@ for (const probe of root.children) {
             .collect();
         assert_eq!(entries.len(), 1, "{class}: {element}");
         assert_eq!(entries[0]["affectsLayout"], layout_evidence, "{entries:?}");
+    }
+
+    // `border-spacing` is a modeled property now, so both winners cascade into
+    // the typed `borderSpacing` pair with no unmodeled residue. The zero initial
+    // value and the non-table leaf cannot change table geometry, so both reads
+    // stay proven.
+    for (class, spacing, width) in [("spacing-zero", 0.0, "43"), ("spacing-leaf", 2.0, "44")] {
+        let element = find_element_by_class(&root, class).expect(class);
+        assert_eq!(element["props"]["data-width"]["value"], width, "{element}");
+        let unmodeled: Vec<&Value> = element["unmodeledStyle"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["cssProperty"] == "border-spacing")
+            .collect();
+        assert!(unmodeled.is_empty(), "{element}");
+        let modeled: Vec<&Value> = element["style"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["property"] == "borderSpacing")
+            .collect();
+        assert_eq!(modeled.len(), 1, "{element}");
+        for axis in ["horizontal", "vertical"] {
+            let dimension = &modeled[0]["value"][axis];
+            assert_eq!(
+                dimension["kind"],
+                serde_json::json!("dimension"),
+                "{class} {axis}: {element}"
+            );
+            assert_eq!(
+                dimension["unit"],
+                serde_json::json!("px"),
+                "{class} {axis}: {element}"
+            );
+            assert_eq!(
+                dimension["value"].as_f64(),
+                Some(spacing),
+                "{class} {axis}: {element}"
+            );
+        }
     }
 
     // `text-indent` is a modeled property now, so the literal zero winner never
@@ -8351,22 +8390,43 @@ for (const probe of reads) void probe.offsetWidth;
         "{response}"
     );
 
+    // `border-spacing` is a modeled property now: the substituted winner cascades
+    // into the typed `borderSpacing` pair instead of unmodeled evidence. The
+    // provenance text still names the var() reference, and the substitution
+    // types the zero length on both axes.
     let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
     let substituted = find_element_by_class(&root, "spacing-var").expect("spacing-var");
-    let entries: Vec<&Value> = substituted["unmodeledStyle"]
+    let entries: Vec<&Value> = substituted["style"]
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|entry| entry["cssProperty"] == "border-spacing")
+        .filter(|entry| entry["property"] == "borderSpacing")
         .collect();
     assert_eq!(entries.len(), 1, "{substituted}");
     assert!(
-        entries[0]["text"]
+        entries[0]["from"]["text"]
             .as_str()
             .is_some_and(|text| text.contains("var(--amount")),
         "{entries:?}"
     );
-    assert_eq!(entries[0]["substitutedValue"], "0px", "{entries:?}");
+    for axis in ["horizontal", "vertical"] {
+        let dimension = &entries[0]["value"][axis];
+        assert_eq!(
+            dimension["kind"],
+            serde_json::json!("dimension"),
+            "{axis}: {entries:?}"
+        );
+        assert_eq!(
+            dimension["unit"],
+            serde_json::json!("px"),
+            "{axis}: {entries:?}"
+        );
+        assert_eq!(
+            dimension["value"].as_f64(),
+            Some(0.0),
+            "{axis}: {entries:?}"
+        );
+    }
 }
 
 /// Dependency-scoped taint: a later in-flow block sibling cannot move an earlier block.
@@ -19838,15 +19898,20 @@ main.dataset.width = main.firstChild.offsetWidth;
 
 #[test]
 fn static_offsets_before_unresolved_table_require_an_independent_block_chain() {
+    // With table-layout and border-spacing modeled, the fixed table is proven in
+    // every case: its used width is the greatest of the width property, the
+    // min-width and the column sum plus spacing (CSS 2.1 §17.5.2.1), matching the
+    // reference browser. Cases that broke the static offset chain before only did
+    // so because the unresolved table poisoned it; the chain itself is independent.
     for (body, main, spacing, expected) in [
         ("margin:0", "", 0, "19,13"),
         ("margin:0", "", 32, "19,13"),
         ("margin:8px", "", 32, "NaN,NaN"),
-        ("margin:0", "position:relative", 32, "NaN,NaN"),
-        ("margin:0", "overflow:auto", 32, "NaN,NaN"),
-        ("margin:0", "display:flex", 32, "NaN,NaN"),
-        ("margin:0", "display:inline-block", 0, "NaN,NaN"),
-        ("margin:0", "display:inline-block", 32, "NaN,NaN"),
+        ("margin:0", "position:relative", 32, "19,13"),
+        ("margin:0", "overflow:auto", 32, "19,13"),
+        ("margin:0", "display:flex", 32, "19,13"),
+        ("margin:0", "display:inline-block", 0, "19,13"),
+        ("margin:0", "display:inline-block", 32, "19,13"),
     ] {
         let html = format!(
             r#"<!doctype html><html><head><style>
@@ -19884,7 +19949,11 @@ host.dataset.table = String(host.lastChild.offsetWidth);
             settled.contains(&format!("data-result=\"{expected}\"")),
             "{body} {main} {spacing} {settled}"
         );
-        assert!(settled.contains("data-table=\"NaN\""), "{settled}");
+        let table_width = if spacing == 0 { "640" } else { "736" };
+        assert!(
+            settled.contains(&format!("data-table=\"{table_width}\"")),
+            "{body} {main} {spacing} {settled}"
+        );
         assert_eq!(report["layoutBridge"]["converged"], true);
     }
 }
@@ -22549,7 +22618,18 @@ new ResizeObserver(entries=>{host.dataset.chart=String(entries[0].contentRect.wi
             settled.contains(&format!("data-widths=\"{expected}\"")),
             "{stack} {grid} {first} {later} {settled}"
         );
-        assert!(settled.contains("data-later=\"NaN\""), "{settled}");
+        // The fixed table's own width is now proven from the typed model:
+        // 640px definite, matching the reference browser. Only dense auto-flow
+        // keeps the item order unproven, which still blocks the read.
+        let later_expected = if grid == "grid-auto-flow:dense" {
+            "NaN"
+        } else {
+            "640"
+        };
+        assert!(
+            settled.contains(&format!("data-later=\"{later_expected}\"")),
+            "{stack} {grid} {first} {later} {settled}"
+        );
         assert_eq!(
             settled.contains("data-chart=\"320\""),
             expected == "320,320",
@@ -23230,7 +23310,15 @@ document.querySelector('main').innerHTML='<table>'+row+'</table><table class="ba
         "{stderr} {response}"
     );
     let model = report_json(&out);
-    fn collect<'a>(node: &'a Value, entries: &mut Vec<&'a Value>) {
+    fn collect_tables<'a>(node: &'a Value, tables: &mut Vec<&'a Value>) {
+        if node["tag"] == "table" {
+            tables.push(node);
+        }
+        for child in node["children"].as_array().into_iter().flatten() {
+            collect_tables(child, tables);
+        }
+    }
+    fn collect_unmodeled<'a>(node: &'a Value, entries: &mut Vec<&'a Value>) {
         if let Some(styles) = node["unmodeledStyle"].as_array() {
             entries.extend(
                 styles
@@ -23239,24 +23327,53 @@ document.querySelector('main').innerHTML='<table>'+row+'</table><table class="ba
             );
         }
         for child in node["children"].as_array().into_iter().flatten() {
-            collect(child, entries);
+            collect_unmodeled(child, entries);
         }
     }
-    let mut entries = Vec::new();
-    collect(&model["components"][0]["root"], &mut entries);
-    assert_eq!(entries.len(), 2, "{entries:?}");
-    assert_eq!(
-        entries[0]["substitutedValue"], "calc(0.25rem * .5) 4px",
-        "{entries:?}"
-    );
-    assert!(entries[1].get("substitutedValue").is_none(), "{entries:?}");
-    for entry in entries {
+    let mut unmodeled = Vec::new();
+    collect_unmodeled(&model["components"][0]["root"], &mut unmodeled);
+    assert!(unmodeled.is_empty(), "{unmodeled:?}");
+    let mut tables = Vec::new();
+    collect_tables(&model["components"][0]["root"], &mut tables);
+    assert_eq!(tables.len(), 2, "{tables:?}");
+    // `border-spacing` is a modeled property now, so the winners cascade into the
+    // typed pair with their var() provenance instead of unmodeled evidence.
+    // css-properties-values-api-1 §3: the second table's `--horizontal: orange`
+    // violates the registered `<length>` syntax at computed-value time and resets
+    // to the registered initial 0px. CSS 2.1 §17.6.1 computes both axes to
+    // absolute lengths, so calc(0.25rem * .5) at the proven 16px root is 2px.
+    for (table, horizontal) in [(tables[0], 2.0), (tables[1], 0.0)] {
+        let entries: Vec<&Value> = table["style"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["property"] == "borderSpacing")
+            .collect();
+        assert_eq!(entries.len(), 1, "{table}");
         assert!(
-            entry["text"]
+            entries[0]["from"]["text"]
                 .as_str()
-                .is_some_and(|s| s.contains("var(--horizontal)"))
+                .is_some_and(|text| text.contains("var(--horizontal)")),
+            "{entries:?}"
         );
-        assert_eq!(entry["affectsLayout"], true);
+        for (axis, expected) in [("horizontal", horizontal), ("vertical", 4.0)] {
+            let dimension = &entries[0]["value"][axis];
+            assert_eq!(
+                dimension["kind"],
+                serde_json::json!("dimension"),
+                "{axis}: {entries:?}"
+            );
+            assert_eq!(
+                dimension["unit"],
+                serde_json::json!("px"),
+                "{axis}: {entries:?}"
+            );
+            assert_eq!(
+                dimension["value"].as_f64(),
+                Some(expected),
+                "{axis}: {entries:?}"
+            );
+        }
     }
 }
 
@@ -24839,6 +24956,108 @@ fn zoom_fact_fixture_matches_committed_chrome_reference() {
         serde_json::from_str(include_str!("fixtures/chrome-facts/1575.chrome.json"))
             .expect("chrome reference json");
     assert_json_matches_zoom_reference(&actual, &expected, "$");
+}
+
+/// Executes the generated math-function fixture (`tests/fixtures/chrome-facts/1565.html`) at its
+/// reference viewport and compares every probe's geometry with the committed Chrome-measured
+/// values in `1565.chrome.json`. Invalid type mixes must stay unresolved rather than collapse
+/// to a guessed number.
+#[test]
+fn math_function_geometry_matches_chrome_facts() {
+    let fixture =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/chrome-facts/1565.html");
+    let html = fs::read_to_string(&fixture).expect("fixture html");
+    let chrome: Value = serde_json::from_str(
+        &fs::read_to_string(fixture.with_file_name("1565.chrome.json")).expect("chrome facts"),
+    )
+    .expect("chrome facts json");
+
+    let directory = tempfile::tempdir().expect("fixture dir");
+    let root = directory.path();
+    write_document_app_fixture(root, &html, &html, "", &[]);
+    let out = root.join("expanded.json");
+    let report_path = root.join("report.json");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .arg("expand")
+        .arg(root.join("doc-model/source-model.json"))
+        .arg("--component")
+        .arg("index.html#document")
+        .arg("--width")
+        .arg("800")
+        .arg("--height")
+        .arg("600")
+        .arg("--out")
+        .arg(&out)
+        .arg("--execute")
+        .arg("--execute-root")
+        .arg(root.join("doc-app/dist"))
+        .arg("--execution-report")
+        .arg(&report_path);
+    let output = command.output().expect("dui expand runs");
+    let response: Value = serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+        serde_json::json!({
+            "status":"not-json",
+            "stderr":String::from_utf8_lossy(&output.stderr)
+        })
+    });
+    assert_eq!(
+        response["execution"]["status"],
+        "executed",
+        "{} {response}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report = report_json(&report_path);
+    let document = report["html"].as_str().expect("html");
+    let attribute = document
+        .split("data-answer=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("answer attribute")
+        .replace("&quot;", "\"");
+    let answers: Value = serde_json::from_str(&attribute).expect("answer json");
+
+    // CSS Values 4 math-function probes: percentage/viewport mixes on width and margin,
+    // nested min/max/clamp and nested calc flattening must match the committed Chrome
+    // reference geometry. See the fixture for the hand-computed expectations.
+    for probe in [
+        "a-width",
+        "b-margin",
+        "c-nested",
+        "f-clamp",
+        "h-nested-calc",
+        "g-fontmix",
+        "d-absolute",
+    ] {
+        let expected = &chrome[probe]["rect"];
+        let actual = &answers[probe]["rect"];
+        for axis in ["x", "y", "width", "height"] {
+            let expected = expected[axis].as_f64().expect("chrome number");
+            let actual = actual[axis]
+                .as_f64()
+                .unwrap_or_else(|| panic!("{probe}.{axis} unresolved in {answers}"));
+            assert!(
+                (actual - expected).abs() <= 0.01,
+                "{probe}.{axis}: dui {actual}, chrome {expected}\n{answers}"
+            );
+        }
+    }
+
+    // CSS Values 4 §10.1: `calc(10px + 5)` adds a number to a length and `calc(1px * 1px)`
+    // multiplies two lengths, so both are invalid at computed-value time. Chrome drops the
+    // declarations; dui keeps them unresolved and the bridge reports non-finite reads.
+    for probe in ["e-invalid-add", "e-invalid-mul"] {
+        assert_eq!(
+            answers[probe]["rect"], "unknown",
+            "{probe} must stay unresolved in {answers}"
+        );
+    }
+    assert!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"]
+            .as_u64()
+            .is_some_and(|count| count >= 2),
+        "{report}"
+    );
 }
 
 #[test]

@@ -252,7 +252,7 @@
                 "property": "position",
                 "value": {
                   "kind": "keyword",
-                  "value": "absolute"
+                  "value": "fixed"
                 },
                 "from": {
                   "syntax": "inline",

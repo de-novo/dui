@@ -1902,10 +1902,12 @@ fn plain_inline_height_neutral_declaration(declaration: &sm::StyleDeclaration) -
         ),
         // Typographic values can change the exact height of the line box, but never
         // through approximate horizontal advances while wrapping is forbidden. The
-        // fragments below carry the resulting vertical metrics. `white-space` itself
-        // is different: anything other than `pre` can reintroduce width-dependent
-        // soft wrapping and is rejected. Conditional or unresolved winners were
-        // discarded before this match.
+        // fragments below carry the resulting vertical metrics. `caption-side`,
+        // `border-spacing` and the list-style properties inherit into every element
+        // but apply only to table captions, tables and list items, none of which a
+        // plain inline box can be. `white-space` itself is different: anything other
+        // than `pre` can reintroduce width-dependent soft wrapping and is rejected.
+        // Conditional or unresolved winners were discarded before this match.
         P::FontFamily
         | P::FontSize
         | P::FontWeight
@@ -1915,6 +1917,7 @@ fn plain_inline_height_neutral_declaration(declaration: &sm::StyleDeclaration) -
         | P::TextAlign
         | P::TextTransform
         | P::CaptionSide
+        | P::BorderSpacing
         | P::ListStyleType
         | P::ListStyleImage
         | P::ListStylePosition => true,
@@ -7359,6 +7362,70 @@ mod tests {
             "bogus",
         );
         assert!(classic_scrollbar_may_consume_inline_width(&invalid));
+    }
+
+    #[test]
+    fn preformatted_inline_proof_accepts_inapplicable_inherited_declarations() {
+        // Inherited properties materialize on every element as computed winners,
+        // including `border-spacing` and `caption-side`, which apply only to table
+        // and table-caption boxes, and the list-style properties, which apply only
+        // to list items. A plain inline box is never any of those, so carrying the
+        // declaration cannot change the line height.
+        let zero = sm::LengthExpressionNode::Dimension {
+            value: 0.0,
+            unit: sm::LengthUnit::Px,
+        };
+        let declaration =
+            |property: sm::StyleProperty, value: sm::StyleValue| sm::StyleDeclaration {
+                important: None,
+                property,
+                value,
+                when: None,
+                provenance: None,
+                cascade: None,
+                font_size_evidence: None,
+                from: sm::StyleSource {
+                    syntax: sm::StyleSyntax::Stylesheet,
+                    text: "test".to_owned(),
+                    location: location(),
+                },
+            };
+        for (property, value) in [
+            (
+                sm::StyleProperty::BorderSpacing,
+                sm::StyleValue::BorderSpacing {
+                    horizontal: zero.clone(),
+                    vertical: zero.clone(),
+                },
+            ),
+            (
+                sm::StyleProperty::CaptionSide,
+                sm::StyleValue::Keyword {
+                    value: "top".to_owned(),
+                },
+            ),
+            (
+                sm::StyleProperty::ListStyleType,
+                sm::StyleValue::Keyword {
+                    value: "disc".to_owned(),
+                },
+            ),
+        ] {
+            assert!(
+                plain_inline_height_neutral_declaration(&declaration(property, value)),
+                "{property:?} is inapplicable to a plain inline box"
+            );
+        }
+        assert!(
+            !plain_inline_height_neutral_declaration(&declaration(
+                sm::StyleProperty::Height,
+                sm::StyleValue::Length {
+                    value: 10.0,
+                    unit: sm::LengthUnit::Px,
+                },
+            )),
+            "an applicable geometry declaration still rejects"
+        );
     }
 
     #[test]

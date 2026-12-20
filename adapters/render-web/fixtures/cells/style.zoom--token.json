@@ -274,7 +274,7 @@
                 "property": "zoom",
                 "value": {
                   "kind": "number",
-                  "value": 2
+                  "value": 3.25
                 },
                 "from": {
                   "syntax": "inline",

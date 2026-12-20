@@ -19,9 +19,9 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 141
+- Model properties: 143
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 495
+- Measured Chrome CSS properties with no model mapping: 493
 - Model properties with zero supported renderer cells anywhere: 2
 - Native input converter registry entries: 0
 
@@ -33,7 +33,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 3/1455 |
 | `macos-appkit` | 549/1455 |
 | `macos-swiftui` | 549/1455 |
-| `web` | 2266/2432 |
+| `web` | 2273/2441 |
 
 ## Table 1: model style properties
 
@@ -179,6 +179,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `textUnderlineOffset` | `all`, `text-underline-offset` | conservative, paint | no | yes | 0/34 | 0/34 | 0/34 | 0/34 | 0/34 | 0/34 | 33/34 | yes |
 | `textUnderlinePosition` | `all`, `text-underline-position` | conservative, paint | no | yes | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | yes |
 | `textDecorationSkipInk` | `all`, `text-decoration-skip-ink` | conservative, paint | no | yes | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | yes |
+| `tableLayout` | `all`, `table-layout` | conservative, table | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
+| `borderSpacing` | `all`, `border-spacing` | conservative, table | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | no |
 | `replacedContentFit` | `all`, `object-fit` | conservative, paint | no | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | no |
 | `replacedContentPosition` | `all`, `object-position` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | no |
 | `inlineTruncation` | `text-overflow` | paint | no | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | yes |
@@ -371,7 +373,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `border-image-slice` | paint |
 | `border-image-source` | paint |
 | `border-shape` | conservative |
-| `border-spacing` | table |
 | `box-decoration-break` | conservative |
 | `break-after` | conservative |
 | `break-before` | conservative |
@@ -624,7 +625,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `stroke-miterlimit` | paint |
 | `stroke-opacity` | paint |
 | `stroke-width` | paint |
-| `table-layout` | conservative |
 | `text-align-last` | conservative |
 | `text-anchor` | conservative |
 | `text-autospace` | conservative |

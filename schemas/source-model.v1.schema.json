@@ -2402,6 +2402,8 @@
         "textUnderlineOffset",
         "textUnderlinePosition",
         "textDecorationSkipInk",
+        "tableLayout",
+        "borderSpacing",
         "replacedContentFit",
         "replacedContentPosition",
         "inlineTruncation"
@@ -2450,6 +2452,234 @@
             "cqmax",
             "sp"
           ]
+        }
+      }
+    },
+    "lengthExpressionNode": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "unit"
+          ],
+          "properties": {
+            "kind": {
+              "const": "dimension"
+            },
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "enum": [
+                "px",
+                "rem",
+                "em",
+                "ch",
+                "ex",
+                "cap",
+                "ic",
+                "lh",
+                "rlh",
+                "percent",
+                "pt",
+                "dp",
+                "vw",
+                "vh",
+                "svw",
+                "svh",
+                "lvw",
+                "lvh",
+                "dvw",
+                "dvh",
+                "vmin",
+                "vmax",
+                "cqw",
+                "cqh",
+                "cqi",
+                "cqb",
+                "cqmin",
+                "cqmax",
+                "sp"
+              ]
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "number"
+            },
+            "value": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "terms"
+          ],
+          "properties": {
+            "kind": {
+              "const": "sum"
+            },
+            "terms": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/lengthExpressionNode"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "negate"
+            },
+            "value": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "factors"
+          ],
+          "properties": {
+            "kind": {
+              "const": "product"
+            },
+            "factors": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/lengthExpressionNode"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "invert"
+            },
+            "value": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "values"
+          ],
+          "properties": {
+            "kind": {
+              "const": "min"
+            },
+            "values": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/lengthExpressionNode"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "values"
+          ],
+          "properties": {
+            "kind": {
+              "const": "max"
+            },
+            "values": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/lengthExpressionNode"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "preferred",
+            "max"
+          ],
+          "properties": {
+            "kind": {
+              "const": "clamp"
+            },
+            "min": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            },
+            "preferred": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            },
+            "max": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            }
+          }
+        }
+      ]
+    },
+    "lengthExpressionValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "expression"
+      ],
+      "properties": {
+        "kind": {
+          "const": "lengthExpression"
+        },
+        "expression": {
+          "$ref": "#/$defs/lengthExpressionNode"
+        }
+      }
+    },
+    "borderSpacingValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "horizontal",
+        "vertical"
+      ],
+      "properties": {
+        "kind": {
+          "const": "borderSpacing"
+        },
+        "horizontal": {
+          "$ref": "#/$defs/lengthExpressionNode"
+        },
+        "vertical": {
+          "$ref": "#/$defs/lengthExpressionNode"
         }
       }
     },
@@ -2697,6 +2927,12 @@
               "exclusiveMinimum": 0
             }
           }
+        },
+        {
+          "$ref": "#/$defs/lengthExpressionValue"
+        },
+        {
+          "$ref": "#/$defs/borderSpacingValue"
         }
       ]
     },
@@ -2916,6 +3152,12 @@
               "exclusiveMinimum": 0
             }
           }
+        },
+        {
+          "$ref": "#/$defs/lengthExpressionValue"
+        },
+        {
+          "$ref": "#/$defs/borderSpacingValue"
         }
       ]
     },

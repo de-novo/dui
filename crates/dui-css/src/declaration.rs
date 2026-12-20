@@ -1047,6 +1047,11 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 };
                 (vec![P::TabSize], parsed)
             }
+            "table-layout" => (
+                vec![P::TableLayout],
+                keyword_value(raw, &[("auto", "auto"), ("fixed", "fixed")]),
+            ),
+            "border-spacing" => (vec![P::BorderSpacing], crate::value::border_spacing(raw)),
             "opacity" => (
                 vec![P::Opacity],
                 raw.parse::<f64>()
@@ -1676,7 +1681,6 @@ mod tests {
             "hanging each-line 0",
             "2em 3em",
             "hanging",
-            "calc(1px + 1%)",
             "",
         ] {
             let Some((props, value)) = declaration("text-indent", raw) else {
@@ -1685,6 +1689,14 @@ mod tests {
             assert_eq!(props, vec![P::TextIndent]);
             assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
         }
+        let Some((props, value)) = declaration("text-indent", "calc(1px + 1%)") else {
+            panic!("text-indent must keep a percentage calculation");
+        };
+        assert_eq!(props, vec![P::TextIndent]);
+        assert!(
+            matches!(value, V::LengthExpression { .. }),
+            "calc(1px + 1%): {value:?}"
+        );
     }
 
     #[test]
