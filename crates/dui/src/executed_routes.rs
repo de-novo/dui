@@ -2267,10 +2267,16 @@ export function Route() { return null; }
             .join("../..")
             .canonicalize()
             .expect("repo root");
-        let vite = repo.join("apps/canvas/node_modules/vite/dist/node/index.js");
-        if !vite.is_file() {
+        let Some(vite) = [
+            "fixtures/large-router/node_modules/vite/dist/node/index.js",
+            "fixtures/toggle/node_modules/vite/dist/node/index.js",
+            "apps/canvas/node_modules/vite/dist/node/index.js",
+        ]
+        .into_iter()
+        .map(|candidate| repo.join(candidate))
+        .find(|path| path.is_file()) else {
             return false;
-        }
+        };
         write(
             root,
             "node_modules/vite/package.json",
