@@ -14776,6 +14776,47 @@ fn redirected_route_recovers_with_type_guard_reader_seed() {
 }
 
 #[test]
+fn redirected_route_recovers_with_nullable_annotated_binding_reader_seed() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_redirect_route_fixture(directory.path(), &guarded_session_script("true"));
+    let nullable_shape = serde_json::json!({
+        "kind":"union",
+        "members":[
+            {"kind":"literal","value":null},
+            writer_shape_value()
+        ]
+    });
+    let mut annotated = compiler_session_read(serde_json::json!("session"), nullable_shape);
+    annotated["consumerShapeProof"] = serde_json::json!({
+        "kind":"annotatedBinding",
+        "location":{"file":"src/reader.ts","line":5,"column":9,"start":50,"end":80},
+    });
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([annotated]),
+        serde_json::json!([]),
+    );
+    let out = directory.path().join("annotated-redirect.json");
+    let report_path = directory.path().join("annotated-redirect-report.json");
+    let (response, stderr) = run_redirect_route_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    let session = &report["authenticatedSession"];
+    assert_eq!(session["redirectRecovery"], true, "{session}");
+    let provenance = session["provenance"]["storage"]["session"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(provenance.starts_with("mock: "), "{session}");
+    assert!(provenance.contains("annotated binding"), "{session}");
+    assert!(provenance.contains("src/reader.ts:5"), "{session}");
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(expanded.contains("Protected mock id"), "{expanded}");
+    assert!(!expanded.contains("Sign in"), "{expanded}");
+}
+
+#[test]
 fn unproven_session_key_stays_opaque_and_route_stays_failed() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_redirect_route_fixture(directory.path(), &guarded_session_script("true"));
