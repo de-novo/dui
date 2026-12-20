@@ -207,8 +207,9 @@ async function verifyViewport(
 
   async function readState(): Promise<GpuiState> {
     return (
-      (await evaluate<GpuiState>('JSON.parse(document.documentElement.dataset.duiGpui || "{}")')) ??
-      {}
+      (await evaluate<GpuiState>(
+        'JSON.parse(document.documentElement?.dataset?.duiGpui || "{}")',
+      )) ?? {}
     );
   }
 

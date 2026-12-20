@@ -520,7 +520,7 @@ async function verifyDemo(port: number, width: number, height: number) {
         assert.deepEqual(errors, []);
         state = await evaluate<State>(
           page,
-          'JSON.parse(document.documentElement.dataset.duiGpui || "{}")',
+          'JSON.parse(document.documentElement?.dataset?.duiGpui || "{}")',
         );
         if (state.error) throw Error(state.error);
         if (state.ready && check(state)) return state;
