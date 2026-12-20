@@ -101,6 +101,7 @@ The engine maps the expanded style data to a Taffy style tree:
 - flex grow, shrink, basis and wrapping;
 - if a growing flex row item with a zero basis, automatic dimensions and an explicit `aspect-ratio` collapses to zero height, the engine can retry once using the negotiated width. This lets percentage-height children use the resulting height after min/max constraints. The retry excludes stretched items and is discarded if the width changes;
 - grid and flex alignment keywords;
+- CSS Grid 1 §7.3 & §8.3 `gridTemplateAreas` and named `gridLine` placement: validated rectangular `gridAreas` matrices map to Taffy's `grid_template_areas` with 1-based line bounds, implicit `<name>-start`/`<name>-end` lines, and bare area/named-line/named-span placement via `GridPlacement::NamedLine` and `GridPlacement::NamedSpan` (applied only on `grid` / `inline-grid` containers). When `gridTemplateAreas` is active, layout skips the single-column grid fallback so template areas define the explicit column and row grid; invalid non-rectangular matrices or invalid named lines clear the active value and record the exact unresolved reason on the box rather than guessing track indices ([#1019](https://github.com/de-novo/dui/issues/1019));
 - static, relative, absolute, fixed and sticky positioning;
 - overflow insofar as it affects automatic minimum sizes;
 - leaf text wrapping against the content box after border and padding are removed, rather than the border-box width;

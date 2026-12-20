@@ -1238,6 +1238,34 @@ impl<'a> Check<'a> {
                     self.grid_track(&format!("{pointer}/tracks/{index}"), track);
                 }
             }
+            StyleValue::GridAreas { rows } => {
+                if let Err(reason) = super::grid_template_area_rects(rows) {
+                    self.error(format!("{pointer}/rows"), reason);
+                }
+            }
+            StyleValue::GridLine { name, index, span } => {
+                if !super::is_valid_grid_line_name(name) {
+                    self.error(
+                        format!("{pointer}/name"),
+                        "must be a valid CSS grid <custom-ident>",
+                    );
+                }
+                if let Some(index) = *index {
+                    if *span {
+                        if index < 1 {
+                            self.error(
+                                format!("{pointer}/index"),
+                                "named grid span count must be a positive integer",
+                            );
+                        }
+                    } else if index == 0 {
+                        self.error(
+                            format!("{pointer}/index"),
+                            "named grid line index must be a non-zero integer",
+                        );
+                    }
+                }
+            }
             StyleValue::Transforms { operations } => {
                 if operations.is_empty() {
                     self.error(
@@ -3655,6 +3683,8 @@ impl<'a> Check<'a> {
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
             | StyleValue::Tracks { .. }
+            | StyleValue::GridAreas { .. }
+            | StyleValue::GridLine { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
@@ -3800,6 +3830,8 @@ impl<'a> Check<'a> {
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
             | StyleValue::Tracks { .. }
+            | StyleValue::GridAreas { .. }
+            | StyleValue::GridLine { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
@@ -3917,6 +3949,8 @@ impl<'a> Check<'a> {
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
             | StyleValue::Tracks { .. }
+            | StyleValue::GridAreas { .. }
+            | StyleValue::GridLine { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
@@ -4160,6 +4194,7 @@ impl FeatureScan {
                 | P::BoxSizing
                 | P::GridTemplateColumns
                 | P::GridTemplateRows
+                | P::GridTemplateAreas
                 | P::GridAutoFlow
                 | P::GridAutoColumns
                 | P::GridAutoRows
@@ -4456,6 +4491,12 @@ impl FeatureScan {
                 for (index, track) in tracks.iter().enumerate() {
                     self.grid_track(&format!("{pointer}/tracks/{index}"), track);
                 }
+            }
+            StyleValue::GridAreas { .. } => {
+                self.mark(ReaderFeature::GridAreasValue, pointer);
+            }
+            StyleValue::GridLine { .. } => {
+                self.mark(ReaderFeature::GridLineValue, pointer);
             }
             StyleValue::Transforms { operations } => {
                 self.mark(ReaderFeature::TransformsValue, pointer);
@@ -4989,6 +5030,31 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Tracks { .. } | StyleValue::Unresolved { .. }
             );
         }
+        P::GridTemplateAreas => {
+            return match value {
+                StyleValue::GridAreas { rows } => super::grid_template_area_rects(rows).is_ok(),
+                StyleValue::Keyword { value } => matches!(value.as_str(), "none" | "inherit"),
+                StyleValue::Unresolved { .. } => true,
+                StyleValue::Length { .. }
+                | StyleValue::Clamp { .. }
+                | StyleValue::LengthExpression { .. }
+                | StyleValue::BorderSpacing { .. }
+                | StyleValue::Color { .. }
+                | StyleValue::Number { .. }
+                | StyleValue::Tracks { .. }
+                | StyleValue::GridLine { .. }
+                | StyleValue::Transforms { .. }
+                | StyleValue::FillLayers { .. }
+                | StyleValue::Image { .. }
+                | StyleValue::ClipShape { .. }
+                | StyleValue::ScrollbarColor { .. }
+                | StyleValue::FontFeatures { .. }
+                | StyleValue::FontVariationAxes { .. }
+                | StyleValue::DashPattern { .. }
+                | StyleValue::Position { .. }
+                | StyleValue::Token { .. } => false,
+            };
+        }
         P::Transform => {
             return matches!(
                 value,
@@ -5100,6 +5166,14 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Keyword { value } => {
                     value == "auto" || value == "inherit" || grid_span_keyword(value)
                 }
+                StyleValue::GridLine { name, index, span } => {
+                    super::is_valid_grid_line_name(name)
+                        && match (*span, *index) {
+                            (true, Some(n)) => n >= 1,
+                            (false, Some(n)) => n != 0,
+                            (_, None) => true,
+                        }
+                }
                 StyleValue::Unresolved { .. } => true,
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
@@ -5107,6 +5181,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
+                | StyleValue::GridAreas { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
@@ -5127,6 +5202,14 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Keyword { value } => {
                     value == "auto" || value == "inherit" || grid_span_keyword(value)
                 }
+                StyleValue::GridLine { name, index, span } => {
+                    super::is_valid_grid_line_name(name)
+                        && match (*span, *index) {
+                            (true, Some(n)) => n >= 1,
+                            (false, Some(n)) => n != 0,
+                            (_, None) => true,
+                        }
+                }
                 StyleValue::Unresolved { .. } => true,
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
@@ -5134,6 +5217,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
+                | StyleValue::GridAreas { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
@@ -5159,6 +5243,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
+                | StyleValue::GridAreas { .. }
+                | StyleValue::GridLine { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
@@ -5558,6 +5644,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::GridAutoColumns
         | P::GridTemplateColumns
         | P::GridTemplateRows
+        | P::GridTemplateAreas
         | P::GridColumnStart
         | P::GridColumnEnd
         | P::GridColumnSpan
@@ -5644,6 +5731,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         }
         StyleValue::Unresolved { .. } => true,
         StyleValue::Tracks { .. }
+        | StyleValue::GridAreas { .. }
+        | StyleValue::GridLine { .. }
         | StyleValue::Transforms { .. }
         | StyleValue::FillLayers { .. }
         | StyleValue::Image { .. }

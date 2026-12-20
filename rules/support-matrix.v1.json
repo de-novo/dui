@@ -218,7 +218,8 @@
         "grid-template-columns"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "grid"
       ],
       "effectDetails": [
         {
@@ -230,16 +231,16 @@
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid"
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid-template"
         },
         {
@@ -8542,7 +8543,8 @@
         "grid-template-columns"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "grid"
       ],
       "effectDetails": [
         {
@@ -8554,16 +8556,16 @@
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid"
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid-template"
         },
         {
@@ -8627,7 +8629,8 @@
         "grid-template-rows"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "grid"
       ],
       "effectDetails": [
         {
@@ -8639,16 +8642,16 @@
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid"
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid-template"
         },
         {
@@ -8701,17 +8704,19 @@
     },
     {
       "affectsGeometry": true,
-      "canonicalCssProperty": "grid-auto-flow",
+      "canonicalCssProperty": "grid-template-areas",
       "cssInputNames": [
         "all",
         "grid",
-        "grid-auto-flow"
+        "grid-template",
+        "grid-template-areas"
       ],
       "directChromeCssInputNames": [
-        "grid-auto-flow"
+        "grid-template-areas"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "grid"
       ],
       "effectDetails": [
         {
@@ -8723,9 +8728,94 @@
         },
         {
           "affectsLayout": true,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
+          "cssProperty": "grid"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
+          "cssProperty": "grid-template"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
+          "cssProperty": "grid-template-areas"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "grid",
+        "grid-template",
+        "grid-template-areas"
+      ],
+      "inherited": false,
+      "property": "gridTemplateAreas",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 0,
+          "total": 0
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "grid-auto-flow",
+      "cssInputNames": [
+        "all",
+        "grid",
+        "grid-auto-flow"
+      ],
+      "directChromeCssInputNames": [
+        "grid-auto-flow"
+      ],
+      "effectClasses": [
+        "conservative",
+        "grid"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid"
         },
         {
@@ -8787,7 +8877,8 @@
         "grid-auto-columns"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "grid"
       ],
       "effectDetails": [
         {
@@ -8799,9 +8890,9 @@
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid"
         },
         {
@@ -8863,7 +8954,8 @@
         "grid-auto-rows"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "grid"
       ],
       "effectDetails": [
         {
@@ -8875,9 +8967,9 @@
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid"
         },
         {
@@ -16121,13 +16213,6 @@
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
-      "cssProperty": "grid-template-areas"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
       "cssProperty": "hyphenate-character"
     },
     {
@@ -17534,8 +17619,8 @@
   "summary": {
     "chromePropertiesMeasured": 716,
     "inputConverterRegistryEntries": 0,
-    "modelProperties": 162,
-    "modelPropertiesWithoutRendererSupport": 2,
+    "modelProperties": 163,
+    "modelPropertiesWithoutRendererSupport": 3,
     "renderers": {
       "android": {
         "supported": 211,
@@ -17566,6 +17651,6 @@
         "total": 2654
       }
     },
-    "unmappedChromeProperties": 462
+    "unmappedChromeProperties": 461
   }
 }

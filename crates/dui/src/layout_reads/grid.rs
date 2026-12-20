@@ -144,6 +144,7 @@ impl Context<'_> {
                 P::GridAutoRows,
                 P::GridAutoColumns,
                 P::GridColumnMinimum,
+                P::GridTemplateAreas,
             ]
             .into_iter()
             .any(|p| grid(p).is_some())
@@ -364,6 +365,7 @@ impl Context<'_> {
                     P::GridAutoColumns,
                     P::GridAutoRows,
                     P::GridTemplateRows,
+                    P::GridTemplateAreas,
                     P::GridColumnMinimum,
                 ]
                 .into_iter()

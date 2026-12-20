@@ -86,7 +86,7 @@ fn grid_track(raw: &str) -> Option<m::GridTrack> {
     crate::value::grid_length(token).map(m::GridTrack::Length)
 }
 
-fn grid_tracks(raw: &str) -> Option<V> {
+pub(crate) fn grid_tracks(raw: &str) -> Option<V> {
     let mut tracks = Vec::new();
     for part in split_track_list(raw) {
         if let Some(inner) = part
@@ -1504,6 +1504,12 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             "grid-template-columns" => return grid_template_value(raw),
             "grid-template-rows" => {
                 return grid_tracks(raw).map(|value| (vec![P::GridTemplateRows], value));
+            }
+            "grid-template-areas" => {
+                return Some((
+                    vec![P::GridTemplateAreas],
+                    crate::value::grid_template_areas(raw),
+                ));
             }
             "font-feature-settings" => {
                 return Some((vec![P::FontFeatures], font_feature_settings_value(raw)));

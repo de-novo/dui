@@ -13,6 +13,8 @@ fn fill_length(raw: &str) -> Option<m::Length> {
         | V::Number { .. }
         | V::Keyword { .. }
         | V::Tracks { .. }
+        | V::GridAreas { .. }
+        | V::GridLine { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
         | V::Image { .. }

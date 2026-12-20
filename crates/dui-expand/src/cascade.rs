@@ -7243,6 +7243,10 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
                 .collect::<Vec<_>>()
                 .join(" "),
         ),
+        sm::StyleValue::GridAreas { rows } => Some(grid_areas::format_grid_areas(rows)),
+        sm::StyleValue::GridLine { name, index, span } => {
+            Some(grid_areas::format_grid_line(name, *index, *span))
+        }
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
@@ -9305,6 +9309,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::MarginEnd => "margin-inline-end",
         P::GridColumnMinimum | P::GridTemplateColumns => "grid-template-columns",
         P::GridTemplateRows => "grid-template-rows",
+        P::GridTemplateAreas => "grid-template-areas",
         P::GridAutoFlow => "grid-auto-flow",
         P::GridAutoColumns => "grid-auto-columns",
         P::GridAutoRows => "grid-auto-rows",
@@ -9464,6 +9469,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "margin-inline-end" | "margin-right" => P::MarginEnd,
         "grid-template-columns" => P::GridTemplateColumns,
         "grid-template-rows" => P::GridTemplateRows,
+        "grid-template-areas" => P::GridTemplateAreas,
         "grid-auto-flow" => P::GridAutoFlow,
         "grid-auto-columns" => P::GridAutoColumns,
         "grid-auto-rows" => P::GridAutoRows,
@@ -10407,6 +10413,8 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
@@ -11243,6 +11251,14 @@ fn project_shared_css_declaration(
     else {
         return decision;
     };
+    if matches!(
+        property,
+        sm::StyleProperty::GridTemplateColumns | sm::StyleProperty::GridColumnMinimum
+    ) && let Some(projection) = dui_css::properties::grid_column_projection(&value)
+        && projection != property
+    {
+        return Decision::Absent;
+    }
     let shared = model_properties_for_css_property(&declaration_css_property);
     if shared.len() < 2 || !shared.contains(&property) {
         return Decision::Winner {
@@ -11251,12 +11267,6 @@ fn project_shared_css_declaration(
             rule_id,
             declaration_css_property,
         };
-    }
-    if declaration_css_property == "grid-template-columns"
-        && let Some(projection) = dui_css::properties::grid_column_projection(&value)
-        && projection != property
-    {
-        return Decision::Absent;
     }
     let Some(raw) = style_value_css_text(&value) else {
         return Decision::Winner {
@@ -11346,6 +11356,33 @@ fn initial_transform_none_decision(decision: Decision) -> Decision {
     // an absent declaration. CSS-wide `initial` is resolved to this value before model
     // mapping. Extraction types the keyword directly while older or substituted
     // evidence can keep it as unresolved text.
+    let none = matches!(
+        value,
+        sm::StyleValue::Unresolved { text, .. }
+            if text.trim().eq_ignore_ascii_case("none")
+    ) || matches!(
+        value,
+        sm::StyleValue::Keyword { value }
+            if value.eq_ignore_ascii_case("none")
+    );
+    if none { Decision::Absent } else { decision }
+}
+
+fn initial_grid_template_none_decision(
+    decision: Decision,
+    property: sm::StyleProperty,
+) -> Decision {
+    let Decision::Winner { value, .. } = &decision else {
+        return decision;
+    };
+    if !matches!(
+        property,
+        sm::StyleProperty::GridTemplateColumns
+            | sm::StyleProperty::GridTemplateRows
+            | sm::StyleProperty::GridColumnMinimum
+    ) {
+        return decision;
+    }
     let none = matches!(
         value,
         sm::StyleValue::Unresolved { text, .. }
@@ -12624,6 +12661,8 @@ fn union_model_rejection_reason(
                 sm::StyleValue::Number { .. } => "numeric value",
                 sm::StyleValue::Color { .. } => "color value",
                 sm::StyleValue::Tracks { .. } => "grid track list",
+                sm::StyleValue::GridAreas { .. } => "grid template areas",
+                sm::StyleValue::GridLine { .. } => "named grid line",
                 sm::StyleValue::Transforms { .. } => "transform list",
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
                 sm::StyleValue::DashPattern { .. } => "dash pattern list",
@@ -12890,6 +12929,7 @@ fn decide_declaration_uncached(
         0,
     );
     let decision = initial_transform_none_decision(decision);
+    let decision = initial_grid_template_none_decision(decision, property);
     let decision = project_shared_css_declaration(decision, property, viewport);
     let decision = derive_grid_span_decision(decision, property);
     let decision = resolve_system_color(decision, property, viewport, color_scheme);
@@ -13220,6 +13260,8 @@ fn collect_decisions(
                     // absence, and a winner outside the union model vocabulary stays
                     // unresolved with the precise value class rather than entering the model.
                     let resolved = initial_transform_none_decision(resolved);
+                    let resolved =
+                        initial_grid_template_none_decision(resolved, declaration.property);
                     if let Decision::Winner { value, from, .. } = &resolved {
                         let explicit_inherit = matches!(
                             value,
@@ -15701,6 +15743,8 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
@@ -16204,6 +16248,8 @@ fn compute_font_size_inherited(
         sm::StyleValue::Number { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
@@ -16344,6 +16390,8 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
@@ -16630,6 +16678,8 @@ fn compute_inherited_value(
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
@@ -16728,6 +16778,8 @@ fn value_compounds_on_inheritance(
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
@@ -18773,6 +18825,7 @@ fn spec_initial_model_projection(
     let decision = derive_shadow_scalar_decision(decision, property);
     let decision = derive_alignment_normal_decision(decision, property);
     let decision = initial_transform_none_decision(decision);
+    let decision = initial_grid_template_none_decision(decision, property);
     let decision = if property == sm::StyleProperty::FontWeight {
         match decision {
             Decision::Winner {
@@ -21236,13 +21289,6 @@ fn decide_with_merged_table(
         color_scheme,
         &mut wrapping,
     );
-    if table.unknown_sheets.is_empty()
-        && unmodeled_props
-            .iter()
-            .any(|(property, _, _)| property == "grid-template-areas")
-    {
-        grid_areas::apply(root, &mut unmodeled_decisions);
-    }
     apply_unmodeled_decisions(
         root,
         &unmodeled_decisions,
@@ -23119,9 +23165,9 @@ mod cascade_determinism_tests {
     #[test]
     fn implicit_grid_opaque_winners_block_prior_values_until_overridden() {
         use sm::{StyleProperty as P, StyleValue as V};
-        for raw in ["auto-flow 40px / 1fr", "var(--grid)"] {
+        for raw in ["auto-flow dense 40px / 1fr", "var(--opaque-grid)"] {
             let style = expanded_declaration_style(&[
-                ("--grid", "1fr / 2fr", false),
+                ("--opaque-grid", "auto-flow dense 40px / 1fr", false),
                 ("grid-auto-flow", "column", false),
                 ("grid-auto-columns", "12px", false),
                 ("grid", raw, false),
@@ -23138,6 +23184,50 @@ mod cascade_determinism_tests {
             assert!(style.iter().any(|d| d.property == P::GridAutoRows && matches!(&d.value, V::Tracks { tracks }
                 if matches!(tracks.as_slice(), [sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto)]))), "{style:?}");
         }
+        let substituted = expanded_declaration_style(&[
+            ("--grid", "1fr / 2fr", false),
+            ("grid-auto-flow", "column", false),
+            ("grid-auto-columns", "12px", false),
+            ("grid", "var(--grid)", false),
+            ("grid-auto-rows", "initial", false),
+        ]);
+        assert!(substituted.iter().any(|d| d.property == P::GridTemplateRows
+            && matches!(&d.value, V::Tracks { tracks } if matches!(tracks.as_slice(), [sm::GridTrack::Fraction(f)] if f.fr == 1.0))), "{substituted:?}");
+        assert!(substituted.iter().any(|d| d.property == P::GridTemplateColumns
+            && matches!(&d.value, V::Tracks { tracks } if matches!(tracks.as_slice(), [sm::GridTrack::Fraction(f)] if f.fr == 2.0))), "{substituted:?}");
+        assert!(
+            substituted.iter().any(|d| d.property == P::GridAutoFlow
+                && matches!(&d.value, V::Keyword { value } if value == "row")),
+            "{substituted:?}"
+        );
+        let modeled = expanded_declaration_style(&[
+            ("grid-auto-flow", "column", false),
+            ("grid-auto-columns", "12px", false),
+            ("grid", "auto-flow 40px / 1fr", false),
+            ("grid-auto-rows", "initial", false),
+        ]);
+        assert!(
+            modeled.iter().any(|d| d.property == P::GridAutoFlow
+                && matches!(&d.value, V::Keyword { value } if value == "row")),
+            "{modeled:?}"
+        );
+        assert!(modeled.iter().any(|d| d.property == P::GridAutoColumns
+            && matches!(&d.value, V::Tracks { tracks } if matches!(tracks.as_slice(), [sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto)]))), "{modeled:?}");
+        assert!(modeled.iter().any(|d| d.property == P::GridTemplateColumns
+            && matches!(&d.value, V::Tracks { tracks } if matches!(tracks.as_slice(), [sm::GridTrack::Fraction(f)] if f.fr == 1.0))), "{modeled:?}");
+        assert!(
+            modeled.iter().any(|d| d.property == P::GridTemplateAreas
+                && matches!(&d.value, V::Keyword { value } if value == "none")),
+            "{modeled:?}"
+        );
+        assert!(
+            !modeled.iter().any(|d| d.property == P::GridTemplateRows),
+            "{modeled:?}"
+        );
+        assert!(
+            !modeled.iter().any(|d| d.property == P::GridColumnMinimum),
+            "{modeled:?}"
+        );
         let style = expanded_declaration_style(&[
             ("--flow", "dense", false),
             ("grid-auto-flow", "row", false),

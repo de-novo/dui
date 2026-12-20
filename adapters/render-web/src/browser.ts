@@ -1444,6 +1444,28 @@ function flexBasisCss(value: Json | undefined, input: Required<RenderInput>): st
   return scalarCss(value, input);
 }
 
+function gridAreasCss(value: Json | undefined): string | null {
+  if (!value) return null;
+  if (value.kind === "keyword" && value.value === "none") return "none";
+  if (value.kind !== "gridAreas" || !Array.isArray(value.rows) || !value.rows.length) return null;
+  return (value.rows as (string | null)[][])
+    .map((row) => `"${row.map((cell) => cell ?? ".").join(" ")}"`)
+    .join(" ");
+}
+
+function gridLineCss(value: Json | undefined): string | null {
+  if (!value) return null;
+  if (value.kind === "number") return String(value.value);
+  if (value.kind !== "gridLine" || typeof value.name !== "string") return null;
+  const index = typeof value.index === "number" ? value.index : undefined;
+  if (value.span) return index !== undefined ? `span ${index} ${value.name}` : `span ${value.name}`;
+  return index !== undefined ? `${index} ${value.name}` : value.name;
+}
+
+function isDefiniteGridLine(value: Json | undefined): boolean {
+  return value?.kind === "number" || (value?.kind === "gridLine" && !value.span);
+}
+
 function trackCss(track: Json | string, input: Required<RenderInput>): string {
   if (typeof track === "string") return track;
   if (track.fr !== undefined) return `${track.fr}fr`;
@@ -2924,12 +2946,15 @@ function applyResolvedStyle(
         .join(" ");
     }
   }
+  const gridAreas = gridAreasCss(values.gridTemplateAreas);
+  if (gridAreas) style.gridTemplateAreas = gridAreas;
   for (const [cssProperty, property] of [
     ["grid-column-start", "gridColumnStart"],
     ["grid-row-start", "gridRowStart"],
   ]) {
     const value = values[property];
-    if (value?.kind === "number") style.setProperty(cssProperty, String(value.value));
+    const line = gridLineCss(value);
+    if (line) style.setProperty(cssProperty, line);
     else setKeyword(cssProperty, property);
   }
   for (const [cssProperty, property] of [
@@ -2937,7 +2962,8 @@ function applyResolvedStyle(
     ["grid-row-end", "gridRowEnd"],
   ]) {
     const value = values[property];
-    if (value?.kind === "number") style.setProperty(cssProperty, String(value.value));
+    const line = gridLineCss(value);
+    if (line) style.setProperty(cssProperty, line);
     else setKeyword(cssProperty, property);
   }
   for (const axis of [
@@ -2946,8 +2972,8 @@ function applyResolvedStyle(
   ]) {
     const span = values[axis.span];
     if (span?.kind !== "number") continue;
-    const startLine = values[axis.start]?.kind === "number";
-    const endLine = values[axis.end]?.kind === "number";
+    const startLine = isDefiniteGridLine(values[axis.start]);
+    const endLine = isDefiniteGridLine(values[axis.end]);
     const startPresent = values[axis.start] !== undefined;
     const endPresent = values[axis.end] !== undefined;
     if (axis.span === "gridColumnSpan") {

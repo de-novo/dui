@@ -116,6 +116,8 @@ fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
                     V::Number { .. }
                     | V::Keyword { .. }
                     | V::Tracks { .. }
+                    | V::GridAreas { .. }
+                    | V::GridLine { .. }
                     | V::Transforms { .. }
                     | V::FillLayers { .. }
                     | V::Image { .. }

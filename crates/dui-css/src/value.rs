@@ -923,6 +923,8 @@ fn border_spacing_component(raw: &str) -> Option<m::LengthExpressionNode> {
         | V::Number { .. }
         | V::Keyword { .. }
         | V::Tracks { .. }
+        | V::GridAreas { .. }
+        | V::GridLine { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
         | V::Image { .. }
@@ -1079,6 +1081,8 @@ fn needs_refinement(value: &V) -> bool {
         | V::Number { .. }
         | V::Keyword { .. }
         | V::Tracks { .. }
+        | V::GridAreas { .. }
+        | V::GridLine { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
         | V::Image { .. }
@@ -1287,15 +1291,7 @@ fn grid_ident(raw: &str) -> bool {
 }
 
 fn grid_custom_ident(raw: &str) -> bool {
-    let trimmed = raw.trim();
-    let lower = trimmed.to_ascii_lowercase();
-    if matches!(
-        lower.as_str(),
-        "auto" | "span" | "inherit" | "initial" | "unset" | "revert" | "revert-layer"
-    ) {
-        return false;
-    }
-    grid_ident(trimmed)
+    m::is_valid_grid_line_name(raw.trim())
 }
 
 fn split_grid_line_parts(raw: &str) -> Option<Vec<&str>> {
@@ -1358,7 +1354,10 @@ pub fn grid_line_pair(raw: &str) -> Option<[&str; 2]> {
 
 pub fn grid_line_value(raw: &str, allow_negative: bool) -> Option<V> {
     let raw = raw.trim();
-    if raw.eq_ignore_ascii_case("auto") || raw.eq_ignore_ascii_case("inherit") {
+    if matches!(
+        raw.to_ascii_lowercase().as_str(),
+        "auto" | "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+    ) {
         return Some(V::Keyword {
             value: raw.to_ascii_lowercase(),
         });
@@ -1376,8 +1375,19 @@ pub fn grid_line_value(raw: &str, allow_negative: bool) -> Option<V> {
                 "Cannot determine grid line span value",
             ));
         }
+        // CSS Grid 1 §8.3: `[ span && [ <integer [1,∞]> || <custom-ident> ] ]`.
+        // `span` cannot sit between `<integer>` and `<custom-ident>`.
+        if words.len() > 3
+            || (words.len() == 3 && lower[0] != "span" && lower[words.len() - 1] != "span")
+        {
+            return Some(unresolved_grid_line(
+                raw,
+                "Cannot determine grid line span value",
+            ));
+        }
         let mut integer = None;
-        let mut named = false;
+        let mut name: Option<&str> = None;
+        let mut escaped_name = false;
         let mut malformed = false;
         for (word, lower) in words.iter().zip(lower.iter()) {
             if lower == "span" {
@@ -1387,8 +1397,12 @@ pub fn grid_line_value(raw: &str, allow_negative: bool) -> Option<V> {
                 if integer.replace(value).is_some() {
                     malformed = true;
                 }
-            } else if grid_ident(word) {
-                named = true;
+            } else if word.contains('\\') && grid_ident(word) {
+                escaped_name = true;
+            } else if m::is_valid_grid_line_name(word) {
+                if name.replace(word).is_some() {
+                    malformed = true;
+                }
             } else {
                 malformed = true;
             }
@@ -1399,25 +1413,31 @@ pub fn grid_line_value(raw: &str, allow_negative: bool) -> Option<V> {
                 "Cannot determine grid line span value",
             ));
         }
-        if named {
+        if escaped_name {
             return Some(unresolved_grid_line(
                 raw,
-                "Named grid line spans are not representable in the model",
+                "Escaped named grid lines are not representable in the model",
             ));
         }
-        let Some(span) = integer else {
-            return Some(unresolved_grid_line(
-                raw,
-                "Grid line spans require an integer or named line",
-            ));
-        };
-        if span < 1 {
+        if let Some(span) = integer
+            && span < 1
+        {
             return Some(unresolved_grid_line(
                 raw,
                 "Non-positive grid spans are not representable in the model",
             ));
         }
-        return Some(numeric_grid_span_value(raw, span));
+        return Some(match (integer, name) {
+            (None, None) => {
+                unresolved_grid_line(raw, "Grid line spans require an integer or named line")
+            }
+            (Some(span), None) => numeric_grid_span_value(raw, span),
+            (index, Some(name)) => V::GridLine {
+                name: name.into(),
+                index,
+                span: true,
+            },
+        });
     }
     if words.len() == 1 {
         let word = words[0];
@@ -1435,27 +1455,672 @@ pub fn grid_line_value(raw: &str, allow_negative: bool) -> Option<V> {
                 value: f64::from(line),
             });
         }
-        if grid_ident(word) {
+        if word.contains('\\') && grid_ident(word) {
             return Some(unresolved_grid_line(
                 raw,
-                "Named grid lines are not representable in the model",
+                "Escaped named grid lines are not representable in the model",
             ));
+        }
+        if m::is_valid_grid_line_name(word) {
+            return Some(V::GridLine {
+                name: word.into(),
+                index: None,
+                span: false,
+            });
         }
         return Some(unresolved_grid_line(
             raw,
             "Cannot determine grid line value",
         ));
     }
-    if words.iter().any(|word| grid_ident(word)) {
-        return Some(unresolved_grid_line(
-            raw,
-            "Named grid lines are not representable in the model",
-        ));
+    if words.len() == 2 {
+        let mut integer = None;
+        let mut name: Option<&str> = None;
+        let mut escaped_name = false;
+        let mut malformed = false;
+        for word in &words {
+            if let Ok(value) = word.parse::<i32>() {
+                if integer.replace(value).is_some() {
+                    malformed = true;
+                }
+            } else if word.contains('\\') && grid_ident(word) {
+                escaped_name = true;
+            } else if m::is_valid_grid_line_name(word) {
+                if name.replace(word).is_some() {
+                    malformed = true;
+                }
+            } else {
+                malformed = true;
+            }
+        }
+        if !malformed {
+            if escaped_name {
+                return Some(unresolved_grid_line(
+                    raw,
+                    "Escaped named grid lines are not representable in the model",
+                ));
+            }
+            if let (Some(line), Some(name)) = (integer, name) {
+                if line == 0 {
+                    return Some(unresolved_grid_line(raw, "Grid line zero is invalid"));
+                }
+                return Some(V::GridLine {
+                    name: name.into(),
+                    index: Some(line),
+                    span: false,
+                });
+            }
+        }
     }
     Some(unresolved_grid_line(
         raw,
         "Cannot determine grid line value",
     ))
+}
+
+const MAX_GRID_TEMPLATE_AREA_BYTES: usize = 65_536;
+const MAX_GRID_TEMPLATE_AREA_CELLS: usize = 4_096;
+
+fn is_css_whitespace(c: char) -> bool {
+    matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c')
+}
+
+fn trim_css_whitespace_start(mut input: &str) -> &str {
+    loop {
+        while let Some(c) = input.chars().next() {
+            if is_css_whitespace(c) {
+                input = &input[c.len_utf8()..];
+            } else {
+                break;
+            }
+        }
+        if let Some(after) = input.strip_prefix("/*")
+            && let Some((_, tail)) = after.split_once("*/")
+        {
+            input = tail;
+            continue;
+        }
+        break;
+    }
+    input
+}
+
+/// Consume one CSS `<string-token>` starting at `input[0]` (CSS Syntax 3 §4.3.5).
+fn parse_css_string_token(input: &str) -> Result<(String, &str), &'static str> {
+    let mut chars = input.char_indices().peekable();
+    let Some((_, quote)) = chars.next() else {
+        return Err("Expected quoted row string in grid-template-areas");
+    };
+    if !matches!(quote, '"' | '\'') {
+        return Err("Expected quoted row string in grid-template-areas");
+    }
+    let mut out = String::new();
+    while let Some((index, c)) = chars.next() {
+        if c == quote {
+            return Ok((out, &input[index + c.len_utf8()..]));
+        }
+        if matches!(c, '\n' | '\r' | '\x0c') {
+            return Err("Unescaped newline in grid-template-areas string");
+        }
+        if c == '\\' {
+            let Some((_, next)) = chars.next() else {
+                return Err("Unterminated string in grid-template-areas");
+            };
+            if next == '\r' {
+                if let Some(&(_, '\n')) = chars.peek() {
+                    chars.next();
+                }
+                continue;
+            }
+            if matches!(next, '\n' | '\x0c') {
+                continue;
+            }
+            if next.is_ascii_hexdigit() {
+                let mut hex = String::new();
+                hex.push(next);
+                for _ in 0..5 {
+                    if let Some(&(_, d)) = chars.peek()
+                        && d.is_ascii_hexdigit()
+                    {
+                        hex.push(d);
+                        chars.next();
+                    } else {
+                        break;
+                    }
+                }
+                if let Some(&(_, ws)) = chars.peek()
+                    && is_css_whitespace(ws)
+                {
+                    chars.next();
+                    if ws == '\r'
+                        && let Some(&(_, '\n')) = chars.peek()
+                    {
+                        chars.next();
+                    }
+                }
+                let code = u32::from_str_radix(&hex, 16).unwrap_or(0);
+                let decoded = if code == 0 || code > 0x10_FFFF {
+                    '\u{FFFD}'
+                } else {
+                    char::from_u32(code).unwrap_or('\u{FFFD}')
+                };
+                out.push(decoded);
+            } else {
+                out.push(next);
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    Err("Unterminated string in grid-template-areas")
+}
+
+/// Tokenize one `grid-template-areas` row string per CSS Grid 1 §7.3.
+fn tokenize_grid_area_row(row: &str) -> Result<Vec<Option<String>>, &'static str> {
+    let mut cells = Vec::new();
+    let mut chars = row.chars().peekable();
+    while let Some(&c) = chars.peek() {
+        if is_css_whitespace(c) {
+            chars.next();
+            continue;
+        }
+        if c == '.' {
+            while let Some(&'.') = chars.peek() {
+                chars.next();
+            }
+            cells.push(None);
+            continue;
+        }
+        if c.is_ascii_alphanumeric() || matches!(c, '_' | '-') || !c.is_ascii() {
+            let mut name = String::new();
+            while let Some(&ch) = chars.peek() {
+                if ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-') || !ch.is_ascii() {
+                    name.push(ch);
+                    chars.next();
+                } else {
+                    break;
+                }
+            }
+            cells.push(Some(name));
+            continue;
+        }
+        return Err("Invalid token in grid-template-areas string");
+    }
+    if cells.is_empty() {
+        return Err("Empty row string in grid-template-areas");
+    }
+    Ok(cells)
+}
+
+fn build_grid_areas_value(row_strings: Vec<String>, raw_len: usize) -> Result<V, &'static str> {
+    if raw_len > MAX_GRID_TEMPLATE_AREA_BYTES {
+        return Err("grid-template-areas exceeds model size limit");
+    }
+    if row_strings.is_empty() {
+        return Err("grid-template-areas requires at least one row");
+    }
+    let mut rows = Vec::with_capacity(row_strings.len());
+    for row_str in row_strings {
+        rows.push(tokenize_grid_area_row(&row_str)?);
+    }
+    let cols = rows[0].len();
+    if rows
+        .len()
+        .checked_mul(cols)
+        .is_none_or(|cells| cells > MAX_GRID_TEMPLATE_AREA_CELLS)
+    {
+        return Err("grid-template-areas exceeds model size limit");
+    }
+    m::grid_template_area_rects(&rows)?;
+    Ok(V::GridAreas { rows })
+}
+
+/// Parse a `grid-template-areas` declaration per CSS Grid 1 §7.3.
+/// Invalid non-rectangular, ragged, empty, or malformed matrices are rejected
+/// and preserved as `StyleValue::Unresolved` with a precise reason.
+pub fn grid_template_areas(raw: &str) -> V {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return V::Unresolved {
+            text: raw.into(),
+            reason: "Empty grid-template-areas value".into(),
+            refinement: None,
+        };
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if matches!(
+        lower.as_str(),
+        "none" | "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+    ) {
+        return V::Keyword { value: lower };
+    }
+    if trimmed.len() > MAX_GRID_TEMPLATE_AREA_BYTES {
+        return V::Unresolved {
+            text: raw.into(),
+            reason: "grid-template-areas exceeds model size limit".into(),
+            refinement: None,
+        };
+    }
+    let mut rest = trimmed;
+    let mut row_strings = Vec::new();
+    while !rest.is_empty() {
+        rest = trim_css_whitespace_start(rest);
+        if rest.is_empty() {
+            break;
+        }
+        match parse_css_string_token(rest) {
+            Ok((content, tail)) => {
+                row_strings.push(content);
+                rest = tail;
+            }
+            Err(reason) => {
+                return V::Unresolved {
+                    text: raw.into(),
+                    reason: reason.into(),
+                    refinement: None,
+                };
+            }
+        }
+    }
+    match build_grid_areas_value(row_strings, trimmed.len()) {
+        Ok(value) => value,
+        Err(reason) => V::Unresolved {
+            text: raw.into(),
+            reason: reason.into(),
+            refinement: None,
+        },
+    }
+}
+
+/// Returns `true` only when top-level `<string>` tokens in a `grid-template-areas`,
+/// `grid-template`, or `grid` declaration definitely violate CSS Grid 1 §7.3 area matrix
+/// validity (empty row string, invalid cell token, mismatched column count, or
+/// non-rectangular named grid area). Returns `false` for size limits or any syntax
+/// ambiguity so valid declarations are never dropped at parse time.
+pub(crate) fn grid_template_areas_matrix_invalid(raw: &str) -> bool {
+    let mut row_strings = Vec::new();
+    let mut rest = raw;
+    let mut depth = 0usize;
+    while !rest.is_empty() {
+        rest = trim_css_whitespace_start(rest);
+        let Some(c) = rest.chars().next() else {
+            break;
+        };
+        match c {
+            '"' | '\'' if depth == 0 => {
+                let Ok((content, tail)) = parse_css_string_token(rest) else {
+                    return false;
+                };
+                row_strings.push(content);
+                rest = tail;
+            }
+            '"' | '\'' => {
+                let Ok((_, tail)) = parse_css_string_token(rest) else {
+                    return false;
+                };
+                rest = tail;
+            }
+            '(' | '[' => {
+                depth += 1;
+                rest = &rest[1..];
+            }
+            ')' | ']' => {
+                depth = depth.saturating_sub(1);
+                rest = &rest[1..];
+            }
+            _ => {
+                rest = &rest[c.len_utf8()..];
+            }
+        }
+    }
+    if row_strings.is_empty() {
+        return false;
+    }
+    let mut rows = Vec::with_capacity(row_strings.len());
+    for row_str in row_strings {
+        match tokenize_grid_area_row(&row_str) {
+            Ok(cells) => rows.push(cells),
+            Err(_) => return true,
+        }
+    }
+    matches!(
+        m::grid_template_area_rects(&rows),
+        Err("Empty row string in grid-template-areas"
+            | "Mismatched column count in grid-template-areas"
+            | "Invalid named cell token in grid-template-areas"
+            | "Non-rectangular named grid area in grid-template-areas")
+    )
+}
+
+/// Decomposed longhand values for the CSS Grid 1 §7.4 `grid-template` shorthand.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GridTemplateParts {
+    pub columns: V,
+    pub rows: V,
+    pub areas: V,
+}
+
+/// Decomposed longhand values for the CSS Grid 1 §7.5 `grid` shorthand.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GridShorthandParts {
+    pub columns: V,
+    pub rows: V,
+    pub areas: V,
+    pub auto_flow: V,
+    pub auto_columns: V,
+    pub auto_rows: V,
+}
+
+fn has_top_level_brackets(raw: &str) -> bool {
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    for c in raw.chars() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if c == '\\' {
+            escaped = true;
+            continue;
+        }
+        if let Some(mark) = quote {
+            if c == mark {
+                quote = None;
+            }
+            continue;
+        }
+        match c {
+            '"' | '\'' => quote = Some(c),
+            '[' | ']' => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+fn has_top_level_string(raw: &str) -> bool {
+    let mut depth = 0usize;
+    let mut escaped = false;
+    for c in raw.chars() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if c == '\\' {
+            escaped = true;
+            continue;
+        }
+        match c {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
+            '"' | '\'' if depth == 0 => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+fn consume_track_token(input: &str) -> Result<(&str, &str), &'static str> {
+    let mut depth = 0usize;
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    for (index, c) in input.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if c == '\\' {
+            escaped = true;
+            continue;
+        }
+        if let Some(mark) = quote {
+            if c == mark {
+                quote = None;
+            }
+            continue;
+        }
+        match c {
+            '"' | '\'' if depth == 0 => {
+                if index == 0 {
+                    return Err("Expected track size token in grid-template shorthand");
+                }
+                return Ok((&input[..index], &input[index..]));
+            }
+            '"' | '\'' => quote = Some(c),
+            '(' | '[' => depth += 1,
+            ')' | ']' => {
+                depth = depth
+                    .checked_sub(1)
+                    .ok_or("Unbalanced delimiter in grid-template shorthand")?;
+            }
+            ch if is_css_whitespace(ch) && depth == 0 => {
+                return Ok((&input[..index], &input[index..]));
+            }
+            _ => {}
+        }
+    }
+    if depth != 0 || quote.is_some() || escaped {
+        return Err("Unterminated token in grid-template shorthand");
+    }
+    Ok((input, ""))
+}
+
+fn parse_grid_template_axis(raw: &str) -> Result<V, &'static str> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("Empty track list in grid-template shorthand");
+    }
+    if trimmed.eq_ignore_ascii_case("none") {
+        return Ok(V::Keyword {
+            value: "none".into(),
+        });
+    }
+    if trimmed.to_ascii_lowercase().starts_with("subgrid")
+        || trimmed.to_ascii_lowercase().starts_with("masonry")
+    {
+        return Err("Unsupported grid-template track list");
+    }
+    crate::declaration::grid_tracks(&trimmed.to_ascii_lowercase())
+        .ok_or("Unsupported track list in grid-template shorthand")
+}
+
+/// Decompose the CSS Grid 1 §7.4 `grid-template` shorthand into its three
+/// longhands (`grid-template-columns`, `grid-template-rows`, `grid-template-areas`).
+pub fn grid_template_shorthand(raw: &str) -> Result<GridTemplateParts, &'static str> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("Empty grid-template value");
+    }
+    if trimmed.eq_ignore_ascii_case("none") {
+        let none = V::Keyword {
+            value: "none".into(),
+        };
+        return Ok(GridTemplateParts {
+            columns: none.clone(),
+            rows: none.clone(),
+            areas: none,
+        });
+    }
+    if has_top_level_brackets(trimmed) {
+        return Err(
+            "Explicit bracketed grid line names in grid-template are not representable in the model",
+        );
+    }
+    let parts = split_grid_line_parts(trimmed).ok_or("Invalid grid-template shorthand syntax")?;
+    if parts.len() > 2 {
+        return Err("Invalid grid-template shorthand syntax");
+    }
+    let left = parts[0];
+    let right = parts.get(1).copied();
+
+    if has_top_level_string(left) {
+        // CSS Grid 1 §7.4: `[ <line-names>? <string> <track-size>? <line-names>? ]+ [ / <explicit-track-list> ]?`
+        let mut rest = left;
+        let mut row_strings = Vec::new();
+        let mut row_tracks = Vec::new();
+        while !rest.is_empty() {
+            rest = trim_css_whitespace_start(rest);
+            if rest.is_empty() {
+                break;
+            }
+            let first = rest
+                .chars()
+                .next()
+                .ok_or("Invalid grid-template shorthand syntax")?;
+            if !matches!(first, '"' | '\'') {
+                return Err("Invalid row track list in grid-template shorthand");
+            }
+            let (content, tail) = parse_css_string_token(rest)?;
+            row_strings.push(content);
+            rest = trim_css_whitespace_start(tail);
+            if let Some(next) = rest.chars().next()
+                && !matches!(next, '"' | '\'')
+            {
+                let (token, after) = consume_track_token(rest)?;
+                let track = grid_track(&token.to_ascii_lowercase())
+                    .ok_or("Unsupported row track size in grid-template shorthand")?;
+                row_tracks.push(track);
+                rest = after;
+            } else {
+                // CSS Grid 1 §7.4: an omitted `<track-size>` defaults to `auto`.
+                row_tracks.push(m::GridTrack::Keyword(m::GridTrackKeyword::Auto));
+            }
+        }
+        let areas = build_grid_areas_value(row_strings, trimmed.len())?;
+        let rows = V::Tracks { tracks: row_tracks };
+        let columns = match right {
+            Some(cols_raw) => grid_tracks(&cols_raw.to_ascii_lowercase())
+                .ok_or("Unsupported column track list in grid-template shorthand")?,
+            None => V::Keyword {
+                value: "none".into(),
+            },
+        };
+        return Ok(GridTemplateParts {
+            columns,
+            rows,
+            areas,
+        });
+    }
+
+    // CSS Grid 1 §7.4: `<'grid-template-rows'> / <'grid-template-columns'>`
+    let Some(cols_raw) = right else {
+        return Err("Invalid grid-template shorthand syntax");
+    };
+    let rows = parse_grid_template_axis(left)?;
+    let columns = parse_grid_template_axis(cols_raw)?;
+    Ok(GridTemplateParts {
+        columns,
+        rows,
+        areas: V::Keyword {
+            value: "none".into(),
+        },
+    })
+}
+
+fn auto_track_list() -> V {
+    V::Tracks {
+        tracks: vec![m::GridTrack::Keyword(m::GridTrackKeyword::Auto)],
+    }
+}
+
+fn parse_grid_auto_flow_clause(raw: &str) -> Result<Option<V>, &'static str> {
+    let words = css_components(raw.trim()).ok_or("Invalid grid shorthand syntax")?;
+    if words.is_empty() {
+        return Ok(None);
+    }
+    let first = words[0].to_ascii_lowercase();
+    let second = words.get(1).map(|w| w.to_ascii_lowercase());
+    let (prefix_len, dense) = if first == "auto-flow" {
+        if second.as_deref() == Some("dense") {
+            (2, true)
+        } else {
+            (1, false)
+        }
+    } else if first == "dense" && second.as_deref() == Some("auto-flow") {
+        (2, true)
+    } else {
+        return Ok(None);
+    };
+    if dense {
+        return Err("Dense grid auto-flow packing is not representable in the model");
+    }
+    let remaining = &words[prefix_len..];
+    if remaining.is_empty() {
+        return Ok(Some(auto_track_list()));
+    }
+    let joined = remaining.join(" ");
+    let tracks = grid_tracks(&joined.to_ascii_lowercase())
+        .ok_or("Unsupported auto track list in grid shorthand")?;
+    Ok(Some(tracks))
+}
+
+/// Decompose the CSS Grid 1 §7.5 `grid` shorthand into all six grid template and
+/// auto-placement longhands (`grid-template-columns`, `grid-template-rows`,
+/// `grid-template-areas`, `grid-auto-flow`, `grid-auto-columns`, `grid-auto-rows`).
+pub fn grid_shorthand(raw: &str) -> Result<GridShorthandParts, &'static str> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("Empty grid value");
+    }
+    if has_top_level_brackets(trimmed) {
+        return Err(
+            "Explicit bracketed grid line names in grid shorthand are not representable in the model",
+        );
+    }
+    if !has_top_level_string(trimmed)
+        && let Some(parts) = split_grid_line_parts(trimmed)
+        && parts.len() == 2
+    {
+        let left_auto = parse_grid_auto_flow_clause(parts[0])?;
+        let right_auto = parse_grid_auto_flow_clause(parts[1])?;
+        match (left_auto, right_auto) {
+            (Some(_), Some(_)) => return Err("Invalid grid shorthand syntax"),
+            (Some(auto_rows), None) => {
+                let columns = parse_grid_template_axis(parts[1])?;
+                let none = V::Keyword {
+                    value: "none".into(),
+                };
+                return Ok(GridShorthandParts {
+                    columns,
+                    rows: none.clone(),
+                    areas: none,
+                    auto_flow: V::Keyword {
+                        value: "row".into(),
+                    },
+                    auto_columns: auto_track_list(),
+                    auto_rows,
+                });
+            }
+            (None, Some(auto_columns)) => {
+                let rows = parse_grid_template_axis(parts[0])?;
+                let none = V::Keyword {
+                    value: "none".into(),
+                };
+                return Ok(GridShorthandParts {
+                    columns: none.clone(),
+                    rows,
+                    areas: none,
+                    auto_flow: V::Keyword {
+                        value: "column".into(),
+                    },
+                    auto_columns,
+                    auto_rows: auto_track_list(),
+                });
+            }
+            (None, None) => {}
+        }
+    }
+    let template = grid_template_shorthand(trimmed)?;
+    Ok(GridShorthandParts {
+        columns: template.columns,
+        rows: template.rows,
+        areas: template.areas,
+        auto_flow: V::Keyword {
+            value: "row".into(),
+        },
+        auto_columns: auto_track_list(),
+        auto_rows: auto_track_list(),
+    })
 }
 
 pub fn grid_area_lines(raw: &str) -> Option<[&str; 4]> {
@@ -2188,6 +2853,8 @@ pub fn nonnegative_length(value: &V) -> bool {
         | V::Number { .. }
         | V::Keyword { .. }
         | V::Tracks { .. }
+        | V::GridAreas { .. }
+        | V::GridLine { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
         | V::Image { .. }

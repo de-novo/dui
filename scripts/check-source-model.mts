@@ -135,9 +135,18 @@ additive.components[0].root.style.push(
     ],
   }),
   declaration("gridTemplateRows", { kind: "tracks", tracks: [{ min: "auto", max: { fr: 1 } }] }),
-  declaration("gridColumnStart", { kind: "number", value: 1 }),
+  declaration("gridTemplateAreas", {
+    kind: "gridAreas",
+    rows: [
+      [null, "scrollbar-y"],
+      ["scrollbar-x", null],
+    ],
+  }),
+  declaration("gridColumnStart", { kind: "gridLine", name: "scrollbar-y" }),
+  declaration("gridColumnEnd", { kind: "gridLine", name: "scrollbar-y", index: -1 }),
   declaration("gridColumnSpan", { kind: "number", value: 2 }),
-  declaration("gridRowStart", { kind: "keyword", value: "auto" }),
+  declaration("gridRowStart", { kind: "gridLine", name: "scrollbar-y", span: true, index: 2 }),
+  declaration("gridRowEnd", { kind: "keyword", value: "auto" }),
   declaration("gridRowSpan", { kind: "number", value: 1 }),
   declaration("transform", {
     kind: "transforms",

@@ -533,6 +533,18 @@ function valueForCell(cell: Cell): Json {
   if (value.kind === "tracks") {
     return { kind: "tracks", tracks: [bareLength(28), { fr: 1 }, "auto"] };
   }
+  if (value.kind === "gridAreas") {
+    return {
+      kind: "gridAreas",
+      rows: [
+        [null, "rail"],
+        ["foot", null],
+      ],
+    };
+  }
+  if (value.kind === "gridLine") {
+    return { kind: "gridLine", name: "rail" };
+  }
   if (value.kind === "track") {
     const tracks: Record<string, unknown[]> = {
       length: [bareLength(34), bareLength(18)],
@@ -761,6 +773,13 @@ function representativeValue(property: string): Json {
     boxSizing: keyword("border-box"),
     gridTemplateColumns: { kind: "tracks", tracks: [bareLength(30), { fr: 1 }] },
     gridTemplateRows: { kind: "tracks", tracks: [bareLength(22), { fr: 1 }] },
+    gridTemplateAreas: {
+      kind: "gridAreas",
+      rows: [
+        [null, "rail"],
+        ["foot", null],
+      ],
+    },
     gridAutoFlow: keyword("column"),
     gridAutoColumns: { kind: "tracks", tracks: [bareLength(32), bareLength(40)] },
     gridAutoRows: { kind: "tracks", tracks: [bareLength(24), bareLength(18)] },
@@ -916,6 +935,25 @@ function differentValue(
     };
   }
   if (test.kind === "tracks") return { kind: "tracks", tracks: [bareLength(18), bareLength(22)] };
+  if (test.kind === "gridAreas") {
+    return {
+      kind: "gridAreas",
+      rows: [
+        ["rail", null],
+        [null, "foot"],
+      ],
+    };
+  }
+  if (test.kind === "gridLine") return { kind: "gridLine", name: "foot" };
+  if (property === "gridTemplateAreas") {
+    return {
+      kind: "gridAreas",
+      rows: [
+        [null, "rail"],
+        ["foot", null],
+      ],
+    };
+  }
   if (test.kind === "transforms") {
     return { kind: "transforms", operations: [{ rotate: { degrees: -10 } }] };
   }
@@ -1008,7 +1046,12 @@ const FLEX_CONTAINER = new Set([
 ]);
 const FLEX_CHILD = new Set(["order", "grow", "shrink", "flexBasis", "alignSelf"]);
 const IMPLICIT_GRID = new Set(["gridAutoFlow", "gridAutoColumns", "gridAutoRows"]);
-const GRID_CONTAINER = new Set(["gridColumnMinimum", "gridTemplateColumns", "gridTemplateRows"]);
+const GRID_CONTAINER = new Set([
+  "gridColumnMinimum",
+  "gridTemplateColumns",
+  "gridTemplateRows",
+  "gridTemplateAreas",
+]);
 const GRID_CHILD = new Set([
   "gridColumnStart",
   "gridColumnEnd",
@@ -1388,6 +1431,41 @@ function buildStyleCell(
       // A bare geometry box clips with the corner shaping the element's own
       // border radius gives that box, so the scene needs a radius to show it.
       target.style = [...(target.style ?? []), decl("borderRadius", length(10))];
+    }
+  }
+  if (property === "gridTemplateAreas") {
+    target.style = [
+      ...(target.style ?? []),
+      decl("gridTemplateColumns", { kind: "tracks", tracks: [{ fr: 1 }, bareLength(32)] }),
+      decl("gridTemplateRows", { kind: "tracks", tracks: [{ fr: 1 }, bareLength(24)] }),
+    ];
+    const firstChild = target.children?.[0];
+    if (firstChild) {
+      const rail = { kind: "gridLine", name: "rail" };
+      firstChild.style = [
+        ...(firstChild.style ?? []),
+        decl("gridRowStart", rail),
+        decl("gridRowEnd", rail),
+        decl("gridColumnStart", rail),
+        decl("gridColumnEnd", rail),
+      ];
+    }
+  }
+  if (GRID_CHILD.has(property) && cell.value.kind === "gridLine") {
+    const grid = scene.children?.[0];
+    if (grid) {
+      grid.style = [
+        ...(grid.style ?? []),
+        decl("gridTemplateColumns", { kind: "tracks", tracks: [{ fr: 1 }, bareLength(36)] }),
+        decl("gridTemplateRows", { kind: "tracks", tracks: [{ fr: 1 }, bareLength(24)] }),
+        decl("gridTemplateAreas", {
+          kind: "gridAreas",
+          rows: [
+            [null, "rail"],
+            ["foot", null],
+          ],
+        }),
+      ];
     }
   }
   const contrast = differentValue(property, test, acceptance.get(property));
