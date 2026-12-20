@@ -3,12 +3,15 @@
 // 2. Confirm CLI `dui comment list` and MCP `comment_list` return identical JSON from `~/.dui/dui.db`.
 // 3. Resolve and reopen comments via MCP/CLI and verify lifecycle transitions persist.
 // 4. Capture a second run on the same project and confirm project-level comments remain attached at the same location.
-// 5. Open the embedded `dui open --no-open` viewer and verify `/api/comments` GET/POST and Chrome inspector rendering.
+// 5. Open the embedded `dui open --no-open` viewer and verify `/api/comments` GET/POST.
+//    Canvas (`<div id="root">`) still checks the inspector DOM. The GPUI WebAssembly
+//    viewer (`dui-render-gpui-web` / `#tools`) checks `data-dui-gpui` in headless Chromium.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { createInterface } from "node:readline";
 
 type CommentRecord = {
   id: string;
@@ -77,6 +80,245 @@ function callMcp<T>(name: string, args: Record<string, unknown>, envExtra: Recor
   };
   assert.equal(parsed.result.isError, false, parsed.result.content[0]?.text);
   return JSON.parse(parsed.result.content[0]!.text) as T;
+}
+
+type GpuiViewerState = {
+  ready?: boolean;
+  error?: string | null;
+  renderer?: string;
+  cards?: number;
+  edges?: number;
+  tab?: string;
+  commentCount?: number;
+  openComments?: number;
+  activeProject?: string;
+};
+
+type GpuiHttpResponse = { status: number; path: string };
+
+type GpuiSession = {
+  call: (method: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  evaluate: (expression: string) => Promise<unknown>;
+  readState: () => Promise<GpuiViewerState>;
+  waitUntil: (
+    label: string,
+    check: (state: GpuiViewerState) => boolean,
+  ) => Promise<GpuiViewerState>;
+  responses: GpuiHttpResponse[];
+  consoleErrors: string[];
+  httpErrors: string[];
+};
+
+function isGpuiViewerDocument(html: string): boolean {
+  return html.includes("dui-render-gpui-web") || html.includes('id="tools"');
+}
+
+// `withChromiumPage` passes `--disable-gpu`, which drops the WebGPU/WebGL2 context
+// this viewer paints with. Match the GPUI gate launcher instead.
+async function withGpuiViewer<T>(pageUrl: string, verify: (session: GpuiSession) => Promise<T>) {
+  const userDataDir = mkdtempSync(join(tmpdir(), "dui-gpui-check-"));
+  const chrome = spawn(
+    chromeExecutable(),
+    [
+      "--headless",
+      ...(process.platform === "linux"
+        ? ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]
+        : []),
+      "--no-sandbox",
+      "--no-first-run",
+      "--use-mock-keychain",
+      "--password-store=basic",
+      "--no-startup-window",
+      "--disable-dev-shm-usage",
+      "--remote-debugging-port=0",
+      "--window-size=1440,920",
+      "--force-device-scale-factor=1",
+      "--hide-scrollbars",
+      `--user-data-dir=${userDataDir}`,
+    ],
+    { stdio: ["ignore", "ignore", "pipe"] },
+  );
+  if (!chrome.stderr) throw new Error("Chrome stderr missing");
+  const stderrStream = chrome.stderr;
+  try {
+    const endpoint = await new Promise<URL>((resolveUrl, rejectUrl) => {
+      let stderr = "";
+      let settled = false;
+      const timer = setTimeout(() => {
+        finish({ ok: false, error: new Error(`Chrome DevTools timed out\n${stderr}`) });
+      }, 30_000);
+      function finish(result: { ok: true; url: URL } | { ok: false; error: Error }) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (result.ok) resolveUrl(result.url);
+        else rejectUrl(result.error);
+      }
+      chrome.once("error", (error) => finish({ ok: false, error }));
+      chrome.once("exit", (code) =>
+        finish({
+          ok: false,
+          error: new Error(`Chrome exited ${code} before DevTools\n${stderr}`),
+        }),
+      );
+      createInterface({ input: stderrStream }).on("line", (line) => {
+        stderr = (stderr + line + "\n").slice(-4096);
+        const match = line.match(/^DevTools listening on (ws:\/\/\S+)/);
+        if (match?.[1]) finish({ ok: true, url: new URL(match[1]) });
+      });
+    });
+    const created = await fetch(`http://${endpoint.host}/json/new?about:blank`, { method: "PUT" });
+    assert(created.ok, `Chrome page create failed: ${created.status}`);
+    const { webSocketDebuggerUrl } = (await created.json()) as { webSocketDebuggerUrl: string };
+    const ws = new WebSocket(webSocketDebuggerUrl);
+    await new Promise<void>((resolveOpen, rejectOpen) => {
+      const timer = setTimeout(
+        () => rejectOpen(new Error("Chrome page WebSocket timed out")),
+        10_000,
+      );
+      ws.addEventListener(
+        "open",
+        () => {
+          clearTimeout(timer);
+          resolveOpen();
+        },
+        { once: true },
+      );
+      ws.addEventListener(
+        "error",
+        () => {
+          clearTimeout(timer);
+          rejectOpen(new Error("Chrome page WebSocket failed"));
+        },
+        { once: true },
+      );
+    });
+    let msgId = 1;
+    const call = (method: string, params: Record<string, unknown> = {}) =>
+      new Promise<Record<string, unknown>>((resolveCall, rejectCall) => {
+        const cur = msgId++;
+        const onMsg = (ev: MessageEvent) => {
+          const msg = JSON.parse(String(ev.data)) as {
+            id?: number;
+            result?: Record<string, unknown>;
+            error?: { message?: string };
+          };
+          if (msg.id !== cur) return;
+          ws.removeEventListener("message", onMsg);
+          if (msg.error) rejectCall(new Error(msg.error.message || method));
+          else resolveCall(msg.result ?? {});
+        };
+        ws.addEventListener("message", onMsg);
+        ws.send(JSON.stringify({ id: cur, method, params }));
+      });
+    const origin = new URL(pageUrl).origin;
+    const responses: GpuiHttpResponse[] = [];
+    const consoleErrors: string[] = [];
+    const httpErrors: string[] = [];
+    const requestUrls = new Map<string, string>();
+    ws.addEventListener("message", (ev) => {
+      const msg = JSON.parse(String(ev.data)) as {
+        method?: string;
+        params?: Record<string, unknown>;
+      };
+      if (!msg.method || !msg.params) return;
+      const params = msg.params;
+      const requestId = params.requestId === undefined ? undefined : String(params.requestId);
+      if (msg.method === "Network.requestWillBeSent" && requestId) {
+        const request = params.request as { url?: string } | undefined;
+        if (request?.url) requestUrls.set(requestId, request.url);
+      } else if (msg.method === "Network.responseReceived") {
+        const response = params.response as { status?: number; url?: string } | undefined;
+        if (!response?.url || typeof response.status !== "number") return;
+        let parsed: URL;
+        try {
+          parsed = new URL(response.url);
+        } catch {
+          return;
+        }
+        if (parsed.origin !== origin) return;
+        responses.push({ status: response.status, path: parsed.pathname });
+        if (response.status >= 400) httpErrors.push(`HTTP ${response.status} ${parsed.pathname}`);
+      } else if (msg.method === "Network.loadingFailed" && !params.canceled) {
+        const requestUrl = requestId ? requestUrls.get(requestId) : undefined;
+        let failed: URL | undefined;
+        try {
+          failed = requestUrl ? new URL(requestUrl) : undefined;
+        } catch {
+          failed = undefined;
+        }
+        if (!failed || failed.origin !== origin) return;
+        const errorText = String(params.errorText ?? "request failed");
+        if (errorText.includes("ERR_ABORTED")) return;
+        httpErrors.push(`${errorText} ${failed.pathname}`);
+      } else if (msg.method === "Runtime.consoleAPICalled" && params.type === "error") {
+        consoleErrors.push(JSON.stringify(params).slice(0, 500));
+      } else if (msg.method === "Log.entryAdded") {
+        const entry = params.entry as { level?: string } | undefined;
+        if (entry?.level === "error") consoleErrors.push(JSON.stringify(params).slice(0, 500));
+      } else if (msg.method === "Runtime.exceptionThrown") {
+        consoleErrors.push(JSON.stringify(params).slice(0, 500));
+      }
+    });
+    const assertQuiet = (label: string) => {
+      assert.deepEqual(consoleErrors, [], `${label} console errors`);
+      assert.deepEqual(httpErrors, [], `${label} HTTP errors`);
+    };
+    const evaluate = async (expression: string) => {
+      const reply = await call("Runtime.evaluate", {
+        expression,
+        returnByValue: true,
+        awaitPromise: true,
+      });
+      assert.equal(reply.exceptionDetails, undefined, JSON.stringify(reply.exceptionDetails));
+      return (reply.result as { value?: unknown } | undefined)?.value;
+    };
+    const readState = async () =>
+      (await evaluate(
+        'JSON.parse(document.documentElement.dataset.duiGpui || "{}")',
+      )) as GpuiViewerState;
+    const waitUntil = async (label: string, check: (state: GpuiViewerState) => boolean) => {
+      const deadline = Date.now() + 60_000;
+      let state: GpuiViewerState = {};
+      do {
+        assertQuiet(label);
+        state = await readState();
+        assert(!state.error, state.error ?? label);
+        if (state.ready === true && check(state)) return state;
+        await new Promise((r) => setTimeout(r, 80));
+      } while (Date.now() < deadline);
+      throw new Error(`${label} timeout ${JSON.stringify(state).slice(0, 600)}`);
+    };
+    try {
+      await call("Page.enable");
+      await call("Network.enable");
+      await call("Runtime.enable");
+      await call("Log.enable");
+      await call("Emulation.setDeviceMetricsOverride", {
+        width: 1440,
+        height: 920,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await call("Page.navigate", { url: pageUrl });
+      return await verify({
+        call,
+        evaluate,
+        readState,
+        waitUntil,
+        responses,
+        consoleErrors,
+        httpErrors,
+      });
+    } finally {
+      ws.close();
+    }
+  } finally {
+    chrome.kill("SIGTERM");
+    stderrStream.destroy();
+    await new Promise((r) => setTimeout(r, 250));
+    rmSync(userDataDir, { recursive: true, force: true });
+  }
 }
 
 try {
@@ -175,6 +417,7 @@ try {
   assert.equal(acrossRuns.summary.total, 3, "project comments survive across new runs");
 
   // 5. Embedded `dui open --no-open` viewer serves `/api/comments` and renders in Chrome.
+  let gpuiViewer = false;
   const viewer = spawn(binary, ["open", "--no-open", run2Dir], {
     env: { ...process.env, ...env, NO_COLOR: "1" },
     stdio: ["ignore", "pipe", "pipe"],
@@ -235,32 +478,73 @@ try {
     const apiAdded = (await apiAddRes.json()) as { comment: CommentRecord };
     assert.equal(apiAdded.comment.body, "Posted from viewer API");
 
-    // Verify Chrome renders the inspector comments panel and the posted comment.
     const graphJson = JSON.parse(readFileSync(join(run2Dir, "graph.json"), "utf8")) as {
       overview?: { path?: string }[];
     };
     const rootScreenPath = graphJson.overview?.[0]?.path ?? "/";
     const detailUrl = `${viewerUrl}/?run=${encodeURIComponent(runs[0]!.key)}&screen=${encodeURIComponent(`route:${rootScreenPath}`)}&uiLang=en`;
-    const chrome = spawnSync(
-      chromeExecutable(),
-      [
-        "--headless=new",
-        "--use-mock-keychain",
-        "--password-store=basic",
-        "--disable-gpu",
-        "--no-sandbox",
-        "--virtual-time-budget=6000",
-        "--dump-dom",
-        detailUrl,
-      ],
-      { encoding: "utf8", timeout: 30_000 },
-    );
-    assert.equal(chrome.status, 0, chrome.stderr);
-    assert(
-      chrome.stdout.includes("Clarify header contrast on home screen") &&
-        chrome.stdout.includes("Posted from viewer API"),
-      "viewer DOM renders review comments from SQLite",
-    );
+    const indexRes = await fetch(`${viewerUrl}/`);
+    assert.equal(indexRes.status, 200);
+    gpuiViewer = isGpuiViewerDocument(await indexRes.text());
+    if (gpuiViewer) {
+      await withGpuiViewer(detailUrl, async (session) => {
+        await session.waitUntil("gpui ready", (state) => state.renderer === "gpui");
+        const how = await session.evaluate(`(() => {
+          if (typeof window.__duiGpuiDispatch === "function") {
+            window.__duiGpuiDispatch("tab", "comments");
+            return "dispatch";
+          }
+          document.querySelector("textarea")?.focus();
+          return "key";
+        })()`);
+        if (how !== "dispatch") {
+          await session.call("Input.dispatchKeyEvent", {
+            type: "keyDown",
+            key: "3",
+            code: "Digit3",
+            text: "3",
+            windowsVirtualKeyCode: 51,
+          });
+          await session.call("Input.dispatchKeyEvent", {
+            type: "keyUp",
+            key: "3",
+            code: "Digit3",
+            windowsVirtualKeyCode: 51,
+          });
+        }
+        const state = await session.waitUntil(
+          "comments tab",
+          (s) => s.tab === "comments" && (s.commentCount ?? 0) >= 1 && (s.openComments ?? 0) >= 1,
+        );
+        assert.equal(state.tab, "comments");
+        assert(state.commentCount !== undefined && state.commentCount >= 1);
+        assert(state.openComments !== undefined && state.openComments >= 1);
+        assert.deepEqual(session.consoleErrors, []);
+        assert.deepEqual(session.httpErrors, []);
+      });
+    } else {
+      // Canvas inspector: the posted comment text is in the React DOM.
+      const chrome = spawnSync(
+        chromeExecutable(),
+        [
+          "--headless=new",
+          "--use-mock-keychain",
+          "--password-store=basic",
+          "--disable-gpu",
+          "--no-sandbox",
+          "--virtual-time-budget=6000",
+          "--dump-dom",
+          detailUrl,
+        ],
+        { encoding: "utf8", timeout: 30_000 },
+      );
+      assert.equal(chrome.status, 0, chrome.stderr);
+      assert(
+        chrome.stdout.includes("Clarify header contrast on home screen") &&
+          chrome.stdout.includes("Posted from viewer API"),
+        "viewer DOM renders review comments from SQLite",
+      );
+    }
   } finally {
     viewer.kill("SIGTERM");
   }
@@ -272,6 +556,7 @@ try {
       cliMcpParity: true,
       crossRunPersistence: true,
       viewerVerified: true,
+      ...(gpuiViewer ? { viewer: "gpui-wasm" } : {}),
     }),
   );
 } finally {

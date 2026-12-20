@@ -2,7 +2,8 @@
 // 1. Replay transitions from initial state in real Chromium via CLI `dui transitions` and MCP `transitions` (identical JSON).
 // 2. Valid transitions promote to `provenance: "verified"`, `replayVerified: true` with confirmed widths.
 // 3. Broken/mismatched inferred or extracted transitions stay unverified with per-width failure reasons.
-// 4. Embedded `dui open` viewer renders edge provenance badges and replay evidence in Chrome.
+// 4. Embedded `dui open` viewer renders edge provenance in Canvas. The GPUI WebAssembly
+//    viewer loads `/archive/<key>/graph.json` and reports `data-dui-gpui` with no errors.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import {
@@ -16,6 +17,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { createInterface } from "node:readline";
 
 type TransitionVerdict = {
   from: string;
@@ -90,6 +92,245 @@ function callMcpTransitions(
   };
   assert.equal(parsed.result.isError, false, parsed.result.content[0]?.text);
   return JSON.parse(parsed.result.content[0]!.text) as TransitionReport;
+}
+
+type GpuiViewerState = {
+  ready?: boolean;
+  error?: string | null;
+  renderer?: string;
+  cards?: number;
+  edges?: number;
+  tab?: string;
+  commentCount?: number;
+  openComments?: number;
+  activeProject?: string;
+};
+
+type GpuiHttpResponse = { status: number; path: string };
+
+type GpuiSession = {
+  call: (method: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  evaluate: (expression: string) => Promise<unknown>;
+  readState: () => Promise<GpuiViewerState>;
+  waitUntil: (
+    label: string,
+    check: (state: GpuiViewerState) => boolean,
+  ) => Promise<GpuiViewerState>;
+  responses: GpuiHttpResponse[];
+  consoleErrors: string[];
+  httpErrors: string[];
+};
+
+function isGpuiViewerDocument(html: string): boolean {
+  return html.includes("dui-render-gpui-web") || html.includes('id="tools"');
+}
+
+// `withChromiumPage` passes `--disable-gpu`, which drops the WebGPU/WebGL2 context
+// this viewer paints with. Match the GPUI gate launcher instead.
+async function withGpuiViewer<T>(pageUrl: string, verify: (session: GpuiSession) => Promise<T>) {
+  const userDataDir = mkdtempSync(join(tmpdir(), "dui-gpui-check-"));
+  const chrome = spawn(
+    chromeExecutable(),
+    [
+      "--headless",
+      ...(process.platform === "linux"
+        ? ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]
+        : []),
+      "--no-sandbox",
+      "--no-first-run",
+      "--use-mock-keychain",
+      "--password-store=basic",
+      "--no-startup-window",
+      "--disable-dev-shm-usage",
+      "--remote-debugging-port=0",
+      "--window-size=1440,920",
+      "--force-device-scale-factor=1",
+      "--hide-scrollbars",
+      `--user-data-dir=${userDataDir}`,
+    ],
+    { stdio: ["ignore", "ignore", "pipe"] },
+  );
+  if (!chrome.stderr) throw new Error("Chrome stderr missing");
+  const stderrStream = chrome.stderr;
+  try {
+    const endpoint = await new Promise<URL>((resolveUrl, rejectUrl) => {
+      let stderr = "";
+      let settled = false;
+      const timer = setTimeout(() => {
+        finish({ ok: false, error: new Error(`Chrome DevTools timed out\n${stderr}`) });
+      }, 30_000);
+      function finish(result: { ok: true; url: URL } | { ok: false; error: Error }) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (result.ok) resolveUrl(result.url);
+        else rejectUrl(result.error);
+      }
+      chrome.once("error", (error) => finish({ ok: false, error }));
+      chrome.once("exit", (code) =>
+        finish({
+          ok: false,
+          error: new Error(`Chrome exited ${code} before DevTools\n${stderr}`),
+        }),
+      );
+      createInterface({ input: stderrStream }).on("line", (line) => {
+        stderr = (stderr + line + "\n").slice(-4096);
+        const match = line.match(/^DevTools listening on (ws:\/\/\S+)/);
+        if (match?.[1]) finish({ ok: true, url: new URL(match[1]) });
+      });
+    });
+    const created = await fetch(`http://${endpoint.host}/json/new?about:blank`, { method: "PUT" });
+    assert(created.ok, `Chrome page create failed: ${created.status}`);
+    const { webSocketDebuggerUrl } = (await created.json()) as { webSocketDebuggerUrl: string };
+    const ws = new WebSocket(webSocketDebuggerUrl);
+    await new Promise<void>((resolveOpen, rejectOpen) => {
+      const timer = setTimeout(
+        () => rejectOpen(new Error("Chrome page WebSocket timed out")),
+        10_000,
+      );
+      ws.addEventListener(
+        "open",
+        () => {
+          clearTimeout(timer);
+          resolveOpen();
+        },
+        { once: true },
+      );
+      ws.addEventListener(
+        "error",
+        () => {
+          clearTimeout(timer);
+          rejectOpen(new Error("Chrome page WebSocket failed"));
+        },
+        { once: true },
+      );
+    });
+    let msgId = 1;
+    const call = (method: string, params: Record<string, unknown> = {}) =>
+      new Promise<Record<string, unknown>>((resolveCall, rejectCall) => {
+        const cur = msgId++;
+        const onMsg = (ev: MessageEvent) => {
+          const msg = JSON.parse(String(ev.data)) as {
+            id?: number;
+            result?: Record<string, unknown>;
+            error?: { message?: string };
+          };
+          if (msg.id !== cur) return;
+          ws.removeEventListener("message", onMsg);
+          if (msg.error) rejectCall(new Error(msg.error.message || method));
+          else resolveCall(msg.result ?? {});
+        };
+        ws.addEventListener("message", onMsg);
+        ws.send(JSON.stringify({ id: cur, method, params }));
+      });
+    const origin = new URL(pageUrl).origin;
+    const responses: GpuiHttpResponse[] = [];
+    const consoleErrors: string[] = [];
+    const httpErrors: string[] = [];
+    const requestUrls = new Map<string, string>();
+    ws.addEventListener("message", (ev) => {
+      const msg = JSON.parse(String(ev.data)) as {
+        method?: string;
+        params?: Record<string, unknown>;
+      };
+      if (!msg.method || !msg.params) return;
+      const params = msg.params;
+      const requestId = params.requestId === undefined ? undefined : String(params.requestId);
+      if (msg.method === "Network.requestWillBeSent" && requestId) {
+        const request = params.request as { url?: string } | undefined;
+        if (request?.url) requestUrls.set(requestId, request.url);
+      } else if (msg.method === "Network.responseReceived") {
+        const response = params.response as { status?: number; url?: string } | undefined;
+        if (!response?.url || typeof response.status !== "number") return;
+        let parsed: URL;
+        try {
+          parsed = new URL(response.url);
+        } catch {
+          return;
+        }
+        if (parsed.origin !== origin) return;
+        responses.push({ status: response.status, path: parsed.pathname });
+        if (response.status >= 400) httpErrors.push(`HTTP ${response.status} ${parsed.pathname}`);
+      } else if (msg.method === "Network.loadingFailed" && !params.canceled) {
+        const requestUrl = requestId ? requestUrls.get(requestId) : undefined;
+        let failed: URL | undefined;
+        try {
+          failed = requestUrl ? new URL(requestUrl) : undefined;
+        } catch {
+          failed = undefined;
+        }
+        if (!failed || failed.origin !== origin) return;
+        const errorText = String(params.errorText ?? "request failed");
+        if (errorText.includes("ERR_ABORTED")) return;
+        httpErrors.push(`${errorText} ${failed.pathname}`);
+      } else if (msg.method === "Runtime.consoleAPICalled" && params.type === "error") {
+        consoleErrors.push(JSON.stringify(params).slice(0, 500));
+      } else if (msg.method === "Log.entryAdded") {
+        const entry = params.entry as { level?: string } | undefined;
+        if (entry?.level === "error") consoleErrors.push(JSON.stringify(params).slice(0, 500));
+      } else if (msg.method === "Runtime.exceptionThrown") {
+        consoleErrors.push(JSON.stringify(params).slice(0, 500));
+      }
+    });
+    const assertQuiet = (label: string) => {
+      assert.deepEqual(consoleErrors, [], `${label} console errors`);
+      assert.deepEqual(httpErrors, [], `${label} HTTP errors`);
+    };
+    const evaluate = async (expression: string) => {
+      const reply = await call("Runtime.evaluate", {
+        expression,
+        returnByValue: true,
+        awaitPromise: true,
+      });
+      assert.equal(reply.exceptionDetails, undefined, JSON.stringify(reply.exceptionDetails));
+      return (reply.result as { value?: unknown } | undefined)?.value;
+    };
+    const readState = async () =>
+      (await evaluate(
+        'JSON.parse(document.documentElement.dataset.duiGpui || "{}")',
+      )) as GpuiViewerState;
+    const waitUntil = async (label: string, check: (state: GpuiViewerState) => boolean) => {
+      const deadline = Date.now() + 60_000;
+      let state: GpuiViewerState = {};
+      do {
+        assertQuiet(label);
+        state = await readState();
+        assert(!state.error, state.error ?? label);
+        if (state.ready === true && check(state)) return state;
+        await new Promise((r) => setTimeout(r, 80));
+      } while (Date.now() < deadline);
+      throw new Error(`${label} timeout ${JSON.stringify(state).slice(0, 600)}`);
+    };
+    try {
+      await call("Page.enable");
+      await call("Network.enable");
+      await call("Runtime.enable");
+      await call("Log.enable");
+      await call("Emulation.setDeviceMetricsOverride", {
+        width: 1440,
+        height: 920,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await call("Page.navigate", { url: pageUrl });
+      return await verify({
+        call,
+        evaluate,
+        readState,
+        waitUntil,
+        responses,
+        consoleErrors,
+        httpErrors,
+      });
+    } finally {
+      ws.close();
+    }
+  } finally {
+    chrome.kill("SIGTERM");
+    stderrStream.destroy();
+    await new Promise((r) => setTimeout(r, 250));
+    rmSync(userDataDir, { recursive: true, force: true });
+  }
 }
 
 try {
@@ -287,37 +528,69 @@ try {
       });
     });
 
-    const chrome = chromeExecutable();
-    const dom = execFileSync(
-      chrome,
-      [
-        "--headless=new",
-        "--use-mock-keychain",
-        "--password-store=basic",
-        "--disable-gpu",
-        "--no-sandbox",
-        "--virtual-time-budget=3000",
-        "--dump-dom",
-        `${url}/?screen=route%3A%2Forder&uiLang=en`,
-      ],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 30_000 },
-    );
-    assert(
-      dom.includes('data-edge-provenance="verified"') && dom.includes("Verified by replay"),
-      "expected replay-verified edge provenance in viewer DOM",
-    );
-    assert(
-      dom.includes('data-edge-provenance="extracted"'),
-      "expected unverified extracted edge provenance in viewer DOM",
-    );
+    const pageUrl = `${url}/?screen=route%3A%2Forder&uiLang=en`;
+    const indexRes = await fetch(`${url}/`);
+    assert.equal(indexRes.status, 200);
+    const gpuiViewer = isGpuiViewerDocument(await indexRes.text());
+    if (gpuiViewer) {
+      const state = await withGpuiViewer(pageUrl, async (session) => {
+        const ready = await session.waitUntil(
+          "gpui transitions",
+          (s) => s.renderer === "gpui" && (s.cards ?? 0) >= 1,
+        );
+        const graphPath = `/archive/${ready.activeProject}/graph.json`;
+        const loaded = session.responses.find(
+          (hit) => hit.path === graphPath && hit.status === 200,
+        );
+        assert(loaded, `transition graph did not load from ${graphPath}`);
+        assert(ready.cards !== undefined && ready.cards >= 1);
+        assert.deepEqual(session.consoleErrors, []);
+        assert.deepEqual(session.httpErrors, []);
+        return { cards: ready.cards, graphPath };
+      });
+      console.log(
+        JSON.stringify({
+          summary: cliReport.summary,
+          cliMcpIdentical: true,
+          viewer: "gpui-wasm",
+          gpuiReady: true,
+          cards: state.cards,
+          graph: state.graphPath,
+        }),
+      );
+    } else {
+      const chrome = chromeExecutable();
+      const dom = execFileSync(
+        chrome,
+        [
+          "--headless=new",
+          "--use-mock-keychain",
+          "--password-store=basic",
+          "--disable-gpu",
+          "--no-sandbox",
+          "--virtual-time-budget=3000",
+          "--dump-dom",
+          pageUrl,
+        ],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 30_000 },
+      );
+      assert(
+        dom.includes('data-edge-provenance="verified"') && dom.includes("Verified by replay"),
+        "expected replay-verified edge provenance in viewer DOM",
+      );
+      assert(
+        dom.includes('data-edge-provenance="extracted"'),
+        "expected unverified extracted edge provenance in viewer DOM",
+      );
 
-    console.log(
-      JSON.stringify({
-        summary: cliReport.summary,
-        cliMcpIdentical: true,
-        viewerProvenanceRendered: true,
-      }),
-    );
+      console.log(
+        JSON.stringify({
+          summary: cliReport.summary,
+          cliMcpIdentical: true,
+          viewerProvenanceRendered: true,
+        }),
+      );
+    }
   } finally {
     viewer.kill();
   }
