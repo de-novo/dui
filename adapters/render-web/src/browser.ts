@@ -246,6 +246,17 @@ const INHERITED_PROPERTIES = new Set([
   "whiteSpace",
   "wordBreak",
   "writingDirection",
+  // SVG 2 section 13 property tables: the vector paint family inherits.
+  "fillPaint",
+  "fillOpacity",
+  "strokePaint",
+  "strokeWidth",
+  "strokeLineCap",
+  "strokeLineJoin",
+  "strokeMiterlimit",
+  "strokeDashArray",
+  "strokeDashOffset",
+  "strokeOpacity",
 ]);
 
 const FONT_RELATIVE_INHERITED_PROPERTIES = new Set([
@@ -256,6 +267,11 @@ const FONT_RELATIVE_INHERITED_PROPERTIES = new Set([
   "textIndent",
   "textDecorationThickness",
   "textUnderlineOffset",
+  // Expansion computes these absolute before inheritance; a still-symbolic entry in a
+  // partially expanded model must not silently resolve against the wrong font here.
+  "strokeWidth",
+  "strokeDashArray",
+  "strokeDashOffset",
 ]);
 
 const FONT_RELATIVE_UNITS = new Set(["em", "percent", "ch", "ex", "cap", "ic", "lh", "rlh"]);
@@ -268,6 +284,11 @@ function isFontRelativeValue(value: Json | undefined): boolean {
       FONT_RELATIVE_UNITS.has(String(value.min?.unit)) ||
       FONT_RELATIVE_UNITS.has(String(value.preferred?.unit)) ||
       FONT_RELATIVE_UNITS.has(String(value.max?.unit))
+    );
+  }
+  if (value.kind === "dashPattern") {
+    return ((value.dashes ?? []) as Json[]).some((dash) =>
+      FONT_RELATIVE_UNITS.has(String(dash?.unit)),
     );
   }
   return false;
@@ -1649,6 +1670,152 @@ function clipShapeCss(shape: Json, input: Required<RenderInput>): string | undef
 // A single entry serializes directly, with its reference box when the model names a
 // non-default one. Several entries have no CSS equivalent: report the intersection as
 // unsupported instead of dropping every clip but one or drawing the element unclipped.
+// SVG 2 section 13 vector paint is written from the model's cascade winners only.
+// A raw markup attribute or React inline-style entry never reaches the reconstructed
+// element: the winner may be a stylesheet value that overrides the attribute, and an
+// unproven winner must stay unpainted instead of guessing the raw text. The inline
+// styles written here outrank every presentation attribute by construction, exactly
+// like the real cascade treats the winner the model computed.
+const VECTOR_PAINT_CSS_PROPERTIES = new Set([
+  "fill",
+  "fill-opacity",
+  "stroke",
+  "stroke-width",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "stroke-miterlimit",
+  "stroke-dasharray",
+  "stroke-dashoffset",
+  "stroke-opacity",
+]);
+
+const VECTOR_PAINT_MODEL_PROPERTIES = new Map([
+  ["fill", "fillPaint"],
+  ["fill-opacity", "fillOpacity"],
+  ["stroke", "strokePaint"],
+  ["stroke-width", "strokeWidth"],
+  ["stroke-linecap", "strokeLineCap"],
+  ["stroke-linejoin", "strokeLineJoin"],
+  ["stroke-miterlimit", "strokeMiterlimit"],
+  ["stroke-dasharray", "strokeDashArray"],
+  ["stroke-dashoffset", "strokeDashOffset"],
+  ["stroke-opacity", "strokeOpacity"],
+]);
+
+// The model knows one element's paint cascade for one property when a typed
+// declaration, an unmodeled winner or an unresolved winner names it. Only then may a
+// raw source attribute or inline-style entry for that property be dropped: it is input
+// to the cascade the model already decided, and copying it could paint a cascade loser
+// or a value the cascade deliberately left unresolved. Without any evidence for the
+// property the model is silent about it, and the validated copy is the only paint fact
+// the element has; dropping it would erase paint nobody contradicted.
+function vectorPaintEvidence(node: Json, cssProperty: string): boolean {
+  const property = VECTOR_PAINT_MODEL_PROPERTIES.get(cssProperty);
+  if (!property) return false;
+  for (const declaration of (node.style ?? []) as Json[])
+    if (declaration?.property === property) return true;
+  for (const key of ["unmodeledStyle", "unresolvedStyle"] as const)
+    for (const entry of (node[key] ?? []) as Json[])
+      if (String(entry?.cssProperty ?? "").toLowerCase() === cssProperty) return true;
+  return false;
+}
+
+function paintCss(value: Json | undefined): string | undefined {
+  if (!value) return undefined;
+  if (value.kind === "color") return String(value.css ?? value.value);
+  if (value.kind !== "keyword") return undefined;
+  const keyword = String(value.value).toLowerCase();
+  // `none` and `currentcolor` are the only value keywords the union model emits for a
+  // paint; the css-wide keywords are valid CSS for every property.
+  if (
+    keyword === "none" ||
+    keyword === "currentcolor" ||
+    keyword === "initial" ||
+    keyword === "inherit" ||
+    keyword === "unset" ||
+    keyword === "revert" ||
+    keyword === "revert-layer"
+  )
+    return keyword;
+  return undefined;
+}
+
+function dashPatternCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+  if (!value) return undefined;
+  if (value.kind === "keyword") {
+    const keyword = String(value.value).toLowerCase();
+    if (keyword === "none") return "none";
+    return undefined;
+  }
+  if (value.kind !== "dashPattern") return undefined;
+  const dashes = (value.dashes ?? []) as Json[];
+  if (!dashes.length) return undefined;
+  const parts = dashes.map((dash) => lengthCss(dash, input));
+  if (parts.some((part) => part === undefined)) return undefined;
+  return parts.join(" ");
+}
+
+function applyVectorPaint(
+  style: CSSStyleDeclaration,
+  values: StyleValues,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  const unsupported = (property: string, value: Json | undefined, reason: string) =>
+    unresolved.push({
+      property,
+      text: `${property}: ${JSON.stringify(value?.value ?? value?.kind ?? "value")}`,
+      reason,
+    });
+  const paint = (cssProperty: "fill" | "stroke", property: "fillPaint" | "strokePaint") => {
+    const value = values[property];
+    if (value === undefined) return;
+    const css = paintCss(value);
+    if (css !== undefined) {
+      style.setProperty(cssProperty, css);
+    } else {
+      unsupported(property, value, `render-web cannot serialize this ${cssProperty} paint as CSS`);
+    }
+  };
+  paint("fill", "fillPaint");
+  paint("stroke", "strokePaint");
+  const opacity = (cssProperty: string, property: "fillOpacity" | "strokeOpacity") => {
+    const value = values[property];
+    if (value?.kind !== "number" || !Number.isFinite(Number(value.value))) return;
+    style.setProperty(cssProperty, String(value.value));
+  };
+  opacity("fill-opacity", "fillOpacity");
+  opacity("stroke-opacity", "strokeOpacity");
+  const width = scalarCss(values.strokeWidth, input);
+  if (width !== undefined) style.setProperty("stroke-width", width);
+  for (const [cssProperty, property] of [
+    ["stroke-linecap", "strokeLineCap"],
+    ["stroke-linejoin", "strokeLineJoin"],
+  ] as const) {
+    const keyword = keywordCss(values[property]);
+    if (keyword !== undefined) style.setProperty(cssProperty, keyword);
+  }
+  const miter = values.strokeMiterlimit;
+  if (miter?.kind === "number" && Number.isFinite(Number(miter.value))) {
+    style.setProperty("stroke-miterlimit", String(miter.value));
+  }
+  const dashArray = values.strokeDashArray;
+  if (dashArray !== undefined) {
+    const css = dashPatternCss(dashArray, input);
+    if (css !== undefined) {
+      style.setProperty("stroke-dasharray", css);
+    } else {
+      unsupported(
+        "strokeDashArray",
+        dashArray,
+        "render-web cannot serialize this dash pattern as a CSS stroke-dasharray",
+      );
+    }
+  }
+  const dashOffset = scalarCss(values.strokeDashOffset, input);
+  if (dashOffset !== undefined) style.setProperty("stroke-dashoffset", dashOffset);
+}
+
 function applyClipShape(
   style: CSSStyleDeclaration,
   value: Json,
@@ -2774,6 +2941,7 @@ function applyResolvedStyle(
   else delete element.dataset.duiColumnSpan;
   setKeyword("isolation", "isolation");
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
+  applyVectorPaint(style, values, input, unresolved);
   applyLineClamp(style, values, unresolved);
   applyListMarker(element, marker, input, unresolved);
 }
@@ -3095,6 +3263,16 @@ function applyInlineStyleProp(element: HTMLElement, node: Json, scope: RenderSco
     if (MODELED_LIST_MARKER_INLINE_PROPERTIES.has(name)) continue;
     const css = inlineStyleCss(name, entry);
     const property = reactStylePropertyName(name);
+    // The inline style object is input to the same cascade the model already decided;
+    // copying a vector paint entry raw would paint over or under the proven winner when
+    // the model carries evidence for the property, and is the only paint fact when it
+    // does not.
+    if (
+      css !== undefined &&
+      VECTOR_PAINT_CSS_PROPERTIES.has(property.toLowerCase()) &&
+      vectorPaintEvidence(node, property.toLowerCase())
+    )
+      continue;
     // The model renderer can withhold replaced-content fitting when the natural-size
     // proof is missing. Never let the source style object reapply what the model gate
     // deliberately withheld.
@@ -3147,6 +3325,17 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
     const value = evaluateExpr(expression as Json, scope);
     if (value === undefined || value === null) continue;
     const attributeName = domAttributeName(element, name);
+    // Vector paint presentation attributes are author-level specificity-zero cascade
+    // inputs, not paint facts. When the model carries evidence for the attribute's
+    // property, the raw attribute must not survive here: it could paint a cascade loser
+    // or an unproven value the model deliberately left unresolved. Without evidence the
+    // attribute is the only paint fact and copies as before.
+    if (
+      element instanceof SVGElement &&
+      VECTOR_PAINT_CSS_PROPERTIES.has(attributeName.toLowerCase()) &&
+      vectorPaintEvidence(node, attributeName.toLowerCase())
+    )
+      continue;
     if (
       attributeName.toLowerCase() === "autofocus" ||
       /^data-dui-(before|after)$/i.test(attributeName) ||

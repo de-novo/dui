@@ -496,9 +496,12 @@ mod tests {
         for property in [
             "clip-rule",
             "mask-type",
+            "fill",
             "fill-rule",
             "fill-opacity",
+            "stroke",
             "stroke-opacity",
+            "stroke-width",
             "paint-order",
             "color-interpolation",
             "stop-color",

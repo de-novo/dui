@@ -296,8 +296,9 @@ impl TextIndent {
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
             | sm::StyleValue::ClipShape { .. }
-            | sm::StyleValue::BorderSpacing { .. } => None,
-            sm::StyleValue::Position { .. } => None,
+            | sm::StyleValue::DashPattern { .. }
+            | sm::StyleValue::BorderSpacing { .. }
+            | sm::StyleValue::Position { .. } => None,
         }
     }
 
@@ -327,8 +328,9 @@ impl TextIndent {
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
             | sm::StyleValue::ClipShape { .. }
-            | sm::StyleValue::BorderSpacing { .. } => false,
-            sm::StyleValue::Position { .. } => false,
+            | sm::StyleValue::DashPattern { .. }
+            | sm::StyleValue::BorderSpacing { .. }
+            | sm::StyleValue::Position { .. } => false,
         }
     }
 
@@ -1449,6 +1451,9 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         sm::StyleValue::ClipShape { clips } => clips
             .iter()
             .any(|clip| clip_has_unknown_font_metric(clip, font)),
+        sm::StyleValue::DashPattern { dashes } => {
+            dashes.iter().any(|dash| length_metric_unknown(dash, font))
+        }
         sm::StyleValue::Position { x, y } => [x, y].into_iter().any(|axis| {
             axis.offset
                 .as_ref()
@@ -1654,6 +1659,7 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => {
             // Compound values are rejected as a whole; the exact unit is useful but not
@@ -1805,6 +1811,7 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::Position { .. } => false,
     }
 }
@@ -1832,6 +1839,7 @@ fn value_has_percentage_length_expression(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::Position { .. } => false,
     }
 }
@@ -12006,8 +12014,9 @@ fn resolve_container_value(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
-        | sm::StyleValue::BorderSpacing { .. } => None,
-        sm::StyleValue::Position { .. } => None,
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. } => None,
     }
 }
 
@@ -12499,6 +12508,7 @@ fn style_value_length_expression(value: &sm::StyleValue) -> Option<&sm::LengthEx
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::Position { .. } => None,
     }
 }

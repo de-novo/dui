@@ -143,6 +143,17 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::TextUnderlineOffset
             | sm::StyleProperty::TextUnderlinePosition
             | sm::StyleProperty::TextDecorationSkipInk
+            // SVG 2 §13 property tables: every vector paint property inherits.
+            | sm::StyleProperty::FillPaint
+            | sm::StyleProperty::FillOpacity
+            | sm::StyleProperty::StrokePaint
+            | sm::StyleProperty::StrokeWidth
+            | sm::StyleProperty::StrokeLineCap
+            | sm::StyleProperty::StrokeLineJoin
+            | sm::StyleProperty::StrokeMiterlimit
+            | sm::StyleProperty::StrokeDashArray
+            | sm::StyleProperty::StrokeDashOffset
+            | sm::StyleProperty::StrokeOpacity
     )
 }
 
@@ -447,7 +458,8 @@ pub fn value_length_px(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
-        | sm::StyleValue::BorderSpacing { .. } => None,
+        | sm::StyleValue::DashPattern { .. } => None,
+        sm::StyleValue::BorderSpacing { .. } => None,
         sm::StyleValue::Position { .. } => None,
     }
 }
@@ -516,7 +528,8 @@ fn resolve_value(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
-        | sm::StyleValue::BorderSpacing { .. } => Ok(Some(value.clone())),
+        | sm::StyleValue::DashPattern { .. } => Ok(Some(value.clone())),
+        sm::StyleValue::BorderSpacing { .. } => Ok(Some(value.clone())),
         sm::StyleValue::Position { .. } => Ok(Some(value.clone())),
     }
 }
@@ -736,6 +749,16 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::FieldSizing => "fieldSizing",
             sm::StyleProperty::Zoom => "zoom",
             sm::StyleProperty::ClipShape => "clipShape",
+            sm::StyleProperty::FillPaint => "fillPaint",
+            sm::StyleProperty::FillOpacity => "fillOpacity",
+            sm::StyleProperty::StrokePaint => "strokePaint",
+            sm::StyleProperty::StrokeWidth => "strokeWidth",
+            sm::StyleProperty::StrokeLineCap => "strokeLineCap",
+            sm::StyleProperty::StrokeLineJoin => "strokeLineJoin",
+            sm::StyleProperty::StrokeMiterlimit => "strokeMiterlimit",
+            sm::StyleProperty::StrokeDashArray => "strokeDashArray",
+            sm::StyleProperty::StrokeDashOffset => "strokeDashOffset",
+            sm::StyleProperty::StrokeOpacity => "strokeOpacity",
             sm::StyleProperty::TableLayout => "tableLayout",
             sm::StyleProperty::BorderSpacing => "borderSpacing",
             sm::StyleProperty::ReplacedContentFit => "replacedContentFit",
@@ -795,6 +818,16 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::Isolation
         | sm::StyleProperty::ColorScheme
         | sm::StyleProperty::ClipShape
+        | sm::StyleProperty::FillPaint
+        | sm::StyleProperty::FillOpacity
+        | sm::StyleProperty::StrokePaint
+        | sm::StyleProperty::StrokeWidth
+        | sm::StyleProperty::StrokeLineCap
+        | sm::StyleProperty::StrokeLineJoin
+        | sm::StyleProperty::StrokeMiterlimit
+        | sm::StyleProperty::StrokeDashArray
+        | sm::StyleProperty::StrokeDashOffset
+        | sm::StyleProperty::StrokeOpacity
         | sm::StyleProperty::FillLayers
         | sm::StyleProperty::BackgroundClip
         | sm::StyleProperty::Visibility

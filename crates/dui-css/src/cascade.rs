@@ -2099,6 +2099,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::FillLayers { .. }
             | m::StyleValue::Image { .. }
             | m::StyleValue::ClipShape { .. }
+            | m::StyleValue::DashPattern { .. }
             | m::StyleValue::BorderSpacing { .. }
             | m::StyleValue::Position { .. }
             | m::StyleValue::Token { .. }
@@ -2663,6 +2664,16 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             | "text-underline-offset"
             | "text-underline-position"
             | "text-decoration-skip-ink"
+            | "fill"
+            | "fill-opacity"
+            | "stroke"
+            | "stroke-width"
+            | "stroke-linecap"
+            | "stroke-linejoin"
+            | "stroke-miterlimit"
+            | "stroke-dasharray"
+            | "stroke-dashoffset"
+            | "stroke-opacity"
             | "border-spacing"
             | "object-fit"
             | "object-position"
@@ -4857,6 +4868,16 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::FieldSizing => "field-sizing",
         P::Zoom => "zoom",
         P::ClipShape => "clip-path",
+        P::FillPaint => "fill",
+        P::FillOpacity => "fill-opacity",
+        P::StrokePaint => "stroke",
+        P::StrokeWidth => "stroke-width",
+        P::StrokeLineCap => "stroke-linecap",
+        P::StrokeLineJoin => "stroke-linejoin",
+        P::StrokeMiterlimit => "stroke-miterlimit",
+        P::StrokeDashArray => "stroke-dasharray",
+        P::StrokeDashOffset => "stroke-dashoffset",
+        P::StrokeOpacity => "stroke-opacity",
         P::ReplacedContentFit => "object-fit",
         P::ReplacedContentPosition => "object-position",
         P::InlineTruncation => "text-overflow",

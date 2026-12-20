@@ -19,21 +19,21 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 143
+- Model properties: 153
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 493
+- Measured Chrome CSS properties with no model mapping: 483
 - Model properties with zero supported renderer cells anywhere: 2
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1526 |
-| `gpui` | 368/2055 |
+| `gpui` | 368/2162 |
 | `gtk` | 448/1509 |
 | `ios` | 3/1455 |
 | `macos-appkit` | 549/1455 |
 | `macos-swiftui` | 549/1455 |
-| `web` | 2273/2441 |
+| `web` | 2370/2548 |
 
 ## Table 1: model style properties
 
@@ -184,6 +184,16 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `replacedContentFit` | `all`, `object-fit` | conservative, paint | no | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | no |
 | `replacedContentPosition` | `all`, `object-position` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | no |
 | `inlineTruncation` | `text-overflow` | paint | no | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | yes |
+| `fillPaint` | `all`, `fill` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
+| `fillOpacity` | `all`, `fill-opacity` | conservative, paint | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
+| `strokePaint` | `all`, `stroke` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
+| `strokeWidth` | `all`, `stroke-width` | conservative, paint | no | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
+| `strokeLineCap` | `all`, `stroke-linecap` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
+| `strokeLineJoin` | `all`, `stroke-linejoin` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
+| `strokeMiterlimit` | `all`, `stroke-miterlimit` | conservative, paint | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
+| `strokeDashArray` | `all`, `stroke-dasharray` | conservative, paint | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
+| `strokeDashOffset` | `all`, `stroke-dashoffset` | conservative, paint | no | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
+| `strokeOpacity` | `all`, `stroke-opacity` | conservative, paint | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 
@@ -437,8 +447,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `dominant-baseline` | conservative |
 | `dynamic-range-limit` | conservative |
 | `empty-cells` | conservative |
-| `fill` | paint |
-| `fill-opacity` | paint |
 | `fill-rule` | paint |
 | `filter` | paint |
 | `flex-line-count` | conservative |
@@ -617,14 +625,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `speak` | conservative |
 | `stop-color` | paint |
 | `stop-opacity` | paint |
-| `stroke` | paint |
-| `stroke-dasharray` | paint |
-| `stroke-dashoffset` | paint |
-| `stroke-linecap` | paint |
-| `stroke-linejoin` | paint |
-| `stroke-miterlimit` | paint |
-| `stroke-opacity` | paint |
-| `stroke-width` | paint |
 | `text-align-last` | conservative |
 | `text-anchor` | conservative |
 | `text-autospace` | conservative |

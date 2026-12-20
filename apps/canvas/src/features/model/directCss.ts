@@ -101,4 +101,13 @@ export const directCss: Record<string, string> = {
   borderRadius: "border-radius",
   borderWidth: "border-width",
   boxShadow: "box-shadow",
+  fillPaint: "fill",
+  fillOpacity: "fill-opacity",
+  strokePaint: "stroke",
+  strokeWidth: "stroke-width",
+  strokeLineCap: "stroke-linecap",
+  strokeLineJoin: "stroke-linejoin",
+  strokeMiterlimit: "stroke-miterlimit",
+  strokeDashOffset: "stroke-dashoffset",
+  strokeOpacity: "stroke-opacity",
 };
