@@ -196,6 +196,18 @@ type Arm = {
   when: "otherwise" | { equals: Json } | { truthy: boolean };
   children?: Node[];
 };
+type ShadowRootEvidence = {
+  version: number;
+  mode: "open" | "closed";
+  slotAssignment: "named" | "manual";
+  projection: "represented" | "default-slot" | "empty-live-region" | "omitted";
+  omittedCause?: "closed" | "truncated" | "unsupported";
+  reason?: string;
+  children?: ModelNode[];
+  slots?: unknown[];
+  styleSheets?: unknown[];
+};
+
 export type ModelNode = {
   id: string;
   kind:
@@ -236,6 +248,7 @@ export type ModelNode = {
   style?: Declaration[];
   unresolvedStyle?: { cssProperty?: string; text: string; reason?: string }[];
   generatedText?: { before?: { text: string }; after?: { text: string } };
+  shadowRoot?: ShadowRootEvidence;
 };
 type Node = ModelNode;
 type Slot = {
@@ -2618,20 +2631,26 @@ function prepareDrawing(
         note(n, "Element scroll position is unverified");
         if (isolated) el.dataset.duiScrollIndex = String(scrollPositions.push(offset) - 1);
       }
-      const childrenProp = resolvedPropEntries(n, scope)
-        .reverse()
-        .find(([name]) => name === "children")?.[1];
-      if (isNodeContent(childrenProp)) {
-        drawChildren(
-          childrenProp.nodes,
-          { ...childrenProp.scope, contexts: scope.contexts },
-          childrenProp.declarationStack,
-          el,
-        );
-      } else if (typeof childrenProp === "string" || typeof childrenProp === "number") {
-        el.append(String(childrenProp));
-      } else {
-        drawChildren(n.children, scope, stack, el);
+      const shadow = shadowVisualState(n);
+      if (shadow.reason) {
+        note(n, shadow.reason);
+        el.append(placeholder(shadow.reason, "shadow root"));
+      } else if (shadow.useLightChildren) {
+        const childrenProp = resolvedPropEntries(n, scope)
+          .reverse()
+          .find(([name]) => name === "children")?.[1];
+        if (isNodeContent(childrenProp)) {
+          drawChildren(
+            childrenProp.nodes,
+            { ...childrenProp.scope, contexts: scope.contexts },
+            childrenProp.declarationStack,
+            el,
+          );
+        } else if (typeof childrenProp === "string" || typeof childrenProp === "number") {
+          el.append(String(childrenProp));
+        } else {
+          drawChildren(n.children, scope, stack, el);
+        }
       }
       return el;
     }
@@ -2654,6 +2673,36 @@ function prepareDrawing(
       ...(scrollPositions.length ? { scrollPositions } : {}),
     };
   };
+}
+
+function shadowVisualState(node: ModelNode): {
+  useLightChildren: boolean;
+  reason?: string;
+} {
+  const root = node.shadowRoot;
+  if (!root) return { useLightChildren: true };
+  if (root.projection === "default-slot") return { useLightChildren: true };
+  const shadowChildren = Array.isArray(root.children) ? root.children.length : 0;
+  const scopedSheets = Array.isArray(root.styleSheets) ? root.styleSheets.length : undefined;
+  if (
+    root.projection === "empty-live-region" ||
+    (root.projection === "represented" && shadowChildren === 0 && scopedSheets === 0)
+  ) {
+    return { useLightChildren: false };
+  }
+  if (root.projection === "omitted") {
+    return { useLightChildren: false, reason: "shadow root content is unknown" };
+  }
+  if (root.projection === "represented" && shadowChildren === 0) {
+    return {
+      useLightChildren: false,
+      reason:
+        scopedSheets === undefined
+          ? "shadow root scoped style evidence is incomplete"
+          : "shadow root scoped styles are unsupported",
+    };
+  }
+  return { useLightChildren: false, reason: "shadow root rendering is unsupported" };
 }
 
 function cardResult({

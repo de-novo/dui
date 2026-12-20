@@ -7049,6 +7049,7 @@ mod tests {
             unmodeled_style: Vec::new(),
             generated_text: None,
             children,
+            shadow_root: None,
             location: location(),
         }
     }
@@ -7272,8 +7273,8 @@ mod tests {
             value: 0.0,
             unit: sm::LengthUnit::Px,
         };
-        let declaration = |property: sm::StyleProperty, value: sm::StyleValue| {
-            sm::StyleDeclaration {
+        let declaration =
+            |property: sm::StyleProperty, value: sm::StyleValue| sm::StyleDeclaration {
                 important: None,
                 property,
                 value,
@@ -7286,8 +7287,7 @@ mod tests {
                     text: "test".to_owned(),
                     location: location(),
                 },
-            }
-        };
+            };
         for (property, value) in [
             (
                 sm::StyleProperty::BorderSpacing,
