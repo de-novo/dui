@@ -81,6 +81,7 @@ jobs:
       - name: Install JS dependencies
         run: |
           npm ci
+          # crates/dui/build.rs runs Vite for the CLI's Canvas fallback.
           npm ci --prefix apps/canvas
       - name: Verify pinned demo inputs and gallery links
         run: |
@@ -100,8 +101,6 @@ jobs:
         run: |
           unset ANDROID_HOME ANDROID_SDK_ROOT
           export DUI_CHROMIUM="$(command -v google-chrome)"
-          # The CLI still embeds its own local viewer.
-          npm run build --prefix apps/canvas
           cargo build --release --locked
           npm run build:pages-demo
           npm run check:version -- --published
