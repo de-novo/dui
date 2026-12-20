@@ -77,12 +77,7 @@ fn package_declares_framework(project: &Path) -> bool {
     let Ok(package) = serde_json::from_str::<Value>(&text) else {
         return false;
     };
-    ["dependencies", "devDependencies", "peerDependencies"]
-        .iter()
-        .any(|group| {
-            package[group]["@sveltejs/kit"].is_string()
-                || package[group]["@angular/router"].is_string()
-        })
+    crate::stacks::package_declares_any(&package, crate::stacks::route_inventory_packages(), true)
 }
 
 fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> {
@@ -102,6 +97,11 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
     fs::write(
         work.path().join("server-contracts.json"),
         include_str!("../../../rules/server-render.json"),
+    )
+    .map_err(io)?;
+    fs::write(
+        work.path().join("stacks-metadata.json"),
+        crate::stacks::METADATA_JSON,
     )
     .map_err(io)?;
     fs::write(
@@ -718,8 +718,135 @@ pub(crate) fn publish_if_supported(project: &Path) -> Result<Option<Reply>, (u8,
 
 #[cfg(test)]
 mod tests {
-    use super::archive_prerender;
+    use super::{archive_prerender, package_declares_framework, run_inventory_step};
+    use serde_json::json;
     use std::fs;
+
+    #[test]
+    fn package_declares_framework_matches_stacks_metadata() {
+        let cases = [
+            (
+                "sveltekit in dependencies",
+                Some(json!({ "dependencies": { "@sveltejs/kit": "^2.0.0" } })),
+                true,
+            ),
+            (
+                "sveltekit in devDependencies",
+                Some(json!({ "devDependencies": { "@sveltejs/kit": "^2.0.0" } })),
+                true,
+            ),
+            (
+                "angular router in peerDependencies",
+                Some(json!({ "peerDependencies": { "@angular/router": "^21.0.0" } })),
+                true,
+            ),
+            (
+                "non-string version ignored",
+                Some(json!({ "dependencies": { "@angular/router": true } })),
+                false,
+            ),
+            (
+                "unrelated web packages ignored",
+                Some(json!({
+                    "dependencies": { "react": "^19.0.0", "react-router-dom": "^7.0.0" },
+                    "devDependencies": { "vite": "^7.0.0", "typescript": "^5.0.0" }
+                })),
+                false,
+            ),
+            ("missing package.json", None, false),
+        ];
+
+        for (label, manifest, expected) in cases {
+            let project = tempfile::tempdir().expect("temp project");
+            if let Some(body) = manifest {
+                fs::write(
+                    project.path().join("package.json"),
+                    serde_json::to_vec(&body).expect("encode package.json"),
+                )
+                .expect("write package.json");
+            }
+            assert_eq!(
+                package_declares_framework(project.path()),
+                expected,
+                "{label}"
+            );
+        }
+    }
+
+    #[test]
+    fn route_inventory_adapter_reads_compiled_stacks_metadata() {
+        let work = tempfile::tempdir().expect("temp work");
+        let script = work.path().join("inventory.mjs");
+        fs::write(
+            &script,
+            include_str!(concat!(env!("OUT_DIR"), "/route-inventory/inventory.mjs")),
+        )
+        .expect("write inventory.mjs");
+        fs::write(
+            work.path().join("server-contracts.json"),
+            include_str!("../../../rules/server-render.json"),
+        )
+        .expect("write server-contracts.json");
+        fs::write(
+            work.path().join("stacks-metadata.json"),
+            crate::stacks::METADATA_JSON,
+        )
+        .expect("write stacks-metadata.json");
+        fs::write(
+            work.path().join("build-configs.json"),
+            include_str!(concat!(env!("OUT_DIR"), "/stacks-build-configs.json")),
+        )
+        .expect("write build-configs.json");
+        fs::write(
+            work.path().join("route-records.json"),
+            include_str!(concat!(env!("OUT_DIR"), "/stacks-route-records.json")),
+        )
+        .expect("write route-records.json");
+
+        // Unrelated project -> unsupported
+        let plain = tempfile::tempdir().expect("plain project");
+        fs::write(
+            plain.path().join("package.json"),
+            r#"{"name":"plain","dependencies":{"react":"^19.0.0"}}"#,
+        )
+        .expect("write plain package.json");
+        let body = run_inventory_step(&script, plain.path(), work.path(), "prepare")
+            .expect("run prepare on plain project");
+        assert_eq!(body["status"], "unsupported");
+
+        // SvelteKit project without build artifacts -> SvelteKit strategy selected via stacks.toml
+        let svelte = tempfile::tempdir().expect("svelte project");
+        fs::write(
+            svelte.path().join("package.json"),
+            r#"{"name":"kit","devDependencies":{"@sveltejs/kit":"^2.0.0"}}"#,
+        )
+        .expect("write svelte package.json");
+        let body = run_inventory_step(&script, svelte.path(), work.path(), "prepare")
+            .expect("run prepare on svelte project");
+        assert_eq!(body["status"], "error");
+        let message = body["message"].as_str().unwrap_or("");
+        assert!(
+            message.contains(".svelte-kit/output/server/manifest.js")
+                && message.contains(".svelte-kit/generated/build/client/app.js"),
+            "unexpected sveltekit message: {message}"
+        );
+
+        // Angular project without route config -> Angular strategy selected via stacks.toml
+        let angular = tempfile::tempdir().expect("angular project");
+        fs::write(
+            angular.path().join("package.json"),
+            r#"{"name":"ng","dependencies":{"@angular/router":"^21.0.0"}}"#,
+        )
+        .expect("write angular package.json");
+        let body = run_inventory_step(&script, angular.path(), work.path(), "prepare")
+            .expect("run prepare on angular project");
+        assert_eq!(body["status"], "error");
+        let message = body["message"].as_str().unwrap_or("");
+        assert!(
+            message.contains("no route configuration entry was found"),
+            "unexpected angular message: {message}"
+        );
+    }
 
     #[test]
     fn static_documents_stay_in_the_build_and_share_a_byte_budget() {

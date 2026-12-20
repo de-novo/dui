@@ -19,6 +19,26 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 type Any = any;
 type Location = { file: string; line: number; column: number; start: number; end: number };
 type Extraction = { model: Any; discovery: Any };
+type RouteInventoryConfig = {
+  strategy?: string;
+  server_manifest?: string;
+  full_manifest?: string;
+  client_root?: string;
+  client_entry?: string;
+  node_dirs?: string[];
+  fallback_page_path?: string;
+  server_contract_key?: string;
+  source_glob?: string;
+  provider_calls?: string[];
+  entry_candidates?: string[];
+  bundler_packages?: string[];
+};
+type RouteInventoryStack = {
+  id: string;
+  adapter?: string;
+  packages?: string[];
+  route_inventory?: RouteInventoryConfig;
+};
 
 const [mode, rootArg, workArg] = process.argv.slice(2);
 if (!mode || !rootArg || !workArg)
@@ -36,6 +56,33 @@ function declaredServerContracts() {
   } catch {
     return {};
   }
+}
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string" && item.length > 0)
+    : [];
+}
+
+function loadRouteInventoryStacks(): RouteInventoryStack[] {
+  const path = join(work, "stacks-metadata.json");
+  if (!existsSync(path)) return [];
+  try {
+    const parsed = JSON.parse(readFileSync(path, "utf8"));
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (entry): entry is RouteInventoryStack =>
+        isObject(entry) && entry.adapter === "route-inventory" && isObject(entry.route_inventory),
+    );
+  } catch {
+    return [];
+  }
+}
+
+function packageDeclaresAny(pkg: Any, packages: string[]): boolean {
+  return ["dependencies", "devDependencies", "peerDependencies"].some((group) =>
+    packages.some((name) => Boolean(pkg?.[group]?.[name])),
+  );
 }
 
 function sha256bytes(bytes: Buffer) {
@@ -179,11 +226,8 @@ class ModelWriter {
   }
 }
 
-function svelteSourceForNode(index: number) {
-  const generated = [
-    join(app, ".svelte-kit/generated/build/client/nodes", `${index}.js`),
-    join(app, ".svelte-kit/generated/dev/client/nodes", `${index}.js`),
-  ];
+function svelteSourceForNode(index: number, nodeDirs: string[]) {
+  const generated = nodeDirs.map((dir) => join(app, dir, `${index}.js`));
   for (const file of generated) {
     if (!existsSync(file)) continue;
     const text = readFileSync(file, "utf8");
@@ -229,19 +273,21 @@ function finishPrepare(framework: string, artifactRoot: string, evidence: string
   return preparation;
 }
 
-function prepareSvelteKit() {
-  const serverManifest = join(app, ".svelte-kit/output/server/manifest.js");
-  const clientRoot = join(app, ".svelte-kit/generated/build/client");
-  const clientApp = join(clientRoot, "app.js");
-  const pkgPath = join(app, "package.json");
-  const pkg = existsSync(pkgPath) ? JSON.parse(readFileSync(pkgPath, "utf8")) : {};
-  const usesKit = ["dependencies", "devDependencies", "peerDependencies"].some(
-    (key) => pkg[key]?.["@sveltejs/kit"],
-  );
-  if (!usesKit) return undefined;
+function prepareSvelteKit(spec: RouteInventoryConfig) {
+  const serverManifestRel = String(spec.server_manifest ?? "");
+  const fullManifestRel = String(spec.full_manifest ?? "");
+  const clientRootRel = String(spec.client_root ?? "");
+  const clientEntryRel = String(spec.client_entry ?? "");
+  const clientAppRel = `${clientRootRel}/${clientEntryRel}`;
+  const nodeDirs = stringArray(spec.node_dirs);
+  const fallbackPagePath = String(spec.fallback_page_path ?? "");
+  const serverContractKey = String(spec.server_contract_key ?? "");
+  const serverManifest = join(app, serverManifestRel);
+  const clientRoot = join(app, clientRootRel);
+  const clientApp = join(clientRoot, clientEntryRel);
   if (!existsSync(serverManifest) && !existsSync(clientApp))
     throw new Error(
-      "framework route inventory requires a completed project build: neither .svelte-kit/output/server/manifest.js nor .svelte-kit/generated/build/client/app.js exists",
+      `framework route inventory requires a completed project build: neither ${serverManifestRel} nor ${clientAppRel} exists`,
     );
   const artifactRoot = join(work, "artifact");
   const target = join(artifactRoot, "target");
@@ -250,34 +296,47 @@ function prepareSvelteKit() {
   let targetModule: string;
   let evidence: string;
   if (existsSync(serverManifest)) {
-    copyFileSync(serverManifest, join(target, "manifest.js"));
+    const manifestName = basename(serverManifestRel);
+    copyFileSync(serverManifest, join(target, manifestName));
     kind = "server-manifest";
-    targetModule = "./target/manifest.js";
-    evidence = ".svelte-kit/output/server/manifest.js";
+    targetModule = `./target/${manifestName}`;
+    evidence = serverManifestRel;
   } else {
     cpSync(clientRoot, target, { recursive: true });
     kind = "client-dictionary";
-    targetModule = "./target/app.js";
-    evidence = ".svelte-kit/generated/build/client/app.js";
+    targetModule = `./target/${clientEntryRel}`;
+    evidence = clientAppRel;
   }
-  const serverContract = declaredServerContracts().sveltekit ?? null;
+  const serverContract = serverContractKey
+    ? (declaredServerContracts()[serverContractKey] ?? null)
+    : null;
   // A static deployment can remove every page from the serving manifest.
   // Copy only the companion produced in the same build directory. Its module
   // is evaluated by the confined probe, never by this host process.
-  const full = join(dirname(serverManifest), "manifest-full.js");
+  const fullName = basename(fullManifestRel);
+  const full = fullName ? join(dirname(serverManifest), fullName) : "";
   let fullModule: string | undefined;
   if (
     kind === "server-manifest" &&
+    full &&
     existsSync(full) &&
-    realpathSync(serverManifest) ===
-      join(realpathSync(app), ".svelte-kit/output/server/manifest.js") &&
-    realpathSync(full) === join(realpathSync(app), ".svelte-kit/output/server/manifest-full.js") &&
+    realpathSync(serverManifest) === join(realpathSync(app), serverManifestRel) &&
+    realpathSync(full) === join(realpathSync(app), fullManifestRel) &&
     statSync(full).isFile()
   ) {
-    copyFileSync(full, join(target, "manifest-full.js"));
-    fullModule = "./target/manifest-full.js";
+    copyFileSync(full, join(target, fullName));
+    fullModule = `./target/${fullName}`;
   }
-  const config = { framework: "sveltekit", kind, targetModule, serverContract, fullModule };
+  const config = {
+    framework: "sveltekit",
+    kind,
+    targetModule,
+    serverContract,
+    fullModule,
+    fullManifestRel,
+    nodeDirs,
+    fallbackPagePath,
+  };
   return finishPrepare("sveltekit", artifactRoot, evidence, config);
 }
 
@@ -297,27 +356,29 @@ function resolveTsImport(fromFile: string, spec: string) {
   return undefined;
 }
 
-function findAngularRoutesEntry() {
-  const tsFiles = globSync("src/**/*.ts", {
+function findAngularRoutesEntry(spec: RouteInventoryConfig) {
+  const sourceGlob = String(spec.source_glob ?? "src/**/*.ts");
+  const providerCalls = stringArray(spec.provider_calls);
+  const entryCandidates = stringArray(spec.entry_candidates);
+  const tsFiles = globSync(sourceGlob, {
     cwd: app,
     exclude: (path: string) => path.includes("node_modules") || /\.(spec|test)\.ts$/.test(path),
   }).sort();
   for (const file of tsFiles) {
     const text = readFileSync(join(app, file), "utf8");
-    const provide = text.match(/provideRouter\s*\(\s*([A-Za-z_$][\w$]*)/);
-    if (!provide) continue;
-    const importRe = new RegExp(
-      `import\\s*\\{[^}]*\\b${provide[1]}\\b[^}]*\\}\\s*from\\s*["']([^"']+)["']`,
-    );
-    const spec = text.match(importRe)?.[1];
-    const resolved = spec && resolveTsImport(file, spec);
-    if (resolved) return resolved;
+    for (const call of providerCalls) {
+      const escaped = call.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const provide = text.match(new RegExp(`${escaped}\\s*\\(\\s*([A-Za-z_$][\\w$]*)`));
+      if (!provide) continue;
+      const importRe = new RegExp(
+        `import\\s*\\{[^}]*\\b${provide[1]}\\b[^}]*\\}\\s*from\\s*["']([^"']+)["']`,
+      );
+      const specPath = text.match(importRe)?.[1];
+      const resolved = specPath && resolveTsImport(file, specPath);
+      if (resolved) return resolved;
+    }
   }
-  for (const candidate of [
-    "src/app/app.routes.ts",
-    "src/app/app-routing.module.ts",
-    "src/app/routes.ts",
-  ]) {
+  for (const candidate of entryCandidates) {
     if (existsSync(join(app, candidate))) return candidate;
   }
   return undefined;
@@ -353,11 +414,11 @@ function packageRequire(packageName: string) {
   }
 }
 
-function projectEsbuild() {
+function projectEsbuild(bundlerPackages: string[]) {
   try {
     return projectRequire("esbuild");
   } catch {
-    for (const packageName of ["@angular/build", "@angular-devkit/build-angular"]) {
+    for (const packageName of bundlerPackages) {
       const nested = packageRequire(packageName);
       if (!nested) continue;
       try {
@@ -654,18 +715,11 @@ async function bundleDeclaredSetupModules(
   return { setupModules, setupDiagnostics };
 }
 
-async function prepareAngular() {
-  const pkgPath = join(app, "package.json");
-  if (!existsSync(pkgPath)) return undefined;
-  const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
-  const usesRouter = ["dependencies", "devDependencies", "peerDependencies"].some(
-    (key) => pkg[key]?.["@angular/router"],
-  );
-  if (!usesRouter) return undefined;
-  const entry = findAngularRoutesEntry();
+async function prepareAngular(spec: RouteInventoryConfig, pkg: Any) {
+  const entry = findAngularRoutesEntry(spec);
   if (!entry)
     throw new Error("router package is installed, but no route configuration entry was found");
-  const esbuild = projectEsbuild();
+  const esbuild = projectEsbuild(stringArray(spec.bundler_packages));
   if (!esbuild) {
     throw new Error(
       "the project build toolchain does not expose esbuild for route-config execution",
@@ -821,6 +875,9 @@ function finalizeSvelteKit(preparation: Any, probe: Any): Extraction {
       location: null,
     });
   }
+  const nodeDirs = stringArray(preparation.config?.nodeDirs);
+  const fallbackPagePath = String(preparation.config?.fallbackPagePath ?? "");
+  const fullManifestRel = String(preparation.config?.fullManifestRel ?? "");
   const routeMatchers: Any = {};
   const missing: string[] = [];
   for (const row of rows) {
@@ -830,7 +887,7 @@ function finalizeSvelteKit(preparation: Any, probe: Any): Extraction {
       routeMatchers[path] = { ...row.matcher, page: path };
     }
     const leafSource = Number.isInteger(row.leaf)
-      ? svelteSourceForNode(Number(row.leaf))
+      ? svelteSourceForNode(Number(row.leaf), nodeDirs)
       : undefined;
     const leaf = leafSource
       ? writer.component(
@@ -840,14 +897,14 @@ function finalizeSvelteKit(preparation: Any, probe: Any): Extraction {
         )
       : writer.unresolvedComponent(
           path,
-          "src/routes/+page.svelte",
+          fallbackPagePath,
           "generated route node does not identify a readable page component",
         );
     if (!leafSource) missing.push(String(row.id));
     const chain: string[] = [];
     for (const layoutIndex of Array.isArray(row.layouts) ? row.layouts : []) {
       if (!Number.isInteger(layoutIndex)) continue;
-      const source = svelteSourceForNode(Number(layoutIndex));
+      const source = svelteSourceForNode(Number(layoutIndex), nodeDirs);
       if (!source) continue;
       const component = writer.component(
         source,
@@ -881,9 +938,7 @@ function finalizeSvelteKit(preparation: Any, probe: Any): Extraction {
       ? {
           prerendered: {
             ...supplement,
-            evidence: preparation.config.fullModule
-              ? ".svelte-kit/output/server/manifest-full.js"
-              : null,
+            evidence: preparation.config.fullModule ? fullManifestRel : null,
           },
         }
       : {}),
@@ -1042,9 +1097,19 @@ function finalizeAngular(preparation: Any, probe: Any): Extraction {
 }
 
 async function prepare() {
-  for (const extract of [prepareSvelteKit, prepareAngular]) {
+  const pkgPath = join(app, "package.json");
+  const pkg = existsSync(pkgPath) ? JSON.parse(readFileSync(pkgPath, "utf8")) : {};
+  for (const stack of loadRouteInventoryStacks()) {
+    const packages = stringArray(stack.packages);
+    if (!packages.length || !packageDeclaresAny(pkg, packages)) continue;
+    const spec = stack.route_inventory ?? {};
     try {
-      const result = await extract();
+      const result =
+        spec.strategy === "sveltekit"
+          ? prepareSvelteKit(spec)
+          : spec.strategy === "angular"
+            ? await prepareAngular(spec, pkg)
+            : undefined;
       if (result) {
         console.log(JSON.stringify({ status: "ok", preparation: result }));
         return;
