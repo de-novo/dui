@@ -298,7 +298,13 @@ fn base64_png() -> Vec<u8> {
     PNG.to_vec()
 }
 
-fn run_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
+fn run_expand_with_size(
+    root: &Path,
+    out: &Path,
+    width: u32,
+    height: u32,
+    extra: &[&str],
+) -> (Value, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
     command
         .arg("expand")
@@ -308,9 +314,9 @@ fn run_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
         .arg("--inputs")
         .arg(root.join("inputs.json"))
         .arg("--width")
-        .arg("390")
+        .arg(width.to_string())
         .arg("--height")
-        .arg("844")
+        .arg(height.to_string())
         .arg("--out")
         .arg(out)
         .args(extra);
@@ -324,6 +330,10 @@ fn run_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
         }),
         String::from_utf8_lossy(&output.stderr).to_string(),
     )
+}
+
+fn run_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
+    run_expand_with_size(root, out, 390, 844, extra)
 }
 
 #[test]
@@ -3485,10 +3495,176 @@ fn shadow_projection_requires_the_exact_default_slot_and_preserves_light_childre
     let button = expanded_element_by_id(&root, "tab").expect("button");
     assert_eq!(expanded_text(button), "Static");
     assert!(find_element_by_tag(&root, "slot").is_none());
+    let main = find_element_by_tag(&root, "main").expect("expanded main");
+    let shadow = &main["shadowRoot"];
+    assert_eq!(shadow["projection"], "default-slot");
+    assert_eq!(shadow["children"][0]["tag"], "slot");
+    assert_eq!(shadow["slots"][0]["slot"], shadow["children"][0]["id"]);
+    let light_ids = main["children"]
+        .as_array()
+        .expect("light children")
+        .iter()
+        .map(|child| child["id"].clone())
+        .collect::<Vec<_>>();
+    let assigned_ids = shadow["slots"][0]["assigned"]
+        .as_array()
+        .expect("assigned nodes")
+        .iter()
+        .map(|assigned| assigned["node"].clone())
+        .collect::<Vec<_>>();
+    assert_eq!(assigned_ids, light_ids);
+    assert!(!shadow.to_string().contains("data-dui-provenance-source"));
 }
 
 #[test]
-fn client_shadow_content_cannot_be_certified_from_its_light_tree() {
+fn empty_assigned_text_suppresses_slot_fallback_without_a_node_reference() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_fixture(
+        dir.path(),
+        &runtime_style_script(
+            r#"
+const host=document.createElement('div');
+const visible=document.createElement('span');
+visible.textContent='Visible light';
+host.append(document.createTextNode(''),visible,document.createTextNode(''));
+const root=host.attachShadow({mode:'open'});
+root.innerHTML='<slot>Fallback evidence</slot>';
+window.__duiTarget=host;
+"#,
+        ),
+    );
+    let out = dir.path().join("out.json");
+    let (response, stderr) = run_expand(dir.path(), &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = element_with_shadow_root(&root).expect("shadow host");
+    assert_eq!(
+        host["children"]
+            .as_array()
+            .expect("visible light children")
+            .len(),
+        1
+    );
+    let assigned = host["shadowRoot"]["slots"][0]["assigned"]
+        .as_array()
+        .expect("assigned entries");
+    assert_eq!(assigned.len(), 3, "{assigned:?}");
+    assert_eq!(assigned[0]["kind"], "text");
+    assert!(assigned[0].get("node").is_none(), "{assigned:?}");
+    assert_eq!(assigned[1]["kind"], "element");
+    assert_eq!(assigned[1]["node"], host["children"][0]["id"]);
+    assert_eq!(assigned[2]["kind"], "text");
+    assert!(assigned[2].get("node").is_none(), "{assigned:?}");
+    assert_eq!(
+        expanded_text(&host["shadowRoot"]["children"][0]),
+        "Fallback evidence"
+    );
+}
+
+#[test]
+fn shadow_link_stylesheet_evidence_preserves_owner_order_and_readability() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_fixture(
+        dir.path(),
+        &runtime_style_script(
+            r#"
+const host=document.createElement('div');
+host.innerHTML='<span>Linked light</span>';
+const root=host.attachShadow({mode:'open'});
+root.innerHTML='<link rel="stylesheet" href="/shadow.css" media="screen"><slot></slot>';
+window.__duiTarget=host;
+"#,
+        ),
+    );
+    fs::write(
+        dir.path().join("project/dist/shadow.css"),
+        ".scoped { color: rgb(8, 7, 6); }",
+    )
+    .expect("shadow stylesheet");
+    let out = dir.path().join("out.json");
+    let (response, stderr) = run_expand(dir.path(), &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = element_with_shadow_root(&root).expect("shadow host");
+    let sheet = &host["shadowRoot"]["styleSheets"][0];
+    assert_eq!(sheet["kind"], "link", "{sheet}");
+    assert_eq!(
+        sheet["owner"], host["shadowRoot"]["children"][0]["id"],
+        "{sheet}"
+    );
+    assert_eq!(sheet["href"], "/shadow.css", "{sheet}");
+    assert_eq!(sheet["media"], "screen", "{sheet}");
+    assert_eq!(sheet["status"], "readable", "{sheet}");
+    assert!(
+        sheet["cssText"]
+            .as_str()
+            .is_some_and(|css| css.contains("rgb(8, 7, 6)")),
+        "{sheet}"
+    );
+}
+
+#[test]
+fn missing_service_responses_do_not_contaminate_exact_shadow_tree_evidence() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_fixture(
+        dir.path(),
+        &runtime_style_script(
+            r#"
+const host=document.createElement('div');
+host.innerHTML='<span>First</span><span>Second</span>';
+host.attachShadow({mode:'open'}).append(document.createElement('slot'));
+window.__duiTarget=host;
+fetch('/api/unanswered').then(() => {});
+"#,
+        ),
+    );
+    let out = dir.path().join("out.json");
+    let report = dir.path().join("report.json");
+    let (response, stderr) = run_expand(
+        dir.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("path"),
+        ],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    let raw = read_expanded(&report);
+    let host = find_element_by_tag(&raw["tree"], "main").expect("mount")["children"][0].clone();
+    assert_eq!(
+        host["shadowBoundary"]["projection"], "default-slot",
+        "{host}"
+    );
+    assert_eq!(host["shadowBoundary"]["assigned"], 2, "{host}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = element_with_shadow_root(&root).expect("shadow host");
+    assert_eq!(host["shadowRoot"]["projection"], "default-slot");
+    assert_ne!(
+        response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+        "{response}"
+    );
+}
+
+#[test]
+fn shadow_content_is_preserved_as_unverified_boundary_evidence() {
     for (mode, change) in [
         ("closed", "root.textContent='private-content'"),
         ("open", "root.innerHTML='<slot name=x></slot>'"),
@@ -3530,32 +3706,275 @@ fn client_shadow_content_cannot_be_certified_from_its_light_tree() {
             ],
         );
         assert_eq!(
-            response["execution"]["status"], "execution-failed",
+            response["execution"]["status"], "executed",
             "{change}: {response} {stderr}"
         );
-        assert!(
-            response["execution"]["reason"]
-                .as_str()
-                .is_some_and(|r| r.contains("shadow tree omitted")),
-            "{change}: {response} {stderr}"
+        assert_eq!(
+            response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+            "{change}: {response}"
         );
         let raw = read_expanded(&report);
         let boundary = &find_element_by_tag(&raw["tree"], "main").expect("mount")["children"][0]["shadowBoundary"];
         assert_eq!(boundary["mode"], mode);
-        assert_eq!(boundary["projection"], "omitted");
         if mode == "closed" {
-            assert_eq!(boundary.as_object().expect("boundary").len(), 3);
+            assert_eq!(boundary["projection"], "omitted");
+            assert_eq!(boundary["omittedCause"], "closed");
+            assert_eq!(boundary.as_object().expect("boundary").len(), 5);
             assert!(!raw.to_string().contains("private-content"));
-        }
-        if change.contains("2049") {
+            assert!(
+                !fs::read_to_string(&out)
+                    .expect("expanded")
+                    .contains("private-content")
+            );
+        } else if change.contains("2049") {
+            assert_eq!(boundary["projection"], "omitted");
+            assert_eq!(boundary["omittedCause"], "truncated");
             assert_eq!(boundary["truncated"], true);
+            assert!(boundary.get("children").is_none());
+        } else {
+            assert_eq!(boundary["projection"], "represented", "{change}");
+            assert!(boundary["children"].is_array(), "{change}: {boundary}");
         }
         if change.contains("attachShadow") {
             assert_eq!(boundary["nestedHosts"], 1);
         }
         if change.contains("adoptedStyleSheets") {
             assert_eq!(boundary["adoptedSheets"], 1);
+            assert_eq!(boundary["styleSheets"][0]["kind"], "adopted");
         }
+
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let host = element_with_shadow_root(&root).expect("shadow host in model");
+        let model_boundary = &host["shadowRoot"];
+        assert_eq!(model_boundary["mode"], mode);
+        assert_eq!(model_boundary["projection"], boundary["projection"]);
+        assert!(
+            !model_boundary
+                .to_string()
+                .contains("data-dui-provenance-source")
+        );
+        if change.contains("slot name=x") {
+            assert_eq!(model_boundary["slots"][0]["name"], "x");
+            let assigned = &model_boundary["slots"][0]["assigned"];
+            assert!(
+                assigned.is_null() || assigned.as_array().is_some_and(Vec::is_empty),
+                "{assigned}"
+            );
+        }
+        if change.contains("fallback") {
+            let slot = &model_boundary["children"][0];
+            assert_eq!(slot["tag"], "slot");
+            assert_eq!(expanded_text(slot), "fallback");
+        }
+        if change.contains("<style>") {
+            assert_eq!(model_boundary["styleSheets"][0]["kind"], "style");
+            assert_eq!(model_boundary["styleSheets"][0]["status"], "readable");
+            assert!(
+                model_boundary["styleSheets"][0]["cssText"]
+                    .as_str()
+                    .is_some_and(|css| css.contains(":host"))
+            );
+        }
+        if change.contains("adoptedStyleSheets") {
+            assert_eq!(model_boundary["styleSheets"][0]["kind"], "adopted");
+        }
+        if change.contains("attachShadow") {
+            assert_eq!(
+                model_boundary["children"][0]["shadowRoot"]["omittedCause"], "closed",
+                "{change}: {model_boundary}"
+            );
+        }
+    }
+}
+
+#[test]
+fn shadow_boundary_controls_are_consistent_on_mobile_and_desktop() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_fixture(
+        dir.path(),
+        &runtime_style_script(
+            r#"
+const controls=document.createElement('div');
+function control(name, setup) {
+  const host=document.createElement('div');
+  host.dataset.control=name;
+  controls.appendChild(host);
+  setup(host);
+  return host;
+}
+control('exact', (host) => {
+  host.innerHTML='<span>Exact light</span>';
+  host.append(document.createComment('not slottable'));
+  host.attachShadow({mode:'open'}).append(document.createElement('slot'));
+});
+control('named', (host) => {
+  host.innerHTML='<span>Unnamed light</span><span slot="named">Named light</span>';
+  const root=host.attachShadow({mode:'open'});
+  root.innerHTML='<slot name="named"></slot><slot></slot>';
+});
+control('nested', (host) => {
+  const root=host.attachShadow({mode:'open'});
+  const inner=document.createElement('div');
+  inner.innerHTML='<span>Nested light</span>';
+  inner.attachShadow({mode:'open'}).append(document.createElement('slot'));
+  root.appendChild(inner);
+});
+control('closed', (host) => {
+  host.attachShadow({mode:'closed'}).textContent='closed-secret';
+});
+control('scoped', (host) => {
+  host.innerHTML='<span class="scoped">Scoped light</span>';
+  const root=host.attachShadow({mode:'open'});
+  root.innerHTML='<style>.scoped { color: rgb(9, 8, 7); }</style><slot></slot><span class="scoped shadow-only-target" data-shadow-control="scoped-shadow">Shadow evidence</span>';
+  const adopted=new CSSStyleSheet();
+  adopted.replaceSync(':host { outline-color: rgb(4, 3, 2); }');
+  root.adoptedStyleSheets=[adopted];
+});
+control('none', (host) => {
+  host.textContent='No shadow';
+});
+const documentStyle=document.createElement('style');
+documentStyle.textContent='.shadow-only-target { color: rgb(1, 2, 3); }';
+document.head.appendChild(documentStyle);
+window.__duiTarget=controls;
+"#,
+        ),
+    );
+    for (width, height) in [(390, 844), (1440, 920)] {
+        let out = dir.path().join(format!("shadow-{width}.json"));
+        let report = dir.path().join(format!("shadow-report-{width}.json"));
+        let (response, stderr) = run_expand_with_size(
+            dir.path(),
+            &out,
+            width,
+            height,
+            &[
+                "--execute",
+                "--execution-report",
+                report.to_str().expect("path"),
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{width}: {response} {stderr}"
+        );
+        assert_eq!(
+            response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+            "{width}: {response}"
+        );
+        let raw = read_expanded(&report);
+        let document_sheets = raw["stylesheets"].to_string();
+        assert!(
+            !document_sheets.contains("rgb(9, 8, 7)"),
+            "{width}: {document_sheets}"
+        );
+        assert!(
+            !document_sheets.contains(":host"),
+            "{width}: {document_sheets}"
+        );
+
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let exact = element_with_literal_prop(&root, "data-control", "exact").expect("exact host");
+        assert_eq!(exact["shadowRoot"]["projection"], "default-slot", "{width}");
+        let exact_light_ids = exact["children"]
+            .as_array()
+            .expect("exact light children")
+            .iter()
+            .map(|child| child["id"].clone())
+            .collect::<Vec<_>>();
+        let exact_assigned = exact["shadowRoot"]["slots"][0]["assigned"]
+            .as_array()
+            .expect("exact assignments")
+            .iter()
+            .map(|assigned| assigned["node"].clone())
+            .collect::<Vec<_>>();
+        assert_eq!(exact_assigned, exact_light_ids, "{width}");
+
+        let named = element_with_literal_prop(&root, "data-control", "named").expect("named host");
+        assert_eq!(named["shadowRoot"]["projection"], "represented", "{width}");
+        let slots = named["shadowRoot"]["slots"]
+            .as_array()
+            .expect("slot records");
+        assert_eq!(slots.len(), 2, "{width}: {slots:?}");
+        assert_eq!(slots[0]["name"], "named", "{width}");
+        assert_eq!(slots[1]["name"], "", "{width}");
+        assert_eq!(
+            slots[0]["assigned"][0]["node"], named["children"][1]["id"],
+            "{width}"
+        );
+        assert_eq!(
+            slots[1]["assigned"][0]["node"], named["children"][0]["id"],
+            "{width}"
+        );
+
+        let nested =
+            element_with_literal_prop(&root, "data-control", "nested").expect("nested host");
+        assert_eq!(nested["shadowRoot"]["projection"], "represented", "{width}");
+        assert_eq!(
+            nested["shadowRoot"]["children"][0]["shadowRoot"]["projection"], "default-slot",
+            "{width}: {}",
+            nested["shadowRoot"]
+        );
+        assert_eq!(
+            nested["shadowRoot"]["children"][0]["shadowRoot"]["slots"][0]["assigned"][0]["node"],
+            nested["shadowRoot"]["children"][0]["children"][0]["id"],
+            "{width}: {}",
+            nested["shadowRoot"]
+        );
+
+        let closed =
+            element_with_literal_prop(&root, "data-control", "closed").expect("closed host");
+        assert_eq!(closed["shadowRoot"]["projection"], "omitted", "{width}");
+        assert_eq!(closed["shadowRoot"]["omittedCause"], "closed", "{width}");
+        assert!(closed["shadowRoot"].get("children").is_none(), "{width}");
+
+        let scoped =
+            element_with_literal_prop(&root, "data-control", "scoped").expect("scoped host");
+        assert_eq!(scoped["shadowRoot"]["projection"], "represented", "{width}");
+        let sheets = scoped["shadowRoot"]["styleSheets"]
+            .as_array()
+            .expect("scoped sheets");
+        assert_eq!(sheets[0]["kind"], "style", "{width}: {sheets:?}");
+        assert_eq!(sheets[1]["kind"], "adopted", "{width}: {sheets:?}");
+        assert_eq!(
+            sheets[0]["owner"], scoped["shadowRoot"]["children"][0]["id"],
+            "{width}"
+        );
+        assert!(
+            sheets[0]["cssText"]
+                .as_str()
+                .is_some_and(|css| css.contains("rgb(9, 8, 7)")),
+            "{width}"
+        );
+        assert!(
+            sheets[1]["cssText"]
+                .as_str()
+                .is_some_and(|css| css.contains(":host")),
+            "{width}"
+        );
+        let light_scoped = &scoped["children"][0];
+        assert!(
+            style_entries(light_scoped, "color").is_empty(),
+            "{width}: {light_scoped}"
+        );
+        let shadow_target = element_with_literal_prop_including_shadow(
+            scoped,
+            "data-shadow-control",
+            "scoped-shadow",
+        )
+        .expect("shadow target");
+        assert!(
+            style_entries(shadow_target, "color").is_empty(),
+            "{width}: {shadow_target}"
+        );
+
+        let none = element_with_literal_prop(&root, "data-control", "none").expect("ordinary host");
+        assert!(
+            none.get("shadowRoot").is_none() || none["shadowRoot"].is_null(),
+            "{width}"
+        );
+        let expanded = fs::read_to_string(&out).expect("expanded");
+        assert!(!expanded.contains("closed-secret"), "{width}");
     }
 }
 
@@ -3600,21 +4019,24 @@ fn only_an_empty_clipped_live_region_can_be_omitted_from_an_empty_host() {
             ],
         );
         assert_eq!(
-            response["execution"]["status"], expected,
+            response["execution"]["status"], "executed",
             "{change}: {response} {stderr}"
         );
         let raw = read_expanded(&report);
         let host = find_element_by_tag(&raw["tree"], "section").expect("host");
-        assert!(!host.to_string().contains("private-identifier"));
         if expected == "executed" {
             assert_eq!(host["shadowBoundary"]["projection"], "empty-live-region");
             assert_eq!(host["shadowBoundary"]["region"]["live"], "polite");
-        } else {
-            assert_eq!(host["shadowBoundary"]["projection"], "omitted");
             assert!(
-                response["execution"]["reason"]
-                    .as_str()
-                    .is_some_and(|r| r.contains("shadow tree omitted"))
+                response["execution"].get("verification").is_none()
+                    || response["execution"]["verification"].is_null(),
+                "{change}: {response}"
+            );
+        } else {
+            assert_eq!(host["shadowBoundary"]["projection"], "represented");
+            assert_eq!(
+                response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+                "{change}: {response}"
             );
         }
     }
@@ -3665,7 +4087,7 @@ fn shadow_projection_is_bound_to_the_selected_virtual_time() {
     "#,
         ),
     );
-    for (time, expected) in [("500", "executed"), ("3000", "execution-failed")] {
+    for (time, expected) in [("500", "executed"), ("3000", "executed")] {
         let out = dir.path().join(format!("time-{time}.json"));
         let (response, stderr) =
             run_expand(dir.path(), &out, &["--execute", "--execute-time-ms", time]);
@@ -3673,17 +4095,20 @@ fn shadow_projection_is_bound_to_the_selected_virtual_time() {
             response["execution"]["status"], expected,
             "{time} {response} {stderr}"
         );
-        if expected == "executed" {
+        if time == "500" {
             let tree = expanded_root(&out, "src/routes/login.tsx#LoginCard");
             assert_eq!(
                 expanded_text(find_element_by_tag(&tree, "main").expect("main")),
                 "FirstSecond"
             );
-        } else {
             assert!(
-                response["execution"]["reason"]
-                    .as_str()
-                    .is_some_and(|r| r.contains("shadow tree omitted")),
+                response["execution"].get("verification").is_none()
+                    || response["execution"]["verification"].is_null(),
+                "{response}"
+            );
+        } else {
+            assert_eq!(
+                response["execution"]["verification"]["reason"], "shadow-root-unresolved",
                 "{response}"
             );
         }
@@ -3701,15 +4126,11 @@ fn static_document_closed_shadow_on_shipped_host_is_not_light_dom_evidence() {
     let (response, stderr) =
         run_static_expand(dir.path(), &dir.path().join("out.json"), &["--execute"]);
     assert_eq!(
-        response["execution"]["status"], "execution-failed",
+        response["execution"]["status"], "executed",
         "{response} {stderr}"
     );
-    assert!(
-        response["execution"]["reason"]
-            .as_str()
-            .is_some_and(|reason| reason.starts_with(
-                "execution-proof-missing: shadow tree omitted from the selected document"
-            )),
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "shadow-root-unresolved",
         "{response}"
     );
 }
@@ -9261,6 +9682,53 @@ fn find_element_by_tag<'a>(node: &'a Value, tag: &str) -> Option<&'a Value> {
         .into_iter()
         .flatten()
         .find_map(|child| find_element_by_tag(child, tag))
+}
+
+fn element_with_shadow_root(node: &Value) -> Option<&Value> {
+    if node.get("shadowRoot").is_some_and(|root| !root.is_null()) {
+        return Some(node);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(element_with_shadow_root)
+}
+
+fn element_with_literal_prop<'a>(node: &'a Value, name: &str, value: &str) -> Option<&'a Value> {
+    if literal_prop(node, name) == Some(value) {
+        return Some(node);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| element_with_literal_prop(child, name, value))
+}
+
+fn element_with_literal_prop_including_shadow<'a>(
+    node: &'a Value,
+    name: &str,
+    value: &str,
+) -> Option<&'a Value> {
+    if literal_prop(node, name) == Some(value) {
+        return Some(node);
+    }
+    if let Some(child) = node
+        .get("shadowRoot")
+        .and_then(|root| root.get("children"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| element_with_literal_prop_including_shadow(child, name, value))
+    {
+        return Some(child);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| element_with_literal_prop_including_shadow(child, name, value))
 }
 
 fn expanded_root(path: &Path, component: &str) -> Value {
