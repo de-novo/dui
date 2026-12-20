@@ -10,6 +10,7 @@ publish = false
 [dependencies]
 base64 = "0.22"
 dui-core = { path = "../../crates/dui-core" }
+dui-layout = { path = "../../crates/dui-layout" }
 gpui-kit = { version = "0.10.0", features = ["test-support"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
 png = "0.18.1"

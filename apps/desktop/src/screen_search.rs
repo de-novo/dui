@@ -141,6 +141,7 @@ mod tests {
                     screen_path: None,
                     view: ViewMode::Overview,
                     canvas_diff: false,
+                    capture_evidence: false,
                     dark: true,
                     lang: UiLang::En,
                     viewport_width: 1440,
