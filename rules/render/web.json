@@ -15840,28 +15840,28 @@
     {
       "cell": "style.maxLines=number",
       "status": "supported",
-      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 \u00a7webkit-line-clamp) and clips block-axis overflow",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
       "fixture": "adapters/render-web/fixtures/cells/style.maxLines--number.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=number"
     },
     {
       "cell": "style.maxLines=none",
       "status": "supported",
-      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 \u00a7webkit-line-clamp) and clips block-axis overflow",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
       "fixture": "adapters/render-web/fixtures/cells/style.maxLines--none.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=none"
     },
     {
       "cell": "style.maxLines=inherit",
       "status": "supported",
-      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 \u00a7webkit-line-clamp) and clips block-axis overflow",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
       "fixture": "adapters/render-web/fixtures/cells/style.maxLines--inherit.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=inherit"
     },
     {
       "cell": "style.maxLines=token",
       "status": "supported",
-      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 \u00a7webkit-line-clamp) and clips block-axis overflow",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
       "fixture": "adapters/render-web/fixtures/cells/style.maxLines--token.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=token"
     },
@@ -16984,43 +16984,6 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationSkipInk=unresolved"
     },
     {
-      "cell": "style.textDecorationThickness=auto",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "mapping": "adapter draws an explicit labelled unresolved placeholder",
-      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=auto"
-    },
-    {
-      "cell": "style.textDecorationThickness=from-font",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "mapping": "adapter draws an explicit labelled unresolved placeholder",
-      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--from-font.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=from-font"
-    },
-    {
-      "cell": "input.text-decoration=full",
-      "status": "supported",
-      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
-      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--full.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=full"
-    },
-    {
-      "cell": "input.text-decoration=line-only",
-      "status": "supported",
-      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
-      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--line-only.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=line-only"
-    },
-    {
-      "cell": "input.text-decoration=none",
-      "status": "supported",
-      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
-      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--none.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=none"
-    },
-    {
       "cell": "style.replacedContentFit=fill",
       "status": "supported",
       "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
@@ -17126,6 +17089,43 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=unresolved"
+    },
+    {
+      "cell": "style.textDecorationThickness=auto",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=auto"
+    },
+    {
+      "cell": "style.textDecorationThickness=from-font",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--from-font.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=from-font"
+    },
+    {
+      "cell": "input.text-decoration=full",
+      "status": "supported",
+      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--full.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=full"
+    },
+    {
+      "cell": "input.text-decoration=line-only",
+      "status": "supported",
+      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--line-only.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=line-only"
+    },
+    {
+      "cell": "input.text-decoration=none",
+      "status": "supported",
+      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=none"
     },
     {
       "cell": "when.minWidth",
