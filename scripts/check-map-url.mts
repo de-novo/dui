@@ -44,7 +44,7 @@ async function checkViteRouterUnderUrl() {
       private: true,
       type: "module",
       dependencies: { react: "19.2.8", "react-dom": "19.2.8" },
-      devDependencies: { vite: "8.3.8", typescript: "7.0.2" },
+      devDependencies: { vite: "8.3.8", typescript: "7.1.2" },
     }),
   );
   await writeFile(

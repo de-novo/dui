@@ -119,6 +119,12 @@ mod tests {
                 "{keyword} dark"
             );
         }
+        for keyword in table().light.keys() {
+            assert!(
+                crate::value::system_color_keyword(keyword).is_some(),
+                "parser recognizes measured css-color-4 keyword {keyword}"
+            );
+        }
         // Case folding: spec keywords are ASCII-case-insensitive.
         assert_eq!(
             chromium_system_color("CanvasText", false),
@@ -127,5 +133,7 @@ mod tests {
         // Non system colors never resolve.
         assert!(chromium_system_color("red", false).is_none());
         assert!(chromium_system_color("currentcolor", false).is_none());
+        assert!(crate::value::system_color_keyword("red").is_none());
+        assert!(crate::value::system_color_keyword("currentcolor").is_none());
     }
 }

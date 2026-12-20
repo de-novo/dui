@@ -19,21 +19,21 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 136
+- Model properties: 142
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 499
+- Measured Chrome CSS properties with no model mapping: 493
 - Model properties with zero supported renderer cells anywhere: 3
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
-| `android` | 211/1508 |
-| `gpui` | 368/2022 |
-| `gtk` | 448/1491 |
-| `ios` | 3/1437 |
-| `macos-appkit` | 549/1437 |
-| `macos-swiftui` | 549/1437 |
-| `web` | 2235/2398 |
+| `android` | 211/1601 |
+| `gpui` | 368/2115 |
+| `gtk` | 448/1584 |
+| `ios` | 3/1530 |
+| `macos-appkit` | 549/1530 |
+| `macos-swiftui` | 549/1530 |
+| `web` | 2322/2493 |
 
 ## Table 1: model style properties
 
@@ -173,6 +173,12 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | yes |
 | `zoom` | `all`, `zoom` | conservative | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
 | `clipShape` | `all`, `clip`, `clip-path` | conservative, paint | no | no | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 9/11 | no |
+| `textDecorationColor` | `all`, `text-decoration`, `text-decoration-color` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
+| `textDecorationStyle` | `all`, `text-decoration`, `text-decoration-style` | conservative, paint | no | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | yes |
+| `textDecorationThickness` | `all`, `text-decoration`, `text-decoration-thickness` | conservative, paint | no | no | 0/33 | 0/33 | 0/33 | 0/33 | 0/33 | 0/33 | 32/35 | yes |
+| `textUnderlineOffset` | `all`, `text-underline-offset` | conservative, paint | no | yes | 0/34 | 0/34 | 0/34 | 0/34 | 0/34 | 0/34 | 33/34 | yes |
+| `textUnderlinePosition` | `all`, `text-underline-position` | conservative, paint | no | yes | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | yes |
+| `textDecorationSkipInk` | `all`, `text-decoration-skip-ink` | conservative, paint | no | yes | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | yes |
 | `outlineColor` | `all`, `outline`, `outline-color` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | yes |
 | `outlineStyle` | `all`, `outline`, `outline-style` | conservative, paint | no | no | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 11/12 | yes |
 | `outlineWidth` | `all`, `outline`, `outline-width` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 31/32 | yes |
@@ -624,11 +630,7 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-box-edge` | conservative |
 | `text-box-trim` | conservative |
 | `text-combine-upright` | conservative |
-| `text-decoration-color` | paint |
 | `text-decoration-inset` | conservative |
-| `text-decoration-skip-ink` | paint |
-| `text-decoration-style` | paint |
-| `text-decoration-thickness` | paint |
 | `text-emphasis` | conservative |
 | `text-emphasis-color` | conservative |
 | `text-emphasis-position` | conservative |
@@ -641,8 +643,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-shadow` | paint |
 | `text-size-adjust` | text-inflation |
 | `text-spacing-trim` | conservative |
-| `text-underline-offset` | paint |
-| `text-underline-position` | paint |
 | `text-wrap-mode` | conservative |
 | `timeline-scope` | conservative |
 | `timeline-trigger` | conservative |

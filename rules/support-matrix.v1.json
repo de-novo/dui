@@ -11274,6 +11274,441 @@
     },
     {
       "affectsGeometry": false,
+      "canonicalCssProperty": "text-decoration-color",
+      "cssInputNames": [
+        "all",
+        "text-decoration",
+        "text-decoration-color"
+      ],
+      "directChromeCssInputNames": [
+        "text-decoration-color"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration-color"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-decoration",
+        "text-decoration-color"
+      ],
+      "inherited": false,
+      "property": "textDecorationColor",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 4
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 4
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 4
+        },
+        "ios": {
+          "supported": 0,
+          "total": 4
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 4
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 4
+        },
+        "web": {
+          "supported": 3,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": "text-decoration-color"
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "text-decoration-style",
+      "cssInputNames": [
+        "all",
+        "text-decoration",
+        "text-decoration-style"
+      ],
+      "directChromeCssInputNames": [
+        "text-decoration-style"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration-style"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-decoration",
+        "text-decoration-style"
+      ],
+      "inherited": false,
+      "property": "textDecorationStyle",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 8
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 8
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 8
+        },
+        "ios": {
+          "supported": 0,
+          "total": 8
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 8
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 8
+        },
+        "web": {
+          "supported": 7,
+          "total": 8
+        }
+      },
+      "viewerCssProperty": "text-decoration-style"
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "text-decoration-thickness",
+      "cssInputNames": [
+        "all",
+        "text-decoration",
+        "text-decoration-thickness"
+      ],
+      "directChromeCssInputNames": [
+        "text-decoration-thickness"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration-thickness"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-decoration",
+        "text-decoration-thickness"
+      ],
+      "inherited": false,
+      "property": "textDecorationThickness",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 33
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 33
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 33
+        },
+        "ios": {
+          "supported": 0,
+          "total": 33
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 33
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 33
+        },
+        "web": {
+          "supported": 32,
+          "total": 35
+        }
+      },
+      "viewerCssProperty": "text-decoration-thickness"
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "text-underline-offset",
+      "cssInputNames": [
+        "all",
+        "text-underline-offset"
+      ],
+      "directChromeCssInputNames": [
+        "text-underline-offset"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-underline-offset"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-underline-offset"
+      ],
+      "inherited": true,
+      "property": "textUnderlineOffset",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 34
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 34
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 34
+        },
+        "ios": {
+          "supported": 0,
+          "total": 34
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 34
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 34
+        },
+        "web": {
+          "supported": 33,
+          "total": 34
+        }
+      },
+      "viewerCssProperty": "text-underline-offset"
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "text-underline-position",
+      "cssInputNames": [
+        "all",
+        "text-underline-position"
+      ],
+      "directChromeCssInputNames": [
+        "text-underline-position"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-underline-position"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-underline-position"
+      ],
+      "inherited": true,
+      "property": "textUnderlinePosition",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 8
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 8
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 8
+        },
+        "ios": {
+          "supported": 0,
+          "total": 8
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 8
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 8
+        },
+        "web": {
+          "supported": 7,
+          "total": 8
+        }
+      },
+      "viewerCssProperty": "text-underline-position"
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "text-decoration-skip-ink",
+      "cssInputNames": [
+        "all",
+        "text-decoration-skip-ink"
+      ],
+      "directChromeCssInputNames": [
+        "text-decoration-skip-ink"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration-skip-ink"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-decoration-skip-ink"
+      ],
+      "inherited": true,
+      "property": "textDecorationSkipInk",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 6
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 6
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 6
+        },
+        "ios": {
+          "supported": 0,
+          "total": 6
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 6
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 6
+        },
+        "web": {
+          "supported": 5,
+          "total": 6
+        }
+      },
+      "viewerCssProperty": "text-decoration-skip-ink"
+    },
+    {
+      "affectsGeometry": false,
       "canonicalCssProperty": "outline-color",
       "cssInputNames": [
         "all",
@@ -15463,39 +15898,11 @@
       "cssProperty": "text-combine-upright"
     },
     {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "text-decoration-color"
-    },
-    {
       "affectsLayout": true,
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
       "cssProperty": "text-decoration-inset"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "text-decoration-skip-ink"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "text-decoration-style"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "text-decoration-thickness"
     },
     {
       "affectsLayout": true,
@@ -15580,20 +15987,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "text-spacing-trim"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "text-underline-offset"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "text-underline-position"
     },
     {
       "affectsLayout": true,
@@ -15879,38 +16272,38 @@
   "summary": {
     "chromePropertiesMeasured": 716,
     "inputConverterRegistryEntries": 0,
-    "modelProperties": 136,
+    "modelProperties": 142,
     "modelPropertiesWithoutRendererSupport": 3,
     "renderers": {
       "android": {
         "supported": 211,
-        "total": 1508
+        "total": 1601
       },
       "gpui": {
         "supported": 368,
-        "total": 2022
+        "total": 2115
       },
       "gtk": {
         "supported": 448,
-        "total": 1491
+        "total": 1584
       },
       "ios": {
         "supported": 3,
-        "total": 1437
+        "total": 1530
       },
       "macos-appkit": {
         "supported": 549,
-        "total": 1437
+        "total": 1530
       },
       "macos-swiftui": {
         "supported": 549,
-        "total": 1437
+        "total": 1530
       },
       "web": {
-        "supported": 2235,
-        "total": 2398
+        "supported": 2322,
+        "total": 2493
       }
     },
-    "unmappedChromeProperties": 499
+    "unmappedChromeProperties": 493
   }
 }

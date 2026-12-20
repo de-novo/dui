@@ -16327,6 +16327,679 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=unresolved"
     },
     {
+      "cell": "style.textDecorationColor=color",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationColor",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationColor--color.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationColor=color"
+    },
+    {
+      "cell": "style.textDecorationColor=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationColor",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationColor--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationColor=inherit"
+    },
+    {
+      "cell": "style.textDecorationColor=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationColor",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationColor--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationColor=token"
+    },
+    {
+      "cell": "style.textDecorationColor=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationColor--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationColor=unresolved"
+    },
+    {
+      "cell": "style.textDecorationStyle=solid",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationStyle--solid.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationStyle=solid"
+    },
+    {
+      "cell": "style.textDecorationStyle=double",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationStyle--double.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationStyle=double"
+    },
+    {
+      "cell": "style.textDecorationStyle=dotted",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationStyle--dotted.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationStyle=dotted"
+    },
+    {
+      "cell": "style.textDecorationStyle=dashed",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationStyle--dashed.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationStyle=dashed"
+    },
+    {
+      "cell": "style.textDecorationStyle=wavy",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationStyle--wavy.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationStyle=wavy"
+    },
+    {
+      "cell": "style.textDecorationStyle=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationStyle--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationStyle=inherit"
+    },
+    {
+      "cell": "style.textDecorationStyle=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationStyle",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationStyle--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationStyle=token"
+    },
+    {
+      "cell": "style.textDecorationStyle=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationStyle--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationStyle=unresolved"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:px",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:px"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:rem",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:rem"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:em",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:em"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:ch"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:ex"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:cap"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:ic"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:lh"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:rlh"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:percent",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@percent.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:percent"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:pt",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:pt"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:dp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:dp"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:vw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:vw"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:vh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:vh"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:svw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:svw"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:svh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:svh"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:lvw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:lvw"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:lvh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:lvh"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:dvw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:dvw"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:dvh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:dvh"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:vmin",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:vmin"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:vmax",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:vmax"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:cqw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@cqw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:cqw"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:cqh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@cqh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:cqh"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:cqi",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@cqi.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:cqi"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:cqb",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@cqb.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:cqb"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:cqmin",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@cqmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:cqmin"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:cqmax",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@cqmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:cqmax"
+    },
+    {
+      "cell": "style.textDecorationThickness=length:sp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=length:sp"
+    },
+    {
+      "cell": "style.textDecorationThickness=clamp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=clamp"
+    },
+    {
+      "cell": "style.textDecorationThickness=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=inherit"
+    },
+    {
+      "cell": "style.textDecorationThickness=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationThickness",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=token"
+    },
+    {
+      "cell": "style.textDecorationThickness=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=unresolved"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:px",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@px.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:px"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:rem",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@rem.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:rem"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:em",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@em.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:em"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:ch",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@ch.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:ch"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:ex",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@ex.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:ex"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:cap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@cap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:cap"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:ic",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@ic.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:ic"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:lh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@lh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:lh"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:rlh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@rlh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:rlh"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:percent",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@percent.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:percent"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:pt",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@pt.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:pt"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:dp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@dp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:dp"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:vw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@vw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:vw"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:vh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@vh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:vh"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:svw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@svw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:svw"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:svh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@svh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:svh"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:lvw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@lvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:lvw"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:lvh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@lvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:lvh"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:dvw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@dvw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:dvw"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:dvh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@dvh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:dvh"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:vmin",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@vmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:vmin"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:vmax",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@vmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:vmax"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:cqw",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@cqw.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:cqw"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:cqh",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@cqh.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:cqh"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:cqi",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@cqi.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:cqi"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:cqb",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@cqb.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:cqb"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:cqmin",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@cqmin.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:cqmin"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:cqmax",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@cqmax.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:cqmax"
+    },
+    {
+      "cell": "style.textUnderlineOffset=length:sp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--length@sp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=length:sp"
+    },
+    {
+      "cell": "style.textUnderlineOffset=clamp",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--clamp.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=clamp"
+    },
+    {
+      "cell": "style.textUnderlineOffset=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=auto"
+    },
+    {
+      "cell": "style.textUnderlineOffset=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=inherit"
+    },
+    {
+      "cell": "style.textUnderlineOffset=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlineOffset",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=token"
+    },
+    {
+      "cell": "style.textUnderlineOffset=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlineOffset--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlineOffset=unresolved"
+    },
+    {
+      "cell": "style.textUnderlinePosition=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlinePosition",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlinePosition--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlinePosition=auto"
+    },
+    {
+      "cell": "style.textUnderlinePosition=left",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlinePosition",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlinePosition--left.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlinePosition=left"
+    },
+    {
+      "cell": "style.textUnderlinePosition=right",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlinePosition",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlinePosition--right.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlinePosition=right"
+    },
+    {
+      "cell": "style.textUnderlinePosition=from-font",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlinePosition",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlinePosition--from-font.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlinePosition=from-font"
+    },
+    {
+      "cell": "style.textUnderlinePosition=under",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlinePosition",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlinePosition--under.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlinePosition=under"
+    },
+    {
+      "cell": "style.textUnderlinePosition=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlinePosition",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlinePosition--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlinePosition=inherit"
+    },
+    {
+      "cell": "style.textUnderlinePosition=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textUnderlinePosition",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlinePosition--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlinePosition=token"
+    },
+    {
+      "cell": "style.textUnderlinePosition=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textUnderlinePosition--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textUnderlinePosition=unresolved"
+    },
+    {
+      "cell": "style.textDecorationSkipInk=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationSkipInk",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationSkipInk--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationSkipInk=auto"
+    },
+    {
+      "cell": "style.textDecorationSkipInk=none",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationSkipInk",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationSkipInk--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationSkipInk=none"
+    },
+    {
+      "cell": "style.textDecorationSkipInk=all",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationSkipInk",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationSkipInk--all.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationSkipInk=all"
+    },
+    {
+      "cell": "style.textDecorationSkipInk=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationSkipInk",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationSkipInk--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationSkipInk=inherit"
+    },
+    {
+      "cell": "style.textDecorationSkipInk=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationSkipInk",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationSkipInk--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationSkipInk=token"
+    },
+    {
+      "cell": "style.textDecorationSkipInk=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationSkipInk--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationSkipInk=unresolved"
+    },
+    {
+      "cell": "style.textDecorationThickness=auto",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=auto"
+    },
+    {
+      "cell": "style.textDecorationThickness=from-font",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--from-font.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=from-font"
+    },
+    {
       "cell": "style.outlineColor=color",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for outlineColor",

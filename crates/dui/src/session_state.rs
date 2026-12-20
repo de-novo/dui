@@ -205,6 +205,10 @@ fn object_shape_value(shape: &Value, index: usize, depth: usize) -> Option<Value
     }
 }
 
+/// The type source of a seed with no shape evidence behind it: a deterministic opaque
+/// string that proves nothing about the values the application actually writes.
+const OPAQUE_TYPE_SOURCE: &str = "standard storage string type";
+
 fn typed_session_value(
     read: &dui_core::source_model::SessionRead,
     key: &str,
@@ -233,10 +237,7 @@ fn typed_session_value(
             );
         }
     }
-    (
-        deterministic_mock_value(key),
-        "standard storage string type",
-    )
+    (deterministic_mock_value(key), OPAQUE_TYPE_SOURCE)
 }
 
 /// Derive deterministic session values exclusively from source-model facts reported by the
@@ -303,6 +304,58 @@ pub fn derive_storage_session(model: &SourceModel) -> Option<DerivedSession> {
         || !derived.session_storage.is_empty()
         || !derived.cookies.is_empty())
     .then_some(derived)
+}
+
+/// Whether the model carries a compiler proof backing the seeded value shape of one
+/// storage key: a consistent writer shape with a representable canonical seed, or a
+/// consumer shape established at a source proof site (`typeGuard`, `annotatedBinding`,
+/// `assertion`, `returnType`, `literalComparison`). Keys without either seed opaque
+/// deterministic strings whose content no evidence backs, so a gate rejecting such a
+/// seed proves nothing about the values the application actually writes.
+///
+/// The fact selection mirrors `derive_storage_session` exactly: the first deduplicated
+/// read in location order is the read whose proof decides the seed, and writer shapes
+/// take precedence over reader proofs. Runtime-observed derivation agrees because both
+/// paths prefer compiler facts for a key and consult the same proof functions.
+pub(crate) fn storage_key_shape_proven(
+    model: &SourceModel,
+    mechanism: SessionReadMechanism,
+    key: &str,
+) -> bool {
+    let writers = proven_writer_shapes(model);
+    let mut seen = BTreeMap::<(String, u32, u8), &dui_core::source_model::SessionRead>::new();
+    for read in &model.session_reads {
+        let fact_key = (
+            read.location.file.clone(),
+            read.location.start,
+            read.mechanism as u8,
+        );
+        seen.entry(fact_key)
+            .and_modify(|existing| {
+                if existing.origin != dui_core::source_model::Origin::Compiler
+                    && read.origin == dui_core::source_model::Origin::Compiler
+                {
+                    *existing = read;
+                }
+            })
+            .or_insert(read);
+    }
+    for read in seen.into_values() {
+        if read.mechanism != mechanism || read.key.as_deref() != Some(key) {
+            continue;
+        }
+        if proven_session_seed(&writers, read, key).is_some() {
+            return true;
+        }
+        let (_, type_source) = typed_session_value(read, key);
+        return read.consumer_shape_proof.is_some() && type_source != OPAQUE_TYPE_SOURCE;
+    }
+    // Without any read fact a consistent writer shape still backs the seed: the observed
+    // derivation consults writers directly for keys no static read resolves.
+    writers
+        .get(&(mechanism as u8, key.to_owned()))
+        .and_then(|write| writer_seed(write, key))
+        .is_some()
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -913,6 +966,113 @@ mod tests {
         assert!(
             derived.provenance["storage.opaque-session"].contains("standard storage string type")
         );
+    }
+
+    fn proven(key: &str, model: &SourceModel) -> bool {
+        storage_key_shape_proven(model, SessionReadMechanism::LocalStorage, key)
+    }
+
+    #[test]
+    fn writer_proof_makes_the_key_shape_proven() {
+        let shape = json!({"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]});
+        let model = model_with_writes(
+            json!([read(json!("session"), json!({"kind":"string"}), "compiler")]),
+            json!([write("session", shape, 4)]),
+        );
+        assert!(proven("session", &model));
+    }
+
+    #[test]
+    fn type_guard_reader_proof_makes_the_key_shape_proven() {
+        let shape = json!({"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]});
+        let mut guarded = read(json!("session"), shape, "compiler");
+        guarded["consumerShapeProof"] = json!({
+            "kind":"typeGuard",
+            "location":{"file":"src/a.ts","line":3,"column":4,"start":60,"end":80},
+        });
+        let model = model(json!([guarded]));
+        assert!(proven("session", &model));
+    }
+
+    #[test]
+    fn bare_string_read_without_proof_is_not_shape_proven() {
+        let model = model(json!([read(
+            json!("session"),
+            json!({"kind":"string"}),
+            "compiler"
+        )]));
+        assert!(!proven("session", &model));
+    }
+
+    #[test]
+    fn key_without_any_fact_is_not_shape_proven() {
+        let model = model(json!([]));
+        assert!(!proven("session", &model));
+    }
+
+    #[test]
+    fn object_shape_without_a_proof_site_is_not_shape_proven() {
+        // A structural shape with no recorded proof site does not establish how the
+        // application validates the value, so the seed stays unproven evidence.
+        let shape = json!({"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]});
+        let model = model(json!([read(json!("session"), shape, "compiler")]));
+        assert!(!proven("session", &model));
+    }
+
+    #[test]
+    fn scalar_shape_with_literal_comparison_proof_is_shape_proven() {
+        let mut compared = read(
+            json!("mode"),
+            json!({"kind":"literal","value":"dark"}),
+            "compiler",
+        );
+        compared["consumerShapeProof"] = json!({
+            "kind":"literalComparison",
+            "location":{"file":"src/a.ts","line":5,"column":4,"start":90,"end":110},
+        });
+        let model = model(json!([compared]));
+        assert!(proven("mode", &model));
+    }
+
+    #[test]
+    fn conflicting_writer_shapes_are_not_a_proof() {
+        let one = write(
+            "session",
+            json!({"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]}),
+            4,
+        );
+        let mut other = write(
+            "session",
+            json!({"kind":"object","fields":[{"name":"other","shape":{"kind":"number"}}]}),
+            9,
+        );
+        other["id"] = json!("src/writer.ts#session-write.31");
+        other["location"]["start"] = json!(31);
+        let model = model_with_writes(
+            json!([read(json!("session"), json!({"kind":"string"}), "compiler")]),
+            json!([one, other]),
+        );
+        assert!(!proven("session", &model));
+    }
+
+    #[test]
+    fn first_read_in_location_order_decides_the_seed_proof() {
+        // The seed machinery seeds a key from the first deduplicated read in location
+        // order. When that read is unproven the seed is opaque even if a later read of
+        // the same key carries a guard proof, so the key is not proven evidence.
+        let shape = json!({"kind":"object","fields":[{"name":"id","shape":{"kind":"string"}}]});
+        let early = read(json!("session"), json!({"kind":"string"}), "compiler");
+        let mut late = read(json!("session"), shape, "compiler");
+        late["id"] = json!("src/a.ts#session-read.70");
+        late["location"] = json!({"file":"src/a.ts","line":9,"column":1,"start":70,"end":100});
+        late["consumerShapeProof"] = json!({
+            "kind":"typeGuard",
+            "location":{"file":"src/a.ts","line":10,"column":4,"start":110,"end":130},
+        });
+        let forward = model(json!([late.clone(), early]));
+        assert!(!proven("session", &forward));
+        let reversed = model(json!([early, late]));
+        assert!(!proven("session", &reversed));
     }
 
     #[test]

@@ -179,9 +179,28 @@ export type Screen = {
   cells: Cell[];
   entries?: Cell[];
   discoveredFrom?: ScreenOrigin;
-  /** Routes the router configuration declares as redirects that reach this screen. */
-  redirectedFrom?: string[];
+  /** Redirect edges that reach this screen, with the evidence the model records for each. */
+  redirectedFrom?: RedirectedFrom[];
 };
+export type RedirectedFrom = {
+  route: string;
+  /** The redirect edge's model evidence, for example `observed-all-states`. */
+  evidence?: string;
+};
+/** The evidence a redirect edge carries when execution proved it under every state of the
+    route's deterministic state set; any other evidence is a declared redirect. */
+export const observedAllStatesRedirectEvidence = "observed-all-states";
+export function splitRedirectedFrom(entries: RedirectedFrom[]): {
+  declared: string[];
+  observed: string[];
+} {
+  const declared: string[] = [];
+  const observed: string[] = [];
+  for (const entry of entries) {
+    (entry.evidence === observedAllStatesRedirectEvidence ? observed : declared).push(entry.route);
+  }
+  return { declared, observed };
+}
 export type EdgeProvenance = "extracted" | "inferred" | "verified";
 export type EdgeAction = {
   kind: string;
@@ -454,9 +473,13 @@ export function decodeOverview(raw: unknown): ScreenMap {
     if (typeof edge.from !== "string" || typeof edge.target !== "string") continue;
     const screen = screens.find((s) => s.id === edge.target);
     if (!screen) continue;
-    (screen.redirectedFrom ??= []).push(edge.from);
+    (screen.redirectedFrom ??= []).push({
+      route: edge.from,
+      ...(typeof edge.evidence === "string" ? { evidence: edge.evidence } : {}),
+    });
   }
-  for (const screen of screens) screen.redirectedFrom?.sort();
+  for (const screen of screens)
+    screen.redirectedFrom?.sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));
   const links: ScreenLink[] = [];
   for (const edge of raw.edges) {
     if (!record(edge) || edge.kind !== "linksTo") continue;
