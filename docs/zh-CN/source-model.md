@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-21：英文版进一步完善了 “Session reads” 规则：明确了 `Storage.getItem` 经精确 `const` 副本进入平台 `JSON.parse`（含空值条件分支与 `const` 副本）以及经精确 `const` 副本传入 `Storage.setItem` 的 `JSON.stringify`（保留首参收窄类型）、`User | null` 等结构化联合读取证明、与读取顺序无关的证明聚合（未证明的存在性读取不掩盖一致的已证明读取形态，冲突的写入或读取证明保持不透明），并禁止任意包装调用、对象字面量、`!== null` 比较、活动 reviver、用户态 `JSON` 遮蔽和基础 `string | null` 标注生成证明（#1562）。本译文尚未同步。
 > 2026-12-20：英文版新增滚动指示器模型：`scrollbarWidth`/`scrollbarColor`/`scrollbarGutter` 三个属性、`scrollbarColor` 值 kind、输入状态的 `environment.scrollbar` 事实与滚动指示器平台映射小节，并更新了测量桥中的 `classic-scrollbars` 规则（#1585）。本译文尚未同步。
 > 2026-12-20: 英文版新增了 `outline` union 样式概念：`outlineStyle`/`outlineWidth`/`outlineColor`/`outlineOffset` 四个属性的词汇表行、`outline` 简写分解与 `auto` 解析规则、纯绘制分类以及各平台映射表（#1584）。本译文尚未同步。
 > 2026-12-20：英文版新增矢量绘制 union 样式概念：SVG 2 §13 的 `fillPaint`/`strokePaint`/`fillOpacity`/`strokeOpacity`/`strokeWidth`/`strokeLineCap`/`strokeLineJoin`/`strokeMiterlimit`/`strokeDashArray`/`strokeDashOffset` 十个模型属性、`dashPattern` 值结构、呈现属性与样式表胜出者在同一级联中相遇的规则（SVG 2 §6.6）、`currentcolor` 的继承解析、`url()` 绘制服务器与 `context-fill`/`context-stroke` 的 unresolved 处理，以及各平台映射表（#1579）。本译文尚未同步。
