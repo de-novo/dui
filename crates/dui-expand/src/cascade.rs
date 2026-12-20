@@ -2767,6 +2767,10 @@ fn match_pseudo(
         "indeterminate" => {
             observed_control_flag(element, "data-dui-control-indeterminate").unwrap_or(Tri::Maybe)
         }
+        // HTML §4.16.3 makes these pseudos match only inputs whose value the user
+        // agent autofilled. The deterministic browserless runtime has no autofill
+        // store and performs no autofill action, so neither pseudo can match there.
+        "autofill" | "-webkit-autofill" => Tri::No,
         "placeholder-shown" => observed_placeholder_shown(element).unwrap_or(Tri::Maybe),
         "popover-open" => popover_open_state(element),
         "dir" => {
@@ -14145,6 +14149,40 @@ mod tests {
         tree.elements[2].attrs.remove("xml:lang");
         tree.elements[2].attrs.insert("lang".into(), "en_US".into());
         check(&tree, 2, ":lang(en)", Tri::Maybe);
+    }
+
+    #[test]
+    fn browserless_autofill_pseudo_classes_do_not_match() {
+        use super::{ElementTree, Tri, match_complex, rule_selector_identity};
+        let tree = ElementTree {
+            elements: vec![namespace_test_record("input", None)],
+            by_id: Default::default(),
+            table_identity: super::next_table_identity(),
+            evaluation_scope: super::next_evaluation_scope(),
+            subject_index: None,
+            autofocus: Default::default(),
+            container_inline_sizes: std::collections::BTreeMap::new(),
+            font_minimums: None,
+            execution_quiet_ms: None,
+        };
+        for (selector, expected) in [
+            ("input:autofill", Tri::No),
+            ("input:-webkit-autofill", Tri::No),
+            ("input:-internal-autofill-selected", Tri::Maybe),
+        ] {
+            let (ast, _, _) = dui_css::parse_selector(selector);
+            assert_eq!(
+                match_complex(
+                    &ast,
+                    rule_selector_identity(super::next_table_identity(), 0),
+                    &tree,
+                    0,
+                    0
+                ),
+                expected,
+                "{selector}"
+            );
+        }
     }
 
     #[test]

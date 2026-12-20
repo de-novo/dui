@@ -9271,6 +9271,72 @@ fn display_multikeyword_and_compat_aliases_resolve_to_union_keywords() {
 }
 
 #[test]
+fn display_revert_substitution_and_escaped_id_selectors_resolve() {
+    for (css, extra_js, expected) in [
+        (
+            ":root{--results-display:flex}.probe{display:var(--results-display);width:20px;height:10px}",
+            "",
+            "flex",
+        ),
+        (
+            "#\\#.probe{display:none}.probe{width:20px;height:10px}",
+            "",
+            "block",
+        ),
+        (
+            "#\\#.probe{display:flex;width:20px;height:10px}",
+            "probe.id='#';",
+            "flex",
+        ),
+        (
+            ":is(#\\#).probe{display:flex;width:20px;height:10px}",
+            "probe.id='#';",
+            "flex",
+        ),
+        (
+            "#\\31 23.probe{display:flex;width:20px;height:10px}",
+            "probe.id='123';",
+            "flex",
+        ),
+        (
+            ":root{--results-display:flex}:is(*, #\\#):is(*, #\\#) .probe{display:var(--results-display);width:20px;height:10px}",
+            "",
+            "flex",
+        ),
+        (
+            "@layer base,reset;@layer reset{.probe{display:revert-layer;width:20px;height:10px}}@layer base{.probe{display:flex}}",
+            "",
+            "flex",
+        ),
+        (
+            ".probe{display:flex;width:20px;height:10px}.probe{display:flex grid}",
+            "",
+            "flex",
+        ),
+        (
+            ".reset *:where(:not(html,iframe,canvas,img,svg,video):not(svg *,symbol *)){display:revert}.probe{width:20px;height:10px}",
+            "root.className='reset';",
+            "block",
+        ),
+    ] {
+        let (directory, _response, report) = execute_probe_fixture(css, extra_js);
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+        let root = expanded_root(
+            &directory.path().join("expanded.json"),
+            "src/routes/login.tsx#LoginCard",
+        );
+        let probe = find_element_by_class(&root, "probe").expect("probe");
+        let display = style_entries(probe, "display");
+        assert_eq!(display.len(), 1, "{css}: {display:?}");
+        assert_eq!(display[0]["value"]["value"], expected, "{css}: {display:?}");
+    }
+}
+
+#[test]
 fn unsupported_display_values_keep_layout_reads_unknown() {
     for css in [
         ".probe{display:ruby;width:20px;height:10px}",
@@ -9288,6 +9354,49 @@ fn unsupported_display_values_keep_layout_reads_unknown() {
             final_layout_evidence(&report)
         );
     }
+}
+
+#[test]
+fn quote_content_outside_the_quotes_subtree_does_not_block_layout_reads() {
+    // `quotes` is inherited, so quote generation in a sibling subtree cannot be
+    // selected by this element's value (CSS Generated Content 3 §3.2 and §4).
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const style=document.createElement('style');
+style.textContent='.probe{quotes:"“" "”";width:20px;height:10px}.host blockquote p:first-of-type::before{content:open-quote}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const probe=document.createElement('div');
+probe.className='probe';
+probe.textContent='measured';
+const host=document.createElement('div');
+host.className='host';
+const quote=document.createElement('blockquote');
+const child=document.createElement('p');
+child.textContent='inner';
+quote.appendChild(child);
+host.appendChild(quote);
+root.appendChild(probe);
+root.appendChild(host);
+document.body.appendChild(root);
+probe.dataset.measured=String(probe.getBoundingClientRect().width);
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert_eq!(
+        probe["props"]["data-measured"]["value"],
+        "20",
+        "reads={}",
+        report_json(&report)["measurementReads"]
+    );
 }
 
 #[test]
@@ -9321,9 +9430,10 @@ fn quote_keyword_content_keeps_quotes_layout_unknown() {
 }
 
 #[test]
-fn named_container_query_use_keeps_container_name_layout_unknown() {
-    // The name selects a layout-affecting query whose shrink-to-fit container inline
-    // size the fixed point cannot decide, so the name is not evidence of an inert cascade.
+fn named_container_query_use_stays_unknown_through_the_query_rule_not_the_name() {
+    // CSS Containment 3 §4.1 gives container-name no layout effect of its own. The
+    // shrink-to-fit container inline size remains unproven, and that uncertainty is
+    // represented by the layout-affecting query rule it can select.
     let (_directory, _response, report) = execute_probe_fixture(
         ".probe{display:inline-block;container-type:inline-size;container-name:panel;height:10px}@container panel (width > 0px){.inner{width:1px}}",
         "const inner = document.createElement('span'); inner.className = 'inner'; inner.textContent = 'x'; probe.appendChild(inner);",
@@ -9333,11 +9443,32 @@ fn named_container_query_use_keeps_container_name_layout_unknown() {
         "{}",
         report["measurementReads"]
     );
+    let evidence = final_layout_evidence(&report);
     assert!(
-        final_layout_evidence(&report)
-            .contains("unmodeled property container-name may affect layout"),
-        "{}",
-        final_layout_evidence(&report)
+        evidence
+            .contains("width: query container content-box inline size is not compile-time proven"),
+        "{evidence}"
+    );
+    assert!(
+        !evidence.contains("unmodeled property container-name may affect layout"),
+        "{evidence}"
+    );
+}
+
+/// A winning `container` shorthand carries the same names as its `container-name`
+/// longhand (CSS Containment 3 §4.3). When none of those names select a query, the
+/// shorthand form must not become a name blocker merely because its longhand winner
+/// keeps the shorthand source text. `size` containment itself remains honestly unknown.
+#[test]
+fn unmatched_container_query_name_in_container_shorthand_does_not_block_layout_reads() {
+    let (_directory, _response, report) = execute_probe_fixture(
+        ".probe{container:panel/size;width:20px;height:10px}@container other (width > 0px){.inner{width:1px}}",
+        "const inner = document.createElement('span'); inner.className = 'inner'; inner.textContent = 'x'; probe.appendChild(inner);",
+    );
+    let evidence = final_layout_evidence(&report);
+    assert!(
+        !evidence.contains("unmodeled property container-name may affect layout"),
+        "{evidence}"
     );
 }
 
@@ -21125,6 +21256,11 @@ fn animation_geometry_requires_known_paint_only_keyframes() {
             ("pulse 2s", "@keyframes pulse{to{filter:blur(2px)}}", true),
             (
                 "pulse 2s",
+                "@keyframes pulse{to{mix-blend-mode:screen;isolation:isolate;background:linear-gradient(red,blue) center/50% 50% no-repeat fixed;background-position-x:1px;background-position-y:2px;stroke-dasharray:1px 2px;stroke-dashoffset:1px;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:2}}",
+                true,
+            ),
+            (
+                "pulse 2s",
                 "@keyframes pulse{to{opacity:.5}} @media (min-width:1px){@keyframes pulse{to{height:40px}}}",
                 false,
             ),
@@ -21363,6 +21499,47 @@ fn paused_transform_animation_is_not_finished() {
         "{}",
         report["measurementReads"]
     );
+}
+
+#[test]
+fn absent_user_agent_autofill_does_not_extend_a_finished_animation() {
+    // HTML §4.16.3 ties `:autofill` and `:-webkit-autofill` to input values filled
+    // by the user agent. The deterministic browserless runtime has no autofill store,
+    // so the long autofill-only duration must not join the animation evidence. The
+    // unfinished control keeps the layout guard even after the same proof is sound.
+    for (duration, expected) in [("10ms", "73"), ("1000000s", "NaN")] {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style=document.createElement('style');
+style.textContent='.row{{width:73px;height:10px;padding:0;border:0;appearance:none;animation:cancel {duration};}} .row:-webkit-autofill{{animation:fill 5000s;}} @keyframes cancel{{from{{display:block}}}} @keyframes fill{{from{{display:block}}}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('input');
+row.className='row';
+root.appendChild(row);
+document.body.appendChild(root);
+root.dataset.measured=String(row.getBoundingClientRect().width);
+"#
+            ),
+        );
+        let out = directory.path().join("out.json");
+        let report = directory.path().join("report.json");
+        let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(result["execution"]["status"], "executed", "{err}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            main["props"]["data-measured"]["value"],
+            expected,
+            "{duration}: reads={} row={}",
+            report_json(&report)["measurementReads"],
+            find_element_by_class(&root, "row").expect("row")["unmodeledStyle"]
+        );
+    }
 }
 
 #[test]

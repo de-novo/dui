@@ -672,13 +672,43 @@
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "SVG 2 §13.5 (stroke): paints along the outline of SVG shapes; does not change any CSS box."
+      "spec": "SVG 2 §13.5 (stroke): paints along the outline of SVG shapes; does not change any CSS box; SVG 2 §8.10 derives the object bounding box used for SVG measurement from the geometric shape, not stroke paint."
     },
     "stroke-width": {
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "SVG 2 §13.5.4 (stroke-width): sets the painted stroke thickness of SVG shapes; does not change any CSS box."
+      "spec": "SVG 2 §13.5.3 (stroke-width): sets the painted stroke thickness of SVG shapes; does not change any CSS box; SVG 2 §8.10 derives the object bounding box used for SVG measurement from the geometric shape, not stroke paint."
+    },
+    "stroke-linecap": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5.4 (stroke-linecap): controls the painted caps at the ends of strokes; does not change any CSS box; SVG 2 §8.10 derives the object bounding box used for SVG measurement from the geometric shape, not stroke paint."
+    },
+    "stroke-linejoin": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5.5 (stroke-linejoin): controls the painted joins of strokes; does not change any CSS box; SVG 2 §8.10 derives the object bounding box used for SVG measurement from the geometric shape, not stroke paint."
+    },
+    "stroke-miterlimit": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5.5 (stroke-miterlimit): limits the painted miter length of stroke joins; does not change any CSS box; SVG 2 §8.10 derives the object bounding box used for SVG measurement from the geometric shape, not stroke paint."
+    },
+    "stroke-dasharray": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5.6 (stroke-dasharray): controls the painted dash pattern of strokes; does not change any CSS box; SVG 2 §8.10 derives the object bounding box used for SVG measurement from the geometric shape, not stroke paint."
+    },
+    "stroke-dashoffset": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.5.6 (stroke-dashoffset): offsets the painted dash pattern of strokes; does not change any CSS box; SVG 2 §8.10 derives the object bounding box used for SVG measurement from the geometric shape, not stroke paint."
     },
     "-webkit-font-smoothing": {
       "affectsPaint": true,
@@ -727,6 +757,18 @@
       "affectsLayout": false,
       "category": "paint",
       "spec": "CSS Compositing and Blending Level 1 §4.3 (background-blend-mode): blends background layers during painting only; it never changes box geometry."
+    },
+    "mix-blend-mode": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Compositing and Blending Level 1 §3.4.1 (mix-blend-mode): selects the formula used to mix the element's colors with its backdrop during compositing; it does not size or position CSS boxes."
+    },
+    "isolation": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Compositing and Blending Level 1 §3.4.2 (isolation): controls whether an element forms an isolated group for blending; it does not size or position CSS boxes."
     },
     "backdrop-filter": {
       "affectsPaint": true,
@@ -1054,6 +1096,66 @@
       "affectsLayout": false,
       "category": "paint",
       "spec": "CSS Backgrounds and Borders Module Level 3 §2.2 (background-color): sets the base color painted behind the content; it does not change the dimensions or position of CSS boxes."
+    },
+    "background-image": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §2.3 (background-image): selects images painted in background layers; it does not change the dimensions or position of CSS boxes."
+    },
+    "background-repeat": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §2.4 (background-repeat): controls repetition of painted background images; it does not change the dimensions or position of CSS boxes."
+    },
+    "background-attachment": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §2.5 (background-attachment): controls whether painted background images scroll with their containing content; it does not change the dimensions or position of CSS boxes."
+    },
+    "background-position": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §2.6 (background-position): positions images inside the background positioning area during painting; it does not change the dimensions or position of CSS boxes."
+    },
+    "background-position-x": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds Module Level 4 §2.6 (background-position-x): positions background images on the horizontal axis during painting; it does not change the dimensions or position of CSS boxes."
+    },
+    "background-position-y": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds Module Level 4 §2.6 (background-position-y): positions background images on the vertical axis during painting; it does not change the dimensions or position of CSS boxes."
+    },
+    "background-clip": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §2.7 (background-clip): clips the painted background to a box; it does not change the dimensions or position of CSS boxes."
+    },
+    "background-origin": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §2.8 (background-origin): selects the background positioning area used during painting; it does not change the dimensions or position of CSS boxes."
+    },
+    "background-size": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §2.9 (background-size): scales painted background images inside the positioning area; it does not change the dimensions or position of CSS boxes."
+    },
+    "background": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "CSS Backgrounds and Borders Module Level 3 §2.10 (background shorthand): expands to background painting layers; none of its component values change the dimensions or position of CSS boxes."
     },
     "border-color": {
       "affectsPaint": true,
