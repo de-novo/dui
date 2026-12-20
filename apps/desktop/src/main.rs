@@ -1,5 +1,7 @@
 mod i18n;
 mod layout;
+mod model_card;
+mod model_paint;
 mod screen_graph;
 mod screen_search;
 mod store;
@@ -14,7 +16,7 @@ use gpui_kit::{
     base::StyledExt,
     canvas,
     component::{
-        Theme, ThemeMode, TitleBar, TITLE_BAR_HEIGHT,
+        TITLE_BAR_HEIGHT, Theme, ThemeMode, TitleBar,
         button::{Button, ButtonVariants as _},
         input::{Input, InputState},
         label::Label,
@@ -26,6 +28,7 @@ use gpui_kit::{
 };
 use i18n::UiLang;
 use layout::{MapLayout, PaintedCardMetrics, compute_layout};
+use model_card::{CardModel, RunModel};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -80,6 +83,7 @@ struct LaunchOptions {
     screen_path: Option<String>,
     view: ViewMode,
     canvas_diff: bool,
+    capture_evidence: bool,
     dark: bool,
     lang: UiLang,
     viewport_width: u32,
@@ -125,12 +129,38 @@ struct DuiDesktopView {
     diff_entries: Vec<DiffCellEntry>,
     // 2D Canvas inline diff controls (matching `apps/canvas`)
     canvas_diff_enabled: bool,
+    // Model-painted cards (#1611): run models and laid-out cards, cached per viewport.
+    run_models: BTreeMap<String, RunModel>,
+    model_cards: BTreeMap<(String, String, u32, u32), CardModel>,
+    // `--capture` PNGs are opt-in verification evidence, never the default card.
+    show_capture_evidence: bool,
     canvas_diff_changed_only: bool,
     canvas_diff_mode: CanvasDiffVisualMode,
     // Element Inspector render-tree state (matching `apps/canvas` #106)
     render_trees_run: Option<usize>,
     render_trees: RunRenderTrees,
     selected_element_id: Option<String>,
+}
+
+/// A small status pill pinned to a card frame's bottom-left corner, clear of the
+/// screen's top content and of the diff badge (top-right).
+fn card_badge(label: impl Into<SharedString>, bg: Hsla, fg: Hsla) -> impl IntoElement {
+    div()
+        .absolute()
+        .bottom(px(6.0))
+        .left(px(6.0))
+        .whitespace_nowrap()
+        .px_2()
+        .py_0p5()
+        .rounded_full()
+        .bg(bg)
+        .shadow_sm()
+        .child(
+            Label::new(label.into())
+                .text_xs()
+                .font_semibold()
+                .text_color(fg),
+        )
 }
 
 fn route_short_name(path: &str) -> String {
@@ -255,6 +285,9 @@ impl DuiDesktopView {
             diff_cache_key: None,
             diff_entries: Vec::new(),
             canvas_diff_enabled: opts.canvas_diff,
+            run_models: BTreeMap::new(),
+            model_cards: BTreeMap::new(),
+            show_capture_evidence: opts.capture_evidence,
             canvas_diff_changed_only: false,
             canvas_diff_mode: CanvasDiffVisualMode::Render,
             render_trees_run: None,
@@ -328,6 +361,126 @@ impl DuiDesktopView {
             })
             .or_else(|| screen.cells.iter().find(|c| c.blob_path.is_some()))
             .or_else(|| screen.cells.first())
+    }
+
+    /// Logical viewport width a screen's card is laid out at: the shown cell's width,
+    /// else the selected width.
+    fn card_viewport_width(&self, screen: &ScreenItem) -> u32 {
+        self.cell_for_width(screen)
+            .map(|c| c.width_px)
+            .filter(|w| *w > 0)
+            .unwrap_or(self.selected_width)
+            .max(1)
+    }
+
+    /// The model-painted card for a screen at a viewport, laid out once and cached.
+    fn model_card(
+        &mut self,
+        run: &RunItem,
+        screen: &ScreenItem,
+        width: u32,
+        height: u32,
+    ) -> CardModel {
+        let key = (run.id.clone(), screen.id.clone(), width, height);
+        if let Some(card) = self.model_cards.get(&key) {
+            return card.clone();
+        }
+        let run_model = self
+            .run_models
+            .entry(run.id.clone())
+            .or_insert_with(|| model_card::load_run_model(run.run_dir.as_deref()))
+            .clone();
+        let card = model_card::card_for_screen(&run_model, &screen.id, &screen.path, width, height);
+        self.model_cards.insert(key, card.clone());
+        card
+    }
+
+    /// The default card picture: painted from the source model at `dui-layout` geometry.
+    /// A captured PNG appears only while capture evidence is switched on. A screen
+    /// without a paintable model shows its `unrenderable` reason, never a PNG.
+    fn card_visual(
+        &mut self,
+        run: &RunItem,
+        screen: &ScreenItem,
+        w: f32,
+        h: f32,
+        aspect: f32,
+        compact: bool,
+    ) -> gpui_kit::AnyElement {
+        let p = self.pal();
+        let tr = i18n::strings(self.lang);
+        let frame = div()
+            .relative()
+            .w(px(w))
+            .h(px(h))
+            .rounded_sm()
+            .overflow_hidden()
+            .bg(p.background);
+        if self.show_capture_evidence
+            && let Some(ri) = self
+                .cell_for_width(screen)
+                .and_then(|c| c.blob_path.clone())
+                .and_then(|path| self.images.get_or_decode(&path))
+        {
+            return frame
+                .child(img(ImageSource::Render(ri)).w(px(w)).h(px(h)))
+                .child(card_badge(
+                    tr.capture_evidence,
+                    p.primary,
+                    p.primary_foreground,
+                ))
+                .into_any_element();
+        }
+        let width = self.card_viewport_width(screen);
+        let height = ((width as f32) * aspect).round().max(1.0) as u32;
+        match self.model_card(run, screen, width, height) {
+            CardModel::Painted(paint) => {
+                let gaps = paint.unverified.len();
+                frame
+                    .child(model_paint::model_card_canvas(paint))
+                    .when(gaps > 0, |el| {
+                        el.child(card_badge(
+                            format!("{} · {gaps}", tr.unverified),
+                            p.glass,
+                            p.foreground,
+                        ))
+                    })
+                    .into_any_element()
+            }
+            CardModel::Unrenderable(reason) => {
+                let source = screen
+                    .native_source
+                    .as_ref()
+                    .map(|_| screen.missing_preview(compact));
+                frame
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .justify_center()
+                    .gap_1()
+                    .p_2()
+                    .pb(px(30.0))
+                    .child(
+                        div().max_w_full().overflow_hidden().line_clamp(2).child(
+                            Label::new(reason)
+                                .text_xs()
+                                .text_center()
+                                .text_color(p.muted_foreground),
+                        ),
+                    )
+                    .child(card_badge(tr.unrenderable, p.foreground, p.background))
+                    .when_some(source, |el, source| {
+                        el.child(
+                            div()
+                                .max_w_full()
+                                .overflow_hidden()
+                                .line_clamp(1)
+                                .child(Label::new(source).text_xs().text_color(p.muted_foreground)),
+                        )
+                    })
+                    .into_any_element()
+            }
+        }
     }
 
     fn current_layout(&self) -> MapLayout {
@@ -467,6 +620,8 @@ impl DuiDesktopView {
         match store::load_workspace(&self.dui_home) {
             Ok(ws) => {
                 self.workspace = ws;
+                self.run_models.clear();
+                self.model_cards.clear();
                 if self.selected_run >= self.workspace.runs.len() {
                     self.selected_run = 0;
                 }
@@ -735,17 +890,19 @@ impl DuiDesktopView {
                 cx.stop_propagation();
             })
             .child(self.render_audit_pill(cx))
+            // The narrow top bar keeps its existing controls; `--capture-evidence` still applies.
+            .when(self.viewport_w == 0.0 || self.viewport_w >= 720.0, |el| {
+                el.child(self.render_capture_evidence_toggle(cx))
+            })
             .child(self.render_canvas_diff_bar(cx));
 
         let right_group = {
-            let mut row = div()
-                .flex()
-                .items_center()
-                .gap_1p5()
-                .pr_2()
-                .on_mouse_down(MouseButton::Left, |_, _, cx| {
+            let mut row = div().flex().items_center().gap_1p5().pr_2().on_mouse_down(
+                MouseButton::Left,
+                |_, _, cx| {
                     cx.stop_propagation();
-                });
+                },
+            );
 
             if let Some(run) = self.active_run() {
                 let widths = run.widths();
@@ -1165,6 +1322,44 @@ impl DuiDesktopView {
             )
     }
 
+    /// Opt-in switch that shows `--capture` PNGs as verification evidence on cards.
+    fn render_capture_evidence_toggle(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let p = self.pal();
+        let evidence_on = self.show_capture_evidence;
+        let evidence_label = i18n::strings(self.lang).capture_evidence;
+        div()
+            .id("capture-evidence-toggle")
+            .px_2()
+            .py_0p5()
+            .rounded_full()
+            .border_1()
+            .border_color(if evidence_on { p.primary } else { p.glass_line })
+            .bg(if evidence_on {
+                p.primary
+            } else {
+                p.glass_surface
+            })
+            .cursor_pointer()
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| {
+                    cx.stop_propagation();
+                    this.show_capture_evidence = !this.show_capture_evidence;
+                    cx.notify();
+                }),
+            )
+            .child(
+                Label::new(evidence_label)
+                    .text_xs()
+                    .font_semibold()
+                    .text_color(if evidence_on {
+                        p.primary_foreground
+                    } else {
+                        p.muted_foreground
+                    }),
+            )
+    }
+
     /// Floating inline Canvas Diff Bar next to the audit pill, matching `apps/canvas` `.canvas-diff-bar`.
     fn render_canvas_diff_bar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let p = self.pal();
@@ -1503,7 +1698,9 @@ impl DuiDesktopView {
         if let Some(selected) = selection {
             related_indices.insert(selected);
             related_indices.extend(
-                edges_for_paint.iter().filter_map(|edge| edge.neighbor(selected)),
+                edges_for_paint
+                    .iter()
+                    .filter_map(|edge| edge.neighbor(selected)),
             );
         }
 
@@ -1571,9 +1768,8 @@ impl DuiDesktopView {
                         }),
                 }
             } else {
-                self.cell_for_width(screen)
-                    .and_then(|c| c.blob_path.as_deref())
-                    .and_then(|path| self.images.get_or_decode(path))
+                // Default cards are painted from the source model; see `card_visual`.
+                None
             };
             decoded_cards.insert(idx, img_opt);
         }
@@ -1593,7 +1789,12 @@ impl DuiDesktopView {
             let (n_frame_h, n_card_h) = card.heights(node);
             node_rects.insert(
                 node.screen_idx,
-                (pan_x + node.x * zoom, pan_y + node.y * zoom, n_frame_h, n_card_h),
+                (
+                    pan_x + node.x * zoom,
+                    pan_y + node.y * zoom,
+                    n_frame_h,
+                    n_card_h,
+                ),
             );
         }
 
@@ -1661,14 +1862,38 @@ impl DuiDesktopView {
 
                     let (sx, sy, tx, ty, horizontal) = if (bx - ax).abs() >= (by - ay).abs() {
                         if bx >= ax {
-                            (ax + card_w, ay + a_card_h * 0.5, bx, by + b_card_h * 0.5, true)
+                            (
+                                ax + card_w,
+                                ay + a_card_h * 0.5,
+                                bx,
+                                by + b_card_h * 0.5,
+                                true,
+                            )
                         } else {
-                            (ax, ay + a_card_h * 0.5, bx + card_w, by + b_card_h * 0.5, true)
+                            (
+                                ax,
+                                ay + a_card_h * 0.5,
+                                bx + card_w,
+                                by + b_card_h * 0.5,
+                                true,
+                            )
                         }
                     } else if by >= ay {
-                        (ax + card_w * 0.5, ay + a_card_h, bx + card_w * 0.5, by, false)
+                        (
+                            ax + card_w * 0.5,
+                            ay + a_card_h,
+                            bx + card_w * 0.5,
+                            by,
+                            false,
+                        )
                     } else {
-                        (ax + card_w * 0.5, ay, bx + card_w * 0.5, by + b_card_h, false)
+                        (
+                            ax + card_w * 0.5,
+                            ay,
+                            bx + card_w * 0.5,
+                            by + b_card_h,
+                            false,
+                        )
                     };
 
                     let is_verified = edge.source == "verified";
@@ -1708,8 +1933,7 @@ impl DuiDesktopView {
                                 let step = 5.0_f32 * ((edge_idx % 4) as f32);
                                 let top_bus = min_top - 14.0 - step;
                                 let bottom_bus = max_bottom + 14.0 + step;
-                                if (preferred_y - top_bus).abs()
-                                    <= (preferred_y - bottom_bus).abs()
+                                if (preferred_y - top_bus).abs() <= (preferred_y - bottom_bus).abs()
                                 {
                                     top_bus
                                 } else {
@@ -1927,20 +2151,13 @@ impl DuiDesktopView {
                     )
                 })
             } else {
+                let aspect = node.frame_height / layout.metrics.card_width.max(1.0);
+                let visual = self.card_visual(&run, screen, inner_w, frame_h, aspect, true);
                 div()
                     .relative()
                     .w(px(inner_w))
                     .h(px(frame_h))
-                    .rounded_sm()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .bg(p.background)
-                    .child(
-                        Label::new(screen.missing_preview(true))
-                            .text_xs()
-                            .text_color(p.muted_foreground),
-                    )
+                    .child(visual)
                     .when_some(diff_badge_info.clone(), |el, (badge_bg, badge_label)| {
                         el.child(
                             div()
@@ -2105,7 +2322,9 @@ impl DuiDesktopView {
                     .track_focus(&self.search_trigger)
                     .w(px(28.0))
                     .h(px(28.0))
-                    .on_click(cx.listener(|this, _, window, cx| this.open_screen_search(window, cx))),
+                    .on_click(
+                        cx.listener(|this, _, window, cx| this.open_screen_search(window, cx)),
+                    ),
             )
             .child(ctrl_btn("zoom-1x", "1:1").on_mouse_down(
                 MouseButton::Left,
@@ -2201,10 +2420,6 @@ impl DuiDesktopView {
         };
 
         let active_cell = self.active_cell().cloned();
-        let focus_img = active_cell
-            .as_ref()
-            .and_then(|c| c.blob_path.as_deref())
-            .and_then(|path| self.images.get_or_decode(path));
 
         // Connected partner screens (outgoing + incoming)
         let mut partner_indices: Vec<usize> = Vec::new();
@@ -2239,14 +2454,14 @@ impl DuiDesktopView {
             .copied()
             .collect();
 
-        let mut partner_imgs: Vec<(usize, String, Option<Arc<RenderImage>>)> = Vec::new();
+        let partner_w = 300.0_f32;
+        let partner_h = 188.0_f32;
+        let mut partner_imgs: Vec<(usize, String, gpui_kit::AnyElement)> = Vec::new();
         for &p_idx in &visible_partners {
             let ps = &run.screens[p_idx];
-            let ri = self
-                .cell_for_width(ps)
-                .and_then(|c| c.blob_path.as_deref())
-                .and_then(|path| self.images.get_or_decode(path));
-            partner_imgs.push((p_idx, ps.path.clone(), ri));
+            let visual =
+                self.card_visual(&run, ps, partner_w, partner_h, partner_h / partner_w, false);
+            partner_imgs.push((p_idx, ps.path.clone(), visual));
         }
 
         let grid_color = p.map_grid;
@@ -2313,35 +2528,50 @@ impl DuiDesktopView {
         .size_full();
 
         let center_content = if full_1x {
-            let full_preview = if let Some(ri) = focus_img {
-                let dims = ri.size(0);
-                let w = (dims.width.0 as f32).min(1280.0);
-                let h = (dims.height.0 as f32).min(2400.0);
-                div()
-                    .id("full-1x-scroll")
-                    .size_full()
-                    .overflow_y_scroll()
-                    .p_6()
-                    .flex()
-                    .justify_center()
-                    .child(
-                        div()
-                            .p_2()
-                            .rounded_xl()
-                            .border_1()
-                            .border_color(p.capture_rim)
-                            .bg(p.capture_surface)
-                            .shadow_lg()
-                            .child(img(ImageSource::Render(ri)).w(px(w)).h(px(h))),
-                    )
-            } else {
-                div()
-                    .id("full-1x-empty")
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .child(Label::new(screen.missing_preview(false)).text_color(p.muted_foreground))
+            // Inspect at 1:1: the model card at its logical viewport, content height shown.
+            let width = self.card_viewport_width(&screen);
+            let default_h = ((width as f32) * 0.625).round().max(1.0) as u32;
+            let full_preview = match self.model_card(&run, &screen, width, default_h) {
+                CardModel::Painted(paint) if !self.show_capture_evidence => {
+                    let w = paint.viewport_width.min(1280.0);
+                    let scale = w / paint.viewport_width.max(1.0);
+                    let h = (paint.content_height.max(paint.viewport_height) * scale).min(2400.0);
+                    let visual = self.card_visual(
+                        &run,
+                        &screen,
+                        w,
+                        h,
+                        default_h as f32 / width as f32,
+                        false,
+                    );
+                    div()
+                        .id("full-1x-scroll")
+                        .size_full()
+                        .overflow_y_scroll()
+                        .p_6()
+                        .flex()
+                        .justify_center()
+                        .child(
+                            div()
+                                .p_2()
+                                .rounded_xl()
+                                .border_1()
+                                .border_color(p.capture_rim)
+                                .bg(p.capture_surface)
+                                .shadow_lg()
+                                .child(visual),
+                        )
+                }
+                CardModel::Painted(_) | CardModel::Unrenderable(_) => {
+                    let visual = self.card_visual(&run, &screen, 640.0, 400.0, 0.625, false);
+                    div()
+                        .id("full-1x-empty")
+                        .size_full()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(visual)
+                }
             };
             div().absolute().inset_0().child(full_preview)
         } else {
@@ -2355,6 +2585,8 @@ impl DuiDesktopView {
             } else {
                 275.0_f32
             };
+            let focus_visual =
+                self.card_visual(&run, &screen, focus_w, focus_h, focus_h / focus_w, false);
             let focus_card = div()
                 .id("neighborhood-focus-card")
                 .w(px(focus_w + 20.0))
@@ -2367,25 +2599,7 @@ impl DuiDesktopView {
                 .flex()
                 .flex_col()
                 .gap_2()
-                .child(if let Some(ri) = focus_img {
-                    div()
-                        .w(px(focus_w))
-                        .h(px(focus_h))
-                        .rounded_md()
-                        .overflow_hidden()
-                        .bg(p.background)
-                        .child(img(ImageSource::Render(ri)).w(px(focus_w)).h(px(focus_h)))
-                } else {
-                    div()
-                        .w(px(focus_w))
-                        .h(px(focus_h))
-                        .rounded_md()
-                        .bg(p.background)
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .child(Label::new(screen.missing_preview(false)).text_color(p.muted_foreground))
-                })
+                .child(focus_visual)
                 .child(
                     Label::new(route_short_name(&screen.path))
                         .text_sm()
@@ -2394,9 +2608,8 @@ impl DuiDesktopView {
                 );
 
             let mut partners_col = div().flex().flex_col().gap_5();
-            for (p_idx, p_path, p_ri) in partner_imgs {
-                let pw = 300.0_f32;
-                let ph = 188.0_f32;
+            for (p_idx, p_path, p_visual) in partner_imgs {
+                let pw = partner_w;
                 partners_col = partners_col.child(
                     div()
                         .id(format!("neighbor-partner-{p_idx}"))
@@ -2421,29 +2634,7 @@ impl DuiDesktopView {
                                 cx.notify();
                             }),
                         )
-                        .child(if let Some(ri) = p_ri {
-                            div()
-                                .w(px(pw))
-                                .h(px(ph))
-                                .rounded_md()
-                                .overflow_hidden()
-                                .bg(p.background)
-                                .child(img(ImageSource::Render(ri)).w(px(pw)).h(px(ph)))
-                        } else {
-                            div()
-                                .w(px(pw))
-                                .h(px(ph))
-                                .rounded_md()
-                                .bg(p.background)
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .child(
-                                    Label::new(run.screens[p_idx].missing_preview(false))
-                                        .text_xs()
-                                        .text_color(p.muted_foreground),
-                                )
-                        })
+                        .child(p_visual)
                         .child(
                             Label::new(route_short_name(&p_path))
                                 .text_xs()
@@ -2758,7 +2949,11 @@ impl DuiDesktopView {
             .filter(|c| {
                 c.project_id == run.project_id
                     && c.screen_id.as_ref().map_or_else(
-                        || c.screen_path.as_ref().is_none_or(|path| path == &screen.path),
+                        || {
+                            c.screen_path
+                                .as_ref()
+                                .is_none_or(|path| path == &screen.path)
+                        },
                         |id| id == &screen.id,
                     )
             })
@@ -3287,7 +3482,11 @@ impl DuiDesktopView {
                 }
                 if let Some(canonical) = ev["canonicalPath"].as_str() {
                     box_el = box_el.child(
-                        Label::new(format!("rel=canonical · {canonical} · {}", matched(&ev["canonicalMatches"]))).text_xs(),
+                        Label::new(format!(
+                            "rel=canonical · {canonical} · {}",
+                            matched(&ev["canonicalMatches"])
+                        ))
+                        .text_xs(),
                     );
                 }
                 if ev["selectorSource"] == "project" {
@@ -4021,12 +4220,7 @@ impl Render for DuiDesktopView {
         if is_full_bleed_map {
             let focus_active = self.view_mode == ViewMode::Detail;
             let map = self.render_overview_stage(focus_active, cx);
-            let floating_rail = div()
-                .absolute()
-                .top_0()
-                .bottom_0()
-                .left_0()
-                .child(rail);
+            let floating_rail = div().absolute().top_0().bottom_0().left_0().child(rail);
             body = body.child(map).child(floating_rail);
             if focus_active
                 && let (Some(run), Some(screen)) =
@@ -4200,6 +4394,7 @@ fn main() {
         screen_path: None,
         view: ViewMode::Overview,
         canvas_diff: false,
+        capture_evidence: false,
         dark: true,
         lang: UiLang::En,
         viewport_width: 1440,
@@ -4242,6 +4437,9 @@ fn main() {
             }
             "--canvas-diff" => {
                 opts.canvas_diff = true;
+            }
+            "--capture-evidence" => {
+                opts.capture_evidence = true;
             }
             "--theme" => {
                 if let Some(val) = args.get(i + 1) {
