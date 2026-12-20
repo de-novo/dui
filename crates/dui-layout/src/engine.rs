@@ -261,7 +261,8 @@ impl TextIndent {
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
-            | sm::StyleValue::ClipShape { .. } => None,
+            | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::Position { .. } => None,
         }
     }
 
@@ -289,7 +290,8 @@ impl TextIndent {
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
-            | sm::StyleValue::ClipShape { .. } => false,
+            | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::Position { .. } => false,
         }
     }
 
@@ -2026,6 +2028,11 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         sm::StyleValue::ClipShape { clips } => clips
             .iter()
             .any(|clip| clip_has_unknown_font_metric(clip, font)),
+        sm::StyleValue::Position { x, y } => [x, y].into_iter().any(|axis| {
+            axis.offset
+                .as_ref()
+                .is_some_and(|offset| length_metric_unknown(offset, font))
+        }),
         sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
@@ -2216,7 +2223,8 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
             .and_then(|value| unknown_unit_name(value, font)),
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::ClipShape { .. } => {
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::Position { .. } => {
             // Compound values are rejected as a whole; the exact unit is useful but not
             // essential evidence, so use the generic font-relative label here.
             value_has_unknown_font_metric(value, font).then_some("font-relative")
@@ -2349,7 +2357,8 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => false,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::Position { .. } => false,
     }
 }
 
@@ -2545,13 +2554,22 @@ fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
         "input" | "select" | "textarea" => Some((0.0, 0.0)),
         "video" => Some((0.0, 0.0)),
         "canvas" => {
-            let width = number_prop(element, "width")
-                .filter(|value| value.is_finite() && *value >= 0.0)
-                .unwrap_or(300.0);
-            let height = number_prop(element, "height")
-                .filter(|value| value.is_finite() && *value >= 0.0)
-                .unwrap_or(150.0);
-            Some((width, height))
+            let dimension = |name: &str, fallback: f64| match element.props.get(name) {
+                None => Some(fallback),
+                Some(expr) => {
+                    let raw = literal_expr(expr)?;
+                    match html_non_negative_integer(&raw) {
+                        HtmlNonNegativeInteger::Value(value)
+                            if value <= MAX_PROVEN_CANVAS_DIMENSION =>
+                        {
+                            Some(value)
+                        }
+                        HtmlNonNegativeInteger::Value(_) | HtmlNonNegativeInteger::TooLarge => None,
+                        HtmlNonNegativeInteger::Invalid => Some(fallback),
+                    }
+                }
+            };
+            Some((dimension("width", 300.0)?, dimension("height", 150.0)?))
         }
         "img" => {
             let width =
@@ -2568,23 +2586,67 @@ fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
     }
 }
 
+/// HTML reflects canvas dimensions as `unsigned long`; reflection uses the inclusive
+/// range 0..=2^31-1. Larger attribute integers are syntactically valid, but finite
+/// canvas implementations do not prove that they use the mathematical value as the
+/// bitmap dimension, so layout keeps that natural dimension unknown.
+const MAX_PROVEN_CANVAS_DIMENSION: f64 = 2_147_483_647.0;
+
+/// The result of the HTML non-negative-integer microsyntax parser. `TooLarge` is a
+/// syntactically valid integer outside the range this finite layout representation
+/// can hold exactly; it must not fall back to an element-specific default because
+/// the attribute was not a parse error.
+#[derive(Debug, PartialEq)]
+enum HtmlNonNegativeInteger {
+    Value(f64),
+    Invalid,
+    TooLarge,
+}
+
 /// Rules for parsing non-negative integers
 /// (<https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#rules-for-parsing-non-negative-integers>).
-fn html_non_negative_integer(text: &str) -> Option<f64> {
+fn html_non_negative_integer(text: &str) -> HtmlNonNegativeInteger {
     let text = text.trim_start_matches(|ch: char| ch.is_ascii_whitespace());
-    let text = text.strip_prefix('+').unwrap_or(text);
+    let (negative, text) = if let Some(rest) = text.strip_prefix('-') {
+        (true, rest)
+    } else {
+        (false, text.strip_prefix('+').unwrap_or(text))
+    };
     let digits = text.len()
         - text
             .trim_start_matches(|ch: char| ch.is_ascii_digit())
             .len();
     if digits == 0 {
-        return None;
+        return HtmlNonNegativeInteger::Invalid;
     }
+    // Stop before the integer leaves the exactly representable positive integer
+    // range of f64. Do not keep multiplying into a rounded or infinite value.
+    const MAX_EXACT_INTEGER: f64 = 9_007_199_254_740_991.0;
     let mut value = 0.0f64;
+    let mut too_large = false;
     for byte in text.bytes().take(digits) {
-        value = value * 10.0 + f64::from(byte - b'0');
+        if too_large {
+            continue;
+        }
+        let next = value * 10.0 + f64::from(byte - b'0');
+        if next > MAX_EXACT_INTEGER {
+            too_large = true;
+        } else {
+            value = next;
+        }
     }
-    Some(value)
+    if negative {
+        return if value == 0.0 && !too_large {
+            HtmlNonNegativeInteger::Value(0.0)
+        } else {
+            HtmlNonNegativeInteger::Invalid
+        };
+    }
+    if too_large {
+        HtmlNonNegativeInteger::TooLarge
+    } else {
+        HtmlNonNegativeInteger::Value(value)
+    }
 }
 
 /// HTML input element types whose rendering is the text entry widget of
@@ -2761,11 +2823,13 @@ fn form_control_intrinsic_size(
     } else {
         let rows = match element.props.get("rows") {
             None => Some(2.0),
-            Some(expr) => literal_expr(expr).map(|raw| {
-                html_non_negative_integer(&raw)
-                    .filter(|rows| *rows > 0.0)
-                    .unwrap_or(2.0)
-            }),
+            Some(expr) => {
+                literal_expr(expr).and_then(|raw| match html_non_negative_integer(&raw) {
+                    HtmlNonNegativeInteger::Value(rows) if rows > 0.0 => Some(rows),
+                    HtmlNonNegativeInteger::Value(_) | HtmlNonNegativeInteger::Invalid => Some(2.0),
+                    HtmlNonNegativeInteger::TooLarge => None,
+                })
+            }
         };
         match rows {
             None => Err("textarea rows count is not proven".to_owned()),
@@ -11554,7 +11618,8 @@ fn resolve_container_value(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => None,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::Position { .. } => None,
     }
 }
 
@@ -17082,6 +17147,9 @@ mod tests {
 
     #[test]
     fn overflowing_textarea_rows_stay_unknown() {
+        // A hundreds-of-digits rows count is a syntactically valid integer, but it lies
+        // beyond exact finite representation. Rounding it into f64 would silently invent
+        // geometry, so the count is unproven and the rows-derived height stays unknown.
         let mut area = native_text_control("area", "textarea", "block");
         string_prop(&mut area, "rows", &"9".repeat(400));
         let env = LayoutEnvironment {
@@ -17097,6 +17165,20 @@ mod tests {
         let mut measurer = DeterministicTextMeasurer::default();
         let style = compute_style(&area.style, &inherited, env);
         let size = form_control_intrinsic_size(&area, &style, env, &mut measurer);
+        assert_eq!(
+            size.height,
+            Err("textarea rows count is not proven".to_owned())
+        );
+
+        // An exactly representable rows count is proven, but the rows-times-line-height
+        // product can still overflow f64. That geometry must stay unknown rather than
+        // escaping as an infinite height.
+        let mut huge = native_text_control("huge", "textarea", "block");
+        string_prop(&mut huge, "rows", "9007199254740991");
+        huge.style
+            .push(declaration(sm::StyleProperty::LineHeight, px(1e294)));
+        let style = compute_style(&huge.style, &inherited, env);
+        let size = form_control_intrinsic_size(&huge, &style, env, &mut measurer);
         assert_eq!(
             size.height,
             Err("textarea rows height is not finite".to_owned())
@@ -23001,6 +23083,62 @@ mod tests {
         let styled_box = box_by_id(&tree, "styled-canvas");
         assert!((styled_box.width - 420.0).abs() < 0.01, "{styled_box:?}");
         assert!((styled_box.height - 180.0).abs() < 0.01, "{styled_box:?}");
+    }
+
+    #[test]
+    fn html_non_negative_integer_stays_exact_or_unproven() {
+        assert_eq!(
+            html_non_negative_integer("9007199254740991"),
+            HtmlNonNegativeInteger::Value(9_007_199_254_740_991.0)
+        );
+        assert_eq!(
+            html_non_negative_integer("9007199254740992"),
+            HtmlNonNegativeInteger::TooLarge
+        );
+        assert_eq!(
+            html_non_negative_integer(
+                "0000000000000000000000000000000000000000000000000000000000000000"
+            ),
+            HtmlNonNegativeInteger::Value(0.0)
+        );
+    }
+
+    #[test]
+    fn canvas_dimensions_use_html_non_negative_integer_parsing() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        fn canvas(width: &str) -> sm::Element {
+            let mut canvas = element("canvas", "canvas", Vec::new());
+            canvas.props.insert("width".to_owned(), literal(width));
+            canvas.props.insert("height".to_owned(), literal("20"));
+            canvas
+        }
+
+        assert_eq!(replaced_intrinsic(&canvas("42junk")), Some((42.0, 20.0)));
+        assert_eq!(replaced_intrinsic(&canvas(" +42")), Some((42.0, 20.0)));
+        assert_eq!(replaced_intrinsic(&canvas("0.5")), Some((0.0, 20.0)));
+        assert_eq!(replaced_intrinsic(&canvas("-0")), Some((0.0, 20.0)));
+        assert_eq!(replaced_intrinsic(&canvas("-1")), Some((300.0, 20.0)));
+        assert_eq!(replaced_intrinsic(&canvas("invalid")), Some((300.0, 20.0)));
+        assert_eq!(
+            replaced_intrinsic(&canvas("2147483647")),
+            Some((2_147_483_647.0, 20.0))
+        );
+        assert_eq!(replaced_intrinsic(&canvas("2147483648")), None);
+        assert_eq!(replaced_intrinsic(&canvas("9007199254740992")), None);
+        assert_eq!(
+            replaced_intrinsic(&canvas("00000000000000000000000000000042")),
+            Some((42.0, 20.0))
+        );
+
+        let mut unknown = canvas("20");
+        unknown
+            .props
+            .insert("width".to_owned(), sm::Expr::ViewportWidth);
+        assert_eq!(replaced_intrinsic(&unknown), None);
     }
 
     #[test]

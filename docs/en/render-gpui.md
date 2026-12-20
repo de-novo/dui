@@ -2,7 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> Status: dui 0.4 G3 experimental implementation. 368 of 1943 cells have official-renderer proof; 1575 remain unsupported.
+> Status: dui 0.4 G3 experimental implementation. 368 of 1983 cells have official-renderer proof; 1615 remain unsupported.
 >
 > Target role (decided 2026-12-18): this adapter is the starting point for the single GPUI renderer used by the GPUI viewer on desktop and web. The upgrade to GPUI 0.3 and the web build are tracked in [#1494](https://github.com/de-novo/dui/issues/1494).
 
@@ -24,13 +24,13 @@ The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`
 
 ## Current cell result
 
-The complete generated inventory has **1943 cells**. The cell identifiers use the shared Android inventory convention, including `tracks:fr`, `tracks:auto`, `tracks:min-content`, and `tracks:max-content` rather than grouped track keyword cells. [`rules/render/gpui.json`](../../rules/render/gpui.json) currently records **368 supported** and **1575 unsupported** cells.
+The complete generated inventory has **1983 cells**. The cell identifiers use the shared Android inventory convention, including `tracks:fr`, `tracks:auto`, `tracks:min-content`, and `tracks:max-content` rather than grouped track keyword cells. [`rules/render/gpui.json`](../../rules/render/gpui.json) currently records **368 supported** and **1615 unsupported** cells.
 
 | Unsupported reason | Count |
 |---|---:|
 | `no-official-renderer-proof` | 41 |
-| `not-implemented` | 1534 |
-| **Total unsupported** | **1575** |
+| `not-implemented` | 1574 |
+| **Total unsupported** | **1615** |
 
 Only a cell whose fixture passes at both 390×844 and 1440×920 is marked `supported`. Passing proof means that the exact window capture has the expected backing dimensions and every assertion sample matches its expected sRGB color with maximum RGB channel difference at most 2. Geometry assertions are probe recipes materialized from the shared `dui-layout` box tree exported by the same fixture run; the fixture supplies declared facts such as node identifiers, colors, text, and non-layout paint inputs. Every asserted straight edge is bracketed exactly at the recorded backing scale factor 2: the last inside backing pixel and the first outside backing pixel are adjacent samples. Curved radius assertions solve the elliptical border-edge equation and compare normal-offset inside and outside samples far enough from the antialiased transition to remain exact.
 

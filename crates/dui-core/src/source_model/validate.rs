@@ -1222,6 +1222,15 @@ impl<'a> Check<'a> {
                     self.clip_shape_clip(&format!("{pointer}/clips/{index}"), clip);
                 }
             }
+            StyleValue::Position { x, y } => {
+                self.fill_position(
+                    &format!("{pointer}/position"),
+                    &super::FillPosition {
+                        x: x.clone(),
+                        y: y.clone(),
+                    },
+                );
+            }
             StyleValue::Token { resolved, .. } => {
                 if let Some(resolved) = resolved {
                     if let StyleValue::Token { .. } = resolved.as_ref() {
@@ -3421,6 +3430,7 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -3559,6 +3569,7 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -3669,6 +3680,7 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -3935,6 +3947,8 @@ impl FeatureScan {
                 | P::FieldSizing
                 | P::Zoom
                 | P::ClipShape
+                | P::ReplacedContentFit
+                | P::ReplacedContentPosition
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
@@ -4136,6 +4150,13 @@ impl FeatureScan {
             StyleValue::ClipShape { clips } => {
                 for (index, clip) in clips.iter().enumerate() {
                     self.clip_shape_clip(&format!("{pointer}/clips/{index}"), clip);
+                }
+            }
+            StyleValue::Position { x, y } => {
+                for (axis, value) in [("x", x), ("y", y)] {
+                    if let Some(offset) = &value.offset {
+                        self.length(&format!("{pointer}/{axis}/offset"), offset);
+                    }
                 }
             }
             StyleValue::Token { resolved, .. } => {
@@ -4644,6 +4665,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::ClipShape { .. } | StyleValue::Unresolved { .. }
             );
         }
+        P::ReplacedContentPosition => {
+            return match value {
+                StyleValue::Position { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "inherit",
+                _ => false,
+            };
+        }
         P::BackgroundClip => {
             return match value {
                 StyleValue::Keyword { value } => matches!(
@@ -4694,6 +4722,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -4714,6 +4743,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -4732,6 +4762,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -4786,6 +4817,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::LineBreakStrategy => (false, false, false, Some(&["greedy", "balance", "pretty"])),
         P::FieldSizing => (false, false, false, Some(&["fixed", "content"])),
         P::Zoom => (false, true, false, Some(&[])),
+        P::ReplacedContentFit => (
+            false,
+            false,
+            false,
+            Some(&["fill", "contain", "cover", "none", "scale-down"]),
+        ),
         // CSS Lists 3: counter-style names are open-ended custom idents, so the keyword
         // set cannot be closed; `none` is the layout-relevant absence of a marker.
         P::ListStyleType => (false, false, false, None),
@@ -5092,9 +5129,10 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::Transform
         | P::FillLayers
         | P::ClipShape
+        | P::ReplacedContentPosition
         | P::BackgroundClip => {
             unreachable!(
-                "grid, transform, fill and background-clip values return before the scalar table"
+                "grid, transform, fill, clip, position and background-clip values return before the scalar table"
             )
         }
     };
@@ -5142,6 +5180,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::FillLayers { .. }
         | StyleValue::Image { .. }
         | StyleValue::ClipShape { .. }
+        | StyleValue::Position { .. }
         | StyleValue::Token { .. } => false,
     }
 }
