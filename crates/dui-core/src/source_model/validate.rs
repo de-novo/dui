@@ -1290,6 +1290,17 @@ impl<'a> Check<'a> {
                     self.clip_shape_clip(&format!("{pointer}/clips/{index}"), clip);
                 }
             }
+            StyleValue::DashPattern { dashes } => {
+                if dashes.is_empty() {
+                    self.error(
+                        format!("{pointer}/dashes"),
+                        "must list at least one dash length",
+                    );
+                }
+                for (index, dash) in dashes.iter().enumerate() {
+                    self.clip_length(&format!("{pointer}/dashes/{index}"), dash, true);
+                }
+            }
             StyleValue::Position { x, y } => {
                 self.fill_position(
                     &format!("{pointer}/position"),
@@ -3568,6 +3579,7 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::DashPattern { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
@@ -3709,6 +3721,7 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::DashPattern { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
@@ -3822,6 +3835,7 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::DashPattern { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
         };
@@ -4089,6 +4103,16 @@ impl FeatureScan {
                 | P::FieldSizing
                 | P::Zoom
                 | P::ClipShape
+                | P::FillPaint
+                | P::FillOpacity
+                | P::StrokePaint
+                | P::StrokeWidth
+                | P::StrokeLineCap
+                | P::StrokeLineJoin
+                | P::StrokeMiterlimit
+                | P::StrokeDashArray
+                | P::StrokeDashOffset
+                | P::StrokeOpacity
                 | P::TableLayout
                 | P::BorderSpacing
                 | P::ReplacedContentFit
@@ -4348,6 +4372,11 @@ impl FeatureScan {
             StyleValue::ClipShape { clips } => {
                 for (index, clip) in clips.iter().enumerate() {
                     self.clip_shape_clip(&format!("{pointer}/clips/{index}"), clip);
+                }
+            }
+            StyleValue::DashPattern { dashes } => {
+                for (index, dash) in dashes.iter().enumerate() {
+                    self.length(&format!("{pointer}/dashes/{index}"), dash);
                 }
             }
             StyleValue::Position { x, y } => {
@@ -4887,6 +4916,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::ClipShape { .. } | StyleValue::Unresolved { .. }
             );
         }
+        P::StrokeDashArray => {
+            return match value {
+                StyleValue::DashPattern { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                _ => false,
+            };
+        }
         P::BorderSpacing => {
             return match value {
                 StyleValue::BorderSpacing { .. } | StyleValue::Unresolved { .. } => true,
@@ -4898,6 +4934,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             return match value {
                 StyleValue::Position { .. } | StyleValue::Unresolved { .. } => true,
                 StyleValue::Keyword { value } => value == "inherit",
+
                 _ => false,
             };
         }
@@ -4953,6 +4990,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::DashPattern { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -4976,6 +5014,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::DashPattern { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -4997,6 +5036,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::DashPattern { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -5352,6 +5392,17 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::MaxLines => (false, true, false, Some(&["none"])),
         // CSS Overflow 4 §block-ellipsis. A custom string is not modeled yet.
         P::BlockEllipsis => (false, false, false, Some(&["ellipsis", "no-ellipsis"])),
+        // SVG 2 §13.2 <paint>: a solid color, the `none` absence of paint, or the
+        // `currentcolor` keyword the expansion resolves against the element's own color.
+        // Paint servers and context paints never enter the scalar model as keywords.
+        P::FillPaint | P::StrokePaint => (false, false, true, Some(&["none", "currentcolor"])),
+        P::FillOpacity | P::StrokeOpacity => (false, true, false, Some(&[])),
+        // SVG 2 §13.5.3: lengths only; unitless numbers convert to absolute user-unit
+        // lengths at computed-value time, so no number form remains in the model.
+        P::StrokeWidth | P::StrokeDashOffset => (true, false, false, Some(&[])),
+        P::StrokeLineCap => (false, false, false, Some(&["butt", "round", "square"])),
+        P::StrokeLineJoin => (false, false, false, Some(&["miter", "round", "bevel"])),
+        P::StrokeMiterlimit => (false, true, false, Some(&[])),
         // CSS Overflow 3 §text-overflow. Strings and two-edge lists are valid input
         // but need glyph coverage or an edge-pair representation, so they stay unresolved.
         P::InlineTruncation => (false, false, false, Some(&["clip", "ellipsis"])),
@@ -5370,7 +5421,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::ClipShape
         | P::BorderSpacing
         | P::ReplacedContentPosition
-        | P::BackgroundClip => {
+        | P::BackgroundClip
+        | P::StrokeDashArray => {
             unreachable!(
                 "grid, transform, fill, clip, position and background-clip values return before the scalar table"
             )
@@ -5382,6 +5434,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 && (!matches!(property, P::ColumnWidth) || *unit != super::LengthUnit::Percent)
                 && (!matches!(property, P::TabSize)
                     || (value.is_finite() && *value >= 0.0 && *unit != super::LengthUnit::Percent))
+                && (!matches!(property, P::StrokeWidth) || (value.is_finite() && *value >= 0.0))
         }
         StyleValue::Clamp {
             min,
@@ -5415,6 +5468,10 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 && (!matches!(property, P::Zoom) || (value.is_finite() && *value >= 0.0))
                 && (!matches!(property, P::ColumnCount | P::MaxLines)
                     || (value.is_finite() && *value >= 1.0 && value.fract() == 0.0))
+                && (!matches!(property, P::FillOpacity | P::StrokeOpacity)
+                    || (value.is_finite() && *value >= 0.0 && *value <= 1.0))
+                && (!matches!(property, P::StrokeMiterlimit)
+                    || (value.is_finite() && *value >= 0.0))
         }
         StyleValue::Color { .. } => color,
         StyleValue::Keyword { value } => {
@@ -5426,6 +5483,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::FillLayers { .. }
         | StyleValue::Image { .. }
         | StyleValue::ClipShape { .. }
+        | StyleValue::DashPattern { .. }
         | StyleValue::Position { .. }
         | StyleValue::Token { .. } => false,
     }

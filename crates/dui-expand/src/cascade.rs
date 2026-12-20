@@ -7182,6 +7182,13 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
             position_axis_css_text(y)
         )),
         sm::StyleValue::Unresolved { text, .. } => Some(text.clone()),
+        sm::StyleValue::DashPattern { dashes } => Some(
+            dashes
+                .iter()
+                .map(css_length_text)
+                .collect::<Vec<_>>()
+                .join(" "),
+        ),
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
@@ -9344,6 +9351,16 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::FieldSizing => "field-sizing",
         P::Zoom => "zoom",
         P::ClipShape => "clip-path",
+        P::FillPaint => "fill",
+        P::FillOpacity => "fill-opacity",
+        P::StrokePaint => "stroke",
+        P::StrokeWidth => "stroke-width",
+        P::StrokeLineCap => "stroke-linecap",
+        P::StrokeLineJoin => "stroke-linejoin",
+        P::StrokeMiterlimit => "stroke-miterlimit",
+        P::StrokeDashArray => "stroke-dasharray",
+        P::StrokeDashOffset => "stroke-dashoffset",
+        P::StrokeOpacity => "stroke-opacity",
         P::ReplacedContentFit => "object-fit",
         P::ReplacedContentPosition => "object-position",
         P::InlineTruncation => "text-overflow",
@@ -9485,6 +9502,16 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "list-style-position" => P::ListStylePosition,
         "transform" | "translate" | "rotate" | "scale" => P::Transform,
         "clip-path" | "clip" => P::ClipShape,
+        "fill" => P::FillPaint,
+        "fill-opacity" => P::FillOpacity,
+        "stroke" => P::StrokePaint,
+        "stroke-width" => P::StrokeWidth,
+        "stroke-linecap" => P::StrokeLineCap,
+        "stroke-linejoin" => P::StrokeLineJoin,
+        "stroke-miterlimit" => P::StrokeMiterlimit,
+        "stroke-dasharray" => P::StrokeDashArray,
+        "stroke-dashoffset" => P::StrokeDashOffset,
+        "stroke-opacity" => P::StrokeOpacity,
         "object-fit" => P::ReplacedContentFit,
         "object-position" => P::ReplacedContentPosition,
         "text-overflow" => P::InlineTruncation,
@@ -10286,6 +10313,7 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Token { .. } => None,
@@ -12493,6 +12521,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::Tracks { .. } => "grid track list",
                 sm::StyleValue::Transforms { .. } => "transform list",
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
+                sm::StyleValue::DashPattern { .. } => "dash pattern list",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
                 sm::StyleValue::BorderSpacing { .. } => "border spacing pair",
@@ -14582,7 +14611,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 24] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 34] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::FontFamily,
@@ -14607,6 +14636,16 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 24] = [
     sm::StyleProperty::TextUnderlineOffset,
     sm::StyleProperty::TextUnderlinePosition,
     sm::StyleProperty::TextDecorationSkipInk,
+    sm::StyleProperty::FillPaint,
+    sm::StyleProperty::FillOpacity,
+    sm::StyleProperty::StrokePaint,
+    sm::StyleProperty::StrokeWidth,
+    sm::StyleProperty::StrokeLineCap,
+    sm::StyleProperty::StrokeLineJoin,
+    sm::StyleProperty::StrokeMiterlimit,
+    sm::StyleProperty::StrokeDashArray,
+    sm::StyleProperty::StrokeDashOffset,
+    sm::StyleProperty::StrokeOpacity,
 ];
 
 /// Units whose computed value depends on the element's own font metrics. A declared value in
@@ -15533,6 +15572,7 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => {}
     }
@@ -15634,6 +15674,9 @@ fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::TabSize
             | sm::StyleProperty::TextIndent
             | sm::StyleProperty::TextUnderlineOffset
+            | sm::StyleProperty::StrokeWidth
+            | sm::StyleProperty::StrokeDashOffset
+            | sm::StyleProperty::StrokeDashArray
             // CSS 2.1 §17.6.1: the computed value is two absolute lengths.
             | sm::StyleProperty::BorderSpacing
     )
@@ -16028,8 +16071,9 @@ fn compute_font_size_inherited(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
-        | sm::StyleValue::BorderSpacing { .. } => (value.clone(), None),
-        sm::StyleValue::Position { .. } => (value.clone(), None),
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. } => (value.clone(), None),
     }
 }
 
@@ -16164,6 +16208,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
@@ -16345,6 +16390,59 @@ fn compute_inherited_value(
                 _ => (value.clone(), None),
             }
         }
+        sm::StyleValue::DashPattern { dashes } => {
+            if depth > 8 {
+                return (
+                    sm::StyleValue::Unresolved {
+                        text: from.text.clone(),
+                        reason: "Token recursion while computing inherited dash pattern".into(),
+                        refinement: None,
+                    },
+                    None,
+                );
+            }
+            let mut computed = Vec::with_capacity(dashes.len());
+            let mut first_px = None;
+            for dash in dashes {
+                if dash.unit == sm::LengthUnit::Percent {
+                    computed.push(dash.clone());
+                    continue;
+                }
+                match resolve_inherited_length_px(
+                    dash,
+                    property,
+                    reference_font_size,
+                    root_font_size,
+                    viewport,
+                ) {
+                    Ok(Some(px)) if px.is_finite() => {
+                        if first_px.is_none() {
+                            first_px = Some(px);
+                        }
+                        if length_unit_compounds_on_inheritance(dash.unit) {
+                            computed.push(sm::Length {
+                                value: px,
+                                unit: sm::LengthUnit::Px,
+                            });
+                        } else {
+                            computed.push(dash.clone());
+                        }
+                    }
+                    Ok(_) => return (value.clone(), None),
+                    Err(reason) => {
+                        return (
+                            sm::StyleValue::Unresolved {
+                                text: from.text.clone(),
+                                reason,
+                                refinement: None,
+                            },
+                            None,
+                        );
+                    }
+                }
+            }
+            (sm::StyleValue::DashPattern { dashes: computed }, first_px)
+        }
         sm::StyleValue::BorderSpacing {
             horizontal,
             vertical,
@@ -16434,13 +16532,19 @@ fn value_compounds_on_inheritance(
     }
     // Percentages on box dimensions and spacing stay percentages at computed-value
     // time, unlike font-relative dimensions that depend on the parent.
+    let percent_stays_symbolic = is_box_length(property)
+        || matches!(
+            property,
+            sm::StyleProperty::TextIndent
+                | sm::StyleProperty::TextDecorationThickness
+                | sm::StyleProperty::TextUnderlineOffset
+                | sm::StyleProperty::StrokeWidth
+                | sm::StyleProperty::StrokeDashOffset
+                | sm::StyleProperty::StrokeDashArray
+        );
     let compounds = |unit| {
         length_unit_compounds_on_inheritance(unit)
-            && (unit != sm::LengthUnit::Percent
-                || (!is_box_length(property)
-                    && property != sm::StyleProperty::TextIndent
-                    && property != sm::StyleProperty::TextDecorationThickness
-                    && property != sm::StyleProperty::TextUnderlineOffset))
+            && (unit != sm::LengthUnit::Percent || !percent_stays_symbolic)
     };
     match value {
         sm::StyleValue::Token { resolved, .. } => resolved
@@ -16454,6 +16558,7 @@ fn value_compounds_on_inheritance(
         } => [min.unit, preferred.unit, max.unit]
             .into_iter()
             .any(compounds),
+        sm::StyleValue::DashPattern { dashes } => dashes.iter().any(|dash| compounds(dash.unit)),
         sm::StyleValue::LengthExpression { expression } => {
             let mut compounds_on_inheritance = false;
             expression.dimensions(&mut |_, unit| {
@@ -16560,6 +16665,16 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::TextUnderlineOffset => "text-underline-offset",
         P::TextUnderlinePosition => "text-underline-position",
         P::TextDecorationSkipInk => "text-decoration-skip-ink",
+        P::FillPaint => "fill",
+        P::FillOpacity => "fill-opacity",
+        P::StrokePaint => "stroke",
+        P::StrokeWidth => "stroke-width",
+        P::StrokeLineCap => "stroke-linecap",
+        P::StrokeLineJoin => "stroke-linejoin",
+        P::StrokeMiterlimit => "stroke-miterlimit",
+        P::StrokeDashArray => "stroke-dasharray",
+        P::StrokeDashOffset => "stroke-dashoffset",
+        P::StrokeOpacity => "stroke-opacity",
         _ => return None,
     })
 }
@@ -16657,6 +16772,9 @@ fn inherited_context(
     let unknown_sheets_apply = !applicable_unknown_sheets(table, viewport, color_scheme).is_empty();
     for property in INHERITED_PROPERTIES {
         // Keep sparse inherited properties absent until a declaration supplies them.
+        // The vector paint family is sparse for the same reason: the initial fill and
+        // stroke behavior belongs to SVG content, and seeding it at the document root
+        // would attach ten meaningless paint declarations to every HTML element.
         if let Some(css_property) = inherited_property_css(property)
             && !matches!(
                 css_property,
@@ -16668,6 +16786,16 @@ fn inherited_context(
                     | "text-underline-offset"
                     | "text-underline-position"
                     | "text-decoration-skip-ink"
+                    | "fill"
+                    | "fill-opacity"
+                    | "stroke"
+                    | "stroke-width"
+                    | "stroke-linecap"
+                    | "stroke-linejoin"
+                    | "stroke-miterlimit"
+                    | "stroke-dasharray"
+                    | "stroke-dashoffset"
+                    | "stroke-opacity"
             )
         {
             let initial = if property == sm::StyleProperty::FontSize {
@@ -17851,6 +17979,41 @@ impl WrapCascade<'_> {
     }
 }
 
+/// SVG 2 fill and stroke accept `currentcolor`, whose computed value is the keyword
+/// itself: inheritance passes it down unchanged, and its used value is the element's
+/// own computed color (CSS Color 4 §4.2). The cascade decision cannot know that color
+/// — it may be inherited or element-attached rather than a rule-table winner — so the
+/// keyword resolves here, where the inheritance pass has finalized the element's color.
+/// An unproven color keeps the paint unresolved instead of painting a guessed black.
+fn resolve_vector_paint_current_color(element: &mut sm::Element, context: &InheritedContext) {
+    let is_paint_keyword = |declaration: &sm::StyleDeclaration| {
+        matches!(
+            declaration.property,
+            sm::StyleProperty::FillPaint | sm::StyleProperty::StrokePaint
+        ) && declaration.when.is_none()
+            && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("currentcolor"))
+    };
+    if !element.style.iter().any(is_paint_keyword) {
+        return;
+    }
+    let color = context
+        .get(&sm::StyleProperty::Color)
+        .map(|(value, _)| value.clone());
+    for declaration in &mut element.style {
+        if !is_paint_keyword(declaration) {
+            continue;
+        }
+        declaration.value = match &color {
+            Some(value @ sm::StyleValue::Color { .. }) => value.clone(),
+            _ => sm::StyleValue::Unresolved {
+                text: "currentcolor".into(),
+                reason: "currentcolor depends on an unproven user-agent or inherited color".into(),
+                refinement: None,
+            },
+        };
+    }
+}
+
 fn resolve_inherited_keywords_node(
     node: &mut sm::Node,
     parent_context: &InheritedContext,
@@ -18102,6 +18265,7 @@ fn resolve_inherited_keywords_node(
                     root_font_size = own_font_size;
                 }
             }
+            resolve_vector_paint_current_color(element, &context);
             wrapping.apply(
                 element,
                 &mut context,

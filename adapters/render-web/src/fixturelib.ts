@@ -170,6 +170,23 @@ function keywordOf(value: Json | undefined): string | undefined {
   return value?.kind === "keyword" ? String(value.value) : undefined;
 }
 
+function paintCss(value: Json | undefined, view: View): string | undefined {
+  if (!value) return undefined;
+  if (value.kind === "color") return String(value.css ?? value.value);
+  if (value.kind === "keyword") return String(value.value);
+  return scalarCss(value, view);
+}
+
+function dashArrayCss(value: Json | undefined, view: View): string | undefined {
+  if (!value) return undefined;
+  if (value.kind === "keyword") return String(value.value);
+  if (value.kind !== "dashPattern") return undefined;
+  const dashes = (value.dashes ?? []) as Json[];
+  if (!dashes.length) return undefined;
+  const parts = dashes.map((dash) => lengthCss(dash, view));
+  return parts.join(" ");
+}
+
 function sizeCss(value: Json | undefined, view: View): string | undefined {
   const keywordValue = keywordOf(value);
   if (keywordValue === "auto") return "auto";
@@ -457,6 +474,36 @@ export function referenceCssFor(
   const scalar = scalarCss(value, view);
   const keywordValue = keywordOf(value);
   switch (property) {
+    case "fillPaint":
+      push(css, "fill", paintCss(value, view));
+      break;
+    case "strokePaint":
+      push(css, "stroke", paintCss(value, view));
+      break;
+    case "fillOpacity":
+      push(css, "fill-opacity", scalar);
+      break;
+    case "strokeOpacity":
+      push(css, "stroke-opacity", scalar);
+      break;
+    case "strokeWidth":
+      push(css, "stroke-width", scalar);
+      break;
+    case "strokeLineCap":
+      push(css, "stroke-linecap", scalar);
+      break;
+    case "strokeLineJoin":
+      push(css, "stroke-linejoin", scalar);
+      break;
+    case "strokeMiterlimit":
+      push(css, "stroke-miterlimit", scalar);
+      break;
+    case "strokeDashArray":
+      push(css, "stroke-dasharray", dashArrayCss(value, view));
+      break;
+    case "strokeDashOffset":
+      push(css, "stroke-dashoffset", scalar);
+      break;
     case "display":
     case "overflowX":
       push(css, property === "overflowX" ? "overflow-x" : property, scalar);
@@ -956,6 +1003,17 @@ const INHERITED_PROPERTIES = new Set([
   "whiteSpace",
   "wordBreak",
   "writingDirection",
+  // SVG 2 section 13 property tables: the vector paint family inherits.
+  "fillPaint",
+  "fillOpacity",
+  "strokePaint",
+  "strokeWidth",
+  "strokeLineCap",
+  "strokeLineJoin",
+  "strokeMiterlimit",
+  "strokeDashArray",
+  "strokeDashOffset",
+  "strokeOpacity",
 ]);
 
 const LOCATION: Json = {
@@ -1441,6 +1499,91 @@ export function boxScene(
               },
             ]
           : [],
+      },
+    ],
+  };
+}
+
+// A shape scene for SVG 2 section 13 vector paint. The target carries its paint as
+// markup presentation attributes, so every cell also proves the cascade winner painted
+// from the model overrides the attribute instead of leaking it (SVG 2 section 6.6).
+// `openPath` gives line caps visible stroke ends, `corner` gives joins and miter
+// limits a sharp corner, and the default rectangle shows fill and stroke uniformly.
+export function svgPaintScene(
+  kind: "fill" | "stroke" | "cap" | "join" | "dash" = "fill",
+): SceneNode {
+  const base: Record<string, string> = { fill: "#ff0000" };
+  let target: SceneNode;
+  if (kind === "cap") {
+    target = {
+      id: "target",
+      tag: "path",
+      target: true,
+      props: {
+        d: "M 20 60 L 100 60",
+        fill: "none",
+        stroke: "#0000ff",
+        "stroke-width": "16",
+      },
+      style: [],
+    };
+  } else if (kind === "join") {
+    target = {
+      id: "target",
+      tag: "path",
+      target: true,
+      props: {
+        d: "M 30 90 L 60 30 L 90 90",
+        fill: "none",
+        stroke: "#0000ff",
+        "stroke-width": "14",
+        "stroke-linejoin": "miter",
+      },
+      style: [],
+    };
+  } else if (kind === "dash" || kind === "stroke") {
+    target = {
+      id: "target",
+      tag: "rect",
+      target: true,
+      props: {
+        x: "20",
+        y: "20",
+        width: "80",
+        height: "60",
+        fill: "#ff0000",
+        stroke: "#0000ff",
+        "stroke-width": "8",
+      },
+      style: [],
+    };
+  } else {
+    target = {
+      id: "target",
+      tag: "rect",
+      target: true,
+      props: { x: "20", y: "20", width: "80", height: "60", ...base },
+      style: [],
+    };
+  }
+  return {
+    id: "root",
+    tag: "div",
+    style: [
+      decl("width", length(160)),
+      decl("height", length(100)),
+      decl("background", color("#ffffff")),
+      decl("fontSize", length(20)),
+      decl("color", color("#111111")),
+      decl("position", keyword("relative")),
+    ],
+    children: [
+      {
+        id: "icon",
+        tag: "svg",
+        props: { viewBox: "0 0 120 100" },
+        style: [decl("width", length(120)), decl("height", length(100))],
+        children: [target],
       },
     ],
   };

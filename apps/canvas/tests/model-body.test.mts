@@ -1699,3 +1699,143 @@ test("passive phrasing elements preserve text and direction without enabling mar
     assert.doesNotMatch(markup, /shouldNeverRun|onclick=/);
   }
 });
+
+function paintRectModel(rect: Partial<ModelNode>): Model {
+  return modelWithRoot({
+    id: "frame",
+    kind: "element",
+    tag: "div",
+    children: [
+      {
+        id: "icon",
+        kind: "element",
+        tag: "svg",
+        props: { viewBox: { kind: "literal", value: "0 0 120 100" } },
+        children: [
+          {
+            id: "rect",
+            kind: "element",
+            tag: "rect",
+            props: {
+              x: { kind: "literal", value: "20" },
+              y: { kind: "literal", value: "20" },
+              width: { kind: "literal", value: "80" },
+              height: { kind: "literal", value: "60" },
+              fill: { kind: "literal", value: "#ff0000" },
+            },
+            ...rect,
+          } as ModelNode,
+        ],
+      },
+    ],
+  });
+}
+
+test("vector paint winners apply as inline css and suppress the raw presentation attribute", () => {
+  const model = paintRectModel({
+    style: [
+      {
+        property: "fillPaint",
+        value: { kind: "color", value: "#0080ff", css: "#0080ff" },
+        from: { text: "fill: #0080ff;" },
+      },
+    ],
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 1440 }));
+  for (const markup of [result.html, result.markup]) {
+    const rect = markup.match(/<rect\b[^>]*>/)?.[0] ?? "";
+    assert.ok(rect, "rect element renders");
+    assert.match(rect, /fill:\s*#0080ff/);
+    assert.doesNotMatch(rect, /fill="#ff0000"/);
+  }
+});
+
+test("vector paint dash pattern serializes as the stroke-dasharray list", () => {
+  const model = paintRectModel({
+    style: [
+      {
+        property: "strokePaint",
+        value: { kind: "color", value: "#0000ff", css: "#0000ff" },
+        from: { text: "stroke: #0000ff;" },
+      },
+      {
+        property: "strokeDashArray",
+        value: {
+          kind: "dashPattern",
+          dashes: [
+            { value: 12, unit: "px" },
+            { value: 6, unit: "px" },
+          ],
+        },
+        from: { text: "stroke-dasharray: 12 6;" },
+      },
+    ],
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 1440 }));
+  for (const markup of [result.html, result.markup]) {
+    const rect = markup.match(/<rect\b[^>]*>/)?.[0] ?? "";
+    assert.match(rect, /stroke-dasharray:\s*12px 6px/);
+    assert.match(rect, /stroke:\s*#0000ff/);
+  }
+});
+
+test("unresolved vector paint evidence suppresses the raw presentation attribute", () => {
+  const model = paintRectModel({
+    unresolvedStyle: [
+      {
+        cssProperty: "fill",
+        syntax: "inline",
+        text: "fill: url(#shade);",
+        reason: "SVG paint server references (url() to a gradient or pattern) are not modeled",
+      },
+    ],
+  } as Partial<ModelNode>);
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 1440 }));
+  for (const markup of [result.html, result.markup]) {
+    const rect = markup.match(/<rect\b[^>]*>/)?.[0] ?? "";
+    assert.ok(rect, "rect element renders");
+    assert.doesNotMatch(rect, /fill="#ff0000"/);
+  }
+});
+
+test("without model evidence the source-backed paint attribute copy survives", () => {
+  const model = paintRectModel({});
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 1440 }));
+  for (const markup of [result.html, result.markup]) {
+    const rect = markup.match(/<rect\b[^>]*>/)?.[0] ?? "";
+    assert.ok(rect, "rect element renders");
+    assert.match(rect, /fill="#ff0000"/);
+  }
+});
+
+test("paint evidence is per property: sibling attributes without evidence survive", () => {
+  const model = paintRectModel({
+    props: {
+      x: { kind: "literal", value: "20" },
+      y: { kind: "literal", value: "20" },
+      width: { kind: "literal", value: "80" },
+      height: { kind: "literal", value: "60" },
+      fill: { kind: "literal", value: "#ff0000" },
+      stroke: { kind: "literal", value: "#0000ff" },
+      strokeWidth: { kind: "literal", value: "8" },
+    },
+    style: [
+      {
+        property: "strokePaint",
+        value: { kind: "color", value: "#0080ff", css: "#0080ff" },
+        from: { text: "stroke: #0080ff;" },
+      },
+    ],
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 1440 }));
+  for (const markup of [result.html, result.markup]) {
+    const rect = markup.match(/<rect\b[^>]*>/)?.[0] ?? "";
+    assert.ok(rect, "rect element renders");
+    // stroke has evidence: the attribute is suppressed and the winner paints instead.
+    assert.doesNotMatch(rect, /stroke="#0000ff"/);
+    assert.match(rect, /stroke:\s*#0080ff/);
+    // fill and stroke-width have no evidence: the source facts survive, camelCase included.
+    assert.match(rect, /fill="#ff0000"/);
+    assert.match(rect, /stroke-width="8"/);
+  }
+});

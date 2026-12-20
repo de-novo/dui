@@ -2845,6 +2845,40 @@ pub enum StyleProperty {
     /// CSS Text Decoration text-decoration-skip-ink: whether underline and overline ink is
     /// interrupted where it would cross glyph ink. Decoration ink is paint-only.
     TextDecorationSkipInk,
+    /// SVG 2 §13.4.1 fill: the paint inside the outline of a vector shape or text glyph.
+    /// The same on-screen concept as a native vector drawable fill color, a shape-layer
+    /// fill or a path fill paint. `none` paints nothing; a solid color paints uniformly;
+    /// paint servers (`url()` references) and `context-fill`/`context-stroke` stay
+    /// unresolved with a precise reason because the model does not represent the
+    /// referenced paint server. Painting never changes the element's CSS boxes.
+    FillPaint,
+    /// SVG 2 §13.4.3 fill-opacity: the alpha multiplier of the interior paint, clamped
+    /// to [0, 1] at computed-value time. The same concept as a native fill alpha.
+    FillOpacity,
+    /// SVG 2 §13.5.1 stroke: the paint along the outline of a vector shape or text
+    /// glyph, with the same value space and unresolved bounds as [`StyleProperty::FillPaint`].
+    StrokePaint,
+    /// SVG 2 §13.5.3 stroke-width: the thickness of the painted outline as a length.
+    /// Unitless numbers convert to absolute user-unit lengths (SVG 2 §13.5.3 computed
+    /// value); percentages stay symbolic against the normalized diagonal of the current SVG viewport.
+    StrokeWidth,
+    /// SVG 2 §13.5.4 stroke-linecap: the shape painted at open stroke ends.
+    StrokeLineCap,
+    /// SVG 2 §13.5.5 stroke-linejoin: the shape painted at stroke corners.
+    StrokeLineJoin,
+    /// SVG 2 §13.5.5 stroke-miterlimit: the miter extent limit as a multiple of the
+    /// stroke width; beyond it a miter join falls back to bevel.
+    StrokeMiterlimit,
+    /// SVG 2 §13.5.6 stroke-dasharray: the alternating on/off dash pattern along the
+    /// outline, or `none` for a continuous stroke. Entries are lengths; unitless numbers
+    /// convert to absolute user-unit lengths like the stroke width.
+    StrokeDashArray,
+    /// SVG 2 §13.5.6 stroke-dashoffset: the distance into the dash pattern where the
+    /// stroke starts.
+    StrokeDashOffset,
+    /// SVG 2 §13.5.2 stroke-opacity: the alpha multiplier of the outline paint, clamped
+    /// to [0, 1] at computed-value time.
+    StrokeOpacity,
     /// CSS 2.1 §17.5.2 table-layout: whether a table uses the automatic or fixed
     /// table width algorithm.
     TableLayout,
@@ -2960,6 +2994,14 @@ pub enum StyleValue {
     /// change the result.
     ClipShape {
         clips: Vec<ClipShapeClip>,
+    },
+    /// The alternating on/off lengths of a stroked outline's dash pattern (SVG 2
+    /// §13.5.6). Odd-count lists are the written pattern; the doubling that makes the
+    /// pattern even is a painting-time repetition of this same list, not model data.
+    /// Entries are nonnegative lengths; percentages stay symbolic against the normalized
+    /// diagonal of the current SVG viewport.
+    DashPattern {
+        dashes: Vec<Length>,
     },
     /// A two-axis alignment point. `alignment` is the fraction of the positioning
     /// area's free space (0 start, 0.5 center, 1 end), plus an optional signed length
@@ -3697,6 +3739,16 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::TextUnderlineOffset),
             ReaderFeature::StyleProperty(StyleProperty::TextUnderlinePosition),
             ReaderFeature::StyleProperty(StyleProperty::TextDecorationSkipInk),
+            ReaderFeature::StyleProperty(StyleProperty::FillPaint),
+            ReaderFeature::StyleProperty(StyleProperty::FillOpacity),
+            ReaderFeature::StyleProperty(StyleProperty::StrokePaint),
+            ReaderFeature::StyleProperty(StyleProperty::StrokeWidth),
+            ReaderFeature::StyleProperty(StyleProperty::StrokeLineCap),
+            ReaderFeature::StyleProperty(StyleProperty::StrokeLineJoin),
+            ReaderFeature::StyleProperty(StyleProperty::StrokeMiterlimit),
+            ReaderFeature::StyleProperty(StyleProperty::StrokeDashArray),
+            ReaderFeature::StyleProperty(StyleProperty::StrokeDashOffset),
+            ReaderFeature::StyleProperty(StyleProperty::StrokeOpacity),
             ReaderFeature::StyleProperty(StyleProperty::TableLayout),
             ReaderFeature::StyleProperty(StyleProperty::BorderSpacing),
             ReaderFeature::StyleProperty(StyleProperty::ReplacedContentFit),
