@@ -17,6 +17,7 @@ mod electron;
 mod executed_routes;
 mod expand_font_assets;
 mod expand_image_assets;
+mod expanded_archive;
 mod expanded_json;
 mod gpui;
 mod graphql_shape;

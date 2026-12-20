@@ -488,7 +488,6 @@ pub(crate) fn integrate_extraction(
         graph["sourceEntry"] = json!(entry_rel);
     }
     graph["screenDiscovery"] = discovery.clone();
-    analysis::store(&graph_path, &graph)?;
 
     report["sourceModel"] = json!("source-model.json");
     if let Some(entry_rel) = source_entry {
@@ -506,6 +505,8 @@ pub(crate) fn integrate_extraction(
         source_files.insert(file.path.clone());
     }
     report["sourceFiles"] = json!(source_files.into_iter().collect::<Vec<_>>());
+    crate::expanded_archive::attach_to_archive(out, model, None, &mut graph, report)?;
+    analysis::store(&graph_path, &graph)?;
     analysis::store(&out.join("report.json"), report)?;
     Ok(())
 }
@@ -599,6 +600,7 @@ fn publish_extraction(
         analysis::store_serialized(&out.join("source-model.json"), &model)?;
         copy_media_assets(project, out, &extraction.assets).map_err(|e| failure(2, &e))?;
         crate::tsx_map::copy_font_assets(project, out, &model).map_err(|e| failure(2, &e))?;
+        crate::expanded_archive::attach_to_archive(out, &model, None, &mut graph, &mut report)?;
         analysis::store(&out.join("graph.json"), &graph)?;
         analysis::store(&out.join("report.json"), &report)?;
         Ok(report)

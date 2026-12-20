@@ -674,7 +674,7 @@ pub(crate) fn publish_if_supported(project: &Path) -> Result<Option<Reply>, (u8,
     };
     apply_typescript_program_facts(&app, &mut model);
     let (nodes, discovery) = projection(&model, discovery);
-    let graph = json!({
+    let mut graph = json!({
         "nodes":nodes,
         "edges":redirect_graph_edges(&model),
         "cells":[],
@@ -696,8 +696,6 @@ pub(crate) fn publish_if_supported(project: &Path) -> Result<Option<Reply>, (u8,
     let result = archive::publish(archive::provenance(&app)?, |out| {
         fs::create_dir_all(out).map_err(io)?;
         analysis::store_serialized(&out.join("source-model.json"), &model)?;
-        analysis::store(&out.join("graph.json"), &graph)?;
-        analysis::store(&out.join("report.json"), &report)?;
         let mut inputs = crate::source_inputs::configured(&app, &model)?;
         if let Some(inputs) = inputs.as_mut() {
             attach_server_execution_inputs(&app, out, &model, inputs, &discovery)?;
@@ -706,6 +704,15 @@ pub(crate) fn publish_if_supported(project: &Path) -> Result<Option<Reply>, (u8,
                 inputs,
             )?;
         }
+        crate::expanded_archive::attach_to_archive(
+            out,
+            &model,
+            inputs.as_ref(),
+            &mut graph,
+            &mut report,
+        )?;
+        analysis::store(&out.join("graph.json"), &graph)?;
+        analysis::store(&out.join("report.json"), &report)?;
         Ok(report)
     });
     Ok(Some(result))

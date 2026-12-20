@@ -174,13 +174,19 @@ pub(crate) fn integrate_source_model(project: &Path, out: &Path, report: &mut Va
     if source_inputs.is_some() {
         graph["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
     }
-    analysis::store(&graph_path, &graph)?;
-
     report["sourceModel"] = json!("source-model.json");
     report["sourceEntries"] = json!(source_entries);
     if source_inputs.is_some() {
         report["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
     }
+    crate::expanded_archive::attach_to_archive(
+        out,
+        &model,
+        source_inputs.as_ref(),
+        &mut graph,
+        report,
+    )?;
+    analysis::store(&graph_path, &graph)?;
     report["vueSourceModel"] = json!({
         "extractor": model.extractor.name,
         "extractorVersion": model.extractor.version,

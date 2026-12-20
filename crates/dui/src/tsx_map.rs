@@ -2173,6 +2173,13 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
             )?;
         }
         copy_font_assets(&source_root, out, &model).map_err(|e| failure(2, &e))?;
+        crate::expanded_archive::attach_to_archive(
+            out,
+            &model,
+            source_inputs.as_ref(),
+            &mut graph,
+            &mut report,
+        )?;
         analysis::store(&out.join("graph.json"), &graph)?;
         analysis::store(&out.join("report.json"), &report)?;
         Ok(report)

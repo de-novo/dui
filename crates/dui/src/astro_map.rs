@@ -785,8 +785,6 @@ fn attach_model(
     if let Some(edges) = graph["edges"].as_array_mut() {
         edges.extend(additions);
     }
-    analysis::store(&graph_path, &graph)?;
-
     report["sourceModel"] = json!("source-model.json");
     report["sourceEntry"] = json!("dist/index.html");
     report["screenDiscovery"]["mode"] = json!("astro-static");
@@ -803,6 +801,8 @@ fn attach_model(
         "routes": extraction.routes.len(),
         "contentModel": true,
     });
+    crate::expanded_archive::attach_to_archive(out, &extraction.model, None, &mut graph, report)?;
+    analysis::store(&graph_path, &graph)?;
     analysis::store(&out.join("report.json"), report)?;
     Ok(())
 }

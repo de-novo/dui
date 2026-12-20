@@ -755,6 +755,8 @@ fn integrate_archive_model(
     if graph.get("sourceInputs").is_some() {
         report["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
     }
+    crate::expanded_archive::attach_to_archive(out, &model, inputs.as_ref(), &mut graph, report)
+        .map_err(|(_, error)| error.to_string())?;
     crate::analysis::store(&out.join("graph.json"), &graph)
         .map_err(|(_, error)| error.to_string())?;
     Ok(())

@@ -95,6 +95,8 @@ function enrichGraph(runDir: string): Record<string, unknown> {
   delete graph.sourceInputs;
   if (fs.existsSync(path.join(runDir, "source-model.json")))
     graph.sourceModel = "source-model.json";
+  if (fs.existsSync(path.join(runDir, "expanded-model.json")))
+    graph.expandedModel = "expanded-model.json";
   if (report.screenDiscovery) graph.screenDiscovery = report.screenDiscovery;
   if (report.locales) graph.locales = report.locales;
   return graph;
@@ -197,6 +199,12 @@ function exportRunToArchive(
 
   if (fs.existsSync(path.join(runDir, "source-model.json"))) {
     fs.copyFileSync(path.join(runDir, "source-model.json"), path.join(dest, "source-model.json"));
+  }
+  if (fs.existsSync(path.join(runDir, "expanded-model.json"))) {
+    fs.copyFileSync(
+      path.join(runDir, "expanded-model.json"),
+      path.join(dest, "expanded-model.json"),
+    );
   }
 
   for (const entry of fs.readdirSync(runDir)) {
