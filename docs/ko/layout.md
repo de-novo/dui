@@ -1,4 +1,5 @@
 # 공유 레이아웃 엔진
+> 2026-12-20: 영어판에 다중 루트(fragment, skip-link + `<header>` + `<main>` + `<footer>`, 혼합 텍스트/요소 루트) 레이아웃 규칙이 추가되었다. 단일 요소 루트는 기존 동작을 유지하고, 여러 최상위 항목은 문서 순서의 normal-flow 뷰포트 블록 컨테이너 안에서 모두 유한 기하를 받는다(#1611, #1494). 이 번역은 아직 반영하지 않았다.
 > 또한 `inlineTruncation`의 줄 안 overflow ellipsis 레이아웃 규칙과 박스 트리에 추가된 `inlineEllipses` 출력은 아직 동기화되지 않았습니다(#1582).
 > 2026-12-20: 영어판에 document ancestry projection의 레이아웃 입력 규칙이 추가되었다. 증명된 inert 외부 컴포넌트 경계는 상자·선택자 조상·위치 의존성을 만들지 않고 `omittedComponentAncestors`는 출처 증거일 뿐 절대 상자로 구체화하지 않는다(#1035). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 텍스트 장식의 paint-only 기하 규칙(장식 잉크는 크기·위치·줄바꿈·baseline·scrollable overflow에 영향을 주지 않고, propagation은 일반 상속이 아님)이 추가되었다(#1580). 이 번역은 아직 반영하지 않았다.

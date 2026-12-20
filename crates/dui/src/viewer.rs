@@ -418,6 +418,13 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
         if root.join("source-model.json").is_file() {
             obj.insert("sourceModel".into(), json!("source-model.json"));
             images.insert("source-model.json".into());
+            if root.join(crate::expanded_archive::ARCHIVE_FILE).is_file() {
+                obj.insert(
+                    "expandedModel".into(),
+                    json!(crate::expanded_archive::ARCHIVE_FILE),
+                );
+                images.insert(crate::expanded_archive::ARCHIVE_FILE.into());
+            }
             // Fonts and other local media share the same flat, content-addressed
             // manifest. No model tree is needed to discover these files.
             for entry in fs::read_dir(root).into_iter().flatten().flatten() {
@@ -1156,6 +1163,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
             return;
         }
         if (archive_name == "source-model.json"
+            || archive_name == crate::expanded_archive::ARCHIVE_FILE
             || archive_name == crate::source_inputs::ARCHIVE_FILE)
             && images.contains(archive_name)
             && let Ok(bytes) = fs::read(root.join(archive_name))
@@ -1719,9 +1727,35 @@ mod tests {
         let (graph, assets) = open_archive(root).expect("open");
         let graph: Value = serde_json::from_slice(&graph.response().expect("body")).expect("json");
         assert_eq!(graph["sourceModel"], "source-model.json");
+        assert!(graph.get("expandedModel").is_none());
         assert_eq!(
             assets,
-            BTreeSet::from([font, image, "source-model.json".into()])
+            BTreeSet::from([font.clone(), image.clone(), "source-model.json".into()])
+        );
+
+        fs::write(
+            root.join(crate::expanded_archive::ARCHIVE_FILE),
+            model.to_string(),
+        )
+        .expect("expanded model");
+        let (graph_with_expanded, assets_with_expanded) =
+            open_archive(root).expect("open with expanded model");
+        let graph_with_expanded: Value =
+            serde_json::from_slice(&graph_with_expanded.response().expect("expanded body"))
+                .expect("expanded json");
+        assert_eq!(graph_with_expanded["sourceModel"], "source-model.json");
+        assert_eq!(
+            graph_with_expanded["expandedModel"],
+            crate::expanded_archive::ARCHIVE_FILE
+        );
+        assert_eq!(
+            assets_with_expanded,
+            BTreeSet::from([
+                font,
+                image,
+                "source-model.json".into(),
+                crate::expanded_archive::ARCHIVE_FILE.into(),
+            ])
         );
     }
 
