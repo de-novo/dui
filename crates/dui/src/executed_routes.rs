@@ -2272,7 +2272,6 @@ export function Route() { return null; }
         let Some(vite) = [
             "fixtures/large-router/node_modules/vite/dist/node/index.js",
             "fixtures/toggle/node_modules/vite/dist/node/index.js",
-            "apps/canvas/node_modules/vite/dist/node/index.js",
         ]
         .into_iter()
         .map(|candidate| repo.join(candidate))

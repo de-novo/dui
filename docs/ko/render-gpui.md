@@ -4,7 +4,7 @@
 
 > 상태: 셀 증명 열 기준 dui 0.4 G3 실험 구현(1983개 셀 중 368개에 공식 렌더러 증명이 있고 1615개는 아직 unsupported)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
 >
-> 출시된 뷰어 역할(2026-12-18 결정; 2026-12-20 출시): 이 어댑터는 `dui.sh/demo/`와 `dui open`이 사용하는 단일 스레드 GPUI WebAssembly 뷰어를 빌드한다(또한 `apps/desktop`의 `dui desktop`과 `dui-layout` 다중 루트 모델 그리기를 공유한다). 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어만 내장하고 `apps/canvas`를 건너뛴다. `apps/canvas`는 지원 중단되었으며 남은 참조가 정리될 때까지 선택적 호환성 폴백으로만 유지된다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
+> 출시된 뷰어 역할(2026-12-18 결정; 2026-12-20 출시): 이 어댑터는 `dui.sh/demo/`와 `dui open`이 사용하는 단일 스레드 GPUI WebAssembly 뷰어를 빌드한다(또한 `apps/desktop`의 `dui desktop`과 `dui-layout` 다중 루트 모델 그리기를 공유한다). 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장하며, 기존 `apps/canvas` 뷰어는 저장소에서 삭제되었다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
 >
 > 앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)): 이 렌더러는 모든 상호작용 화면(`dui open`, `dui desktop`, `dui.sh/demo/`)에서 `apps/canvas`의 기존 HTML 근사 렌더러와 기본 캡처 PNG 카드를 대체하며, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그린다. 정적 `dui.sh` 랜딩·문서 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`, `site/architecture.html`, `site/cli.html`, `site/examples.html`)만 HTML로 남는다. `--capture` PNG는 선택적 픽셀 검증 증거로 남는다. [로드맵](roadmap.md#gpui-app-boundary)을 본다.
 
@@ -31,7 +31,7 @@ Trunk는 상대 에셋 URL을 사용해 git 무시 대상인 `site/demo/` 디렉
 <a id="serve-a-saved-run"></a>
 ### 저장된 실행 열기
 
-릴리스 빌드(`scripts/package-release.mts`, `DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어만 내장하고 지원 중단된 `apps/canvas` 호환성 폴백의 빌드와 내장을 건너뜁니다. `DUI_SKIP_CANVAS=1`도 로컬 빌드에서 `apps/canvas`를 생략합니다. `DUI_EMBED_GPUI_WASM=1`이나 `DUI_SKIP_CANVAS=1` 없는 일반 로컬 `cargo build -p dui`는 Trunk를 호출하지 않으며 남은 참조가 정리될 때까지 지원 중단된 `apps/canvas` 호환성 폴백을 계속 내장합니다(`DUI_EMBED_GPUI_WASM=1` 또는 `DUI_SKIP_CANVAS=1`과 함께 명시적으로 유지하려면 `DUI_EMBED_CANVAS=1`을 전달합니다). 로컬 체크아웃에서 GPUI 뷰어를 제공하려면 단일 스레드 번들을 한 번 빌드합니다. CLI 의존성이 설치된 저장소 루트에서 다음 명령을 실행합니다.
+릴리스 빌드(`scripts/package-release.mts`, `DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장합니다. `apps/canvas`는 삭제되었으므로 `DUI_EMBED_GPUI_WASM=1` 없는 일반 로컬 `cargo build -p dui`는 뷰어를 내장하지 않고 Trunk도 호출하지 않으며, 이때 `dui open`은 `DUI_GPUI_WEB_DIR`이나 체크아웃의 `adapters/render-gpui/target/web`에서 찾은 번들을 제공합니다. 로컬 체크아웃에서 GPUI 뷰어를 제공하려면 단일 스레드 번들을 한 번 빌드합니다. CLI 의존성이 설치된 저장소 루트에서 다음 명령을 실행합니다.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -43,7 +43,7 @@ DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-brow
 
 `RUN_DIR`은 `map` 결과의 `output` 디렉터리로 바꿉니다. 비교하려면 같은 프로젝트의 실행 두 개를 최신 순으로 전달합니다. 출력된 URL을 열거나 Chromium이 있는 환경에서 `node adapters/render-gpui/scripts/verify-dui-open.mjs URL`을 실행합니다. 필요하면 `DUI_CHROMIUM`에 실행 파일 경로를 지정합니다. 이 검사는 두 뷰포트, 확장 모델, 화면 선택, 인스펙터 탭, 리뷰 요청, 비공유 WebAssembly 메모리를 검증합니다. 프레임을 저장하려면 기존 디렉터리를 `DUI_OPEN_FRAMES`에 지정합니다.
 
-`apps/canvas`를 빌드하거나 내장하지 않고 미리 빌드한 디렉터리를 바이너리에 패키징하려면 `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`를 실행합니다(비내장 로컬 빌드에서 `apps/canvas`를 생략하려면 `DUI_SKIP_CANVAS=1`을 추가합니다). 빌드는 기본적으로 `adapters/render-gpui/target/web`을 읽으며, `DUI_GPUI_WEB_DIR`로 덮어쓸 수 있습니다. 빌드 시 상대 경로는 저장소 루트에서, 런타임 경로는 작업 디렉터리에서 시작합니다. [로컬 뷰어 선택과 아카이브 URL](web-viewer.md#local-viewer)을 참고하세요.
+미리 빌드한 디렉터리를 바이너리에 패키징하려면 `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`를 실행합니다. 빌드는 기본적으로 `adapters/render-gpui/target/web`을 읽으며, `DUI_GPUI_WEB_DIR`로 덮어쓸 수 있습니다. 빌드 시 상대 경로는 저장소 루트에서, 런타임 경로는 작업 디렉터리에서 시작합니다. [로컬 뷰어 선택과 아카이브 URL](web-viewer.md#local-viewer)을 참고하세요.
 
 <a id="deep-links-and-live-comments"></a>
 ### 딥 링크와 실시간 코멘트

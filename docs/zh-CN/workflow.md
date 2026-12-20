@@ -128,7 +128,7 @@ flowchart LR
 | `area:adapters` | `crates/adapters/*` 和 `packages/ts-sidecar`：语言、宿主和渲染器适配器 |
 | `area:app` | `dui-app` 和 `dui-cli`：effect 解释器、缓存、CLI、MCP 服务器、画布服务器 |
 | `area:rules` | `rules/` 规则包和 schema、`stacks.toml`、`fixtures/` |
-| `area:canvas` | `apps/canvas` 和 `packages/schemas` |
+| `area:canvas` | GPUI 查看器（`adapters/render-gpui`、`apps/desktop`）和 `packages/schemas` |
 | `area:docs` | `docs/`、README、`CONTRIBUTING.md`、`AGENTS.md` |
 | `area:tooling` | `xtask`、CI 工作流、许可证和依赖检查、Renovate 配置 |
 

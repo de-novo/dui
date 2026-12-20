@@ -9,7 +9,6 @@ on:
       - "Cargo.lock"
       - "crates/**"
       - "adapters/**"
-      - "apps/canvas/**"
       - "fixtures/**"
       - "packages/**"
       - "rules/**"
@@ -27,7 +26,6 @@ on:
       - "Cargo.lock"
       - "crates/**"
       - "adapters/**"
-      - "apps/canvas/**"
       - "fixtures/**"
       - "packages/**"
       - "rules/**"
@@ -61,11 +59,11 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            apps/canvas/package-lock.json
+            fixtures/large-router/package-lock.json
       - name: Install Node.js build dependencies
         run: |
           npm ci
-          npm ci --prefix apps/canvas
+          npm ci --prefix fixtures/large-router
           node --version
           npm --version
       - name: Use the latest stable Rust toolchain
