@@ -11273,6 +11273,237 @@
       "viewerCssProperty": null
     },
     {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "font-feature-settings",
+      "cssInputNames": [
+        "font",
+        "font-feature-settings",
+        "font-kerning",
+        "font-variant",
+        "font-variant-alternates",
+        "font-variant-caps",
+        "font-variant-east-asian",
+        "font-variant-emoji",
+        "font-variant-ligatures",
+        "font-variant-numeric",
+        "font-variant-position"
+      ],
+      "directChromeCssInputNames": [],
+      "effectClasses": [
+        "conservative",
+        "font-shaping"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "font-shaping",
+          "classified": true,
+          "cssProperty": "font-feature-settings"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "font-shaping",
+          "classified": true,
+          "cssProperty": "font-kerning"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-variant"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-variant-alternates"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-variant-caps"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-variant-east-asian"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-variant-emoji"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "font-shaping",
+          "classified": true,
+          "cssProperty": "font-variant-ligatures"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "font-shaping",
+          "classified": true,
+          "cssProperty": "font-variant-numeric"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-variant-position"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "font",
+        "font-feature-settings",
+        "font-kerning",
+        "font-variant",
+        "font-variant-alternates",
+        "font-variant-caps",
+        "font-variant-east-asian",
+        "font-variant-emoji",
+        "font-variant-ligatures",
+        "font-variant-numeric",
+        "font-variant-position"
+      ],
+      "inherited": true,
+      "property": "fontFeatures",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 3,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": "font-feature-settings"
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "font-variation-settings",
+      "cssInputNames": [
+        "font",
+        "font-optical-sizing",
+        "font-stretch",
+        "font-variation-settings"
+      ],
+      "directChromeCssInputNames": [],
+      "effectClasses": [
+        "conservative",
+        "font-shaping"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-optical-sizing"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-stretch"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "font-shaping",
+          "classified": true,
+          "cssProperty": "font-variation-settings"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "font",
+        "font-optical-sizing",
+        "font-stretch",
+        "font-variation-settings"
+      ],
+      "inherited": true,
+      "property": "fontVariationAxes",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 3,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
       "affectsGeometry": false,
       "canonicalCssProperty": "text-decoration-color",
       "cssInputNames": [
@@ -14325,28 +14556,7 @@
       "affectsPaint": true,
       "category": "font-shaping",
       "classified": true,
-      "cssProperty": "font-feature-settings"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "font-shaping",
-      "classified": true,
-      "cssProperty": "font-kerning"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
       "cssProperty": "font-language-override"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-optical-sizing"
     },
     {
       "affectsLayout": true,
@@ -14361,13 +14571,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "font-size-adjust"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-stretch"
     },
     {
       "affectsLayout": true,
@@ -14396,69 +14599,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "font-synthesis-weight"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-variant"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-variant-alternates"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-variant-caps"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-variant-east-asian"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-variant-emoji"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "font-shaping",
-      "classified": true,
-      "cssProperty": "font-variant-ligatures"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "font-shaping",
-      "classified": true,
-      "cssProperty": "font-variant-numeric"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-variant-position"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "font-shaping",
-      "classified": true,
-      "cssProperty": "font-variation-settings"
     },
     {
       "affectsLayout": false,
@@ -16032,7 +16172,7 @@
   "summary": {
     "chromePropertiesMeasured": 716,
     "inputConverterRegistryEntries": 0,
-    "modelProperties": 138,
+    "modelProperties": 140,
     "modelPropertiesWithoutRendererSupport": 3,
     "renderers": {
       "android": {
@@ -16060,10 +16200,10 @@
         "total": 1450
       },
       "web": {
-        "supported": 2245,
-        "total": 2412
+        "supported": 2251,
+        "total": 2420
       }
     },
-    "unmappedChromeProperties": 498
+    "unmappedChromeProperties": 485
   }
 }
