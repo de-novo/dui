@@ -18142,7 +18142,12 @@ fn browserless_expand_cli_models_visibility_and_records_unmodeled_winners() {
     );
 }
 
-fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -> String {
+fn seed_remote_cache_typed(
+    cache: &Path,
+    url: &str,
+    content_type: Option<&str>,
+    body: &[u8],
+) -> String {
     use sha2::{Digest, Sha256};
     let sha256 = format!("{:x}", Sha256::digest(body));
     // A font fetch is CORS-mode, so a font URL seeds the response to a request carrying
@@ -18156,7 +18161,7 @@ fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -
             url: url.to_owned(),
             final_url: url.to_owned(),
             status: 200,
-            content_type: Some(content_type.to_owned()),
+            content_type: content_type.map(str::to_owned),
             access_control_allow_origin: Some("*".to_owned()),
             request_origin: font_url.then(|| dui_built_css::remote::DOCUMENT_ORIGIN.to_owned()),
             sha256: sha256.clone(),
@@ -18167,6 +18172,10 @@ fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -
     )
     .expect("seed remote cache");
     sha256
+}
+
+fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -> String {
+    seed_remote_cache_typed(cache, url, Some(content_type), body)
 }
 
 fn generated_sfnt(advance: u16) -> Vec<u8> {
@@ -18666,6 +18675,7 @@ fn remote_non_css_response_is_refused_as_a_stylesheet() {
     let out = directory.path().join("refused-remote.json");
     let (response, stderr) = run_expand_offline(directory.path(), &out, &cache, &[]);
     assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["unknownSheetCount"], 0, "{response}");
     // A cross-origin text/plain response is never a stylesheet, in any document mode.
     assert_eq!(runtime_order_font_size(&out), Some(11.0));
     let model: Value =
@@ -18677,6 +18687,146 @@ fn remote_non_css_response_is_refused_as_a_stylesheet() {
             .any(|message| message.contains(REMOTE_SHEET) && message.contains("not text/css")),
         "{failed:?}"
     );
+}
+
+#[test]
+fn remote_untyped_stylesheet_stays_unknown_on_executed_path() {
+    for (label, content_type, expected_description) in [
+        ("absent", None, "no content type"),
+        ("empty", Some(""), "empty content type"),
+        (
+            "x-unknown",
+            Some("application/x-unknown-content-type"),
+            "application/x-unknown-content-type",
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_remote_stylesheet_fixture(directory.path());
+        let cache = directory.path().join("remote-cache");
+        seed_remote_cache_typed(
+            &cache,
+            REMOTE_SHEET,
+            content_type,
+            b".runtime-order-target { font-size: 31px; }",
+        );
+        let out = directory.path().join(format!("untyped-{label}.json"));
+        let (response, stderr) = run_expand_offline(directory.path(), &out, &cache, &[]);
+        assert_eq!(response["status"], "ok", "{label}: {stderr} {response}");
+        assert_eq!(response["unknownSheetCount"], 1, "{label}: {response}");
+        // Chrome still applies an untyped stylesheet, so dui must neither prove the
+        // earlier local winner nor guess rules from the untyped sheet.
+        assert_eq!(runtime_order_font_size(&out), None, "{label}");
+        let model: Value = serde_json::from_slice(&fs::read(&out).expect("expanded output"))
+            .expect("expanded json");
+        assert!(
+            diagnostics_with_code(&model, "stylesheet-load-failed").is_empty(),
+            "{label}: untyped response is not a proven refusal: {}",
+            model["diagnostics"]
+        );
+        let unknown = model["builtCssCascade"]["unknownSheets"]
+            .as_array()
+            .expect("unknownSheets array");
+        assert!(
+            unknown.iter().any(|sheet| {
+                sheet["href"] == REMOTE_SHEET
+                    && sheet["reason"].as_str().is_some_and(|reason| {
+                        reason.contains("content type is not proven")
+                            && reason.contains(expected_description)
+                    })
+            }),
+            "{label}: {unknown:?}"
+        );
+        assert!(
+            model["executedDocument"]["remoteResources"]
+                .as_array()
+                .is_some_and(|resources| resources
+                    .iter()
+                    .any(|resource| resource["url"] == REMOTE_SHEET)),
+            "{label}: provenance recorded: {}",
+            model["executedDocument"]
+        );
+    }
+}
+
+#[test]
+fn remote_untyped_import_leaves_owning_sheet_unknown_while_text_plain_is_refused() {
+    let write_import_fixture = |root: &Path| {
+        write_fixture(root, &runtime_target_script(""));
+        fs::write(
+            root.join("project/dist/assets/first.css"),
+            format!(
+                r#"@import url("{REMOTE_SHEET}");
+.runtime-order-target {{ font-size: 11px; }}"#
+            ),
+        )
+        .expect("first css with remote import");
+        insert_head_fixture_markup(root, r#"<link rel="stylesheet" href="/assets/first.css">"#);
+    };
+
+    for (label, content_type, expected_description) in [
+        ("absent", None, "no content type"),
+        ("empty", Some(""), "empty content type"),
+        (
+            "x-unknown",
+            Some("application/x-unknown-content-type"),
+            "application/x-unknown-content-type",
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_import_fixture(directory.path());
+        let cache = directory.path().join("remote-cache");
+        seed_remote_cache_typed(
+            &cache,
+            REMOTE_SHEET,
+            content_type,
+            b".runtime-order-target { font-size: 31px; }",
+        );
+        let out = directory
+            .path()
+            .join(format!("untyped-import-{label}.json"));
+        let (response, stderr) = run_expand_offline(directory.path(), &out, &cache, &[]);
+        assert_eq!(response["status"], "ok", "{label}: {stderr} {response}");
+        assert_eq!(response["unknownSheetCount"], 1, "{label}: {response}");
+        assert_eq!(runtime_order_font_size(&out), None, "{label}");
+        let model: Value = serde_json::from_slice(&fs::read(&out).expect("expanded output"))
+            .expect("expanded json");
+        assert!(
+            diagnostics_with_code(&model, "stylesheet-load-failed").is_empty(),
+            "{label}: {}",
+            model["diagnostics"]
+        );
+        let unknown = model["builtCssCascade"]["unknownSheets"]
+            .as_array()
+            .expect("unknownSheets array");
+        assert!(
+            unknown.iter().any(|sheet| {
+                sheet["href"]
+                    .as_str()
+                    .is_some_and(|href| href.ends_with("/assets/first.css"))
+                    && sheet["reason"].as_str().is_some_and(|reason| {
+                        reason.contains(REMOTE_SHEET)
+                            && reason.contains("content type is not proven")
+                            && reason.contains(expected_description)
+                    })
+            }),
+            "{label}: {unknown:?}"
+        );
+    }
+
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_import_fixture(directory.path());
+    let cache = directory.path().join("remote-cache");
+    seed_remote_cache(
+        &cache,
+        REMOTE_SHEET,
+        "text/plain",
+        b".runtime-order-target { font-size: 31px; }",
+    );
+    let out = directory.path().join("refused-import.json");
+    let (response, stderr) = run_expand_offline(directory.path(), &out, &cache, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["unknownSheetCount"], 0, "{response}");
+    assert_eq!(runtime_order_font_size(&out), Some(11.0));
 }
 
 #[test]

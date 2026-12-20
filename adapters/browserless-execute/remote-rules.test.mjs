@@ -5,6 +5,8 @@ import {
   corsDecision,
   imageContentTypeAccepted,
   imageResponseDecision,
+  remoteStylesheetDecision,
+  stylesheetContentTypeRefused,
 } from './remote-rules.mjs';
 
 const origin = 'https://app.example';
@@ -90,4 +92,33 @@ test('unavailable input stays pending rather than becoming a browser refusal', (
   );
   assert.equal(decision.outcome, 'unavailable');
   assert.match(decision.reason, /offline: the remote resource cache has no copy/);
+});
+
+test('remote stylesheet MIME check refuses declared non-CSS and keeps untyped unknown', () => {
+  const href = 'https://styles.example.test/remote.css';
+  for (const type of ['text/css', 'Text/CSS; charset=utf-8']) {
+    assert.equal(stylesheetContentTypeRefused(type), false);
+    const decision = remoteStylesheetDecision({ status: 'fetched', contentType: type, body: '.x{}' }, href);
+    assert.equal(decision.outcome, 'accepted');
+    assert.equal(decision.contentType, type);
+  }
+  for (const type of ['text/plain', 'text/html; charset=utf-8', 'image/png']) {
+    assert.equal(stylesheetContentTypeRefused(type), true);
+    const decision = remoteStylesheetDecision({ status: 'fetched', contentType: type, body: '' }, href);
+    assert.equal(decision.outcome, 'refused');
+    assert.match(decision.reason, /not text\/css/);
+  }
+  for (const type of [undefined, null, '', '   ', 'application/x-unknown-content-type', 'application/x-unknown-content-type; charset=utf-8']) {
+    assert.equal(stylesheetContentTypeRefused(type), false);
+    const decision = remoteStylesheetDecision({ status: 'fetched', contentType: type, body: '' }, href);
+    assert.equal(decision.outcome, 'unknown');
+    assert.match(decision.reason, /content type is not proven/);
+    assert.match(decision.reason, /a browser may still apply it as CSS/);
+  }
+  const unavailable = remoteStylesheetDecision(
+    { status: 'unavailable', reason: 'offline: the remote resource cache has no copy' },
+    href,
+  );
+  assert.equal(unavailable.outcome, 'unavailable');
+  assert.match(unavailable.reason, /offline/);
 });
