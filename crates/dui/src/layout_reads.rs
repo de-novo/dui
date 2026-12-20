@@ -1095,6 +1095,19 @@ fn vertical_align_length_unproven(display: &str, tag: &str) -> bool {
     applies && !implemented
 }
 
+/// CSS Scrollbars 1 §3 and CSS Overflow 3 §5.1: the scroll-indicator thickness and
+/// gutter apply to scroll containers only, so an undecided `scrollbar-width` or
+/// `scrollbar-gutter` declaration cannot change the geometry of an element that cannot
+/// be a scroll container. Every other property follows its modeled geometry effect.
+fn undecided_value_affects_geometry(property: sm::StyleProperty, scroll_container: bool) -> bool {
+    dui_layout::property_affects_geometry(property)
+        && (scroll_container
+            || !matches!(
+                property,
+                sm::StyleProperty::ScrollbarWidth | sm::StyleProperty::ScrollbarGutter
+            ))
+}
+
 /// An element `dui-layout` did not lay out as a box of its own although its parent is
 /// laid out: it is part of an ancestor's inline content (text with nested inline
 /// elements, or a form control's options), which the ancestor's box measures as a whole.
@@ -1107,17 +1120,24 @@ fn folded(
     ignored_unmodeled: &std::collections::BTreeSet<String>,
     float_inapplicable: bool,
     vertical_align_unproven: bool,
+    scroll_container: bool,
 ) -> LocalProof {
     let column = ["col", "colgroup"]
         .iter()
         .any(|tag| element.tag.eq_ignore_ascii_case(tag));
     let unknown = vertical_align_unproven
         || column
-        || !own_geometry_unknowns(element, None, true, ignored_unmodeled, float_inapplicable)
-            .is_empty()
+        || !own_geometry_unknowns(
+            element,
+            None,
+            scroll_container,
+            ignored_unmodeled,
+            float_inapplicable,
+        )
+        .is_empty()
         || element.style.iter().any(|declaration| {
-            dui_layout::property_affects_geometry(declaration.property)
-                && value_unresolved(&declaration.value)
+            value_unresolved(&declaration.value)
+                && undecided_value_affects_geometry(declaration.property, scroll_container)
         });
     LocalProof {
         proof,
@@ -3796,11 +3816,11 @@ impl<'a> Context<'a> {
                 .style_keyword(id, P::Display)
                 .unwrap_or_else(|| dui_layout::default_display(&element.tag))
                 != "inline"
-            || !own_geometry_unknowns(element, None, true, &Default::default(), false).is_empty()
-            || element
-                .style
-                .iter()
-                .any(|d| d.when.is_some() || value_unresolved(&d.value))
+            || !own_geometry_unknowns(element, None, false, &Default::default(), false).is_empty()
+            || element.style.iter().any(|d| {
+                (d.when.is_some() || value_unresolved(&d.value))
+                    && undecided_value_affects_geometry(d.property, false)
+            })
             || [
                 P::BorderWidth,
                 P::BorderLeftWidth,
@@ -3919,6 +3939,7 @@ impl<'a> Context<'a> {
                     &ignored_unmodeled,
                     float_inapplicable,
                     vertical_align_unproven,
+                    self.scrollbar_geometry_applicable(id),
                 );
             }
         }
@@ -3961,6 +3982,7 @@ impl<'a> Context<'a> {
                     &ignored_unmodeled,
                     float_inapplicable,
                     vertical_align_unproven,
+                    self.scrollbar_geometry_applicable(id),
                 );
             }
         }
@@ -3971,6 +3993,7 @@ impl<'a> Context<'a> {
                 &ignored_unmodeled,
                 float_inapplicable,
                 vertical_align_unproven,
+                self.scrollbar_geometry_applicable(id),
             );
         };
         if !finite(node) {
@@ -4484,6 +4507,26 @@ impl<'a> Context<'a> {
         [fact.overflow_x.as_deref(), fact.overflow_y.as_deref()]
             .into_iter()
             .any(|value| !matches!(value, None | Some("visible" | "clip")))
+    }
+
+    /// Whether an undecided scroll-indicator declaration can change this element's
+    /// geometry at all. CSS Overflow 3 §5.1: only a scroll container reserves
+    /// scroll-indicator space, and an element whose overflow is proven `visible` or
+    /// `clip` on both axes never is one. The settled declarations are the evidence:
+    /// folded inline content has no layout fact, but its cascade is complete. An
+    /// undecided or non-keyword overflow winner stays conservative, and such an
+    /// element independently taints through overflow's own geometry effect.
+    fn scrollbar_geometry_applicable(&self, id: &str) -> bool {
+        use sm::StyleProperty as P;
+        let Some(entry) = self.elements.get(id) else {
+            return true;
+        };
+        [P::OverflowX, P::OverflowY].into_iter().any(|property| {
+            !matches!(
+                keyword_final_value(entry.element, property, "visible"),
+                Some("visible" | "clip")
+            )
+        })
     }
 
     /// Whether the element clips its descendants' overflow; `None` when `clip` makes the

@@ -7808,6 +7808,139 @@ if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
     );
 }
 
+/// CSS Scrollbars 1 §3 and CSS Overflow 3 §5.1: the scroll-indicator thickness applies
+/// to scroll containers only. Undecided `@supports` evidence on inline elements folded
+/// into an ancestor's inline content cannot change any box geometry, so siblings in the
+/// same flow must stay fully proven.
+#[test]
+fn undecided_scrollbar_evidence_on_folded_inline_keeps_flow_siblings_proven() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '@supports (scrollbar-width: thin){*{scrollbar-width:thin;scrollbar-color:#444 transparent}} body{margin:0} widget-host{display:inline} .inner-block{display:block;width:50px;height:20px} .row{display:flex;width:320px;height:40px}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+const host = document.createElement('widget-host');
+const inner = document.createElement('div');
+inner.className = 'inner-block';
+host.appendChild(inner);
+root.appendChild(host);
+const row = document.createElement('div');
+row.className = 'row';
+root.appendChild(row);
+const rect = row.getBoundingClientRect();
+if (Number.isFinite(rect.width) && Number.isFinite(rect.height)) {
+  row.setAttribute('data-box', String(rect.width) + 'x' + String(rect.height));
+}
+"#,
+    );
+    let out = directory.path().join("folded-inline.json");
+    let report = directory.path().join("folded-inline-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    assert_eq!(
+        evidence["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        evidence["measurementReads"]
+    );
+    let read = &evidence["measurementReads"]["reads"][0];
+    assert_eq!(read["api"], "getBoundingClientRect");
+    assert_eq!(read["status"], "known", "{read}");
+
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let row = find_element_by_class(&root, "row").expect("row");
+    assert_eq!(row["props"]["data-box"]["value"], "320x40", "{row}");
+}
+
+/// Inherited undecided scroll-indicator evidence: `scrollbar-color` inherits per CSS
+/// Scrollbars 1 §2 but is paint-only, and `scrollbar-width` reserves space in scroll
+/// containers only. Neither can change the geometry of non-scroll-container descendants.
+#[test]
+fn undecided_inherited_scrollbar_evidence_keeps_descendant_reads_proven() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '@supports (scrollbar-width: thin){html{scrollbar-width:thin;scrollbar-color:#444 transparent}} body{margin:0} .probe{width:40px;height:10px;display:block}';
+document.head.appendChild(sheet);
+const probe = document.createElement('main');
+probe.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+probe.className = 'probe';
+document.body.appendChild(probe);
+const width = probe.offsetWidth;
+if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
+"#,
+    );
+    let out = directory.path().join("inherited-scrollbar.json");
+    let report = directory.path().join("inherited-scrollbar-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    assert_eq!(
+        evidence["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        evidence["measurementReads"]
+    );
+    let read = &evidence["measurementReads"]["reads"][0];
+    assert_eq!(read["api"], "offsetWidth");
+    assert_eq!(read["status"], "known", "{read}");
+    assert_eq!(read["answer"], 40.0, "{read}");
+}
+
+/// The same undecided thickness evidence on a proven scroll container must stay honest:
+/// the classic-scrollbar reservation is genuinely undecided there, so content-box reads
+/// in the inline axis cannot be proven while the outer border box stays proven.
+#[test]
+fn undecided_scrollbar_evidence_on_scroll_container_keeps_outer_box_proven() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '@supports (scrollbar-width: thin){.scroller{scrollbar-width:thin}} body{margin:0} .scroller{width:200px;height:100px;overflow:auto;display:block} .after{width:50px;height:10px;display:block}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+const scroller = document.createElement('div');
+scroller.className = 'scroller';
+root.appendChild(scroller);
+const after = document.createElement('div');
+after.className = 'after';
+root.appendChild(after);
+const rect = scroller.getBoundingClientRect();
+const afterRect = after.getBoundingClientRect();
+if (Number.isFinite(rect.width) && Number.isFinite(afterRect.y)) {
+  root.setAttribute('data-box', String(rect.width) + '/' + String(afterRect.y));
+}
+"#,
+    );
+    let out = directory.path().join("scroll-container.json");
+    let report = directory.path().join("scroll-container-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    let reads = evidence["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads");
+    let border_box = reads
+        .iter()
+        .find(|read| read["api"] == "getBoundingClientRect")
+        .expect("border box read");
+    assert_eq!(border_box["status"], "known", "{border_box}");
+    assert_eq!(
+        evidence["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        evidence["measurementReads"]
+    );
+}
+
 /// Paint-only and interaction-only undecided evidence stays visible too. Neither
 /// can change the geometry measured by the bridge.
 #[test]
