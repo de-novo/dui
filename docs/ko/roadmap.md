@@ -150,7 +150,7 @@ flowchart TD
 | 6. Slots, state, and lists | v0.3.0 | UI에서 슬롯 값, 선언된 상태, 리스트 개수(0, 1, many)를 바꾼다. 아이템 스키마로 목 아이템을 자동 생성한다. 숨거나 알 수 없는 타입은 placeholder로 둔다. | `isOpen`이나 리스트 개수를 바꾸면 네트워크와 핸들러 없이 그림이 바뀐다. 저장한 값 세트는 유지된다. |
 | 7. Optional render machine | v0.3.x | 검증용 공통 작업: surface, cell, state, size를 넣고 frame, render tree, fidelity를 받는다. 오래 떠 있는 렌더링 서버와 동시 브라우저 작업 이슈([#343](https://github.com/de-novo/dui/issues/343), [#344](https://github.com/de-novo/dui/issues/344))는 기본 지도가 아니라 이 트랙에 둔다. | 작업이 실행되면 충실도를 기록한다. 기본 지도 CI는 계속 브라우저 없이 돈다. |
 | 8. Figma export | after v0.3.0 | 모델만으로 프레임과 베리언트를 만든다. 가능하면 토큰 이름을 Figma 변수에 대응한다. | 보기 전용 내보내기에 스냅샷이 필요 없다. |
-| 9. GPUI canvas | from v1.0.0 | Rust/GPUI 캔버스 렌더러 하나를, 데스크탑에서는 네이티브로, 웹 앱 캔버스에서는 WASM으로 돌리는 시도를 한다(WebGPU, 실패 시 WebGL2). React 셸(목록, 설정, 폼)은 캔버스 밖에 둔다. 기본 컴포넌트는 GPUI Kit을 쓴다. | 전제: 웹 백엔드가 들어 있는 안정된 공식 `gpui` crate, 한국어 IME와 텍스트 선택이 검증된 것. 웹 전용으로 남을 간극을 계획한다: 접근성·텍스트 선택·찾기를 위한 DOM 오버레이, 번들로 넣는 폰트, 업스트림에서 안정판 제외 옵션이 나오기 전까지는 기본 웹 빌드에 nightly Rust, 캔버스 창은 하나. TypeScript 렌더러와 번들 크기·탭 메모리를 비교 측정하고 숫자를 기록한다(공개된 참고값은 Zed의 Delta 웹 번들, 약 23MB). 그 측정에서 이길 때까지 GPUI 캔버스는 선택 옵션으로 둔다. 그때까지 기본 화면 렌더러는 최소한의 TypeScript/DOM 렌더러다. |
+| 9. GPUI canvas | from v1.0.0 | Rust/GPUI 캔버스 렌더러 하나를, 데스크탑에서는 네이티브로, 웹 앱 캔버스에서는 WASM으로 돌리는 시도를 한다(WebGPU, 실패 시 WebGL2). React 셸(목록, 설정, 폼)은 캔버스 밖에 둔다. 기본 컴포넌트는 GPUI Kit을 쓴다. | 전제: 웹 백엔드가 들어 있는 안정된 공식 `gpui` crate, 한국어 IME와 텍스트 선택이 검증된 것. 웹 전용으로 남을 간극을 계획한다: 접근성·텍스트 선택·찾기를 위한 DOM 오버레이, 번들로 넣는 폰트, 업스트림에서 안정판 제외 옵션이 나오기 전까지는 기본 웹 빌드에 nightly Rust, 캔버스 창은 하나. TypeScript 렌더러와 번들 크기·탭 메모리를 비교 측정하고 숫자를 기록한다(공개된 참고값은 Zed의 Delta 웹 번들, 약 23MB). 그 측정에서 이길 때까지 GPUI 캔버스는 선택 옵션으로 둔다. 그때까지 기본 화면 렌더러는 최소한의 TypeScript/DOM 렌더러다. 앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)): 상호작용하는 모든 화면이 이 앱으로 옮겨 간다. [GPUI 앱 경계](#gpui-app-boundary)를 본다. |
 
 **2단계 측정 (2026-11-27).** 노트북 한 대에서 릴리스 빌드로 `dui map --build-dir`를 처음부터 끝까지 실행했고, 같은 홈에서 두 번씩 돌렸다 ([#368](https://github.com/de-novo/dui/issues/368)). 명시한 대상을 두 번째로 실행하면 모든 셀을 다시 렌더링하므로 캡처 경로는 두 번째 실행에서 얻는 것이 없다. 파일 변경 뒤의 진짜 증분 갱신은 5단계에서 다룬다.
 
@@ -187,6 +187,13 @@ fixture에는 Vite 실행 환경과 고정 주문 데이터를 추가했다. 빌
 **GPUI 캔버스 (v1.0.0부터).** 기본 근사 렌더러가 자리 잡은 뒤에, 최적화 관점에서 Rust/GPUI 캔버스 렌더러 하나를 시도한다. 같은 코드를 데스크탑에서는 네이티브로, 웹 앱 캔버스에서는 WASM으로 돌린다(WebGPU, 실패 시 WebGL2). React 셸(목록, 설정, 폼)은 캔버스 밖에 둔다. 기본 컴포넌트는 GPUI Kit을 쓴다. 앱 안에서 도는 렌더러이지 헤드리스 브라우저가 아니며, 기본 지도 경로의 [절대 하지 않는 것](#never) 규칙은 바뀌지 않는다.
 
 GPUI Kit의 웹 경로는 컴포넌트 시연용이지, 실제 웹 앱 배포 경로로 검증된 것은 아니므로 이 작업은 시도로 남는다. 공식 `gpui` crate가 안정되고 웹 백엔드를 포함한 뒤, 그 백엔드에서 한국어 IME와 텍스트 선택이 검증된 다음에 시작한다. 웹에서만 따로 계획할 간극은 다음과 같다. 브라우저 백엔드에는 접근성 트리가 없으므로(데스크탑은 AccessKit을 씀) 접근성·텍스트 선택·찾기는 DOM 오버레이로 보완한다. 시스템 폰트를 읽지 못하므로 폰트는 직접 넣는다. 업스트림에서 안정판 제외 옵션이 나오기 전까지 기본 웹 빌드는 nightly Rust가 필요하다. 웹 백엔드는 캔버스 창을 하나만 쓴다. 앱 안 검색, 선택, 단축키는 GPUI에서 한 번 만들어 데스크탑과 웹이 같이 쓴다. TypeScript 렌더러와 번들 크기·탭 메모리를 비교 측정하고 숫자를 기록해야 한다. 공개된 참고값은 Zed의 Delta 웹 번들, 약 23MB다. 이 숫자는 dui의 측정값도, 목표도 아니다. 그 측정에서 이길 때까지 GPUI 캔버스는 선택 옵션으로 둔다. 그때까지 기본 화면 렌더러는 최소한의 TypeScript/DOM 렌더러다.
+
+<a id="gpui-app-boundary"></a>
+**GPUI 앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)).** 정적 `dui.sh` 랜딩·문서 페이지(`site/index.html`, `site/architecture.html`, `site/cli.html`, `site/examples.html`)만 정적 HTML로 남는다. 상호작용하는 dui 기능은 모두 하나의 GPUI 앱(데스크톱은 네이티브, 브라우저는 단일 스레드 WebAssembly)에서 돌며, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그린다. 대상은 `dui.sh/demo/` 쇼케이스, `dui open`, `dui desktop` 카드, 2D 화면 지도, 상태·슬롯·너비 전환, 요소 인스펙터, diff와 비교, 코멘트, 검색이다. 교체 대상:
+- `apps/canvas`의 HTML 근사 렌더러(`ApproximateModelFrame.tsx`, `directCss.ts`)와 그것을 둘러싼 React/DOM 지도.
+- 기본 캡처 PNG 카드: `CaptureCard.tsx`, 데스크톱 뷰어의 PNG `RenderImage` 카드, Pages 데모의 PNG 아카이브.
+
+`--capture` PNG는 선택적 픽셀 검증 증거로만 남고 기본 카드를 채우지 않는다. 각 대상을 언제 걷어낼지는 9단계의 전환 기준과 스파이크([#1494](https://github.com/de-novo/dui/issues/1494))가 정한다. 단일 뷰어 결정은 [#1493](https://github.com/de-novo/dui/issues/1493)이다.
 
 **호스팅 방향.** Sentry와 비슷한 모델도 검토 중이다. 핵심 CLI(`dui map`, diff, 로컬 렌더링, JSON 내보내기)는 오픈소스로 두고, 나중에 호스팅 서비스를 둘 수 있다. 그 서비스는 CI에서 올린 결과와 코드 위치 매핑을 보관하고, PR마다 화면 비교를 보여 주고, Figma 플러그인과 동기화하고, 디자인 코멘트를 코드 위치로 연결하며, 팀 권한을 다룬다. 지금은 방향만 적어 둔 것이고, 하기로 정한 것은 아니다.
 
