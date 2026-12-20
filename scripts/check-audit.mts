@@ -278,7 +278,7 @@ async function withGpuiViewer<T>(pageUrl: string, verify: (session: GpuiSession)
     };
     const readState = async () =>
       (await evaluate(
-        'JSON.parse(document.documentElement.dataset.duiGpui || "{}")',
+        'JSON.parse(document.documentElement?.dataset?.duiGpui || "{}")',
       )) as GpuiViewerState;
     const waitUntil = async (label: string, check: (state: GpuiViewerState) => boolean) => {
       const deadline = Date.now() + 60_000;
