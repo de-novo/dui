@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decodeOverview } from "../src/data/overview.ts";
+import { decodeOverview, splitRedirectedFrom } from "../src/data/overview.ts";
 
 const entry = { path: "/", width: 375, status: "verified", image: "entry.png" };
 const graph = {
@@ -138,8 +138,37 @@ test("declared redirect edges label their target screen instead of becoming card
     overview: [],
   });
   assert.equal(decoded.screens.length, 1);
-  assert.deepEqual(decoded.screens[0].redirectedFrom, ["/", "/legacy"]);
+  assert.deepEqual(decoded.screens[0].redirectedFrom, [{ route: "/" }, { route: "/legacy" }]);
   assert.equal(decoded.links.length, 0);
+});
+
+test("redirect edges carry the model evidence that labels observed and declared badges", () => {
+  const decoded = decodeOverview({
+    nodes: [{ kind: "screen", id: "route:/dashboard", label: "/dashboard" }],
+    edges: [
+      {
+        kind: "redirectsTo",
+        source: "redirect:/",
+        from: "/",
+        target: "route:/dashboard",
+        evidence: "observed-all-states",
+      },
+      {
+        kind: "redirectsTo",
+        source: "redirect:/legacy",
+        from: "/legacy",
+        target: "route:/dashboard",
+        evidence: "router-redirect-field",
+      },
+    ],
+    overview: [],
+  });
+  const entries = decoded.screens[0].redirectedFrom ?? [];
+  assert.deepEqual(entries, [
+    { route: "/", evidence: "observed-all-states" },
+    { route: "/legacy", evidence: "router-redirect-field" },
+  ]);
+  assert.deepEqual(splitRedirectedFrom(entries), { declared: ["/legacy"], observed: ["/"] });
 });
 
 test("prerendered instances of a shared component use their own paths as titles", () => {
