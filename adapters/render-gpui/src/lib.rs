@@ -23,6 +23,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 mod shared;
+pub mod viewer;
 pub use shared::{
     GlyphCoverage, SharedLayout, SharedPaintContext, flatten_boxes, flatten_layout_evidence,
     layout_shared, render_shared_tree, shared_paint_context,
@@ -4848,9 +4849,10 @@ mod tests {
             ("listMarkerColor", "color test"),
         ] {
             assert!(
-                report.unresolved.iter().any(|item| {
-                    item.property == property && item.reason.contains(reason)
-                }),
+                report
+                    .unresolved
+                    .iter()
+                    .any(|item| { item.property == property && item.reason.contains(reason) }),
                 "missing {property} issue: {report:?}"
             );
         }

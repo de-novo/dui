@@ -14,15 +14,17 @@ function option(name, fallback) {
   return index >= 0 ? process.argv[index + 1] : fallback;
 }
 
+const fallback = process.argv.includes("--webgl2");
+const prefix = fallback ? "map-webgl2" : "map";
 const width = Number(option("--width", "390"));
 const height = Number(option("--height", "844"));
 const output = option(
   "--out",
-  path.join(adapterRoot, "evidence", `web-${width}x${height}.png`),
+  path.join(adapterRoot, "evidence", `${prefix}-${width}x${height}.png`),
 );
 const reportOut = option(
   "--report",
-  path.join(adapterRoot, "evidence", `web-${width}x${height}.json`),
+  path.join(adapterRoot, "evidence", `${prefix}-${width}x${height}.json`),
 );
 const dist = option("--dist", path.join(adapterRoot, "target/web"));
 
@@ -95,6 +97,7 @@ async function startChrome() {
     chromeBin,
     [
       "--headless",
+      ...(fallback ? ["--disable-features=WebGPUService", "--disable-blink-features=WebGPU"] : []),
       "--no-sandbox",
       "--no-first-run",
       "--use-mock-keychain",
@@ -186,6 +189,78 @@ async function evaluate(call, expression, awaitPromise = false) {
   return result.result?.value;
 }
 
+async function exerciseMap(call, initial) {
+  const passed = [];
+  const center = width / 2;
+  const toolbar = height - 32;
+  async function check(name, condition) {
+    const deadline = Date.now() + 8000;
+    let current;
+    while (Date.now() < deadline) {
+      current = await evaluate(call, "JSON.parse(document.documentElement.dataset.duiGpui)");
+      if (condition(current)) {
+        passed.push(name);
+        return current;
+      }
+      await delay(50);
+    }
+    throw new Error(`${name} failed: ${JSON.stringify(current)}`);
+  }
+  const pointer = (type, x, y, buttons = 0) =>
+    call("Input.dispatchMouseEvent", {
+      type, x, y, buttons, button: "left", clickCount: 1,
+    });
+  async function click(x, y) {
+    await pointer("mouseMoved", x, y);
+    await pointer("mousePressed", x, y, 1);
+    await pointer("mouseReleased", x, y);
+  }
+  async function key(key, code) {
+    await call("Input.dispatchKeyEvent", {
+      type: "keyDown", key, code, text: key.length === 1 ? key : "",
+    });
+    await call("Input.dispatchKeyEvent", { type: "keyUp", key, code });
+  }
+  await click(center + 80, toolbar);
+  const zoomed = await check("zoom button", (s) => s.zoom > initial.zoom);
+  await pointer("mousePressed", center, 240, 1);
+  await pointer("mouseMoved", center + 60, 280, 1);
+  await pointer("mouseReleased", center + 60, 280);
+  await check("drag", (s) => s.pan[0] > zoomed.pan[0] + 40 && s.selected === null);
+  await call("Input.dispatchMouseEvent", {
+    type: "mouseWheel", x: center, y: 280, deltaX: 0, deltaY: -160,
+  });
+  await check("wheel", (s) => s.zoom > zoomed.zoom);
+  await click(center + 132, toolbar);
+  await check("fit", (s) => s.zoom === initial.zoom);
+  await click(initial.pan[0] + initial.zoom * 195, initial.pan[1] + initial.zoom * 330);
+  await check("inspect node", (s) => s.selected === 0 && s.node);
+  await key("s", "KeyS");
+  await check("slot", (s) => s.slots?.[0] === "Weekend pass");
+  await key("ArrowRight", "ArrowRight");
+  await check("arrow", (s) => s.selected === 1);
+  await key("Tab", "Tab");
+  await check("tab", (s) => s.selected === 2);
+  await key("Escape", "Escape");
+  await check("close", (s) => s.selected === null && s.zoom === initial.zoom);
+  await click(width - 48, 32);
+  await check("theme", (s) => s.theme === "dark");
+  await click(width - 132, 32);
+  await check("viewport", (s) => s.viewport[0] === 1440 && s.painted === 40);
+  await key("/", "Slash");
+  for (const c of "seoul") await key(c, `Key${c.toUpperCase()}`);
+  await check("filter", (s) => s.visible === 5 && s.filter === "seoul");
+  await key("Escape", "Escape");
+  const reset = await check("clear filter", (s) => s.visible === 40);
+  await key("+", "Equal");
+  const enlarged = await check("plus", (s) => s.zoom > reset.zoom);
+  await key("-", "Minus");
+  await check("minus", (s) => s.zoom < enlarged.zoom);
+  await key("0", "Digit0");
+  await check("reset", (s) => s.zoom === reset.zoom);
+  return passed;
+}
+
 let server;
 let chromeSession;
 let ws;
@@ -196,12 +271,17 @@ try {
   ws = page.ws;
   const call = page.call;
   const consoleMessages = [];
+  const errors = [];
   ws.addEventListener("message", (event) => {
     const message = JSON.parse(String(event.data));
+    if (message.method === "Runtime.exceptionThrown") {
+      errors.push(message.params.exceptionDetails.exception?.description ?? "Uncaught exception");
+    }
     if (message.method !== "Runtime.consoleAPICalled") return;
     const text = (message.params?.args ?? [])
       .map((argument) => argument.value ?? argument.description ?? "")
       .join(" ");
+    if (message.params.type === "error") errors.push(text);
     consoleMessages.push(text);
   });
   await call("Page.enable");
@@ -211,6 +291,20 @@ try {
     height,
     deviceScaleFactor: 1,
     mobile: false,
+  });
+  // Measure from navigation to the first frame opportunity after GPUI paints.
+  await call("Page.addScriptToEvaluateOnNewDocument", {
+    source: `addEventListener("TrunkApplicationStarted", event => {
+      window.mapMemory = event.detail.wasm.memory;
+    }, {once: true});
+    new MutationObserver((_, observer) => {
+      const state = JSON.parse(document.documentElement?.dataset.duiGpui || "null");
+      if (!state?.ready) return;
+      observer.disconnect();
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        window.firstMapFrame = performance.now();
+      }));
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-dui-gpui"] });`,
   });
   await call("Page.navigate", { url: server.url });
 
@@ -223,11 +317,11 @@ try {
     );
     if (text) {
       state = JSON.parse(text);
-      if (state.ready === true || state.ready === false) break;
+      if (state.ready === true || state.error) break;
     }
     await delay(100);
   }
-  if (!state) throw new Error("timed out waiting for data-dui-gpui readiness state");
+  if (!state || state.loading) throw new Error("timed out waiting for data-dui-gpui readiness state");
   await evaluate(
     call,
     "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
@@ -237,6 +331,8 @@ try {
   const environment = await evaluate(
     call,
     `(() => ({
+      firstMapFrameMs: window.firstMapFrame,
+      wasmBytes: window.mapMemory?.buffer.byteLength,
       innerWidth: window.innerWidth,
       innerHeight: window.innerHeight,
       devicePixelRatio: window.devicePixelRatio,
@@ -260,9 +356,14 @@ try {
     : /\bGl\b/.test(graphicsMessage ?? "")
       ? "WebGL2"
       : "unknown";
+  const heap = await call("Runtime.getHeapUsage");
+  const interactions = state.ready && process.argv.includes("--interact")
+    ? await exerciseMap(call, state) : [];
   const report = {
-    output,
-    url: server.url,
+    output: path.basename(output),
+    errors,
+    heap,
+    interactions,
     width,
     height,
     environment,
@@ -280,7 +381,10 @@ try {
   fs.writeFileSync(reportOut, `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report));
   if (state.ready !== true) process.exitCode = 1;
-  if (backend === "unknown") process.exitCode = 1;
+  if (backend === "unknown" || (fallback && backend !== "WebGL2")) process.exitCode = 1;
+  if (errors.length || environment.crossOriginIsolated || environment.canvasCount !== 1 ||
+      state.cards < 40 || state.painted !== state.cards || state.edges < 1 ||
+      !environment.firstMapFrameMs) process.exitCode = 1;
 } catch (error) {
   console.error(error.stack || error.message);
   process.exitCode = 1;
