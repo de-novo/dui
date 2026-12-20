@@ -167,6 +167,36 @@ impl Viewer {
                     .child("Project"),
             );
         }
+        // Keep every project reachable on narrow displays and large manifests.
+        let count = self.projects.len();
+        if count > if small { 3 } else { 5 } {
+            let i = self.active_project;
+            let name = compact_project_label(&self.projects[i].entry.name, small);
+            return row
+                .child(self.pill(
+                    "previous-project",
+                    "Previous",
+                    false,
+                    Action::Project((i + count - 1) % count),
+                    cx,
+                ))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .text_center()
+                        .text_size(px(13.))
+                        .child(format!("{} / {count}   {name}", i + 1)),
+                )
+                .child(self.pill(
+                    "next-project",
+                    "Next",
+                    false,
+                    Action::Project((i + 1) % count),
+                    cx,
+                ));
+        }
         for (idx, project) in self.projects.iter().enumerate() {
             let active = idx == self.active_project;
             let label = compact_project_label(&project.entry.name, small);

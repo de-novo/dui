@@ -1,4 +1,5 @@
 # GPUI 渲染器
+> 2026-12-20 · 本译文尚未同步 Pages 演示切换至 GPUI WebAssembly 及优先加载展开模型的说明。请参阅[英文原文](../en/render-gpui.md)。
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 

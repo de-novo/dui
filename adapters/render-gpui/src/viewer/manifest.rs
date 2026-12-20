@@ -81,6 +81,9 @@ impl ProjectManifest {
         let mut seen = BTreeSet::new();
         let mut projects = Vec::with_capacity(items.len());
         for item in items {
+            if item["comparisonOnly"] == true {
+                continue;
+            }
             let key = optional_string(item, "key")
                 .or_else(|| optional_string(item, "id"))
                 .ok_or("Manifest entry missing 'key' or 'id'")?;
@@ -193,6 +196,21 @@ mod tests {
             Some("diffs/dui-site-baseline__dui-site.json")
         );
         assert_eq!(runs.projects[1].diff, None);
+    }
+
+    #[test]
+    fn skips_comparison_only_runs_before_resolving_paths() {
+        let runs = ProjectManifest::parse(
+            r#"{"runs":[
+            {"key":"pixels","comparisonOnly":true,"archive":"capture.png"},
+            {"key":"workspace","project":"Workspace"},
+            {"key":"dispatch","comparisonOnly":false}
+        ]}"#,
+        )
+        .expect("Pages manifest");
+        assert_eq!(runs.projects.len(), 2);
+        assert_eq!(runs.projects[0].archive, "workspace/graph.json");
+        assert_eq!(runs.projects[1].key, "dispatch");
     }
 
     #[test]

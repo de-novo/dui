@@ -808,8 +808,11 @@ impl Archive {
             return same_route.next().is_none().then_some(first);
         }
         let only = candidates.next()?;
-        (candidates.next().is_none() && (component.is_some() || screen["sourceModel"].is_string()))
-            .then_some(only)
+        (candidates.next().is_none()
+            && (component.is_some()
+                || screen["sourceModel"].is_string()
+                || screen["expandedModel"].is_string()))
+        .then_some(only)
     }
 
     /// Graph and Pages overview projections both preserve screen order and IDs.
@@ -835,10 +838,12 @@ impl Archive {
             let route = screen[if graph { "label" } else { "path" }]
                 .as_str()
                 .ok_or("Missing screen path")?;
-            let path = screen["sourceModel"]
-                .as_str()
-                .or(index["sourceModel"].as_str());
-            let model = path.and_then(|p| models.get(p));
+            let paths = super::load::model_paths(index, screen);
+            let mut available = paths.iter().filter_map(|path| models.get(path));
+            let model = available
+                .clone()
+                .find(|m| m.is_ok())
+                .or_else(|| available.next_back());
             let matched = model
                 .and_then(|r| r.as_ref().ok())
                 .and_then(|archive| archive.match_screen(screen, id, route));
@@ -865,7 +870,7 @@ impl Archive {
             };
             let reason = match model {
                 Some(Err(error)) => format!("Source model unavailable · {error}"),
-                _ => "No matching source model".to_owned(),
+                _ => "No matching source model · unverified · not-rendered".to_owned(),
             };
             let mut message = format!("Unrenderable · {reason}");
             if let Some(cell) = cell

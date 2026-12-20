@@ -122,58 +122,19 @@ async fn load_archive_url(
     extra_diff: Option<&web_sys::Url>,
     extra_comments: Option<&web_sys::Url>,
 ) -> Result<Archive, String> {
-    let text = download(&url.href()).await?;
-    let mut archive = if !url.pathname().ends_with("/graph.json")
-        && !url.pathname().ends_with("/overview.json")
-    {
-        Archive::read(&text)?
-    } else {
-        let index: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
-        let mut models = std::collections::BTreeMap::new();
-        for entry in std::iter::once(&index).chain(
-            index
-                .get("nodes")
-                .unwrap_or(&index["screens"])
-                .as_array()
-                .into_iter()
-                .flatten(),
-        ) {
-            let Some(file) = entry["sourceModel"].as_str() else {
-                continue;
-            };
-            if models.contains_key(file) {
-                continue;
-            }
-            let member = resolve_member_url(url, file)?;
-            let model = download(&member.href())
-                .await
-                .and_then(|s| Archive::read(&s));
-            models.insert(file.to_owned(), model);
+    let pathname = url.pathname();
+    let file = pathname
+        .rsplit('/')
+        .next()
+        .ok_or("Missing archive filename")?;
+    let mut archive = Archive::load(file, async |name| {
+        if name == file {
+            download(&url.href()).await
+        } else {
+            download(&resolve_member_url(url, name)?.href()).await
         }
-        let mut archive = Archive::from_run(&index, &models)?;
-        if let Some(inputs_file) = index["sourceInputs"].as_str()
-            && let Ok(member) = resolve_member_url(url, inputs_file)
-            && let Ok(raw) = download(&member.href()).await
-            && let Ok(inputs) = SourceInputs::parse(&raw)
-        {
-            archive.attach_source_inputs(&inputs);
-        }
-        if let Some(diff_file) = index["diff"].as_str()
-            && let Ok(member) = resolve_member_url(url, diff_file)
-            && let Ok(raw) = download(&member.href()).await
-            && let Ok(diff) = DiffReport::parse(&raw)
-        {
-            archive.attach_diff(diff);
-        }
-        if let Some(comments_file) = index["comments"].as_str()
-            && let Ok(member) = resolve_member_url(url, comments_file)
-            && let Ok(raw) = download(&member.href()).await
-            && let Ok(comments) = CommentList::parse(&raw)
-        {
-            archive.attach_comments(comments);
-        }
-        archive
-    };
+    })
+    .await?;
 
     if let Some(inputs_url) = extra_inputs
         && let Ok(raw) = download(&inputs_url.href()).await
@@ -215,7 +176,12 @@ async fn load_launch() -> LaunchInput {
     };
     let query = parsed_page.search_params();
 
-    if let Some(manifest_path) = query.get("manifest") {
+    let implicit = !query.has("manifest") && !query.has("archive");
+    let project = query.get("project").or_else(|| query.get("run"));
+    if let Some(manifest_path) = query
+        .get("manifest")
+        .or_else(|| implicit.then(|| "./archive/runs.json".into()))
+    {
         if manifest_path.is_empty() {
             return LaunchInput::Single(Err("Missing manifest URL".into()));
         }
@@ -225,6 +191,7 @@ async fn load_launch() -> LaunchInput {
         };
         let manifest_text = match download(&manifest_url.href()).await {
             Ok(t) => t,
+            Err(_) if implicit => return workspace(builtin_showcase(), project),
             Err(e) => return LaunchInput::Single(Err(e)),
         };
         let manifest = match ProjectManifest::parse(&manifest_text) {
@@ -271,11 +238,7 @@ async fn load_launch() -> LaunchInput {
             };
             bundles.push(ProjectBundle { entry, archive });
         }
-        let initial = query
-            .get("project")
-            .and_then(|key| bundles.iter().position(|b| b.entry.key == key))
-            .unwrap_or(0);
-        return LaunchInput::Workspace(bundles, initial);
+        return workspace(bundles, project);
     }
 
     if let Some(path) = query.get("archive") {
@@ -297,9 +260,12 @@ async fn load_launch() -> LaunchInput {
         return LaunchInput::Single(load_archive_url(&url, None, None, None).await);
     }
 
-    let bundles = builtin_showcase();
-    let initial = query
-        .get("project")
+    LaunchInput::Single(Err("Missing archive".into()))
+}
+
+#[cfg(target_family = "wasm")]
+fn workspace(bundles: Vec<ProjectBundle>, project: Option<String>) -> LaunchInput {
+    let initial = project
         .and_then(|key| bundles.iter().position(|b| b.entry.key == key))
         .unwrap_or(0);
     LaunchInput::Workspace(bundles, initial)
