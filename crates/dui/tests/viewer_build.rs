@@ -1,7 +1,8 @@
 //! Run with both the default features and `-p dui --no-default-features`.
 use serde_json::{Value, json};
 use std::{
-    io::Write,
+    io::{BufRead, BufReader, Read, Write},
+    net::TcpStream,
     path::Path,
     process::{Command, Stdio},
 };
@@ -106,4 +107,121 @@ fn viewer_cannot_install_an_editable_build_via_update() {
             .expect("reason")
             .contains("DUI_VIEWER_ONLY=1")
     );
+}
+
+fn http_get(url: &str, path: &str) -> String {
+    let host = url
+        .strip_prefix("http://")
+        .expect("loopback http viewer url");
+    let mut stream = TcpStream::connect(host).expect("connect viewer");
+    write!(stream, "GET {path} HTTP/1.1\r\nHost: {host}\r\n\r\n").expect("send GET");
+    let mut response = String::new();
+    stream.read_to_string(&mut response).expect("read response");
+    response
+}
+
+#[test]
+fn open_viewer_selection_matches_embedded_assets() {
+    let dir = tempfile::tempdir().expect("temp");
+    let root = dir.path();
+    let has_canvas = env!("DUI_HAS_EMBEDDED_CANVAS") == "1";
+    let has_gpui = env!("DUI_HAS_EMBEDDED_GPUI") == "1";
+
+    let web = root.join("gpui-web");
+    std::fs::create_dir_all(&web).expect("gpui web dir");
+    std::fs::write(web.join("index.html"), "<!doctype html>gpui-dir").expect("index");
+    std::fs::write(web.join("app.wasm"), b"\0asm\x01\0\0\0").expect("wasm");
+
+    let mut gpui_server = cli(root)
+        .env("DUI_GPUI_WEB_DIR", &web)
+        .args(["open", "--viewer", "gpui", "--no-open"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn gpui viewer");
+    let mut line = String::new();
+    BufReader::new(gpui_server.stdout.take().expect("stdout"))
+        .read_line(&mut line)
+        .expect("read url");
+    let url = line.trim();
+    assert!(url.starts_with("http://127.0.0.1:"), "{url}");
+    let index = http_get(url, "/");
+    assert!(
+        index.starts_with("HTTP/1.1 200") && index.ends_with("<!doctype html>gpui-dir"),
+        "{index}"
+    );
+    let wasm = http_get(url, "/app.wasm");
+    assert!(
+        wasm.starts_with("HTTP/1.1 200") && wasm.contains("Content-Type: application/wasm\r\n"),
+        "{wasm}"
+    );
+    let _ = gpui_server.kill();
+    let _ = gpui_server.wait();
+
+    if has_canvas {
+        let mut canvas_server = cli(root)
+            .env_remove("DUI_GPUI_WEB_DIR")
+            .args(["open", "--viewer", "canvas", "--no-open"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("spawn canvas viewer");
+        let mut canvas_line = String::new();
+        BufReader::new(canvas_server.stdout.take().expect("stdout"))
+            .read_line(&mut canvas_line)
+            .expect("read canvas url");
+        let canvas_url = canvas_line.trim();
+        assert!(canvas_url.starts_with("http://127.0.0.1:"), "{canvas_url}");
+        let root_resp = http_get(canvas_url, "/");
+        let spa_resp = http_get(canvas_url, "/history");
+        assert!(root_resp.starts_with("HTTP/1.1 200"), "{root_resp}");
+        assert_eq!(root_resp, spa_resp);
+        let _ = canvas_server.kill();
+        let _ = canvas_server.wait();
+    } else {
+        for (env_viewer, args) in [
+            (None, vec!["open", "--viewer", "canvas", "--no-open"]),
+            (Some("canvas"), vec!["open", "--no-open"]),
+        ] {
+            let mut cmd = cli(root);
+            cmd.env_remove("DUI_GPUI_WEB_DIR");
+            if let Some(value) = env_viewer {
+                cmd.env("DUI_VIEWER", value);
+            } else {
+                cmd.env_remove("DUI_VIEWER");
+            }
+            let result = cmd.args(&args).output().expect("run dui open");
+            assert_eq!(result.status.code(), Some(2), "{result:?}");
+            let body: Value = serde_json::from_slice(&result.stdout).expect("error JSON");
+            let reason = body["reason"].as_str().expect("reason");
+            assert!(reason.contains("Canvas viewer is not embedded"), "{reason}");
+            if has_gpui {
+                assert!(reason.contains("GPUI WebAssembly viewer"), "{reason}");
+            }
+        }
+
+        if has_gpui {
+            let mut embedded_server = cli(root)
+                .env_remove("DUI_GPUI_WEB_DIR")
+                .env_remove("DUI_VIEWER")
+                .args(["open", "--no-open"])
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .expect("spawn embedded gpui viewer");
+            let mut embedded_line = String::new();
+            BufReader::new(embedded_server.stdout.take().expect("stdout"))
+                .read_line(&mut embedded_line)
+                .expect("read embedded url");
+            let embedded_url = embedded_line.trim();
+            assert!(
+                embedded_url.starts_with("http://127.0.0.1:"),
+                "{embedded_url}"
+            );
+            let root_resp = http_get(embedded_url, "/");
+            assert!(root_resp.starts_with("HTTP/1.1 200"), "{root_resp}");
+            let _ = embedded_server.kill();
+            let _ = embedded_server.wait();
+        }
+    }
 }
