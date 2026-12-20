@@ -1,0 +1,8 @@
+{
+  "command": "trunk build --release --locked --cargo-profile release-wasm",
+  "sha256": "7006a77adbf573e870ac842930e19a636725e64ebd2574b285df4e41707bd5d5",
+  "inspection": "wasmparser 0.245.1, checked each decoded code-section operator boundary for the 0xfe atomic prefix",
+  "operators": 4181799,
+  "atomicOperators": 0,
+  "sharedDefinedMemories": 0
+}

@@ -1038,6 +1038,7 @@ name = "dui-render-gpui"
 version = "0.1.0"
 dependencies = [
  "damascene-fonts-roboto",
+ "data-url",
  "dui-core",
  "dui-layout",
  "gpui",

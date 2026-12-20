@@ -143,6 +143,7 @@ enum RValue {
     Tracks(Value),
     Transforms(Value),
     FillLayers(Value),
+    Position(Value),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -443,6 +444,7 @@ fn resolve_style_value(
         "tracks" => Ok(RValue::Tracks(value.clone())),
         "transforms" => Ok(RValue::Transforms(value.clone())),
         "fillLayers" => Ok(RValue::FillLayers(value.clone())),
+        "position" => Ok(RValue::Position(value.clone())),
         other => Err(unresolved(
             property.to_owned(),
             format!("unsupported value kind {other}"),
@@ -474,6 +476,7 @@ fn compute_style(
             | RValue::Keyword(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => None,
         })
         .unwrap_or(env.root_font_size);
@@ -567,6 +570,7 @@ fn document_inherited_values(
                 | RValue::Keyword(_)
                 | RValue::Tracks(_)
                 | RValue::Transforms(_)
+                | RValue::Position(_)
                 | RValue::FillLayers(_) => None,
             })
             .unwrap_or(env.root_font_size);
@@ -641,6 +645,7 @@ fn as_length(value: &RValue) -> Option<LengthValue> {
         | RValue::Keyword(_)
         | RValue::Tracks(_)
         | RValue::Transforms(_)
+        | RValue::Position(_)
         | RValue::FillLayers(_) => None,
     }
 }
@@ -751,6 +756,7 @@ fn set_size(
         | RValue::Keyword(_)
         | RValue::Tracks(_)
         | RValue::Transforms(_)
+        | RValue::Position(_)
         | RValue::FillLayers(_) => as_length(value)
             .map(|length| {
                 if uses_content_box_conversion(property) {
@@ -827,56 +833,64 @@ fn uniform_edge_value<'a>(
     }
 }
 
+/// Schema v1 serializes resolved shadows as pixel lengths and hex colors.
+/// Keep valid siblings of unsupported layers, in back-to-front paint order.
 fn parse_box_shadow(
     keyword: &str,
-    font_size: f32,
-    env: &RenderEnv,
-) -> Result<Vec<gpui::BoxShadow>, RenderIssue> {
-    if keyword.trim() == "none" {
-        return Ok(Vec::new());
-    }
+    scale: f32,
+    opacity: f32,
+) -> (Vec<gpui::BoxShadow>, Vec<RenderIssue>) {
     let mut shadows = Vec::new();
-    let mut unsupported_layers = Vec::new();
-    for layer in keyword.split(',') {
-        let layer = layer.trim();
-        if layer.is_empty() {
-            continue;
-        }
-        if layer.split_whitespace().any(|part| part == "inset") {
-            unsupported_layers.push("inset shadow layers have no native GPUI API");
-            continue;
-        }
-        let mut lengths = Vec::new();
-        let mut color = None;
-        let mut invalid = false;
-        for part in layer.split_whitespace() {
-            if let Some(parsed) = parse_color(part) {
-                color = Some(parsed);
-                continue;
+    let mut issues = Vec::new();
+    if keyword.trim() != "none" {
+        for layer in keyword.split(',').rev() {
+            match shadow_layer(layer, scale, opacity) {
+                Ok(shadow) => shadows.push(shadow),
+                Err(reason) => issues.push(issue("boxShadow", layer.trim(), reason, true)),
             }
-            if let Some(unit) = part.strip_suffix("px").and_then(|n| n.parse::<f32>().ok()) {
-                lengths.push(unit);
-                continue;
+        }
+    }
+    (shadows, issues)
+}
+
+fn shadow_layer(layer: &str, scale: f32, opacity: f32) -> Result<gpui::BoxShadow, &'static str> {
+    const INVALID: &str = "unsupported canonical box-shadow layer";
+    let mut lengths = [0.; 4];
+    let mut count = 0;
+    let mut color = None;
+    for part in layer.split_whitespace() {
+        if part == "inset" {
+            return Err("inset shadow layers are unsupported");
+        }
+        if let Some(ink) = parse_color(part) {
+            if color.replace(ink).is_some() {
+                return Err(INVALID);
             }
-            invalid = true;
+        } else {
+            let value = if part == "0" {
+                0.
+            } else {
+                part.strip_suffix("px")
+                    .and_then(|s| s.parse::<f32>().ok())
+                    .ok_or(INVALID)?
+            } * scale;
+            if !value.is_finite() {
+                return Err(INVALID);
+            }
+            *lengths.get_mut(count).ok_or(INVALID)? = value;
+            count += 1;
         }
-        if invalid || lengths.len() < 2 {
-            unsupported_layers.push("unsupported canonical box-shadow layer");
-            continue;
-        }
-        shadows.push(gpui::BoxShadow {
-            color: hsla(color.unwrap_or(0x000000ff)),
-            offset: point(px(lengths[0]), px(lengths[1])),
-            blur_radius: px(lengths.get(2).copied().unwrap_or(0.0)),
-            spread_radius: px(lengths.get(3).copied().unwrap_or(0.0)),
-            inset: false,
-        });
     }
-    if !unsupported_layers.is_empty() {
-        return Err(unsupported("boxShadow", unsupported_layers[0]));
+    if count < 2 || lengths[2] < 0. {
+        return Err(INVALID);
     }
-    let _ = (font_size, env);
-    Ok(shadows)
+    Ok(gpui::BoxShadow {
+        color: hsla(color.ok_or(INVALID)?).opacity(opacity),
+        offset: point(px(lengths[0]), px(lengths[1])),
+        blur_radius: px(lengths[2]),
+        spread_radius: px(lengths[3]),
+        inset: false,
+    })
 }
 
 fn pixels_f32(value: Pixels) -> f32 {
@@ -1170,8 +1184,36 @@ fn render_gradient_image(paint: &Value, width: u32, height: u32) -> Option<Arc<g
     )))
 }
 
+// Window::with_element_opacity is private. GPUI stores straight-alpha BGRA,
+// so a translucent sprite only needs its alpha channel scaled.
+fn image_with_opacity(
+    image: Arc<gpui::RenderImage>,
+    opacity: f32,
+) -> Option<Arc<gpui::RenderImage>> {
+    if opacity >= 1. {
+        return Some(image);
+    }
+    let size = image.size(0);
+    let mut data = image.as_bytes(0)?.to_vec();
+    for alpha in data.iter_mut().skip(3).step_by(4) {
+        *alpha = (*alpha as f32 * opacity).round() as u8;
+    }
+    let buffer = image::RgbaImage::from_raw(size.width.0 as u32, size.height.0 as u32, data)?;
+    Some(Arc::new(gpui::RenderImage::new(
+        smallvec::SmallVec::from_elem(image::Frame::new(buffer), 1),
+    )))
+}
+
 fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
-    let mut data = image::load_from_memory(bytes).ok()?.into_rgba8();
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(8192);
+    limits.max_image_height = Some(8192);
+    limits.max_alloc = Some(128 * 1024 * 1024);
+    reader.limits(limits);
+    let mut data = reader.decode().ok()?.into_rgba8();
     for pixel in data.chunks_exact_mut(4) {
         pixel.swap(0, 2);
     }
@@ -1257,6 +1299,7 @@ fn fill_paint_image(
 }
 
 fn paint_fill_layers(
+    opacity: f32,
     bounds: Bounds<Pixels>,
     value: &Value,
     values: &BTreeMap<String, RValue>,
@@ -1347,6 +1390,14 @@ fn paint_fill_layers(
             origin: point(px(x), px(y)),
             size: size(px(tile_width), px(tile_height)),
         };
+        // Rasterize each layer once, even for repeated tiles and rounded masks.
+        let sprite = fill_paint_image(
+            &paint,
+            tile_width.ceil() as u32,
+            tile_height.ceil() as u32,
+            env,
+        )
+        .and_then(|image| image_with_opacity(image, opacity));
         let paint_tile = |x: f32, y: f32, window: &mut Window| {
             let tile = tile_bounds(x, y);
             if tile.origin.x >= clip_area.origin.x + clip_area.size.width
@@ -1362,15 +1413,19 @@ fn paint_fill_layers(
                     .and_then(Value::as_str)
                     .and_then(parse_color)
                 {
-                    window.paint_quad(fill(tile, hsla(color)));
+                    window.paint_quad(fill(tile, hsla(color).opacity(opacity)));
                 }
                 return;
             }
-            let width = tile_width.ceil().max(1.0) as u32;
-            let height = tile_height.ceil().max(1.0) as u32;
-            if let Some(image) = fill_paint_image(&paint, width, height, env) {
-                let _ =
-                    window.paint_image(tile, tile, gpui::Corners::all(px(0.0)), image, 0, false);
+            if let Some(image) = &sprite {
+                let _ = window.paint_image(
+                    tile,
+                    tile,
+                    gpui::Corners::default(),
+                    image.clone(),
+                    0,
+                    false,
+                );
             }
         };
         let xs: Vec<f32> = if repeat_x == "noRepeat" {
@@ -1409,11 +1464,20 @@ fn paint_fill_layers(
             }
             positions
         };
-        for y in ys {
-            for x in xs.iter().copied() {
-                paint_tile(x, y, window);
-            }
-        }
+        window.with_content_mask(Some(gpui::ContentMask { bounds: clip_area }), |window| {
+            shared::with_clip(
+                window,
+                bounds,
+                shared::elliptical_radii(values, bounds),
+                |window| {
+                    for &y in &ys {
+                        for &x in &xs {
+                            paint_tile(x, y, window);
+                        }
+                    }
+                },
+            );
+        });
     }
 }
 
@@ -1425,7 +1489,7 @@ fn fill_layers_overlay(
     let mut canvas = gpui::canvas(
         move |_, _, _| Some(()),
         move |bounds, _, window, _cx| {
-            paint_fill_layers(bounds, &value, &values, &env, window);
+            paint_fill_layers(1., bounds, &value, &values, &env, window);
         },
     );
     canvas.style().position = Some(Position::Absolute);
@@ -1567,6 +1631,7 @@ fn dot_pattern_spec(
             | RValue::Keyword(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => None,
         }),
         values.get("tileWidth").and_then(px_length_value),
@@ -1683,7 +1748,7 @@ fn decoration_detail_relevant(property: &str, line_value: Option<&str>) -> bool 
 fn apply_values(
     mut element: gpui::Div,
     values: &BTreeMap<String, RValue>,
-    env: &RenderEnv,
+    _env: &RenderEnv,
 ) -> (gpui::Div, Vec<RenderIssue>) {
     let mut issues = Vec::new();
     let mut used = BTreeSet::new();
@@ -1705,6 +1770,7 @@ fn apply_values(
             | RValue::Color(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => issues.push(unsupported("display", "expected a keyword")),
         }
     }
@@ -1728,6 +1794,7 @@ fn apply_values(
             | RValue::Color(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => issues.push(unsupported("direction", "expected a keyword")),
         }
     }
@@ -1758,6 +1825,7 @@ fn apply_values(
             | RValue::Color(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => None,
         };
         if let Some(align) = align {
@@ -1783,6 +1851,7 @@ fn apply_values(
             | RValue::Color(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => None,
         };
         if let Some(align) = align {
@@ -1809,6 +1878,7 @@ fn apply_values(
             | RValue::Color(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => None,
         };
         if let Some(align) = align {
@@ -1837,6 +1907,7 @@ fn apply_values(
             | RValue::Color(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => None,
         };
         if let Some(justify) = justify {
@@ -1873,6 +1944,7 @@ fn apply_values(
             | RValue::Keyword(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => {
                 issues.push(unsupported("wrap", "GPUI supports wrap and nowrap only"))
             }
@@ -1890,6 +1962,7 @@ fn apply_values(
             | RValue::Keyword(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => match as_length(value) {
                 Some(length) => element.style().flex_basis = Some(gpui_length(length)),
                 None => issues.push(unsupported("flexBasis", "expected a length or auto")),
@@ -1919,6 +1992,7 @@ fn apply_values(
                 | RValue::Color(_)
                 | RValue::Tracks(_)
                 | RValue::Transforms(_)
+                | RValue::Position(_)
                 | RValue::FillLayers(_) => None,
             };
             if let Some(overflow) = overflow {
@@ -1950,6 +2024,7 @@ fn apply_values(
             | RValue::Color(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => issues.push(unsupported("position", "expected a keyword")),
         }
     }
@@ -1990,6 +2065,7 @@ fn apply_values(
             | RValue::Keyword(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => issues.push(unsupported(
                 "boxSizing",
                 "expected content-box or border-box",
@@ -2056,6 +2132,7 @@ fn apply_values(
                 | RValue::Keyword(_)
                 | RValue::Tracks(_)
                 | RValue::Transforms(_)
+                | RValue::Position(_)
                 | RValue::FillLayers(_) => match as_length(value) {
                     Some(length) => {
                         let definite = gpui_definite(length);
@@ -2155,6 +2232,7 @@ fn apply_values(
             | RValue::Keyword(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => {
                 issues.push(unsupported("fontStyle", "GPUI supports normal and italic"))
             }
@@ -2169,6 +2247,7 @@ fn apply_values(
             | RValue::Keyword(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => {
                 issues.push(unsupported("lineHeight", "expected a length or number"))
             }
@@ -2188,6 +2267,7 @@ fn apply_values(
             | RValue::Color(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => issues.push(unsupported("textAlign", "expected a keyword")),
         }
     }
@@ -2208,6 +2288,7 @@ fn apply_values(
             | RValue::Color(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => {
                 issues.push(unsupported("textDecorationLine", "expected a keyword"))
             }
@@ -2228,6 +2309,7 @@ fn apply_values(
             | RValue::Keyword(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => issues.push(unsupported(
                 "whiteSpace",
                 "GPUI supports normal and nowrap only",
@@ -2363,15 +2445,17 @@ fn apply_values(
     if let Some(value) = values.get("boxShadow") {
         used.insert("boxShadow");
         match value {
-            RValue::Keyword(keyword) => match parse_box_shadow(keyword, env.root_font_size, env) {
-                Ok(shadows) => element.style().box_shadow = Some(shadows),
-                Err(error) => issues.push(error),
-            },
+            RValue::Keyword(keyword) => {
+                let (shadows, unsupported) = parse_box_shadow(keyword, 1., 1.);
+                element.style().box_shadow = Some(shadows);
+                issues.extend(unsupported);
+            }
             RValue::Length(_)
             | RValue::Number(_)
             | RValue::Color(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => issues.push(unsupported(
                 "boxShadow",
                 "expected canonical serialized shadow keyword",
@@ -2419,6 +2503,7 @@ fn apply_values(
                         | RValue::Keyword(_)
                         | RValue::Tracks(_)
                         | RValue::Transforms(_)
+                        | RValue::Position(_)
                         | RValue::FillLayers(_) => None,
                     })
                     .unwrap_or_else(|| hsla(0x000000ff)),
@@ -2829,6 +2914,7 @@ fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
             | RValue::Color(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => None,
         })
         .and_then(|families| {
@@ -2857,6 +2943,7 @@ fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
                 | RValue::Keyword(_)
                 | RValue::Tracks(_)
                 | RValue::Transforms(_)
+                | RValue::Position(_)
                 | RValue::FillLayers(_) => None,
             })
             .unwrap_or_default(),
@@ -2877,6 +2964,7 @@ fn inline_text_run(values: &BTreeMap<String, RValue>, len: usize) -> TextRun {
             | RValue::Keyword(_)
             | RValue::Tracks(_)
             | RValue::Transforms(_)
+            | RValue::Position(_)
             | RValue::FillLayers(_) => None,
         })
         .unwrap_or_else(|| hsla(0x000000ff));
@@ -3792,6 +3880,7 @@ fn render_image_or_svg_node(
         | RValue::Keyword(_)
         | RValue::Tracks(_)
         | RValue::Transforms(_)
+        | RValue::Position(_)
         | RValue::FillLayers(_) => None,
     });
     let serialized_svg = if tag == "svg" {
@@ -4223,6 +4312,7 @@ fn report_list_marker(
 }
 
 fn collect_report_node(
+    shared: bool,
     node: &Value,
     parent_values: &BTreeMap<String, RValue>,
     tokens: &BTreeMap<String, Value>,
@@ -4238,11 +4328,12 @@ fn collect_report_node(
             report.push(item);
         }
         report_list_marker(node, &computed.values, tokens, env, report);
-        // Re-run application against a detached div so unsupported native features use the
-        // same decision path as painting. Layout is unaffected by this detached analysis.
+        // The shared painter draws some features directly, outside Div's style API.
         let (_, unrenderable) = apply_values(div(), &computed.values, env);
         for item in unrenderable {
-            report.push(item);
+            if !shared || !shared::paints_property(&computed.values, &item.property) {
+                report.push(item);
+            }
         }
         for child in node
             .get("children")
@@ -4250,7 +4341,7 @@ fn collect_report_node(
             .into_iter()
             .flatten()
         {
-            collect_report_node(child, &computed.values, tokens, env, report);
+            collect_report_node(shared, child, &computed.values, tokens, env, report);
         }
     } else {
         for child in node
@@ -4259,7 +4350,7 @@ fn collect_report_node(
             .into_iter()
             .flatten()
         {
-            collect_report_node(child, parent_values, tokens, env, report);
+            collect_report_node(shared, child, parent_values, tokens, env, report);
         }
     }
 }
@@ -4358,6 +4449,10 @@ fn mark_unproven_root_font(mut root: Value) -> Value {
 }
 
 pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
+    analyze_for_layout(model, env, true)
+}
+
+pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> RenderReport {
     let mut report = RenderReport::default();
     let effective_env = render_env_for_model(model, env);
     let tokens = collect_tokens(model);
@@ -4369,7 +4464,14 @@ pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
     }
     if let Some(root) = model_root(model) {
         let document_values = document_inherited_values(model, &tokens, &effective_env);
-        collect_report_node(root, &document_values, &tokens, &effective_env, &mut report);
+        collect_report_node(
+            shared,
+            root,
+            &document_values,
+            &tokens,
+            &effective_env,
+            &mut report,
+        );
     }
     report
 }

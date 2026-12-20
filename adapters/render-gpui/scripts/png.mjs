@@ -110,6 +110,10 @@ function chunk(type, payload) {
 }
 
 export function writePng(file, width, height, rgba) {
+  fs.writeFileSync(file, encodePng(width, height, rgba));
+}
+
+export function encodePng(width, height, rgba) {
   if (rgba.length !== width * height * 4) throw new Error("RGBA pixel buffer size mismatch");
   const stride = width * 4;
   const filtered = Buffer.alloc((stride + 1) * height);
@@ -125,15 +129,12 @@ export function writePng(file, width, height, rgba) {
   ihdr[10] = 0;
   ihdr[11] = 0;
   ihdr[12] = 0;
-  fs.writeFileSync(
-    file,
-    Buffer.concat([
-      Buffer.from("89504e470d0a1a0a", "hex"),
-      chunk("IHDR", ihdr),
-      chunk("IDAT", zlib.deflateSync(filtered)),
-      chunk("IEND", Buffer.alloc(0)),
-    ]),
-  );
+  return Buffer.concat([
+    Buffer.from("89504e470d0a1a0a", "hex"),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", zlib.deflateSync(filtered)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
 }
 
 export function rgbaPixels(png) {
