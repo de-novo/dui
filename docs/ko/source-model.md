@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-20: 영어판에 스크롤 인디케이터 모델이 추가되었다. `scrollbarWidth`/`scrollbarColor`/`scrollbarGutter` 세 속성, `scrollbarColor` 값 kind, 입력 상태의 `environment.scrollbar` 사실, 스크롤 인디케이터 플랫폼 매핑 절이 기록되고 측정 브리지의 `classic-scrollbars` 규칙이 새 모델에 맞게 갱신되었다(#1585). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 `outline` union 스타일 개념이 추가되었다: `outlineStyle`/`outlineWidth`/`outlineColor`/`outlineOffset` 네 속성의 어휘 표 행, `outline` 약칭 분해와 `auto` 해석 규칙, paint-only 분류, 플랫폼별 매핑 표(#1584). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 벡터 페인트 union 스타일 개념이 추가되었다. SVG 2 §13의 `fillPaint`/`strokePaint`/`fillOpacity`/`strokeOpacity`/`strokeWidth`/`strokeLineCap`/`strokeLineJoin`/`strokeMiterlimit`/`strokeDashArray`/`strokeDashOffset` 열 모델 속성, `dashPattern` 값 구조, presentation attribute와 스타일시트 승자가 하나의 캐스케이드에서 만나는 규칙(SVG 2 §6.6), `currentcolor`의 상속 해석, `url()` 페인트 서버와 `context-fill`/`context-stroke`의 unresolved 처리, 그리고 플랫폼별 매핑 표가 추가되었다(#1579). 이 번역은 아직 동기화되지 않았다.
 > 2026-12-20: 영어판에 `inlineTruncation`(CSS `text-overflow`의 줄 안 overflow 잘림) 모델 속성, CSS 매핑 규칙, 공유 ellipsis 레이아웃 출력 설명이 추가되었다(#1582). 이 번역은 아직 반영하지 않았다.

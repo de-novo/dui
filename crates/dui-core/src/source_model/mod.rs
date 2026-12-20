@@ -226,8 +226,32 @@ pub struct FontSizeMinimums {
     pub logical_px: u32,
 }
 
+/// The kind of scroll indicator the expansion environment uses. Classic scroll
+/// indicators consume layout space in a gutter; overlay scroll indicators paint over
+/// the content and reserve no layout space (CSS Overflow 3 §5.2).
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ScrollbarType {
+    Classic,
+    Overlay,
+}
+
+/// Scroll-indicator facts of one expansion environment. `type` alone does not prove a
+/// thickness: each classic thickness is recorded separately because `auto` and `thin`
+/// are UA-defined values. Overlay scrollbars reserve no space regardless of thickness.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ScrollbarEnvironment {
+    #[serde(rename = "type")]
+    pub kind: ScrollbarType,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_thickness: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thin_thickness: Option<f64>,
+}
+
 /// Environment facts recorded in an expanded artifact.
-#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ExpansionEnvironment {
     /// The resolved BCP 47 language tag, or JSON null when no usable language exists.
@@ -236,6 +260,11 @@ pub struct ExpansionEnvironment {
     /// Effective reference-engine font-size minimums used by expansion, when known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font_minimums: Option<FontSizeMinimums>,
+    /// Scroll-indicator type and classic thicknesses, when the environment proves them.
+    /// Absent means the type itself is unknown; a missing classic thickness means that
+    /// width value's thickness is unknown even when the type is classic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scrollbar: Option<ScrollbarEnvironment>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -2827,6 +2856,16 @@ pub enum StyleProperty {
     /// concept covers native clipping inputs (rounded-rect bounds clipping, layer masks,
     /// clip shapes). Clipping never changes layout; hit testing is clipped with paint.
     ClipShape,
+    /// CSS Scrollbars Styling 1 scrollbar-width: the thickness of the scroll
+    /// indicators on a scroll container (`auto`, `thin` or `none`). The same
+    /// on-screen concept covers native scroll-indicator visibility and thickness.
+    ScrollbarWidth,
+    /// CSS Scrollbars Styling 1 scrollbar-color: `auto` or the thumb and track
+    /// colors of the scroll indicators on a scroll container. The colors inherit.
+    ScrollbarColor,
+    /// CSS Overflow 3 scrollbar-gutter: whether space is reserved for the
+    /// inline-axis scroll indicator (`auto`, `stable` or `stable both-edges`).
+    ScrollbarGutter,
     /// Resolved glyph-shaping feature settings as a sorted, de-duplicated map. Web
     /// `font-variant-*` and `font-feature-settings` inputs both resolve into this single
     /// concept (CSS Fonts 4 §6–7); platform shaping-feature controls express the same
@@ -3015,6 +3054,17 @@ pub enum StyleValue {
     /// change the result.
     ClipShape {
         clips: Vec<ClipShapeClip>,
+    },
+    /// Scroll-indicator thumb and track colors. Both colors use the same sRGB
+    /// representation as [`StyleValue::Color`]; the optional CSS strings retain exact
+    /// computed-value serializations for CSS renderers.
+    ScrollbarColor {
+        thumb: String,
+        #[serde(default, rename = "thumbCss", skip_serializing_if = "Option::is_none")]
+        thumb_css: Option<String>,
+        track: String,
+        #[serde(default, rename = "trackCss", skip_serializing_if = "Option::is_none")]
+        track_css: Option<String>,
     },
     /// Sorted, de-duplicated glyph-shaping feature settings. Tags and values follow
     /// OpenType feature semantics; the list order is canonical and does not itself
@@ -3802,6 +3852,9 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::StyleProperty(StyleProperty::Zoom),
             ReaderFeature::StyleProperty(StyleProperty::ClipShape),
+            ReaderFeature::StyleProperty(StyleProperty::ScrollbarWidth),
+            ReaderFeature::StyleProperty(StyleProperty::ScrollbarColor),
+            ReaderFeature::StyleProperty(StyleProperty::ScrollbarGutter),
             ReaderFeature::StyleProperty(StyleProperty::FontFeatures),
             ReaderFeature::StyleProperty(StyleProperty::FontVariationAxes),
             ReaderFeature::StyleProperty(StyleProperty::TextDecorationColor),

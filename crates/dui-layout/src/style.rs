@@ -122,6 +122,8 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::BorderSpacing
             | sm::StyleProperty::CaptionSide
             | sm::StyleProperty::Color
+            // CSS Scrollbars 1 §2: Inherited: yes.
+            | sm::StyleProperty::ScrollbarColor
             // CSS Fonts 4: every input composing these union maps is inherited.
             | sm::StyleProperty::FontFeatures
             | sm::StyleProperty::FontVariationAxes
@@ -461,6 +463,7 @@ pub fn value_length_px(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
@@ -533,6 +536,7 @@ fn resolve_value(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
@@ -756,6 +760,9 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::FieldSizing => "fieldSizing",
             sm::StyleProperty::Zoom => "zoom",
             sm::StyleProperty::ClipShape => "clipShape",
+            sm::StyleProperty::ScrollbarWidth => "scrollbarWidth",
+            sm::StyleProperty::ScrollbarColor => "scrollbarColor",
+            sm::StyleProperty::ScrollbarGutter => "scrollbarGutter",
             sm::StyleProperty::FontFeatures => "fontFeatures",
             sm::StyleProperty::FontVariationAxes => "fontVariationAxes",
             sm::StyleProperty::FillPaint => "fillPaint",
@@ -831,6 +838,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::Isolation
         | sm::StyleProperty::ColorScheme
         | sm::StyleProperty::ClipShape
+        // CSS Scrollbars 1 §2: scrollbar-color only affects scrollbar paint.
+        | sm::StyleProperty::ScrollbarColor
         // CSS Basic User Interface 4 §5: outlines are drawn outside the border box and
         // do not affect the size or position of any box.
         | sm::StyleProperty::OutlineColor
@@ -960,6 +969,10 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::TextIndent
         | sm::StyleProperty::LineBreakStrategy
         | sm::StyleProperty::FieldSizing
+        // CSS Scrollbars 1 §3 and CSS Overflow 3 §5.2: these values can reserve
+        // classic-scrollbar gutter space inside a scroll container.
+        | sm::StyleProperty::ScrollbarWidth
+        | sm::StyleProperty::ScrollbarGutter
         | sm::StyleProperty::Zoom => true,
     }
 }

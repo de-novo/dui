@@ -353,6 +353,23 @@ impl<'a> Check<'a> {
         }
         self.non_empty("/extractor/name", &model.extractor.name);
         self.non_empty("/extractor/version", &model.extractor.version);
+        if let Some(environment) = &model.environment
+            && let Some(scrollbar) = &environment.scrollbar
+        {
+            for (field, value) in [
+                ("autoThickness", scrollbar.auto_thickness),
+                ("thinThickness", scrollbar.thin_thickness),
+            ] {
+                if let Some(value) = value
+                    && !(value.is_finite() && value > 0.0)
+                {
+                    self.error(
+                        format!("/environment/scrollbar/{field}"),
+                        "must be a positive finite number",
+                    );
+                }
+            }
+        }
 
         self.sorted("/files", &model.files, |file| &file.path);
         self.sorted("/screens", &model.screens, |screen| &screen.id);
@@ -1277,6 +1294,23 @@ impl<'a> Check<'a> {
                         format!("{pointer}/intrinsicRatio"),
                         "must be a finite positive number",
                     );
+                }
+            }
+            StyleValue::ScrollbarColor {
+                thumb,
+                thumb_css,
+                track,
+                track_css,
+            } => {
+                for (name, value) in [("thumb", thumb), ("track", track)] {
+                    if !is_hex_color(value) {
+                        self.error(format!("{pointer}/{name}"), "must be #rrggbb or #rrggbbaa");
+                    }
+                }
+                for (name, value) in [("thumbCss", thumb_css), ("trackCss", track_css)] {
+                    if let Some(value) = value {
+                        self.non_empty(format!("{pointer}/{name}"), value);
+                    }
                 }
             }
             StyleValue::ClipShape { clips } => {
@@ -3625,6 +3659,7 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::ScrollbarColor { .. }
             | StyleValue::FontFeatures { .. }
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
@@ -3769,6 +3804,7 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::ScrollbarColor { .. }
             | StyleValue::FontFeatures { .. }
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
@@ -3885,6 +3921,7 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::ScrollbarColor { .. }
             | StyleValue::FontFeatures { .. }
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
@@ -4155,6 +4192,9 @@ impl FeatureScan {
                 | P::FieldSizing
                 | P::Zoom
                 | P::ClipShape
+                | P::ScrollbarWidth
+                | P::ScrollbarColor
+                | P::ScrollbarGutter
                 | P::FillPaint
                 | P::FillOpacity
                 | P::StrokePaint
@@ -4425,6 +4465,7 @@ impl FeatureScan {
             }
             StyleValue::FillLayers { .. } => {}
             StyleValue::Image { .. } => {}
+            StyleValue::ScrollbarColor { .. } => {}
             StyleValue::ClipShape { clips } => {
                 for (index, clip) in clips.iter().enumerate() {
                     self.clip_shape_clip(&format!("{pointer}/clips/{index}"), clip);
@@ -4973,6 +5014,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::ClipShape { .. } | StyleValue::Unresolved { .. }
             );
         }
+        P::ScrollbarColor => {
+            return match value {
+                StyleValue::ScrollbarColor { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "auto" || value == "inherit",
+                _ => false,
+            };
+        }
         P::FontFeatures => {
             return match value {
                 StyleValue::FontFeatures { .. } | StyleValue::Unresolved { .. } => true,
@@ -5063,6 +5111,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::ScrollbarColor { .. }
                 | StyleValue::FontFeatures { .. }
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
@@ -5089,6 +5138,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::ScrollbarColor { .. }
                 | StyleValue::FontFeatures { .. }
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
@@ -5113,6 +5163,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::ScrollbarColor { .. }
                 | StyleValue::FontFeatures { .. }
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
@@ -5169,6 +5220,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::TabSize => (true, true, false, Some(&[])),
         P::TextIndent => (true, false, false, Some(&[])),
         P::LineBreakStrategy => (false, false, false, Some(&["greedy", "balance", "pretty"])),
+        P::ScrollbarWidth => (false, false, false, Some(&["auto", "thin", "none"])),
+        P::ScrollbarGutter => (
+            false,
+            false,
+            false,
+            Some(&["auto", "stable", "stable both-edges"]),
+        ),
         P::FieldSizing => (false, false, false, Some(&["fixed", "content"])),
         P::Zoom => (false, true, false, Some(&[])),
         P::ReplacedContentFit => (
@@ -5509,6 +5567,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::Transform
         | P::FillLayers
         | P::ClipShape
+        | P::ScrollbarColor
         | P::FontFeatures
         | P::FontVariationAxes
         | P::BorderSpacing
@@ -5589,6 +5648,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::FillLayers { .. }
         | StyleValue::Image { .. }
         | StyleValue::ClipShape { .. }
+        | StyleValue::ScrollbarColor { .. }
         | StyleValue::FontFeatures { .. }
         | StyleValue::FontVariationAxes { .. }
         | StyleValue::DashPattern { .. }

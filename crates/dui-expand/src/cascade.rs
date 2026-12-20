@@ -195,6 +195,10 @@ struct ElementTree {
     container_inline_sizes: BTreeMap<usize, f64>,
     #[serde(skip)]
     font_minimums: Option<sm::FontSizeMinimums>,
+    /// Proven scroll-indicator facts of the expansion environment. Overlay scrollbars
+    /// prove that no gutter can consume layout space; absent facts keep that unproven.
+    #[serde(skip)]
+    scrollbar: Option<sm::ScrollbarEnvironment>,
     /// Style-input quiet window in milliseconds for a settled executed expansion. Static
     /// expansions and unproven clocks carry `None`, so no animation is treated as finished.
     #[serde(skip)]
@@ -1500,6 +1504,7 @@ fn build_tree(
     dom_attrs_closed: &BTreeMap<String, bool>,
     mount_ancestors: &[sm::DocumentElementFacts],
     font_minimums: Option<sm::FontSizeMinimums>,
+    scrollbar: Option<sm::ScrollbarEnvironment>,
 ) -> ElementTree {
     let mut elements = Vec::new();
     let mut root_classes = BTreeSet::new();
@@ -1966,6 +1971,7 @@ fn build_tree(
         evaluation_scope: 0,
         container_inline_sizes: std::collections::BTreeMap::new(),
         font_minimums,
+        scrollbar,
         execution_quiet_ms: None,
     }
 }
@@ -4495,6 +4501,13 @@ fn container_scrollbar_may_consume_inline_space(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> bool {
+    if tree
+        .scrollbar
+        .as_ref()
+        .is_some_and(|environment| environment.kind == sm::ScrollbarType::Overlay)
+    {
+        return false;
+    }
     if let Decision::Winner {
         value: sm::StyleValue::Keyword { value },
         ..
@@ -5762,6 +5775,7 @@ fn next_evaluation_scope() -> usize {
 fn cascade_environment_key(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
+    scrollbar: Option<&sm::ScrollbarEnvironment>,
     proven_container_inline_sizes: &BTreeMap<String, f64>,
 ) -> String {
     let sizes = proven_container_inline_sizes
@@ -5769,7 +5783,7 @@ fn cascade_environment_key(
         .map(|(id, width)| format!("{id}={}", width.to_bits()))
         .collect::<Vec<_>>()
         .join(",");
-    format!("{viewport:?}:{color_scheme:?}:{sizes}")
+    format!("{viewport:?}:{color_scheme:?}:{scrollbar:?}:{sizes}")
 }
 
 fn tree_cascade_environment_key(
@@ -5783,7 +5797,7 @@ fn tree_cascade_environment_key(
         .map(|(index, width)| format!("{index}={}", width.to_bits()))
         .collect::<Vec<_>>()
         .join(",");
-    format!("{viewport:?}:{color_scheme:?}:{sizes}")
+    format!("{viewport:?}:{color_scheme:?}:{:?}:{sizes}", tree.scrollbar)
 }
 
 fn element_context_id(
@@ -7179,6 +7193,16 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
             })
         }
         sm::StyleValue::Color { value, .. } => Some(value.clone()),
+        sm::StyleValue::ScrollbarColor {
+            thumb,
+            thumb_css,
+            track,
+            track_css,
+        } => Some(format!(
+            "{} {}",
+            thumb_css.as_deref().unwrap_or(thumb),
+            track_css.as_deref().unwrap_or(track)
+        )),
         sm::StyleValue::Number { value } => Some(css_number(*value)),
         sm::StyleValue::Keyword { value } => Some(value.clone()),
         sm::StyleValue::Position { x, y } => Some(format!(
@@ -9384,6 +9408,9 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::FieldSizing => "field-sizing",
         P::Zoom => "zoom",
         P::ClipShape => "clip-path",
+        P::ScrollbarWidth => "scrollbar-width",
+        P::ScrollbarColor => "scrollbar-color",
+        P::ScrollbarGutter => "scrollbar-gutter",
         P::FillPaint => "fill",
         P::FillOpacity => "fill-opacity",
         P::StrokePaint => "stroke",
@@ -9531,6 +9558,9 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "text-indent" => P::TextIndent,
         "text-wrap-style" => P::LineBreakStrategy,
         "field-sizing" => P::FieldSizing,
+        "scrollbar-width" => P::ScrollbarWidth,
+        "scrollbar-color" => P::ScrollbarColor,
+        "scrollbar-gutter" => P::ScrollbarGutter,
         "zoom" => P::Zoom,
         "direction" => P::WritingDirection,
         "isolation" => P::Isolation,
@@ -10458,6 +10488,7 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
@@ -12244,6 +12275,7 @@ fn animation_override_evidence_uncached(
             evaluation_scope: next_evaluation_scope(),
             container_inline_sizes: tree.container_inline_sizes.clone(),
             font_minimums: tree.font_minimums,
+            scrollbar: tree.scrollbar,
             execution_quiet_ms: tree.execution_quiet_ms,
         };
         (table, &uncertain_tree)
@@ -12671,6 +12703,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::DashPattern { .. } => "dash pattern list",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
+                sm::StyleValue::ScrollbarColor { .. } => "scrollbar color pair",
                 sm::StyleValue::FontFeatures { .. } => "font feature map",
                 sm::StyleValue::FontVariationAxes { .. } => "font variation axis map",
                 sm::StyleValue::BorderSpacing { .. } => "border spacing pair",
@@ -14480,6 +14513,7 @@ mod tests {
             autofocus: Default::default(),
             container_inline_sizes: std::collections::BTreeMap::new(),
             font_minimums: None,
+            scrollbar: None,
             execution_quiet_ms: None,
         };
         let check = |tree: &ElementTree, index, selector: &str, expected| {
@@ -14540,6 +14574,7 @@ mod tests {
             autofocus: Default::default(),
             container_inline_sizes: std::collections::BTreeMap::new(),
             font_minimums: None,
+            scrollbar: None,
             execution_quiet_ms: None,
         };
         for (selector, expected) in [
@@ -14637,6 +14672,7 @@ mod tests {
                 evaluation_scope: super::next_evaluation_scope(),
                 container_inline_sizes: std::collections::BTreeMap::new(),
                 font_minimums: None,
+                scrollbar: None,
                 execution_quiet_ms: None,
             };
             for depth in [2, 32, 33, 67] {
@@ -14679,6 +14715,7 @@ mod tests {
             evaluation_scope: 0,
             container_inline_sizes: std::collections::BTreeMap::new(),
             font_minimums: None,
+            scrollbar: None,
             execution_quiet_ms: None,
         };
         assert_eq!(
@@ -14781,9 +14818,10 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 34] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 35] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
+    sm::StyleProperty::ScrollbarColor,
     sm::StyleProperty::FontFamily,
     sm::StyleProperty::FontStyle,
     sm::StyleProperty::FontWeight,
@@ -15741,6 +15779,7 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::BorderSpacing { .. }
@@ -16243,6 +16282,7 @@ fn compute_font_size_inherited(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
@@ -16382,6 +16422,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
@@ -16667,6 +16708,7 @@ fn compute_inherited_value(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::Position { .. }
@@ -16764,6 +16806,7 @@ fn value_compounds_on_inheritance(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::Position { .. }
@@ -16822,6 +16865,7 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
     use sm::StyleProperty as P;
     Some(match property {
         P::Color => "color",
+        P::ScrollbarColor => "scrollbar-color",
         P::FontFamily => "font-family",
         P::FontSize => "font-size",
         P::FontStyle => "font-style",
@@ -21075,14 +21119,19 @@ fn decide_with_merged_table(
     dom_attrs_closed: &BTreeMap<String, bool>,
     settled_execution: bool,
     font_minimums: Option<sm::FontSizeMinimums>,
+    scrollbar: Option<sm::ScrollbarEnvironment>,
     proven_container_inline_sizes: &BTreeMap<String, f64>,
 ) -> BuiltCssCascadeReport {
     let mut report = BuiltCssCascadeReport::default();
     let table = &merged_table;
     let source_index = index_source_nodes(source_model);
     let (table_id, table_digest) = cascade_table_identity(&merged_table);
-    let environment_key =
-        cascade_environment_key(viewport, color_scheme, proven_container_inline_sizes);
+    let environment_key = cascade_environment_key(
+        viewport,
+        color_scheme,
+        scrollbar.as_ref(),
+        proven_container_inline_sizes,
+    );
     let preserve_cross_round_decisions = LAST_DECISION_ENVIRONMENT.with(|environment| {
         environment.borrow().as_ref() == Some(&(table_id, environment_key.clone()))
     });
@@ -21098,6 +21147,7 @@ fn decide_with_merged_table(
         dom_attrs_closed,
         mount_ancestors,
         font_minimums,
+        scrollbar,
     );
     drop(source_index);
     tree.subject_index = Some(SubjectIndex::new(table));
@@ -21885,6 +21935,7 @@ pub(crate) fn decide_built_css_cascade(
     settled_execution: bool,
     before_observer_delivery: bool,
     font_minimums: Option<sm::FontSizeMinimums>,
+    scrollbar: Option<sm::ScrollbarEnvironment>,
     proven_container_inline_sizes: &BTreeMap<String, f64>,
 ) -> BuiltCssCascadeReport {
     let web_input = web_document_input(source_model);
@@ -21932,6 +21983,7 @@ pub(crate) fn decide_built_css_cascade(
         dom_attrs_closed,
         settled_execution && !before_observer_delivery,
         font_minimums,
+        scrollbar,
         proven_container_inline_sizes,
     );
     report.unknown_sheet_count = unknown_sheet_count;
@@ -22249,6 +22301,7 @@ mod cascade_determinism_tests {
             evaluation_scope: next_evaluation_scope(),
             container_inline_sizes: std::collections::BTreeMap::new(),
             font_minimums: None,
+            scrollbar: None,
             execution_quiet_ms: None,
         }
     }
@@ -22940,6 +22993,137 @@ mod cascade_determinism_tests {
             panic!("element root");
         };
         root.style.clone()
+    }
+
+    #[test]
+    fn built_css_scrollbar_properties_reach_the_expanded_model() {
+        use sm::{StyleProperty as P, StyleValue as V};
+        let style = expanded_declaration_style(&[
+            ("scrollbar-width", "thin", false),
+            ("scrollbar-color", "#112233 rgb(10 20 30 / 50%)", false),
+            ("scrollbar-gutter", "both-edges stable", false),
+        ]);
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == P::ScrollbarWidth
+                    && matches!(&declaration.value, V::Keyword { value } if value == "thin")
+            }),
+            "missing modeled scrollbar-width: {style:?}"
+        );
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == P::ScrollbarGutter
+                    && matches!(&declaration.value, V::Keyword { value } if value == "stable both-edges")
+            }),
+            "missing canonical modeled scrollbar-gutter: {style:?}"
+        );
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == P::ScrollbarColor
+                    && matches!(
+                        &declaration.value,
+                        V::ScrollbarColor { thumb, track, .. }
+                            if thumb == "#112233" && track == "#0a141e80"
+                    )
+            }),
+            "missing modeled scrollbar-color pair: {style:?}"
+        );
+    }
+
+    #[test]
+    fn scrollbar_color_inherits_and_scrollbar_properties_leave_unmodeled_style() {
+        use sm::{StyleProperty as P, StyleValue as V};
+        let mut model = expansion_model(0);
+        {
+            let table = model.built_css_cascade.as_mut().expect("cascade");
+            let from = table.rules[0].declarations[0].from.clone();
+            table.rules[0].declarations = [
+                ("scrollbar-width", "none"),
+                ("scrollbar-color", "#112233 #445566"),
+                ("scrollbar-gutter", "stable"),
+            ]
+            .into_iter()
+            .map(|(name, raw)| {
+                let mut source = from.clone();
+                source.text = format!("{name}:{raw}");
+                dui_css::expand_declaration(name, raw, false, source)
+            })
+            .collect();
+        }
+        {
+            let sm::Node::Element(root) = &mut model.components[0].root else {
+                panic!("element root")
+            };
+            let mut child = root.clone();
+            child.id = "child".into();
+            child.props.clear();
+            child.style.clear();
+            child.children.clear();
+            child.unmodeled_style.clear();
+            root.children.push(sm::Node::Element(child));
+        }
+        let expanded = crate::expand_model(
+            &model,
+            &crate::ExpandOptions {
+                component: "root".into(),
+                values: crate::InputValues::default(),
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
+            },
+        )
+        .expect("expansion");
+        let sm::Node::Element(root) = &expanded.model.components[0].root else {
+            panic!("element root")
+        };
+        let sm::Node::Element(child) = &root.children[0] else {
+            panic!("element child")
+        };
+        for (element, name) in [(root, "root"), (child, "child")] {
+            assert!(
+                !element.unmodeled_style.iter().any(|entry| {
+                    matches!(
+                        entry.css_property.as_str(),
+                        "scrollbar-width" | "scrollbar-color" | "scrollbar-gutter"
+                    )
+                }),
+                "{name} kept a modeled scrollbar property in unmodeledStyle: {:?}",
+                element.unmodeled_style
+            );
+        }
+        for (property, keyword) in [(P::ScrollbarWidth, "none"), (P::ScrollbarGutter, "stable")] {
+            assert!(
+                root.style.iter().any(|declaration| {
+                    declaration.property == property
+                        && matches!(&declaration.value, V::Keyword { value } if value == keyword)
+                }),
+                "missing root {property:?}: {:?}",
+                root.style
+            );
+            assert!(
+                !child
+                    .style
+                    .iter()
+                    .any(|declaration| declaration.property == property),
+                "non-inherited {property:?} reached the child: {:?}",
+                child.style
+            );
+        }
+        for (element, name) in [(root, "root"), (child, "child")] {
+            assert!(
+                element.style.iter().any(|declaration| {
+                    declaration.property == P::ScrollbarColor
+                        && matches!(
+                            &declaration.value,
+                            V::ScrollbarColor { thumb, track, .. }
+                                if thumb == "#112233" && track == "#445566"
+                        )
+                }),
+                "{name} missing the inherited scrollbar-color pair: {:?}",
+                element.style
+            );
+        }
     }
 
     #[test]
