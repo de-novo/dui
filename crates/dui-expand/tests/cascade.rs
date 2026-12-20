@@ -14789,3 +14789,182 @@ fn length_math_on_z_index_reports_a_number_type_error() {
         );
     }
 }
+
+#[test]
+fn container_name_does_not_block_compile_time_container_width_proof() {
+    // CSS Containment 3 §4.1: `container-name` assigns query container names and has no
+    // layout effect of its own, so it must not invalidate compile-time width proofs for
+    // named query containers.
+    let css = r#"
+        .panel { container-type: inline-size; container-name: panel; width: 400px; }
+        @container panel (width > 200px) { .glyph { width: 120px; } }
+    "#;
+    let mut source = generated_source(css);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let glyph = target(&expanded.model);
+    assert!(
+        matches!(
+            style_value(&glyph, sm::StyleProperty::Width),
+            Some(sm::StyleValue::Length {
+                value,
+                unit: sm::LengthUnit::Px
+            }) if (*value - 120.0).abs() < 0.000001
+        ),
+        "container-name must not block compile-time named container width proof: {glyph:#?}"
+    );
+}
+
+#[test]
+fn quote_content_evidence_resolves_var_on_pseudo_elements_and_keeps_quote_values_blocking() {
+    // Tailwind-style reset sets `--tw-content: ""` on `*, ::before, ::after` and uses
+    // `content: var(--tw-content)` on pseudo-elements. When the winning value contains no
+    // quote keyword, `quotes` is provably inert for the element.
+    let inert_reset = expand(
+        &generated_source(
+            r#"
+            *, ::before, ::after { --tw-content: ""; }
+            .glyph::before { content: var(--tw-content); }
+        "#,
+        ),
+        Some(800.0),
+    );
+    assert!(!inert_reset.report.built_css_cascade.quote_content_unknown);
+    assert!(
+        inert_reset
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .is_empty(),
+        "empty --tw-content must not mark quote content possible: {:?}",
+        inert_reset
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+    );
+
+    // Positive control: a quote keyword carried through `--tw-content` keeps `quotes` blocking.
+    let quote_via_var = expand(
+        &generated_source(
+            r#"
+            *, ::before, ::after { --tw-content: ""; }
+            .glyph::before { --tw-content: open-quote; content: var(--tw-content); }
+        "#,
+        ),
+        Some(800.0),
+    );
+    let glyph_id = target(&quote_via_var.model).id;
+    assert!(
+        quote_via_var
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .contains(&glyph_id),
+        "quote keyword in pseudo custom property must stay blocking: {:?}",
+        quote_via_var
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+    );
+
+    // Inherited custom property from an ancestor when no pseudo rules declare custom properties.
+    let inherited_inert = expand(
+        &generated_source(
+            r#"
+            .panel { --label: "ok"; }
+            .glyph::before { content: var(--label); }
+        "#,
+        ),
+        Some(800.0),
+    );
+    assert!(
+        !inherited_inert
+            .report
+            .built_css_cascade
+            .quote_content_unknown
+    );
+    assert!(
+        inherited_inert
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .is_empty()
+    );
+
+    let inherited_quote = expand(
+        &generated_source(
+            r#"
+            .panel { --label: close-quote; }
+            .glyph::before { content: var(--label); }
+        "#,
+        ),
+        Some(800.0),
+    );
+    let glyph_id = target(&inherited_quote.model).id;
+    assert!(
+        inherited_quote
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .contains(&glyph_id)
+    );
+
+    // Missing custom property: non-quote fallback is inert, quote fallback and absent fallback stay blocking.
+    let fallback_inert = expand(
+        &generated_source(r#".glyph::before { content: var(--missing, "x"); }"#),
+        Some(800.0),
+    );
+    assert!(
+        fallback_inert
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .is_empty()
+    );
+
+    let fallback_quote = expand(
+        &generated_source(r#".glyph::before { content: var(--missing, no-close-quote); }"#),
+        Some(800.0),
+    );
+    let glyph_id = target(&fallback_quote.model).id;
+    assert!(
+        fallback_quote
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .contains(&glyph_id)
+    );
+
+    let missing_no_fallback = expand(
+        &generated_source(r#".glyph::before { content: var(--missing); }"#),
+        Some(800.0),
+    );
+    let glyph_id = target(&missing_no_fallback.model).id;
+    assert!(
+        missing_no_fallback
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .contains(&glyph_id)
+    );
+
+    // Animated custom property stays conservatively blocking.
+    let animated_var = expand(
+        &generated_source(
+            r#"
+            *, ::before, ::after { --tw-content: ""; }
+            @keyframes flip { to { --tw-content: open-quote; } }
+            .glyph::before { content: var(--tw-content); }
+        "#,
+        ),
+        Some(800.0),
+    );
+    let glyph_id = target(&animated_var.model).id;
+    assert!(
+        animated_var
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .contains(&glyph_id)
+    );
+}

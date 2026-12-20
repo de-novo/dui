@@ -647,4 +647,21 @@ mod tests {
         assert!(!classify("cursor").contains_positioned);
         assert!(classify("filter").contains_positioned);
     }
+
+    #[test]
+    fn container_name_and_quotes_match_specification_effects() {
+        let container_name = classify("container-name");
+        assert!(!container_name.affects_paint);
+        assert!(!container_name.affects_layout);
+        assert!(!container_name.contains_positioned);
+        assert!(!container_name.inherited);
+        assert!(!container_name.degrades());
+
+        let quotes = classify("quotes");
+        assert!(quotes.affects_paint);
+        assert!(quotes.affects_layout);
+        assert!(!quotes.contains_positioned);
+        assert!(quotes.inherited);
+        assert!(quotes.degrades());
+    }
 }
