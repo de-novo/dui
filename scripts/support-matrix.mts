@@ -5,7 +5,6 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
-import { directCss } from "../apps/canvas/src/features/model/directCss.ts";
 
 export type ExpandSupportFacts = {
   modelProperties: { property: string; cssProperty: string | null }[];
@@ -39,8 +38,26 @@ export type SupportMatrixInput = {
   layoutFacts: LayoutSupportFacts;
   cssEffects: Record<string, CssEffectEntry>;
   renderers: Record<string, RendererMatrix>;
-  viewerCss: Record<string, string>;
+  // Null when apps/canvas/src/features/model/directCss.ts is absent. The legacy
+  // Canvas column is then omitted; viewerCssProperty stays null so the schema
+  // does not need a new field.
+  viewerCss: Record<string, string> | null;
   inputConverterEntries: string[];
+};
+
+// Platform id written by rules/render/gpui.json. The viewer column reads that
+// matrix plus dui-layout geometry consumption. It is not a handwritten status list.
+export const GPUI_VIEWER_PLATFORM = "gpui";
+export const CANVAS_DIRECT_CSS_PATH = "apps/canvas/src/features/model/directCss.ts";
+const CANVAS_DIRECT_CSS_SPECIFIER = "../apps/canvas/src/features/model/directCss.ts";
+
+export type CanvasDirectCssModule = { directCss?: unknown };
+
+export type GpuiViewerSummary = {
+  layout: number;
+  paint: number;
+  unsupported: number;
+  unrecorded: number;
 };
 
 export type CssEffectFact = {
@@ -96,6 +113,32 @@ export type RendererSummary = {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+export function parseCanvasDirectCss(value: unknown): Record<string, string> {
+  if (!isRecord(value)) {
+    throw new Error(`${CANVAS_DIRECT_CSS_PATH} does not export a directCss object`);
+  }
+  const viewerCss: Record<string, string> = {};
+  for (const [property, cssProperty] of Object.entries(value)) {
+    if (typeof cssProperty !== "string" || cssProperty.length === 0) {
+      throw new Error(`${CANVAS_DIRECT_CSS_PATH} directCss.${property} is not a CSS property name`);
+    }
+    viewerCss[property] = cssProperty;
+  }
+  return viewerCss;
+}
+
+// Existence check first so deleting apps/canvas does not evaluate the import.
+export async function loadCanvasDirectCss(
+  rootDir: string,
+  importer?: (specifier: string) => Promise<CanvasDirectCssModule>,
+): Promise<Record<string, string> | null> {
+  if (!existsSync(join(rootDir, CANVAS_DIRECT_CSS_PATH))) return null;
+  const loaded = importer
+    ? await importer(CANVAS_DIRECT_CSS_SPECIFIER)
+    : ((await import("../apps/canvas/src/features/model/directCss.ts")) as CanvasDirectCssModule);
+  return parseCanvasDirectCss(loaded.directCss);
+}
 
 const sortedUnique = (values: Iterable<string>): string[] => [...new Set(values)].sort();
 
@@ -189,9 +232,11 @@ export function buildSupportMatrix(input: SupportMatrixInput): SupportMatrix {
     }
   }
 
-  for (const property of Object.keys(input.viewerCss)) {
-    if (!modelProperties.has(property)) {
-      throw new Error(`viewer directCss contains unknown model property ${property}`);
+  if (input.viewerCss) {
+    for (const property of Object.keys(input.viewerCss)) {
+      if (!modelProperties.has(property)) {
+        throw new Error(`viewer directCss contains unknown model property ${property}`);
+      }
     }
   }
 
@@ -264,7 +309,7 @@ export function buildSupportMatrix(input: SupportMatrixInput): SupportMatrix {
       affectsGeometry: layout.affectsGeometry,
       inherited: layout.inherited,
       renderers,
-      viewerCssProperty: input.viewerCss[fact.property] ?? null,
+      viewerCssProperty: input.viewerCss?.[fact.property] ?? null,
     };
   });
 
@@ -334,12 +379,49 @@ const markdownText = (value: string): string => value.replaceAll("|", "\\|").rep
 const code = (value: string): string => `\`${markdownText(value)}\``;
 const yesNo = (value: boolean): string => (value ? "yes" : "no");
 
+// `layout` is the dui-layout consumption mark. The fraction, when present, is the
+// gpui matrix style-cell count for that property. Neither value is a handwritten list.
+export function formatGpuiViewerCell(
+  affectsGeometry: boolean,
+  paint: RendererCount | undefined,
+): string {
+  const count = paint ?? { supported: 0, total: 0 };
+  if (affectsGeometry) {
+    return count.total > 0 ? `layout ${count.supported}/${count.total}` : "layout";
+  }
+  if (count.total > 0) return `${count.supported}/${count.total}`;
+  return "—";
+}
+
+export function summarizeGpuiViewer(matrix: SupportMatrix): GpuiViewerSummary {
+  const summary: GpuiViewerSummary = { layout: 0, paint: 0, unsupported: 0, unrecorded: 0 };
+  for (const row of matrix.modelProperties) {
+    const count = row.renderers[GPUI_VIEWER_PLATFORM] ?? { supported: 0, total: 0 };
+    if (row.affectsGeometry) summary.layout += 1;
+    else if (count.supported > 0) summary.paint += 1;
+    else if (count.total > 0) summary.unsupported += 1;
+    else summary.unrecorded += 1;
+  }
+  return summary;
+}
+
+export type SupportMatrixMarkdownOptions = {
+  // False omits the deprecated Canvas column. Default: show it when any row has a mapping.
+  canvasViewer?: boolean;
+};
+
 function tableRow(cells: string[]): string {
   return `| ${cells.map(markdownText).join(" | ")} |`;
 }
 
-export function renderSupportMatrixMarkdown(matrix: SupportMatrix): string {
+export function renderSupportMatrixMarkdown(
+  matrix: SupportMatrix,
+  options: SupportMatrixMarkdownOptions = {},
+): string {
+  const showCanvas =
+    options.canvasViewer ?? matrix.modelProperties.some((row) => row.viewerCssProperty !== null);
   const rendererNames = Object.keys(matrix.summary.renderers).sort();
+  const gpuiViewer = summarizeGpuiViewer(matrix);
   const lines: string[] = [
     "English | [简体中文](../zh-CN/support-matrix.md) | [한국어](../ko/support-matrix.md)",
     "",
@@ -356,7 +438,10 @@ export function renderSupportMatrixMarkdown(matrix: SupportMatrix): string {
     "- Layout facts: `dui_layout::property_affects_geometry` and `dui_layout::inherited`, queried by `crates/dui-layout/examples/support_facts.rs`.",
     "- CSS effect classes: `crates/dui-css/rules/css-property-effects.v1.json`.",
     "- Renderer support: `rules/render/*.json` cells. A Table 1 renderer cell shows `supported/total` for rows whose cell name starts with `style.<property>=`.",
-    "- Canvas viewer mapping: `apps/canvas/src/features/model/directCss.ts`. The viewer column records only whether that direct mapping has an entry; special viewer composition outside the direct map is not counted.",
+    "- GPUI viewer: `rules/render/gpui.json` (platform `gpui`) plus `dui-layout` geometry consumption (`affectsGeometry`, already queried by `crates/dui-layout/examples/support_facts.rs`). A Table 1 GPUI viewer cell is `layout <supported>/<total>` when the property affects geometry and that matrix has style cells for it, `layout` when it affects geometry and the matrix has no style cells, `<supported>/<total>` when it does not affect geometry and the matrix has style cells, and `—` when neither source records the property. The fraction counts `style.<property>=` cells. No cell in this column is handwritten. The machine-readable inputs are `affectsGeometry` and `renderers.gpui`.",
+    showCanvas
+      ? "- Canvas viewer (deprecated): `apps/canvas/src/features/model/directCss.ts` is present, so this page still includes the column. The generator loads that module with a dynamic import after an existence check. The column records only whether the direct mapping has an entry; special viewer composition outside the direct map is not counted. Removing `apps/canvas` omits the column and sets every `viewerCssProperty` to null."
+      : "- Canvas viewer (deprecated): `apps/canvas/src/features/model/directCss.ts` is absent, so this page omits the column and every `viewerCssProperty` is null. The generator checks for the file and loads it only when it exists.",
     "- Slice boundary: runtime-input answers, silent fallback rows, source-preview primitive coverage, and real-app aggregate counts are outside this generated page.",
   ];
 
@@ -390,6 +475,16 @@ export function renderSupportMatrixMarkdown(matrix: SupportMatrix): string {
 
   lines.push(
     "",
+    "GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.",
+    "",
+    `- Consumed by dui-layout: ${gpuiViewer.layout}`,
+    `- Paint only: ${gpuiViewer.paint}`,
+    `- Unsupported gpui style cells and no geometry consumption: ${gpuiViewer.unsupported}`,
+    `- Recorded by neither source: ${gpuiViewer.unrecorded}`,
+  );
+
+  lines.push(
+    "",
     "## Table 1: model style properties",
     "",
     "`CSS input names` is the sorted union of the canonical model-to-CSS spelling and the measured Chrome spellings whose queried effective model-property mapping contains the row. This is a property-level concept mapping, not a value-level proof: writing-direction-sensitive spellings can appear beside both competing model concepts, and the renderer cells still record which value kinds draw. The machine-readable output keeps the direct expansion inverse, the effective inverse, and the canonical spelling separately as `directChromeCssInputNames`, `effectiveChromeCssInputNames`, and `canonicalCssProperty`.",
@@ -401,9 +496,19 @@ export function renderSupportMatrixMarkdown(matrix: SupportMatrix): string {
       "Affects geometry",
       "Inherited",
       ...rendererNames,
-      "Viewer CSS",
+      "GPUI viewer",
+      ...(showCanvas ? ["Canvas viewer"] : []),
     ]),
-    tableRow(["---", "---", "---", "---", "---", ...rendererNames.map(() => "---:"), "---"]),
+    tableRow([
+      "---",
+      "---",
+      "---",
+      "---",
+      "---",
+      ...rendererNames.map(() => "---:"),
+      "---",
+      ...(showCanvas ? ["---"] : []),
+    ]),
   );
 
   for (const row of matrix.modelProperties) {
@@ -418,7 +523,8 @@ export function renderSupportMatrixMarkdown(matrix: SupportMatrix): string {
           const count = row.renderers[renderer];
           return `${count.supported}/${count.total}`;
         }),
-        yesNo(row.viewerCssProperty !== null),
+        formatGpuiViewerCell(row.affectsGeometry, row.renderers[GPUI_VIEWER_PLATFORM]),
+        ...(showCanvas ? [yesNo(row.viewerCssProperty !== null)] : []),
       ]),
     );
   }
@@ -506,7 +612,7 @@ function rendererMatrices(): Record<string, RendererMatrix> {
   return renderers;
 }
 
-function generationInput(): SupportMatrixInput {
+async function generationInput(): Promise<SupportMatrixInput> {
   const effectsFile = readJson("crates/dui-css/rules/css-property-effects.v1.json");
   if (!isRecord(effectsFile) || !isRecord(effectsFile.properties)) {
     throw new Error("css-property-effects.v1.json has no properties object");
@@ -519,13 +625,14 @@ function generationInput(): SupportMatrixInput {
     layoutFacts: runCargoExample("dui-layout", []) as LayoutSupportFacts,
     cssEffects: effectsFile.properties as Record<string, CssEffectEntry>,
     renderers: rendererMatrices(),
-    viewerCss: directCss,
+    viewerCss: await loadCanvasDirectCss(root),
     inputConverterEntries: inputConverterEntries(),
   };
 }
 
-function generatedOutputs(): { path: string; text: string }[] {
-  const matrix = buildSupportMatrix(generationInput());
+async function generatedOutputs(): Promise<{ path: string; text: string }[]> {
+  const input = await generationInput();
+  const matrix = buildSupportMatrix(input);
   const schema = readJson("rules/support-matrix.schema.json");
   const ajv = new Ajv2020({ allErrors: true, strict: true, strictRequired: false });
   const validate = ajv.compile(schema as object);
@@ -536,13 +643,16 @@ function generatedOutputs(): { path: string; text: string }[] {
   }
   return [
     { path: "rules/support-matrix.v1.json", text: stableStringify(matrix) },
-    { path: "docs/en/support-matrix.md", text: renderSupportMatrixMarkdown(matrix) },
+    {
+      path: "docs/en/support-matrix.md",
+      text: renderSupportMatrixMarkdown(matrix, { canvasViewer: input.viewerCss !== null }),
+    },
   ];
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const check = process.argv.includes("--check");
-  const outputs = generatedOutputs();
+  const outputs = await generatedOutputs();
   const diffs: string[] = [];
   for (const output of outputs) {
     let current: string | null = null;
@@ -568,4 +678,9 @@ function main(): void {
 
 const isMain =
   process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (isMain) main();
+if (isMain) {
+  main().catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

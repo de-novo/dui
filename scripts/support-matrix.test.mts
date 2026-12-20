@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import test from "node:test";
 import {
+  CANVAS_DIRECT_CSS_PATH,
   buildSupportMatrix,
   effectForCssProperty,
+  formatGpuiViewerCell,
+  loadCanvasDirectCss,
+  parseCanvasDirectCss,
   renderSupportMatrixMarkdown,
   stableStringify,
+  summarizeGpuiViewer,
   summarizeRendererCells,
   type SupportMatrixInput,
 } from "./support-matrix.mts";
@@ -273,5 +281,100 @@ test("renderSupportMatrixMarkdown is deterministic and carries the generated hea
     /\| `alpha` \| `alpha-alias`, `alpha-css`, `alpha-shorthand` \| conservative, paint \|/,
   );
   assert.match(first, /\| `a-gap` \| conservative \|/);
+  assert.match(first, /\| GPUI viewer \| Canvas viewer \|/);
+  assert.match(first, /\| `beta` \| .* \| layout \| no \|/);
+  assert.match(first, /\| `alpha` \| .* \| — \| yes \|/);
   assert.doesNotMatch(first, /20\d\d-\d\d-\d\dT/);
+  assert.deepEqual(summarizeGpuiViewer(matrix), {
+    layout: 1,
+    paint: 0,
+    unsupported: 0,
+    unrecorded: 2,
+  });
+});
+
+test("formatGpuiViewerCell reads geometry consumption and gpui paint cells", () => {
+  assert.equal(formatGpuiViewerCell(true, { supported: 3, total: 20 }), "layout 3/20");
+  assert.equal(formatGpuiViewerCell(true, { supported: 0, total: 0 }), "layout");
+  assert.equal(formatGpuiViewerCell(true, undefined), "layout");
+  assert.equal(formatGpuiViewerCell(false, { supported: 1, total: 4 }), "1/4");
+  assert.equal(formatGpuiViewerCell(false, { supported: 0, total: 4 }), "0/4");
+  assert.equal(formatGpuiViewerCell(false, undefined), "—");
+  assert.equal(formatGpuiViewerCell(false, { supported: 0, total: 0 }), "—");
+});
+
+test("GPUI viewer column follows rules/render gpui cells without a handwritten status list", () => {
+  const input = syntheticInput();
+  input.renderers.gpui = {
+    cells: [
+      { cell: "style.alpha=length:px", status: "supported" },
+      { cell: "style.alpha=color", status: "unsupported" },
+      { cell: "style.gamma=keyword:auto", status: "unsupported" },
+    ],
+  };
+  const markdown = renderSupportMatrixMarkdown(buildSupportMatrix(input));
+  assert.match(markdown, /\| `alpha` \| .* \| 1\/2 \| yes \|/);
+  assert.match(markdown, /\| `beta` \| .* \| layout \| no \|/);
+  assert.match(markdown, /\| `gamma` \| .* \| 0\/1 \| no \|/);
+  assert.match(markdown, /- Consumed by dui-layout: 1/);
+  assert.match(markdown, /- Paint only: 1/);
+  assert.match(markdown, /- Unsupported gpui style cells and no geometry consumption: 1/);
+  assert.match(markdown, /- Recorded by neither source: 0/);
+});
+
+test("buildSupportMatrix omits the Canvas column when directCss is absent", () => {
+  const input = syntheticInput();
+  input.viewerCss = null;
+  const matrix = buildSupportMatrix(input);
+  assert.equal(
+    matrix.modelProperties.every((row) => row.viewerCssProperty === null),
+    true,
+  );
+  const markdown = renderSupportMatrixMarkdown(matrix, { canvasViewer: false });
+  assert.match(markdown, /\| GPUI viewer \|/);
+  assert.doesNotMatch(markdown, /\| Canvas viewer \|/);
+  assert.match(markdown, /directCss\.ts` is absent/);
+  assert.match(markdown, /\| `alpha` \| .* \| — \|/);
+  assert.doesNotMatch(markdown, /\| `alpha` \| .* \| — \| yes \|/);
+});
+
+test("parseCanvasDirectCss rejects a module that is not a string map", () => {
+  assert.deepEqual(parseCanvasDirectCss({ alpha: "alpha-css" }), { alpha: "alpha-css" });
+  assert.throws(() => parseCanvasDirectCss(null), /does not export a directCss object/);
+  assert.throws(() => parseCanvasDirectCss({ alpha: 1 }), /is not a CSS property name/);
+});
+
+test("loadCanvasDirectCss skips the import when the Canvas file is absent", async () => {
+  const missing = mkdtempSync(join(tmpdir(), "dui-support-matrix-"));
+  let calls = 0;
+  const absent = await loadCanvasDirectCss(missing, async () => {
+    calls += 1;
+    return { directCss: { alpha: "alpha-css" } };
+  });
+  assert.equal(absent, null);
+  assert.equal(calls, 0);
+});
+
+test("loadCanvasDirectCss reads directCss only after the file exists", async () => {
+  const rootDir = mkdtempSync(join(tmpdir(), "dui-support-matrix-"));
+  const file = join(rootDir, CANVAS_DIRECT_CSS_PATH);
+  mkdirSync(join(rootDir, "apps/canvas/src/features/model"), { recursive: true });
+  writeFileSync(file, "export const directCss = { alpha: 'alpha-css' };\n");
+  let specifier = "";
+  const loaded = await loadCanvasDirectCss(rootDir, async (requested) => {
+    specifier = requested;
+    return { directCss: { alpha: "alpha-css" } };
+  });
+  assert.equal(specifier, "../apps/canvas/src/features/model/directCss.ts");
+  assert.deepEqual(loaded, { alpha: "alpha-css" });
+});
+
+test("loadCanvasDirectCss imports the repo Canvas module without a static import", async () => {
+  const source = readFileSync(new URL("./support-matrix.mts", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /^import\s[\s\S]*from\s+["'][^"']*directCss\.ts["']/m);
+  assert.match(source, /await import\("\.\.\/apps\/canvas\/src\/features\/model\/directCss\.ts"\)/);
+  const repo = resolve(import.meta.dirname, "..");
+  const loaded = await loadCanvasDirectCss(repo);
+  assert.equal(loaded?.display, "display");
+  assert.equal(loaded?.flexBasis, "flex-basis");
 });
