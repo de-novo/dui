@@ -2005,6 +2005,38 @@ pub fn container_name_idents(raw: &str) -> Option<Vec<String>> {
     (!out.is_empty()).then_some(out)
 }
 
+/// The decoded names and container type in a `container` shorthand value
+/// (CSS Containment 3 §4.3). An empty name vector is the `none` name value.
+/// CSS-wide keywords are not shorthand component values here; callers handle
+/// them before using this decomposition.
+pub fn container_shorthand_parts(raw: &str) -> Option<(Vec<String>, String)> {
+    let (names, type_) = match raw.split_once('/') {
+        Some((left, right)) => (left.trim(), Some(right.trim())),
+        None => (raw.trim(), None),
+    };
+    let type_value = match type_ {
+        None => "normal",
+        Some(keyword) => {
+            let keyword = keyword.to_ascii_lowercase();
+            match keyword.as_str() {
+                "normal" => "normal",
+                "size" => "size",
+                "inline-size" => "inline-size",
+                _ => return None,
+            }
+        }
+    };
+    if names.is_empty() {
+        return None;
+    }
+    let names = if names.eq_ignore_ascii_case("none") {
+        Vec::new()
+    } else {
+        container_name_idents(names)?
+    };
+    Some((names, type_value.to_owned()))
+}
+
 /// Container facts for one `@container` prelude (CSS Containment 3 §4.4). Width and
 /// inline-size leaves are structured. Boolean combinations over those leaves keep a
 /// typed tree for tri-state evaluation; non-width and style features stay explicit
@@ -2400,17 +2432,10 @@ pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<
     let mut pos = 0usize;
     let mut depth = 0usize;
     let mut quote = None;
-    let mut escaped = false;
     while pos < selector.len() {
         let c = selector[pos..].chars().next().unwrap_or('\0');
-        if escaped {
-            escaped = false;
-            pos += c.len_utf8();
-            continue;
-        }
         if c == '\\' {
-            escaped = true;
-            pos += 1;
+            pos = crate::syntax::consume_css_escape(selector, pos).unwrap_or(pos + 1);
             continue;
         }
         if let Some(mark) = quote {
@@ -2654,6 +2679,34 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         } else {
             raw_unresolved(raw, "Unsupported word-break value")
         };
+    }
+    if css_property == "text-overflow" {
+        if let Some(keyword) = css_wide_keyword(raw) {
+            return m::StyleValue::Keyword {
+                value: keyword.into(),
+            };
+        }
+        let lower = raw.to_ascii_lowercase();
+        if matches!(lower.as_str(), "clip" | "ellipsis") {
+            return m::StyleValue::Keyword { value: lower };
+        }
+        let parts = crate::value::css_components(raw).unwrap_or_default();
+        if parts.len() > 1 {
+            return raw_unresolved(
+                raw,
+                "text-overflow two-edge values are not representable in the model",
+            );
+        }
+        if raw.starts_with('\'') || raw.starts_with('"') {
+            return raw_unresolved(
+                raw,
+                "text-overflow string requires proof that the fonts cover its glyphs",
+            );
+        }
+        if lower == "fade" || lower.starts_with("fade(") {
+            return raw_unresolved(raw, "text-overflow fade is not representable in the model");
+        }
+        return raw_unresolved(raw, "Unsupported text-overflow value");
     }
     if css_property == "container-type" {
         let value = raw.to_ascii_lowercase();
@@ -4490,37 +4543,15 @@ pub fn expand_declaration(
         // CSS Containment 3 §4.3: `<'container-name'> [ / <'container-type'> ]?` where the
         // omitted longhand resets to its initial value like every shorthand expansion.
         "container" => {
-            let decompose = || {
-                let (names, type_) = match value.split_once('/') {
-                    Some((left, right)) => (left.trim(), Some(right.trim())),
-                    None => (value.trim(), None),
-                };
-                let type_value = match type_ {
-                    None => "normal",
-                    Some(keyword) => {
-                        let keyword = keyword.to_ascii_lowercase();
-                        match keyword.as_str() {
-                            "normal" => "normal",
-                            "size" => "size",
-                            "inline-size" => "inline-size",
-                            _ => return None,
-                        }
-                    }
-                };
-                let names_value = if names.eq_ignore_ascii_case("none") || names.is_empty() {
-                    if names.is_empty() {
-                        return None;
-                    }
-                    "none".to_owned()
-                } else {
-                    container_name_idents(names)?.join(" ")
-                };
-                Some((names_value, type_value.to_owned()))
-            };
             if let Some(keyword) = css_wide_keyword(value) {
                 longhands.push(longhand("container-name", keyword));
                 longhands.push(longhand("container-type", keyword));
-            } else if let Some((names, type_)) = decompose() {
+            } else if let Some((names, type_)) = container_shorthand_parts(value) {
+                let names = if names.is_empty() {
+                    "none".to_owned()
+                } else {
+                    names.join(" ")
+                };
                 longhands.push(longhand("container-name", &names));
                 longhands.push(longhand("container-type", &type_));
             } else {
@@ -4828,6 +4859,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::ClipShape => "clip-path",
         P::ReplacedContentFit => "object-fit",
         P::ReplacedContentPosition => "object-position",
+        P::InlineTruncation => "text-overflow",
         P::ListStyleType => "list-style-type",
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",
@@ -5105,6 +5137,60 @@ mod tests {
             assert_eq!(ast.compounds[0].attributes[0].value.as_deref(), Some(value));
             assert_eq!(parse_file(&file).model.rules.len(), 2);
         }
+    }
+
+    #[test]
+    fn escaped_id_selectors_keep_rule_structure_and_clean_ast() {
+        for selector in [
+            r"#\# .probe",
+            r"#\31 23 .probe",
+            r":is(*,#\#) .probe",
+            r":where(#\#) .probe",
+            r":not(#\#) .probe",
+            r":has(#\#) .probe",
+        ] {
+            let css = format!("{selector}{{display:flex}}.after{{display:grid}}");
+            let file = crate::StylesheetFile::parse("bundle.css", css).expect("stylesheet");
+            assert!(
+                !crate::syntax::has_structural_error(&file.src, file.tree.root_node()),
+                "{selector}: {}",
+                file.tree.root_node().to_sexp()
+            );
+            let table = parse_file(&file).model;
+            assert_eq!(table.rules.len(), 2, "{selector}: {:#?}", table.rules);
+            assert_eq!(table.rules[0].selector, selector);
+            assert!(
+                !table.rules[0].selector_ast.parse_error,
+                "{selector}: {:?}",
+                table.rules[0].selector_ast
+            );
+            assert!(
+                !table.rules[0]
+                    .match_limits
+                    .iter()
+                    .any(|limit| limit == "css-parse-error"),
+                "{selector}: {:?}",
+                table.rules[0].match_limits
+            );
+            assert_eq!(table.rules[1].selector, ".after");
+        }
+    }
+
+    #[test]
+    fn escaped_hex_ids_stay_inside_their_selector_compound() {
+        let (ast, _, _) = parse_selector(r"#\31 23 .probe");
+        assert!(!ast.parse_error, "{ast:?}");
+        assert_eq!(ast.compounds.len(), 2, "{ast:?}");
+        assert_eq!(ast.combinators, vec![m::CssCombinator::Descendant]);
+        assert_eq!(ast.compounds[0].ids, vec!["123"]);
+        assert_eq!(ast.compounds[1].classes, vec!["probe"]);
+
+        let (ast, _, _) = parse_selector(r":is(#\31 23) .probe");
+        assert!(!ast.parse_error, "{ast:?}");
+        let nested = &ast.compounds[0].pseudo_classes[0].selectors[0];
+        assert_eq!(nested.compounds.len(), 1, "{nested:?}");
+        assert!(nested.combinators.is_empty(), "{nested:?}");
+        assert_eq!(nested.compounds[0].ids, vec!["123"]);
     }
 
     #[test]
@@ -5458,6 +5544,30 @@ mod tests {
             }),
             "the escape terminator is part of the first name, not a name separator: {escaped:#?}"
         );
+    }
+
+    #[test]
+    fn container_shorthand_parts_decode_names_type_and_none() {
+        assert_eq!(
+            container_shorthand_parts("Panel sidebar / INLINE-SIZE"),
+            Some((vec!["Panel".into(), "sidebar".into()], "inline-size".into()))
+        );
+        assert_eq!(
+            container_shorthand_parts("none / size"),
+            Some((Vec::new(), "size".into()))
+        );
+        assert_eq!(
+            container_shorthand_parts("panel"),
+            Some((vec!["panel".into()], "normal".into()))
+        );
+        for invalid in [
+            "",
+            "panel / layout",
+            "panel / inline-size / size",
+            "and / inline-size",
+        ] {
+            assert_eq!(container_shorthand_parts(invalid), None, "{invalid}");
+        }
     }
 
     #[test]
@@ -6625,6 +6735,33 @@ mod tests {
                 m::StyleValue::Unresolved { .. }
             ));
         }
+    }
+
+    #[test]
+    fn text_overflow_accepts_end_modes_and_keeps_unproven_strings_unresolved() {
+        for (raw, expected) in [
+            ("clip", "clip"),
+            ("ELLIPSIS", "ellipsis"),
+            ("inherit", "inherit"),
+            ("unset", "unset"),
+        ] {
+            assert!(
+                matches!(typed_value("text-overflow", raw), m::StyleValue::Keyword { value } if value == expected),
+                "{raw}"
+            );
+        }
+        assert!(matches!(
+            typed_value("text-overflow", "\"..\""),
+            m::StyleValue::Unresolved { ref reason, .. } if reason.contains("glyph")
+        ));
+        assert!(matches!(
+            typed_value("text-overflow", "ellipsis clip"),
+            m::StyleValue::Unresolved { ref reason, .. } if reason.contains("two-edge")
+        ));
+        assert!(matches!(
+            typed_value("text-overflow", "fade"),
+            m::StyleValue::Unresolved { ref reason, .. } if reason.contains("fade")
+        ));
     }
 
     #[test]

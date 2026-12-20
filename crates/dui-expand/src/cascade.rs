@@ -3,6 +3,7 @@
 mod generated;
 mod grid_areas;
 mod line_clamp;
+mod marker;
 
 use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
@@ -2767,6 +2768,10 @@ fn match_pseudo(
         "indeterminate" => {
             observed_control_flag(element, "data-dui-control-indeterminate").unwrap_or(Tri::Maybe)
         }
+        // HTML §4.16.3 makes these pseudos match only inputs whose value the user
+        // agent autofilled. The deterministic browserless runtime has no autofill
+        // store and performs no autofill action, so neither pseudo can match there.
+        "autofill" | "-webkit-autofill" => Tri::No,
         "placeholder-shown" => observed_placeholder_shown(element).unwrap_or(Tri::Maybe),
         "popover-open" => popover_open_state(element),
         "dir" => {
@@ -9341,6 +9346,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::ClipShape => "clip-path",
         P::ReplacedContentFit => "object-fit",
         P::ReplacedContentPosition => "object-position",
+        P::InlineTruncation => "text-overflow",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::ListStyleType => "list-style-type",
@@ -9481,6 +9487,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "clip-path" | "clip" => P::ClipShape,
         "object-fit" => P::ReplacedContentFit,
         "object-position" => P::ReplacedContentPosition,
+        "text-overflow" => P::InlineTruncation,
         _ => return None,
     })
 }
@@ -14323,6 +14330,40 @@ mod tests {
     }
 
     #[test]
+    fn browserless_autofill_pseudo_classes_do_not_match() {
+        use super::{ElementTree, Tri, match_complex, rule_selector_identity};
+        let tree = ElementTree {
+            elements: vec![namespace_test_record("input", None)],
+            by_id: Default::default(),
+            table_identity: super::next_table_identity(),
+            evaluation_scope: super::next_evaluation_scope(),
+            subject_index: None,
+            autofocus: Default::default(),
+            container_inline_sizes: std::collections::BTreeMap::new(),
+            font_minimums: None,
+            execution_quiet_ms: None,
+        };
+        for (selector, expected) in [
+            ("input:autofill", Tri::No),
+            ("input:-webkit-autofill", Tri::No),
+            ("input:-internal-autofill-selected", Tri::Maybe),
+        ] {
+            let (ast, _, _) = dui_css::parse_selector(selector);
+            assert_eq!(
+                match_complex(
+                    &ast,
+                    rule_selector_identity(super::next_table_identity(), 0),
+                    &tree,
+                    0,
+                    0
+                ),
+                expected,
+                "{selector}"
+            );
+        }
+    }
+
+    #[test]
     fn content_language_range_stops_at_extension_boundaries_and_rejects_unknown_tokens() {
         for (tag, range, result) in [
             ("en-US", "en", Some(true)),
@@ -19160,6 +19201,7 @@ fn decide_with_merged_table(
             generated::apply(root, table, &tree, viewport, color_scheme);
         report.possible_quote_content_elements = quote_elements;
         report.quote_content_unknown = quote_unknown;
+        marker::apply(root, table, &tree, viewport, color_scheme);
     } else {
         report.quote_content_unknown = true;
     }
@@ -19604,6 +19646,7 @@ fn mark_time_dependent(node: &mut sm::Node) -> u64 {
             .is_some_and(|value| value.as_str() == Some("timer"))
     {
         element.generated_text = None;
+        element.marker = None;
         for declaration in &mut element.style {
             if declaration.when.is_some()
                 || matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == TIME_DEPENDENT_REASON)

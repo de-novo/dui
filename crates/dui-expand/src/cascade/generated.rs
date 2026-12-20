@@ -32,7 +32,7 @@ fn owner_rule(rule: &sm::BuiltCssRule) -> Option<Box<sm::BuiltCssRule>> {
 /// The cascade evaluator has no pseudo-element boxes: `before`, `after` and
 /// `marker` all compete on their originating element here, while remaining
 /// pseudo-elements or a parse error make the owner unproven.
-fn pseudo_owner_rule(rule: &sm::BuiltCssRule) -> Option<(usize, Box<sm::BuiltCssRule>)> {
+pub(super) fn pseudo_owner_rule(rule: &sm::BuiltCssRule) -> Option<(usize, Box<sm::BuiltCssRule>)> {
     let mut owner = rule.clone();
     owner.declarations.clear();
     let subject = owner.selector_ast.compounds.last_mut()?;

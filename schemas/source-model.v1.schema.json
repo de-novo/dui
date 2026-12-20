@@ -1879,6 +1879,9 @@
                 }
               }
             },
+            "marker": {
+              "$ref": "#/$defs/listMarker"
+            },
             "unmodeledStyle": {
               "type": "array",
               "items": {
@@ -2402,7 +2405,8 @@
         "tableLayout",
         "borderSpacing",
         "replacedContentFit",
-        "replacedContentPosition"
+        "replacedContentPosition",
+        "inlineTruncation"
       ]
     },
     "length": {
@@ -3707,6 +3711,204 @@
         },
         "reason": {
           "$ref": "#/$defs/text"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "listMarkerPosition": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "inside"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "outside"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "kind": {
+              "const": "unresolved"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        }
+      ]
+    },
+    "listMarkerContent": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "none"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "kind": {
+              "const": "text"
+            },
+            "text": {
+              "type": "string",
+              "pattern": "^[^\u0000]*$",
+              "maxLength": 512
+            },
+            "counterStyle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "image"
+          ],
+          "properties": {
+            "kind": {
+              "const": "image"
+            },
+            "image": {
+              "$ref": "#/$defs/styleValue"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "kind": {
+              "const": "unresolved"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        }
+      ]
+    },
+    "listMarkerFont": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "size",
+            "weight",
+            "style",
+            "letterSpacing",
+            "lineHeight",
+            "whiteSpace",
+            "textTransform",
+            "variantNumeric"
+          ],
+          "properties": {
+            "kind": {
+              "const": "resolved"
+            },
+            "family": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "size": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "weight": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "style": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "letterSpacing": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "lineHeight": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "whiteSpace": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "textTransform": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "variantNumeric": {
+              "$ref": "#/$defs/styleValue"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "kind": {
+              "const": "unresolved"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        }
+      ]
+    },
+    "listMarker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "position",
+        "content",
+        "font",
+        "location"
+      ],
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/listMarkerPosition"
+        },
+        "content": {
+          "$ref": "#/$defs/listMarkerContent"
+        },
+        "font": {
+          "$ref": "#/$defs/listMarkerFont"
+        },
+        "color": {
+          "$ref": "#/$defs/styleValue"
         },
         "location": {
           "$ref": "#/$defs/location"
