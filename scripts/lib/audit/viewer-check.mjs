@@ -1,4 +1,4 @@
-// Viewer design audit: run with `dui audit RUN --design apps/canvas/audit/dui.json` on a dui
+// Viewer design audit: run with `dui audit RUN --design scripts/lib/audit/dui.json` on a dui
 // capture of the viewer, the site or the Pages demo (docs/en/architecture.md §6.3).
 import { readFileSync } from "node:fs";
 

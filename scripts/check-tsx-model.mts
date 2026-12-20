@@ -643,16 +643,11 @@ const cardStyles = [
     ];
   }),
 ];
-const viteBase = ["fixtures/large-router", "apps/canvas"]
-  .map((dir) => resolve(dir))
-  .find(
-    (dir) =>
-      existsSync(join(dir, "node_modules/vite/bin/vite.js")) &&
-      existsSync(join(dir, "node_modules/@tailwindcss/vite")),
-  );
+const viteBase = resolve("fixtures/large-router");
 assert.ok(
-  viteBase,
-  "Expected Vite and @tailwindcss/vite in fixtures/large-router or apps/canvas node_modules",
+  existsSync(join(viteBase, "node_modules/vite/bin/vite.js")) &&
+    existsSync(join(viteBase, "node_modules/@tailwindcss/vite")),
+  "Expected Vite and @tailwindcss/vite in fixtures/large-router node_modules",
 );
 const builtProject = mkdtempSync(join(viteBase, ".dui-style-"));
 try {

@@ -1,11 +1,9 @@
-// The canvas viewer cannot import this directory: Vite serves only apps/canvas.
-// These copies stay aligned with the viewer modules until that app is removed.
+// Shared archive decoders and the viewer design audit pack used by the scripts and the
+// GPUI WebAssembly viewer checks.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { decodeOverview } from "./overview.ts";
-
-const canvas = new URL("../../apps/canvas/", import.meta.url);
 
 test("decodeOverview reads one screen and rejects a graph that is not an archive", () => {
   const decoded = decodeOverview({
@@ -23,36 +21,21 @@ test("decodeOverview reads one screen and rejects a graph that is not an archive
   assert.throws(() => decodeOverview(null), /Invalid archive graph/);
 });
 
-test("shared decoders match the canvas modules", () => {
-  for (const [shared, relative] of [
-    ["overview.ts", "src/data/overview.ts"],
-    ["comparison.ts", "src/data/comparison.ts"],
-    ["sourcePreview.ts", "src/data/sourcePreview.ts"],
-  ]) {
-    assert.equal(
-      readFileSync(new URL(shared, import.meta.url), "utf8"),
-      readFileSync(new URL(relative, canvas), "utf8"),
-      shared,
-    );
-  }
-});
-
-test("shared design audit resolves its spec and plugin beside the canvas pack", () => {
+test("shared design audit resolves its own spec and plugin", () => {
   const designUrl = new URL("./audit/dui.json", import.meta.url);
   const design = JSON.parse(readFileSync(designUrl, "utf8")) as {
     designSpec: string;
     plugins: string[];
   };
+  const resolved = [design.designSpec, ...design.plugins].map(
+    (relative) => new URL(relative, designUrl),
+  );
   assert.deepEqual(
-    [design.designSpec, ...design.plugins].map((relative) =>
-      readFileSync(new URL(relative, designUrl), "utf8"),
-    ),
-    ["rules.json", "viewer-check.mjs"].map((name) =>
-      readFileSync(new URL(`audit/${name}`, canvas), "utf8"),
+    resolved.map((url) => url.href),
+    ["rules.json", "viewer-check.mjs"].map(
+      (name) => new URL(`./audit/${name}`, import.meta.url).href,
     ),
   );
-  assert.equal(
-    readFileSync(new URL("audit/dui.json", canvas), "utf8"),
-    readFileSync(designUrl, "utf8"),
-  );
+  for (const url of resolved) assert.ok(existsSync(url), url.href);
+  assert.doesNotThrow(() => JSON.parse(readFileSync(resolved[0]!, "utf8")));
 });

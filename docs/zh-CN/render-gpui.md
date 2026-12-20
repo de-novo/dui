@@ -4,7 +4,7 @@
 
 > 状态：单元证明列为 dui 0.4 G3 实验实现（1983 个单元中 368 个已有官方渲染器证明，1615 个仍为 unsupported），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 >
-> 已发布查看器角色（2026-12-18 决定；2026-12-20 发布）：此适配器构建 `dui.sh/demo/` 和 `dui open` 使用的单线程 GPUI WebAssembly 查看器（并与 `apps/desktop` 中的 `dui desktop` 共享 `dui-layout` 多根模型绘制）。发行二进制（`DUI_EMBED_GPUI_WASM=1`）仅嵌入 GPUI WebAssembly 查看器并跳过 `apps/canvas`；`apps/canvas` 已弃用，在剩余引用退役前仅保留为显式选用的兼容回退。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。
+> 已发布查看器角色（2026-12-18 决定；2026-12-20 发布）：此适配器构建 `dui.sh/demo/` 和 `dui open` 使用的单线程 GPUI WebAssembly 查看器（并与 `apps/desktop` 中的 `dui desktop` 共享 `dui-layout` 多根模型绘制）。发行二进制（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器，旧版 `apps/canvas` 查看器已从仓库中删除。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。
 >
 > 应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）：此渲染器在所有交互界面（`dui open`、`dui desktop`、`dui.sh/demo/`）上取代 `apps/canvas` 中的旧 HTML 近似渲染器和默认的捕获 PNG 卡片，并按 `dui-layout` 几何位置直接绘制带版本的源模型。只有静态的 `dui.sh` 落地页和文档页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`、`site/architecture.html`、`site/cli.html`、`site/examples.html`）保持为 HTML。`--capture` PNG 仍是可选的像素验证证据。参见[路线图](roadmap.md#gpui-app-boundary)。
 
@@ -31,7 +31,7 @@ Trunk 使用相对资源 URL 将单线程应用输出到被忽略的 `site/demo/
 <a id="serve-a-saved-run"></a>
 ### 打开已保存的运行
 
-发行构建（`scripts/package-release.mts`，启用 `DUI_EMBED_GPUI_WASM=1`）仅嵌入 GPUI WebAssembly 查看器，并跳过构建和嵌入已弃用的 `apps/canvas` 兼容回退。`DUI_SKIP_CANVAS=1` 也在本地构建中省略 `apps/canvas`。未设置 `DUI_EMBED_GPUI_WASM=1` 或 `DUI_SKIP_CANVAS=1` 的普通本地 `cargo build -p dui` 从不调用 Trunk，在剩余引用退役前仍会嵌入已弃用的 `apps/canvas` 兼容回退（如需随 `DUI_EMBED_GPUI_WASM=1` 或 `DUI_SKIP_CANVAS=1` 显式保留它，请传入 `DUI_EMBED_CANVAS=1`）。要在本地检出中提供 GPUI 查看器，先构建一次其单线程包。在安装好 CLI 依赖的仓库根目录运行以下命令。
+发行构建（`scripts/package-release.mts`，启用 `DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器。`apps/canvas` 已删除，因此未设置 `DUI_EMBED_GPUI_WASM=1` 的普通本地 `cargo build -p dui` 不嵌入任何查看器，也从不调用 Trunk；此时 `dui open` 提供通过 `DUI_GPUI_WEB_DIR` 或检出目录中 `adapters/render-gpui/target/web` 找到的包。要在本地检出中提供 GPUI 查看器，先构建一次其单线程包。在安装好 CLI 依赖的仓库根目录运行以下命令。
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -43,7 +43,7 @@ DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-brow
 
 将 `RUN_DIR` 替换为 `map` 结果的 `output` 目录。对比时传入同一项目的两次运行，最新的在前。打开打印出的 URL，或在具备 Chromium 的环境中运行 `node adapters/render-gpui/scripts/verify-dui-open.mjs URL`。需要时可通过 `DUI_CHROMIUM` 指定浏览器可执行文件。该检查会验证两种视口、展开模型、屏幕选择、检查器标签页、评审请求以及非共享 WebAssembly 内存。将 `DUI_OPEN_FRAMES` 设为已存在目录可保存渲染帧。
 
-要在不构建也不嵌入 `apps/canvas` 的前提下将预构建目录打包进二进制，运行 `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`（或在非嵌入本地构建中添加 `DUI_SKIP_CANVAS=1` 以省略 `apps/canvas`）。构建默认读取 `adapters/render-gpui/target/web`，可通过 `DUI_GPUI_WEB_DIR` 覆盖。构建时的相对路径以仓库根目录为基准，运行时的相对路径以当前工作目录为基准。参见[本地查看器选择与归档 URL](web-viewer.md#local-viewer)。
+要将预构建目录打包进二进制，运行 `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`。构建默认读取 `adapters/render-gpui/target/web`，可通过 `DUI_GPUI_WEB_DIR` 覆盖。构建时的相对路径以仓库根目录为基准，运行时的相对路径以当前工作目录为基准。参见[本地查看器选择与归档 URL](web-viewer.md#local-viewer)。
 
 <a id="deep-links-and-live-comments"></a>
 ### 深层链接与实时评论

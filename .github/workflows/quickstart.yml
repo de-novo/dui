@@ -19,7 +19,10 @@ concurrency:
 jobs:
   quickstart:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
+    env:
+      DUI_EMBED_GPUI_WASM: "1"
+      DUI_GPUI_WEB_DIR: ${{ github.workspace }}/adapters/render-gpui/target/web
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -33,11 +36,23 @@ jobs:
         with:
           cache-on-failure: true
           cache-workspace-crates: true
+          workspaces: |
+            . -> target
+            adapters/render-gpui -> target
+      - name: Install GPUI WebAssembly toolchain
+        run: |
+          rustup target add wasm32-unknown-unknown
+          if [ "$(trunk --version 2>/dev/null || true)" != "trunk 0.22.2" ]; then
+            cargo install trunk --version '=0.22.2' --locked
+          fi
+      - name: Build GPUI WebAssembly bundle
+        working-directory: adapters/render-gpui
+        run: |
+          trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web
       - name: Build the default install and the development CLI
         run: |
           DUI_INSTALL_DIR="$RUNNER_TEMP/dui-install" DUI_NO_MODIFY_PATH=1 sh scripts/install
           npm ci
-          npm ci --prefix apps/canvas
           npm ci --prefix fixtures/toggle
           cargo build --locked --bin dui
       - name: Run the README recipes and inspect the captured screen in Chrome

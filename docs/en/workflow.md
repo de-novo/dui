@@ -126,7 +126,7 @@ Size and difficulty are not priority.
 | `area:adapters` | `crates/adapters/*` and `packages/ts-sidecar`: language, host, and renderer adapters |
 | `area:app` | `dui-app` and `dui-cli`: effect interpreter, cache, CLI, MCP server, canvas server |
 | `area:rules` | `rules/` packs and schema, `stacks.toml`, `fixtures/` |
-| `area:canvas` | `apps/canvas` and `packages/schemas` |
+| `area:canvas` | the GPUI viewer (`adapters/render-gpui`, `apps/desktop`) and `packages/schemas` |
 | `area:docs` | `docs/`, READMEs, `CONTRIBUTING.md`, `AGENTS.md` |
 | `area:tooling` | `xtask`, CI workflows, license and dependency checks, Renovate config |
 

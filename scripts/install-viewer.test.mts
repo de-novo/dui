@@ -61,7 +61,7 @@ test("viewer installer checks the built binary before replacing an existing inst
   assert.doesNotMatch(readFileSync(join(dir, "args"), "utf8"), /--no-default-features/);
 });
 
-test("installer skips apps/canvas npm ci for GPUI-only builds and keeps Canvas fallback", (t) => {
+test("installer builds GPUI-only checkouts and keeps the Canvas fallback for legacy tags", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "dui-install-gpui-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const stub = (name: string, command: string) =>
@@ -70,9 +70,12 @@ test("installer skips apps/canvas npm ci for GPUI-only builds and keeps Canvas f
     "git",
     `
     for arg do dest=$arg; done
-    mkdir -p "$dest/adapters/render-gpui" "$dest/apps/canvas" "$dest/crates/dui"
+    mkdir -p "$dest/adapters/render-gpui" "$dest/crates/dui"
     : > "$dest/adapters/render-gpui/Trunk.toml"
-    printf '{}' > "$dest/apps/canvas/package.json"
+    if [ -n "\${TEST_LEGACY_CANVAS:-}" ]; then
+      mkdir -p "$dest/apps/canvas"
+      printf '{}' > "$dest/apps/canvas/package.json"
+    fi
     printf '%s\\n' "\${TEST_BUILD_RS:-DUI_SKIP_CANVAS}" > "$dest/crates/dui/build.rs"
   `,
   );
@@ -120,24 +123,48 @@ test("installer skips apps/canvas npm ci for GPUI-only builds and keeps Canvas f
     };
   };
 
-  // GPUI-only build skips apps/canvas npm ci.
-  const gpuiOnly = runCase({ DUI_GPUI_WEB_DIR: dir });
+  // Modern checkouts have no apps/canvas: GPUI-only, never npm ci for Canvas.
+  const modern = runCase({ DUI_GPUI_WEB_DIR: dir });
+  assert.deepEqual(modern.npmCalls, ["ci --include=dev"]);
+  assert.equal(modern.embedGpui, "1");
+  assert.doesNotMatch(modern.stderr, /Canvas/);
+
+  // Even an explicit DUI_EMBED_CANVAS=1 cannot install a removed viewer.
+  const modernCanvasRequest = runCase({ DUI_GPUI_WEB_DIR: dir, DUI_EMBED_CANVAS: "1" });
+  assert.deepEqual(modernCanvasRequest.npmCalls, ["ci --include=dev"]);
+  assert.equal(modernCanvasRequest.embedGpui, "1");
+
+  // Without Trunk or a GPUI web dir, a modern checkout explains how to embed GPUI.
+  const modernNoTrunk = runCase({});
+  assert.deepEqual(modernNoTrunk.npmCalls, ["ci --include=dev"]);
+  assert.equal(modernNoTrunk.embedGpui, "");
+  assert.doesNotMatch(modernNoTrunk.stderr, /Canvas fallback/);
+  assert.match(modernNoTrunk.stderr, /GPUI WebAssembly viewer/);
+  assert.match(modernNoTrunk.stderr, /Trunk/);
+  assert.match(modernNoTrunk.stderr, /wasm32-unknown-unknown/);
+  assert.match(modernNoTrunk.stderr, /DUI_GPUI_WEB_DIR/);
+
+  // Legacy release tags that still ship apps/canvas keep their Canvas behavior.
+  const legacy = { TEST_LEGACY_CANVAS: "1" };
+
+  // GPUI-only build of a legacy tag skips apps/canvas npm ci.
+  const gpuiOnly = runCase({ ...legacy, DUI_GPUI_WEB_DIR: dir });
   assert.deepEqual(gpuiOnly.npmCalls, ["ci --include=dev"]);
   assert.equal(gpuiOnly.embedGpui, "1");
 
-  // Explicit DUI_EMBED_CANVAS=1 still installs apps/canvas dependencies.
-  const dualViewer = runCase({ DUI_GPUI_WEB_DIR: dir, DUI_EMBED_CANVAS: "1" });
+  // Explicit DUI_EMBED_CANVAS=1 still installs apps/canvas dependencies on a legacy tag.
+  const dualViewer = runCase({ ...legacy, DUI_GPUI_WEB_DIR: dir, DUI_EMBED_CANVAS: "1" });
   assert.deepEqual(dualViewer.npmCalls, ["ci --include=dev", "ci --prefix apps/canvas"]);
   assert.equal(dualViewer.embedGpui, "1");
 
-  // Fallback without GPUI web dir or Trunk installs apps/canvas dependencies.
-  const canvasFallback = runCase({});
+  // Fallback without GPUI web dir or Trunk installs apps/canvas dependencies on a legacy tag.
+  const canvasFallback = runCase(legacy);
   assert.deepEqual(canvasFallback.npmCalls, ["ci --include=dev", "ci --prefix apps/canvas"]);
   assert.equal(canvasFallback.embedGpui, "");
   assert.match(canvasFallback.stderr, /Canvas fallback/);
 
   // Older release tags without conditional canvas build.rs still install apps/canvas.
-  const legacyTag = runCase({ DUI_GPUI_WEB_DIR: dir, TEST_BUILD_RS: "legacy" });
+  const legacyTag = runCase({ ...legacy, DUI_GPUI_WEB_DIR: dir, TEST_BUILD_RS: "legacy" });
   assert.deepEqual(legacyTag.npmCalls, ["ci --include=dev", "ci --prefix apps/canvas"]);
   assert.equal(legacyTag.embedGpui, "1");
 });

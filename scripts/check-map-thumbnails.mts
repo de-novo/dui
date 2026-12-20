@@ -1,13 +1,15 @@
-// Map cards small on screen draw the capture's thumbnail, and large ones the PNG
-// (docs/en/web-viewer.md#shared-screen-maps, #350). Checked at the fit view and at 1:1, on desktop
-// and mobile viewports, with the bytes of images each view loads.
+// `dui map --capture` writes a thumbnail beside each capture PNG and the archive lists it for the
+// map cards (docs/en/web-viewer.md#shared-screen-maps, #350). The GPUI WebAssembly viewer paints
+// its cards from the model, so on desktop and mobile viewports it opens every card without loading
+// a thumbnail or a capture PNG.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { withChromiumPage } from "./chromium-page.mts";
 import { startDuiOpen, type DuiOpenServer } from "./dui-open.mts";
+import { readGpuiState } from "./gpui-probe.mts";
+import { viewerShell } from "./verify-gpui-viewer.mts";
 
 const root = resolve(import.meta.dirname, "..");
 const binary = resolve(process.env.DUI_BIN ?? join(root, "target/debug/dui"));
@@ -30,9 +32,6 @@ for (const i of pages) {
   );
 }
 
-type Card = { src: string; device: number; card: number; complete: boolean; natural: number };
-type View = { cards: Card[]; overflow: number; bytes: { thumb: number; full: number } };
-
 let server: DuiOpenServer | undefined;
 try {
   writeFileSync(join(site, "dui.json"), JSON.stringify({ widths: [1280] }));
@@ -54,93 +53,40 @@ try {
   server = await startDuiOpen(binary, report.output, { ...process.env, HOME: home });
   const url = server.url;
 
-  const results: Record<string, unknown> = {};
-  for (const [vw, vh, label] of [
+  const html = await (await fetch(url + "/")).text();
+  assert.equal(viewerShell(html), "gpui", "dui open must serve the GPUI WebAssembly viewer");
+  const runs = (await (await fetch(url + "/archive/runs.json")).json()) as { key: string }[];
+  assert.equal(runs.length, 1, JSON.stringify(runs));
+  const key = runs[0]!.key;
+  const graph = (await (await fetch(`${url}/archive/${key}/graph.json`)).json()) as {
+    nodes: { kind: string }[];
+    overview?: { image?: string; thumbnail?: string }[];
+  };
+  const listed = (graph.overview ?? []).filter((item) => item.image);
+  assert.ok(listed.length > 0, "overview cards with captures");
+  for (const item of listed) {
+    assert.equal(item.thumbnail, "thumb-" + item.image, `thumbnail listed for ${item.image}`);
+    const res = await fetch(`${url}/archive/${key}/${item.thumbnail}`);
+    assert.equal(res.status, 200, `GET ${item.thumbnail}`);
+    assert.equal(res.headers.get("content-type"), "image/png");
+    const png = Buffer.from(await res.arrayBuffer());
+    assert.ok(png.readUInt32BE(16) <= 200, `${item.thumbnail} is ${png.readUInt32BE(16)} px wide`);
+  }
+
+  const screens = graph.nodes.filter((n) => n.kind === "screen").length;
+  const results: Record<string, unknown> = { thumbnails: listed.length };
+  for (const [width, height, label] of [
     [1440, 920, "desktop"],
     [390, 844, "mobile"],
   ] as const) {
-    await withChromiumPage(async (page) => {
-      const ev = async <T,>(expression: string) =>
-        (
-          (await page.call("Runtime.evaluate", {
-            expression,
-            returnByValue: true,
-            awaitPromise: true,
-          })) as { result: { value: T } }
-        ).result.value;
-      await page.call("Emulation.setDeviceMetricsOverride", {
-        width: vw,
-        height: vh,
-        deviceScaleFactor: 2,
-        mobile: label === "mobile",
-      });
-      await page.call("Page.navigate", { url });
-      // The cards in view, each with the image it draws and its width on screen in device pixels.
-      const view = async (): Promise<View> => {
-        for (let i = 0; i < 100; i++) {
-          const ready = await ev<boolean>(
-            "(() => { const imgs = [...document.querySelectorAll('.capture-frame img, .mobile-deck-frame img')].filter(i => { const r = i.getBoundingClientRect(); return r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; }); return imgs.length > 0 && imgs.every(i => i.complete); })()",
-          );
-          if (ready) break;
-          await new Promise((r) => setTimeout(r, 100));
-        }
-        await new Promise((r) => setTimeout(r, 300));
-        return ev<View>(`(() => {
-          const cards = [...document.querySelectorAll('.capture-frame img, .mobile-deck-frame img')].flatMap(i => {
-            const r = i.getBoundingClientRect();
-            if (!(r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight)) return [];
-            return [{ src: i.currentSrc || i.src, device: Math.round(r.width * devicePixelRatio), card: Math.round(i.closest('.screen-card, .mobile-deck-frame').getBoundingClientRect().width * devicePixelRatio), complete: i.complete, natural: i.naturalWidth }];
-          });
-          const sum = (thumb) => performance.getEntriesByType('resource')
-            .filter(e => /\\.png/.test(e.name) && /\\/thumb-/.test(e.name) === thumb)
-            .reduce((s, e) => s + (e.encodedBodySize || 0), 0);
-          return { cards, overflow: document.scrollingElement.scrollWidth - innerWidth, bytes: { thumb: sum(true), full: sum(false) } };
-        })()`);
-      };
-      const check = (name: string, v: View) => {
-        assert.ok(v.cards.length > 0, `${label} ${name}: cards in view`);
-        assert.equal(v.overflow, 0, `${label} ${name}: horizontal overflow`);
-        for (const card of v.cards) {
-          assert.ok(
-            card.complete && card.natural > 0,
-            `${label} ${name}: broken image ${card.src}`,
-          );
-          // A thumbnail is drawn no wider than its own pixels; a card wider than that draws the PNG.
-          const thumb = /\/thumb-/.test(card.src);
-          assert.ok(
-            thumb ? card.device <= 200 : card.card > 200,
-            `${label} ${name}: ${card.src} in a card ${card.card} device px wide`,
-          );
-        }
-      };
-      const fit = await view();
-      check("fit", fit);
-      if (label === "desktop") {
-        // Zoomed out, every card is small.
-        for (let i = 0; i < 4; i++) {
-          await ev("document.querySelector('.react-flow__controls-zoomout')?.click()");
-          await new Promise((r) => setTimeout(r, 250));
-        }
-        const out = await view();
-        check("zoomed out", out);
-        assert.ok(
-          out.cards.every((c) => /\/thumb-/.test(c.src)),
-          `every card is small zoomed out: ${JSON.stringify(out.cards.map((c) => c.device))}`,
-        );
-        // 1:1 makes every card the capture's own width: the PNG takes over.
-        await ev("document.querySelector('.zoom-1x-label')?.closest('button')?.click()");
-        await new Promise((r) => setTimeout(r, 600));
-        const large = await view();
-        check("1:1", large);
-        assert.ok(
-          large.cards.every((c) => !/\/thumb-/.test(c.src)),
-          "large cards draw the PNG",
-        );
-        results[label] = { fit: fit.bytes, oneToOne: large.bytes, cards: fit.cards.length };
-      } else {
-        results[label] = { fit: fit.bytes, cards: fit.cards.length };
-      }
-    });
+    // The launcher fails the page on any PNG request, thumbnails included.
+    const { state, overflow } = await readGpuiState(
+      url + "/?" + new URLSearchParams({ run: key }),
+      (probe) => probe.cards === screens && Number(probe.visible) > 0,
+      { width, height },
+    );
+    assert.equal(overflow, 0, `${label}: horizontal overflow`);
+    results[label] = { cards: state.cards, visible: state.visible, painted: state.painted };
   }
   console.log(JSON.stringify({ ok: true, ...results }));
 } finally {
