@@ -82,7 +82,17 @@ fn retain_static_node<'a>(
 ) {
     let (kind, element) = match node {
         Node::Element(element) => (StaticNodeKind::Element, Some(element)),
-        _ => (StaticNodeKind::Other, None),
+        Node::Fragment(_)
+        | Node::Layer(_)
+        | Node::Instance(_)
+        | Node::Text(_)
+        | Node::Branch(_)
+        | Node::List(_)
+        | Node::Outlet(_)
+        | Node::RenderFunction(_)
+        | Node::Invoke(_)
+        | Node::CreateElement(_)
+        | Node::Placeholder(_) => (StaticNodeKind::Other, None),
     };
     out.insert(
         node.id(),
