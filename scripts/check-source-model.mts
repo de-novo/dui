@@ -190,6 +190,36 @@ additive.motion = [
   motion("motion-05-curve", { kind: "presence", phase: "exit" }, { kind: "ease-in-out" }),
   motion("motion-06-bezier", { kind: "gesture" }, { kind: "cubicBezier", points: [0.2, 0, 0, 1] }),
 ];
+const zeroDigest = "0".repeat(64);
+const ancestryParent = additive.components[0].root;
+const ancestryChild = additive.components[0].root.children[0];
+additive.documentAncestry = [
+  {
+    identity: "build-element-mapping",
+    app: ".",
+    route: "/",
+    initialState: "default",
+    output: "dist/index.html",
+    documentSha256: zeroDigest,
+    build: {
+      idSha256: zeroDigest,
+      mappingSha256: zeroDigest,
+      inputs: [{ path: additive.files[0].path, sha256: additive.files[0].sha256 }],
+    },
+    parent: { element: ancestryParent.id, document: "/html[1]/body[1]" },
+    child: { element: ancestryChild.id, document: "/html[1]/body[1]/main[1]" },
+    sourceInstancePath: [ancestryParent.id, ancestryChild.id],
+    documentPath: ["/html[1]/body[1]", "/html[1]/body[1]/main[1]"],
+  },
+];
+ancestryChild.omittedComponentAncestors = [
+  {
+    id: "boundary-package#Alpha",
+    tag: "Alpha",
+    module: "boundary-package",
+    location: at,
+  },
+];
 assert.equal(validate(additive), true, JSON.stringify(validate.errors));
 
 for (const role of [
@@ -283,6 +313,36 @@ const additiveRejected: [string, (model: Json) => void][] = [
         kind: "transforms",
         operations: [],
       });
+    },
+  ],
+  [
+    "unknown document ancestry identity",
+    (m) => {
+      m.documentAncestry = structuredClone(additive.documentAncestry);
+      m.documentAncestry[0].identity = "tag-shape";
+    },
+  ],
+  [
+    "document ancestry parent path input",
+    (m) => {
+      m.documentAncestry = structuredClone(additive.documentAncestry);
+      m.documentAncestry[0].build.inputs[0].path = "../src/App.tsx";
+    },
+  ],
+  [
+    "document ancestry xpath leading zero",
+    (m) => {
+      m.documentAncestry = structuredClone(additive.documentAncestry);
+      m.documentAncestry[0].child.document = "/html[1]/body[01]";
+    },
+  ],
+  [
+    "omitted ancestor without module",
+    (m) => {
+      m.components[0].root.children[0].omittedComponentAncestors = structuredClone(
+        additive.components[0].root.children[0].omittedComponentAncestors,
+      );
+      delete m.components[0].root.children[0].omittedComponentAncestors[0].module;
     },
   ],
 ];
