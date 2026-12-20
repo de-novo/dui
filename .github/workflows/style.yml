@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # A new commit on the same pull request cancels the superseded run. Push, tag and manual runs
+  # get their own group (the run id), so they are never cancelled or queued behind another run.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   style:
     runs-on: ubuntu-latest
@@ -17,6 +23,10 @@ jobs:
         with:
           node-version: 26
           cache: npm
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          cache-workspace-crates: true
       - name: Verify native screen-map connections
         run: |
           rustc --edition=2024 --test apps/desktop/src/screen_graph.rs -o "$RUNNER_TEMP/screen-graph-tests"
@@ -86,6 +96,10 @@ jobs:
         with:
           node-version: 26
           cache: npm
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          cache-workspace-crates: true
       - run: npm ci
       - run: npm ci --prefix apps/canvas
       - run: npm ci --prefix fixtures/replay
@@ -142,6 +156,11 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: adapters/render-web/package-lock.json
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          cache-workspace-crates: true
+          workspaces: adapters/render-web/model-validator -> target
       - run: npm ci --prefix adapters/render-web
       - name: Check render-web fixtures, model validator, and Chrome proofs
         run: |
