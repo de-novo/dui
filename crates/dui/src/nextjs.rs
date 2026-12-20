@@ -565,7 +565,7 @@ fn execution_object_mut<'a>(
 fn attach_execution_inputs(
     project: &Path,
     out: &Path,
-    model: &sm::SourceModel,
+    model: &mut sm::SourceModel,
     inputs: &mut Value,
 ) -> Result<(), String> {
     let app = app_root(project)?;
@@ -610,6 +610,46 @@ fn attach_execution_inputs(
                 json!(format!("{NEXT_EXECUTION_VIEW}/shells/{shell_name}")),
             );
             entry.insert("routeShell".into(), json!(true));
+            if let Some(artifact) = crate::document_ancestry::artifact_path_for_html(&source)
+                && artifact.is_file()
+            {
+                match crate::document_ancestry::validate_shell_artifact(
+                    project, &app, model, route, &source, &artifact,
+                ) {
+                    Ok((proofs, mapping_sha256)) => {
+                        let mapping_target = crate::document_ancestry::artifact_path_for_html(
+                            &target,
+                        )
+                        .ok_or_else(|| "invalid archived ancestry mapping path".to_owned())?;
+                        copy_file_bounded(&artifact, &mapping_target, &mut total)?;
+                        let mapping = mapping_target
+                            .strip_prefix(out)
+                            .map_err(|error| error.to_string())?
+                            .to_string_lossy()
+                            .replace('\\', "/");
+                        let count = proofs.len();
+                        model.document_ancestry.extend(proofs);
+                        entry.insert(
+                            "documentAncestry".into(),
+                            json!({
+                                "status": "proven",
+                                "mapping": mapping,
+                                "mappingSha256": mapping_sha256,
+                                "proofs": count,
+                            }),
+                        );
+                    }
+                    Err(reason) => {
+                        entry.insert(
+                            "documentAncestry".into(),
+                            json!({
+                                "status": "unverified",
+                                "reason": reason,
+                            }),
+                        );
+                    }
+                }
+            }
             staged_routes += 1;
         }
         if !entry.contains_key("html")
@@ -633,6 +673,18 @@ fn attach_execution_inputs(
         }
         route_shells.insert(route.to_owned(), Value::Object(entry));
     }
+    model.document_ancestry.sort_by(|left, right| {
+        (&left.route, &left.parent.element, &left.child.element).cmp(&(
+            &right.route,
+            &right.parent.element,
+            &right.child.element,
+        ))
+    });
+    model.document_ancestry.dedup_by(|left, right| {
+        left.route == right.route
+            && left.parent.element == right.parent.element
+            && left.child.element == right.child.element
+    });
     if staged_routes > 0 {
         copy_directory_bounded(&static_dir, &view.join("_next/static"), &mut total)?;
         copy_directory_bounded(&app.join("public"), &view, &mut total)?;
@@ -654,26 +706,26 @@ fn integrate_archive_model(
     report: &mut Value,
     project: &Path,
     out: &Path,
-    model: &sm::SourceModel,
+    mut model: sm::SourceModel,
     entries: &[PathBuf],
 ) -> Result<(), String> {
-    crate::analysis::store_serialized(&out.join("source-model.json"), model)
+    let mut inputs = crate::source_inputs::configured(project, &model)
         .map_err(|(_, error)| error.to_string())?;
-    let mut inputs =
-        crate::source_inputs::configured(project, model).map_err(|(_, error)| error.to_string())?;
     if let Some(inputs) = inputs.as_mut() {
-        attach_execution_inputs(project, out, model, inputs)?;
+        attach_execution_inputs(project, out, &mut model, inputs)?;
         crate::source_inputs::store_archive(&out.join(crate::source_inputs::ARCHIVE_FILE), inputs)
             .map_err(|(_, error)| error.to_string())?;
     }
-    crate::tsx_map::copy_font_assets(project, out, model)?;
+    crate::analysis::store_serialized(&out.join("source-model.json"), &model)
+        .map_err(|(_, error)| error.to_string())?;
+    crate::tsx_map::copy_font_assets(project, out, &model)?;
     let mut graph: Value = serde_json::from_slice(
         &fs::read(out.join("graph.json")).map_err(|error| error.to_string())?,
     )
     .map_err(|error| error.to_string())?;
     let nodes = graph["nodes"].as_array().cloned().unwrap_or_default();
     let edges = graph["edges"].as_array().cloned().unwrap_or_default();
-    let (nodes, edges) = merge_projected_graph(&nodes, &edges, model);
+    let (nodes, edges) = merge_projected_graph(&nodes, &edges, &model);
     graph["nodes"] = json!(nodes);
     graph["edges"] = json!(edges);
     let entry_values: Vec<Value> = entries
@@ -986,7 +1038,7 @@ impl SurfaceAdapter for NextJsWebSurface {
         match extract_inventory(project, &inventory.routes, &mut report["screenDiscovery"]) {
             Ok(Some((model, entries))) => {
                 if let Err(error) =
-                    integrate_archive_model(&mut report, project, out, &model, &entries)
+                    integrate_archive_model(&mut report, project, out, model, &entries)
                 {
                     report["sourceModelError"] = json!(error);
                 }

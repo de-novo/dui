@@ -1,4 +1,5 @@
 # 共享布局引擎
+> 2026-12-20：英文版新增 document ancestry projection 的布局输入规则：已证明的惰性外部组件边界不产生盒、选择器祖先或定位依赖；`omittedComponentAncestors` 只是来源证据，绝不能具体化为盒（#1035）。本译文尚未同步。
 > 2026-12-20：英文版新增文本装饰的 paint-only 几何规则（装饰墨迹不影响尺寸、位置、换行、baseline 或 scrollable overflow；propagation 不是普通继承）（#1580）。本译文尚未同步。
 
 > 2026-12-19：英文版更新：CSS 数学函数 `calc()`/`min()`/`max()`/`clamp()`（任意嵌套）以源码模型的类型化 `lengthExpression` 树到达布局，不再重新解析文本，按视口、字体度量、容器查询与百分比基求值（#1565）。本译文尚未同步。

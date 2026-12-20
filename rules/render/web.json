@@ -17049,6 +17049,113 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderSpacing=unresolved"
     },
     {
+      "cell": "style.replacedContentFit=fill",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--fill.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=fill"
+    },
+    {
+      "cell": "style.replacedContentFit=none",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=none"
+    },
+    {
+      "cell": "style.replacedContentFit=contain",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--contain.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=contain"
+    },
+    {
+      "cell": "style.replacedContentFit=cover",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--cover.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=cover"
+    },
+    {
+      "cell": "style.replacedContentFit=scale-down",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--scale-down.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=scale-down"
+    },
+    {
+      "cell": "style.replacedContentFit=inherit",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=inherit"
+    },
+    {
+      "cell": "style.replacedContentFit=token",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=token"
+    },
+    {
+      "cell": "style.replacedContentFit=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=unresolved"
+    },
+    {
+      "cell": "style.replacedContentPosition=position",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--position.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=position"
+    },
+    {
+      "cell": "style.replacedContentPosition=position:percentage",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--position@percentage.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=position:percentage"
+    },
+    {
+      "cell": "style.replacedContentPosition=position:length",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--position@length.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=position:length"
+    },
+    {
+      "cell": "style.replacedContentPosition=position:edge-offset",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--position@edge-offset.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=position:edge-offset"
+    },
+    {
+      "cell": "style.replacedContentPosition=inherit",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=inherit"
+    },
+    {
+      "cell": "style.replacedContentPosition=token",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=token"
+    },
+    {
+      "cell": "style.replacedContentPosition=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=unresolved"
+    },
+    {
       "cell": "style.textDecorationThickness=auto",
       "status": "unsupported",
       "reason": "placeholder-only",

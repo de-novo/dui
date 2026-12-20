@@ -448,6 +448,7 @@ pub fn value_length_px(
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::BorderSpacing { .. } => None,
+        sm::StyleValue::Position { .. } => None,
     }
 }
 
@@ -516,6 +517,7 @@ fn resolve_value(
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::BorderSpacing { .. } => Ok(Some(value.clone())),
+        sm::StyleValue::Position { .. } => Ok(Some(value.clone())),
     }
 }
 
@@ -736,6 +738,8 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::ClipShape => "clipShape",
             sm::StyleProperty::TableLayout => "tableLayout",
             sm::StyleProperty::BorderSpacing => "borderSpacing",
+            sm::StyleProperty::ReplacedContentFit => "replacedContentFit",
+            sm::StyleProperty::ReplacedContentPosition => "replacedContentPosition",
         }
     }
 }
@@ -793,6 +797,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::FillLayers
         | sm::StyleProperty::BackgroundClip
         | sm::StyleProperty::Visibility
+        | sm::StyleProperty::ReplacedContentFit
+        | sm::StyleProperty::ReplacedContentPosition
         // CSS Overflow 4 §block-ellipsis: the ellipsis displaces content inside the last
         // line box before the clamp point; it never changes a line count or a box size.
         | sm::StyleProperty::BlockEllipsis => false,

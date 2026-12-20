@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-20: 영어판에 document ancestry proof 계약, version-1 build element mapping intake artifact, expansion-only `omittedComponentAncestors` 증거, 그리고 누락·오래됨·모호·동적 또는 settled-only 증거를 보수적 경계로 유지하는 규칙이 추가되었다(#1035). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 shadow host 경계 증거 규칙이 추가되었다. 버전화된 `shadowRoot`가 shadow tree, slot 배정, 중첩 root, closed/truncated omission과 scoped stylesheet 순서를 기록한다. slot/stylesheet 목록이 없으면 증거가 불완전하며, 증명되지 않은 shadow host는 빈 leaf가 아니라 unverified/unknown으로 남는다(#1350). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판의 관측 리다이렉트 규칙에 fail-closed 조항이 추가되었다: 상태 집합의 어떤 상태든 값 형태 증명이 없는 시드 키(declared fixture가 아니면서 `sessionWrites` writer 형태, `consumerShapeProof` reader 증명, 스키마 증명 typed mock 같은 컴파일러 형태 증명이 없는 키——예컨대 `runtime-observed` 불투명 문자열)를 심으면 모든 상태가 같은 대상에 정착해도 edge를 기록하지 않는다. 보고서는 `state-input-unproven: <state>: <key> has no proven value shape`로 fail-closed하고 해당 상태 항목은 `unprovenInputs`을 싣는다(#1015). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 두 결정이 기록되었다. (1) 관측된 이동은 해당 경로의 결정적 상태 집합(기본 상태와 적용되는 모든 `mock:` 상태)에서 실행이 모두 같은 구체 대상 경로에 도달할 때만 `evidence: "observed-all-states"` 리다이렉트 edge가 된다. 상태가 다르거나 하나라도 정착 전에 실패하면 edge 없이 상태별로 보고한다(#1015). 구현 세부가 영어판에 추가되었다: 증명은 기본 상태 실행이 요청 경로를 벗어나 실패했을 때만 돌고, 기본 실행에 최대 3개의 mock 상태 실행을 더하며 각 실행은 같은 시간·메모리 상한 아래 둔다. 더 큰 상태 집합은 증명할 수 없고, slot·표현식만 묶는 상태는 실행할 수 없어 증명을 막으며, 실행 가능한 상태가 하나뿐이어도 edge를 증명할 수 없다. (2) 서버 데이터는 항상 모의 상태다. 응답 본문 형태가 증명된(관측된 method·URL과 맞는 타입 사실, 또는 GraphQL 요청이면 관측된 operation 문서가 검증되는 프로젝트 내 유일한 GraphQL 스키마(introspection 결과 또는 SDL)) 대기 요청은 method·출처와 무관하게 기본으로 `mock:` 출처의 결정적 모의 응답을 받는다. 형태를 증명할 수 없는 요청은 `response-shape-unproven` 사유로 대기·미해결로 남고, Fetch 표준 네트워크 오류("백엔드 연결 불가")는 사용자가 명시적으로 고르는 선택 상태일 뿐 기본값이 아니다(#1552). 본 번역은 아직 동기화되지 않았다.
@@ -62,6 +63,7 @@
 > 또한 실행기가 각 애플리케이션 작업 뒤 완전한 microtask checkpoint를 관찰한 다음 virtual timer를 선택하는 event-loop 순서 규칙은 아직 동기화되지 않았습니다.
 > 또한 실행 시간 상태(`executedDocument.time`, `time:` provenance, 최대 8개 상태·settle 후 10000 ms 범위, zero-delay continuation 귀속, `--execute-time-ms`와 viewer `time` 선택) 규칙은 아직 동기화되지 않았습니다.
 > 또한 `clipShape` 클립 도형 union 스타일 개념(`clip-path` 기본 도형과 레거시 `clip`), 그 값 구조 설명과 플랫폼별 매핑 표는 아직 동기화되지 않았습니다 (#1566).
+> 또한 `replacedContentFit`/`replacedContentPosition` 대체 콘텐츠 맞춤·위치 union 스타일 개념(CSS `object-fit`/`object-position`), `position` 값 구조 설명과 플랫폼별 매핑 표는 아직 동기화되지 않았습니다 (#1581).
 > ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.
 > 또한 browserless worker의 V8 battery-saver 모드와 machine load 아래 대형 jsdom 애플리케이션의 CPU budget 소비 측정 정책 설명은 아직 동기화되지 않았습니다 (#975).
 > 2026-12-09: 영어판에 정적 원격 스타일시트 증거 설명(#969)이 추가되었다. 이 번역은 아직 반영하지 않았다.

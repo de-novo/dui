@@ -928,6 +928,7 @@ fn border_spacing_component(raw: &str) -> Option<m::LengthExpressionNode> {
         | V::Image { .. }
         | V::ClipShape { .. }
         | V::BorderSpacing { .. }
+        | V::Position { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => return None,
     };
@@ -1079,6 +1080,7 @@ fn needs_refinement(value: &V) -> bool {
         | V::Image { .. }
         | V::ClipShape { .. }
         | V::BorderSpacing { .. }
+        | V::Position { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => false,
     }
@@ -2183,6 +2185,7 @@ pub fn nonnegative_length(value: &V) -> bool {
         | V::Image { .. }
         | V::ClipShape { .. }
         | V::BorderSpacing { .. }
+        | V::Position { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => false,
     }
