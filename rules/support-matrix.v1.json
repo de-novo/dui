@@ -15809,10 +15809,10 @@
       "cssProperty": "contain-intrinsic-width"
     },
     {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "affectsLayout": false,
+      "affectsPaint": false,
+      "category": "container-query",
+      "classified": true,
       "cssProperty": "container-name"
     },
     {
@@ -16574,8 +16574,8 @@
     {
       "affectsLayout": true,
       "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "category": "generated-content",
+      "classified": true,
       "cssProperty": "quotes"
     },
     {

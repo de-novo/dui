@@ -362,8 +362,7 @@ fn style_value(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm
     element
         .style
         .iter()
-        .filter(|declaration| declaration.property == property)
-        .last()
+        .rfind(|declaration| declaration.property == property)
         .map(|declaration| &declaration.value)
 }
 
@@ -378,8 +377,7 @@ fn keyword_or_initial<'a>(
     match element
         .style
         .iter()
-        .filter(|declaration| declaration.property == property)
-        .last()
+        .rfind(|declaration| declaration.property == property)
     {
         None => Some(initial),
         Some(declaration) if declaration.when.is_none() => match &declaration.value {
@@ -1222,15 +1220,14 @@ fn marker_style_may_affect_geometry(cascade: Option<&sm::BuiltCssCascade>) -> bo
     })
 }
 
-fn final_declaration<'a>(
-    element: &'a sm::Element,
+fn final_declaration(
+    element: &sm::Element,
     property: sm::StyleProperty,
-) -> Option<&'a sm::StyleDeclaration> {
+) -> Option<&sm::StyleDeclaration> {
     element
         .style
         .iter()
-        .filter(|declaration| declaration.property == property)
-        .last()
+        .rfind(|declaration| declaration.property == property)
 }
 
 fn keyword_final_value<'a>(
@@ -2075,7 +2072,7 @@ impl<'a> Context<'a> {
         let Some(entry) = self.elements.get(id) else {
             return false;
         };
-        let Some(value) = style_value(&entry.element, sm::StyleProperty::VerticalAlign) else {
+        let Some(value) = style_value(entry.element, sm::StyleProperty::VerticalAlign) else {
             return false;
         };
         if !vertical_align_length_value(value) {
@@ -2149,16 +2146,13 @@ impl<'a> Context<'a> {
         // expansion already applied the winning declaration, css-wide keywords and
         // inheritance, so it supersedes anything reconstructable from unmodeled winners.
         if self.has_list_style_type(id) {
-            match self.style_keyword(id, sm::StyleProperty::ListStyleType) {
-                Some(keyword) => values.type_ = Some(keyword.to_owned()),
-                None => return None,
-            }
+            values.type_ = Some(
+                self.style_keyword(id, sm::StyleProperty::ListStyleType)?
+                    .to_owned(),
+            );
         }
         if self.has_list_style_image(id) {
-            match self.modeled_list_image_kind(id) {
-                Some(keyword) => values.image = Some(keyword),
-                None => return None,
-            }
+            values.image = Some(self.modeled_list_image_kind(id)?);
         }
         values.proven().then_some(values)
     }
@@ -4135,7 +4129,7 @@ impl<'a> Context<'a> {
             match parent_proof.proof {
                 Proof::Hidden => return inherited(Proof::Hidden),
                 Proof::NoBox => {
-                    if self.fact(&parent).is_some() || self.boxes.get(&parent).is_some() {
+                    if self.fact(&parent).is_some() || self.boxes.contains_key(&parent) {
                         return inherited(Proof::Unproven(
                             "an ancestor's children are not laid out (display: contents)"
                                 .to_owned(),
@@ -4158,12 +4152,12 @@ impl<'a> Context<'a> {
             let flattened_contents_parent = self.display_value(&parent).as_deref()
                 == Some("contents")
                 && self.fact(&parent).is_none()
-                && self.boxes.get(&parent).is_none();
+                && !self.boxes.contains_key(&parent);
             if !inside_svg
                 && !flattened_contents_parent
                 && self.split_inline_child(&parent).is_none()
                 && self.fact(&parent).is_none()
-                && self.boxes.get(&parent).is_none()
+                && !self.boxes.contains_key(&parent)
             {
                 return folded(
                     element,
@@ -4239,7 +4233,7 @@ impl<'a> Context<'a> {
         if let Some(reason) = self.modeled_overflow_wrap_unknown(id) {
             return own(Proof::Unproven(reason));
         }
-        if let Some(reason) = self.modeled_list_marker_unknown(id, &node) {
+        if let Some(reason) = self.modeled_list_marker_unknown(id, node) {
             return own(Proof::Unproven(reason));
         }
         if element.tag == "textarea" && self.content_sizing_clamped(id, element, node) {
@@ -5720,16 +5714,14 @@ fn svg_number_prop(element: &sm::Element, name: &str, fallback: f64) -> Result<f
     };
     let text = raw.trim();
     let number = text.strip_suffix("px").unwrap_or(text);
-    if number.len() != text.len()
+    if (number.len() != text.len()
         || number
             .chars()
-            .all(|ch| ch.is_ascii_digit() || matches!(ch, '+' | '-' | '.' | 'e' | 'E'))
+            .all(|ch| ch.is_ascii_digit() || matches!(ch, '+' | '-' | '.' | 'e' | 'E')))
+        && let Ok(value) = number.parse::<f64>()
+        && value.is_finite()
     {
-        if let Ok(value) = number.parse::<f64>() {
-            if value.is_finite() {
-                return Ok(value);
-            }
-        }
+        return Ok(value);
     }
     Err(format!(
         "SVG attribute {name} is not a proven absolute length"
@@ -5967,14 +5959,12 @@ fn zero_transform_origin(element: &sm::Element) -> bool {
         element
             .style
             .iter()
-            .filter(|declaration| declaration.property == property)
-            .last()
+            .rfind(|declaration| declaration.property == property)
             .is_none_or(|declaration| match &declaration.value {
-                sm::StyleValue::Length { value, unit }
-                    if matches!(unit, sm::LengthUnit::Px | sm::LengthUnit::Dp) =>
-                {
-                    *value == 0.0
-                }
+                sm::StyleValue::Length {
+                    value,
+                    unit: sm::LengthUnit::Px | sm::LengthUnit::Dp,
+                } => *value == 0.0,
                 sm::StyleValue::Number { value } => *value == 0.0,
                 _ => false,
             })
@@ -6060,8 +6050,7 @@ fn svg_transform_matrix(element: &sm::Element) -> Result<SvgMatrix, String> {
     if let Some(declaration) = element
         .style
         .iter()
-        .filter(|declaration| declaration.property == sm::StyleProperty::Transform)
-        .last()
+        .rfind(|declaration| declaration.property == sm::StyleProperty::Transform)
     {
         match &declaration.value {
             sm::StyleValue::Transforms { operations } => {
@@ -6071,12 +6060,11 @@ fn svg_transform_matrix(element: &sm::Element) -> Result<SvgMatrix, String> {
                 return Ok(SvgMatrix::identity());
             }
             sm::StyleValue::Unresolved { reason, .. } => {
-                if let Some(raw) = attribute.as_deref() {
-                    if declaration.from.syntax == sm::StyleSyntax::Inline
-                        && declaration.from.text == format!("transform:{raw};")
-                    {
-                        return svg_attribute_transform_matrix(raw);
-                    }
+                if let Some(raw) = attribute.as_deref()
+                    && declaration.from.syntax == sm::StyleSyntax::Inline
+                    && declaration.from.text == format!("transform:{raw};")
+                {
+                    return svg_attribute_transform_matrix(raw);
                 }
                 return Err(format!("SVG CSS transform is unproven ({reason})"));
             }
@@ -6249,14 +6237,10 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
     }
     fn push_cubic(
         points: &mut Vec<(f64, f64)>,
-        x0: f64,
-        y0: f64,
-        x1: f64,
-        y1: f64,
-        x2: f64,
-        y2: f64,
-        x3: f64,
-        y3: f64,
+        (x0, y0): (f64, f64),
+        (x1, y1): (f64, f64),
+        (x2, y2): (f64, f64),
+        (x3, y3): (f64, f64),
     ) {
         push_point(points, x0, y0);
         push_point(points, x3, y3);
@@ -6335,15 +6319,11 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
     /// angles; only extrema inside the signed sweep contribute to the object bbox.
     fn push_arc(
         points: &mut Vec<(f64, f64)>,
-        x0: f64,
-        y0: f64,
-        rx: f64,
-        ry: f64,
+        (x0, y0): (f64, f64),
+        (rx, ry): (f64, f64),
         rotation: f64,
-        large_arc: bool,
-        sweep: bool,
-        x1: f64,
-        y1: f64,
+        (large_arc, sweep): (bool, bool),
+        (x1, y1): (f64, f64),
     ) -> Result<(), String> {
         if rx < 0.0 || ry < 0.0 {
             return Err("SVG elliptical arc has a negative radius".to_owned());
@@ -6478,17 +6458,7 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
                 };
                 let second = pair(&tokens, &mut index, x, y, relative)?;
                 let end = pair(&tokens, &mut index, x, y, relative)?;
-                push_cubic(
-                    &mut points,
-                    x,
-                    y,
-                    first.0,
-                    first.1,
-                    second.0,
-                    second.1,
-                    end.0,
-                    end.1,
-                );
+                push_cubic(&mut points, (x, y), first, second, end);
                 x = end.0;
                 y = end.1;
                 last_cubic_control = Some(second);
@@ -6520,15 +6490,11 @@ fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
                 let end = pair(&tokens, &mut index, x, y, relative)?;
                 push_arc(
                     &mut points,
-                    x,
-                    y,
-                    rx,
-                    ry,
+                    (x, y),
+                    (rx, ry),
                     rotation,
-                    large_arc,
-                    sweep,
-                    end.0,
-                    end.1,
+                    (large_arc, sweep),
+                    end,
                 )?;
                 x = end.0;
                 y = end.1;
@@ -6692,7 +6658,7 @@ fn svg_primitive_bbox(element: &sm::Element) -> Result<Option<SvgRect>, String> 
                 return Ok(None);
             }
             let mut rect: Option<SvgRect> = None;
-            for pair in values.chunks_exact(2) {
+            for pair in values.as_chunks::<2>().0 {
                 let point = SvgRect {
                     x: pair[0],
                     y: pair[1],
@@ -6796,8 +6762,7 @@ fn svg_element_display_none(element: &sm::Element) -> Result<bool, String> {
     let Some(declaration) = element
         .style
         .iter()
-        .filter(|declaration| declaration.property == sm::StyleProperty::Display)
-        .last()
+        .rfind(|declaration| declaration.property == sm::StyleProperty::Display)
     else {
         return Ok(false);
     };
@@ -6844,7 +6809,7 @@ fn svg_ancestor_transform_matrix(
         let Some(entry) = ctx.elements.get(&candidate) else {
             return Err("SVG ancestor is not in the settled model".to_owned());
         };
-        total = svg_transform_matrix(&entry.element)?.multiply(total);
+        total = svg_transform_matrix(entry.element)?.multiply(total);
         current = entry.parent.clone();
     }
     Err("SVG content has no SVG viewport".to_owned())
@@ -6869,7 +6834,7 @@ fn svg_measurement(
         };
         hidden_ancestor = hidden_ancestor
             || svg_never_rendered(&parent_entry.element.tag)
-            || svg_element_display_none(&parent_entry.element)?;
+            || svg_element_display_none(parent_entry.element)?;
         hidden_current = parent_entry.parent.clone();
     }
     if hidden_ancestor {
@@ -10009,5 +9974,270 @@ mod tests {
         circle.unmodeled_style[0].syntax = sm::StyleSyntax::Stylesheet;
         circle.unmodeled_style[0].text = "r: 8px".to_owned();
         assert!(svg_element_bbox(&circle, 0).is_err(), "author r");
+    }
+
+    #[test]
+    fn container_name_is_inert_for_text_probe_and_own_geometry() {
+        let mut target = element("target", "div", vec![]);
+        add_unmodeled(
+            &mut target,
+            "container-name",
+            "container-name: panel;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        let empty = std::collections::BTreeSet::new();
+        assert!(own_geometry_unknowns(&target, None, false, &empty, false).is_empty());
+        assert!(text_probe_style_proven(&target));
+    }
+
+    #[test]
+    fn animation_scoping_discharges_inert_timing_and_preserves_layout_guards() {
+        let make_keyframes =
+            |name: &str, properties: &[&str], properties_unknown: bool, source_order: u32| {
+                sm::BuiltCssKeyframes {
+                    name: name.to_owned(),
+                    properties: properties.iter().map(|p| (*p).to_owned()).collect(),
+                    properties_unknown,
+                    source_order,
+                    location: location(),
+                }
+            };
+        let cascade = sm::BuiltCssCascade {
+            version: 1,
+            support_baseline: None,
+            layers: Vec::new(),
+            rules: Vec::new(),
+            registered_properties: Vec::new(),
+            keyframes: vec![
+                make_keyframes("fade", &["opacity"], false, 0),
+                make_keyframes("slide", &["transform"], false, 1),
+                make_keyframes("grow", &["width"], false, 2),
+                make_keyframes("noop", &[], false, 3),
+                make_keyframes("opaque", &[], true, 4),
+            ],
+            candidate_sets: Vec::new(),
+            match_limits: Vec::new(),
+            unknown_sheets: Vec::new(),
+        };
+        let settled = sm::ExecutionTimeEvidence {
+            selection: Some(sm::ExecutionTimeState {
+                id: "t1".to_owned(),
+                kind: "settled".to_owned(),
+                time_ms: 5_000,
+                after_settle_ms: 5_000,
+                quiet_ms: Some(5_000),
+                provenance: "test".to_owned(),
+            }),
+            offered: Vec::new(),
+            max_states: 1,
+            horizon_ms: 10_000,
+            capped: false,
+            beyond_horizon: false,
+        };
+        let settled_time = Some(&settled);
+
+        // Paint-only and transform-only keyframes keep their bounded class even when a
+        // non-name timing longhand (e.g. `animation-delay: var(--delay)`) is unresolved.
+        let mut paint_var_delay = element("p1", "div", vec![]);
+        add_unmodeled(
+            &mut paint_var_delay,
+            "animation",
+            "animation: fade 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut paint_var_delay,
+            "animation-delay",
+            "animation-delay: var(--delay);",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&paint_var_delay, Some(&cascade), settled_time),
+            animation::AnimationLayoutEffect::Paint
+        );
+
+        let mut transform_var_delay = element("p2", "div", vec![]);
+        add_unmodeled(
+            &mut transform_var_delay,
+            "animation",
+            "animation: slide 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut transform_var_delay,
+            "animation-delay",
+            "animation-delay: var(--delay);",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&transform_var_delay, Some(&cascade), settled_time),
+            animation::AnimationLayoutEffect::Transform
+        );
+
+        // Layout-affecting keyframes with unresolved delay stay Layout even after quiet time.
+        let mut layout_var_delay = element("p3", "div", vec![]);
+        add_unmodeled(
+            &mut layout_var_delay,
+            "animation",
+            "animation: grow 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut layout_var_delay,
+            "animation-delay",
+            "animation-delay: var(--delay);",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&layout_var_delay, Some(&cascade), settled_time),
+            animation::AnimationLayoutEffect::Layout
+        );
+
+        // Interpolation-only properties (`animation-timing-function`, `animation-composition`)
+        // never invalidate finishedness or keyframe class.
+        let mut layout_finished_with_ease = element("p4", "div", vec![]);
+        add_unmodeled(
+            &mut layout_finished_with_ease,
+            "animation",
+            "animation: grow 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut layout_finished_with_ease,
+            "animation-timing-function",
+            "animation-timing-function: var(--ease);",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut layout_finished_with_ease,
+            "animation-composition",
+            "animation-composition: add;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&layout_finished_with_ease, Some(&cascade), settled_time),
+            animation::AnimationLayoutEffect::Inert
+        );
+
+        // Scroll-driven animation-range keeps layout keyframes blocking while paint keyframes stay Paint.
+        let mut paint_range = element("p5", "div", vec![]);
+        add_unmodeled(
+            &mut paint_range,
+            "animation",
+            "animation: fade 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut paint_range,
+            "animation-range",
+            "animation-range: entry 0% cover 50%;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&paint_range, Some(&cascade), settled_time),
+            animation::AnimationLayoutEffect::Paint
+        );
+
+        let mut layout_range = element("p6", "div", vec![]);
+        add_unmodeled(
+            &mut layout_range,
+            "animation",
+            "animation: grow 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut layout_range,
+            "animation-range",
+            "animation-range: entry 0% cover 50%;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&layout_range, Some(&cascade), settled_time),
+            animation::AnimationLayoutEffect::Layout
+        );
+
+        // Stylesheet animation combined with a single inline animation-delay declaration.
+        let mut inline_delay = element("p7", "div", vec![]);
+        inline_delay.props.insert(
+            "data-dui-execution-inline-style".to_owned(),
+            literal("animation-delay: 150ms"),
+        );
+        add_unmodeled(
+            &mut inline_delay,
+            "animation",
+            "animation: fade 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut inline_delay,
+            "animation-delay",
+            "animation-delay: 150ms;",
+            sm::StyleSyntax::Inline,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&inline_delay, Some(&cascade), None),
+            animation::AnimationLayoutEffect::Paint
+        );
+        assert_eq!(
+            animation::animation_effect(&inline_delay, Some(&cascade), settled_time),
+            animation::AnimationLayoutEffect::Inert
+        );
+
+        // Empty parsed `@keyframes noop {}` is inert; opaque `@keyframes` with unknown properties stays Layout.
+        let mut noop_anim = element("p8", "div", vec![]);
+        add_unmodeled(
+            &mut noop_anim,
+            "animation",
+            "animation: noop 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&noop_anim, Some(&cascade), None),
+            animation::AnimationLayoutEffect::Inert
+        );
+
+        let mut opaque_anim = element("p9", "div", vec![]);
+        add_unmodeled(
+            &mut opaque_anim,
+            "animation",
+            "animation: opaque 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&opaque_anim, Some(&cascade), None),
+            animation::AnimationLayoutEffect::Layout
+        );
+
+        // Standalone timing longhand without any `animation` or `animation-name` has no active animation.
+        let mut delay_only = element("p10", "div", vec![]);
+        add_unmodeled(
+            &mut delay_only,
+            "animation-delay",
+            "animation-delay: var(--delay);",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&delay_only, Some(&cascade), None),
+            animation::AnimationLayoutEffect::Inert
+        );
     }
 }

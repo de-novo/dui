@@ -669,7 +669,7 @@ fn collect_mutated_locals(
 // the first write to each name, never tree-sitter nodes or a borrow across
 // recursive binding reads. Empty maps are useful negative evidence too.
 fn mutated_locals(file: &File, scope: Ast<'_>) -> Arc<MutationSites> {
-    let mut scopes = file.mutation_cache.borrow_mut();
+    let mut scopes = file.mutation_cache.lock();
     Arc::clone(scopes.entry(scope.id()).or_insert_with(|| {
         let mut out = BTreeMap::new();
         collect_mutated_locals(file, scope, scope.id(), &BTreeSet::new(), &mut out);
@@ -1085,9 +1085,9 @@ fn const_object_expr(files: &Files, file: &File, name: &str) -> Option<m::Expr> 
     closed_syntax_expr(files, target, field(declaration, "value")?, 0)
 }
 
-/// Project the object passed to a React context provider when a custom hook is exactly
-/// `useContext(thatContext)`. This is deliberately small syntax evidence: it reads the provider's
-/// object literal and constant catalogs, but never evaluates the hook or provider.
+// Project the object passed to a React context provider when a custom hook is exactly
+// `useContext(thatContext)`. This is deliberately small syntax evidence: it reads the provider's
+// object literal and constant catalogs, but never evaluates the hook or provider.
 
 /// Literal string properties in the sole `createContext` default object in a hook module.
 /// The provider value remains authoritative; this is only the source-declared fallback
@@ -2684,16 +2684,21 @@ fn binding_names(file: &File, pattern: Option<Ast<'_>>) -> BTreeSet<String> {
     out
 }
 
+#[derive(Clone, Copy)]
+struct TableStyleInputs<'a> {
+    modules: &'a style::modules::Modules,
+    stylesheet_needs_build: bool,
+    built: Option<&'a style::built::Sheet<'a>>,
+    sources: &'a [style::built::Sheet<'a>],
+}
+
 fn lower_table_template(
     files: &Files,
     file: &File,
     function: Ast<'_>,
     id: String,
     signatures: &BTreeMap<String, Vec<m::Slot>>,
-    modules: &style::modules::Modules,
-    stylesheet_needs_build: bool,
-    built: Option<&style::built::Sheet<'_>>,
-    sources: &[style::built::Sheet<'_>],
+    styles: TableStyleInputs<'_>,
     model: &mut m::SourceModel,
 ) -> Option<Value> {
     let parameter = field(function, "parameter").or_else(|| field(function, "parameters"));
@@ -2706,10 +2711,10 @@ fn lower_table_template(
         slots: &[],
         props_object: None,
         class_render: false,
-        stylesheet_needs_build,
-        built,
-        sources,
-        modules: modules.bindings(file, function),
+        stylesheet_needs_build: styles.stylesheet_needs_build,
+        built: styles.built,
+        sources: styles.sources,
+        modules: styles.modules.bindings(file, function),
         signatures,
         items: vec![],
         item_types: BTreeMap::new(),
@@ -2744,11 +2749,14 @@ fn materialize_tanstack_tables(
     model: &mut m::SourceModel,
     signatures: &BTreeMap<String, Vec<m::Slot>>,
     binding_signatures: &BTreeMap<String, Vec<m::Slot>>,
-    modules: &style::modules::Modules,
-    stylesheet_needs_build: bool,
-    built: Option<&style::built::Sheet<'_>>,
-    sources: &[style::built::Sheet<'_>],
+    styles: TableStyleInputs<'_>,
 ) {
+    let TableStyleInputs {
+        modules,
+        stylesheet_needs_build,
+        built,
+        sources,
+    } = styles;
     for component_index in 0..model.components.len() {
         let component = model.components[component_index].clone();
         for slot_index in 0..component.slots.len() {
@@ -3012,10 +3020,7 @@ fn materialize_tanstack_tables(
                             node,
                             format!("{}.{}.{}", slot.id, id, property),
                             signatures,
-                            modules,
-                            stylesheet_needs_build,
-                            built,
-                            sources,
+                            styles,
                             owner.model,
                         )
                     {
@@ -3488,17 +3493,29 @@ fn dependency_content_hash_excluding(
     format!("{:x}", hasher.finalize())
 }
 
+struct SemanticStyleFingerprint<'a> {
+    artifact: &'a [String],
+    sheet_order: &'a [String],
+    width: Option<u32>,
+    root_attribute: Option<(&'a str, &'a str)>,
+    theme_classes: style::built::ThemeClasses,
+    stylesheet_needs_build: bool,
+}
+
 fn semantic_fingerprint(
     files: &Files,
     dependency_hash: &str,
     entry: &str,
-    artifact: &[String],
-    sheet_order: &[String],
-    width: Option<u32>,
-    root_attribute: Option<(&str, &str)>,
-    theme_classes: style::built::ThemeClasses,
-    stylesheet_needs_build: bool,
+    style: SemanticStyleFingerprint<'_>,
 ) -> String {
+    let SemanticStyleFingerprint {
+        artifact,
+        sheet_order,
+        width,
+        root_attribute,
+        theme_classes,
+        stylesheet_needs_build,
+    } = style;
     let mut hasher = Sha256::new();
     hash_part(&mut hasher, "semantic-v1");
     // Indexed factory defaults change the extracted model for unchanged source text.
@@ -5210,12 +5227,14 @@ fn extract_in_context_impl<'a>(
             &files,
             &dependency_hash,
             &entry,
-            &artifact,
-            &sheet_order,
-            width,
-            root_attribute,
-            theme_classes,
-            stylesheet_needs_build,
+            SemanticStyleFingerprint {
+                artifact: &artifact,
+                sheet_order: &sheet_order,
+                width,
+                root_attribute,
+                theme_classes,
+                stylesheet_needs_build,
+            },
         );
         if let Some(p) = preview {
             for (path, hash) in &p.files {
@@ -5373,7 +5392,7 @@ fn extract_in_context_impl<'a>(
             }
             model.components.push(m::Component {
                 id,
-                name: name.into(),
+                name,
                 location: file.loc(f),
                 slots: slot_values,
                 root,
@@ -5420,10 +5439,12 @@ fn extract_in_context_impl<'a>(
         &mut model,
         &signatures,
         &binding_signatures,
-        &modules,
-        stylesheet_needs_build,
-        built,
-        &source_sheets,
+        TableStyleInputs {
+            modules: &modules,
+            stylesheet_needs_build,
+            built,
+            sources: &source_sheets,
+        },
     );
     let route_discovery_start = Instant::now();
     routes::discover(&files, &mut model);
@@ -5450,9 +5471,7 @@ fn extract_in_context_impl<'a>(
             .as_ref()
             .is_some_and(|(target, name)| target.renderable_component_declaration(name).is_none());
         let default = default_resolution.and_then(|(target, name)| {
-            if target.renderable_component_declaration(name).is_none() {
-                return None;
-            }
+            target.renderable_component_declaration(name)?;
             let id = format!("{}#{name}", target.path);
             model.components.iter().find(|c| c.id == id)
         });

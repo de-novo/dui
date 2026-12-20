@@ -55,7 +55,28 @@ fn recognized_animation_property(property: &str) -> bool {
             | "animation-timing-function"
             | "animation-timeline"
             | "animation-composition"
+            | "animation-range"
+            | "animation-range-start"
+            | "animation-range-end"
     )
+}
+
+fn interpolation_only_animation_property(canonical: &str) -> bool {
+    matches!(
+        canonical,
+        "animation-timing-function" | "animation-composition"
+    )
+}
+
+fn range_animation_property(canonical: &str) -> bool {
+    matches!(
+        canonical,
+        "animation-range" | "animation-range-start" | "animation-range-end"
+    )
+}
+
+fn name_bearing_animation_property(canonical: &str) -> bool {
+    matches!(canonical, "animation" | "animation-name")
 }
 
 fn inline_animation_value_matches(declared: &str, actual: &str) -> bool {
@@ -77,16 +98,19 @@ fn strip_inline_importance(value: &str) -> &str {
 
 /// Check the original inline declaration list before trusting the executed style object.
 /// The object representation loses duplicate declarations and importance order. Accept
-/// exactly one animation declaration, matching the one unmodeled winner being evaluated;
-/// richer inline animation evidence stays conservative rather than reconstructing a
-/// second cascade here.
+/// exactly one inline animation declaration, matching the one inline unmodeled winner
+/// being evaluated (while permitting stylesheet animation winners to coexist); richer
+/// inline animation evidence stays conservative rather than reconstructing a second
+/// cascade here.
 fn inline_animation_evidence_valid(element: &sm::Element, entries: &[&sm::UnmodeledStyle]) -> bool {
-    let [winner] = entries else {
+    let inline_entries: Vec<&sm::UnmodeledStyle> = entries
+        .iter()
+        .copied()
+        .filter(|entry| entry.syntax == sm::StyleSyntax::Inline)
+        .collect();
+    let [winner] = inline_entries.as_slice() else {
         return false;
     };
-    if winner.syntax != sm::StyleSyntax::Inline {
-        return true;
-    }
     let Some(sm::Expr::Literal {
         value: Value::String(raw),
     }) = element.props.get("data-dui-execution-inline-style")
@@ -171,17 +195,19 @@ fn keyframes_effect(cascade: Option<&sm::BuiltCssCascade>, name: &str) -> Keyfra
         return KeyframesLookup::Unknown;
     };
     let mut seen = false;
+    let mut any_property = false;
     let mut class = KeyframeClass::Paint;
     for frames in table.keyframes.iter().filter(|frames| frames.name == name) {
         seen = true;
-        if frames.properties_unknown || frames.properties.is_empty() {
+        if frames.properties_unknown {
             return KeyframesLookup::Class(KeyframeClass::Layout);
         }
         for property in &frames.properties {
+            any_property = true;
             class = class.max(keyframe_property_class(property));
         }
     }
-    if seen {
+    if seen && any_property {
         KeyframesLookup::Class(class)
     } else {
         KeyframesLookup::NoMatchingRule
@@ -418,9 +444,11 @@ fn contested_shorthand_effect(
     let shorthand_lane = |pick: fn(&SingleAnimationTiming) -> Option<String>| -> Lane {
         items.iter().map(pick).collect()
     };
-    // Parse every contested longhand lane once. A lane that cannot be parsed makes the
-    // combinations choosing it unproven, which the union turns into the broad guard.
-    let mut longhands: BTreeMap<&str, Option<Lane>> = BTreeMap::new();
+    // Parse every contested longhand lane once. An unparseable `animation-name` makes
+    // keyframe reach unknown (`Layout`), whereas an unparseable non-name timing lane only
+    // makes finishedness unproven while still bounding keyframe properties.
+    let mut longhands: BTreeMap<&str, Lane> = BTreeMap::new();
+    let mut lane_timing_unproven = false;
     for lane in CONTESTED_LANES {
         let Some(raw) = values.get(lane) else {
             continue;
@@ -433,14 +461,17 @@ fn contested_shorthand_effect(
                 lane_words(raw)
             }
         };
-        longhands.insert(lane, parsed);
+        match parsed {
+            Some(words) if !words.is_empty() => {
+                longhands.insert(lane, words);
+            }
+            _ if lane == "animation-name" => return AnimationLayoutEffect::Layout,
+            _ => {
+                lane_timing_unproven = true;
+            }
+        }
     }
-    if longhands
-        .values()
-        .any(|lane| lane.as_ref().is_none_or(|words| words.is_empty()))
-    {
-        return AnimationLayoutEffect::Layout;
-    }
+    let effective_quiet_ms = (!lane_timing_unproven).then_some(quiet_ms).flatten();
     let contested: Vec<&str> = longhands.keys().copied().collect();
     let combinations = 1u32.checked_shl(contested.len() as u32);
     let Some(combinations) = combinations else {
@@ -454,7 +485,7 @@ fn contested_shorthand_effect(
             .iter()
             .position(|lane| *lane == "animation-name")
             .filter(|bit| combination & (1 << bit) != 0)
-            .and_then(|_| longhands["animation-name"].clone());
+            .map(|_| longhands["animation-name"].clone());
         let pick_names = longhand_names.unwrap_or_else(|| shorthand_names.clone());
         if pick_names.is_empty() {
             return AnimationLayoutEffect::Layout;
@@ -477,11 +508,10 @@ fn contested_shorthand_effect(
                 if combination & (1 << bit) == 0 {
                     continue;
                 }
-                let Some(words) = &longhands[lane] else {
-                    return AnimationLayoutEffect::Layout;
-                };
+                let words = &longhands[lane];
                 let Some(word) = words.get(index % words.len()).and_then(Clone::clone) else {
-                    return AnimationLayoutEffect::Layout;
+                    proven = false;
+                    continue;
                 };
                 if !apply_lane_word(&mut timing, lane, &word) {
                     proven = false;
@@ -495,7 +525,7 @@ fn contested_shorthand_effect(
                         timing_proven: proven,
                     },
                     cascade,
-                    quiet_ms,
+                    effective_quiet_ms,
                 ),
             );
         }
@@ -592,10 +622,18 @@ pub(crate) fn animation_effect(
         return AnimationLayoutEffect::Layout;
     }
     let mut lanes: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    let mut timing_unproven = false;
     for entry in entries {
         let canonical = unprefixed(&entry.css_property);
         if !shorthand_property(canonical) && !recognized_animation_property(canonical) {
             return AnimationLayoutEffect::Layout;
+        }
+        if interpolation_only_animation_property(canonical) {
+            continue;
+        }
+        if range_animation_property(canonical) {
+            timing_unproven = true;
+            continue;
         }
         let lane = if shorthand_property(canonical) {
             "animation"
@@ -603,14 +641,19 @@ pub(crate) fn animation_effect(
             canonical
         };
         let Some(value) = winner_value(entry) else {
-            return AnimationLayoutEffect::Layout;
+            if name_bearing_animation_property(lane) {
+                return AnimationLayoutEffect::Layout;
+            }
+            timing_unproven = true;
+            continue;
         };
         lanes.entry(lane).or_default().push(value);
     }
     // Vendor-prefixed winners alias the unprefixed property in every current engine
     // (WHATWG Compatibility Standard §3.4), so the same lane can win more than once.
-    // Identical values resolve the same way under either winner; distinct longhand
-    // values cannot be ordered locally and stay unproven.
+    // Identical values resolve the same way under either winner; distinct name values
+    // stay unproven (`Layout`), while distinct timing-longhand values only prevent
+    // document-clock finishedness so paint-only and transform-only keyframes still scope.
     let mut values: BTreeMap<&str, String> = BTreeMap::new();
     let mut shorthand_raws: Vec<String> = Vec::new();
     for (lane, mut raws) in lanes {
@@ -620,11 +663,21 @@ pub(crate) fn animation_effect(
             values.insert(lane, raws.into_iter().next().unwrap_or_default());
         } else if lane == "animation" {
             shorthand_raws = raws;
-        } else {
+        } else if lane == "animation-name" {
             return AnimationLayoutEffect::Layout;
+        } else {
+            timing_unproven = true;
         }
     }
-    let quiet_ms = execution_quiet_ms(time);
+    if shorthand_raws.is_empty()
+        && !values.contains_key("animation")
+        && !values.contains_key("animation-name")
+    {
+        return AnimationLayoutEffect::Inert;
+    }
+    let quiet_ms = (!timing_unproven)
+        .then(|| execution_quiet_ms(time))
+        .flatten();
     if !shorthand_raws.is_empty() {
         if values.contains_key("animation") {
             return AnimationLayoutEffect::Layout;

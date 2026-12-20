@@ -361,13 +361,11 @@ fn assignment_to(file: &File, node: Ast<'_>, name: &str) -> bool {
     if node != file.tree.root_node() {
         return assignment_to_node(file, node, name);
     }
-    if let Some(result) = file.assignment_cache.borrow().get(name) {
+    if let Some(result) = file.assignment_cache.lock().get(name) {
         return *result;
     }
     let result = assignment_to_node(file, node, name);
-    file.assignment_cache
-        .borrow_mut()
-        .insert(name.to_owned(), result);
+    file.assignment_cache.lock().insert(name.to_owned(), result);
     result
 }
 
@@ -1358,9 +1356,7 @@ impl<'a> Compiler<'a> {
         {
             return None;
         }
-        let Some(parameters) = parameter_list(file, function) else {
-            return None;
-        };
+        let parameters = parameter_list(file, function)?;
         let mut inner = outer;
         inner.program_mutables.clear();
         let mut param_names = BTreeSet::new();
@@ -3557,12 +3553,9 @@ impl<'a> Compiler<'a> {
                         && name.kind() == "array_pattern"
                         && value.is_some_and(|value| react_hook_call(file, value, &["useState"]))
                     {
-                        let Some(state) = children(name)
+                        let state = children(name)
                             .into_iter()
-                            .find(|child| child.kind() == "identifier")
-                        else {
-                            return None;
-                        };
+                            .find(|child| child.kind() == "identifier")?;
                         bindings.push(ConstBinding {
                             name: file.text(state).to_owned(),
                             value,

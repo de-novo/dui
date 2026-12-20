@@ -45,7 +45,9 @@ fn number(value: &Value, path: &[&str]) -> f64 {
     for key in path {
         current = &current[*key];
     }
-    current.as_f64().expect(&path.join("."))
+    current
+        .as_f64()
+        .unwrap_or_else(|| panic!("expected number at {}", path.join(".")))
 }
 
 fn close(actual: f64, expected: f64, label: &str) {

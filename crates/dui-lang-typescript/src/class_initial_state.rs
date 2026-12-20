@@ -401,10 +401,7 @@ fn js_literal(text: &str) -> Option<Value> {
 }
 
 fn contains_container(value: &Value) -> bool {
-    match value {
-        Value::Object(_) | Value::Array(_) => true,
-        _ => false,
-    }
+    matches!(value, Value::Object(_) | Value::Array(_))
 }
 
 /// An object or array alias is stable only when no write, method call, argument,
