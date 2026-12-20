@@ -5416,7 +5416,7 @@ fn registered_shadow_parts_canonicalize_a_simple_box_shadow_list() {
         .iter()
         .find(|declaration| declaration.property == sm::StyleProperty::BoxShadow);
     assert!(
-        matches!(shadow.map(|declaration| &declaration.value), Some(sm::StyleValue::Keyword { value }) if value == "rgba(0,0,0,0) 0px 0px 0px 0px,rgb(51,102,153) 1px 2px 3px 4px"),
+        matches!(shadow.map(|declaration| &declaration.value), Some(sm::StyleValue::Keyword { value }) if value == "0px 0px #00000000, 1px 2px 3px 4px #336699"),
         "{target:#?}"
     );
 }
@@ -5575,7 +5575,7 @@ fn substituted_single_shadow_projects_legacy_scalar_parts() {
     assert!(
         matches!(
             value_of(sm::StyleProperty::ShadowColor),
-            Some(sm::StyleValue::Color { .. })
+            Some(sm::StyleValue::Color { value, .. }) if value == "#00000073"
         ),
         "shadow color did not project: {target:#?}"
     );

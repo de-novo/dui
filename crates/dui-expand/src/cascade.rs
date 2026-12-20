@@ -8773,104 +8773,26 @@ fn split_shadow_layers(text: &str) -> Option<Vec<&str>> {
     Some(layers)
 }
 
-fn css_number_text(value: f64) -> String {
-    if value.fract() == 0.0 {
-        format!("{}", value as i64)
-    } else {
-        let mut text = format!("{value:.6}");
-        while text.ends_with('0') {
-            text.pop();
-        }
-        if text.ends_with('.') {
-            text.pop();
-        }
-        text
-    }
-}
-
-fn canonical_shadow_color(hex: &str) -> Option<String> {
-    let hex = hex.strip_prefix('#').unwrap_or(hex);
-    if hex.len() != 6 && hex.len() != 8 {
-        return None;
-    }
-    let channel = |at: usize| u8::from_str_radix(&hex[at..at + 2], 16).ok();
-    let red = channel(0)?;
-    let green = channel(2)?;
-    let blue = channel(4)?;
-    let alpha = if hex.len() == 8 {
-        f64::from(channel(6)?) / 255.0
-    } else {
-        1.0
-    };
-    if alpha == 1.0 {
-        Some(format!("rgb({red},{green},{blue})"))
-    } else {
-        Some(format!(
-            "rgba({red},{green},{blue},{})",
-            css_number_text(alpha)
-        ))
-    }
-}
-
-/// Canonicalize the small, closed box-shadow grammar that can be proven locally. Colors
-/// must be explicit: an omitted color is `currentcolor`, whose value belongs to a different
-/// element property and must not be guessed here.
+/// Canonicalize a substituted `box-shadow` list through the same built-CSS grammar
+/// `dui-css` applies to compiled rules, so a value resolved through `var()` serializes
+/// exactly like one written directly in a built sheet: every layer is an optional
+/// `inset`, two to four pixel lengths and one explicit hex color (`#rrggbb` or
+/// `#rrggbbaa`), layers joined by `", "`, or the whole value is `none`. Colors must be
+/// explicit: an omitted color is `currentcolor`, whose value belongs to a different
+/// element property and must not be guessed here. Anything outside that grammar keeps
+/// the declaration unresolved rather than dropping or rewriting layers.
 fn parse_box_shadow_text(text: &str) -> Option<sm::StyleValue> {
-    let text = text.trim();
-    if text.eq_ignore_ascii_case("none") {
-        return Some(sm::StyleValue::Keyword {
-            value: "none".into(),
-        });
-    }
-    let mut canonical_layers = Vec::new();
-    for layer in split_shadow_layers(text)? {
-        let mut lengths = Vec::new();
-        let mut color = None;
-        let mut inset = false;
-        for token in split_top_level_whitespace(layer) {
-            if token.eq_ignore_ascii_case("inset") && !inset {
-                inset = true;
-            } else if let Some(value) = parse_length_text(token) {
-                let sm::StyleValue::Length { value, unit } = value else {
-                    unreachable!()
-                };
-                if unit != sm::LengthUnit::Px && value != 0.0 {
-                    return None;
-                }
-                lengths.push(value);
-            } else if color.is_none()
-                && let Some(sm::StyleValue::Color { value: hex, .. }) = parse_color_text(token)
-            {
-                color = canonical_shadow_color(&hex);
-                if color.is_none() {
-                    return None;
-                }
-            } else {
-                return None;
-            }
-        }
-        if !(2..=4).contains(&lengths.len()) || color.is_none() {
-            return None;
-        }
-        while lengths.len() < 4 {
-            lengths.push(0.0);
-        }
-        let mut out = format!(
-            "{} {}px {}px {}px {}px",
-            color?,
-            css_number_text(lengths[0]),
-            css_number_text(lengths[1]),
-            css_number_text(lengths[2]),
-            css_number_text(lengths[3])
-        );
-        if inset {
-            out.push_str(" inset");
-        }
-        canonical_layers.push(out);
-    }
-    Some(sm::StyleValue::Keyword {
-        value: canonical_layers.join(","),
-    })
+    let sm::StyleValue::Keyword { value } =
+        dui_css::cascade::typed_value("box-shadow", text.trim())
+    else {
+        return None;
+    };
+    // CSS-wide keywords are not shadow lists; a substituted value cannot produce one.
+    (!matches!(
+        value.as_str(),
+        "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+    ))
+    .then_some(sm::StyleValue::Keyword { value })
 }
 
 fn declaration_value_without_importance(text: &str) -> &str {
@@ -10673,16 +10595,18 @@ fn shadow_scalar_value(property: sm::StyleProperty, text: &str) -> Option<Option
     {
         return Some(None);
     }
+    // Canonical layer: two to four pixel lengths followed by one hex color.
     let tokens = split_top_level_whitespace(layer);
-    if tokens.len() != 5 {
+    let (color, length_tokens) = tokens.split_last()?;
+    if !(2..=4).contains(&length_tokens.len()) || !color.starts_with('#') {
         return None;
     }
-    let color = match parse_color_text(tokens[0]) {
+    let color = match parse_color_text(color) {
         Some(sm::StyleValue::Color { value, .. }) => value,
         _ => return None,
     };
     let mut lengths = Vec::new();
-    for token in &tokens[1..] {
+    for token in length_tokens {
         match parse_length_text(token) {
             Some(sm::StyleValue::Length {
                 value,
@@ -10691,6 +10615,8 @@ fn shadow_scalar_value(property: sm::StyleProperty, text: &str) -> Option<Option
             _ => return None,
         }
     }
+    // Omitted blur and spread are zero (CSS Backgrounds 3 §7.1).
+    lengths.resize(4, 0.0);
     let scalar = match property {
         P::ShadowX | P::ShadowY | P::ShadowBlur | P::ShadowSpread => {
             let index = match property {
@@ -23354,25 +23280,83 @@ mod cascade_determinism_tests {
 mod box_shadow_tests {
     use super::*;
 
-    #[test]
-    fn parses_zero_and_full_hex_shadow_layers() {
-        let value = parse_box_shadow_text("0 0 #0000, 1px 2px 3px 4px #336699");
-        assert!(
-            matches!(value, Some(sm::StyleValue::Keyword { .. })),
-            "{value:?}"
-        );
+    fn canonical(text: &str) -> Option<String> {
+        match parse_box_shadow_text(text)? {
+            sm::StyleValue::Keyword { value } => Some(value),
+            other => panic!("box-shadow parsed to a non-keyword value: {other:?}"),
+        }
     }
 
     #[test]
-    fn function_color_whitespace_stays_inside_the_shadow_layer() {
-        let value = parse_box_shadow_text("0 18px 48px rgba(0, 0, 0, 0.45)");
-        assert!(
-            matches!(value, Some(sm::StyleValue::Keyword { .. })),
-            "{value:?}"
+    fn substituted_lists_use_the_built_css_hex_grammar() {
+        // The same canonical form `dui-css` writes for a compiled `box-shadow` rule.
+        for (text, expected) in [
+            (
+                "0 0 #0000, 1px 2px 3px 4px #336699",
+                "0px 0px #00000000, 1px 2px 3px 4px #336699",
+            ),
+            ("0 18px 48px rgba(0, 0, 0, 0.45)", "0px 18px 48px #00000073"),
+            (
+                "0 18px 48px rgba(0, 0, 0, 0.45), 0 1px 2px rgb(1, 2, 3)",
+                "0px 18px 48px #00000073, 0px 1px 2px #010203",
+            ),
+            (
+                "inset 0px 1px 2px 0px #0f172a14",
+                "inset 0px 1px 2px #0f172a14",
+            ),
+            ("#336699 1px 2px", "1px 2px #336699"),
+            ("0 0 0 2px transparent", "0px 0px 0px 2px #00000000"),
+            ("none", "none"),
+            ("NONE", "none"),
+        ] {
+            assert_eq!(canonical(text).as_deref(), Some(expected), "{text}");
+        }
+    }
+
+    #[test]
+    fn substituted_lists_outside_the_local_grammar_stay_unresolved() {
+        for text in [
+            // Omitted color is currentcolor, owned by another property.
+            "1px 2px 3px",
+            "1px 2px currentcolor",
+            // Font-relative lengths depend on the element.
+            "1em 2px #000",
+            "1px",
+            "1px 2px 3px 4px 5px #000",
+            "1px 2px #000,",
+            "inherit",
+        ] {
+            assert_eq!(canonical(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn canonical_single_layer_projects_scalar_parts() {
+        let value = |property| shadow_scalar_value(property, "0 18px 48px rgba(0, 0, 0, 0.45)");
+        assert_eq!(
+            value(sm::StyleProperty::ShadowBlur),
+            Some(Some(sm::StyleValue::Length {
+                value: 48.0,
+                unit: sm::LengthUnit::Px
+            }))
         );
-        assert!(
-            parse_box_shadow_text("0 18px 48px rgba(0, 0, 0, 0.45), 0 1px 2px rgb(1, 2, 3)")
-                .is_some()
+        assert_eq!(
+            value(sm::StyleProperty::ShadowSpread),
+            Some(Some(sm::StyleValue::Length {
+                value: 0.0,
+                unit: sm::LengthUnit::Px
+            }))
+        );
+        assert_eq!(
+            value(sm::StyleProperty::ShadowColor),
+            Some(Some(sm::StyleValue::Color {
+                value: "#00000073".into(),
+                css: None
+            }))
+        );
+        assert_eq!(
+            shadow_scalar_value(sm::StyleProperty::ShadowX, "inset 1px 2px #000"),
+            Some(None)
         );
     }
 }
