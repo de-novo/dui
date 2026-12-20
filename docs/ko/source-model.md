@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-20: 영어판에 벡터 페인트 union 스타일 개념이 추가되었다. SVG 2 §13의 `fillPaint`/`strokePaint`/`fillOpacity`/`strokeOpacity`/`strokeWidth`/`strokeLineCap`/`strokeLineJoin`/`strokeMiterlimit`/`strokeDashArray`/`strokeDashOffset` 열 모델 속성, `dashPattern` 값 구조, presentation attribute와 스타일시트 승자가 하나의 캐스케이드에서 만나는 규칙(SVG 2 §6.6), `currentcolor`의 상속 해석, `url()` 페인트 서버와 `context-fill`/`context-stroke`의 unresolved 처리, 그리고 플랫폼별 매핑 표가 추가되었다(#1579). 이 번역은 아직 동기화되지 않았다.
 > 2026-12-20: 영어판에 `inlineTruncation`(CSS `text-overflow`의 줄 안 overflow 잘림) 모델 속성, CSS 매핑 규칙, 공유 ellipsis 레이아웃 출력 설명이 추가되었다(#1582). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 document ancestry proof 계약, version-1 build element mapping intake artifact, expansion-only `omittedComponentAncestors` 증거, 그리고 누락·오래됨·모호·동적 또는 settled-only 증거를 보수적 경계로 유지하는 규칙이 추가되었다(#1035). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 shadow host 경계 증거 규칙이 추가되었다. 버전화된 `shadowRoot`가 shadow tree, slot 배정, 중첩 root, closed/truncated omission과 scoped stylesheet 순서를 기록한다. slot/stylesheet 목록이 없으면 증거가 불완전하며, 증명되지 않은 shadow host는 빈 leaf가 아니라 unverified/unknown으로 남는다(#1350). 이 번역은 아직 반영하지 않았다.

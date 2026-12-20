@@ -2406,7 +2406,17 @@
         "borderSpacing",
         "replacedContentFit",
         "replacedContentPosition",
-        "inlineTruncation"
+        "inlineTruncation",
+        "fillPaint",
+        "fillOpacity",
+        "strokePaint",
+        "strokeWidth",
+        "strokeLineCap",
+        "strokeLineJoin",
+        "strokeMiterlimit",
+        "strokeDashArray",
+        "strokeDashOffset",
+        "strokeOpacity"
       ]
     },
     "length": {
@@ -2933,6 +2943,24 @@
         },
         {
           "$ref": "#/$defs/borderSpacingValue"
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "dashes"
+          ],
+          "properties": {
+            "kind": {
+              "const": "dashPattern"
+            },
+            "dashes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/length"
+              }
+            }
+          }
         }
       ]
     },

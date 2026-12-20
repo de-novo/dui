@@ -7973,8 +7973,9 @@ fn count_style_value_refinements(value: &sm::StyleValue) -> u64 {
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
-        | sm::StyleValue::BorderSpacing { .. } => 0,
-        sm::StyleValue::Position { .. } => 0,
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. } => 0,
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_ref()
             .map_or(0, |resolved| count_style_value_refinements(resolved)),
@@ -8000,8 +8001,9 @@ fn strip_style_value_refinements(value: &mut sm::StyleValue) -> u64 {
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
-        | sm::StyleValue::BorderSpacing { .. } => 0,
-        sm::StyleValue::Position { .. } => 0,
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. } => 0,
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_mut()
             .map_or(0, |resolved| strip_style_value_refinements(resolved)),
@@ -8237,6 +8239,7 @@ fn root_font_value_px(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => None,

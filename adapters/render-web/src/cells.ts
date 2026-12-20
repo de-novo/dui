@@ -16,6 +16,7 @@ export type CellValue =
   | { kind: "transform"; operation: string }
   | { kind: "fillLayers" }
   | { kind: "clipShape"; shape: string }
+  | { kind: "dashPattern" }
   | { kind: "borderSpacing" }
   | { kind: "position"; form: string }
   | { kind: "text" }
@@ -42,6 +43,7 @@ export type PropertyAcceptance = {
   transforms: boolean;
   fillLayers: boolean;
   clipShape: boolean;
+  dashPattern: boolean;
   borderSpacing: boolean;
   position: boolean;
   unresolved: boolean;
@@ -120,12 +122,20 @@ export function deriveAcceptance(): {
       max: { value: 3, unit: "px" },
     });
     push(property, "number", { kind: "number", value: 2 });
+    push(property, "number", { kind: "number", value: 0.5 });
     push(property, "color", { kind: "color", value: "#112233" });
     push(property, "tracks", { kind: "tracks", tracks: [{ fr: 1 }] });
     push(property, "transforms", { kind: "transforms", operations: [{ rotate: { degrees: 10 } }] });
     push(property, "fillLayers", {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#112233" } }],
+    });
+    push(property, "dashPattern", {
+      kind: "dashPattern",
+      dashes: [
+        { value: 4, unit: "px" },
+        { value: 2, unit: "px" },
+      ],
     });
     push(property, "clipShape", {
       kind: "clipShape",
@@ -173,6 +183,7 @@ export function deriveAcceptance(): {
       transforms: false,
       fillLayers: false,
       clipShape: false,
+      dashPattern: false,
       borderSpacing: false,
       position: false,
       unresolved: false,
@@ -191,6 +202,7 @@ export function deriveAcceptance(): {
     else if (key.probe === "transforms") entry.transforms = true;
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
+    else if (key.probe === "dashPattern") entry.dashPattern = true;
     else if (key.probe === "borderSpacing") entry.borderSpacing = true;
     else if (key.probe === "position") entry.position = true;
     else if (key.probe === "unresolved") entry.unresolved = true;
@@ -241,6 +253,7 @@ export function deriveCells(): {
         style(property, { kind: "clipShape", shape }, `clipShape:${shape}`);
       }
     }
+    if (accepted.dashPattern) style(property, { kind: "dashPattern" }, "dashPattern");
     if (accepted.borderSpacing) style(property, { kind: "borderSpacing" }, "borderSpacing");
     if (accepted.position) {
       style(property, { kind: "position", form: "keyword" }, "position");
