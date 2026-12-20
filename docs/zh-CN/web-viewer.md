@@ -1,7 +1,4 @@
 # Web 查看器架构
-> 2026-12-20 · 本译文尚未同步 `?view=compare` 深层链接，以及 `dui open` 的 `writableComments` 实时评论和归档更新提示。请参阅[英文原文](../en/web-viewer.md)。
-> 2026-12-20 · 本译文尚未同步 `dui open` 的 GPUI WebAssembly 包选择、Canvas 回退及本地归档加载说明。请参阅[英文原文](../en/web-viewer.md)。
-> 2026-12-20 · 本译文尚未同步 Pages 演示切换至 GPUI WebAssembly 及优先加载展开模型的说明。请参阅[英文原文](../en/web-viewer.md)。
 > 2026-12-20：英文版新增说明：保存的 `dui map` 归档会使用 `dui-expand` 在 `source-model.json` 旁附加经 schema-v1 校验的 `expanded-model.json`，并写入 `graph.expandedModel`、`report.expandedModel` 及屏幕节点引用（#1611、#1494）。本译文尚未同步。
 > 2026-12-20：英文版更新静态文档 shadow tree 行为：light DOM 永不充当 shadow 内容证据；只有精确 default-slot 或 empty-live-region projection 可保守使用，represented/closed/truncated 等未知内容保持 unverified，malformed execution evidence 保留 static fallback（#1350）。本译文尚未同步。
 > 2026-12-19：英文版新增说明：框架路由清单运行只扫描项目根 `tsconfig.json` 的官方 TypeScript 程序所选择的 TypeScript 源文件，不解析组件标记，并把缺失或不可用的配置/安装记录为 `compiler-oracle-unavailable` 诊断（#1562）。本译文尚未同步。
@@ -30,13 +27,31 @@
 
 ## 1. 范围与入口
 
-**应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）。** 只有静态的 `dui.sh` 落地页和文档页（`site/index.html`、`site/architecture.html`、`site/cli.html`、`site/examples.html`）保持为静态 HTML。所有交互功能都运行在同一个 GPUI 应用上，桌面端原生运行，浏览器中以单线程 WebAssembly 运行，并按 `dui-layout` 几何位置直接绘制带版本的源模型。范围包括 `dui.sh/demo/` 展示、`dui open`、`dui desktop` 卡片、2D 屏幕地图、状态、槽位和宽度切换、元素检查器、diff 与对比、评论和搜索。`apps/canvas` 中的 HTML 近似渲染器（`ApproximateModelFrame.tsx`、`directCss.ts`）和默认的捕获 PNG 卡片（`CaptureCard.tsx`、`dui desktop` 的 PNG `RenderImage` 卡片、Pages 演示的 PNG 归档）是替换目标。`--capture` PNG 仅作为可选的像素验证证据保留。参见[路线图](roadmap.md#gpui-app-boundary)。
+**已发布运行时（2026-12-18 决定；2026-12-20 发布，[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。** 查看器是同一个 GPUI 应用：桌面端原生运行（`apps/desktop` 中的 `dui desktop`），浏览器中以单线程 WebAssembly 运行（`adapters/render-gpui`）。`dui.sh/demo/` 运行单线程 GPUI WebAssembly 查看器，静态落地页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`）展示真实 GPUI 截图。`dui open` 在可用时默认提供 GPUI WebAssembly；发行构建（`DUI_EMBED_GPUI_WASM=1`）仅嵌入 GPUI WebAssembly 查看器，跳过构建和嵌入 `apps/canvas`（`DUI_SKIP_CANVAS=1` 也会省略 Canvas）。`apps/canvas` 已弃用，在剩余引用退役前仅保留为显式选用的兼容回退。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪。
 
-本文规定 v0.0.2 的实现方式。当前由 `crates/dui` 写入独立 HTML 图库，`dui open` 打开历史文件。新查看器位于 `apps/canvas`，使用 TypeScript 7、React 19、TanStack Start 的 SPA 模式、shadcn/ui、Tailwind CSS 和 `@de-novo/canvas`。这些依赖归查看器所有，被捕获项目使用自己的技术栈。
+**应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）。** 只有静态的 `dui.sh` 落地页和文档页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`、`site/architecture.html`、`site/cli.html`、`site/examples.html`）保持为静态 HTML。所有交互功能都运行在同一个 GPUI 应用上，桌面端原生运行，浏览器中以单线程 WebAssembly 运行，并按 `dui-layout` 几何位置直接绘制带版本的源模型：范围包括 `dui.sh/demo/` 展示、`dui open`、`dui desktop` 卡片（使用共享 `dui-layout` 多根几何和 GPUI 绘制器渲染 `expanded-model.json`）、2D 屏幕地图、状态、槽位和宽度切换、元素检查器、diff 与对比、评论和搜索。`apps/canvas` 中的旧 HTML 近似渲染器（`ApproximateModelFrame.tsx`、`directCss.ts`）以及默认的捕获 PNG 卡片（`CaptureCard.tsx`、早期 `dui desktop` 的 PNG `RenderImage` 卡片）已弃用并替换。`--capture` PNG 仅作为可选的像素验证证据保留。参见[路线图](roadmap.md#gpui-app-boundary)。
 
-构建 dui 时生成客户端，将入口页与带哈希的资源嵌入 Rust 二进制。源码安装与发行构建共用该构建过程。只需 dui 和浏览器即可打开归档。保留旧独立 HTML 图库。实时会话还需要目标工具链和渲染器。[核心架构](architecture.md) · [里程碑](roadmap.md#v002)
+<a id="github-pages-demo"></a>
+### GitHub Pages 演示
 
-**商业分发。** 界面地图使用 Apache-2.0 许可的 `@de-novo/canvas`。分发内嵌查看器的二进制时，须附上实际使用版本的版权 NOTICE 和 Apache-2.0 许可证，并在更新锁文件时检查打包依赖。使用公开 API 实现地图功能；缺失的 canvas 能力记录为 canvas 项目提案，而不是在本地修补。[Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
+静态落地页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`）展示真实 GPUI 截图，并通过 `./demo/` 链接到 [GPUI 演示](https://dui.sh/demo/)。演示运行单线程 GPUI WebAssembly 查看器（`adapters/render-gpui`），读取 `./archive/runs.json` 并默认打开 Workspace。可用 `?project=dispatch` 或既有的 `?run=dispatch` 链接按键选择项目。加上 `?view=compare`（例如 `?run=workspace&view=compare`）会在 Diff 标签页打开第一个界面。演示为只读模式，不发送任何 `/api` 请求，也不会轮询（[深层链接](render-gpui.md#deep-links-and-live-comments)）。项目列表较长时，项目栏会切换为 Previous 和 Next。按 `P` 切换项目，按 `/` 搜索，用方向键选择界面，按 `1`、`2` 或 `3` 查看界面、diff 或评论。
+
+[Pages 构建](../../scripts/build-pages-demo.mts)映射 TSX Workspace、HTML Dispatch 以及站点源码，并同时导出两份模型文件和图数据。Workspace 还包含已声明的输入。两个示例使用经审查的 diff 与评论夹具。站点捕获与基线拥有独立的捕获 ID，因此浏览器证据保存在 `capture.json`，模型图保存在 `graph.json`。站点 diff 根据捕获结果计算。项目列表会跳过仅供对比的包。没有匹配模型的界面会显示 `unverified · not-rendered`。捕获 PNG 永不用于填充 GPUI 卡片。参见[归档选择与构建命令](render-gpui.md#pages-and-local-archives)。
+
+<a id="local-viewer"></a>
+### 本地查看器
+
+`dui open [RUN_DIR...]` 通过回环 HTTP 提供已保存的运行。省略路径时列出本地归档。使用 `--no-browser`（或 `--no-open`）或 `dui serve` 可只打印 URL 而不打开浏览器。服务器不启动任何渲染器，查看器在访问该 URL 的浏览器中运行。
+
+使用 `--viewer gpui`（默认）或 `--viewer canvas`。命令行参数优先于 `DUI_VIEWER`。选择 GPUI 时依次检查 `DUI_GPUI_WEB_DIR`、可执行文件旁的 `gpui-web`、检出目录 `target/<profile>` 下二进制对应的 `adapters/render-gpui/target/web`，以及内嵌的 GPUI 包。运行时包必须包含 `index.html` 和顶层 `.wasm` 文件。由于其中脚本可访问本地查看器 API，请只使用受信任的构建目录。服务器拒绝目录遍历及指向该目录外部的符号链接，并以 `Cache-Control: no-store` 提供 HTML、以 `application/wasm` 提供 WebAssembly。发行构建（`DUI_EMBED_GPUI_WASM=1`）仅嵌入 GPUI WebAssembly 查看器并跳过构建和嵌入 `apps/canvas`；`DUI_SKIP_CANVAS=1` 也在本地构建中省略 `apps/canvas`。仅在需要随 `DUI_EMBED_GPUI_WASM=1` 或 `DUI_SKIP_CANVAS=1` 显式保留已弃用的 `apps/canvas` 兼容回退时，才传入 `DUI_EMBED_CANVAS=1`。在仅含 GPUI 的二进制文件中，由于未嵌入 `apps/canvas`，`--viewer canvas` 会返回错误。在仍包含已弃用 `apps/canvas` 兼容回退的本地检出构建中，缺少 GPUI 包或显式指定 `--viewer canvas` 时会在剩余引用退役前暂时回退到 Canvas。参见[GPUI 构建说明](render-gpui.md#serve-a-saved-run)。
+
+在桌面端，`dui desktop`（`apps/desktop`）使用共享 `dui-layout` 多根几何与 GPUI 绘制器渲染 `expanded-model.json`，缺少展开模型时回退到 `source-model.json`。捕获 PNG 仅作为可选验证证据保留。
+
+GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的运行键、项目名、版本以及指向 `<key>/graph.json` 的相对 `archive` 路径。图中的 `expandedModel`、`sourceModel` 和可选 `sourceInputs` 在 `/archive/<key>/` 下解析。既有的 `?run=<key>` 与 `/archive/r/<key>/` 归档路由仍然可用。
+
+对于已保存的项目，清单中的 `comments` 成员解析为 `<key>/comments.json`。当按时间戳保存的多份报告属于同一项目时，`diffWith` 指向前一份报告的键。服务器将这些相对评审成员重定向到 `/api/comments?run=<key>` 和 `/api/diff?before=<before>&after=<key>&pixels=0`。检查器将两者作为可选证据读取。静态 Pages 直接读取导出的文件，不需要回环 API。相同条目带有 `"writableComments": true`。仅对这些运行，GPUI 的 Comments 标签页提供原生评论框，并通过 `POST /api/comments` 支持解决和重新打开。标签页可见时，查看器轮询 `/archive/runs.json` 和当前运行的评论，运行列表变化时提供 `Archive updated · Reload`。`?compare=<beforeKey>` 会请求 `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0` 并打开 Diff 标签页（[约定](render-gpui.md#deep-links-and-live-comments)）。
+
+**商业分发。** 发行二进制（`DUI_EMBED_GPUI_WASM=1`）仅嵌入 GPUI WebAssembly 查看器，不包含 `apps/canvas` 或 `@de-novo/canvas`。仅当构建时显式嵌入已弃用的 `apps/canvas` 兼容回退时，旧版界面地图才使用 Apache-2.0 许可的 `@de-novo/canvas` 包；分发此类二进制时须附上实际使用版本的版权 NOTICE 和 Apache-2.0 许可证，并在更新锁文件时检查打包依赖。[Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
 
 ### 共享屏幕地图
 
@@ -357,7 +372,7 @@ Web 截图会在 PNG 旁保存 `HASH-WIDTH.html`，并记录在 `observation.htm
 
 ### Canvas 验证
 
-开发预览从已完成的运行中读取入口截图和发现的链接。在仓库根目录使用 Node 26 运行下列命令，打开输出的回环地址。将最后的路径替换为捕获结果的输出目录。
+`apps/canvas` 已弃用，在剩余引用退役前仅保留为显式选用的兼容回退；使用 `DUI_EMBED_GPUI_WASM=1` 的发行二进制和 `DUI_SKIP_CANVAS=1` 构建都不会构建或嵌入它。开发预览从已完成的运行中读取入口截图和发现的链接。在仓库根目录使用 Node 26 运行下列命令，打开输出的回环地址。将最后的路径替换为捕获结果的输出目录。
 
 ```sh
 npm ci --prefix apps/canvas
@@ -591,7 +606,8 @@ CLI 与 MCP 实时会话使用相同的测量方式。向已打开的会话发�
 | 多语言捕获与查看器 i18n（[#12](https://github.com/de-novo/dui/issues/12)） | 根据清单 `locales` 或自动检测的消息文件（`locales/*.json` / `messages/*.json`）按 `screen × state × width × locale` 捕获。按语言区域汇总（`report.locales`）并报告缺失翻译键、文本溢出选择器与 RTL 不匹配。可在工作区侧栏将查看器界面语言切换为 `en`、`zh-CN`、`ko`，并按语言区域筛选归档格子（`npm run check:i18n`）。 |
 | 捕获差异与像素差异叠加层（[#11](https://github.com/de-novo/dui/issues/11)） | 通过 `dui diff BEFORE AFTER [--overlay-dir DIR]`、MCP `diff` 与查看器的 `?view=diff` 视图（`/api/diff`）对比两次捕获。隐藏内容哈希一致的未变更格子，按界面、状态和宽度分组列出新增/移除/变更格子与变更源文件。已验证格子展示变更前后图像与像素差异叠加层，未验证或不可渲染格子仅展示状态变化而非像素差异（`npm run check:diff`）。 |
 | 地图重新渲染 | `npm run check:viewer-renders` 映射一个带对话框的 24 页网站，在开发版查看器中打开，并统计每次交互实际运行的 React 组件。静止的地图不重新渲染任何内容。指针经过卡片时只重新渲染进入和离开的卡片的连线，选择卡片时只重新渲染选中或相关状态改变的卡片。无关连线和卡片的淡化由地图上的 CSS（`data-edge-focus`、`data-node-focus`）完成，因此不会重新渲染它们。 |
-| 查看器与网站的自我验证 | `npm run verify:pages-demo` 用 `dui map --url` 映射所有已发布的演示页面和网站，并运行 `dui audit --design apps/canvas/audit/dui.json`。向用户显示机器或构建路径、手机上小于 24 × 24 CSS px 的独立触控目标（WCAG 2.2 SC 2.5.8）、没有焦点指示的 Tab 停留处（SC 2.4.7）、Tab 无法到达的控件（SC 2.1.1）、Escape 无法关闭或丢失焦点的浮层（SC 2.4.3），或任何未验证单元都会导致失败。 |
+| 查看器与网站的自我验证 | `npm run verify:pages-demo` 映射并审计静态 HTML 页面，检查本地链接、图像解码和响应式布局。它在 1440×920 和 390×844 下于 Chromium 中驱动 GPUI 演示，采样工具栏下方已渲染的地图，检查无跨源隔离下的非共享 WASM 内存，并验证搜索、选择、检查器标签页、主题和项目切换。浏览器错误、缺失模型、PNG 请求或水平溢出均会导致验证失败。Pull request 会构建并验证暂存站点而不执行部署。 |
+| GPUI WebAssembly 查看器 CI 套件 | [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml) 构建 GPUI WebAssembly 包和 `dui`，随后在 pull request 和 `main` 推送上以 `DUI_VIEWER=gpui` 和 `DUI_GPUI_WEB_DIR` 运行 11 个验证脚本套件（`check:viewer`、`check:viewer-renders`、`check:diff`、`check:i18n`、`check:comments`、`check:audit`、`check:transitions`、`check:hot-reload`、`scripts/check-project-hot-reload.mts`、`check:source-inputs`、`check:html-cards`）。 |
 
 实施顺序为归档和模式夹具 → 路由与可键盘操作的列表 → 地图 → 实时查询与编辑 → 打包和测量。使用 npmgraph 的两个真实界面，以及包含两个独立控件的可再分发夹具。测量 30 次热编辑，期间宿主重建和浏览器重启均为零。分别报告冷启动时间与热编辑的 p50、p95。[shadcn/ui](../../.agents/skills/shadcn/SKILL.md)
 

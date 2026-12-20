@@ -1,7 +1,4 @@
 # 웹 뷰어 아키텍처
-> 2026-12-20 · 이 번역에는 `?view=compare` 딥 링크와 `dui open`의 `writableComments` 실시간 댓글·보관 파일 갱신 알림이 아직 반영되지 않았습니다. [영어 원문](../en/web-viewer.md)을 참고하세요.
-> 2026-12-20 · 이 번역에는 `dui open`의 GPUI WebAssembly 번들 선택, Canvas 대체 동작 및 로컬 보관 파일 로딩이 아직 반영되지 않았습니다. [영어 원문](../en/web-viewer.md)을 참고하세요.
-> 2026-12-20 · 이 번역에는 Pages 데모의 GPUI WebAssembly 전환과 확장 모델 우선 로딩이 아직 반영되지 않았습니다. [영어 원문](../en/web-viewer.md)을 참고하세요.
 > 2026-12-20: 영어판에 저장된 `dui map` 아카이브가 `source-model.json` 옆에 `dui-expand`로 생성한 추가적인 schema-v1 `expanded-model.json`과 `graph.expandedModel`/`report.expandedModel` 및 화면 노드 참조를 함께 기록한다는 설명이 추가되었다(#1611, #1494). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판의 정적 문서 shadow tree 동작이 갱신되었다. light DOM은 shadow content의 증거가 되지 않으며, 정확한 default-slot 또는 empty-live-region projection만 보수적으로 사용할 수 있다. represented/closed/truncated 같은 미지의 내용은 unverified로 남고 malformed execution evidence는 static fallback을 유지한다(#1350). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 프레임워크 라우트 인벤토리 실행이 프로젝트 루트 `tsconfig.json`의 official TypeScript program에서 선택된 TypeScript source files만 검사하고 component markup은 파싱하지 않으며, 누락되거나 사용할 수 없는 설정/설치를 `compiler-oracle-unavailable` diagnostic으로 기록한다는 설명이 추가되었다(#1562). 이 번역은 아직 반영하지 않았다.
@@ -30,13 +27,31 @@
 
 ## 1. 범위와 진입점
 
-**앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)).** 정적 `dui.sh` 랜딩·문서 페이지(`site/index.html`, `site/architecture.html`, `site/cli.html`, `site/examples.html`)만 정적 HTML로 남는다. 상호작용하는 기능은 모두 하나의 GPUI 앱에서 돌며, 데스크톱은 네이티브, 브라우저는 단일 스레드 WebAssembly이고, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그린다. 대상은 `dui.sh/demo/` 쇼케이스, `dui open`, `dui desktop` 카드, 2D 화면 지도, 상태·슬롯·너비 전환, 요소 인스펙터, diff와 비교, 코멘트, 검색이다. `apps/canvas`의 HTML 근사 렌더러(`ApproximateModelFrame.tsx`, `directCss.ts`)와 기본 캡처 PNG 카드(`CaptureCard.tsx`, `dui desktop`의 PNG `RenderImage` 카드, Pages 데모 PNG 아카이브)는 교체 대상이다. `--capture` PNG는 선택적 픽셀 검증 증거로만 남는다. [로드맵](roadmap.md#gpui-app-boundary)을 본다.
+**출시된 런타임(2026-12-18 결정; 2026-12-20 출시, [#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).** 뷰어는 하나의 GPUI 앱으로, 데스크톱에서는 네이티브(`apps/desktop`의 `dui desktop`), 브라우저에서는 단일 스레드 WebAssembly(`adapters/render-gpui`)로 동작한다. `dui.sh/demo/`는 단일 스레드 GPUI WebAssembly 뷰어를 실행하며, 랜딩 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`)는 실제 GPUI 캡처를 표시한다. `dui open`은 번들이 있을 때 기본적으로 GPUI WebAssembly를 제공하며, 릴리스 빌드(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어만 내장하고 `apps/canvas` 빌드 및 내장을 건너뛴다(`DUI_SKIP_CANVAS=1`도 Canvas를 생략한다). `apps/canvas`는 지원 중단(deprecated)되었으며 남은 참조가 정리될 때까지 선택적 호환성 폴백으로만 유지된다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다.
 
-이 문서는 v0.0.2의 구현 기준이다. 현재는 `crates/dui`가 독립 HTML 갤러리를 쓰고 `dui open`이 기록 파일을 연다. 새 뷰어는 `apps/canvas`에 둔다. TypeScript 7, React 19, TanStack Start SPA 모드, shadcn/ui, Tailwind CSS, `@de-novo/canvas`를 사용한다. 이 의존성은 뷰어에만 둔다. 캡처 대상 프로젝트는 자체 스택을 사용한다.
+**앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)).** 정적 `dui.sh` 랜딩·문서 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`, `site/architecture.html`, `site/cli.html`, `site/examples.html`)만 정적 HTML로 남는다. 상호작용하는 기능은 모두 하나의 GPUI 앱에서 돌며, 데스크톱은 네이티브, 브라우저는 단일 스레드 WebAssembly이고, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그린다. 대상은 `dui.sh/demo/` 쇼케이스, `dui open`, `dui desktop` 카드(공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json` 렌더링), 2D 화면 지도, 상태·슬롯·너비 전환, 요소 인스펙터, diff와 비교, 코멘트, 검색이다. `apps/canvas`의 기존 HTML 근사 렌더러(`ApproximateModelFrame.tsx`, `directCss.ts`)와 기본 캡처 PNG 카드(`CaptureCard.tsx`, 기존 `dui desktop`의 PNG `RenderImage` 카드)는 지원 중단 및 교체되었다. `--capture` PNG는 선택적 픽셀 검증 증거로만 남는다. [로드맵](roadmap.md#gpui-app-boundary)을 본다.
 
-dui 빌드에서 클라이언트를 빌드하고 진입 페이지와 해시가 붙은 리소스를 Rust 바이너리에 내장한다. 소스 설치와 릴리스 빌드는 같은 리소스 빌드 경로를 사용한다. 저장된 기록은 dui와 브라우저만으로 열 수 있게 한다. 기존 독립 HTML 갤러리도 계속 열 수 있게 한다. 라이브 세션에는 대상 앱의 툴체인과 렌더러가 필요하다. [코어 아키텍처](architecture.md) · [마일스톤](roadmap.md#v002)
+<a id="github-pages-demo"></a>
+### GitHub Pages 데모
 
-**유료 배포.** 화면 지도는 Apache-2.0 라이선스의 `@de-novo/canvas`를 사용한다. 뷰어를 내장한 바이너리를 배포할 때 실제 사용한 패키지 버전의 저작권 고지와 Apache-2.0 라이선스를 동봉하고, 잠금 파일을 갱신할 때 번들 의존성을 확인한다. 지도 기능은 공개 API로 구현하고, 부족한 canvas 기능은 로컬에서 고치지 않고 canvas 프로젝트 제안으로 기록한다.
+정적 랜딩 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`)는 실제 GPUI 캡처를 표시하며 `./demo/`로 [GPUI 데모](https://dui.sh/demo/)에 연결된다. 데모는 단일 스레드 GPUI WebAssembly 뷰어(`adapters/render-gpui`)를 실행하고 `./archive/runs.json`을 읽어 Workspace로 시작한다. `?project=dispatch` 또는 기존 `?run=dispatch` 링크로 프로젝트 키를 선택한다. `?view=compare`(예: `?run=workspace&view=compare`)를 붙이면 첫 화면을 Diff 탭으로 연다. 데모는 읽기 전용이다. `/api` 요청을 보내지 않으며 폴링도 하지 않는다([딥 링크](render-gpui.md#deep-links-and-live-comments)). 프로젝트 목록이 길면 프로젝트 막대가 Previous와 Next로 전환된다. `P`로 프로젝트를 순환하고, `/`로 검색하며, 방향키로 화면을 선택하고, `1`, `2`, `3`으로 화면·diff·코멘트를 검사한다.
+
+[Pages 빌드](../../scripts/build-pages-demo.mts)는 TSX Workspace, HTML Dispatch와 사이트 소스를 매핑한다. 두 모델 파일과 그래프를 모두 내보낸다. Workspace는 선언된 입력도 함께 담는다. 두 예제는 검토된 diff·코멘트 픽스처를 사용한다. 사이트 캡처와 기준선은 독립된 캡처 ID를 가지므로 브라우저 근거는 `capture.json`에, 모델 그래프는 `graph.json`에 남는다. 사이트 diff는 캡처에서 계산한다. 비교 전용 팩은 프로젝트 목록에서 건너뛴다. 일치하는 모델이 없는 화면은 `unverified · not-rendered`를 표시한다. 캡처 PNG는 GPUI 카드에 쓰이지 않는다. [아카이브 선택 및 빌드 명령](render-gpui.md#pages-and-local-archives)을 본다.
+
+<a id="local-viewer"></a>
+### 로컬 뷰어
+
+`dui open [RUN_DIR...]`은 저장된 실행을 루프백 HTTP로 제공한다. 경로를 생략하면 로컬 아카이브 목록을 표시한다. 브라우저를 열지 않고 URL만 출력하려면 `--no-browser`(또는 `--no-open`)나 `dui serve`를 사용한다. 서버는 렌더러를 시작하지 않는다. 뷰어는 URL을 연 브라우저 안에서 실행된다.
+
+`--viewer gpui`(기본값) 또는 `--viewer canvas`를 사용한다. 이 플래그는 `DUI_VIEWER`보다 우선한다. GPUI 선택은 `DUI_GPUI_WEB_DIR`, 실행 파일 옆의 `gpui-web`, 체크아웃의 `target/<profile>` 아래 바이너리의 경우 `adapters/render-gpui/target/web`, 마지막으로 내장 GPUI 번들 순으로 확인한다. 런타임 번들에는 `index.html`과 최상위 `.wasm` 파일이 필요하다. 스크립트가 로컬 뷰어 API에 접근하므로 신뢰할 수 있는 빌드 디렉터리를 사용해야 한다. 서버는 해당 디렉터리 밖으로 벗어나는 경로 탐색과 심볼릭 링크를 거부한다. HTML은 `Cache-Control: no-store`로, WebAssembly는 `application/wasm`으로 제공한다. 릴리스 빌드(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어만 내장하고 `apps/canvas` 빌드 및 내장을 건너뛴다. `DUI_SKIP_CANVAS=1`도 로컬 빌드에서 `apps/canvas`를 생략한다. `DUI_EMBED_GPUI_WASM=1` 또는 `DUI_SKIP_CANVAS=1`과 함께 지원 중단된 `apps/canvas` 호환성 폴백을 명시적으로 포함해야 할 때만 `DUI_EMBED_CANVAS=1`을 전달한다. GPUI 전용 바이너리에서는 `apps/canvas`가 내장되어 있지 않으므로 `--viewer canvas`가 오류를 반환한다. 지원 중단된 `apps/canvas` 호환성 폴백이 여전히 포함된 로컬 체크아웃 빌드에서는 GPUI 번들이 없거나 `--viewer canvas`를 명시할 때 남은 참조가 정리될 때까지 Canvas로 폴백한다. [GPUI 빌드 안내](render-gpui.md#serve-a-saved-run)를 본다.
+
+데스크톱에서는 `dui desktop`(`apps/desktop`)이 공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json`을 렌더링하며, 확장 모델이 없으면 `source-model.json`으로 폴백한다. 캡처 PNG는 선택적 검증 증거로만 남는다.
+
+GPUI 클라이언트는 `/archive/runs.json` 배열을 읽는다. 각 항목은 안정적인 실행 키, 프로젝트, 버전, 상대 `archive` 경로(`<key>/graph.json`)를 갖는다. 그래프의 `expandedModel`, `sourceModel`, 선택적 `sourceInputs`는 `/archive/<key>/` 아래에서 해석된다. 기존 `?run=<key>`와 `/archive/r/<key>/` 아카이브 경로도 계속 사용할 수 있다.
+
+저장된 프로젝트에서는 매니페스트의 `comments` 필드가 `<key>/comments.json`으로 해석된다. 타임스탬프 보고서가 같은 프로젝트를 공유하면 `diffWith`가 직전 보고서의 키를 가리킨다. 서버는 이 상대 리뷰 멤버를 `/api/comments?run=<key>`와 `/api/diff?before=<before>&after=<key>&pixels=0`으로 리디렉션한다. 인스펙터는 둘 다 선택적 근거로 읽는다. 정적 Pages는 내보낸 파일을 읽으며 루프백 API가 필요 없다. 같은 항목에는 `"writableComments": true`가 붙는다. 해당 실행에 한해 GPUI Comments 탭은 `POST /api/comments`를 통한 네이티브 코멘트 입력란과 해결·재개 컨트롤을 추가한다. 뷰어는 탭이 보이는 동안 `/archive/runs.json`과 활성 실행의 코멘트를 폴링하며, 실행 목록이 바뀌면 `Archive updated · Reload`를 표시한다. `?compare=<beforeKey>`는 `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0`을 가져와 Diff 탭을 연다([계약](render-gpui.md#deep-links-and-live-comments)).
+
+**유료 배포.** 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어만 내장하며 `apps/canvas`나 `@de-novo/canvas`를 포함하지 않는다. 지원 중단된 `apps/canvas` 호환성 폴백을 내장해 빌드하는 경우에만 기존 화면 지도가 Apache-2.0 라이선스의 `@de-novo/canvas` 패키지를 사용하므로, 실제 사용한 패키지 버전의 저작권 고지와 Apache-2.0 라이선스를 동봉하고 잠금 파일을 갱신할 때 번들 의존성을 확인한다. [Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
 
 ### 공통 화면 지도
 
@@ -357,7 +372,7 @@ Next.js App Router 자동 탐색은 선택한 앱의 `.next/app-path-routes-mani
 
 ### Canvas 검증
 
-개발용 뷰어는 저장이 끝난 실행에서 진입 화면 캡처와 발견된 링크를 읽는다. 저장소 루트에서 Node 26으로 아래 명령을 실행하고 출력된 로컬 주소를 연다. 마지막 경로는 캡처 결과의 출력 디렉터리로 바꾼다.
+`apps/canvas`는 지원 중단되었으며 남은 참조가 정리될 때까지 선택적 호환성 폴백으로만 유지된다. `DUI_EMBED_GPUI_WASM=1`로 빌드한 릴리스 바이너리와 `DUI_SKIP_CANVAS=1` 빌드는 이를 빌드하거나 내장하지 않는다. 개발용 뷰어는 저장이 끝난 실행에서 진입 화면 캡처와 발견된 링크를 읽는다. 저장소 루트에서 Node 26으로 아래 명령을 실행하고 출력된 로컬 주소를 연다. 마지막 경로는 캡처 결과의 출력 디렉터리로 바꾼다.
 
 ```sh
 npm ci --prefix apps/canvas
@@ -591,7 +606,8 @@ CLI와 MCP 라이브 세션에서도 같은 값을 측정할 수 있다. 열린 
 | 다국어 캡처와 뷰어 i18n ([#12](https://github.com/de-novo/dui/issues/12)) | 매니페스트 `locales` 또는 자동 감지된 메시지 파일(`locales/*.json` / `messages/*.json`)에서 `screen × state × width × locale`을 캡처한다. 로케일별 요약(`report.locales`), 번역 키 누락, 텍스트 넘침 선택자, RTL 불일치를 보고한다. 워크스페이스 레일에서 뷰어 UI 언어를 `en`, `zh-CN`, `ko`로 전환하고 아카이브 칸을 로케일별로 필터링한다(`npm run check:i18n`). |
 | 캡처 비교와 픽셀 차이 오버레이 ([#11](https://github.com/de-novo/dui/issues/11)) | `dui diff BEFORE AFTER [--overlay-dir DIR]`, MCP `diff`, 뷰어의 `?view=diff` 화면(`/api/diff`)으로 두 캡처를 비교한다. 콘텐츠 해시가 같은 미변경 칸은 숨기고 추가·삭제·변경된 칸만 화면·상태·폭 순으로 묶어 칸별 변경 소스 파일을 표시한다. 검증된 칸은 이전·이후·픽셀 차이 오버레이를 제공하고, 미검증·렌더 불가 칸은 픽셀 차이 대신 상태 변경만 보고한다(`npm run check:diff`). |
 | 지도 리렌더링 | `npm run check:viewer-renders`는 다이얼로그가 있는 24페이지 사이트를 매핑해 개발용 뷰어로 열고, 상호작용마다 실제로 실행된 React 컴포넌트를 센다. 가만히 있는 지도는 아무것도 다시 그리지 않는다. 카드 위를 지나가면 들어가고 나온 카드의 엣지만, 카드를 선택하면 선택·관련 상태가 바뀐 카드만 다시 그린다. 관련 없는 엣지와 카드를 흐리게 하는 것은 지도의 CSS(`data-edge-focus`, `data-node-focus`)라서 그것들을 다시 그리지 않는다. |
-| 뷰어와 사이트의 셀프 도그푸딩 | `npm run verify:pages-demo`는 게시된 모든 데모 페이지와 사이트를 `dui map --url`로 매핑하고 `dui audit --design apps/canvas/audit/dui.json`을 실행한다. 사용자에게 보이는 머신·빌드 경로, 24 × 24 CSS px보다 작은 휴대폰용 단독 터치 영역(WCAG 2.2 SC 2.5.8), 포커스 표시가 없는 Tab 정지 위치(SC 2.4.7), Tab으로 닿지 않는 조작 요소(SC 2.1.1), Escape로 닫히지 않거나 포커스를 잃는 오버레이(SC 2.4.3), 미검증 칸이 있으면 실패한다. |
+| 뷰어와 사이트의 셀프 도그푸딩 | `npm run verify:pages-demo`는 정적 HTML 페이지를 매핑·감사하고 로컬 링크, 이미지 디코딩, 반응형 레이아웃을 검사한다. 1440×920과 390×844에서 Chromium으로 GPUI 데모를 구동해 툴바 아래 렌더링된 지도를 샘플링하고, 교차 출처 격리 없는 비공유 WASM 메모리를 확인하며 검색·선택·인스펙터 탭·테마·프로젝트 전환을 검증한다. 브라우저 오류, 누락된 모델, PNG 요청, 가로 넘침이 있으면 검증이 실패한다. 풀 리퀘스트는 배포 없이 스테이징된 사이트를 빌드하고 검증한다. |
+| GPUI WebAssembly 뷰어 CI 스위트 | [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml)은 GPUI WebAssembly 번들과 `dui`를 빌드한 뒤, 풀 리퀘스트와 `main` 푸시에서 `DUI_VIEWER=gpui` 및 `DUI_GPUI_WEB_DIR`로 11개 검증 스크립트 스위트(`check:viewer`, `check:viewer-renders`, `check:diff`, `check:i18n`, `check:comments`, `check:audit`, `check:transitions`, `check:hot-reload`, `scripts/check-project-hot-reload.mts`, `check:source-inputs`, `check:html-cards`)를 실행한다. |
 
 구현 순서는 기록·스키마 픽스처 → 라우터와 키보드 탐색 목록 → 지도 → 라이브 조회·편집 → 패키징·측정으로 한다. 실제 npmgraph 화면 두 개와 재배포 가능한 독립 조작 요소 두 개짜리 픽스처를 사용한다. 준비된 세션에서 30번 편집하며 호스트 재빌드와 브라우저 재시작이 모두 0회인지 확인한다. 최초 시작 시간과 편집의 p50·p95를 따로 보고한다. [shadcn/ui](../../.agents/skills/shadcn/SKILL.md)
 
