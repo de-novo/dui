@@ -33,7 +33,9 @@
         top: 10px;
         gap: 8px;
       }
-      #tools:not([hidden]), #selection:not([hidden]) { display: flex; }
+      #tools:not([hidden]), #selection:not([hidden]), #composer:not([hidden]) > div:not([hidden]) {
+        display: flex;
+      }
       button, input, select {
         font: 14px system-ui, sans-serif;
         color: var(--ink);
@@ -62,6 +64,32 @@
         width: 322px;
       }
       #value { flex: 1; }
+      #composer {
+        position: fixed;
+        z-index: 1;
+        right: 1px;
+        bottom: 65px;
+        width: 322px;
+        padding: 8px;
+        background: var(--surface);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+      }
+      #composer[hidden] { display: none; }
+      #composer > div { gap: 8px; }
+      #selection:not([hidden]) ~ #composer { bottom: 125px; }
+      #thread, #comment { flex: 1; }
+      #reload {
+        position: fixed;
+        z-index: 2;
+        left: 50%;
+        top: 112px;
+        transform: translateX(-50%);
+        background: #ef803f;
+        color: #21170f;
+      }
+      #reload:hover { background: #f19a66; }
       #status {
         position: absolute;
         width: 1px;
@@ -72,7 +100,7 @@
       @media (max-width: 759px) {
         #tools { right: 8px; left: 84px; }
         #find { flex: 1; }
-        #selection { width: auto; left: 1px; }
+        #selection, #composer { width: auto; left: 1px; }
       }
     </style>
   </head>
@@ -92,6 +120,19 @@
       <input id="value" readonly aria-label="Source location" />
       <button id="copy" type="button">Copy</button>
     </div>
+    <div id="composer" role="group" aria-label="Comment on the selected screen" hidden>
+      <div id="threads" hidden>
+        <select id="thread" aria-label="Comment thread on this screen"></select>
+        <button id="resolve" type="button">Resolve</button>
+      </div>
+      <div>
+        <input id="comment" name="comment" type="text" enterkeyhint="send"
+          aria-label="New comment on this screen" placeholder="Add a comment…"
+          autocomplete="off" maxlength="2000" />
+        <button id="send" type="button">Add</button>
+      </div>
+    </div>
+    <button id="reload" type="button" hidden>Archive updated · Reload</button>
     <div id="status" role="status" aria-live="polite" aria-atomic="true">Loading map</div>
   </body>
 </html>

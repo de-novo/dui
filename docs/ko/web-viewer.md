@@ -1,4 +1,5 @@
 # 웹 뷰어 아키텍처
+> 2026-12-20 · 이 번역에는 `?view=compare` 딥 링크와 `dui open`의 `writableComments` 실시간 댓글·보관 파일 갱신 알림이 아직 반영되지 않았습니다. [영어 원문](../en/web-viewer.md)을 참고하세요.
 > 2026-12-20 · 이 번역에는 `dui open`의 GPUI WebAssembly 번들 선택, Canvas 대체 동작 및 로컬 보관 파일 로딩이 아직 반영되지 않았습니다. [영어 원문](../en/web-viewer.md)을 참고하세요.
 > 2026-12-20 · 이 번역에는 Pages 데모의 GPUI WebAssembly 전환과 확장 모델 우선 로딩이 아직 반영되지 않았습니다. [영어 원문](../en/web-viewer.md)을 참고하세요.
 > 2026-12-20: 영어판에 저장된 `dui map` 아카이브가 `source-model.json` 옆에 `dui-expand`로 생성한 추가적인 schema-v1 `expanded-model.json`과 `graph.expandedModel`/`report.expandedModel` 및 화면 노드 참조를 함께 기록한다는 설명이 추가되었다(#1611, #1494). 이 번역은 아직 반영하지 않았다.

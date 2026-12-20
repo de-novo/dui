@@ -317,6 +317,20 @@ impl Viewer {
         let screen_comments = selected_card
             .map(|c| self.archive.comments.for_route(&c.route).len())
             .unwrap_or(0);
+        // Native comment controls resolve or reopen these threads by id.
+        let screen_threads: Vec<_> = selected_card
+            .map(|c| self.archive.comments.for_route(&c.route))
+            .unwrap_or_default()
+            .into_iter()
+            .map(|c| {
+                json!({
+                    "id": c.id,
+                    "author": c.author,
+                    "body": c.body,
+                    "status": c.status.label(),
+                })
+            })
+            .collect();
         (self.status)(json!({
             "selection": self.selection(),
             "probeMissing": probe.map(|p| p.probe_missing),
@@ -352,7 +366,9 @@ impl Viewer {
             "diffSummary": diff_summary,
             "commentCount": self.archive.comments.len(),
             "openComments": self.archive.comments.open_count(),
-            "screenComments": screen_comments
+            "screenComments": screen_comments,
+            "screenThreads": screen_threads,
+            "writableComments": self.writable_comments(),
         }));
     }
 }

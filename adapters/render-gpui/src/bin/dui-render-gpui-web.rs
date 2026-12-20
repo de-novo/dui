@@ -2,8 +2,8 @@
 
 #[cfg(target_family = "wasm")]
 use dui_render_gpui::viewer::{
-    Archive, CommentList, DiffReport, ProjectBundle, ProjectManifest, SourceInputs, Viewer,
-    builtin_showcase, demo, validate_relative_path,
+    Archive, CommentList, DiffReport, LaunchOptions, ProjectBundle, ProjectManifest, SourceInputs,
+    Viewer, builtin_showcase, demo, validate_relative_path,
 };
 #[cfg(target_family = "wasm")]
 use gpui::{Bounds, WindowBounds, WindowOptions, prelude::*, px, size};
@@ -164,7 +164,57 @@ enum LaunchInput {
 }
 
 #[cfg(target_family = "wasm")]
-async fn load_launch() -> LaunchInput {
+fn launch_options() -> LaunchOptions {
+    web_sys::window()
+        .and_then(|window| window.location().href().ok())
+        .and_then(|page| web_sys::Url::new(&page).ok())
+        .map(|url| {
+            let query = url.search_params();
+            LaunchOptions::from_params(|key| query.get(key))
+        })
+        .unwrap_or_default()
+}
+
+/// On a `dui open` server, fetch the live comparison named by `?compare=` for the
+/// active run. Only runs the manifest marks writable come from `dui open`, so a
+/// static host never sends this request and keeps its own `diff.json`.
+#[cfg(target_family = "wasm")]
+async fn attach_live_diff(
+    bundles: &mut [ProjectBundle],
+    active: usize,
+    options: &LaunchOptions,
+    page: &str,
+) {
+    let Some(bundle) = bundles.get_mut(active) else {
+        return;
+    };
+    let Some(before) = options.compare.as_deref() else {
+        return;
+    };
+    if !bundle.entry.writable_comments
+        || bundle.entry.diff.as_deref()
+            == Some(&format!("diffs/{before}__{}.json", bundle.entry.key))
+    {
+        return;
+    }
+    let Some(path) = options.live_diff_path(&bundle.entry.key) else {
+        return;
+    };
+    let Ok(url) = web_sys::Url::new_with_base(&path, page) else {
+        return;
+    };
+    if let Ok(archive) = bundle.archive.as_mut()
+        && let Ok(raw) = download(&url.href()).await
+        && let Ok(mut diff) = DiffReport::parse(&raw)
+    {
+        diff.before_run = before.to_owned();
+        diff.after_run = bundle.entry.key.clone();
+        archive.attach_diff(diff);
+    }
+}
+
+#[cfg(target_family = "wasm")]
+async fn load_launch(options: &LaunchOptions) -> LaunchInput {
     let Some(window) = web_sys::window() else {
         return LaunchInput::Single(Err("Missing window".into()));
     };
@@ -177,7 +227,7 @@ async fn load_launch() -> LaunchInput {
     let query = parsed_page.search_params();
 
     let implicit = !query.has("manifest") && !query.has("archive");
-    let project = query.get("project").or_else(|| query.get("run"));
+    let project = options.project.clone();
     if let Some(manifest_path) = query
         .get("manifest")
         .or_else(|| implicit.then(|| "./archive/runs.json".into()))
@@ -238,7 +288,14 @@ async fn load_launch() -> LaunchInput {
             };
             bundles.push(ProjectBundle { entry, archive });
         }
-        return workspace(bundles, project);
+        let launch = workspace(bundles, project);
+        return match launch {
+            LaunchInput::Workspace(mut bundles, active) => {
+                attach_live_diff(&mut bundles, active, options, &page).await;
+                LaunchInput::Workspace(bundles, active)
+            }
+            single @ LaunchInput::Single(_) => single,
+        };
     }
 
     if let Some(path) = query.get("archive") {
@@ -283,7 +340,8 @@ pub async fn start() {
     gpui_platform::web_init();
     write_state(json!({"ready":false,"loading":true}));
     let fallback = fallback_font().await;
-    let launch = load_launch().await;
+    let options = launch_options();
+    let launch = load_launch(&options).await;
     let (width, height) = viewport_size();
     gpui_platform::single_threaded_web().run(move |cx| {
         if let Err(error) = fallback.and_then(|bytes| load_fonts(cx, bytes)) {
@@ -302,11 +360,15 @@ pub async fn start() {
                 ..Default::default()
             },
             move |window, cx| {
-                cx.new(|cx| match launch {
-                    LaunchInput::Single(input) => Viewer::new(input, write_state, window, cx),
-                    LaunchInput::Workspace(bundles, active) => {
-                        Viewer::new_workspace(bundles, active, write_state, window, cx)
-                    }
+                cx.new(|cx| {
+                    let mut viewer = match launch {
+                        LaunchInput::Single(input) => Viewer::new(input, write_state, window, cx),
+                        LaunchInput::Workspace(bundles, active) => {
+                            Viewer::new_workspace(bundles, active, write_state, window, cx)
+                        }
+                    };
+                    viewer.apply_launch(&options, window, cx);
+                    viewer
                 })
             },
         );

@@ -329,6 +329,9 @@ fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
             let mut report_time = None;
             if let Some(meta) = meta.filter(|m| m["projectId"].is_string()) {
                 run["comments"] = json!(format!("{key}/comments.json"));
+                // Static Pages manifests never carry this flag, so the GPUI viewer
+                // only offers comment writes and live polling on this server.
+                run["writableComments"] = json!(true);
                 if root.join("report.json").is_file() {
                     report_time = meta["timestampMs"].as_u64();
                 }
@@ -1985,6 +1988,7 @@ mod tests {
         assert_eq!(runs[0]["archive"], format!("{after}/graph.json"));
         assert_ne!(runs[0]["name"], runs[2]["name"]);
         assert_eq!(runs[0]["comments"], format!("{after}/comments.json"));
+        assert_eq!(runs[0]["writableComments"], true);
         assert_eq!(runs[0]["diffWith"], json!([before]));
         assert!(runs[1]["diffWith"].is_null() && runs[2]["diffWith"].is_null());
         let graph = json(&format!("/archive/{after}/graph.json"));

@@ -1,4 +1,5 @@
 # GPUI 渲染器
+> 2026-12-20 · 本译文尚未同步 `?view=compare`/`?compare=` 深层链接、`dui open` 实时评论（`writableComments`）约定，以及 #1494 第 1–6 步结果、测量值与 Go 建议。请参阅[英文原文](../en/render-gpui.md)。
 > 2026-12-20 · 本译文尚未同步 `dui open` 的 GPUI WebAssembly 包选择、Canvas 回退及本地归档加载说明。请参阅[英文原文](../en/render-gpui.md)。
 > 2026-12-20 · 本译文尚未同步 Pages 演示切换至 GPUI WebAssembly 及优先加载展开模型的说明。请参阅[英文原文](../en/render-gpui.md)。
 
