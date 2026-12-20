@@ -10920,6 +10920,81 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.replacedContentFit=fill",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.replacedContentFit=none",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.replacedContentFit=contain",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.replacedContentFit=cover",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.replacedContentFit=scale-down",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.replacedContentFit=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.replacedContentFit=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.replacedContentFit=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.replacedContentPosition=position",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.replacedContentPosition=position:percentage",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.replacedContentPosition=position:length",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.replacedContentPosition=position:edge-offset",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.replacedContentPosition=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.replacedContentPosition=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.replacedContentPosition=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.inlineTruncation=clip",
       "status": "unsupported",
       "reason": "not-implemented"

@@ -714,7 +714,7 @@
       "affectsPaint": false,
       "affectsLayout": false,
       "category": "non-chromium-prefix",
-      "spec": "CSS Images Module Level 3 §5.5 (prefixed object-fit): Presto-only prefixed alias for object-fit; ignored by Chromium."
+      "spec": "CSS Images Module Level 3 §4.5 (prefixed object-fit): Presto-only prefixed alias for object-fit; ignored by Chromium."
     },
     "-o-tab-size": {
       "affectsPaint": false,
@@ -753,13 +753,13 @@
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "CSS Images Module Level 3 §5.5 (object-fit): how a replaced element's content is fitted into the box established by its used width and height; the box itself is unchanged."
+      "spec": "CSS Images Module Level 3 §4.5 (object-fit): how a replaced element's content is fitted into the box established by its used width and height; the box itself is unchanged."
     },
     "object-position": {
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
-      "spec": "CSS Images Module Level 3 §5.6 (object-position): alignment of a replaced element's content inside its box; the box itself is unchanged."
+      "spec": "CSS Images Module Level 3 §4.6 (object-position): alignment of a replaced element's content inside its box; the box itself is unchanged."
     },
     "scrollbar-width": {
       "affectsPaint": true,

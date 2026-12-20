@@ -11709,6 +11709,142 @@
     },
     {
       "affectsGeometry": false,
+      "canonicalCssProperty": "object-fit",
+      "cssInputNames": [
+        "all",
+        "object-fit"
+      ],
+      "directChromeCssInputNames": [
+        "object-fit"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "object-fit"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "object-fit"
+      ],
+      "inherited": false,
+      "property": "replacedContentFit",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 8
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 7,
+          "total": 8
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "object-position",
+      "cssInputNames": [
+        "all",
+        "object-position"
+      ],
+      "directChromeCssInputNames": [
+        "object-position"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "object-position"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "object-position"
+      ],
+      "inherited": false,
+      "property": "replacedContentPosition",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 7
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 6,
+          "total": 7
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
       "canonicalCssProperty": "text-overflow",
       "cssInputNames": [
         "text-overflow"
@@ -14764,20 +14900,6 @@
       "cssProperty": "mix-blend-mode"
     },
     {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "object-fit"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "object-position"
-    },
-    {
       "affectsLayout": true,
       "affectsPaint": true,
       "category": "conservative",
@@ -16083,7 +16205,7 @@
   "summary": {
     "chromePropertiesMeasured": 716,
     "inputConverterRegistryEntries": 0,
-    "modelProperties": 139,
+    "modelProperties": 141,
     "modelPropertiesWithoutRendererSupport": 3,
     "renderers": {
       "android": {
@@ -16092,7 +16214,7 @@
       },
       "gpui": {
         "supported": 368,
-        "total": 2040
+        "total": 2055
       },
       "gtk": {
         "supported": 448,
@@ -16111,10 +16233,10 @@
         "total": 1455
       },
       "web": {
-        "supported": 2249,
-        "total": 2417
+        "supported": 2262,
+        "total": 2432
       }
     },
-    "unmappedChromeProperties": 497
+    "unmappedChromeProperties": 495
   }
 }

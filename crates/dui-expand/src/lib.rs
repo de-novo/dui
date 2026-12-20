@@ -7969,7 +7969,8 @@ fn count_style_value_refinements(value: &sm::StyleValue) -> u64 {
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => 0,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::Position { .. } => 0,
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_ref()
             .map_or(0, |resolved| count_style_value_refinements(resolved)),
@@ -7993,7 +7994,8 @@ fn strip_style_value_refinements(value: &mut sm::StyleValue) -> u64 {
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => 0,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::Position { .. } => 0,
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_mut()
             .map_or(0, |resolved| strip_style_value_refinements(resolved)),
@@ -8228,6 +8230,7 @@ fn root_font_value_px(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => None,
     }
 }
@@ -11702,6 +11705,44 @@ mod tests {
                 _ => {}
             }
         }
+    }
+
+    #[test]
+    fn runtime_replaced_content_fit_and_position_reach_the_model() {
+        let inline_root = expand_inline_style_object(json!({
+            "objectFit":{"kind":"literal","value":"cover"},
+            "objectPosition":{"kind":"literal","value":"right 10px bottom 20px"}
+        }));
+        let fit = inline_root
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::ReplacedContentFit)
+            .expect("missing replacedContentFit");
+        assert!(matches!(
+            fit.value,
+            sm::StyleValue::Keyword { ref value } if value == "cover"
+        ));
+        let position = inline_root
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::ReplacedContentPosition)
+            .expect("missing replacedContentPosition");
+        let sm::StyleValue::Position { x, y } = &position.value else {
+            panic!(
+                "replacedContentPosition must be typed: {:?}",
+                position.value
+            )
+        };
+        assert_eq!(x.alignment, 1.0);
+        assert!(matches!(
+            x.offset,
+            Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -10.0
+        ));
+        assert_eq!(y.alignment, 1.0);
+        assert!(matches!(
+            y.offset,
+            Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -20.0
+        ));
     }
 
     #[test]
