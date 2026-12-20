@@ -8,12 +8,15 @@ use std::{
 
 fn collect_files(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
     let mut entries: Vec<_> = fs::read_dir(dir)
-        .expect("read canvas dist dir")
+        .expect("read viewer dist dir")
         .filter_map(Result::ok)
         .collect();
     entries.sort_by_key(|e| e.file_name());
     for entry in entries {
         let path = entry.path();
+        if path.is_symlink() {
+            continue;
+        }
         if path.is_dir() {
             collect_files(root, &path, out);
         } else if path.is_file() {
@@ -27,25 +30,19 @@ fn collect_files(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
     }
 }
 
-fn mime_for(path: &str) -> &'static str {
-    if path.ends_with(".html") {
-        "text/html; charset=utf-8"
-    } else if path.ends_with(".js") || path.ends_with(".mjs") {
-        "application/javascript; charset=utf-8"
-    } else if path.ends_with(".css") {
-        "text/css; charset=utf-8"
-    } else if path.ends_with(".svg") {
-        "image/svg+xml"
-    } else if path.ends_with(".png") {
-        "image/png"
-    } else if path.ends_with(".json") {
-        "application/json; charset=utf-8"
-    } else if path.ends_with(".woff2") {
-        "font/woff2"
-    } else {
-        "application/octet-stream"
-    }
-}
+// Emit one MIME table for both embedded and runtime viewer assets.
+const VIEWER_MIME: &[(&str, &str)] = &[
+    ("html", "text/html; charset=utf-8"),
+    ("js", "application/javascript; charset=utf-8"),
+    ("mjs", "application/javascript; charset=utf-8"),
+    ("wasm", "application/wasm"),
+    ("css", "text/css; charset=utf-8"),
+    ("svg", "image/svg+xml"),
+    ("png", "image/png"),
+    ("json", "application/json; charset=utf-8"),
+    ("woff2", "font/woff2"),
+    ("ttf", "font/ttf"),
+];
 
 fn git(root: &Path, args: &[&str]) -> Option<String> {
     let out = Command::new("git")
@@ -450,35 +447,62 @@ fn main() {
         fs::copy(&source, canvas_notices.join(name)).expect("copy canvas license notice");
     }
 
-    let mut files = Vec::new();
-    collect_files(&canvas_out, &canvas_out, &mut files);
+    write_assets(&out_dir.join("canvas_assets.rs"), Some(&canvas_out));
 
-    let generated = out_dir.join("canvas_assets.rs");
-    let mut file = File::create(&generated).expect("create canvas_assets.rs");
+    println!("cargo:rerun-if-env-changed=DUI_EMBED_GPUI_WASM");
+    println!("cargo:rerun-if-env-changed=DUI_GPUI_WEB_DIR");
+    let gpui = (env::var("DUI_EMBED_GPUI_WASM").as_deref() == Ok("1")).then(|| {
+        let dir = env::var_os("DUI_GPUI_WEB_DIR")
+            .filter(|p| !p.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("adapters/render-gpui/target/web"));
+        let dir = root
+            .join(dir)
+            .canonicalize()
+            .expect("missing prebuilt GPUI web directory");
+        println!("cargo:rerun-if-changed={}", dir.display());
+        assert!(
+            dir.join("index.html").is_file()
+                && !dir.join("index.html").is_symlink()
+                && fs::read_dir(&dir)
+                    .expect("read GPUI bundle")
+                    .flatten()
+                    .any(|e| {
+                        let path = e.path();
+                        path.extension().is_some_and(|ext| ext == "wasm")
+                            && path.is_file()
+                            && !path.is_symlink()
+                    }),
+            "expected index.html and a .wasm file in the prebuilt GPUI bundle"
+        );
+        dir
+    });
+    write_assets(&out_dir.join("gpui_web_assets.rs"), gpui.as_deref());
+    fs::write(out_dir.join("viewer_mime.rs"), format!("{VIEWER_MIME:?}"))
+        .expect("write viewer MIME table");
+}
+
+fn write_assets(generated: &Path, dir: Option<&Path>) {
+    let mut files = Vec::new();
+    if let Some(dir) = dir {
+        collect_files(dir, dir, &mut files);
+    }
+    let mut file = File::create(generated).expect("create viewer asset table");
+    if files.is_empty() {
+        writeln!(
+            file,
+            "pub fn asset(_: &str) -> Option<&'static [u8]> {{ None }}"
+        )
+        .expect("write empty viewer");
+        return;
+    }
     writeln!(
         file,
-        "pub fn asset(path: &str) -> Option<(&'static [u8], &'static str)> {{"
+        "pub fn asset(path: &str) -> Option<&'static [u8]> {{ match path {{"
     )
     .expect("write header");
-    writeln!(file, "    match path {{").expect("write match");
-    for (url_path, disk_path) in &files {
-        let mime = mime_for(url_path);
-        let disk_str = disk_path.to_string_lossy();
-        if url_path == "/index.html" {
-            writeln!(
-                file,
-                "        \"/\" | \"/index.html\" => Some((include_bytes!({disk_str:?}), {mime:?})),"
-            )
-            .expect("write index arm");
-        } else {
-            writeln!(
-                file,
-                "        {url_path:?} => Some((include_bytes!({disk_str:?}), {mime:?})),"
-            )
-            .expect("write asset arm");
-        }
+    for (url, disk) in files {
+        writeln!(file, "{url:?} => Some(include_bytes!({disk:?})),").expect("write asset");
     }
-    writeln!(file, "        _ => None,").expect("write fallback");
-    writeln!(file, "    }}").expect("write end match");
-    writeln!(file, "}}").expect("write end fn");
+    writeln!(file, "_ => None, }} }}").expect("write end match");
 }

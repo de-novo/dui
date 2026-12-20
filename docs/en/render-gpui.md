@@ -25,7 +25,23 @@ npm run verify:pages-demo
 cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-render-gpui -- --map site/demo/archive/workspace
 ```
 
-Trunk writes the single-threaded application to the ignored `site/demo/` directory with relative asset URLs. The CLI’s embedded local viewer is built separately. The [Pages contract](web-viewer.md#github-pages-demo) describes the exported evidence and controls.
+Trunk writes the single-threaded application to the ignored `site/demo/` directory with relative asset URLs. The [Pages contract](web-viewer.md#github-pages-demo) describes the exported evidence and controls.
+
+### Serve a saved run
+
+A normal Cargo build embeds Canvas and never invokes Trunk. To add the GPUI viewer, build its single-threaded bundle once. From the repository root with the CLI dependencies installed, run the following commands.
+
+```sh
+rustup target add wasm32-unknown-unknown
+(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo build -p dui --locked
+target/debug/dui map adapters/render-gpui/fixtures/workspace --entry App.tsx
+DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-browser RUN_DIR
+```
+
+Replace `RUN_DIR` with the map result’s `output` directory. For a comparison, pass two runs of the same project, newest first. Open the printed URL or run `node adapters/render-gpui/scripts/verify-dui-open.mjs URL` with that URL and Chromium available. Set `DUI_CHROMIUM` to its executable if needed. The check exercises both viewports, the expanded model, screen selection, inspector tabs, review requests and unshared WebAssembly memory. Set `DUI_OPEN_FRAMES` to an existing directory to save the frames.
+
+To package the prebuilt directory in the binary, run `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`. The build reads `adapters/render-gpui/target/web` by default. Set `DUI_GPUI_WEB_DIR` to override it. Relative paths at build time start at the repository root and runtime paths start at the working directory. See [local viewer selection and archive URLs](web-viewer.md#local-viewer).
 
 ## Renderer environment
 
