@@ -155,9 +155,9 @@ fn finish_cascade_table(
         if !tied {
             continue;
         }
-        for index in *start..*end {
-            if let Some(order) = rule_minimums.get(group) {
-                out.model.rules[index].source_order = *order;
+        if let Some(order) = rule_minimums.get(group) {
+            for rule in &mut out.model.rules[*start..*end] {
+                rule.source_order = *order;
             }
         }
     }
@@ -168,9 +168,9 @@ fn finish_cascade_table(
         if !tied {
             continue;
         }
-        for index in *start..*end {
-            if let Some(order) = keyframes_minimums.get(group) {
-                out.model.keyframes[index].source_order = *order;
+        if let Some(order) = keyframes_minimums.get(group) {
+            for keyframe in &mut out.model.keyframes[*start..*end] {
+                keyframe.source_order = *order;
             }
         }
     }
@@ -3845,9 +3845,9 @@ pub fn parse_list_style(raw: &str) -> Option<Vec<(&'static str, String)>> {
             if image.replace(word.to_owned()).is_some() {
                 return None;
             }
-        } else if lower.contains('(') && !lower.starts_with("symbols(") {
-            return None;
-        } else if type_.replace(word.to_owned()).is_some() {
+        } else if (lower.contains('(') && !lower.starts_with("symbols("))
+            || type_.replace(word.to_owned()).is_some()
+        {
             return None;
         }
     }

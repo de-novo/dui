@@ -421,7 +421,7 @@ fn substitute_rects(expr: m::Expr) -> m::Expr {
     }
     fn map(expr: m::Expr) -> m::Expr {
         match expr {
-            m::Expr::Builtin { name, arguments } if name == "elementRect" => rect_object(),
+            m::Expr::Builtin { name, arguments: _ } if name == "elementRect" => rect_object(),
             m::Expr::Builtin { name, arguments } => m::Expr::Builtin {
                 name,
                 arguments: arguments.into_iter().map(map).collect(),

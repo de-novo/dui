@@ -114,7 +114,7 @@ fn playwright_candidates(cache: &Path) -> Vec<PathBuf> {
                 Some((revision, entry.path()))
             })
             .collect();
-        found.sort_by(|a, b| b.0.cmp(&a.0));
+        found.sort_by_key(|item| std::cmp::Reverse(item.0));
         found
     };
     let mut paths = Vec::new();

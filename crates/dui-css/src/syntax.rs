@@ -369,9 +369,7 @@ fn consume_content_string(src: &str, start: usize) -> Option<usize> {
         }
         if c == '\\' {
             let after = pos + 1;
-            let Some(next) = src.get(after..).and_then(|rest| rest.chars().next()) else {
-                return None;
-            };
+            let next = src.get(after..).and_then(|rest| rest.chars().next())?;
             if next == '\n' || next == '\r' || next == '\x0c' {
                 pos = after + next.len_utf8();
                 if next == '\r' && src.as_bytes().get(pos) == Some(&b'\n') {

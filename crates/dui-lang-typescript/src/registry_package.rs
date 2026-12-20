@@ -414,7 +414,7 @@ impl RegistryPackages {
         }
         for rule in component_state_rules() {
             if let Some(version) = self.consistent_installed_version(path, &rule.package)
-                && semver(version).is_some_and(|version| in_component_state_range(version, &rule))
+                && semver(version).is_some_and(|version| in_component_state_range(version, rule))
             {
                 out.push_str(&format!("component-state:{}:{};", rule.id, version));
             }

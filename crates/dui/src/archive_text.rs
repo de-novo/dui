@@ -815,10 +815,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
             .iter()
             .flat_map(|doc| &doc.remote_resources)
         {
-            if !records[..executed]
-                .iter()
-                .any(|existing| *existing == record)
-            {
+            if !records[..executed].contains(&record) {
                 records.push(record);
             }
         }

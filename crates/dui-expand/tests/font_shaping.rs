@@ -142,7 +142,9 @@ fn features(element: &sm::Element) -> Option<Vec<(String, u32)>> {
         })
 }
 
-fn unresolved_features(element: &sm::Element) -> Option<(String, Option<Vec<(String, u32)>>)> {
+type UnresolvedFeatures = (String, Option<Vec<(String, u32)>>);
+
+fn unresolved_features(element: &sm::Element) -> Option<UnresolvedFeatures> {
     element
         .style
         .iter()
