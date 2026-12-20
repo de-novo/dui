@@ -461,12 +461,14 @@ impl DuiDesktopView {
                     .p_2()
                     .pb(px(30.0))
                     .child(
-                        div().max_w_full().overflow_hidden().line_clamp(2).child(
-                            Label::new(reason)
-                                .text_xs()
-                                .text_center()
-                                .text_color(p.muted_foreground),
-                        ),
+                        div()
+                            .w_full()
+                            .overflow_hidden()
+                            .line_clamp(3)
+                            .text_xs()
+                            .text_center()
+                            .text_color(p.muted_foreground)
+                            .child(SharedString::from(reason)),
                     )
                     .child(card_badge(tr.unrenderable, p.foreground, p.background))
                     .when_some(source, |el, source| {
