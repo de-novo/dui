@@ -25925,6 +25925,7 @@ document.body.dataset.second = String(secondScroller.scrollHeight);
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();
     write_document_app_fixture(root, html, html, script, &[]);
+    let inputs = write_document_inputs_with_overlay_scrollbars(root);
     let path = root.join("report.json");
     let (response, stderr) = run_document_app_expand_size(
         root,
@@ -25932,7 +25933,12 @@ document.body.dataset.second = String(secondScroller.scrollHeight);
         1440.0,
         920.0,
         &root.join("expanded.json"),
-        &["--execution-report", path.to_str().expect("report")],
+        &[
+            "--execution-report",
+            path.to_str().expect("report"),
+            "--inputs",
+            inputs.to_str().expect("inputs"),
+        ],
     );
     assert_eq!(
         response["execution"]["status"], "executed",
