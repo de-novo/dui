@@ -1,4 +1,5 @@
 # 共享布局引擎
+> 2026-12-20：英文版新增文本装饰的 paint-only 几何规则（装饰墨迹不影响尺寸、位置、换行、baseline 或 scrollable overflow；propagation 不是普通继承）（#1580）。本译文尚未同步。
 
 > 2026-12-19：英文版新增容器查询宽度条件的 expand→layout 有界不动点、经布局证明的 content-box inline size 输入，以及测量读取守卫按未决规则收窄的规则（#1519）。本译文尚未同步。
 > 也未同步行内原子根元素百分比高度的外层包含块规则（stretch/flex/grid 区域的确定基准、`auto`/zero/`none` 回退与未证明基准）（#1533）。

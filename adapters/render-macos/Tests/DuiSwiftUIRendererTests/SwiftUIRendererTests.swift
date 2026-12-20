@@ -151,6 +151,43 @@ final class SwiftUIRendererTests: XCTestCase {
         XCTAssertEqual(style.number("fontWeight", default: 0), 700)
     }
 
+    func testDecorationUnderlineValuesInheritButStrokeDetailsDoNot() throws {
+        var parent = SwiftUIResolvedStyle()
+        parent.values["textUnderlineOffset"] = .length(Length(value: 2, unit: "px"))
+        parent.values["textUnderlinePosition"] = .keyword("under right")
+        parent.values["textDecorationSkipInk"] = .keyword("all")
+        parent.values["textDecorationStyle"] = .keyword("wavy")
+        parent.values["textDecorationThickness"] = .length(Length(value: 2, unit: "px"))
+        let style = try resolver().resolvedStyle(declarations: [], parent: parent)
+        XCTAssertEqual(style.keyword("textUnderlinePosition", default: ""), "under right")
+        XCTAssertEqual(style.keyword("textDecorationSkipInk", default: ""), "all")
+        XCTAssertNotNil(style.values["textUnderlineOffset"])
+        XCTAssertNil(style.values["textDecorationStyle"])
+        XCTAssertNil(style.values["textDecorationThickness"])
+    }
+
+    func testDecorationDetailsReportOnlyWhenRelevantToActiveLines() throws {
+        func annotated(line: String) -> Set<String> {
+            var style = SwiftUIResolvedStyle()
+            style.values["textDecorationLine"] = .keyword(line)
+            style.values["textDecorationColor"] = .color("#ff0000")
+            style.values["textDecorationStyle"] = .keyword("wavy")
+            style.values["textDecorationThickness"] = .length(Length(value: 2, unit: "px"))
+            style.values["textUnderlineOffset"] = .length(Length(value: 1, unit: "px"))
+            style.values["textUnderlinePosition"] = .keyword("under right")
+            style.values["textDecorationSkipInk"] = .keyword("all")
+            return Set(swiftUIAnnotateDecorationDetailsUnsupported(style: style).issues.map(\.property))
+        }
+        XCTAssertEqual(annotated(line: "underline overline"), [
+            "textDecorationColor", "textDecorationStyle", "textDecorationThickness",
+            "textUnderlineOffset", "textUnderlinePosition", "textDecorationSkipInk",
+        ])
+        XCTAssertEqual(annotated(line: "line-through"), [
+            "textDecorationColor", "textDecorationStyle", "textDecorationThickness",
+        ])
+        XCTAssertEqual(annotated(line: "none"), [])
+    }
+
     func testNumberLineHeightMultipliesFontSize() throws {
         let value = try JSONDecoder().decode(StyleValue.self, from: Data(#"{"kind":"number","value":1.5}"#.utf8))
         XCTAssertEqual(try resolver().lineHeight(value, fontSize: 20, containerWidth: 100, containerHeight: 100), 30)
