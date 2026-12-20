@@ -15552,7 +15552,8 @@ fn layout_impl(
         .cloned()
         .map_err(|error| LayoutError(error.to_string()))?;
     if root_width_space == RootWidthSpace::Definite && root_style.size.width == Dimension::auto() {
-        root_style.size.width = Dimension::length(layout_width as f32);
+        root_style.size.width =
+            Dimension::length(root_stretch_fit_width(&root_style, layout_width) as f32);
     }
     builder
         .tree
@@ -15665,6 +15666,52 @@ fn layout_impl(
         },
         facts,
     ))
+}
+
+/// Preferred width that makes an auto-width root fill a definite containing block.
+///
+/// CSS 2.1 §10.3.3: the margin box of an auto-width block fills the containing block, so
+/// its border box is the containing width minus the horizontal margins, with `auto`
+/// margins used as zero. The value is written into `size.width`, which taffy reads in
+/// the root's `box-sizing` (CSS Box Sizing 3 §4.1): a `content-box` root also removes its
+/// horizontal padding and border, never adding them outside the containing width. A
+/// `border-box` root keeps the border-box value, and taffy floors it at padding plus
+/// border. Percentages resolve against the containing width, as taffy's root does.
+fn root_stretch_fit_width(style: &Style, containing: f64) -> f64 {
+    use taffy::style::{ExpandedLengthPercentage as Lp, ExpandedLengthPercentageAuto as Lpa};
+    let edge = |value: Lp| match value {
+        Lp::Length(px) => Some(f64::from(px)),
+        Lp::Percent(fraction) => Some(f64::from(fraction) * containing),
+        // dui-layout never builds taffy `calc()` handles.
+        Lp::Calc(_) => None,
+    };
+    let margin = |value: Lpa| match value {
+        Lpa::Length(px) => Some(f64::from(px)),
+        Lpa::Percent(fraction) => Some(f64::from(fraction) * containing),
+        Lpa::Auto => Some(0.0),
+        Lpa::Calc(_) => None,
+    };
+    let margins = margin(style.margin.left.expand())
+        .zip(margin(style.margin.right.expand()))
+        .map(|(left, right)| left + right);
+    let insets = match style.box_sizing {
+        BoxSizing::BorderBox => Some(0.0),
+        BoxSizing::ContentBox => [
+            style.padding.left,
+            style.padding.right,
+            style.border.left,
+            style.border.right,
+        ]
+        .into_iter()
+        .map(|value| edge(value.expand()))
+        .sum::<Option<f64>>(),
+    };
+    match margins.zip(insets) {
+        Some((margins, insets)) if (margins + insets).is_finite() => {
+            (containing - margins - insets).max(0.0)
+        }
+        _ => containing,
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -28097,5 +28144,108 @@ mod tests {
         let rect_box = box_by_id(&tree, "svg-rect");
         assert!((rect_box.width - 10.0).abs() < 0.01, "{rect_box:?}");
         assert!((rect_box.height - 12.0).abs() < 0.01, "{rect_box:?}");
+    }
+
+    fn padded_auto_width_root(display: &str, box_sizing: &str) -> sm::Element {
+        use sm::StyleProperty as P;
+        let mut root = element(
+            "root",
+            "main",
+            vec![sm::Node::Element(element(
+                "child",
+                "div",
+                vec![text("child-text", "card")],
+            ))],
+        );
+        root.style = vec![
+            declaration(P::Display, keyword(display)),
+            declaration(P::BoxSizing, keyword(box_sizing)),
+            declaration(P::PaddingStart, px(24.0)),
+            declaration(P::PaddingEnd, px(24.0)),
+            declaration(P::BorderLeftWidth, px(2.0)),
+            declaration(P::BorderLeftStyle, keyword("solid")),
+            declaration(P::BorderRightWidth, px(2.0)),
+            declaration(P::BorderRightStyle, keyword("solid")),
+        ];
+        if display == "flex" {
+            root.style
+                .push(declaration(P::Direction, keyword("column")));
+        }
+        root
+    }
+
+    /// CSS 2.1 §10.3.3: an auto-width root's margin box fills the definite containing
+    /// width. Its horizontal padding and border sit inside that width in either
+    /// `box-sizing`, never outside it.
+    #[test]
+    fn padded_auto_width_root_border_box_fills_the_viewport_width() {
+        for display in ["block", "flex"] {
+            for box_sizing in ["content-box", "border-box"] {
+                let tree = layout_test_tree(padded_auto_width_root(display, box_sizing));
+                let root = &tree.root;
+                let case = format!("{display} {box_sizing}: {root:?}");
+                assert!((root.x - 0.0).abs() < 0.01, "{case}");
+                assert!((root.width - 500.0).abs() < 0.01, "{case}");
+                assert!((root.padding.left - 24.0).abs() < 0.01, "{case}");
+                assert!((root.border.right - 2.0).abs() < 0.01, "{case}");
+                let child = box_by_id(&tree, "child");
+                assert!((child.x - 26.0).abs() < 0.01, "{case}: {child:?}");
+                assert!((child.width - 448.0).abs() < 0.01, "{case}: {child:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn auto_width_root_margins_shrink_its_border_box_inside_the_viewport() {
+        use sm::StyleProperty as P;
+        for box_sizing in ["content-box", "border-box"] {
+            let mut root = padded_auto_width_root("flex", box_sizing);
+            root.style.extend([
+                declaration(P::MarginStart, px(10.0)),
+                declaration(P::MarginEnd, px(30.0)),
+            ]);
+            let tree = layout_test_tree(root);
+            let root = &tree.root;
+            assert!((root.width - 460.0).abs() < 0.01, "{box_sizing}: {root:?}");
+            let child = box_by_id(&tree, "child");
+            assert!(
+                (child.width - 408.0).abs() < 0.01,
+                "{box_sizing}: {child:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn root_stretch_fit_width_follows_box_sizing_and_percentages() {
+        let mut style = Style {
+            padding: Rect {
+                left: LengthPercentage::length(24.0),
+                right: LengthPercentage::percent(0.1),
+                top: LengthPercentage::length(0.0),
+                bottom: LengthPercentage::length(0.0),
+            },
+            border: Rect {
+                left: LengthPercentage::length(1.0),
+                right: LengthPercentage::length(1.0),
+                top: LengthPercentage::length(0.0),
+                bottom: LengthPercentage::length(0.0),
+            },
+            margin: Rect {
+                left: LengthPercentageAuto::auto(),
+                right: LengthPercentageAuto::percent(0.05),
+                top: LengthPercentageAuto::length(0.0),
+                bottom: LengthPercentageAuto::length(0.0),
+            },
+            ..Style::default()
+        };
+        style.box_sizing = BoxSizing::ContentBox;
+        // 1280 - 64 (5% margin) - 24 - 128 (10% padding) - 2 (border)
+        assert!((root_stretch_fit_width(&style, 1280.0) - 1062.0).abs() < 0.01);
+        style.box_sizing = BoxSizing::BorderBox;
+        assert!((root_stretch_fit_width(&style, 1280.0) - 1216.0).abs() < 0.01);
+        // Padding wider than the containing block leaves an empty content box.
+        style.box_sizing = BoxSizing::ContentBox;
+        style.padding.left = LengthPercentage::length(2000.0);
+        assert!(root_stretch_fit_width(&style, 1280.0).abs() < 0.01);
     }
 }

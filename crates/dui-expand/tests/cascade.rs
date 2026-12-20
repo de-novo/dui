@@ -5422,6 +5422,55 @@ fn registered_shadow_parts_canonicalize_a_simple_box_shadow_list() {
 }
 
 #[test]
+fn compiled_box_shadow_rule_computes_the_canonical_box_shadow_winner() {
+    // `.card` from a compiled Astro stylesheet: two outer layers with 8-digit hex colors.
+    let raw = "0px 10px 15px -3px #0f172a1f,0px 4px 6px -4px #0f172a1a";
+    let typed = serde_json::to_value(dui_css::cascade::typed_value("box-shadow", raw))
+        .expect("typed box-shadow serializes");
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("boxShadow", "box-shadow")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let shadow_rule = rule(
+        "r-shadow",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "box-shadow",
+        vec![json!({"cssProperty":"box-shadow","value":typed})],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![shadow_rule], vec![]), Some(1440.0));
+    let target = target(&expanded.model);
+    let shadow = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BoxShadow);
+    assert!(
+        matches!(
+            shadow.map(|declaration| &declaration.value),
+            Some(sm::StyleValue::Keyword { value })
+                if value == "0px 10px 15px -3px #0f172a1f, 0px 4px 6px -4px #0f172a1a"
+        ),
+        "{target:#?}"
+    );
+    assert!(
+        !target
+            .unresolved_style
+            .iter()
+            .any(|entry| entry.text.contains("box-shadow")),
+        "{target:#?}"
+    );
+}
+
+#[test]
 fn decomposed_background_shorthand_resets_color_and_tile_scalars() {
     let target_node = element(
         "target@0",
