@@ -1,15 +1,18 @@
-// Architecture §6.2 license check: every crate a committed Cargo workspace resolves must carry
-// an allowed SPDX license, or be one of the named unmodified exceptions below.
+// Architecture §6.2 license check: every crate a committed Cargo workspace resolves and every
+// installed package in a committed npm package-lock.json must carry an allowed SPDX license, or
+// be one of the named unmodified exceptions below.
 //
-// Workspaces are discovered from committed Cargo.lock files, so a new standalone adapter or app
-// is checked without editing this file. `fixtures/` holds third-party project inputs that dui
-// reads, not code dui ships, so it is skipped.
+// Workspaces and lockfiles are discovered dynamically from committed files via `git ls-files`, so
+// adding or removing an app or adapter (such as `apps/canvas`) needs no edits here. `fixtures/`
+// and `examples/` hold third-party or sample project inputs that dui reads, not code dui ships, so
+// they are skipped with an explicit printed reason.
 import { execFileSync } from "node:child_process";
-import { dirname, join } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Permissive licenses (decided 2026-12-18: Unicode-3.0, CC0-1.0 and 0BSD joined the original five).
-const ALLOWED = new Set([
+export const ALLOWED = new Set([
   "MIT",
   "Apache-2.0",
   "BSD-2-Clause",
@@ -23,7 +26,10 @@ const ALLOWED = new Set([
 
 // Unmodified crates.io copies only. `build` exceptions must not be reachable through normal
 // (runtime) dependency edges from any workspace member.
-const EXCEPTIONS: Record<string, { license: string; scope: "runtime" | "build"; why: string }> = {
+const CARGO_EXCEPTIONS: Record<
+  string,
+  { license: string; scope: "runtime" | "build"; why: string }
+> = {
   "option-ext": {
     license: "MPL-2.0",
     scope: "runtime",
@@ -32,11 +38,58 @@ const EXCEPTIONS: Record<string, { license: string; scope: "runtime" | "build"; 
   cbindgen: { license: "MPL-2.0", scope: "build", why: "GPUI macOS build script" },
 };
 
-const SKIPPED_ROOTS = ["fixtures/"];
+const LIGHTNINGCSS_PACKAGE = /^lightningcss(?:-[a-z0-9-]+)?$/;
+const NPM_REGISTRY_PREFIX = "https://registry.npmjs.org/";
+
+interface NpmException {
+  match: (name: string) => boolean;
+  license: string;
+  scope: "build" | "runtime";
+  optional?: boolean;
+  allowedRoots?: Set<string>;
+  transitiveOnly?: boolean;
+  why: string;
+}
+
+// Unmodified npmjs registry copies only. `build` exceptions must be dev-only and unreachable from
+// runtime dependencies. `lightningcss` is optional so removing `apps/canvas` keeps the check green.
+const NPM_EXCEPTIONS: Record<string, NpmException> = {
+  lightningcss: {
+    match: (name) => LIGHTNINGCSS_PACKAGE.test(name),
+    license: "MPL-2.0",
+    scope: "build",
+    optional: true,
+    transitiveOnly: true,
+    why: "Vite and Tailwind CSS build processing (and official platform binaries); excluded from browser assets, Rust executable, and release archives",
+  },
+  "lru-cache": {
+    match: (name) => name === "lru-cache",
+    license: "BlueOak-1.0.0",
+    scope: "build",
+    allowedRoots: new Set(["."]),
+    transitiveOnly: true,
+    why: "jsdom transitive dependency in root lockfile (switched from ISC at 11.2.3)",
+  },
+};
+
+const SKIPPED_ROOTS: { prefix: string; reason: string }[] = [
+  { prefix: "fixtures/", reason: "third-party fixture input, not shipped" },
+  { prefix: "examples/", reason: "example target input, not shipped" },
+];
+
 const CRATES_IO_SOURCES = new Set([
   "registry+https://github.com/rust-lang/crates.io-index",
   "sparse+https://index.crates.io/",
 ]);
+
+const VITE_CONFIG_NAMES = [
+  "vite.config.ts",
+  "vite.config.mts",
+  "vite.config.js",
+  "vite.config.mjs",
+];
+
+const TEXT_ASSET_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".html", ".css", ".json", ".map"]);
 
 interface CargoPackage {
   id: string;
@@ -57,13 +110,63 @@ interface CargoMetadata {
   resolve: { nodes: CargoNode[] };
 }
 
+export interface NpmLockPackage {
+  name?: string;
+  version?: string;
+  resolved?: string;
+  license?: unknown;
+  dev?: boolean;
+  optional?: boolean;
+  link?: boolean;
+  dependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+}
+
+export interface NpmLockfile {
+  lockfileVersion?: number;
+  packages?: Record<string, NpmLockPackage>;
+}
+
+export interface NpmManifest {
+  dependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+}
+
+export interface CheckNpmLockfileInput {
+  root: string;
+  lockfile: NpmLockfile;
+  manifest?: NpmManifest;
+  viteConfig?: { path: string; content: string };
+}
+
+export interface CheckNpmLockfileResult {
+  checked: number;
+  failures: string[];
+  usedExceptions: Set<string>;
+}
+
+export interface BuildOnlyExclusionInput {
+  packageReleaseSource: string;
+  buildRsSource: string;
+  manifests: { path: string; manifest: NpmManifest }[];
+  builtAssetFiles?: { path: string; content?: string }[];
+}
+
 type Expr =
   | { op: "id"; id: string }
   | { op: "with"; base: Expr }
   | { op: "and" | "or"; left: Expr; right: Expr };
 
-// SPDX license expression subset used by crates.io: ids, WITH, AND, OR, parentheses, and the
-// legacy `/` separator, which crates.io treats as OR.
+export function skipReason(relPath: string): string | undefined {
+  return SKIPPED_ROOTS.find((entry) => relPath.startsWith(entry.prefix))?.reason;
+}
+
+// SPDX license expression subset used by crates.io and npm: ids, WITH, AND, OR, parentheses, and
+// the legacy `/` separator, which crates.io and older npm packages treat as OR.
 export function parseSpdx(text: string): Expr {
   const tokens = text.replaceAll("/", " OR ").match(/\(|\)|[^\s()]+/g) ?? [];
   let index = 0;
@@ -125,6 +228,223 @@ export function satisfies(expr: Expr, allowed: (id: string) => boolean): boolean
   }
 }
 
+export function npmPackageNameFromKey(key: string, entry: NpmLockPackage): string {
+  if (typeof entry.name === "string" && entry.name.length > 0) return entry.name;
+  const marker = "node_modules/";
+  const idx = key.lastIndexOf(marker);
+  return idx === -1 ? key : key.slice(idx + marker.length);
+}
+
+function resolveLockDep(
+  packages: Record<string, NpmLockPackage>,
+  parentKey: string,
+  depName: string,
+): string | undefined {
+  let current = parentKey;
+  while (true) {
+    const candidate =
+      current === "" ? `node_modules/${depName}` : `${current}/node_modules/${depName}`;
+    if (Object.hasOwn(packages, candidate)) return candidate;
+    if (current === "") return undefined;
+    const lastMarker = current.lastIndexOf("/node_modules/");
+    current = lastMarker === -1 ? "" : current.slice(0, lastMarker);
+  }
+}
+
+function runtimeDepNames(entry: NpmLockPackage | NpmManifest | undefined): string[] {
+  if (entry === undefined) return [];
+  return [
+    ...Object.keys(entry.dependencies ?? {}),
+    ...Object.keys(entry.optionalDependencies ?? {}),
+    ...Object.keys(entry.peerDependencies ?? {}),
+  ];
+}
+
+export function npmRuntimeClosure(
+  packages: Record<string, NpmLockPackage>,
+  manifest?: NpmManifest,
+): Set<string> {
+  const seen = new Set<string>();
+  const stack: string[] = [];
+  const rootDeps = new Set([...runtimeDepNames(packages[""]), ...runtimeDepNames(manifest)]);
+  for (const depName of rootDeps) {
+    const resolved = resolveLockDep(packages, "", depName);
+    if (resolved !== undefined) stack.push(resolved);
+  }
+  while (stack.length > 0) {
+    const key = stack.pop();
+    if (key === undefined || seen.has(key)) continue;
+    seen.add(key);
+    const entry = packages[key];
+    if (entry === undefined || entry.link === true) continue;
+    for (const depName of runtimeDepNames(entry)) {
+      const resolved = resolveLockDep(packages, key, depName);
+      if (resolved !== undefined && !seen.has(resolved)) stack.push(resolved);
+    }
+  }
+  return seen;
+}
+
+function hasViteLightningCssGuard(content: string): boolean {
+  return (
+    content.includes("generateBundle") &&
+    content.includes("lightningcss") &&
+    (content.includes("this.error") || content.includes("throw new Error"))
+  );
+}
+
+export function checkNpmLockfile(input: CheckNpmLockfileInput): CheckNpmLockfileResult {
+  const { root, lockfile, manifest, viteConfig } = input;
+  const failures: string[] = [];
+  const usedExceptions = new Set<string>();
+  const packages = lockfile.packages;
+  if (packages === undefined || packages === null || typeof packages !== "object") {
+    failures.push(`${root}: package-lock.json has no packages map`);
+    return { checked: 0, failures, usedExceptions };
+  }
+  const runtime = npmRuntimeClosure(packages, manifest);
+  const directRuntime = new Set(runtimeDepNames(manifest));
+  const directDev = new Set(Object.keys(manifest?.devDependencies ?? {}));
+  for (const name of directRuntime) {
+    if (LIGHTNINGCSS_PACKAGE.test(name)) {
+      failures.push(
+        `${root}: build-only exception '${name}' must not appear in package.json runtime dependencies`,
+      );
+    }
+  }
+  for (const name of directDev) {
+    if (LIGHTNINGCSS_PACKAGE.test(name)) {
+      failures.push(
+        `${root}: build-only exception '${name}' must be transitive-only, not a direct devDependency`,
+      );
+    }
+  }
+
+  let checked = 0;
+  let hasViteOrTailwindDev = false;
+  for (const [key, entry] of Object.entries(packages).sort(([a], [b]) => a.localeCompare(b))) {
+    if (key === "" || entry.link === true) continue;
+    if (!key.includes("node_modules/") && entry.resolved === undefined) continue;
+    checked += 1;
+    const name = npmPackageNameFromKey(key, entry);
+    if (
+      entry.dev === true &&
+      (name === "vite" || name === "tailwindcss" || name === "@tailwindcss/vite")
+    ) {
+      hasViteOrTailwindDev = true;
+    }
+    const version = entry.version ?? "unknown";
+    const where = `${root}: ${name} ${version}`;
+    if (typeof entry.license !== "string" || entry.license.trim().length === 0) {
+      failures.push(`${where} has no SPDX license field`);
+      continue;
+    }
+    let expr: Expr;
+    try {
+      expr = parseSpdx(entry.license);
+    } catch (error) {
+      failures.push(`${where}: ${error instanceof Error ? error.message : String(error)}`);
+      continue;
+    }
+    if (satisfies(expr, (id) => ALLOWED.has(id))) continue;
+    const matched = Object.entries(NPM_EXCEPTIONS).find(([, spec]) => spec.match(name));
+    if (matched === undefined || !satisfies(expr, (id) => id === matched[1].license)) {
+      failures.push(`${where} is '${entry.license}', outside the allowlist`);
+      continue;
+    }
+    const [exceptionKey, exception] = matched;
+    if (typeof entry.resolved !== "string" || !entry.resolved.startsWith(NPM_REGISTRY_PREFIX)) {
+      failures.push(`${where} is an exception but not an unmodified npm registry copy`);
+      continue;
+    }
+    if (exception.allowedRoots !== undefined && !exception.allowedRoots.has(root)) {
+      failures.push(`${where} is an exception scoped outside '${root}'`);
+      continue;
+    }
+    if (exception.transitiveOnly && (directRuntime.has(name) || directDev.has(name))) {
+      failures.push(`${where} must be transitive-only, not a direct dependency in package.json`);
+      continue;
+    }
+    if (exception.scope === "build" && (entry.dev !== true || runtime.has(key))) {
+      failures.push(`${where} is a build-only exception but is reachable at runtime`);
+      continue;
+    }
+    usedExceptions.add(exceptionKey);
+  }
+
+  if (usedExceptions.has("lightningcss")) {
+    if (!hasViteOrTailwindDev) {
+      failures.push(
+        `${root}: lightningcss exception is only permitted as a transitive dev dependency of Vite or Tailwind`,
+      );
+    }
+    if (viteConfig !== undefined && !hasViteLightningCssGuard(viteConfig.content)) {
+      failures.push(
+        `${viteConfig.path}: Vite config using lightningcss must guard browser bundles against including lightningcss`,
+      );
+    }
+  }
+
+  return { checked, failures, usedExceptions };
+}
+
+export function checkBuildOnlyExclusion(input: BuildOnlyExclusionInput): string[] {
+  const failures: string[] = [];
+  for (const { path, manifest } of input.manifests) {
+    for (const name of runtimeDepNames(manifest)) {
+      if (LIGHTNINGCSS_PACKAGE.test(name)) {
+        failures.push(`${path}: build-only package '${name}' must not be a runtime dependency`);
+      }
+    }
+    for (const name of Object.keys(manifest.devDependencies ?? {})) {
+      if (LIGHTNINGCSS_PACKAGE.test(name)) {
+        failures.push(
+          `${path}: build-only package '${name}' must be transitive-only, not a direct devDependency`,
+        );
+      }
+    }
+  }
+  if (
+    !input.packageReleaseSource.includes("assertNoBuildOnlyArtifacts") ||
+    !input.packageReleaseSource.includes("lightningcss")
+  ) {
+    failures.push(
+      "scripts/package-release.mts: missing assertNoBuildOnlyArtifacts guard for lightningcss/.node release archive exclusion",
+    );
+  }
+  if (input.packageReleaseSource.includes("node_modules/lightningcss")) {
+    failures.push(
+      "scripts/package-release.mts: must not copy or package node_modules/lightningcss into release archives",
+    );
+  }
+  if (/\blightningcss\b/i.test(input.buildRsSource)) {
+    failures.push("crates/dui/build.rs: must not bundle or embed lightningcss");
+  }
+  for (const asset of input.builtAssetFiles ?? []) {
+    const normalized = asset.path.replaceAll("\\", "/");
+    const segments = normalized.split("/");
+    if (
+      segments.some((seg) => /^lightningcss(?:-[a-z0-9-]+)?(?:\.|$)/i.test(seg)) ||
+      /\.node$/i.test(basename(normalized))
+    ) {
+      failures.push(`${asset.path}: build-only artifact must not appear in browser assets`);
+      continue;
+    }
+    if (asset.content !== undefined) {
+      const stripped = asset.content.replaceAll(/--lightningcss-(?:light|dark)\b/g, "");
+      if (
+        /(?:^|["'`/\\])node_modules\/lightningcss(?:-[^/"'`]+)?\b/i.test(stripped) ||
+        /\blightningcss-(?:android|darwin|freebsd|linux|win32)-[a-z0-9-]+\b/i.test(stripped)
+      ) {
+        failures.push(
+          `${asset.path}: browser asset must not reference lightningcss runtime code or binaries`,
+        );
+      }
+    }
+  }
+  return failures;
+}
+
 function runtimeClosure(metadata: CargoMetadata): Set<string> {
   const nodes = new Map(metadata.resolve.nodes.map((node) => [node.id, node]));
   const seen = new Set<string>();
@@ -170,18 +490,60 @@ function cargoMetadata(root: string, target: string): CargoMetadata {
   ) as CargoMetadata;
 }
 
-function main(): void {
-  const locks = execFileSync("git", ["ls-files", "-z", "--", "*Cargo.lock"], { encoding: "utf8" })
+function gitLsFiles(pattern: string): string[] {
+  return execFileSync("git", ["ls-files", "-z", "--", pattern], { encoding: "utf8" })
     .split("\0")
     .filter((path) => path.length > 0)
     .sort();
+}
+
+function collectAssetFiles(dir: string): { path: string; content?: string }[] {
+  if (!existsSync(dir)) return [];
+  const results: { path: string; content?: string }[] = [];
+  const stack = [dir];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (current === undefined) continue;
+    const entries = readdirSync(current, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+    for (const entry of entries) {
+      const full = join(current, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(full);
+      } else if (entry.isFile()) {
+        const dot = entry.name.lastIndexOf(".");
+        const ext = dot === -1 ? "" : entry.name.slice(dot).toLowerCase();
+        const content = TEXT_ASSET_EXTENSIONS.has(ext) ? readFileSync(full, "utf8") : undefined;
+        results.push({ path: full, content });
+      }
+    }
+  }
+  return results;
+}
+
+function findViteConfig(root: string): { path: string; content: string } | undefined {
+  for (const name of VITE_CONFIG_NAMES) {
+    const path = root === "." ? name : join(root, name);
+    if (existsSync(path)) {
+      return { path, content: readFileSync(path, "utf8") };
+    }
+  }
+  return undefined;
+}
+
+function main(): void {
   const failures: string[] = [];
-  const usedExceptions = new Set<string>();
-  let checked = 0;
-  for (const lock of locks) {
+
+  // 1. Rust Cargo workspaces
+  const cargoLocks = gitLsFiles("*Cargo.lock");
+  const usedCargoExceptions = new Set<string>();
+  let checkedCrates = 0;
+  for (const lock of cargoLocks) {
     const root = dirname(lock);
-    if (SKIPPED_ROOTS.some((prefix) => lock.startsWith(prefix))) {
-      console.log(`skip ${root}: third-party fixture input, not shipped`);
+    const skipped = skipReason(lock);
+    if (skipped !== undefined) {
+      console.log(`skip ${root}: ${skipped}`);
       continue;
     }
     const packages = new Map<string, CargoPackage>();
@@ -208,11 +570,11 @@ function main(): void {
       try {
         expr = parseSpdx(pkg.license);
       } catch (error) {
-        failures.push(`${where}: ${(error as Error).message}`);
+        failures.push(`${where}: ${error instanceof Error ? error.message : String(error)}`);
         continue;
       }
       if (satisfies(expr, (id) => ALLOWED.has(id))) continue;
-      const exception = EXCEPTIONS[pkg.name];
+      const exception = CARGO_EXCEPTIONS[pkg.name];
       if (exception === undefined || !satisfies(expr, (id) => id === exception.license)) {
         failures.push(`${where} is '${pkg.license}', outside the allowlist`);
         continue;
@@ -225,28 +587,86 @@ function main(): void {
         failures.push(`${where} is a build-only exception but is reachable at runtime`);
         continue;
       }
-      usedExceptions.add(pkg.name);
+      usedCargoExceptions.add(pkg.name);
     }
-    checked += external;
+    checkedCrates += external;
     console.log(`ok ${root === "." ? "(root)" : root}: ${external} external crates`);
   }
-  for (const name of Object.keys(EXCEPTIONS)) {
-    if (!usedExceptions.has(name)) {
+  for (const name of Object.keys(CARGO_EXCEPTIONS)) {
+    if (!usedCargoExceptions.has(name)) {
       failures.push(
         `exception '${name}' is no longer used; remove it from scripts/check-licenses.mts`,
       );
     }
   }
+
+  // 2. npm package-lock.json files
+  const npmLocks = gitLsFiles("*package-lock.json");
+  const usedNpmExceptions = new Set<string>();
+  let checkedNpm = 0;
+  for (const lock of npmLocks) {
+    const root = dirname(lock);
+    const skipped = skipReason(lock);
+    if (skipped !== undefined) {
+      console.log(`skip ${root}: ${skipped}`);
+      continue;
+    }
+    const lockfile = JSON.parse(readFileSync(lock, "utf8")) as NpmLockfile;
+    const manifestPath = root === "." ? "package.json" : join(root, "package.json");
+    const manifest = existsSync(manifestPath)
+      ? (JSON.parse(readFileSync(manifestPath, "utf8")) as NpmManifest)
+      : undefined;
+    const viteConfig = findViteConfig(root);
+    const result = checkNpmLockfile({ root, lockfile, manifest, viteConfig });
+    failures.push(...result.failures);
+    for (const name of result.usedExceptions) usedNpmExceptions.add(name);
+    checkedNpm += result.checked;
+    console.log(`ok ${root === "." ? "(root)" : root}: ${result.checked} npm packages`);
+  }
+  for (const [name, exception] of Object.entries(NPM_EXCEPTIONS)) {
+    if (!exception.optional && !usedNpmExceptions.has(name)) {
+      failures.push(
+        `npm exception '${name}' is no longer used; remove it from scripts/check-licenses.mts`,
+      );
+    }
+  }
+
+  // 3. Static build-only exclusion checks (manifests, release packager, Rust binary build, browser assets)
+  const manifests = gitLsFiles("*package.json")
+    .filter((path) => skipReason(path) === undefined)
+    .map((path) => ({ path, manifest: JSON.parse(readFileSync(path, "utf8")) as NpmManifest }));
+  const builtAssetFiles = [
+    ...collectAssetFiles("site"),
+    ...collectAssetFiles("apps/canvas/dist"),
+    ...collectAssetFiles("adapters/render-gpui/target/web"),
+  ];
+  failures.push(
+    ...checkBuildOnlyExclusion({
+      packageReleaseSource: readFileSync("scripts/package-release.mts", "utf8"),
+      buildRsSource: readFileSync("crates/dui/build.rs", "utf8"),
+      manifests,
+      builtAssetFiles,
+    }),
+  );
+
   if (failures.length > 0) {
     for (const failure of failures) console.error(`license: ${failure}`);
     process.exit(1);
   }
-  console.log(`licenses ok: ${checked} external crates`);
-  for (const name of [...usedExceptions].sort()) {
-    const exception = EXCEPTIONS[name];
+  console.log(`licenses ok: ${checkedCrates} external crates, ${checkedNpm} npm packages`);
+  for (const name of [...usedCargoExceptions].sort()) {
+    const exception = CARGO_EXCEPTIONS[name];
     if (exception !== undefined) {
       console.log(
         `  exception ${name} (${exception.license}, ${exception.scope}): ${exception.why}`,
+      );
+    }
+  }
+  for (const name of [...usedNpmExceptions].sort()) {
+    const exception = NPM_EXCEPTIONS[name];
+    if (exception !== undefined) {
+      console.log(
+        `  npm exception ${name} (${exception.license}, ${exception.scope}): ${exception.why}`,
       );
     }
   }

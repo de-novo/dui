@@ -77,6 +77,21 @@ function verifyViewer(binary: string) {
   console.log("Verified embedded GPUI viewer:", viewerFiles.join(", "));
 }
 
+function assertNoBuildOnlyArtifacts(rootDir: string) {
+  const stack = [rootDir];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (!current) continue;
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const full = join(current, entry.name);
+      if (/^lightningcss(?:-[a-z0-9-]+)?(?:\.|$)|\.node$/i.test(entry.name)) {
+        throw new Error(`Build-only artifact must not enter release archive: ${full}`);
+      }
+      if (entry.isDirectory()) stack.push(full);
+    }
+  }
+}
+
 // Some published crates omit their repository license. Pin the upstream
 // files to the crate's VCS revision (for seahash, the following license commit).
 const upstreamLicenses: Record<string, [string, string]> = {
@@ -244,6 +259,7 @@ try {
     }
   }
 
+  assertNoBuildOnlyArtifacts(dir);
   const archive = join(stage, filename);
   execFileSync("tar", ["-czf", archive, "-C", stage, name], {
     env: { ...process.env, COPYFILE_DISABLE: "1" },
