@@ -1954,6 +1954,7 @@ impl<'a> Sheet<'a> {
                         unmodeled_style: vec![],
                         generated_text: None,
                         marker: None,
+                        omitted_component_ancestors: Vec::new(),
                         children: vec![],
                         shadow_root: None,
                         location: el.location.clone(),
@@ -5169,6 +5170,7 @@ mod tests {
             unmodeled_style: vec![],
             generated_text: None,
             marker: None,
+            omitted_component_ancestors: Vec::new(),
             children: vec![],
             shadow_root: None,
             location: dui_core::source_model::Location {

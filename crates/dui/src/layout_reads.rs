@@ -7151,6 +7151,7 @@ mod tests {
             unmodeled_style: Vec::new(),
             generated_text: None,
             marker: None,
+            omitted_component_ancestors: Vec::new(),
             children,
             shadow_root: None,
             location: location(),
