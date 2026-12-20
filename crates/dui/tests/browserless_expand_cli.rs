@@ -24395,6 +24395,14 @@ function itemHeight(index) {
 function render(count) {
   content.textContent = '';
   for (let i = 0; i < count; i++) {
+    if (i % 10 === 4) {
+      const media = content.appendChild(document.createElement('canvas'));
+      media.className = 'item replacement';
+      media.style.display = 'block';
+      media.style.width = '32px';
+      media.style.height = itemHeight(i) + 'px';
+      continue;
+    }
     const row = content.appendChild(document.createElement('div'));
     row.className = 'item';
     row.style.height = itemHeight(i) + 'px';
@@ -24485,6 +24493,7 @@ host.dataset.overscan = String(overscan);
             document.contains(r#"data-count="12""#),
             "{width}x{height}: {document}"
         );
+        assert!(document.contains("<canvas"), "{width}x{height}: {document}");
         assert!(
             response["execution"]["verification"].is_null(),
             "{width}x{height}: {response}"
