@@ -1,4 +1,5 @@
 # 웹 뷰어 아키텍처
+> 2026-12-20 · 이 번역에는 Pages 데모의 GPUI WebAssembly 전환과 확장 모델 우선 로딩이 아직 반영되지 않았습니다. [영어 원문](../en/web-viewer.md)을 참고하세요.
 > 2026-12-20: 영어판에 저장된 `dui map` 아카이브가 `source-model.json` 옆에 `dui-expand`로 생성한 추가적인 schema-v1 `expanded-model.json`과 `graph.expandedModel`/`report.expandedModel` 및 화면 노드 참조를 함께 기록한다는 설명이 추가되었다(#1611, #1494). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판의 정적 문서 shadow tree 동작이 갱신되었다. light DOM은 shadow content의 증거가 되지 않으며, 정확한 default-slot 또는 empty-live-region projection만 보수적으로 사용할 수 있다. represented/closed/truncated 같은 미지의 내용은 unverified로 남고 malformed execution evidence는 static fallback을 유지한다(#1350). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 프레임워크 라우트 인벤토리 실행이 프로젝트 루트 `tsconfig.json`의 official TypeScript program에서 선택된 TypeScript source files만 검사하고 component markup은 파싱하지 않으며, 누락되거나 사용할 수 없는 설정/설치를 `compiler-oracle-unavailable` diagnostic으로 기록한다는 설명이 추가되었다(#1562). 이 번역은 아직 반영하지 않았다.

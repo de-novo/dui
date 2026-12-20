@@ -10,6 +10,23 @@
 
 The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. The proof path opens a real on-screen GPUI window on macOS, identifies that process-owned window directly, captures the window with macOS `screencapture`, converts the PNG to sRGB, and checks exact capture-scale pixel assertions. It is not a reimplementation of GPUI painting and it is not part of the default `dui` render path.
 
+## Pages and local archives
+
+The [native and web loaders](../../adapters/render-gpui/src/viewer/load.rs) share model selection. Pass a run directory, `graph.json`, `overview.json`, `report.json` or a model to `--map`. On the web, use `?archive=` for one archive or `?manifest=` for a project list. Directory URLs resolve to `graph.json`. With neither option the viewer probes `./archive/runs.json` and falls back to the bundled showcase if the manifest is unavailable.
+
+A screen can name its own model. The loader tries the declared `expandedModel` first, then `expanded-model.json` beside `source-model.json`, then the original source model. A run graph can also put the expanded filename in a screen’s `sourceModel`. The run’s original model remains the fallback if expansion is missing or invalid. The viewer validates the model before using it and passes each complete screen component to `dui-layout`, including fragment roots. Comparison images have no role in this selection.
+
+With Node 26, the repository dependencies, a built dui CLI, Chromium and Trunk 0.22.2 installed, run the following from the repository root. Omit `SHOWCASE_PROJECTS` for the full catalog.
+
+```sh
+rustup target add wasm32-unknown-unknown
+SHOWCASE_PROJECTS=dui-site npm run build:pages-demo
+npm run verify:pages-demo
+cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-render-gpui -- --map site/demo/archive/workspace
+```
+
+Trunk writes the single-threaded application to the ignored `site/demo/` directory with relative asset URLs. The CLI’s embedded local viewer is built separately. The [Pages contract](web-viewer.md#github-pages-demo) describes the exported evidence and controls.
+
 ## Renderer environment
 
 | Item | Recorded value |

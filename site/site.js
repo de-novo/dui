@@ -61,25 +61,25 @@
       heroTitle: "Make the code the single source of truth for development and UI.",
       heroLead:
         "Today planning documents, Figma designs, and code drift apart. dui generates the screen map from the code, and UI edits go back into the same code.",
-      btnDemo: "Open Interactive Canvas Demo",
+      btnDemo: "Open GPUI WebAssembly demo",
       btnQuickstart: "Quickstart guide",
       btnExamples: "Explore examples",
       btnGithub: "GitHub",
       copy: "Copy",
       copied: "Copied",
       ossTitle: "Explore open-source apps in dui",
-      ossSub: "Open a canvas to inspect captured mobile and desktop screens. Where a comparison is available, see how dui reconstructed the screen from the same build.",
+      ossSub: "Explore project maps in GPUI. Screens without a model are marked unverified. Comparison files contain the original and reconstructed captures.",
       chartTitle: "Takeka · Monthly revenue and sales",
       chartNote: "Only the chart is shown. Both images use the same dashboard build. Browser text measurements can shift the bars slightly.",
       chartSource: "Original in Chromium",
       chartModel: "Replayed by dui",
       chartLink: "Compare six CoreUI charts →",
-      ossCompare: "Compare screens",
+      ossCompare: "Comparison files",
       ossCanvas: "Open canvas",
       ossLicense: "Each archive includes the original MIT license.",
       btnTryLocales: "English & Korean product map →",
       btnTrySourcePreview: "SwiftUI & Compose source map →",
-      btnTryDiff: "Try 2D Inline Diff →",
+      btnTryDiff: "Inspect dui.sh changes →",
       btnOpenAllCanvas: "Open Canvas Demo →",
       workflowTitle: "Zero-config workflow in three commands",
       workflowSub:
@@ -162,25 +162,25 @@
       heroTitle: "개발과 UI의 원천을 코드 하나로 합친다.",
       heroLead:
         "지금은 기획 문서, 피그마 디자인, 코드로 원천이 나뉘어 있습니다. dui는 화면 지도를 코드에서 만들고, UI를 고치면 같은 코드로 돌려보냅니다.",
-      btnDemo: "인터랙티브 캔버스 데모 열기",
+      btnDemo: "GPUI WebAssembly 데모 열기",
       btnQuickstart: "빠른 시작",
       btnExamples: "예제 보기",
       btnGithub: "GitHub",
       copy: "복사",
       copied: "복사됨",
       ossTitle: "dui로 살펴보는 오픈소스 앱",
-      ossSub: "캔버스에서 모바일과 데스크톱 화면을 살펴보세요. 화면 비교가 있는 앱은 같은 빌드에서 캡처한 원본과 dui가 재구성한 결과를 나란히 볼 수 있습니다.",
+      ossSub: "GPUI에서 프로젝트 지도를 살펴보세요. 모델이 없는 화면은 미검증으로 표시됩니다. 비교 파일에는 원본과 재구성한 화면이 들어 있습니다.",
       chartTitle: "Takeka · 월별 매출과 판매액",
       chartNote: "같은 대시보드 빌드에서 차트만 추출했습니다. 글자 너비를 측정하는 방식에 따라 막대 위치가 조금 다를 수 있습니다.",
       chartSource: "Chromium 원본",
       chartModel: "dui 재생 결과",
       chartLink: "CoreUI 차트 6개 비교하기 →",
-      ossCompare: "화면 비교",
+      ossCompare: "비교 파일",
       ossCanvas: "캔버스 열기",
       ossLicense: "각 아카이브에 MIT 라이선스 원문이 포함되어 있습니다.",
       btnTryLocales: "한·영 상품 지도 →",
       btnTrySourcePreview: "SwiftUI·Compose 소스 지도 →",
-      btnTryDiff: "2D 인라인 Diff 보기 →",
+      btnTryDiff: "dui.sh 변경 사항 보기 →",
       btnOpenAllCanvas: "캔버스 데모 열기 →",
       workflowTitle: "세 줄 명령으로 끝나는 무설정 워크플로우",
       workflowSub:
@@ -263,25 +263,25 @@
       heroTitle: "让代码成为开发与 UI 的单一事实来源。",
       heroLead:
         "今天，策划文档、Figma 设计和代码各自为政。dui 从代码生成界面地图，UI 修改再写回同一份代码。",
-      btnDemo: "打开交互式画布演示",
+      btnDemo: "打开 GPUI WebAssembly 演示",
       btnQuickstart: "快速上手",
       btnExamples: "查看示例",
       btnGithub: "GitHub",
       copy: "复制",
       copied: "已复制",
       ossTitle: "用 dui 探索开源应用",
-      ossSub: "打开画布查看手机和桌面的屏幕截图。对于提供对比的应用，还可以查看 dui 根据同一次构建重建的画面。",
+      ossSub: "在 GPUI 中浏览项目地图。没有模型的页面会标记为未验证。对比文件包含原始截图和重建截图。",
       chartTitle: "Takeka · 月度收入与销售额",
       chartNote: "仅展示同一构建版本的仪表盘图表。文字宽度的测量方式可能导致柱形位置略有偏移。",
       chartSource: "Chromium 原图",
       chartModel: "dui 重放结果",
       chartLink: "对比 6 个 CoreUI 图表 →",
-      ossCompare: "对比画面",
+      ossCompare: "对比文件",
       ossCanvas: "打开画布",
       ossLicense: "每个归档都包含原始 MIT 许可证。",
       btnTryLocales: "英韩商品地图 →",
       btnTrySourcePreview: "SwiftUI 与 Compose 源码地图 →",
-      btnTryDiff: "体验 2D 内联差异 →",
+      btnTryDiff: "查看 dui.sh 更改 →",
       btnOpenAllCanvas: "打开画布演示 →",
       workflowTitle: "三条命令完成零配置工作流",
       workflowSub:
@@ -371,7 +371,7 @@
     if (langSelect && langSelect.value !== lang) langSelect.value = lang;
   };
   const params = new URLSearchParams(location.search);
-  const initialLang = params.get("lang") || localStorage.getItem("dui-site-lang") || "en";
+  const initialLang = params.get("lang") || (root.lang !== "en" && root.lang) || localStorage.getItem("dui-site-lang") || "en";
   applyLang(i18n[initialLang] ? initialLang : "en");
   if (langSelect) {
     langSelect.addEventListener("change", () => {
@@ -411,6 +411,12 @@
     });
   }
 
+  // The reviewed comparison packs are reference files, separate from the GPUI map.
+  for (const link of document.querySelectorAll('a[data-i18n="ossCompare"], a[data-i18n="chartLink"]')) {
+    const key = new URL(link.href).searchParams.get("run");
+    if (key) link.href = "https://github.com/de-novo/dui/tree/main/fixtures/showcase/" + encodeURIComponent(key);
+  }
+
   const phone = matchMedia("(max-width: 768px)");
   for (const link of document.querySelectorAll("a[data-phone-width]")) {
     const original = link.getAttribute("href");
@@ -419,24 +425,5 @@
     const updateWidth = () => link.setAttribute("href", phone.matches ? mobile.href : original);
     updateWidth();
     phone.addEventListener("change", updateWidth);
-  }
-
-  for (const demoLink of document.querySelectorAll("[data-demo-link]")) {
-    demoLink.addEventListener("click", (event) => {
-      event.preventDefault();
-      location.href = "./demo/";
-    });
-  }
-  for (const runLink of document.querySelectorAll("[data-demo-run]")) {
-    const key = runLink.getAttribute("data-demo-run");
-    const compare = runLink.getAttribute("data-demo-compare");
-    if (key) {
-      runLink.addEventListener("click", (event) => {
-        event.preventDefault();
-        const qs = new URLSearchParams({ run: key });
-        if (compare) qs.set("compare", compare);
-        location.href = `./demo/?${qs.toString()}`;
-      });
-    }
   }
 })();
