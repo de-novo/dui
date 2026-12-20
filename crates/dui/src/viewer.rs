@@ -635,12 +635,18 @@ impl HotSessions {
 }
 
 fn start_hot_session(root: &Path) -> SessionResult {
-    let archive_model = {
+    let mut archive_model = {
         let text = fs::read_to_string(root.join("source-model.json"))
             .map_err(|_| (404, "source-model-unavailable"))?;
         dui_core::source_model::SourceModel::from_json(&text)
             .map_err(|_| (500, "invalid-archived-source-model"))?
     };
+    let archive_inputs = read_optional_json(&root.join(crate::source_inputs::ARCHIVE_FILE));
+    crate::document_ancestry::verify_archived_proofs(
+        &mut archive_model,
+        root,
+        archive_inputs.as_ref(),
+    );
     let mut graph = read_optional_json(&root.join("graph.json")).unwrap_or_else(|| json!({}));
     let report = read_optional_json(&root.join("report.json")).unwrap_or_else(|| json!({}));
     let meta = read_optional_json(&root.join("snapshot.json"));

@@ -44,6 +44,11 @@ pub struct SourceModel {
     /// Effective document typography extracted from a bundled stylesheet, when proven.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub document_style: Option<DocumentStyle>,
+    /// Occurrence-specific proof that two intrinsic source elements are direct parent and
+    /// child in one emitted initial document. Expansion may use this only for the exact
+    /// route, build and pre-script state the evidence names.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub document_ancestry: Vec<DocumentAncestryProof>,
     /// Shared built-CSS cascade evidence used by expansion-time per-instance proofs.
     /// Rules are stored once here and declarations reference them by id.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -307,6 +312,79 @@ pub struct Screen {
     pub layout_chain: Vec<String>,
     pub origin: Origin,
     pub location: Location,
+}
+
+/// The identity mechanism behind document-ancestry evidence. Version 1 accepts only an
+/// explicit element mapping emitted with the build; matching ids, text or subtree shape are
+/// not identity evidence.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DocumentAncestryIdentity {
+    BuildElementMapping,
+}
+
+/// One proof-critical build input bound into document-ancestry evidence.
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DocumentAncestryBuildInput {
+    /// Project-relative path with `/` separators.
+    pub path: String,
+    /// Lowercase hex SHA-256 of the exact bytes the build used or emitted.
+    pub sha256: String,
+}
+
+/// Build inputs and outputs bound into one document-ancestry proof.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DocumentAncestryBuild {
+    /// Lowercase hex SHA-256 of the exact build identifier bytes. The shell that stages the
+    /// evidence verifies them before the proof enters the model.
+    pub id_sha256: String,
+    /// Lowercase hex SHA-256 of the archived element-mapping artifact bytes.
+    pub mapping_sha256: String,
+    /// Proof-critical build inputs, sorted by path. A shell may require this set to be the
+    /// complete extraction input set when the proof is first staged.
+    pub inputs: Vec<DocumentAncestryBuildInput>,
+}
+
+/// One endpoint of a proven document edge. `element` is the source element id resolved
+/// from build element mapping; `document` is the element's occurrence-specific XPath in
+/// the emitted initial document.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DocumentAncestryEndpoint {
+    pub element: String,
+    pub document: String,
+}
+
+/// Occurrence-specific proof that `parent` is the direct document parent of `child` in a
+/// particular emitted initial document. The evidence is scoped to one application root,
+/// concrete route, build, output digest and pre-script input state. It never licenses the
+/// same projection after hydration or in another state.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DocumentAncestryProof {
+    pub identity: DocumentAncestryIdentity,
+    /// Project-relative application root, or `.` for the project root.
+    pub app: String,
+    /// Concrete route whose emitted document carries the proof.
+    pub route: String,
+    /// Selected pre-script source-input state. The proof is not reusable for any other state.
+    pub initial_state: String,
+    /// Project-relative emitted HTML output the mapping describes.
+    pub output: String,
+    /// Lowercase hex SHA-256 of the emitted HTML bytes.
+    pub document_sha256: String,
+    pub build: DocumentAncestryBuild,
+    pub parent: DocumentAncestryEndpoint,
+    pub child: DocumentAncestryEndpoint,
+    /// Static element instance path from the component root through the child endpoint.
+    /// Version 1 is intentionally narrow: every step must be a statically present element
+    /// in one component definition, and expansion must still find exactly one occurrence.
+    pub source_instance_path: Vec<String>,
+    /// Complete document element path for the proven edge, outermost first. For a direct
+    /// edge this is exactly the parent endpoint followed by the child endpoint.
+    pub document_path: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -838,6 +916,20 @@ pub struct GeneratedText {
     pub after: Option<GeneratedString>,
 }
 
+/// Identity of an external component boundary omitted from a proven box-free document
+/// projection. The element is evidence about the source boundary, not a layout child.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OmittedComponentAncestor {
+    pub id: String,
+    pub tag: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub module: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub package: Option<String>,
+    pub location: Location,
+}
+
 /// A platform element or a component the model does not describe.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -877,6 +969,11 @@ pub struct Element {
     /// Expansion-only literal text from compiled ::before and ::after rules.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generated_text: Option<Box<GeneratedText>>,
+    /// External component boundaries between this element and its proven document parent
+    /// that expansion omitted because occurrence-specific document-ancestry evidence proved
+    /// they produce no element in that initial document. Source extraction never writes it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub omitted_component_ancestors: Vec<OmittedComponentAncestor>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
     /// Shadow-root evidence attached to this element at the documented observation time.
@@ -3306,6 +3403,7 @@ pub enum ReaderFeature {
     RedirectEdge,
     JustifyContentStretch,
     ShadowRoot,
+    DocumentAncestry,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -3397,6 +3495,7 @@ impl ReaderCapabilities {
             ReaderFeature::RedirectEdge,
             ReaderFeature::JustifyContentStretch,
             ReaderFeature::ShadowRoot,
+            ReaderFeature::DocumentAncestry,
         ] {
             capabilities.features.insert(feature);
         }
@@ -3786,6 +3885,7 @@ impl SourceModel {
             screens: self.screens.clone(),
             components: vec![component],
             document_style: self.document_style.clone(),
+            document_ancestry: self.document_ancestry.clone(),
             built_css_cascade: self.built_css_cascade.clone(),
             motion: self.motion.clone(),
             item_schemas: self.item_schemas.clone(),
