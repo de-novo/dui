@@ -14,6 +14,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { scanReleaseInputs } from "./check-licenses-npm.mts";
 
 interface CargoPackage {
   name: string;
@@ -88,6 +89,16 @@ try {
     const source = join(canvasPackage, file);
     if (!existsSync(source)) throw new Error(`Missing @de-novo/canvas ${file}`);
     copyFileSync(source, join(canvasNotices, file));
+  }
+
+  // Architecture §6.2: lightningcss stays build-only, so no archive input may carry its code.
+  // The executable itself is covered by the browser-asset scan in check-licenses-npm.mts and by
+  // the root lockfile exclusion of lightningcss, both enforced by npm run check:licenses.
+  const licenseProblems = scanReleaseInputs(dir);
+  if (licenseProblems.length > 0) {
+    throw new Error(
+      `release archive inputs failed the license scan: ${licenseProblems.join("; ")}`,
+    );
   }
 
   const archive = join(stage, filename);
