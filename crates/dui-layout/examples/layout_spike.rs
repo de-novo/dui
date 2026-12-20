@@ -555,6 +555,7 @@ fn measure_cases(
                     .get("letterSpacing")
                     .and_then(serde_json::Value::as_f64)
                     .unwrap_or(0.0),
+                variant_numeric: None,
             },
             line_height,
             white_space: case

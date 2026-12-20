@@ -731,6 +731,7 @@ function representativeValue(property: string): Json {
     visibility: keyword("hidden"),
     tabSize: number(4),
     listStyleType: keyword("square"),
+    listStylePosition: keyword("inside"),
     maxLines: number(2),
     blockEllipsis: keyword("ellipsis"),
     textIndent: length(12),
@@ -959,7 +960,7 @@ function sceneFor(property: string): SceneNode {
     return textScene([decl("whiteSpace", keyword("pre"))], "A\tB\nCC\tD");
   }
   if (property === "wordBreak") return textScene([], "LongUnbrokenLabel");
-  if (property === "listStyleType") return listScene();
+  if (property === "listStyleType" || property === "listStylePosition") return listScene();
   // Line clamping needs a block container, clipped block-axis overflow and enough text
   // to wrap past the clamp point at 120px. The container is a clamp-ready block too
   // (`blockEllipsis` is inherited from it), so an `inherit` cell's parent value lands on a
@@ -1039,6 +1040,10 @@ function mappingFor(property: string): string {
     shadowColor:
       "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
     writingDirection: "adapter maps the neutral writing direction to the CSS direction property",
+    listStyleType:
+      "adapter draws the expanded marker content and counter identity as a ::marker; cyclic symbolic identities use the browser's UA-chosen symbolic geometry rather than the source declaration",
+    listStylePosition:
+      "adapter positions the expanded ::marker inside or outside from marker evidence rather than passing through the source declaration",
     columnCount:
       "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
     columnWidth:
@@ -1226,9 +1231,9 @@ function main(): void {
   let generated = 0;
   const isInvalidInherit = (cell: Cell): boolean =>
     cell.value?.kind === "inherit" && !derived.acceptance.get(cell.property ?? "")?.inherit;
-  // The web adapter does not emit list-style-image or list-style-position yet, so
-  // their cells report not-implemented instead of drawing fixtures the renderer ignores.
-  const unimplementedProperties = new Set(["colorScheme", "listStyleImage", "listStylePosition"]);
+  // The web adapter does not emit list-style-image yet, so its cells report
+  // not-implemented instead of drawing fixtures the renderer ignores.
+  const unimplementedProperties = new Set(["colorScheme", "listStyleImage"]);
   const isUnimplementedStyle = (cell: Cell): boolean =>
     cell.group === "style" &&
     cell.value?.kind !== "unresolved" &&

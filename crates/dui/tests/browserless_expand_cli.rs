@@ -9487,16 +9487,16 @@ fn named_container_query_on_a_decided_container_does_not_block_layout_reads() {
     );
 }
 
-/// Only the proven no-marker case is excluded. A list that can generate a marker remains
-/// layout unknown until marker layout is modeled.
+/// A proven text marker participates in the list item's laid-out first line, so it no
+/// longer blocks independent measurement reads.
 #[test]
-fn non_none_list_marker_remains_a_layout_unknown() {
+fn proven_text_list_marker_does_not_block_layout_reads() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
         directory.path(),
         r#"
 const style = document.createElement('style');
-style.textContent = 'ul { list-style: disc; margin: 0; padding-left: 20px; } .probe { width: 20px; height: 6px; }';
+style.textContent = 'body { font-family: Arial; } ul { list-style: disc; margin: 0; padding-left: 20px; } .probe { width: 20px; height: 6px; }';
 document.head.appendChild(style);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -9517,19 +9517,17 @@ if (top === top) probe.setAttribute('data-top', String(top));
     let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
     assert_eq!(response["status"], "ok", "{stderr} {response}");
     let report = report_json(&report);
-    assert!(
-        report["measurementReads"]["nonFiniteAnswers"]["count"]
-            .as_u64()
-            .is_some_and(|count| count >= 1),
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
         "{}",
         report["measurementReads"]
     );
-    assert_eq!(
+    assert_ne!(
         response["execution"]["verification"]["reason"], "layout-read-unknown",
         "{response}"
     );
     let expanded = fs::read_to_string(&out).expect("expanded output");
-    assert!(!expanded.contains("data-top"), "{expanded}");
+    assert!(expanded.contains("data-top"), "{expanded}");
 }
 
 fn execute_list_probe_script(script: &str) -> (tempfile::TempDir, Value, Value) {

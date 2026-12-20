@@ -92,6 +92,24 @@
             }
           },
           {
+            "property": "fontFamily",
+            "value": {
+              "kind": "keyword",
+              "value": "serif"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "fontFamily: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
             "property": "color",
             "value": {
               "kind": "color",
@@ -271,7 +289,64 @@
                       "end": 1
                     }
                   }
-                ]
+                ],
+                "marker": {
+                  "position": {
+                    "kind": "outside"
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "▪ ",
+                    "counterStyle": "square"
+                  },
+                  "font": {
+                    "kind": "resolved",
+                    "family": {
+                      "kind": "keyword",
+                      "value": "serif"
+                    },
+                    "size": {
+                      "kind": "length",
+                      "value": 20,
+                      "unit": "px"
+                    },
+                    "weight": {
+                      "kind": "keyword",
+                      "value": "normal"
+                    },
+                    "style": {
+                      "kind": "keyword",
+                      "value": "normal"
+                    },
+                    "letterSpacing": {
+                      "kind": "keyword",
+                      "value": "normal"
+                    },
+                    "lineHeight": {
+                      "kind": "keyword",
+                      "value": "normal"
+                    },
+                    "whiteSpace": {
+                      "kind": "keyword",
+                      "value": "pre"
+                    },
+                    "textTransform": {
+                      "kind": "keyword",
+                      "value": "none"
+                    },
+                    "variantNumeric": {
+                      "kind": "keyword",
+                      "value": "tabular-nums"
+                    }
+                  },
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
               },
               {
                 "kind": "element",
@@ -302,7 +377,64 @@
                       "end": 1
                     }
                   }
-                ]
+                ],
+                "marker": {
+                  "position": {
+                    "kind": "outside"
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "• ",
+                    "counterStyle": "disc"
+                  },
+                  "font": {
+                    "kind": "resolved",
+                    "family": {
+                      "kind": "keyword",
+                      "value": "serif"
+                    },
+                    "size": {
+                      "kind": "length",
+                      "value": 20,
+                      "unit": "px"
+                    },
+                    "weight": {
+                      "kind": "keyword",
+                      "value": "normal"
+                    },
+                    "style": {
+                      "kind": "keyword",
+                      "value": "normal"
+                    },
+                    "letterSpacing": {
+                      "kind": "keyword",
+                      "value": "normal"
+                    },
+                    "lineHeight": {
+                      "kind": "keyword",
+                      "value": "normal"
+                    },
+                    "whiteSpace": {
+                      "kind": "keyword",
+                      "value": "pre"
+                    },
+                    "textTransform": {
+                      "kind": "keyword",
+                      "value": "none"
+                    },
+                    "variantNumeric": {
+                      "kind": "keyword",
+                      "value": "tabular-nums"
+                    }
+                  },
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
               }
             ]
           }
