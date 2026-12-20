@@ -8,6 +8,7 @@
       name="description"
       content="지금은 기획 문서, 피그마 디자인, 코드로 원천이 나뉘어 있습니다. dui는 화면 지도를 코드에서 만들고, UI를 고치면 같은 코드로 돌려보냅니다."
     />
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
@@ -71,6 +72,92 @@
             rel="noopener noreferrer"
             data-i18n="btnGithub"
           >GitHub</a>
+        </div>
+      </section>
+
+      <section class="showcase" aria-label="dui 뷰어 둘러보기">
+        <div class="tab-row" role="tablist" aria-label="뷰어 스크린샷" style="flex-wrap: wrap">
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            data-showcase-tab
+            data-src="./assets/gpui-overview.png"
+            data-i18n="tabOverview"
+          >
+            2D 화면 지도
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/gpui-inspector.png"
+            data-i18n="tabInspector"
+          >
+            인스펙터와 상태
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/gpui-diff.png"
+            data-i18n="tabDiff"
+          >
+            화면 변경점
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/gpui-dispatch.png"
+            data-i18n="tabDispatch"
+          >
+            Dispatch 오버레이
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/desktop-overview.png"
+            data-i18n="tabDesktopOverview"
+          >
+            macOS 데스크톱
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/desktop-inspector.png"
+            data-i18n="tabDesktopInspector"
+          >
+            데스크톱 인스펙터
+          </button>
+        </div>
+
+        <div id="showcase-panel" role="tabpanel" tabindex="0">
+          <div class="showcase-frame">
+            <img
+              data-showcase-img
+              src="./assets/gpui-overview.png"
+              width="3200"
+              height="2000"
+              alt="GPUI WebAssembly 뷰어의 프로젝트 전환 메뉴 아래에 연결선으로 이어진 Workspace 화면 네 개가 보입니다."
+            />
+          </div>
+          <p class="showcase-caption" data-showcase-caption>
+            GPUI WebAssembly 뷰어에서 Workspace 화면 네 개를 한눈에 볼 수 있습니다. 카드 사이의 화살표는 화면 간 이동 경로를 나타냅니다.
+          </p>
         </div>
       </section>
     </main>

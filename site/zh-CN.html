@@ -8,6 +8,7 @@
       name="description"
       content="今天，策划文档、Figma 设计和代码各自为政。dui 从代码生成界面地图，UI 修改再写回同一份代码。"
     />
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
@@ -71,6 +72,92 @@
             rel="noopener noreferrer"
             data-i18n="btnGithub"
           >GitHub</a>
+        </div>
+      </section>
+
+      <section class="showcase" aria-label="dui 查看器展示">
+        <div class="tab-row" role="tablist" aria-label="查看器截图" style="flex-wrap: wrap">
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            data-showcase-tab
+            data-src="./assets/gpui-overview.png"
+            data-i18n="tabOverview"
+          >
+            2D 界面地图
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/gpui-inspector.png"
+            data-i18n="tabInspector"
+          >
+            检查器与状态
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/gpui-diff.png"
+            data-i18n="tabDiff"
+          >
+            界面差异
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/gpui-dispatch.png"
+            data-i18n="tabDispatch"
+          >
+            Dispatch 浮层
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/desktop-overview.png"
+            data-i18n="tabDesktopOverview"
+          >
+            macOS 桌面端
+          </button>
+          <button
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-showcase-tab
+            data-src="./assets/desktop-inspector.png"
+            data-i18n="tabDesktopInspector"
+          >
+            桌面端检查器
+          </button>
+        </div>
+
+        <div id="showcase-panel" role="tabpanel" tabindex="0">
+          <div class="showcase-frame">
+            <img
+              data-showcase-img
+              src="./assets/gpui-overview.png"
+              width="3200"
+              height="2000"
+              alt="GPUI WebAssembly 查看器的项目切换栏下方是四个用连线相连的 Workspace 界面。"
+            />
+          </div>
+          <p class="showcase-caption" data-showcase-caption>
+            GPUI WebAssembly 查看器展示了 Workspace 的四个界面。卡片之间的箭头表示界面间的跳转方向。
+          </p>
         </div>
       </section>
     </main>
