@@ -1,4 +1,5 @@
 # 웹 뷰어 아키텍처
+> 2026-12-20: 영어판의 정적 문서 shadow tree 동작이 갱신되었다. light DOM은 shadow content의 증거가 되지 않으며, 정확한 default-slot 또는 empty-live-region projection만 보수적으로 사용할 수 있다. represented/closed/truncated 같은 미지의 내용은 unverified로 남고 malformed execution evidence는 static fallback을 유지한다(#1350). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 프레임워크 라우트 인벤토리 실행이 프로젝트 루트 `tsconfig.json`의 official TypeScript program에서 선택된 TypeScript source files만 검사하고 component markup은 파싱하지 않으며, 누락되거나 사용할 수 없는 설정/설치를 `compiler-oracle-unavailable` diagnostic으로 기록한다는 설명이 추가되었다(#1562). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 추가된 규칙: 그린 출력이 없는 recorded Canvas 2D frame은 투명한 증거이며, 뷰어 미리보기는 빈 command list를 포함해 투명한 캔버스 비트맵으로 재생해 아래 레이어를 유지한다. frame을 사용할 수 없는 캔버스는 레이블 플레이스홀더와 `data-dui-canvas-frame-unavailable` 기계 판독 이유를 유지한다(#1571). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판의 `sitePrefix` 정적 라우트 바인딩 규칙이 갱신되었다——원래 element/text node 객체 identity, 원래 문서 순서, 텍스트와 hidden 표시를 비교하고 생성 노드는 이 비교에서 제외하되 정적 문서 mutation proof를 독립적으로 만족해야 한다. 생성 wrapper는 원래 마크업을 감쌀 수 있지만 원래 노드의 재배치나 교체는 여전히 바인딩을 무효로 한다(#1551). 이 번역은 아직 반영하지 않았다.
