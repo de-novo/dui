@@ -123,6 +123,16 @@ enum SheetBase {
     Remote(url::Url),
 }
 
+struct LocalSheet<'a> {
+    site_path: &'a str,
+    project_path: &'a str,
+    src: String,
+    bytes_hash: String,
+    depth: usize,
+    evidence: Option<m::FontFaceScreenEvidence>,
+    counts_toward_import_bound: bool,
+}
+
 struct ScanContext<'a> {
     site_root: &'a Path,
     site_prefix: &'a str,
@@ -144,46 +154,42 @@ impl ScanContext<'_> {
             .or_insert_with(|| remote::model_resource(resource, kind));
     }
 
-    fn scan_sheet(
-        &mut self,
-        intake: &mut FontIntake,
-        site_path: &str,
-        project_path: &str,
-        src: String,
-        bytes_hash: String,
-        depth: usize,
-        evidence: Option<m::FontFaceScreenEvidence>,
-        counts_toward_import_bound: bool,
-    ) {
-        if depth > MAX_DEPTH {
+    fn scan_sheet(&mut self, intake: &mut FontIntake, sheet: LocalSheet<'_>) {
+        if sheet.depth > MAX_DEPTH {
             intake.diagnostics.push(diagnostic(
                 None,
-                format!("{project_path}: stylesheet nesting exceeds the bounded font scan"),
+                format!(
+                    "{}: stylesheet nesting exceeds the bounded font scan",
+                    sheet.project_path
+                ),
             ));
             return;
         }
-        if !self.seen_sheets.insert(site_path.to_owned()) {
+        if !self.seen_sheets.insert(sheet.site_path.to_owned()) {
             return;
         }
-        if counts_toward_import_bound {
+        if sheet.counts_toward_import_bound {
             self.imported_sheets += 1;
             if self.imported_sheets > MAX_SHEETS {
                 intake.diagnostics.push(diagnostic(
                     None,
-                    format!("{project_path}: stylesheet nesting exceeds the bounded font scan"),
+                    format!(
+                        "{}: stylesheet nesting exceeds the bounded font scan",
+                        sheet.project_path
+                    ),
                 ));
                 return;
             }
         }
         self.scan_one_text(
             intake,
-            &SheetBase::Local(site_path.to_owned()),
-            project_path,
-            project_path,
-            src,
-            bytes_hash,
-            depth,
-            evidence,
+            &SheetBase::Local(sheet.site_path.to_owned()),
+            sheet.project_path,
+            sheet.project_path,
+            sheet.src,
+            sheet.bytes_hash,
+            sheet.depth,
+            sheet.evidence,
         );
     }
 
@@ -380,13 +386,15 @@ impl ScanContext<'_> {
                 Ok(bytes) => match String::from_utf8(bytes.clone()) {
                     Ok(import_src) => self.scan_sheet(
                         intake,
-                        &import_site,
-                        &import_project,
-                        import_src,
-                        sha256(&bytes),
-                        depth + 1,
-                        imported_evidence(&evidence),
-                        true,
+                        LocalSheet {
+                            site_path: &import_site,
+                            project_path: &import_project,
+                            src: import_src,
+                            bytes_hash: sha256(&bytes),
+                            depth: depth + 1,
+                            evidence: imported_evidence(&evidence),
+                            counts_toward_import_bound: true,
+                        },
                     ),
                     Err(_) => intake.diagnostics.push(diagnostic(
                         Some(import.location.clone()),
@@ -717,13 +725,15 @@ pub(crate) fn intake(site_root: &Path, site_prefix: &str, dom: &Dom) -> FontInta
                     Ok(bytes) => match String::from_utf8(bytes.clone()) {
                         Ok(src) => context.scan_sheet(
                             &mut out,
-                            &site_path,
-                            &project_path,
-                            src,
-                            sha256(&bytes),
-                            0,
-                            Some(owner_evidence(node)),
-                            false,
+                            LocalSheet {
+                                site_path: &site_path,
+                                project_path: &project_path,
+                                src,
+                                bytes_hash: sha256(&bytes),
+                                depth: 0,
+                                evidence: Some(owner_evidence(node)),
+                                counts_toward_import_bound: false,
+                            },
                         ),
                         Err(_) => out.diagnostics.push(diagnostic(
                             Some(node.location.clone()),
@@ -750,7 +760,7 @@ pub(crate) fn intake(site_root: &Path, site_prefix: &str, dom: &Dom) -> FontInta
                     &dom.path,
                     &dom.path,
                     src,
-                    sha256(dom.src[start..end].as_bytes()),
+                    sha256(&dom.src.as_bytes()[start..end]),
                     0,
                     Some(owner_evidence(node)),
                 );

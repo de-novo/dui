@@ -5871,7 +5871,7 @@ host.dataset.values=Array.from(host.children,p=>[p.scrollHeight,p.scrollWidth].j
     assert_eq!(reads[21]["status"], "unknown");
     assert_eq!(reads[22]["status"], "unknown");
     assert_eq!(reads[23]["answer"], 100);
-    for (i, pair) in reads[..20].chunks_exact(2).enumerate() {
+    for (i, pair) in reads[..20].as_chunks::<2>().0.iter().enumerate() {
         if i < 3 {
             assert_eq!(
                 pair[0]["answer"],
@@ -8088,7 +8088,7 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
     let ffs_css = "@media (dynamic-range: high) { .wrap { font-feature-settings: \"tnum\"; } }";
     let (_dir, root, _report) = run_case(ffs_css, true);
     let control = find_element_by_class(&root, "control").expect("control");
-    let features = declaration(&control, "fontFeatures");
+    let features = declaration(control, "fontFeatures");
     assert!(
         features.is_some_and(|entry| entry["value"]["kind"].as_str() == Some("unresolved")),
         "the text-bearing control must keep the honest unresolved fontFeatures union: {control}"
@@ -8102,12 +8102,12 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
     assert_probe_proven("undecided font-feature-settings", &root, &report);
     let probe = find_element_by_class(&root, "probe").expect("probe");
     assert!(
-        declaration(&probe, "fontFeatures").is_none(),
+        declaration(probe, "fontFeatures").is_none(),
         "the non-text probe must not be poisoned by the inherited undecided evidence: {probe}"
     );
     let wrap = find_element_by_class(&root, "wrap").expect("wrap");
     assert!(
-        declaration(&wrap, "fontFeatures").is_none(),
+        declaration(wrap, "fontFeatures").is_none(),
         "the non-text wrapper must not be poisoned by the undecided evidence either: {wrap}"
     );
 
@@ -8127,7 +8127,7 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
         &serialized[..serialized.len().min(2000)]
     );
     let probe = find_element_by_class(&root, "probe").expect("probe");
-    let axes = declaration(&probe, "fontVariationAxes").expect("typed axes compose");
+    let axes = declaration(probe, "fontVariationAxes").expect("typed axes compose");
     let tags: Vec<&str> = axes["value"]["axes"]
         .as_array()
         .into_iter()
@@ -18365,9 +18365,7 @@ fn remote_stylesheet_replays_from_the_cache_with_provenance_and_font_copies() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_remote_stylesheet_fixture(directory.path());
     let cache = directory.path().join("remote-cache");
-    let sheet = format!(
-        ".runtime-order-target {{ font-size: 31px; }}\n@font-face {{ font-family: Remote; src: url(files/remote.woff2) format(\"woff2\"); }}"
-    );
+    let sheet = ".runtime-order-target { font-size: 31px; }\n@font-face { font-family: Remote; src: url(files/remote.woff2) format(\"woff2\"); }";
     let sheet_sha = seed_remote_cache(
         &cache,
         REMOTE_SHEET,

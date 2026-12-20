@@ -73,12 +73,12 @@ fn unproven_merge_conflicts_stay_maybe_without_hiding_unrelated_classes() {
         ),
         "unrelated classes keep their proof: {evidence:#?}"
     );
-    for name in ["ring-1"] {
-        assert!(
-            evidence.classes.iter().any(
-                |class| class.name == name && class.presence == sm::ElementClassPresence::Maybe
-            ),
-            "{name} is uncertain rather than dropped: {evidence:#?}"
-        );
-    }
+    let name = "ring-1";
+    assert!(
+        evidence
+            .classes
+            .iter()
+            .any(|class| class.name == name && class.presence == sm::ElementClassPresence::Maybe),
+        "{name} is uncertain rather than dropped: {evidence:#?}"
+    );
 }

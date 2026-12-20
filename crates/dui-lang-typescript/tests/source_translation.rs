@@ -1596,7 +1596,7 @@ export default function App(){return <Forward title="Activity">Recent events</Fo
         panic!("forwarded instance")
     };
     assert!(
-        instance.props.get("title").is_none(),
+        !instance.props.contains_key("title"),
         "a spread record is ordered evidence rather than a trailing named prop"
     );
     assert_eq!(instance.prop_sources.len(), 1);

@@ -643,12 +643,8 @@ fn unwrap_runner_prefix(tokens: &[String]) -> &[String] {
                     }
                 }
             }
-            "pnpm" | "yarn" | "bun" => {
-                if rest.get(1).is_some_and(|next| next == "exec") {
-                    rest = &rest[2..];
-                } else {
-                    return rest;
-                }
+            "pnpm" | "yarn" | "bun" if rest.get(1).is_some_and(|next| next == "exec") => {
+                rest = &rest[2..];
             }
             _ => return rest,
         }

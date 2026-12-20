@@ -161,16 +161,12 @@ fn hook_body_return<'a>(file: &'a File, body: Ast<'a>) -> Option<Ast<'a>> {
 }
 
 fn hook_parameterless(function: Ast<'_>) -> bool {
-    if !matches!(
+    matches!(
         function.kind(),
         "arrow_function" | "function_expression" | "function_declaration"
-    ) || function
+    ) && !function
         .children(&mut function.walk())
         .any(|child| child.kind() == "async")
-    {
-        return false;
-    }
-    true
 }
 
 fn scalar_from_function(
