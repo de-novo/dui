@@ -1527,6 +1527,7 @@ dependencies = [
  "gpui-kit",
  "image",
  "png 0.18.1",
+ "resvg 0.46.0",
  "rusqlite",
  "serde",
  "serde_json",

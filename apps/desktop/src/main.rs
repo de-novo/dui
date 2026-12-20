@@ -44,6 +44,9 @@ use store::{
 };
 use tokens::Palette;
 
+/// Windows narrower than this use the phone layout of the shell.
+const NARROW_WINDOW_PX: f32 = 720.0;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum ViewMode {
     Overview,
@@ -84,6 +87,11 @@ struct LaunchOptions {
     view: ViewMode,
     canvas_diff: bool,
     capture_evidence: bool,
+    /// Open the detail view at the 1:1 model-card preview (`--full-1x`).
+    full_1x: bool,
+    /// Start on this cell width (`--card-width`) when the run captured it, or at any width
+    /// when the run has no captured widths (model cards lay out at any viewport).
+    card_width: Option<u32>,
     dark: bool,
     lang: UiLang,
     viewport_width: u32,
@@ -233,7 +241,16 @@ impl DuiDesktopView {
         let selected_width = workspace
             .runs
             .get(selected_run)
-            .and_then(|r| r.widths().into_iter().max())
+            .and_then(|r| {
+                let widths = r.widths();
+                let captured = r
+                    .screens
+                    .iter()
+                    .any(|s| s.cells.iter().any(|c| c.width_px > 0));
+                opts.card_width
+                    .filter(|w| !captured || widths.contains(w))
+                    .or_else(|| widths.into_iter().max())
+            })
             .unwrap_or(1280);
 
         let compare_run = workspace.runs.get(selected_run).and_then(|active| {
@@ -261,7 +278,7 @@ impl DuiDesktopView {
             selected_width,
             selected_cell: 0,
             neighbor_page: 0,
-            full_1x_detail: false,
+            full_1x_detail: opts.full_1x && opts.view == ViewMode::Detail,
             view_mode: opts.view,
             rail_collapsed: false,
             picker_open: false,
@@ -494,6 +511,17 @@ impl DuiDesktopView {
 
     fn rail_width(&self) -> f32 {
         if self.rail_collapsed { 52.0 } else { 204.0 }
+    }
+
+    /// A phone-width window: the rail starts collapsed and the 1:1 preview takes the
+    /// whole centre column instead of sharing it with the inspector.
+    fn narrow(&self) -> bool {
+        self.viewport_w > 0.0 && self.viewport_w < NARROW_WINDOW_PX
+    }
+
+    /// Width the inspector takes beside the 1:1 preview.
+    fn full_1x_inspector_width(&self) -> f32 {
+        if self.narrow() { 0.0 } else { 332.0 }
     }
 
     fn inspector_width(&self) -> f32 {
@@ -893,7 +921,7 @@ impl DuiDesktopView {
             })
             .child(self.render_audit_pill(cx))
             // The narrow top bar keeps its existing controls; `--capture-evidence` still applies.
-            .when(self.viewport_w == 0.0 || self.viewport_w >= 720.0, |el| {
+            .when(!self.narrow(), |el| {
                 el.child(self.render_capture_evidence_toggle(cx))
             })
             .child(self.render_canvas_diff_bar(cx));
@@ -2098,7 +2126,9 @@ impl DuiDesktopView {
                             dui_core::diff::RenderChangeKind::Removed => {
                                 Hsla::from(gpui_kit::rgb(0xd94848))
                             }
-                            _ => p.primary,
+                            dui_core::diff::RenderChangeKind::TextChanged
+                            | dui_core::diff::RenderChangeKind::LayoutMoved
+                            | dui_core::diff::RenderChangeKind::StyleChanged => p.primary,
                         };
                         Some((rx, ry, rw, rh, color))
                     })
@@ -2535,9 +2565,23 @@ impl DuiDesktopView {
             let default_h = ((width as f32) * 0.625).round().max(1.0) as u32;
             let full_preview = match self.model_card(&run, &screen, width, default_h) {
                 CardModel::Painted(paint) if !self.show_capture_evidence => {
-                    let w = paint.viewport_width.min(1280.0);
+                    // Never wider than the centre column, so the card is not clipped; the
+                    // detail inspector stays open beside the 1:1 preview.
+                    let avail = (self.viewport_w
+                        - self.rail_width()
+                        - self.full_1x_inspector_width()
+                        - if self.narrow() { 48.0 } else { 128.0 })
+                    .max(240.0);
+                    let w = paint.viewport_width.min(1280.0).min(avail);
                     let scale = w / paint.viewport_width.max(1.0);
-                    let h = (paint.content_height.max(paint.viewport_height) * scale).min(2400.0);
+                    // Room below the screen for the status badge, so it never covers content.
+                    let badge_room = if paint.unverified.is_empty() {
+                        0.0
+                    } else {
+                        36.0
+                    };
+                    let h = (paint.content_height.max(paint.viewport_height) * scale).min(2400.0)
+                        + badge_room;
                     let visual = self.card_visual(
                         &run,
                         &screen,
@@ -2553,6 +2597,7 @@ impl DuiDesktopView {
                         .p_6()
                         .flex()
                         .justify_center()
+                        .items_start()
                         .child(
                             div()
                                 .p_2()
@@ -2769,7 +2814,8 @@ impl DuiDesktopView {
             .child(pagination)
             .child(map_options_btn);
 
-        let inspector = self.render_floating_inspector(&run, &screen, cx);
+        let inspector = (self.full_1x_inspector_width() > 0.0 || !full_1x)
+            .then(|| self.render_floating_inspector(&run, &screen, cx));
 
         div()
             .id("desktop-detail-layout")
@@ -2779,7 +2825,7 @@ impl DuiDesktopView {
             .flex()
             .flex_row()
             .child(neighborhood_area)
-            .child(inspector)
+            .children(inspector)
     }
 
     /// Floating right glass ScreenInspector matching `/tmp/obora-dui-detail.png` 1:1.
@@ -3144,7 +3190,9 @@ impl DuiDesktopView {
                         dui_core::diff::RenderChangeKind::Removed => {
                             Hsla::from(gpui_kit::rgb(0xd94848))
                         }
-                        _ => p.primary,
+                        dui_core::diff::RenderChangeKind::TextChanged
+                        | dui_core::diff::RenderChangeKind::LayoutMoved
+                        | dui_core::diff::RenderChangeKind::StyleChanged => p.primary,
                     };
                     render_changes_col = render_changes_col.child(
                         div()
@@ -4202,7 +4250,11 @@ impl Render for DuiDesktopView {
         let width = f32::from(win_bounds.width);
         let height = f32::from(win_bounds.height - TITLE_BAR_HEIGHT);
         if (width, height) != (self.viewport_w, self.viewport_h) {
+            let was_narrow = self.narrow();
             self.viewport_w = width;
+            if self.narrow() && !was_narrow {
+                self.rail_collapsed = true;
+            }
             self.viewport_h = height;
             if self.auto_fit {
                 self.fit_map();
@@ -4361,11 +4413,45 @@ fn run_snapshot(opts: LaunchOptions, snapshot_out: PathBuf) -> Result<Value, Str
             .flat_map(|r| r.screens.iter())
             .map(|s| s.cells.len())
             .sum();
+        // Cards laid out for this frame, by the archived model that painted them.
+        let mut painted_by: BTreeMap<&'static str, usize> = BTreeMap::new();
+        let mut unrenderable = Vec::new();
+        let mut unverified_cards = 0usize;
+        let mut paint_ops = 0usize;
+        let mut cards = Vec::new();
+        for ((_, screen_id, width, height), card) in &view.model_cards {
+            match card {
+                CardModel::Painted(paint) => {
+                    *painted_by.entry(paint.origin.label()).or_insert(0) += 1;
+                    paint_ops += paint.flat_ops().len();
+                    if !paint.unverified.is_empty() {
+                        unverified_cards += 1;
+                    }
+                    cards.push(json!({
+                        "screen": screen_id,
+                        "viewport": [width, height],
+                        "model": paint.origin.label(),
+                        "paintOps": paint.flat_ops().len(),
+                        "unverified": paint.unverified,
+                    }));
+                }
+                CardModel::Unrenderable(reason) => {
+                    unrenderable.push(json!({"screen": screen_id, "reason": reason}));
+                }
+            }
+        }
         json!({
             "runs": ws.runs.len(),
             "screens": total_screens,
             "cells": total_cells,
             "comments": ws.comments.len(),
+            "modelCards": {
+                "paintedFrom": painted_by,
+                "unverified": unverified_cards,
+                "unrenderable": unrenderable,
+                "paintOps": paint_ops,
+                "cards": cards,
+            },
         })
     });
 
@@ -4397,6 +4483,8 @@ fn main() {
         view: ViewMode::Overview,
         canvas_diff: false,
         capture_evidence: false,
+        full_1x: false,
+        card_width: None,
         dark: true,
         lang: UiLang::En,
         viewport_width: 1440,
@@ -4442,6 +4530,15 @@ fn main() {
             }
             "--capture-evidence" => {
                 opts.capture_evidence = true;
+            }
+            "--full-1x" => {
+                opts.full_1x = true;
+            }
+            "--card-width" => {
+                if let Some(val) = args.get(i + 1).and_then(|v| v.parse::<u32>().ok()) {
+                    opts.card_width = Some(val);
+                    i += 1;
+                }
             }
             "--theme" => {
                 if let Some(val) = args.get(i + 1) {
