@@ -379,11 +379,11 @@ async function main(): Promise<void> {
       executable: executableCells.length,
     }),
   );
-  const browsers = new Map<"hidden" | "classic", ChromeCdp>();
-  const browserFor = async (kind: "hidden" | "classic"): Promise<ChromeCdp> => {
+  const browsers = new Map<"hidden" | "classic", Promise<ChromeCdp>>();
+  const browserFor = (kind: "hidden" | "classic"): Promise<ChromeCdp> => {
     const existing = browsers.get(kind);
     if (existing) return existing;
-    const launched = await ChromeCdp.launch({ scrollbars: kind });
+    const launched = ChromeCdp.launch({ scrollbars: kind });
     browsers.set(kind, launched);
     return launched;
   };
@@ -452,7 +452,10 @@ async function main(): Promise<void> {
     };
     await Promise.all(Array.from({ length: Math.min(2, cells.length) }, () => worker()));
   } finally {
-    for (const browser of browsers.values()) await browser.close();
+    const settled = await Promise.allSettled(browsers.values());
+    for (const entry of settled) {
+      if (entry.status === "fulfilled") await entry.value.close();
+    }
   }
   const summary = {
     ok: failures.length === 0,
