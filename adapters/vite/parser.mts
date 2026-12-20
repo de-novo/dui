@@ -1,8 +1,12 @@
 // Unified AST parser for Vite 8 (Oxc) and Vite 7 (official TypeScript fallback).
 import { Buffer } from "node:buffer";
-import { createRequire } from "node:module";
-import { extname, join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { extname } from "node:path";
+import {
+  createTypeScriptCompilerRequire,
+  discoverTypeScriptCompiler,
+  importTypeScriptApi,
+  typeScriptApiDisplayName,
+} from "../typescript-compiler-discovery.mjs";
 
 export interface AstNode {
   type: string;
@@ -91,16 +95,6 @@ interface CompilerApi {
   createSnapshot?: (params: SnapshotParams) => CompilerSnapshot;
   updateSnapshot?: (params: SnapshotParams) => CompilerSnapshot;
   close: () => void;
-}
-
-function typeScriptApiSpecifier(exportsMap: unknown, part: string): string | null {
-  if (!exportsMap || typeof exportsMap !== "object") return null;
-  const entries = exportsMap as Record<string, unknown>;
-  if (Object.prototype.hasOwnProperty.call(entries, `./${part}`)) return `typescript/${part}`;
-  if (Object.prototype.hasOwnProperty.call(entries, `./unstable/${part}`)) {
-    return `typescript/unstable/${part}`;
-  }
-  return null;
 }
 
 function createCompilerSnapshot(api: CompilerApi, params: SnapshotParams): CompilerSnapshot {
@@ -402,17 +396,21 @@ function convertSourceFile(sf: TsSourceFile, enums: TsSyntaxEnums): AstNode {
   };
 }
 
-function resolveTypeScriptRequire(app: string, root: string): NodeRequire {
-  for (const base of [app, root]) {
-    try {
-      const req = createRequire(join(base, "package.json"));
-      req.resolve("typescript/package.json");
-      return req;
-    } catch {
-      // Try next candidate directory.
-    }
+function resolveTypeScriptCompiler(app: string, root: string) {
+  const discovery = discoverTypeScriptCompiler(app, {
+    allowTypeScript6: true,
+    dependencyRoots: [app, root],
+  });
+  if (discovery.compiler) {
+    return {
+      compiler: discovery.compiler,
+      require: createTypeScriptCompilerRequire(discovery.compiler),
+    };
   }
-  throw Error("Vite 7 AST fallback requires an installed official TypeScript 6.x or 7.x compiler");
+  throw Error(
+    discovery.reason ??
+      "Vite 7 AST fallback requires an installed official TypeScript 6.x or 7.x compiler",
+  );
 }
 
 function normalizedExt(file: string): string {
@@ -423,9 +421,8 @@ function normalizedExt(file: string): string {
 }
 
 async function createTypeScriptAstParser(app: string, root: string): Promise<AstParser> {
-  const tsRequire = resolveTypeScriptRequire(app, root);
-  const tsPackage = tsRequire("typescript/package.json") as { version: string; exports?: unknown };
-  const tsVersion = tsPackage.version;
+  const { compiler: tsCompiler, require: tsRequire } = resolveTypeScriptCompiler(app, root);
+  const tsVersion = tsCompiler.version ?? "";
   const Visitor = createVisitorClass();
 
   if (tsVersion.startsWith("6.")) {
@@ -461,14 +458,13 @@ async function createTypeScriptAstParser(app: string, root: string): Promise<Ast
   }
 
   async function loadOfficial(part: string): Promise<Record<string, unknown>> {
-    const specifier = typeScriptApiSpecifier(tsPackage.exports, part);
-    if (!specifier) {
+    const loaded = await importTypeScriptApi(tsCompiler, part);
+    if (!loaded.module) {
       throw Error(
-        `installed TypeScript does not expose typescript/${part} or typescript/unstable/${part}`,
+        `installed TypeScript does not expose ${typeScriptApiDisplayName(part, loaded.specifier)}`,
       );
     }
-    const resolved = tsRequire.resolve(specifier);
-    return (await import(pathToFileURL(resolved).href)) as Record<string, unknown>;
+    return loaded.module as Record<string, unknown>;
   }
 
   const syncMod = (await loadOfficial("sync")) as {

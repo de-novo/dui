@@ -9,7 +9,7 @@ import {
   resolveCardDiffImageUrl,
   type ScreenCanvasDiff,
 } from "../../model/canvasDiff";
-import { captureBadgeCounts, routeName } from "./CaptureCard";
+import { captureBadgeCounts, RedirectedFromBadge, routeName } from "./CaptureCard";
 import {
   ApproximateModelFrame,
   HideUnresolvedMarkersContext,
@@ -315,15 +315,7 @@ export function MobileScreenDeck({
                         : screen.cells.length}
                   </span>
                 </div>
-                {screen.redirectedFrom && screen.redirectedFrom.length > 0 && (
-                  <small
-                    className="card-redirected-from"
-                    data-redirected-from={screen.redirectedFrom.join(" ")}
-                  >
-                    <span aria-hidden="true">↪ </span>
-                    {t.redirectedFrom(screen.redirectedFrom.join(", "))}
-                  </small>
-                )}
+                <RedirectedFromBadge entries={screen.redirectedFrom} />
 
                 {(notCaptured > 0 || unverifiedAfterCapture > 0 || unavailable > 0) && (
                   <div className="mobile-deck-status-row">

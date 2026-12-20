@@ -535,6 +535,9 @@ const INHERITED_PROPERTIES: &[&str] = &[
     "lineHeight",
     "textAlign",
     "textTransform",
+    "textUnderlineOffset",
+    "textUnderlinePosition",
+    "textDecorationSkipInk",
     "whiteSpace",
     "writingDirection",
 ];
@@ -1631,6 +1634,23 @@ fn dot_pattern_layer(spec: DotPatternSpec) -> gpui::AnyElement {
     layer.into_any_element()
 }
 
+fn decoration_detail_relevant(property: &str, line_value: Option<&str>) -> bool {
+    let lines = line_value
+        .map(|value| value.split_ascii_whitespace().collect::<Vec<_>>())
+        .unwrap_or_default();
+    let any_line = lines
+        .iter()
+        .any(|line| matches!(*line, "underline" | "overline" | "line-through"));
+    let underline = lines.iter().any(|line| *line == "underline");
+    let underline_or_overline = underline || lines.iter().any(|line| *line == "overline");
+    match property {
+        "textDecorationColor" | "textDecorationStyle" | "textDecorationThickness" => any_line,
+        "textUnderlineOffset" | "textUnderlinePosition" => underline,
+        "textDecorationSkipInk" => underline_or_overline,
+        _ => true,
+    }
+}
+
 fn apply_values(
     mut element: gpui::Div,
     values: &BTreeMap<String, RValue>,
@@ -2298,6 +2318,10 @@ fn apply_values(
         }
     }
 
+    let decoration_line = match values.get("textDecorationLine") {
+        Some(RValue::Keyword(keyword)) => Some(keyword.as_str()),
+        _ => None,
+    };
     for property in [
         "gridColumnMinimum",
         "letterSpacing",
@@ -2319,6 +2343,12 @@ fn apply_values(
         "fontOpticalSize",
         "lineSpacing",
         "zoom",
+        "textDecorationColor",
+        "textDecorationStyle",
+        "textDecorationThickness",
+        "textUnderlineOffset",
+        "textUnderlinePosition",
+        "textDecorationSkipInk",
     ] {
         if values.contains_key(property) {
             used.insert(property);
@@ -2345,9 +2375,18 @@ fn apply_values(
                 "zoom" => {
                     "shared-layout geometry is scaled, but zoom-aware paint lengths are not implemented"
                 }
+                "textDecorationColor" | "textDecorationStyle" | "textDecorationThickness" => {
+                    "the modeled decoration detail mapping is not implemented in the GPUI text path"
+                }
+                "textUnderlineOffset" | "textUnderlinePosition" => {
+                    "GPUI text styles have no underline offset or position control"
+                }
+                "textDecorationSkipInk" => "GPUI text styles have no skip-ink control",
                 _ => "no native GPUI API",
             };
-            issues.push(unsupported(property, reason));
+            if decoration_detail_relevant(property, decoration_line) {
+                issues.push(unsupported(property, reason));
+            }
         }
     }
 
@@ -4503,6 +4542,83 @@ mod tests {
         );
         let (_div, issues) = apply_values(div(), &values, &env());
         assert!(issues.is_empty(), "unexpected issues: {issues:?}");
+    }
+
+    #[test]
+    fn decoration_details_report_only_when_relevant_to_active_lines() {
+        fn values_for_line(line: &str) -> BTreeMap<String, RValue> {
+            let mut values = BTreeMap::new();
+            values.insert(
+                "textDecorationLine".to_owned(),
+                RValue::Keyword(line.to_owned()),
+            );
+            values.insert("textDecorationColor".to_owned(), RValue::Color(0xff0000ff));
+            values.insert(
+                "textDecorationStyle".to_owned(),
+                RValue::Keyword("wavy".to_owned()),
+            );
+            values.insert(
+                "textDecorationThickness".to_owned(),
+                RValue::Length(LengthValue::Px(2.0)),
+            );
+            values.insert(
+                "textUnderlineOffset".to_owned(),
+                RValue::Length(LengthValue::Px(1.0)),
+            );
+            values.insert(
+                "textUnderlinePosition".to_owned(),
+                RValue::Keyword("under right".to_owned()),
+            );
+            values.insert(
+                "textDecorationSkipInk".to_owned(),
+                RValue::Keyword("all".to_owned()),
+            );
+            values
+        }
+        fn detail_issues(line: &str) -> BTreeSet<String> {
+            let values = values_for_line(line);
+            let (_div, issues) = apply_values(div(), &values, &env());
+            issues
+                .into_iter()
+                .filter(|item| item.unrenderable && item.property.starts_with("text"))
+                .map(|item| item.property)
+                .collect()
+        }
+
+        let underline = detail_issues("underline overline");
+        for property in [
+            "textDecorationColor",
+            "textDecorationStyle",
+            "textDecorationThickness",
+            "textUnderlineOffset",
+            "textUnderlinePosition",
+            "textDecorationSkipInk",
+        ] {
+            assert!(
+                underline.contains(property),
+                "missing {property}: {underline:?}"
+            );
+        }
+
+        let line_through = detail_issues("line-through");
+        for property in [
+            "textDecorationColor",
+            "textDecorationStyle",
+            "textDecorationThickness",
+        ] {
+            assert!(line_through.contains(property), "missing {property}");
+        }
+        for property in [
+            "textUnderlineOffset",
+            "textUnderlinePosition",
+            "textDecorationSkipInk",
+        ] {
+            assert!(
+                !line_through.contains(property),
+                "inert {property} reported"
+            );
+        }
+        assert!(detail_issues("none").is_empty());
     }
 
     #[test]

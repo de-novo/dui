@@ -1,4 +1,5 @@
 # 공유 레이아웃 엔진
+> 2026-12-20: 영어판에 텍스트 장식의 paint-only 기하 규칙(장식 잉크는 크기·위치·줄바꿈·baseline·scrollable overflow에 영향을 주지 않고, propagation은 일반 상속이 아님)이 추가되었다(#1580). 이 번역은 아직 반영하지 않았다.
 
 > 2026-12-20: 영어판 §5에 스크롤바 공간 규칙이 추가되었다. 예약은 증명된 환경 사실(overlay/classic과 두께)을 따르고 gutter는 inline 가장자리에만 적용되며, 콘텐츠 overflow에 따라 달라지는 presence는 추측하지 않고 정확한 사유의 unknown으로 남는다(#1585). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 컨테이너 쿼리 width 조건의 expand→layout bounded fixed point, layout이 증명한 content-box inline size 입력, 그리고 measurement-read guard를 미결정 규칙으로 좁히는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.

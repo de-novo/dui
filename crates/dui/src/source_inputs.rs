@@ -1577,6 +1577,118 @@ fn reachable_components(model: &SourceModel, root: &str) -> BTreeSet<String> {
     seen
 }
 
+/// Execution material a state supplies to the browserless worker. Slot and expression
+/// values are expansion inputs; they are not runtime facts until execution also carries
+/// storage, cookies, or deterministic resource answers.
+pub(crate) fn executable_state_material(state: &Value) -> Option<&Map<String, Value>> {
+    let execution = state.get("execution")?.as_object()?;
+    ["storage", "sessionStorage", "cookies", "resources"]
+        .iter()
+        .any(|field| {
+            execution
+                .get(*field)
+                .and_then(Value::as_object)
+                .is_some_and(|values| !values.is_empty())
+        })
+        .then_some(execution)
+}
+
+fn opaque_expression_keys(value: &Value, out: &mut BTreeSet<String>) {
+    match value {
+        Value::Object(object) => {
+            if object.get("kind").and_then(Value::as_str) == Some("opaque")
+                && let Some(text) = object.get("text").and_then(Value::as_str)
+            {
+                out.insert(text.to_owned());
+            }
+            for child in object.values() {
+                opaque_expression_keys(child, out);
+            }
+        }
+        Value::Array(items) => {
+            for child in items {
+                opaque_expression_keys(child, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn reachable_input_keys(
+    model: &SourceModel,
+    component: &str,
+) -> (BTreeSet<String>, BTreeSet<String>) {
+    let reachable = reachable_components(model, component);
+    let mut slots = BTreeSet::new();
+    let mut expressions = BTreeSet::new();
+    for component in model
+        .components
+        .iter()
+        .filter(|entry| reachable.contains(&entry.id))
+    {
+        for slot in &component.slots {
+            slots.insert(slot.id.clone());
+            if let Some(initial) = &slot.initial
+                && let Ok(json) = serde_json::to_value(initial)
+            {
+                opaque_expression_keys(&json, &mut expressions);
+            }
+        }
+        if let Ok(json) = serde_json::to_value(&component.root) {
+            opaque_expression_keys(&json, &mut expressions);
+        }
+    }
+    (slots, expressions)
+}
+
+/// The deterministic state set for one routed component: the expansion default first,
+/// then every `mock:` state that can affect this route. Execution-bearing session states
+/// can affect runtime navigation anywhere. Slot and expression mocks apply only when they
+/// touch the route component's recursive instance closure, the same closure used to build
+/// per-screen combined mock states.
+pub(crate) fn deterministic_state_names_for_route(
+    inputs: Option<&Value>,
+    model: &SourceModel,
+    component: &str,
+) -> Vec<String> {
+    let Some(states) = inputs
+        .and_then(|inputs| inputs.get("states"))
+        .and_then(Value::as_object)
+    else {
+        return vec!["default".to_owned()];
+    };
+    let default = inputs
+        .and_then(|inputs| inputs.get("defaultState"))
+        .and_then(Value::as_str)
+        .unwrap_or("default")
+        .to_owned();
+    let (slots, expressions) = reachable_input_keys(model, component);
+    let mut mocks = states
+        .keys()
+        .filter(|name| name.starts_with("mock:") && name.as_str() != default.as_str())
+        .cloned()
+        .collect::<Vec<_>>();
+    mocks.sort();
+    let mut out = vec![default];
+    for name in mocks {
+        let Some(state) = states.get(&name) else {
+            continue;
+        };
+        let touches_slots = state
+            .get("slots")
+            .and_then(Value::as_object)
+            .is_some_and(|values| values.keys().any(|key| slots.contains(key)));
+        let touches_expressions = state
+            .get("expressions")
+            .and_then(Value::as_object)
+            .is_some_and(|values| values.keys().any(|key| expressions.contains(key)));
+        if executable_state_material(state).is_some() || touches_slots || touches_expressions {
+            out.push(name);
+        }
+    }
+    out
+}
+
 /// Add deterministic type-derived mock states. They are separate explicit states: the
 /// project default and the first-visit layer are never rewritten. `dui-expand` layers a
 /// `mock:` state over the same default base so a mock cannot drop default structure.
@@ -2481,6 +2593,115 @@ mod source_inputs_regression_test;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn state_model() -> SourceModel {
+        let location = json!({"file":"src/app.tsx","line":1,"column":1,"start":0,"end":1});
+        serde_json::from_value(json!({
+            "schemaVersion": 1,
+            "extractor": {"name":"fixture","version":"1"},
+            "files": [],
+            "screens": [],
+            "components": [
+                {
+                    "id":"src/app.tsx#Redirector",
+                    "name":"Redirector",
+                    "location":location,
+                    "slots":[{
+                        "id":"src/app.tsx#Redirector.mode",
+                        "name":"mode",
+                        "kind":"local",
+                        "type":{"kind":"string"},
+                        "origin":"syntax",
+                        "location":location,
+                    }],
+                    "root":{
+                        "kind":"element",
+                        "id":"src/app.tsx#Redirector@0",
+                        "tag":"main",
+                        "children":[{
+                            "kind":"instance",
+                            "id":"src/app.tsx#Redirector@0.0",
+                            "component":"src/app.tsx#Child",
+                            "props":{},
+                            "location":location,
+                        }],
+                        "location":location,
+                    }
+                },
+                {
+                    "id":"src/app.tsx#Child",
+                    "name":"Child",
+                    "location":location,
+                    "slots":[{
+                        "id":"src/app.tsx#Child.count",
+                        "name":"count",
+                        "kind":"local",
+                        "type":{"kind":"number"},
+                        "origin":"syntax",
+                        "location":location,
+                    }],
+                    "root":{
+                        "kind":"text",
+                        "id":"src/app.tsx#Child@0",
+                        "parts":[{"kind":"opaque","text":"child opaque"}],
+                        "location":location,
+                    }
+                },
+                {
+                    "id":"src/other.tsx#Elsewhere",
+                    "name":"Elsewhere",
+                    "location":location,
+                    "slots":[{
+                        "id":"src/other.tsx#Elsewhere.mode",
+                        "name":"mode",
+                        "kind":"local",
+                        "type":{"kind":"string"},
+                        "origin":"syntax",
+                        "location":location,
+                    }],
+                    "root":{
+                        "kind":"placeholder",
+                        "id":"src/other.tsx#Elsewhere@0",
+                        "reason":"fixture",
+                        "location":location,
+                    }
+                }
+            ],
+            "diagnostics": []
+        }))
+        .expect("state model")
+    }
+
+    #[test]
+    fn deterministic_route_states_include_only_applicable_mocks_after_default() {
+        let model = state_model();
+        let inputs = json!({
+            "defaultState":"default",
+            "states":{
+                "default":{},
+                "mock:session":{"execution":{"storage":{"session":"mock"}}},
+                "mock:parent-slot":{"slots":{"src/app.tsx#Redirector.mode":"x"}},
+                "mock:child-slot":{"slots":{"src/app.tsx#Child.count":1}},
+                "mock:child-expression":{"expressions":{"child opaque":"x"}},
+                "mock:elsewhere":{"slots":{"src/other.tsx#Elsewhere.mode":"x"}},
+                "declared":{"slots":{"src/app.tsx#Redirector.mode":"x"}}
+            }
+        });
+        assert_eq!(
+            deterministic_state_names_for_route(Some(&inputs), &model, "src/app.tsx#Redirector"),
+            [
+                "default",
+                "mock:child-expression",
+                "mock:child-slot",
+                "mock:parent-slot",
+                "mock:session",
+            ]
+        );
+        assert_eq!(
+            deterministic_state_names_for_route(None, &model, "src/app.tsx#Redirector"),
+            ["default"]
+        );
+    }
 
     #[test]
     fn type_shape_variants_cover_scalars_unions_arrays_and_object_alternates() {

@@ -2051,7 +2051,13 @@
         "clipShape",
         "scrollbarWidth",
         "scrollbarColor",
-        "scrollbarGutter"
+        "scrollbarGutter",
+        "textDecorationColor",
+        "textDecorationStyle",
+        "textDecorationThickness",
+        "textUnderlineOffset",
+        "textUnderlinePosition",
+        "textDecorationSkipInk"
       ]
     },
     "length": {

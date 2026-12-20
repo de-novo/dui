@@ -816,10 +816,20 @@ export default function App() {
 }
 
 #[test]
-fn typescript7_file_changes_refresh_the_snapshot_program() {
+fn typescript71_file_notifications_refresh_the_snapshot_program() {
     let Some(workspace) = node_and_ts7_available() else {
         return;
     };
+    let compiler_package: Value = serde_json::from_slice(
+        &fs::read(workspace.join("node_modules/typescript/package.json"))
+            .expect("workspace TypeScript package"),
+    )
+    .expect("workspace TypeScript package json");
+    assert_eq!(
+        compiler_package["version"].as_str(),
+        Some("7.1.2"),
+        "this regression test covers the real TypeScript 7.1.2 stable API install"
+    );
     let project = temp_project_in_workspace(&workspace);
     write_file(
         project.path(),
@@ -858,7 +868,7 @@ fn typescript7_file_changes_refresh_the_snapshot_program() {
     assert_eq!(
         second["inputTypes"][0]["type"].as_str(),
         Some("number"),
-        "the file change must refresh the installed TypeScript 7 snapshot program: {second:?}"
+        "the file notification must refresh the 7.1 snapshot program: {second:?}"
     );
 }
 
