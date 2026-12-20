@@ -1,0 +1,25 @@
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;color:#0f172a;background:#f8fafc}
+.skip{position:absolute;left:16px;top:-48px;padding:8px 12px;background:#0f172a;color:#ffffff}
+.site-header{display:flex;align-items:center;justify-content:space-between;height:64px;padding:0 32px;background:#ffffff;border-bottom:1px solid #e2e8f0;box-shadow:0px 1px 3px 0px #0f172a1a}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;color:#0f172a}
+.brand svg{width:28px;height:28px;color:#4f46e5}
+.site-header nav{display:flex;gap:20px}
+.site-header nav a{color:#334155;font-size:14px;text-decoration:none}
+.site-header nav a.current{color:#4f46e5;text-decoration:underline;text-decoration-color:#a5b4fc}
+main{padding:32px;display:flex;flex-direction:column;gap:20px}
+h1{margin:0;font-size:32px;color:#0f172a}
+.lede{margin:0;font-size:16px;color:#475569}
+.cards{display:flex;gap:20px}
+.card{width:340px;padding:20px;background:#ffffff;border-radius:14px;border-top:4px solid #4f46e5;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;border-left:1px solid #e2e8f0;box-shadow:0px 10px 15px -3px #0f172a1f,0px 4px 6px -4px #0f172a1a;overflow:hidden}
+.card h2{margin:0 0 8px;font-size:18px;color:#0f172a}
+.card p{margin:0;font-size:14px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .banner{height:56px;margin:-20px -20px 16px;background:#e0e7ff}
+.card.draft{border-top:4px dashed #f59e0b;background:#fffbeb}
+.card.archived{border-top:4px dotted #94a3b8;opacity:0.8}
+.tag{display:inline-block;margin-top:12px;padding:2px 10px;border-radius:999px;background:#eef2ff;color:#4338ca;font-size:12px}
+.actions{display:flex;gap:12px}
+.btn{padding:10px 18px;border-radius:10px;font-size:14px;background:#4f46e5;color:#ffffff;border:0}
+.btn.focus{outline:2px solid #4f46e5;outline-offset:3px}
+.btn.ghost{background:#ffffff;color:#0f172a;border:1px dashed #94a3b8;box-shadow:inset 0px 1px 2px 0px #0f172a14}
+.site-footer{padding:24px 32px;border-top:1px solid #e2e8f0;color:#64748b;font-size:13px;background:#ffffff}

@@ -142,6 +142,8 @@ mod tests {
                     view: ViewMode::Overview,
                     canvas_diff: false,
                     capture_evidence: false,
+                    full_1x: false,
+                    card_width: None,
                     dark: true,
                     lang: UiLang::En,
                     viewport_width: 1440,
