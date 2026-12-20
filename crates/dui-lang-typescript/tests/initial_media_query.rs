@@ -532,11 +532,73 @@ export function EmptyArray() {
 
 #[test]
 fn demo_picker_initial_media_query_is_the_768_pixel_max_width() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo");
-    let model = extract(&root, Path::new("apps/canvas/src/preview.tsx")).expect("preview");
+    let project = tempfile::tempdir().expect("fixture");
+    let map_dir = project.path().join("src/features/map");
+    fs::create_dir_all(&map_dir).expect("map dir");
+    fs::write(
+        map_dir.join("MobileScreenDeck.tsx"),
+        r#"
+export type MobileViewMode = "deck" | "map";
+
+export function MobileScreenDeck({
+  mobileView,
+  onSelectMobileView,
+}: {
+  mobileView: MobileViewMode;
+  onSelectMobileView: (mode: MobileViewMode) => void;
+}) {
+  return (
+    <section data-mobile-view={mobileView}>
+      <button type="button" onClick={() => onSelectMobileView("map")}>
+        Map
+      </button>
+    </section>
+  );
+}
+"#,
+    )
+    .expect("deck");
+    fs::write(
+        project.path().join("src/preview.tsx"),
+        r#"
+import { useEffect, useState } from "react";
+import { MobileScreenDeck, type MobileViewMode } from "./features/map/MobileScreenDeck";
+
+function ScreenMap({ desktop }: { desktop: boolean }) {
+  return <div data-desktop={String(desktop)} />;
+}
+
+export function MapView() {
+  const [isMobile, setIsMobile] = useState(() => matchMedia("(max-width: 768px)").matches);
+  const [mobileView, setMobileView] = useState<MobileViewMode>("deck");
+  useEffect(() => {
+    const mq = matchMedia("(max-width: 768px)");
+    const onChange = () => setIsMobile(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  const showMobileDeck = isMobile && mobileView === "deck";
+  return (
+    <section className={"workspace" + (showMobileDeck ? " mobile-deck-active" : "")}>
+      <div className="map">
+        {showMobileDeck ? (
+          <MobileScreenDeck
+            mobileView={mobileView}
+            onSelectMobileView={setMobileView}
+          />
+        ) : (
+          <div className="overview-layer">
+            <ScreenMap desktop={!isMobile} />
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+"#,
+    )
+    .expect("preview");
+    let model = extract(project.path(), Path::new("src/preview.tsx")).expect("preview");
     let map = component(&model, "MapView");
     let mobile = slot(map, "isMobile");
     assert_eq!(mobile.ty, TypeRef::Boolean);

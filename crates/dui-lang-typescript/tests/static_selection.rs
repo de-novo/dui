@@ -16,19 +16,6 @@ fn write(path: &Path, text: impl AsRef<[u8]>) {
     fs::write(path, text.as_ref()).expect("write");
 }
 
-fn copy_dir(from: &Path, to: &Path) {
-    fs::create_dir_all(to).expect("dir");
-    for entry in fs::read_dir(from).expect("read dir") {
-        let entry = entry.expect("entry");
-        let dest = to.join(entry.file_name());
-        if entry.file_type().expect("type").is_dir() {
-            copy_dir(&entry.path(), &dest);
-        } else {
-            fs::copy(entry.path(), dest).expect("copy");
-        }
-    }
-}
-
 fn component<'a>(model: &'a SourceModel, name: &str) -> &'a dui_core::source_model::Component {
     model
         .components
@@ -434,13 +421,208 @@ fn viewer_bootstrap_models_the_public_manifest_without_decoding_a_graph() {
     );
 
     let project = tempfile::tempdir().expect("fixture");
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    copy_dir(&repo.join("apps/canvas/src"), &project.path().join("src"));
-    fs::copy(
-        repo.join("apps/canvas/index.html"),
-        project.path().join("index.html"),
-    )
-    .expect("html");
+    write(
+        &project.path().join("index.html"),
+        r#"<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>dui · Screen map</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/preview.tsx"></script>
+  </body>
+</html>
+"#,
+    );
+    write(
+        &project.path().join("src/data/archiveUrls.ts"),
+        r#"
+function staticArchiveBase(): string | null {
+  if (typeof document === "undefined") return null;
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="dui-static-archive"]');
+  const value = meta?.content?.trim();
+  return value ? value.replace(/\/+$/, "") : null;
+}
+
+export function isStaticArchiveMode(): boolean {
+  return staticArchiveBase() !== null;
+}
+
+export function runsIndexUrl(): string {
+  const base = staticArchiveBase();
+  return base ? `${base}/runs.json` : "/archive/runs.json";
+}
+
+export function archiveFileUrl(name: string, runKey: string): string {
+  const base = staticArchiveBase();
+  if (base) {
+    return `${base}/${encodeURIComponent(runKey)}/${encodeURIComponent(name)}`;
+  }
+  return `/archive/${encodeURIComponent(name)}?run=${encodeURIComponent(runKey)}`;
+}
+"#,
+    );
+    write(
+        &project.path().join("src/i18n/LocaleContext.tsx"),
+        r#"
+import { createContext, useContext, type ReactNode } from "react";
+
+type Messages = {
+  workspace: string;
+  selectWorkspace: string;
+  noSavedMaps: string;
+};
+
+const MESSAGES: Messages = {
+  workspace: "Workspace",
+  selectWorkspace: "Select workspace",
+  noSavedMaps: "No saved maps",
+};
+
+const LocaleContext = createContext({ t: MESSAGES });
+
+export function LocaleProvider({ children }: { children: ReactNode }) {
+  return (
+    <LocaleContext.Provider value={{ t: MESSAGES }}>
+      {children}
+    </LocaleContext.Provider>
+  );
+}
+
+export function useI18n() {
+  return useContext(LocaleContext);
+}
+"#,
+    );
+    write(
+        &project
+            .path()
+            .join("src/features/workspace/WorkspaceRail.tsx"),
+        r#"
+import { useI18n } from "../../i18n/LocaleContext";
+
+export type Run = {
+  key: string;
+  project: string;
+  branch?: string;
+  version?: string;
+  comparison?: unknown;
+  comparisonOnly?: boolean;
+};
+
+export function WorkspaceRail({ run, open }: { run?: Run; open: () => void }) {
+  const { t } = useI18n();
+  return (
+    <nav className="rail" aria-label={t.workspace}>
+      <button type="button" className="workspace-switch" onClick={open}>
+        <span className="rail-text">
+          <strong>{run?.project ?? t.selectWorkspace}</strong>
+        </span>
+      </button>
+    </nav>
+  );
+}
+"#,
+    );
+    write(
+        &project.path().join("src/features/model/ModelView.tsx"),
+        r#"
+export function ModelView() {
+  return <main className="model-view">Model</main>;
+}
+"#,
+    );
+    write(
+        &project.path().join("src/preview.tsx"),
+        r#"
+import { useState } from "react";
+import { createRoot } from "react-dom/client";
+import { archiveFileUrl, isStaticArchiveMode, runsIndexUrl } from "./data/archiveUrls";
+import { WorkspaceRail, type Run } from "./features/workspace/WorkspaceRail";
+import { LocaleProvider, useI18n } from "./i18n/LocaleContext";
+
+type Archive = { screens: { id: string; path: string }[] };
+
+function archiveUrl(name: string, run: Run) {
+  return archiveFileUrl(name, run.key);
+}
+
+function decodeOverview(raw: unknown): Archive {
+  return raw as Archive;
+}
+
+async function json(url: string) {
+  const response = await fetch(url);
+  if (!response.ok) throw Error("archive-load-failed");
+  return response.json();
+}
+
+function Viewer({
+  initialRuns,
+  run,
+  archive,
+  error,
+}: {
+  initialRuns: Run[];
+  run?: Run;
+  archive?: Archive;
+  error?: string;
+}) {
+  const { t } = useI18n();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  return (
+    <main className="viewer" data-runs={initialRuns.length} data-picker={pickerOpen ? "open" : "closed"}>
+      <WorkspaceRail run={run} open={() => setPickerOpen(true)} />
+      {archive && run ? (
+        <section>{run.project}</section>
+      ) : (
+        <output>{error ?? t.noSavedMaps}</output>
+      )}
+    </main>
+  );
+}
+
+const root = createRoot(document.getElementById("root")!);
+if (new URLSearchParams(location.search).get("view") === "model") {
+  const { ModelView } = await import("./features/model/ModelView");
+  root.render(
+    <LocaleProvider>
+      <ModelView />
+    </LocaleProvider>,
+  );
+} else {
+  let runs: Run[] = [],
+    run: Run | undefined;
+  try {
+    runs = await json(runsIndexUrl());
+    const key = new URLSearchParams(location.search).get("run");
+    run = key === null ? runs[0] : runs.find((r) => r.key === key);
+    if (key !== null && !run) throw Error("workspace-unavailable");
+    const compare =
+      isStaticArchiveMode() &&
+      run?.comparison &&
+      (run.comparisonOnly || new URLSearchParams(location.search).get("view") === "compare");
+    const archive =
+      run && !compare ? decodeOverview(await json(archiveUrl("graph.json", run))) : undefined;
+    root.render(
+      <LocaleProvider>
+        <Viewer initialRuns={runs} run={run} archive={archive} />
+      </LocaleProvider>,
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    root.render(
+      <LocaleProvider>
+        <Viewer initialRuns={runs} run={run} error={message} />
+      </LocaleProvider>,
+    );
+  }
+}
+"#,
+    );
     write(&project.path().join("archive/runs.json"), PUBLIC_RUNS);
     let model = extract(project.path(), Path::new("src/preview.tsx")).expect("viewer extract");
     let manifest = source_json(&model, "archive/runs.json");
