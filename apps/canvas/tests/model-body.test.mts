@@ -663,6 +663,86 @@ test("unknown and unsafe elements keep documented placeholder fallback without l
   assert.deepEqual(res.unresolved, ["x-widget", "iframe", "CustomCard", '"script"']);
 });
 
+test("shadow host projections gate light children and unknown content gets a placeholder", () => {
+  const light = (id: string, value: string): ModelNode => ({
+    id,
+    kind: "element",
+    tag: "span",
+    children: [{ id: id + "-text", kind: "text", parts: [{ kind: "literal", value }] }],
+  });
+  const host = (id: string, shadowRoot: ModelNode["shadowRoot"]): ModelNode => ({
+    id,
+    kind: "element",
+    tag: "section",
+    shadowRoot,
+    children: [light(id + "-light", "Light secret")],
+  });
+  const renderHost = (node: ModelNode) =>
+    withMockDom(() =>
+      drawModel(
+        modelWithRoot({ id: "root", kind: "element", tag: "body", children: [node] }),
+        "src/Page.tsx#Page",
+        { width: 390 },
+      ),
+    );
+
+  const closed = renderHost(
+    host("closed-host", {
+      version: 1,
+      mode: "closed",
+      slotAssignment: "named",
+      projection: "omitted",
+      omittedCause: "closed",
+    }),
+  );
+  assert.doesNotMatch(closed.markup, /Light secret/);
+  assert.match(closed.markup, /<[^>]+class="[^"]*dui-placeholder/);
+  assert.ok(closed.unresolved.includes("shadow root content is unknown"));
+
+  const exact = renderHost(
+    host("exact-host", {
+      version: 1,
+      mode: "open",
+      slotAssignment: "named",
+      projection: "default-slot",
+      children: [{ id: "slot", kind: "element", tag: "slot", children: [] }],
+      slots: [],
+      styleSheets: [],
+    }),
+  );
+  assert.match(exact.markup, /Light secret/);
+  assert.doesNotMatch(exact.markup, /<[^>]+class="[^"]*dui-placeholder/);
+
+  const empty = renderHost(
+    host("empty-host", {
+      version: 1,
+      mode: "open",
+      slotAssignment: "named",
+      projection: "represented",
+      children: [],
+      slots: [],
+      styleSheets: [],
+    }),
+  );
+  assert.doesNotMatch(empty.markup, /Light secret/);
+  assert.doesNotMatch(empty.markup, /<[^>]+class="[^"]*dui-placeholder/);
+
+  const sheetedEmpty = renderHost(
+    host("sheeted-empty-host", {
+      version: 1,
+      mode: "open",
+      slotAssignment: "named",
+      projection: "represented",
+      children: [],
+      slots: [],
+      styleSheets: [{ kind: "adopted", status: "readable", cssText: ":host{}" }],
+    }),
+  );
+  assert.doesNotMatch(sheetedEmpty.markup, /Light secret/);
+  assert.match(sheetedEmpty.markup, /<[^>]+class="[^"]*dui-placeholder/);
+  assert.ok(sheetedEmpty.unresolved.includes("shadow root scoped styles are unsupported"));
+});
+
 test("modeled body container preserves #421 root font sizing and rem isolation across iframe and shadow", () => {
   const model = modelWithRoot(
     {

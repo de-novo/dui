@@ -871,6 +871,7 @@ impl Build<'_> {
             generated_text: None,
             marker: None,
             children,
+            shadow_root: None,
             location: node.location.clone(),
         }))
     }

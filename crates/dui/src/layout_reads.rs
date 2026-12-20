@@ -7152,6 +7152,7 @@ mod tests {
             generated_text: None,
             marker: None,
             children,
+            shadow_root: None,
             location: location(),
         }
     }
