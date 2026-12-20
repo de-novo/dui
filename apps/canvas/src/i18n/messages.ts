@@ -198,6 +198,7 @@ export type Messages = {
   noDeclaredScreens: string;
   routeCondition: string;
   redirectedFrom: (routes: string) => string;
+  observedRedirectFrom: (routes: string) => string;
   unrenderable: string;
   links: string;
   discovered: string;
@@ -469,6 +470,7 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     noDeclaredScreens: "No screen declarations found",
     routeCondition: "Condition",
     redirectedFrom: (routes) => `Declared redirect from ${routes}`,
+    observedRedirectFrom: (routes) => `Redirect observed in every state from ${routes}`,
     unrenderable: "Unrenderable",
     links: "Links",
     discovered: "Discovered",
@@ -738,6 +740,7 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     noDeclaredScreens: "未发现屏幕声明",
     routeCondition: "条件",
     redirectedFrom: (routes) => `声明的重定向来源：${routes}`,
+    observedRedirectFrom: (routes) => `在所有状态下执行观察到的重定向来源：${routes}`,
     unrenderable: "无法渲染",
     links: "链接",
     discovered: "已发现",
@@ -1010,6 +1013,7 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     noDeclaredScreens: "화면 선언을 찾지 못했습니다",
     routeCondition: "조건",
     redirectedFrom: (routes) => `선언된 리디렉션 출발 경로: ${routes}`,
+    observedRedirectFrom: (routes) => `모든 상태에서 실행으로 관측된 리디렉션 출발 경로: ${routes}`,
     unrenderable: "렌더 불가",
     links: "링크",
     discovered: "발견됨",
