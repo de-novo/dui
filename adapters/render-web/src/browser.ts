@@ -1683,6 +1683,120 @@ function unprovenReplacedSizeReason(
   return undefined;
 }
 
+type HtmlNonNegativeInteger =
+  | { kind: "value"; value: number }
+  | { kind: "invalid" }
+  | { kind: "unproven" };
+
+// HTML reflects canvas dimensions as `unsigned long`; reflection uses the inclusive
+// range 0..=2^31-1. Larger attribute integers are syntactically valid, but finite
+// canvas implementations do not prove that they use the mathematical value as the
+// bitmap dimension. They must not fall back to the default because they are not
+// parse errors; the dependent fit stays unproven instead.
+const MAX_PROVEN_CANVAS_DIMENSION = 2147483647;
+
+function htmlNonNegativeInteger(value: unknown): HtmlNonNegativeInteger {
+  const text = String(value);
+  let index = 0;
+  while (index < text.length && /[\t\n\f\r ]/.test(text[index])) index += 1;
+  let negative = false;
+  if (text[index] === "+") index += 1;
+  else if (text[index] === "-") {
+    negative = true;
+    index += 1;
+  }
+  const firstDigit = index;
+  while (index < text.length && text[index] >= "0" && text[index] <= "9") index += 1;
+  if (index === firstDigit) return { kind: "invalid" };
+  let parsed = 0;
+  let outsideProvenRange = false;
+  for (const digit of text.slice(firstDigit, index)) {
+    if (outsideProvenRange) continue;
+    const next = parsed * 10 + digit.charCodeAt(0) - 48;
+    if (next > MAX_PROVEN_CANVAS_DIMENSION) outsideProvenRange = true;
+    else parsed = next;
+  }
+  if (negative) {
+    return parsed === 0 && !outsideProvenRange ? { kind: "value", value: 0 } : { kind: "invalid" };
+  }
+  return outsideProvenRange ? { kind: "unproven" } : { kind: "value", value: parsed };
+}
+
+function canvasBitmapDimension(
+  node: Json,
+  scope: RenderScope,
+  property: "width" | "height",
+  fallback: number,
+): number | undefined {
+  const attribute = node.props?.[property] as Json | undefined;
+  if (attribute === undefined) return fallback;
+  const value = evaluateExpr(attribute, scope);
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "boolean") return fallback;
+  const parsed = htmlNonNegativeInteger(value);
+  if (parsed.kind === "invalid") return fallback;
+  return parsed.kind === "value" ? parsed.value : undefined;
+}
+
+function provenReplacedNaturalDimensions(
+  node: Json,
+  scope: RenderScope,
+): { width: number; height: number } | undefined {
+  const tag = String(node.tag ?? "").toLowerCase();
+  if (tag === "canvas") {
+    const width = canvasBitmapDimension(node, scope, "width", 300);
+    const height = canvasBitmapDimension(node, scope, "height", 150);
+    return width && height ? { width, height } : undefined;
+  }
+  if (tag !== "img" && tag !== "video") return undefined;
+  const width = positiveLengthValue(evaluateExpr(node.props?.intrinsicWidth as Json, scope));
+  const height = positiveLengthValue(evaluateExpr(node.props?.intrinsicHeight as Json, scope));
+  return width && height ? { width, height } : undefined;
+}
+
+// CSS Images 3 §4.3 sizes the concrete object before §4.5/§4.6 fit and position it.
+// `fill` always uses the element's own content box, but the other fits need natural-size
+// evidence. Never let the browser invent that evidence for the model: without it the fit
+// stays unresolved and neither half of the fitted placement is applied.
+function applyReplacedContentFit(
+  element: HTMLElement,
+  node: Json,
+  values: StyleValues,
+  input: Required<RenderInput>,
+  scope: RenderScope,
+  unresolved: UnresolvedIssue[],
+): void {
+  const tag = String(node.tag ?? "").toLowerCase();
+  if (!REPLACED_ELEMENT_TAGS.has(tag)) return;
+  const fitValue = values.replacedContentFit;
+  const positionValue = values.replacedContentPosition;
+  const fitDeclared = (node.style ?? []).some(
+    (declaration: Json) =>
+      declaration.property === "replacedContentFit" &&
+      conditionActive(declaration.when, element, scope),
+  );
+  const fit = keywordCss(fitValue);
+  if (!fitDeclared && !positionValue) return;
+  // Positioning depends on the concrete object size chosen by the fit. When a declared
+  // fit itself is unresolved or outside the closed vocabulary, do not fall back to the
+  // initial fill silently and paint half of the dependent placement.
+  if (fitDeclared && (!fit || !["fill", "contain", "cover", "none", "scale-down"].includes(fit)))
+    return;
+  const effectiveFit = fit ?? "fill";
+  if (effectiveFit !== "fill" && !provenReplacedNaturalDimensions(node, scope)) {
+    unresolved.push({
+      property: "replacedContentFit",
+      text: effectiveFit,
+      reason: `replaced content natural dimensions are unproven; ${effectiveFit} cannot resolve the concrete object size`,
+    });
+    return;
+  }
+  if (fit) element.style.objectFit = fit;
+  if (positionValue?.kind === "position") {
+    element.style.objectPosition = fillPositionCss(positionValue, input);
+  }
+}
+
 function neutralizeUnprovenReplacedSize(
   element: HTMLElement,
   node: Json,
@@ -2909,12 +3023,18 @@ const MODELED_LIST_MARKER_INLINE_PROPERTIES = new Set([
   "listStylePosition",
   "listStyleImage",
 ]);
+const MODEL_GATED_INLINE_STYLE_PROPERTIES = new Set(["object-fit", "object-position"]);
 
 function applyInlineStyleProp(element: HTMLElement, node: Json, scope: RenderScope): void {
   for (const [name, entry] of evaluatedInlineStyle(node, scope)) {
     if (MODELED_LIST_MARKER_INLINE_PROPERTIES.has(name)) continue;
     const css = inlineStyleCss(name, entry);
-    if (css !== undefined) element.style.setProperty(reactStylePropertyName(name), css);
+    const property = reactStylePropertyName(name);
+    // The model renderer can withhold replaced-content fitting when the natural-size
+    // proof is missing. Never let the source style object reapply what the model gate
+    // deliberately withheld.
+    if (css !== undefined && !MODEL_GATED_INLINE_STYLE_PROPERTIES.has(property))
+      element.style.setProperty(property, css);
   }
 }
 
@@ -3511,6 +3631,14 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         computed.unresolved,
         entry.node.marker as Json | undefined,
       );
+      applyReplacedContentFit(
+        entry.element,
+        entry.node,
+        computed.values,
+        input,
+        entry.scope,
+        computed.unresolved,
+      );
       applyInlineStyleProp(entry.element, entry.node, entry.scope);
       clearUncertainPositionStyles(entry.element, computed.unresolved);
       if (entry.presenceUnproven) {
@@ -3813,6 +3941,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       computed.unresolved,
       node.marker as Json | undefined,
     );
+    applyReplacedContentFit(element, node, computed.values, input, scope, computed.unresolved);
     applyInlineStyleProp(element, node, scope);
     clearUncertainPositionStyles(element, computed.unresolved);
     if (renderedEntry.presenceUnproven) {
