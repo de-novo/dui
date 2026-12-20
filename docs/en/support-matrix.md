@@ -434,7 +434,7 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `contain-intrinsic-inline-size` | conservative |
 | `contain-intrinsic-size` | conservative |
 | `contain-intrinsic-width` | conservative |
-| `container-name` | conservative |
+| `container-name` | container-query |
 | `content` | conservative |
 | `content-visibility` | conservative |
 | `corner-block-end-shape` | conservative |
@@ -543,7 +543,7 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `position-try-order` | conservative |
 | `position-visibility` | conservative |
 | `print-color-adjust` | print |
-| `quotes` | conservative |
+| `quotes` | generated-content |
 | `r` | conservative |
 | `reading-flow` | conservative |
 | `reading-order` | conservative |
