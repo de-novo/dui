@@ -1057,13 +1057,17 @@ fn watch_loop(
             semantic_service.as_deref_mut(),
         ) {
             Ok((model, stats)) => {
-                let model = apply_hot_semantic_overlay(
+                let mut model = apply_hot_semantic_overlay(
                     &source_root,
                     model,
                     &mut semantic_service,
                     &mut semantic_rows,
                     &[],
                     true,
+                );
+                crate::document_ancestry::carry_forward_document_ancestry(
+                    previous.as_ref(),
+                    &mut model,
                 );
                 let model = Arc::new(model);
                 let changed_scan = Vec::new();
@@ -1188,13 +1192,17 @@ fn watch_loop(
                 semantic_service.as_deref_mut(),
             ) {
                 Ok((model, stats)) => {
-                    let model = apply_hot_semantic_overlay(
+                    let mut model = apply_hot_semantic_overlay(
                         &source_root,
                         model,
                         &mut semantic_service,
                         &mut semantic_rows,
                         &changed,
                         structure_changed,
+                    );
+                    crate::document_ancestry::carry_forward_document_ancestry(
+                        previous.as_ref(),
+                        &mut model,
                     );
                     let model = Arc::new(model);
                     let extraction_ms = extraction_started.elapsed().as_secs_f64() * 1000.0;

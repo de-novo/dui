@@ -679,6 +679,47 @@ fn archived_shell_hash(archive: &Path, entry: &serde_json::Map<String, Value>) -
     hash_file(&archive.join(html), ARCHIVED_DOCUMENT_MAX_BYTES)
 }
 
+/// Whether every proof input is still exactly the current extraction input set. The proof
+/// binds the complete set, not only files on the endpoint path, so adding, removing or editing
+/// any extraction input invalidates the evidence even when the endpoint chain is unchanged.
+pub(crate) fn proof_inputs_match_model(
+    proof: &sm::DocumentAncestryProof,
+    model: &sm::SourceModel,
+) -> bool {
+    if proof.build.inputs.len() != model.files.len() {
+        return false;
+    }
+    let files: BTreeMap<&str, &str> = model
+        .files
+        .iter()
+        .map(|file| (file.path.as_str(), file.sha256.as_str()))
+        .collect();
+    let mut inputs = BTreeSet::new();
+    proof.build.inputs.iter().all(|input| {
+        inputs.insert(input.path.as_str())
+            && files.get(input.path.as_str()).copied() == Some(input.sha256.as_str())
+    }) && inputs.len() == proof.build.inputs.len()
+}
+
+/// Carry verified archive evidence into a freshly extracted hot-reload model only while its
+/// complete extraction input set is byte-identical. Fresh extraction cannot see the build
+/// mapping artifact; copying the proof in the exact-input case avoids losing already verified
+/// evidence, while any edit or file-set change naturally drops it again.
+pub(crate) fn carry_forward_document_ancestry(
+    previous: &sm::SourceModel,
+    current: &mut sm::SourceModel,
+) {
+    if !current.document_ancestry.is_empty() || previous.document_ancestry.is_empty() {
+        return;
+    }
+    current.document_ancestry = previous
+        .document_ancestry
+        .iter()
+        .filter(|proof| proof_inputs_match_model(proof, current))
+        .cloned()
+        .collect();
+}
+
 /// Drop proofs whose archived initial document or mapping bytes no longer match the digests
 /// bound into the model. This is deliberately conservative: missing route evidence, a wrong
 /// route, changed bytes or malformed metadata all keep the external boundary represented.
@@ -752,5 +793,73 @@ pub(crate) fn verify_archived_proofs(
             message: format!("route {route}: document ancestry evidence was not used: {reason}"),
             location: None,
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    const ZERO: &str = "0000000000000000000000000000000000000000000000000000000000000000";
+    const ONE: &str = "1111111111111111111111111111111111111111111111111111111111111111";
+
+    fn model(files: Vec<Value>, proofs: Vec<Value>) -> sm::SourceModel {
+        serde_json::from_value(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":files,
+            "screens":[],
+            "components":[],
+            "documentAncestry":proofs,
+        }))
+        .expect("test model")
+    }
+
+    fn file(path: &str, sha256: &str) -> Value {
+        json!({"path":path,"language":"typescript","sha256":sha256})
+    }
+
+    fn proof(input_sha256: &str) -> Value {
+        json!({
+            "identity":"build-element-mapping",
+            "app":".",
+            "route":"/",
+            "initialState":"default",
+            "output":"dist/index.html",
+            "documentSha256":ZERO,
+            "build":{
+                "idSha256":ZERO,
+                "mappingSha256":ZERO,
+                "inputs":[{"path":"src/test.tsx","sha256":input_sha256}],
+            },
+            "parent":{"element":"body","document":"/html[1]/body[1]"},
+            "child":{"element":"div","document":"/html[1]/body[1]/div[1]"},
+            "sourceInstancePath":["body","div"],
+            "documentPath":["/html[1]/body[1]","/html[1]/body[1]/div[1]"],
+        })
+    }
+
+    #[test]
+    fn hot_reload_carries_proof_only_for_the_exact_input_set() {
+        let previous = model(vec![file("src/test.tsx", ZERO)], vec![proof(ZERO)]);
+        let mut unchanged = model(vec![file("src/test.tsx", ZERO)], vec![]);
+        carry_forward_document_ancestry(&previous, &mut unchanged);
+        assert_eq!(unchanged.document_ancestry.len(), 1);
+
+        for mut current in [
+            model(vec![file("src/test.tsx", ONE)], vec![]),
+            model(
+                vec![file("src/test.tsx", ZERO), file("src/unrelated.tsx", ZERO)],
+                vec![],
+            ),
+            model(vec![], vec![]),
+        ] {
+            carry_forward_document_ancestry(&previous, &mut current);
+            assert!(
+                current.document_ancestry.is_empty(),
+                "changed, added or missing extraction inputs must drop the proof"
+            );
+        }
     }
 }

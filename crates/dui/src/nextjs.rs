@@ -680,6 +680,11 @@ fn attach_execution_inputs(
             &right.child.element,
         ))
     });
+    model.document_ancestry.dedup_by(|left, right| {
+        left.route == right.route
+            && left.parent.element == right.parent.element
+            && left.child.element == right.child.element
+    });
     if staged_routes > 0 {
         copy_directory_bounded(&static_dir, &view.join("_next/static"), &mut total)?;
         copy_directory_bounded(&app.join("public"), &view, &mut total)?;
