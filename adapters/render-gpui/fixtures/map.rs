@@ -54,6 +54,12 @@ pub fn demo() -> String {
             .iter()
             .enumerate()
         {
+            let display = match *city {
+                "Seoul" => "서울",
+                "Kyoto" => "京都",
+                "Osaka" => "大阪",
+                _ => city,
+            };
             let id = city_index * 5 + step;
             let location =
                 json!({"file":"Guide.tsx","line":id+1,"column":1,"start":id*2,"end":id*2+1});
@@ -68,7 +74,7 @@ pub fn demo() -> String {
             let root = page.node("root",json!({"display":"flex","direction":"column","gap":22,
                 "boxSizing":"border-box","paddingTop":36,"paddingStart":30,"paddingEnd":30,"height":844,"background":"#fffaf0"}),vec![
                 page.label("brand",&format!("CITY GUIDE    /    0{}",step+1),19,ink),
-                page.label("city",city,56,"#202536"),
+                page.label("city",display,56,"#202536"),
                 page.node("poster",json!({"height":326,"background":paper,"display":"flex","direction":"row",
                     "alignItems":"center","justifyContent":"center","gap":6,"borderRadius":16}),skyline),
                 page.label("title",title,38,"#202536"),
@@ -77,7 +83,7 @@ pub fn demo() -> String {
                     "paddingTop":19,"paddingStart":24}),vec![page.label("action",if step==4 {"Show pass"} else {"Continue"},24,"#ffffff")])
             ]);
             let component = format!("component:{id:02}");
-            screens.push(json!({"id":format!("screen:{id:02}"),"name":format!("{city} {title}"),
+            screens.push(json!({"id":format!("screen:{id:02}"),"name":format!("{display} {title}"),
                 "route":format!("/{city}/{title}").to_lowercase(),"component":component,"origin":"syntax","location":location}));
             components.push(json!({"id":component,"name":format!("{city}{title}"),"location":location,"root":root,
                 "slots":[{"id":format!("slot:{id}"),"name":"Pass","kind":"local","origin":"syntax","location":location,

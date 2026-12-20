@@ -69,7 +69,7 @@ fn shared_family_names(stack: &str) -> Vec<String> {
 }
 
 #[cfg(target_family = "wasm")]
-const PLATFORM_TEXT_FALLBACKS: &[&str] = &["Roboto"];
+const PLATFORM_TEXT_FALLBACKS: &[&str] = &["Roboto", "Droid Sans Fallback"];
 #[cfg(not(target_family = "wasm"))]
 const PLATFORM_TEXT_FALLBACKS: &[&str] = &[
     ".SystemUIFont",
@@ -455,6 +455,7 @@ pub struct SharedLayout {
     pub tree: BoxTree,
     pub coverage: GlyphCoverage,
     pub probe_missing: usize,
+    pub missing_by_probe: BTreeMap<&'static str, usize>,
 }
 
 /// Run the shared layout engine with GPUI measurement. Fixed Hangul, CJK and emoji
@@ -473,6 +474,7 @@ pub fn layout_shared(
         .ok_or_else(|| "model has no components".to_owned())?;
     let coverage = GlyphCoverage::default();
     let mut measurer = GpuiTextMeasurer::new(text_system, coverage.clone());
+    let mut missing_by_probe = BTreeMap::new();
     for probe in ["한국어", "中文漢字", "😀"] {
         let style = TextStyle {
             font: dui_layout::TextFont {
@@ -489,7 +491,9 @@ pub fn layout_shared(
             white_space: "normal".to_owned(),
             overflow_wrap: "normal".to_owned(),
         };
+        let before = coverage.missing.get();
         measurer.measure(probe, &style, None);
+        missing_by_probe.insert(probe, coverage.missing.get() - before);
     }
     let probe_missing = coverage.missing.get();
     let input = LayoutInput {
@@ -506,6 +510,7 @@ pub fn layout_shared(
         tree,
         coverage,
         probe_missing,
+        missing_by_probe,
     })
 }
 

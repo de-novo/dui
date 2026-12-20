@@ -1,11 +1,37 @@
 {
+  "archives": [
+    {
+      "input": "directory",
+      "painted": 2,
+      "edges": 2,
+      "overflow": 0
+    },
+    {
+      "input": "/graph.json",
+      "painted": 2,
+      "edges": 2,
+      "overflow": 0
+    },
+    {
+      "input": "/overview.json",
+      "painted": 2,
+      "edges": 2,
+      "overflow": 0
+    },
+    {
+      "input": "/source-model.json",
+      "painted": 2,
+      "edges": 2,
+      "overflow": 0
+    }
+  ],
   "output": "map-390x844.png",
   "errors": [],
   "heap": {
-    "usedSize": 1800884,
-    "totalSize": 4194304,
-    "embedderHeapUsedSize": 791392,
-    "backingStorageSize": 164094
+    "usedSize": 1843184,
+    "totalSize": 3932160,
+    "embedderHeapUsedSize": 907944,
+    "backingStorageSize": 172708
   },
   "interactions": [
     "zoom button",
@@ -23,13 +49,23 @@
     "clear filter",
     "plus",
     "minus",
-    "reset"
+    "reset",
+    "phone viewport",
+    "preedit ㅅ",
+    "preedit 서",
+    "preedit 서울",
+    "Korean search",
+    "Korean selection",
+    "selected text",
+    "copy text",
+    "copy source"
   ],
   "width": 390,
   "height": 844,
   "environment": {
-    "firstMapFrameMs": 228.40000009536743,
-    "wasmBytes": 27000832,
+    "firstMapFrameMs": 235.70000004768372,
+    "wasmBytes": 30474240,
+    "overflow": 0,
     "innerWidth": 390,
     "innerHeight": 844,
     "devicePixelRatio": 1,
@@ -39,6 +75,13 @@
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.0.0 Safari/537.36"
   },
   "state": {
+    "selection": null,
+    "probeMissing": 1,
+    "missingByProbe": {
+      "中文漢字": 0,
+      "한국어": 0,
+      "😀": 1
+    },
     "ready": true,
     "error": null,
     "renderer": "gpui",

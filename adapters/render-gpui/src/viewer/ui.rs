@@ -84,7 +84,7 @@ impl Viewer {
             .id(("details", i))
             .flex()
             .flex_col()
-            .gap(px(12.))
+            .gap(px(if self.small(window) { 8. } else { 12. }))
             .p(px(16.))
             .overflow_y_scroll();
         for (index, choice) in card.choices.iter().enumerate() {
@@ -107,11 +107,7 @@ impl Viewer {
             self.env.width, self.env.height
         ));
         match &card.frame {
-            Err(error) => {
-                body = body
-                    .child(format!("Unrenderable · {error}"))
-                    .child(card.source.clone())
-            }
+            Err(error) => body = body.child(error.clone()).child(card.source.clone()),
             Ok(frame) => {
                 let root = &frame.layout.tree.root;
                 let node = self
@@ -199,6 +195,9 @@ impl Viewer {
                     .child(self.button("close", "Close", Action::Close, cx).flex_none()),
             )
             .child(body)
+            .when(cfg!(target_family = "wasm"), |s| {
+                s.child(div().flex_none().h(px(60.)))
+            })
     }
 }
 
@@ -319,24 +318,26 @@ impl Render for Viewer {
                 self.visible.len(),
                 if small { "" } else { " screens" }
             )))
-            .child(
-                self.button("find", filter, Action::Filter, cx)
-                    .max_w(px(if small { 92. } else { 220. }))
-                    .truncate()
-                    .when(self.searching, |s| s.border_2().border_color(rgb(p.accent))),
-            )
-            .child(self.button(
-                "viewport",
-                format!("{}×{}", self.env.width, self.env.height),
-                Action::Viewport,
-                cx,
-            ))
-            .child(self.button(
-                "theme",
-                if self.dark() { "Light" } else { "Dark" },
-                Action::Theme,
-                cx,
-            ));
+            .when(!cfg!(target_family = "wasm"), |s| {
+                s.child(
+                    self.button("find", filter, Action::Filter, cx)
+                        .max_w(px(if small { 92. } else { 220. }))
+                        .truncate()
+                        .when(self.searching, |s| s.border_2().border_color(rgb(p.accent))),
+                )
+                .child(self.button(
+                    "viewport",
+                    format!("{}×{}", self.env.width, self.env.height),
+                    Action::Viewport,
+                    cx,
+                ))
+                .child(self.button(
+                    "theme",
+                    if self.dark() { "Light" } else { "Dark" },
+                    Action::Theme,
+                    cx,
+                ))
+            });
         let footer = bar()
             .bottom_0()
             .border_t_1()
