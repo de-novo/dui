@@ -5,8 +5,7 @@
 > **部分过期**：英文版已加入"执行构建后的 JS，不再模拟"决定（2026-12-04，#762）以及构建后服务器输出执行扩展（2026-12-07，#875/#905）；本译文尚未更新。请以英文为准。
 >
 > 2026-12-18：英文版新增决定：模型样式词汇是各平台屏幕可见概念的并集，而非共同子集；模型尚无法表达的胜出声明保留在 `unmodeledStyle` 中作为受跟踪的缺口，不会按原文直接应用（#1491）。本译文尚未同步。
-> 2026-12-18：英文版新增决定：渲染器与整个查看器（地图、卡片、侧边栏、检查器）是同一个 GPUI 应用，桌面端原生运行，浏览器中以 WebAssembly 运行；GPUI 只在 `dui-layout` 计算的位置绘制。另新增决定：原生技术栈也以无需模拟器的官方工具链执行为目标（#1493、#1494、#1495）。本译文尚未同步。
-> 2026-12-20：英文版新增 #1494 GPUI 探索第 1–6 步结果（第 6 步无头 PNG 未达成）及交互式查看器切换的 Go 建议。本译文尚未同步。
+> 2026-12-18：英文版新增决定：原生技术栈也以无需模拟器的官方工具链执行为目标（#1495）。本译文尚未同步。
 
 ## 目标
 
@@ -151,7 +150,7 @@ flowchart TD
 | 6. Slots, state, and lists | v0.3.0 | 在 UI 中切换槽位值、已声明状态和列表数量（0、1、many）。根据列表项 schema 自动生成 mock 项。隐藏或未知类型保持为占位。 | 切换 `isOpen` 或列表数量时，画面在无网络、无处理函数的情况下变化。已保存的值集会保留。 |
 | 7. Optional render machine | v0.3.x | 通用校验任务：输入 surface、cell、state、size，输出 frame、render tree 和 fidelity。关于常驻渲染服务器和并发浏览器工作的议题（[#343](https://github.com/de-novo/dui/issues/343)、[#344](https://github.com/de-novo/dui/issues/344)）属于这条轨道，而不是默认地图。 | 任务运行时记录保真度。默认地图 CI 仍不使用浏览器。 |
 | 8. Figma export | after v0.3.0 | 仅根据模型创建画板和变体。在可能时把 token 名称映射为 Figma 变量。 | 只读导出不需要快照。 |
-| 9. GPUI canvas | from v1.0.0 | 尝试单一的 Rust/GPUI 画布渲染器：在桌面上以原生方式运行，在 Web 应用画布中以 WASM 运行（WebGPU，回退为 WebGL2）。React 外壳（列表、设置、表单）留在画布之外。基础组件使用 GPUI Kit。 | 前提：包含网页后端的稳定官方 `gpui` crate；已验证韩语 IME 和文本选择。规划仅存在于 Web 的缺口：用于无障碍、文本选择和查找的 DOM 覆盖层；打包字体；在上游提供稳定版退出选项之前，默认 Web 构建需要 nightly Rust；单一画布窗口。对照 TypeScript 渲染器测量打包体积和标签页内存并记录数字（已公布的参考值是 Zed 的 Delta 网页打包，约 23MB）。在这些测量上胜出之前，GPUI 画布保持为可选项。在此之前，默认屏幕渲染器仍是最小 TypeScript/DOM 渲染器。应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）：所有交互界面都迁移到该应用；参见 [GPUI 应用边界](#gpui-app-boundary)。 |
+| 9. GPUI viewer | 2026-12-20 已发布（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）；无头 PNG 单独跟踪 | 同一个 GPUI 应用即整个查看器（地图、卡片、侧边栏、检查器），桌面端原生运行（`apps/desktop` 中的 `dui desktop`），浏览器中以单线程 WebAssembly 运行（`adapters/render-gpui`，2026-12-18 决定，[#1493](https://github.com/de-novo/dui/issues/1493)）。仅在 `dui-layout` 计算的几何和文本位置绘制模型内容。 | 切换条件：通过许可证检查的 GPUI 0.3 升级；无需 COOP/COEP 响应头即可提供的单线程 stable-Rust Web 构建；在桌面与 Web 上绘制同一模型并记录像素差异；在 40 张卡片地图上对照 React 查看器记录包体积、标签页内存和首帧时间；验证键盘访问、焦点、韩语 IME、文本选择与查找、无障碍（必要时使用 DOM 覆盖层）、主题及两种视口；无头 PNG 输出。2026-12-20 探索结果：第 1–5 步通过，第 6 步（无头 PNG）未达成；交互式查看器切换已在 `main` 发布（`dui.sh/demo/`、落地页 `site/index.html`、`site/ko.html`、`site/zh-CN.html`、`dui open`、使用 `DUI_EMBED_GPUI_WASM=1` 并省略 `apps/canvas` 的发行二进制、`DUI_SKIP_CANVAS=1`、通过共享 `dui-layout` 多根几何和 GPUI 绘制器渲染 `expanded-model.json` 的 `dui desktop`，以及运行 11 个 GPUI WebAssembly 查看器验证脚本套件的 `.github/workflows/gpui-viewer.yml`），`apps/canvas` 已弃用为显式选用的兼容回退，第 6 步（无头 PNG）单独跟踪（[结果](#gpui-spike-result)）。应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）：参见 [GPUI 应用边界](#gpui-app-boundary)。 |
 
 **第 2 阶段测量（2026-11-27）。** 在一台笔记本上用发布构建端到端运行 `dui map --build-dir`，每项在同一主目录中运行两次（[#368](https://github.com/de-novo/dui/issues/368)）。对显式目标的第二次运行会重新渲染所有格子，因此截图路径从中得不到加速。文件变更后的真正增量更新属于第 5 阶段。
 
@@ -185,16 +184,38 @@ flowchart TD
 
 首个概念验证使用若干 obora 设计系统组件（Button、Input、Badge）和两三个 obora 屏幕。
 
-**GPUI 画布（自 v1.0.0）。** 在默认近似渲染器就位之后，从优化出发，尝试单一的 Rust/GPUI 画布渲染器：同一份代码在桌面上以原生方式运行，在 Web 应用画布中以 WASM 运行（WebGPU，回退为 WebGL2）。React 外壳（列表、设置、表单）留在画布之外。基础组件来自 GPUI Kit。这是在应用内运行的渲染器，不是无头浏览器，也不改变默认地图路径的[绝不做的事](#never)规则。
+**GPUI 查看器（2026-12-18 决定，修订 2026-11-27 的 GPUI 画布尝试）。** 同一个 GPUI 应用即整个查看器：地图、卡片、侧边栏和检查器。同一份代码在桌面上原生运行，在浏览器中以 WebAssembly 运行。应用内搜索、选择和快捷键只实现一次，由桌面端和 Web 共用。这是由用户打开的应用，而不是无头浏览器，也不改变默认地图路径的[绝不做的事](#never)规则（[#1493](https://github.com/de-novo/dui/issues/1493)）。
 
-GPUI Kit 的 Web 路径是组件展示，而非经过验证的生产 Web 应用路径，因此这仍是一次尝试。须等到官方 `gpui` crate 稳定且包含网页后端，并在该后端上验证韩语 IME 和文本选择之后再开始。需要预先规划的仅存在于 Web 的缺口如下：浏览器后端没有无障碍树（桌面端使用 AccessKit），因此用 DOM 覆盖层补齐无障碍、文本选择和查找；无法读取系统字体，必须打包字体；在上游提供稳定版退出选项之前，默认 Web 构建需要 nightly Rust；网页后端只使用一个画布窗口。应用内搜索、选择和快捷键在 GPUI 中实现一次，供桌面和 Web 共用。必须对照 TypeScript 渲染器测量打包体积和标签页内存并记录数字。已公布的参考值是 Zed 的 Delta 网页打包，约 23MB；该数字既不是 dui 的测量结果，也不是目标。在这些测量上胜出之前，GPUI 画布保持为可选项。在此之前，默认屏幕渲染器是最小 TypeScript/DOM 渲染器。
+2026-11-27 的前提条件已经变化。GPUI 现已位于独立仓库中，版本号 0.3.0，采用 Apache-2.0 许可。其 Web 后端使用 WebGPU 绘制并回退到 WebGL2。基于 stable Rust 的单线程 Web 构建已经可行，因此 GitHub Pages 等静态托管无需跨源隔离响应头。无头渲染也已存在，单元证明和 CLI 图像或许无需屏幕截图。探索（[#1494](https://github.com/de-novo/dui/issues/1494)）中需验证的项目如下：
+- Web 后端是否暴露无障碍树。如未暴露，则用 DOM 覆盖层补齐无障碍、文本选择和查找。
+- 字体必须随包打包。
+- Web 后端是否支持多于一个画布窗口。2026-11-27 评审时仅支持单个窗口。
+- 须对照 React 查看器测量包体积和标签页内存。已公布的参考值是 Zed 的 Delta 网页打包（约 23 MB），这并非 dui 的测量值或目标。
+
+<a id="gpui-spike-result"></a>
+**GPUI 探索结果（2026-12-20 记录，[#1494](https://github.com/de-novo/dui/issues/1494)）。** 证据：[GPUI 渲染器](render-gpui.md#viewer-switch-gates)、[渲染证据](../../adapters/render-gpui/evidence/render-evidence.md)和[地图查看器测量](../../adapters/render-gpui/evidence/map-viewer.md)。
+
+| 步骤 | 结果 |
+|---|---|
+| 1. 升级 | 通过。`gpui 0.3.0` + `gpui_platform 0.3.0`，且许可证审计通过。升级前后单元证明清单均为 377 个 supported。这 377 项中有 349 项严格证明在 GPUI 0.2 和 0.3 下均通过。 |
+| 2. Web 构建 | 通过。单线程 stable-Rust WebAssembly：1 个非共享内存、`crossOriginIsolated=false`，无需 COOP 或 COEP 响应头即可提供。默认使用 WebGPU，并已验证 WebGL2 回退。 |
+| 3. 仅模型绘制 | 几何通过。卡片仅在 `dui-layout` 盒模型和文本位置绘制。WebGPU 与 WebGL2 仅在文本抗锯齿上有差异：837 像素，390×844 下为 0.254%，1440×920 下为 0.063%。由于桌面截图使用 2× 缩放倍率，未记录桌面与 Web 的像素差异。 |
+| 4. 大量卡片 | 已测量。在 40 张卡片的 City Guide 上，首帧耗时在 1440×920 下为 316 ms，在 390×844 下为 278 ms。初始资源为 7,283,805 gzip 字节（其中 WASM 占 5,457,305 字节）；React 查看器构建产物为 352,727 字节。WASM 线性内存约为 31–34 MB。未在同一张地图上测量 React 的首帧时间和内存。 |
+| 5. 查看器闸门 | 在 1440×920 和 390×844 下均通过键盘与焦点、韩语 IME（搜索与评论）、文本选择与复制、查找、无障碍 DOM 覆盖层、浅色和深色主题、`?view=compare` 深层链接，以及实时 `dui open` 评论检查。 |
+| 6. 无头图像 | 未达成。GPUI 0.3 仅在 `test-support` 特性下提供无头捕获，开启后会向适配器锁文件引入测试和基准测试依赖。CLI 图像和单元证明保留真实窗口捕获路径。 |
+
+**建议：Go** — 将交互式查看器界面（`dui open` 与 `dui.sh/demo/`）切换至 GPUI 应用，第 6 步单独跟踪。第 1–5 步全部通过，且任何查看器路径都不需要无头 PNG。代价是更大的首次下载体积，以及缺少 React 内存与首帧时间的对比数据。在无需测试专用依赖的无头渲染器出现之前，CLI PNG 输出保留现有路径。
+
+**已发布状态（2026-12-20，[#1611](https://github.com/de-novo/dui/issues/1611)）。** 单一 GPUI 查看器已在 `main` 发布：`dui.sh/demo/` 运行单线程 GPUI WebAssembly 查看器（`adapters/render-gpui`），落地页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`）展示真实 GPUI 截图，`dui open` 在可用时默认提供 GPUI WebAssembly，发行二进制（`DUI_EMBED_GPUI_WASM=1`）仅嵌入 GPUI WebAssembly 并跳过构建和嵌入 `apps/canvas`（`DUI_SKIP_CANVAS=1` 也会省略 Canvas），`dui desktop`（`apps/desktop`）使用共享 `dui-layout` 多根几何和 GPUI 绘制器渲染 `expanded-model.json`，且 [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml) 在 pull request 上运行 11 个 GPUI WebAssembly 查看器验证脚本套件。旧版 `apps/canvas` 已弃用，在剩余引用退役前仅保留为显式选用的兼容回退。无头 GPUI PNG 输出（第 6 步）仍作为单独的后续事项跟踪。
+
+GPUI 按 `dui-layout` 计算的几何和文本位置绘制模型内容。它不会对模型内容重新排版，因为其 Web 后端通过浏览器 canvas 测量文本，而 macOS 后端通过平台文本引擎测量文本。各平台原生工具包渲染器保留为可选的验证列。
 
 <a id="gpui-app-boundary"></a>
-**GPUI 应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）。** 只有静态的 `dui.sh` 落地页和文档页（`site/index.html`、`site/architecture.html`、`site/cli.html`、`site/examples.html`）保持为静态 HTML。所有交互式 dui 功能都运行在同一个 GPUI 应用上（桌面端原生运行，浏览器中以单线程 WebAssembly 运行），并按 `dui-layout` 几何位置直接绘制带版本的源模型。范围包括 `dui.sh/demo/` 展示、`dui open`、`dui desktop` 卡片、2D 屏幕地图、状态、槽位和宽度切换、元素检查器、diff 与对比、评论和搜索。替换目标：
-- `apps/canvas` 中的 HTML 近似渲染器（`ApproximateModelFrame.tsx`、`directCss.ts`）及其外围的 React/DOM 地图。
-- 默认的捕获 PNG 卡片：`CaptureCard.tsx`、桌面查看器的 PNG `RenderImage` 卡片，以及 Pages 演示的 PNG 归档。
+**GPUI 应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）。** 只有静态的 `dui.sh` 落地页和文档页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`、`site/architecture.html`、`site/cli.html`、`site/examples.html`）保持为静态 HTML。所有交互式 dui 功能都运行在同一个 GPUI 应用上（桌面端原生运行，浏览器中以单线程 WebAssembly 运行），并按 `dui-layout` 几何位置直接绘制带版本的源模型。范围包括 `dui.sh/demo/` 展示、`dui open`、`dui desktop` 卡片、2D 屏幕地图、状态、槽位和宽度切换、元素检查器、diff 与对比、评论和搜索。已弃用并替换的目标：
+- `apps/canvas` 中的旧 HTML 近似渲染器（`ApproximateModelFrame.tsx`、`directCss.ts`）及其外围的 React/DOM 地图（在使用 `DUI_EMBED_GPUI_WASM=1` 的发行二进制和 `DUI_SKIP_CANVAS=1` 构建中省略；在剩余引用退役前仅保留为显式选用的兼容回退）。
+- 默认的捕获 PNG 卡片：`CaptureCard.tsx`、早期桌面查看器的 PNG `RenderImage` 卡片，以及 Pages 演示的 PNG 归档。
 
-`--capture` PNG 仅作为可选的像素验证证据保留，不会填充默认卡片。各目标何时退役，仍由第 9 阶段的切换条件和验证（spike，[#1494](https://github.com/de-novo/dui/issues/1494)）决定；单一查看器的决定见 [#1493](https://github.com/de-novo/dui/issues/1493)。
+`--capture` PNG 仅作为可选的像素验证证据保留，不会填充默认卡片。无头 GPUI PNG 输出（[#1494](https://github.com/de-novo/dui/issues/1494) 第 6 步）仍作为单独的后续事项跟踪；单一查看器的决定见 [#1493](https://github.com/de-novo/dui/issues/1493)。
 
 **托管方向。** 正在考虑类似 Sentry 的模式：核心 CLI（`dui map`、diff、本地渲染和 JSON 导出）保持开源，日后可由托管服务保存带有代码位置映射的 CI 上传、在每个 pull request 上展示界面对比、与 Figma 插件同步，并把设计评论关联回代码位置，同时提供团队权限。这只是待探索的方向，并非承诺。
 
