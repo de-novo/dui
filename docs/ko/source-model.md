@@ -1,5 +1,6 @@
 # dui 소스 모델
 > 2026-12-21: 영어판에 생성 상태 예산과 잘림 진단 규칙이 갱신되었다. 선언 상태가 최우선(예산 외)이며, 그다음 독립 예약 상한(128)의 측정 유한 도메인 제어, 마지막으로 컴포넌트 수에 따라 유계 확장(기본 768, 컴포넌트당 16, 최대 1,536) 및 컴포넌트별 공정 라운드 로빈으로 배분되는 일반 모의 변형이 따른다. 잘림이 발생하면 `source-inputs.json`의 최상위 `diagnostics`(`omitted` 목록과 개수 포함)를 기록하고 뷰어 상태 선택기에 표시한다(#668). 이 번역은 아직 반영하지 않았다.
+> 2026-12-21: 영어판의 “Session reads” 규칙이 정교해졌다: `Storage.getItem`→`const` 복사→플랫폼 `JSON.parse`(및 nullish 조건식·`const` 복사) 흐름과 `const`에 바인딩된 `JSON.stringify` 기록(인수 좁힘 표현식 보존), `User | null` 같은 구조화 union 읽기 증명, 읽기 순서와 무관한 증명 집계(미증명 존재 확인이 증명된 읽기 형태를 가리지 않되 충돌하는 기록/읽기 증명은 불투명 유지)가 명문화되었고, 임의 래퍼 호출·객체 리터럴·`!== null` 비교·활성 reviver·사용자 정의 `JSON` 섀도·기본 `string | null` 주석은 증명을 만들지 못한다(#1562). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 스크롤 인디케이터 모델이 추가되었다. `scrollbarWidth`/`scrollbarColor`/`scrollbarGutter` 세 속성, `scrollbarColor` 값 kind, 입력 상태의 `environment.scrollbar` 사실, 스크롤 인디케이터 플랫폼 매핑 절이 기록되고 측정 브리지의 `classic-scrollbars` 규칙이 새 모델에 맞게 갱신되었다(#1585). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 `outline` union 스타일 개념이 추가되었다: `outlineStyle`/`outlineWidth`/`outlineColor`/`outlineOffset` 네 속성의 어휘 표 행, `outline` 약칭 분해와 `auto` 해석 규칙, paint-only 분류, 플랫폼별 매핑 표(#1584). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 벡터 페인트 union 스타일 개념이 추가되었다. SVG 2 §13의 `fillPaint`/`strokePaint`/`fillOpacity`/`strokeOpacity`/`strokeWidth`/`strokeLineCap`/`strokeLineJoin`/`strokeMiterlimit`/`strokeDashArray`/`strokeDashOffset` 열 모델 속성, `dashPattern` 값 구조, presentation attribute와 스타일시트 승자가 하나의 캐스케이드에서 만나는 규칙(SVG 2 §6.6), `currentcolor`의 상속 해석, `url()` 페인트 서버와 `context-fill`/`context-stroke`의 unresolved 처리, 그리고 플랫폼별 매핑 표가 추가되었다(#1579). 이 번역은 아직 동기화되지 않았다.
@@ -73,6 +74,7 @@
 > ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.
 > 또한 browserless worker의 V8 battery-saver 모드와 machine load 아래 대형 jsdom 애플리케이션의 CPU budget 소비 측정 정책 설명은 아직 동기화되지 않았습니다 (#975).
 > 2026-12-09: 영어판에 정적 원격 스타일시트 증거 설명(#969)이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 또한 실행 경로가 `Content-Type`이 없거나 비어 있거나 `application/x-unknown-content-type`인 원격 스타일시트와 원격 `@import`를 알 수 없는 시트로 유지하는 규칙은 아직 동기화되지 않았습니다 (#993).
 > 또한 runtime storage/cookie read 관찰값 시딩, 3라운드 제한, 해시 라우팅 행동 증거와 `execution-routing-unresolved` 규칙은 아직 동기화되지 않았습니다.
 > 또한 최상위 `fetchReads` 컴파일러 사실, 실행 요청을 먼저 관찰한 뒤 타입화된 응답을 만드는 규칙, 타입이 없는 요청을 pending/unresolved로 유지하는 규칙은 아직 동기화되지 않았습니다.
 > 또한 최상위 `sessionReads` 컴파일러/구문 사실, 타입화된 세션 mock 출처, 행동 기반 인증 세션 재시도 규칙은 아직 동기화되지 않았습니다.

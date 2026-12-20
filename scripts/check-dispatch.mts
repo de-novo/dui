@@ -9,6 +9,8 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 import { withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
+import { readGpuiState } from "./gpui-probe.mts";
+import { viewerShell } from "./verify-gpui-viewer.mts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const stage = fs.mkdtempSync(path.join(os.tmpdir(), "dui-dispatch-"));
@@ -176,53 +178,13 @@ async function verifyCapture(page: ChromiumPage, origin: string, archive: string
   }
 }
 
-async function verifyLayoutToggles(page: ChromiumPage, cell: Cell) {
-  const buttons = 'document.querySelectorAll(".layout-tools button")';
-  const pressed = () =>
-    evaluate<string[]>(page, `Array.from(${buttons}, b => b.getAttribute("aria-pressed"))`);
-  const click = (index: number) => evaluate(page, `${buttons}[${index}].click()`);
-  const lines = 'document.querySelectorAll(".layout-guide-lines line").length';
-  const frames = 'document.querySelectorAll(".layout-frames rect").length';
-  const image = 'document.querySelector(".element-stage img").currentSrc';
-  const source = await evaluate<string>(page, image);
-  assert.deepEqual(await pressed(), ["false", "false"]);
-  await evaluate(page, `${buttons}[0].focus()`);
-  for (const type of ["keyDown", "keyUp"]) {
-    await page.call("Input.dispatchKeyEvent", {
-      type,
-      key: "Enter",
-      code: "Enter",
-      windowsVirtualKeyCode: 13,
-      ...(type === "keyDown" ? { text: "\r" } : {}),
-    });
-  }
-  await waitFor(page, `${frames} > 0`);
-  assert.equal(await evaluate(page, frames), cell.observation.renderTree.length);
-  assert.deepEqual(await pressed(), ["true", "false"]);
-  await click(1);
-  await waitFor(page, `${lines} > 0`);
-  assert.deepEqual(await pressed(), ["true", "true"]);
-  assert.equal(
-    await evaluate(
-      page,
-      'getComputedStyle(document.querySelector(".layout-overlay")).pointerEvents',
-    ),
-    "none",
-  );
-  await click(0);
-  await waitFor(page, `${frames} === 0 && ${lines} > 0`);
-  await click(1);
-  await waitFor(page, '!document.querySelector(".layout-overlay")');
-  assert.deepEqual(await pressed(), ["false", "false"]);
-  assert.equal(await evaluate(page, image), source);
-}
-
+// The GPUI WebAssembly viewer paints the archive from the source model. Open the captured run, then
+// the before/after pair in compare mode, and check that the viewer and its diff API list exactly the
+// changed cells the CLI reported.
 async function verifyViewer(
-  page: ChromiumPage,
   before: { output: string; snapshot: { id: string } },
   after: { snapshot: { id: string } },
   cell: Cell,
-  heading: TreeNode,
   widths: number[],
 ) {
   const viewer = spawn(binary, ["open", "--no-open"], {
@@ -234,6 +196,8 @@ async function verifyViewer(
     const [line] = await once(reader, "line", { signal: AbortSignal.timeout(15000) });
     const url = String(line).match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
     assert.ok(url, "Missing viewer URL");
+    const html = await (await fetch(url + "/")).text();
+    assert.equal(viewerShell(html), "gpui", "dui open must serve the GPUI WebAssembly viewer");
     const runs = (await (await fetch(url + "/archive/runs.json")).json()) as {
       version: string;
       key: string;
@@ -243,49 +207,34 @@ async function verifyViewer(
       assert.ok(run);
       return run.key;
     };
-    const graph = json(path.join(before.output, "graph.json"));
-    const screen = (graph.nodes as Screen[]).find(
-      (n) => n.kind === "screen" && n.label === cell.path,
-    )!;
-    const select = new URLSearchParams({
-      run: key(before.snapshot.id),
-      screen: screen.id,
-      width: String(cell.width),
-    });
-    await loaded(page, () => page.call("Page.navigate", { url: url + "/?" + select }));
-    await waitFor(
-      page,
-      'document.querySelector(".element-node-btn") && document.querySelector(".element-stage img")?.naturalWidth > 0',
+    const beforeKey = key(before.snapshot.id);
+    const afterKey = key(after.snapshot.id);
+    // One card per screen. A static site has no source model, so each card is painted or says
+    // it is unrenderable; none is left blank.
+    const screens = (json(path.join(before.output, "graph.json")).nodes as Screen[]).filter(
+      (n) => n.kind === "screen",
+    ).length;
+    const opened = await readGpuiState(
+      url + "/?" + new URLSearchParams({ run: beforeKey }),
+      (state) => state.cards === screens && state.visible === screens,
     );
-    await verifyLayoutToggles(page, cell);
-    await evaluate(
-      page,
-      `(()=>{const b=Array.from(document.querySelectorAll(".element-node-btn")).find(b=>b.querySelector("code").textContent===${JSON.stringify(heading.id)});b.closest("details").open=true;b.click()})()`,
+    assert.equal(opened.state.activeProject, beforeKey);
+    assert.equal(Number(opened.state.painted) + Number(opened.state.unrenderable), screens);
+    const api = (await (
+      await fetch(`${url}/api/diff?before=${beforeKey}&after=${afterKey}`)
+    ).json()) as { screens: { cells: { path: string; width: number }[] }[] };
+    const rows = api.screens
+      .flatMap((s) => s.cells)
+      .map((c): [string, number] => [c.path, c.width]);
+    assert.deepEqual(rows.sort(), widths.map((w): [string, number] => [cell.path, w]).sort());
+    // The viewer loads the pair's diff from the same API. With every card unrenderable it selects
+    // no screen, so the probe's diff summary, not the Diff tab, carries the comparison.
+    const compared = await readGpuiState(
+      url + "/?" + new URLSearchParams({ run: afterKey, compare: beforeKey, view: "compare" }),
+      (state) => state.hasDiff === true && state.diffSummary?.totalChanged === widths.length,
     );
-    await waitFor(
-      page,
-      `document.querySelector(".element-spec-title code")?.textContent===${JSON.stringify(heading.id)} && document.querySelector(".box-model-diagram")`,
-    );
-    const dimensions = await evaluate<string>(
-      page,
-      'document.querySelector(".element-spec-title span").textContent',
-    );
-    assert.ok(dimensions.startsWith(`${heading.rect.width} × ${heading.rect.height} px`));
-    const pair = new URLSearchParams({
-      view: "diff",
-      before: key(before.snapshot.id),
-      after: key(after.snapshot.id),
-    });
-    await loaded(page, () => page.call("Page.navigate", { url: url + "/?" + pair }));
-    await waitFor(
-      page,
-      `Number(document.querySelector("[data-diff-total-changed]")?.dataset.diffTotalChanged)===${widths.length} && document.querySelector("[data-diff-screen]")`,
-    );
-    const rows = await evaluate<[string, number][]>(
-      page,
-      'Array.from(document.querySelectorAll("[data-diff-screen]"), e => [e.dataset.diffScreen, Number(e.dataset.diffWidth)])',
-    );
-    assert.deepEqual(rows.sort(), widths.map((w) => [cell.path, w]).sort());
+    assert.equal(compared.state.diffSummary?.screensAffected, 1);
+    assert.equal(compared.state.activeProject, afterKey);
   } finally {
     viewer.kill();
   }
@@ -363,7 +312,7 @@ try {
       });
       assert.ok(!images[0]!.equals(images[1]!), "Desktop selection must change the painted view");
     }
-    await verifyViewer(page, before, after, entry, heading, expectedWidths);
+    await verifyViewer(before, after, entry, expectedWidths);
     const clip = pathToFileURL(path.join(root, "examples/recordings/dispatch.mp4")).href;
     await loaded(page, () => page.call("Page.navigate", { url: clip }));
     await waitFor(page, 'document.querySelector("video")?.readyState >= 2');
@@ -379,7 +328,7 @@ try {
     );
     console.log(`Decoded walkthrough video (${seconds.toFixed(1)} s)`);
     console.log(
-      `Matched ${heading.id} in Element Inspector and ${changed.length} changed cells in CLI and viewer Diff`,
+      `Matched ${changed.length} changed cells in CLI, viewer diff API and GPUI viewer Diff`,
     );
   });
 } finally {

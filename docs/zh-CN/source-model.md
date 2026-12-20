@@ -1,5 +1,6 @@
 # dui 源码模型
 > 2026-12-21：英文版更新了生成状态预算与截断诊断规则：声明状态优先（不占预算），其次是独立保留上限（128）的测量有限域控件，最后是按组件规模受限扩展（基线 768、每组件 16、硬上限 1,536）且按组件公平轮询分配的普通模拟变体；发生截断时在 `source-inputs.json` 中输出顶层 `diagnostics`（含 `omitted` 与计数）并在查看器状态选择器中提示（#668）。本译文尚未同步。
+> 2026-12-21：英文版进一步完善了 “Session reads” 规则：明确了 `Storage.getItem` 经精确 `const` 副本进入平台 `JSON.parse`（含空值条件分支与 `const` 副本）以及经精确 `const` 副本传入 `Storage.setItem` 的 `JSON.stringify`（保留首参收窄类型）、`User | null` 等结构化联合读取证明、与读取顺序无关的证明聚合（未证明的存在性读取不掩盖一致的已证明读取形态，冲突的写入或读取证明保持不透明），并禁止任意包装调用、对象字面量、`!== null` 比较、活动 reviver、用户态 `JSON` 遮蔽和基础 `string | null` 标注生成证明（#1562）。本译文尚未同步。
 > 2026-12-20：英文版新增滚动指示器模型：`scrollbarWidth`/`scrollbarColor`/`scrollbarGutter` 三个属性、`scrollbarColor` 值 kind、输入状态的 `environment.scrollbar` 事实与滚动指示器平台映射小节，并更新了测量桥中的 `classic-scrollbars` 规则（#1585）。本译文尚未同步。
 > 2026-12-20: 英文版新增了 `outline` union 样式概念：`outlineStyle`/`outlineWidth`/`outlineColor`/`outlineOffset` 四个属性的词汇表行、`outline` 简写分解与 `auto` 解析规则、纯绘制分类以及各平台映射表（#1584）。本译文尚未同步。
 > 2026-12-20：英文版新增矢量绘制 union 样式概念：SVG 2 §13 的 `fillPaint`/`strokePaint`/`fillOpacity`/`strokeOpacity`/`strokeWidth`/`strokeLineCap`/`strokeLineJoin`/`strokeMiterlimit`/`strokeDashArray`/`strokeDashOffset` 十个模型属性、`dashPattern` 值结构、呈现属性与样式表胜出者在同一级联中相遇的规则（SVG 2 §6.6）、`currentcolor` 的继承解析、`url()` 绘制服务器与 `context-fill`/`context-stroke` 的 unresolved 处理，以及各平台映射表（#1579）。本译文尚未同步。
@@ -73,6 +74,7 @@
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。
 > 也未同步 browserless worker 的 V8 battery-saver 模式及大 jsdom 应用在机器负载下 CPU 预算消耗的测量策略说明（#975）。
 > 2026-12-09：英文版新增静态远程样式表证据说明（#969）。本译文尚未同步。
+> 也未同步执行路径将无 `Content-Type`、空 `Content-Type` 或 `application/x-unknown-content-type` 的远程样式表与远程 `@import` 保持为未知样式表的规则（#993）。
 > 也未同步样式表与内联 `style` declaration list 在 parse time 按 Chromium support baseline 丢弃未知非 custom property 名称的规则（#956）。
 > 也未同步 CSS `env()` 在展开捕获环境中的长度求值、safe-area inset 的 `0px` 矩形视口规则、fallback/invalid 规则以及声明级 `provenance: "environment"`（#955）。
 > 也未同步 runtime storage/cookie read 观察值播种、三轮上限、哈希路由行为证据以及 `execution-routing-unresolved` 规则。

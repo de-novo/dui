@@ -69,12 +69,10 @@ jobs:
         run: |
           rustup target add wasm32-unknown-unknown
           cargo check --locked -p dui-core --target wasm32-unknown-unknown
-      - run: npm ci --prefix apps/canvas
       - run: cargo test --locked -p dui --no-default-features --test viewer_build
+      - run: npm ci --prefix fixtures/large-router
       - run: npm run check:tsx-model
       - run: npm run check:large-router
-      - run: npm test --prefix apps/canvas
-      - run: npm run build --prefix apps/canvas
       - run: npm ci --prefix packages/db
       - run: npm --prefix packages/db run check
       - run: npm test --prefix packages/db
@@ -86,10 +84,14 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 26
-      - name: Check Rust dependency licenses in every shipped Cargo workspace
+      - name: Check Rust and npm dependency licenses in every shipped workspace
         run: npm run check:licenses
   inspect:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DUI_EMBED_GPUI_WASM: "1"
+      DUI_GPUI_WEB_DIR: ${{ github.workspace }}/adapters/render-gpui/target/web
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -100,8 +102,20 @@ jobs:
         with:
           cache-on-failure: true
           cache-workspace-crates: true
+          workspaces: |
+            . -> target
+            adapters/render-gpui -> target
+      - name: Install GPUI WebAssembly toolchain
+        run: |
+          rustup target add wasm32-unknown-unknown
+          if [ "$(trunk --version 2>/dev/null || true)" != "trunk 0.22.2" ]; then
+            cargo install trunk --version '=0.22.2' --locked
+          fi
+      - name: Build GPUI WebAssembly bundle
+        working-directory: adapters/render-gpui
+        run: |
+          trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web
       - run: npm ci
-      - run: npm ci --prefix apps/canvas
       - run: npm ci --prefix fixtures/replay
       - run: npm ci --prefix fixtures/toggle
       - run: npm ci --prefix fixtures/ui-sdk-primitives
@@ -109,6 +123,7 @@ jobs:
         run: |
           export DUI_CHROMIUM="$(command -v google-chrome)"
           "$DUI_CHROMIUM" --version
+          export DUI_VIEWER=gpui
           npm run check:inspect
           npm run check:m1
           npm run check:i18n

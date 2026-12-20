@@ -27,9 +27,9 @@
 
 ## 1. 범위와 진입점
 
-**출시된 런타임(2026-12-18 결정; 2026-12-20 출시, [#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).** 뷰어는 하나의 GPUI 앱으로, 데스크톱에서는 네이티브(`apps/desktop`의 `dui desktop`), 브라우저에서는 단일 스레드 WebAssembly(`adapters/render-gpui`)로 동작한다. `dui.sh/demo/`는 단일 스레드 GPUI WebAssembly 뷰어를 실행하며, 랜딩 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`)는 실제 GPUI 캡처를 표시한다. `dui open`은 번들이 있을 때 기본적으로 GPUI WebAssembly를 제공하며, 릴리스 빌드(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어만 내장하고 `apps/canvas` 빌드 및 내장을 건너뛴다(`DUI_SKIP_CANVAS=1`도 Canvas를 생략한다). `apps/canvas`는 지원 중단(deprecated)되었으며 남은 참조가 정리될 때까지 선택적 호환성 폴백으로만 유지된다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다.
+**출시된 런타임(2026-12-18 결정; 2026-12-20 출시, [#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).** 뷰어는 하나의 GPUI 앱으로, 데스크톱에서는 네이티브(`apps/desktop`의 `dui desktop`), 브라우저에서는 단일 스레드 WebAssembly(`adapters/render-gpui`)로 동작한다. `dui.sh/demo/`는 단일 스레드 GPUI WebAssembly 뷰어를 실행하며, 랜딩 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`)는 실제 GPUI 캡처를 표시한다. `dui open`은 GPUI WebAssembly를 제공하며, 릴리스 빌드(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장한다. 기존 React 뷰어 `apps/canvas`는 2026-12-21에 저장소에서 삭제되었고 어떤 빌드도 이를 내장하지 않는다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다.
 
-**앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)).** 정적 `dui.sh` 랜딩·문서 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`, `site/architecture.html`, `site/cli.html`, `site/examples.html`)만 정적 HTML로 남는다. 상호작용하는 기능은 모두 하나의 GPUI 앱에서 돌며, 데스크톱은 네이티브, 브라우저는 단일 스레드 WebAssembly이고, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그린다. 대상은 `dui.sh/demo/` 쇼케이스, `dui open`, `dui desktop` 카드(공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json` 렌더링), 2D 화면 지도, 상태·슬롯·너비 전환, 요소 인스펙터, diff와 비교, 코멘트, 검색이다. `apps/canvas`의 기존 HTML 근사 렌더러(`ApproximateModelFrame.tsx`, `directCss.ts`)와 기본 캡처 PNG 카드(`CaptureCard.tsx`, 기존 `dui desktop`의 PNG `RenderImage` 카드)는 지원 중단 및 교체되었다. `--capture` PNG는 선택적 픽셀 검증 증거로만 남는다. [로드맵](roadmap.md#gpui-app-boundary)을 본다.
+**앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)).** 정적 `dui.sh` 랜딩·문서 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`, `site/architecture.html`, `site/cli.html`, `site/examples.html`)만 정적 HTML로 남는다. 상호작용하는 기능은 모두 하나의 GPUI 앱에서 돌며, 데스크톱은 네이티브, 브라우저는 단일 스레드 WebAssembly이고, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그린다. 대상은 `dui.sh/demo/` 쇼케이스, `dui open`, `dui desktop` 카드(공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json` 렌더링), 2D 화면 지도, 상태·슬롯·너비 전환, 요소 인스펙터, diff와 비교, 코멘트, 검색이다. `apps/canvas`의 기존 HTML 근사 렌더러(`ApproximateModelFrame.tsx`, `directCss.ts`)와 기본 캡처 PNG 카드(`CaptureCard.tsx`, 기존 `dui desktop`의 PNG `RenderImage` 카드)는 교체되었고, `apps/canvas`는 삭제되었다. `--capture` PNG는 선택적 픽셀 검증 증거로만 남는다. [로드맵](roadmap.md#gpui-app-boundary)을 본다.
 
 <a id="github-pages-demo"></a>
 ### GitHub Pages 데모
@@ -43,7 +43,7 @@
 
 `dui open [RUN_DIR...]`은 저장된 실행을 루프백 HTTP로 제공한다. 경로를 생략하면 로컬 아카이브 목록을 표시한다. 브라우저를 열지 않고 URL만 출력하려면 `--no-browser`(또는 `--no-open`)나 `dui serve`를 사용한다. 서버는 렌더러를 시작하지 않는다. 뷰어는 URL을 연 브라우저 안에서 실행된다.
 
-`--viewer gpui`(기본값) 또는 `--viewer canvas`를 사용한다. 이 플래그는 `DUI_VIEWER`보다 우선한다. GPUI 선택은 `DUI_GPUI_WEB_DIR`, 실행 파일 옆의 `gpui-web`, 체크아웃의 `target/<profile>` 아래 바이너리의 경우 `adapters/render-gpui/target/web`, 마지막으로 내장 GPUI 번들 순으로 확인한다. 런타임 번들에는 `index.html`과 최상위 `.wasm` 파일이 필요하다. 스크립트가 로컬 뷰어 API에 접근하므로 신뢰할 수 있는 빌드 디렉터리를 사용해야 한다. 서버는 해당 디렉터리 밖으로 벗어나는 경로 탐색과 심볼릭 링크를 거부한다. HTML은 `Cache-Control: no-store`로, WebAssembly는 `application/wasm`으로 제공한다. 릴리스 빌드(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어만 내장하고 `apps/canvas` 빌드 및 내장을 건너뛴다. `DUI_SKIP_CANVAS=1`도 로컬 빌드에서 `apps/canvas`를 생략한다. `DUI_EMBED_GPUI_WASM=1` 또는 `DUI_SKIP_CANVAS=1`과 함께 지원 중단된 `apps/canvas` 호환성 폴백을 명시적으로 포함해야 할 때만 `DUI_EMBED_CANVAS=1`을 전달한다. GPUI 전용 바이너리에서는 `apps/canvas`가 내장되어 있지 않으므로 `--viewer canvas`가 오류를 반환한다. 지원 중단된 `apps/canvas` 호환성 폴백이 여전히 포함된 로컬 체크아웃 빌드에서는 GPUI 번들이 없거나 `--viewer canvas`를 명시할 때 남은 참조가 정리될 때까지 Canvas로 폴백한다. [GPUI 빌드 안내](render-gpui.md#serve-a-saved-run)를 본다.
+`--viewer gpui`(기본값) 또는 `--viewer canvas`를 사용한다. 이 플래그는 `DUI_VIEWER`보다 우선한다. GPUI 선택은 `DUI_GPUI_WEB_DIR`, 실행 파일 옆의 `gpui-web`, 체크아웃의 `target/<profile>` 아래 바이너리의 경우 `adapters/render-gpui/target/web`, 마지막으로 내장 GPUI 번들 순으로 확인한다. 런타임 번들에는 `index.html`과 최상위 `.wasm` 파일이 필요하다. 스크립트가 로컬 뷰어 API에 접근하므로 신뢰할 수 있는 빌드 디렉터리를 사용해야 한다. 서버는 해당 디렉터리 밖으로 벗어나는 경로 탐색과 심볼릭 링크를 거부한다. HTML은 `Cache-Control: no-store`로, WebAssembly는 `application/wasm`으로 제공한다. 릴리스 빌드(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장한다. `apps/canvas`는 삭제되었으므로 어떤 빌드도 Canvas 뷰어를 내장하지 않는다. `--viewer canvas`는 오류를 반환하고, 내장되거나 발견된 GPUI 번들이 없는 빌드는 `DUI_GPUI_WEB_DIR`이 빌드된 번들을 가리킬 때까지 사용할 수 있는 뷰어 자산이 없다고 알린다. [GPUI 빌드 안내](render-gpui.md#serve-a-saved-run)를 본다.
 
 데스크톱에서는 `dui desktop`(`apps/desktop`)이 공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json`을 렌더링하며, 확장 모델이 없으면 `source-model.json`으로 폴백한다. 캡처 PNG는 선택적 검증 증거로만 남는다.
 
@@ -51,7 +51,7 @@ GPUI 클라이언트는 `/archive/runs.json` 배열을 읽는다. 각 항목은 
 
 저장된 프로젝트에서는 매니페스트의 `comments` 필드가 `<key>/comments.json`으로 해석된다. 타임스탬프 보고서가 같은 프로젝트를 공유하면 `diffWith`가 직전 보고서의 키를 가리킨다. 서버는 이 상대 리뷰 멤버를 `/api/comments?run=<key>`와 `/api/diff?before=<before>&after=<key>&pixels=0`으로 리디렉션한다. 인스펙터는 둘 다 선택적 근거로 읽는다. 정적 Pages는 내보낸 파일을 읽으며 루프백 API가 필요 없다. 같은 항목에는 `"writableComments": true`가 붙는다. 해당 실행에 한해 GPUI Comments 탭은 `POST /api/comments`를 통한 네이티브 코멘트 입력란과 해결·재개 컨트롤을 추가한다. 뷰어는 탭이 보이는 동안 `/archive/runs.json`과 활성 실행의 코멘트를 폴링하며, 실행 목록이 바뀌면 `Archive updated · Reload`를 표시한다. `?compare=<beforeKey>`는 `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0`을 가져와 Diff 탭을 연다([계약](render-gpui.md#deep-links-and-live-comments)).
 
-**유료 배포.** 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어만 내장하며 `apps/canvas`나 `@de-novo/canvas`를 포함하지 않는다. 지원 중단된 `apps/canvas` 호환성 폴백을 내장해 빌드하는 경우에만 기존 화면 지도가 Apache-2.0 라이선스의 `@de-novo/canvas` 패키지를 사용하므로, 실제 사용한 패키지 버전의 저작권 고지와 Apache-2.0 라이선스를 동봉하고 잠금 파일을 갱신할 때 번들 의존성을 확인한다. [Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
+**유료 배포.** 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어만 내장한다. `apps/canvas`와 그 `@de-novo/canvas` 의존성은 삭제되었으므로 어떤 dui 빌드도 `@de-novo/canvas`를 포함하지 않는다. Canvas 뷰어를 아직 내장하는 이전 태그에서 빌드한 바이너리는 실제 사용한 패키지 버전의 저작권 고지와 Apache-2.0 라이선스를 동봉해야 한다. [Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
 
 ### 공통 화면 지도
 
@@ -372,14 +372,7 @@ Next.js App Router 자동 탐색은 선택한 앱의 `.next/app-path-routes-mani
 
 ### Canvas 검증
 
-`apps/canvas`는 지원 중단되었으며 남은 참조가 정리될 때까지 선택적 호환성 폴백으로만 유지된다. `DUI_EMBED_GPUI_WASM=1`로 빌드한 릴리스 바이너리와 `DUI_SKIP_CANVAS=1` 빌드는 이를 빌드하거나 내장하지 않는다. 개발용 뷰어는 저장이 끝난 실행에서 진입 화면 캡처와 발견된 링크를 읽는다. 저장소 루트에서 Node 26으로 아래 명령을 실행하고 출력된 로컬 주소를 연다. 마지막 경로는 캡처 결과의 출력 디렉터리로 바꾼다.
-
-```sh
-npm ci --prefix apps/canvas
-npm --prefix apps/canvas run preview:archive -- /path/to/run
-```
-
-뷰어는 [Vite](../../dependency-catalog.json)과 공식 Tailwind Vite 플러그인으로 빌드한다. `npm --prefix apps/canvas run build`는 브라우저 자산을 `apps/canvas/dist`에 저장한다. CSS 빌드 도구에는 [라이선스 예외](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)를 적용한다.
+`apps/canvas`는 개발용 미리보기(`preview:archive`), Vite 빌드와 함께 2026-12-21에 삭제되었다([#1611](https://github.com/de-novo/dui/issues/1611)). 뷰어는 [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml)의 GPUI WebAssembly 검증 스위트로 확인한다. [GPUI 빌드 안내](render-gpui.md#serve-a-saved-run)를 본다.
 
 npmgraph 기록에서 화면 노드 2개, 출처와 선택자 근거가 붙은 발견 링크 1개(재생 미검증 표시), 375px·1280px 캡처 총 4장을 확인했다. Chrome에서 상태와 폭 펼치기, 선택한 화면에서 라이브 세션 열기, 두 개 조작 요소 픽스처의 `boolean`·`enum` 값 편집 및 검증된 버전 저장, 선택한 화면을 유지한 채 전체 지도로 복귀, 키보드 포커스 복귀, 새로고침, 뒤로 가기를 검증했다. 설치된 CLI는 기존 독립 갤러리를 연다.
 
@@ -433,7 +426,7 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 
 뷰어는 첫 화면을 그리기 전에 저장된 테마를 적용한다. 시스템 설정을 선택하면 아카이브를 불러오는 동안에도 기기의 테마 변경을 반영한다.
 
-[tokens.css](../../apps/canvas/src/styles/tokens.css) · [Button](../../apps/canvas/src/components/ui/button.tsx) · [Dialog](../../apps/canvas/src/components/ui/dialog.tsx) · [CaptureCard](../../apps/canvas/src/features/map/CaptureCard.tsx)
+[tokens.rs](../../apps/desktop/src/tokens.rs)가 팔레트를 담는다. 이 절이 처음 설명한 React 소스(`apps/canvas`의 `tokens.css`, `Button`, `Dialog`, `CaptureCard`)는 [#1611](https://github.com/de-novo/dui/issues/1611)에서 삭제되었다.
 
 - **색과 재질** — 두 테마 모두 캔버스 배경은 흑백 단색으로 한다. 오렌지 `--primary`(#EF803F)는 dui 마크와 주요 동작에 쓴다. 레일과 상태·상세 패널은 지도 위에 띄운 반투명 글래스 표면(라이트 모드는 반투명 흰색, 다크 모드는 반투명 차콜)으로 두고, 캡처 카드와 함께 `--blur`(16 px)를 적용한다.
 - **글꼴과 간격** — 조작 요소는 시스템 산세리프, 경로는 시스템 고정폭 글꼴로 한다. 기본 글자 크기에서 메타 정보·본문·패널 제목은 12 / 14 / 20 px, 간격은 4 / 8 / 12 / 16 / 24 px를 쓴다. 모서리 반경은 컨트롤 6 px, 패널 12 px로 한다.
@@ -464,6 +457,8 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 카드의 식별자는 프로젝트, 소스 파일, 정규화된 진입점 이름으로 결정된다. 파일 누락 또는 미지원 호출은 해당 카드에 원인이 표시된다. 해당 로컬 프로젝트에서 보관된 지도를 열면 현재 선언과 소스 해시도 확인한다. 변경 후에는 `dui map .`을 다시 실행한다. 소스 미리보기의 네이티브 캡처 시도와 검증 횟수는 모두 0이다. 네이티브 캡처는 정확한 스냅샷 ID와 화면 ID를 지정해 `dui map attach`로 연결한다. 선택한 폭에 캡처가 없는 네이티브 소스 카드는 녹화 자체의 폭으로 녹화를 보여 준다. 저장소 픽스처가 그 예다. **Source preview native captures** 워크플로는 `fixtures/source-preview/Settings.swift`를 SwiftUI로, `Settings.kt`를 Jetpack Compose로 수정 없이 빌드한다. 이를 iPhone 시뮬레이터와 Android 에뮬레이터에서 캡처한다. 각 이미지는 소스·호스트·이미지 SHA-256, 기기, OS, 워크플로 실행과 함께 `fixtures/source-preview-native/recordings/`에 저장된다. Pages 데모는 이를 연결하며, 캡처 이후 소스가 바뀌면 실패한다.
 
 ## 2. 모듈과 의존 방향
+
+아래 트리는 삭제된 React 뷰어(`apps/canvas`, [#1611](https://github.com/de-novo/dui/issues/1611)에서 삭제)를 기록한다. GPUI 뷰어는 `adapters/render-gpui`(WebAssembly)와 `apps/desktop`(네이티브)에 있다.
 
 ```text
 apps/canvas/src/

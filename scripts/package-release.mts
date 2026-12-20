@@ -77,6 +77,21 @@ function verifyViewer(binary: string) {
   console.log("Verified embedded GPUI viewer:", viewerFiles.join(", "));
 }
 
+function assertNoBuildOnlyArtifacts(rootDir: string) {
+  const stack = [rootDir];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (!current) continue;
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const full = join(current, entry.name);
+      if (/^lightningcss(?:-[a-z0-9-]+)?(?:\.|$)|\.node$/i.test(entry.name)) {
+        throw new Error(`Build-only artifact must not enter release archive: ${full}`);
+      }
+      if (entry.isDirectory()) stack.push(full);
+    }
+  }
+}
+
 // Some published crates omit their repository license. Pin the upstream
 // files to the crate's VCS revision (for seahash, the following license commit).
 const upstreamLicenses: Record<string, [string, string]> = {
@@ -228,22 +243,7 @@ try {
   );
   if (existsSync(rust)) copyFileSync(rust, join(notices, "rust-std.html"));
 
-  // When Canvas is explicitly co-embedded, ship the npm package's Apache-2.0
-  // license and NOTICE beside the binary since npm notices are not Cargo metadata.
-  if (process.env.DUI_EMBED_CANVAS === "1") {
-    const canvasPackage = join("apps/canvas/node_modules/@de-novo/canvas");
-    const canvasVersion = JSON.parse(
-      readFileSync(join(canvasPackage, "package.json"), "utf8"),
-    ).version;
-    const canvasNotices = join(notices, `de-novo-canvas-${canvasVersion}`);
-    mkdirSync(canvasNotices);
-    for (const file of ["LICENSE", "NOTICE"]) {
-      const source = join(canvasPackage, file);
-      if (!existsSync(source)) throw new Error(`Missing @de-novo/canvas ${file}`);
-      copyFileSync(source, join(canvasNotices, file));
-    }
-  }
-
+  assertNoBuildOnlyArtifacts(dir);
   const archive = join(stage, filename);
   execFileSync("tar", ["-czf", archive, "-C", stage, name], {
     env: { ...process.env, COPYFILE_DISABLE: "1" },

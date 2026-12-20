@@ -21,7 +21,7 @@ Effects are pushed to the edges: the shell (`dui-app`) runs them through port tr
 ```mermaid
 flowchart LR
   AI[AI agent] -->|CLI / MCP| CLI[dui-cli<br/>composition root]
-  H[Human] -->|views, comments| Canvas[apps/canvas]
+  H[Human] -->|views, comments| Canvas[GPUI viewer<br/>adapters/render-gpui, apps/desktop]
   Canvas -->|cell comments| CLI
   CLI --> App[dui-app<br/>imperative shell]
   App -->|values in, values out| Core[dui-core<br/>pure functional core]
@@ -254,7 +254,7 @@ dui/
 │   ├── ts-sidecar/            # Node sidecar on the project's own TS 7 (typed JSON over stdio)
 │   └── schemas/               # shared JSON Schemas (IR, results, sidecar protocol) for Rust and TS
 ├── apps/
-│   └── canvas/                # React + `@de-novo/canvas` canvas UI; built assets embedded in `dui`
+│   └── desktop/               # native GPUI viewer (`dui desktop`); the browser build is `adapters/render-gpui`
 ├── rules/
 │   ├── schema/rule-pack.v1.schema.json
 │   └── packs/                 # react.json, tanstack-query.json, zod.json, …
@@ -276,7 +276,7 @@ dui/
 | `dui-cli` | Single binary `dui`; wires concrete adapters (composition root); CLI (JSON output, stable exit codes, no prompts), MCP server, embedded canvas server | everything above |
 | `xtask` | Generates the 3-language framework tables and the CI matrix from `stacks.toml`; enforces dependency boundaries and the license allowlist | not linked into `dui` |
 | `packages/ts-sidecar` | Answers type queries with the project's official `typescript` 7 | `packages/schemas` |
-| `apps/canvas` | Human-viewable canvas; cell comments go back to the AI over MCP | `packages/schemas` |
+| `adapters/render-gpui`, `apps/desktop` | Human-viewable GPUI viewer (WebAssembly and native) that reads only the model; cell comments go back to the AI over MCP | `dui-core`, `dui-layout` |
 
 New stacks follow the same shape: a new language adds `crates/adapters/dui-lang-<x>`; a new dev server adds `dui-host-<x>`; a new renderer adds `dui-render-<x>`; most frameworks and libraries add only `rules/packs/<x>.json` + a fixture + a `stacks.toml` entry.
 
@@ -332,11 +332,11 @@ Maintainer decision (2026-12-03): `dui-layout` is the shared platform-neutral la
    - each adapter depends only on `dui-ports` / `dui-core` inside the workspace; language adapters may additionally depend on `dui-css` and `dui-built-css`;
    - `dui-app` depends on no adapter;
    - only `dui-cli` produces a binary.
-4. **Licenses** (`npm run check:licenses`, decided 2026-12-18, [#1502](https://github.com/de-novo/dui/issues/1502)): the check reads `cargo metadata --filter-platform` for every committed Cargo workspace outside `fixtures/` and for each platform dui or its renderers build for: macOS, Linux and Windows on x86_64 and aarch64, plus `wasm32-unknown-unknown`. Direct and transitive dependencies must be MIT, Apache-2.0, BSD-2-Clause / BSD-3-Clause, ISC, Zlib, Unicode-3.0, CC0-1.0 or 0BSD. Rust exceptions, only for unmodified crates.io copies: `option-ext` (MPL-2.0), reached at runtime through `dirs-sys` by GPUI font loading and gpui-kit assets; and `cbindgen` (MPL-2.0), a GPUI build script dependency that must not be reachable at runtime. An exception that no workspace uses fails the check. Build-only npm exception: unmodified `lightningcss` (MPL-2.0) and its official platform binaries may be installed transitively by Vite and Tailwind to process CSS. Exclude its code and binaries from browser assets, the Rust executable, and release archives. The npm package check is tracked in [#1503](https://github.com/de-novo/dui/issues/1503). All other dependencies follow the allowlist.
+4. **Licenses** (`npm run check:licenses`, decided 2026-12-18, [#1502](https://github.com/de-novo/dui/issues/1502), [#1503](https://github.com/de-novo/dui/issues/1503)): the check reads `cargo metadata --filter-platform` for every committed Cargo workspace outside `fixtures/` and `examples/` across each platform dui or its renderers build for (macOS, Linux and Windows on x86_64 and aarch64, plus `wasm32-unknown-unknown`), and every installed production and development package in every committed `package-lock.json` outside `fixtures/` and `examples/`. Direct and transitive dependencies must be MIT, Apache-2.0, BSD-2-Clause / BSD-3-Clause, ISC, Zlib, Unicode-3.0, CC0-1.0 or 0BSD. Rust exceptions, only for unmodified crates.io copies: `option-ext` (MPL-2.0), reached at runtime through `dirs-sys` by GPUI font loading and gpui-kit assets; and `cbindgen` (MPL-2.0), a GPUI build script dependency that must not be reachable at runtime. An unused required exception fails the check. npm exceptions, only for unmodified npmjs registry copies: build-only `lightningcss` (MPL-2.0) and its official platform binaries (`lightningcss-*`) may be installed transitively as dev dependencies by Vite and Tailwind to process CSS, and are checked to stay absent from runtime dependencies, browser assets, `crates/dui/build.rs`, and release archives (`scripts/package-release.mts`); and `lru-cache` (BlueOak-1.0.0), a transitive dev dependency of `jsdom` scoped to the root lockfile. All other dependencies follow the allowlist.
 5. **Generated files are current**: `cargo xtask gen` output (framework tables in 3 languages, CI matrix) must match the committed files.
 6. **Fixtures**: every `stacks.toml` entry has a fixture and reviewed snapshots.
 7. **Web and tooling sources**: Oxlint checks TypeScript, React hooks and JSX accessibility. Oxfmt checks TypeScript and CSS formatting. Local and PR checks use `npm run check:style`. Apply formatting with `npm run format`.
-8. **Rust workspace tests** (`Rust workspace tests` workflow): when a Rust crate or any repository input its build scripts, `include_str!`/`include_bytes!` or tests read changes (`Cargo.toml`, `Cargo.lock`, `crates/**`, `adapters/**`, `apps/canvas/**`, `fixtures/**`, `packages/**`, `rules/**`, `schemas/**`, `scripts/source-preview.mts`, `stacks.toml`, `package.json`, `package-lock.json`, or the workflow itself), an `ubuntu-latest` job installs Node.js and the root and canvas npm dependencies (`npm ci`, `npm ci --prefix apps/canvas`), then runs `cargo test --locked --workspace`. Because `dui` depends on the other workspace crates, the full-workspace run covers every test target of the `dui` crate whenever any workspace crate changes. Rust build artifacts are cached with `Swatinem/rust-cache`, and the job has a 30-minute timeout.
+8. **Rust workspace tests** (`Rust workspace tests` workflow): when a Rust crate or any repository input its build scripts, `include_str!`/`include_bytes!` or tests read changes (`Cargo.toml`, `Cargo.lock`, `crates/**`, `adapters/**`, `fixtures/**`, `packages/**`, `rules/**`, `schemas/**`, `scripts/source-preview.mts`, `stacks.toml`, `package.json`, `package-lock.json`, or the workflow itself), an `ubuntu-latest` job installs Node.js and the root and `fixtures/large-router` npm dependencies (`npm ci`, `npm ci --prefix fixtures/large-router`), then runs `cargo test --locked --workspace`. Because `dui` depends on the other workspace crates, the full-workspace run covers every test target of the `dui` crate whenever any workspace crate changes. Rust build artifacts are cached with `Swatinem/rust-cache`, and the job has a 30-minute timeout.
 
 ### 6.3 Project-owned design audit
 

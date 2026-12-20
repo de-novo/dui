@@ -219,7 +219,8 @@ mod tests {
                     declaration.longhands.iter().any(|longhand| {
                         longhand.css_property == css_property
                             && (matches!(&longhand.value,
-                                m::StyleValue::Keyword { value } if value == expected)
+                                m::StyleValue::Keyword { value } | m::StyleValue::Color { value, .. }
+                                    if value.eq_ignore_ascii_case(expected))
                                 || matches!(&longhand.value,
                                     m::StyleValue::Length { value, .. } | m::StyleValue::Number { value }
                                         if expected.parse::<f64>().ok() == Some(*value)))
@@ -289,6 +290,36 @@ mod tests {
                     "{selector} {css_property} must be {expected}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn html_rendering_inherited_ua_defaults_cover_hr_mark_and_spec_resets() {
+        let table = html_user_agent_cascade();
+        for (selector, css_property, expected) in [
+            ("hr", "color", "#808080"),
+            ("mark", "color", "#000000"),
+            ("mark", "background-color", "#ffff00"),
+            ("dialog", "color", "canvastext"),
+            ("listing", "font-family", "monospace"),
+            ("plaintext", "white-space", "pre"),
+            ("xmp", "font-family", "monospace"),
+            ("nobr", "white-space", "nowrap"),
+            ("nobr wbr", "white-space", "normal"),
+            ("table", "text-indent", "0"),
+            ("button", "text-indent", "0"),
+            ("input", "text-indent", "0"),
+            ("select", "text-indent", "0"),
+            ("textarea", "text-indent", "0"),
+            (r#"input[type="button"]"#, "text-align", "center"),
+            (r#"input[type="submit"]"#, "text-align", "center"),
+            (r#"input[type="reset"]"#, "text-align", "center"),
+            ("marquee", "text-align", "start"),
+        ] {
+            assert!(
+                declares(table, selector, css_property, expected),
+                "{selector} must declare {css_property}: {expected}"
+            );
         }
     }
 }

@@ -206,7 +206,7 @@ async function prepareRun(binary) {
       const src = path.join(result.output, file);
       if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dir, file));
     }
-    const { decodeOverview } = await import("../../../apps/canvas/src/data/overview.ts");
+    const { decodeOverview } = await import("../../../scripts/lib/overview.ts");
     const graph = JSON.parse(fs.readFileSync(path.join(dir, "graph.json")));
     fs.writeFileSync(path.join(dir, "overview.json"), JSON.stringify(decodeOverview(graph)));
     return dir;

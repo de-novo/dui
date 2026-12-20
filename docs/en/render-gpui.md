@@ -4,7 +4,7 @@
 
 > Status: dui 0.4 G3 experimental implementation for the cell-proof column (368 of 1983 cells have official-renderer proof; 1615 remain unsupported) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
 >
-> Shipped viewer role (decided 2026-12-18; shipped 2026-12-20): this adapter builds the single-threaded GPUI WebAssembly viewer used by `dui.sh/demo/` and `dui open` (and shares `dui-layout` multi-root model painting with `dui desktop` in `apps/desktop`). Release binaries (`DUI_EMBED_GPUI_WASM=1`) embed only the GPUI WebAssembly viewer and skip `apps/canvas`; `apps/canvas` is deprecated and kept only as an opt-in compatibility fallback while remaining references are retired. Headless GPUI PNG output (spike step 6) remains tracked as a separate follow-up ([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
+> Shipped viewer role (decided 2026-12-18; shipped 2026-12-20): this adapter builds the single-threaded GPUI WebAssembly viewer used by `dui.sh/demo/` and `dui open` (and shares `dui-layout` multi-root model painting with `dui desktop` in `apps/desktop`). Release binaries (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer, and the legacy `apps/canvas` viewer has been removed from the repository. Headless GPUI PNG output (spike step 6) remains tracked as a separate follow-up ([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
 >
 > App boundary (decided 2026-12-20, [#1611](https://github.com/de-novo/dui/issues/1611)): this renderer replaces the legacy HTML approximate renderer in `apps/canvas` and the default captured-PNG cards on every interactive surface (`dui open`, `dui desktop`, `dui.sh/demo/`), painting from the versioned source model at `dui-layout` geometry. Only the static `dui.sh` landing and documentation pages (`site/index.html`, `site/ko.html`, `site/zh-CN.html`, `site/architecture.html`, `site/cli.html`, `site/examples.html`) stay HTML. `--capture` PNGs remain optional pixel-verification evidence. See the [roadmap](roadmap.md#gpui-app-boundary).
 
@@ -31,7 +31,7 @@ Trunk writes the single-threaded application to the ignored `site/demo/` directo
 <a id="serve-a-saved-run"></a>
 ### Serve a saved run
 
-Release builds (`scripts/package-release.mts`, with `DUI_EMBED_GPUI_WASM=1`) embed only the GPUI WebAssembly viewer and skip building and embedding the deprecated `apps/canvas` compatibility fallback. `DUI_SKIP_CANVAS=1` also omits `apps/canvas` in local builds. A plain local `cargo build -p dui` without `DUI_EMBED_GPUI_WASM=1` or `DUI_SKIP_CANVAS=1` never invokes Trunk and still embeds the deprecated `apps/canvas` compatibility fallback while remaining references are retired (pass `DUI_EMBED_CANVAS=1` to keep it explicitly alongside `DUI_EMBED_GPUI_WASM=1` or `DUI_SKIP_CANVAS=1`). To serve the GPUI viewer from a local checkout, build its single-threaded bundle once. From the repository root with the CLI dependencies installed, run the following commands.
+Release builds (`scripts/package-release.mts`, with `DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer. `apps/canvas` has been removed, so a plain local `cargo build -p dui` without `DUI_EMBED_GPUI_WASM=1` embeds no viewer and never invokes Trunk; `dui open` then serves a bundle found through `DUI_GPUI_WEB_DIR` or the checkout's `adapters/render-gpui/target/web`. To serve the GPUI viewer from a local checkout, build its single-threaded bundle once. From the repository root with the CLI dependencies installed, run the following commands.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -43,7 +43,7 @@ DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-brow
 
 Replace `RUN_DIR` with the map result’s `output` directory. For a comparison, pass two runs of the same project, newest first. Open the printed URL or run `node adapters/render-gpui/scripts/verify-dui-open.mjs URL` with that URL and Chromium available. Set `DUI_CHROMIUM` to its executable if needed. The check exercises both viewports, the expanded model, screen selection, inspector tabs, review requests and unshared WebAssembly memory. Set `DUI_OPEN_FRAMES` to an existing directory to save the frames.
 
-To package the prebuilt directory in the binary without building or embedding `apps/canvas`, run `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked` (or add `DUI_SKIP_CANVAS=1` to a non-embedded local build to omit `apps/canvas`). The build reads `adapters/render-gpui/target/web` by default. Set `DUI_GPUI_WEB_DIR` to override it. Relative paths at build time start at the repository root and runtime paths start at the working directory. See [local viewer selection and archive URLs](web-viewer.md#local-viewer).
+To package the prebuilt directory in the binary, run `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`. The build reads `adapters/render-gpui/target/web` by default. Set `DUI_GPUI_WEB_DIR` to override it. Relative paths at build time start at the repository root and runtime paths start at the working directory. See [local viewer selection and archive URLs](web-viewer.md#local-viewer).
 
 <a id="deep-links-and-live-comments"></a>
 ### Deep links and live comments

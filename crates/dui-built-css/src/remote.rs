@@ -142,11 +142,7 @@ impl RemoteResource {
     /// `Content-Type`, and one labelled `application/x-unknown-content-type`, so those
     /// are not a proven refusal; their rules stay unknown.
     pub fn stylesheet_refused(&self) -> bool {
-        self.mime_essence().is_some_and(|essence| {
-            !(essence.is_empty()
-                || essence == "text/css"
-                || essence == "application/x-unknown-content-type")
-        })
+        stylesheet_content_type_refused(self.content_type.as_deref())
     }
 }
 
@@ -178,6 +174,29 @@ pub fn mime_essence(content_type: &str) -> String {
         .unwrap_or_default()
         .trim()
         .to_ascii_lowercase()
+}
+
+/// True only when a browser certainly refuses a cross-origin response with this
+/// `Content-Type` header as a stylesheet: the server sent a `Content-Type` whose
+/// essence is not `text/css`. Chrome's stylesheet MIME check still applies a response
+/// with no or an empty `Content-Type`, and one labelled
+/// `application/x-unknown-content-type`, so those are not a proven refusal; their
+/// rules stay unknown.
+pub fn stylesheet_content_type_refused(content_type: Option<&str>) -> bool {
+    content_type.map(mime_essence).is_some_and(|essence| {
+        !(essence.is_empty()
+            || essence == "text/css"
+            || essence == "application/x-unknown-content-type")
+    })
+}
+
+/// Human-readable `Content-Type` label for stylesheet diagnostics and unknown reasons.
+pub fn describe_content_type(content_type: Option<&str>) -> &str {
+    match content_type.map(str::trim) {
+        None => "no content type",
+        Some("") => "empty content type",
+        Some(value) => value,
+    }
 }
 
 /// The font asset extension and CSS format hint a response content type proves.
@@ -699,10 +718,7 @@ fn import_gap(
             continue;
         }
         if resource.mime_essence().as_deref() != Some("text/css") {
-            let content_type = resource
-                .content_type
-                .clone()
-                .unwrap_or_else(|| "no content type".to_owned());
+            let content_type = describe_content_type(resource.content_type.as_deref()).to_owned();
             imported.push(resource);
             return Some(format!(
                 "remote @import {url} content type is not proven ({content_type}); a browser may still apply it as CSS"
@@ -751,10 +767,7 @@ pub fn fetch_stylesheet(raw_url: &str) -> StylesheetIntake {
         }
     };
     if resource.mime_essence().as_deref() != Some("text/css") {
-        let content_type = resource
-            .content_type
-            .clone()
-            .unwrap_or_else(|| "no content type".to_owned());
+        let content_type = describe_content_type(resource.content_type.as_deref());
         let reason = if resource.stylesheet_refused() {
             format!("remote stylesheet content type is not text/css: {content_type}")
         } else {
@@ -949,7 +962,24 @@ mod tests {
         // A browser still applies these, so their rules stay unknown rather than absent.
         assert!(!typed(None).stylesheet_refused());
         assert!(!typed(Some("")).stylesheet_refused());
+        assert!(!typed(Some("   ")).stylesheet_refused());
         assert!(!typed(Some("application/x-unknown-content-type")).stylesheet_refused());
+        assert!(
+            !typed(Some("application/x-unknown-content-type; charset=utf-8")).stylesheet_refused()
+        );
+        assert!(stylesheet_content_type_refused(Some("text/plain")));
+        assert!(!stylesheet_content_type_refused(None));
+        assert!(!stylesheet_content_type_refused(Some("")));
+        assert!(!stylesheet_content_type_refused(Some(
+            "application/x-unknown-content-type"
+        )));
+        assert_eq!(describe_content_type(None), "no content type");
+        assert_eq!(describe_content_type(Some("")), "empty content type");
+        assert_eq!(describe_content_type(Some("   ")), "empty content type");
+        assert_eq!(
+            describe_content_type(Some("application/x-unknown-content-type")),
+            "application/x-unknown-content-type"
+        );
     }
 
     #[test]

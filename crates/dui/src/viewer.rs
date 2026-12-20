@@ -92,12 +92,12 @@ impl ViewerAssets {
                     Ok(Self::Canvas)
                 } else if embedded_gpui {
                     Err(
-                        "Canvas viewer is not embedded in this build; this binary embeds only the GPUI WebAssembly viewer. Omit --viewer canvas (or use --viewer gpui), or rebuild with DUI_EMBED_CANVAS=1."
+                        "Canvas viewer is not embedded in this build; the React Canvas viewer (apps/canvas) was removed and this binary embeds only the GPUI WebAssembly viewer. Omit --viewer canvas or use --viewer gpui."
                             .to_owned(),
                     )
                 } else {
                     Err(
-                        "Canvas viewer is not embedded in this build. Rebuild with DUI_EMBED_CANVAS=1, or point DUI_GPUI_WEB_DIR to a built GPUI WebAssembly bundle and use --viewer gpui."
+                        "Canvas viewer is not embedded in this build; the React Canvas viewer (apps/canvas) was removed. Point DUI_GPUI_WEB_DIR to a built GPUI WebAssembly viewer bundle and use --viewer gpui."
                             .to_owned(),
                     )
                 }
@@ -2003,7 +2003,8 @@ mod tests {
             .expect_err("canvas request on gpui-only build must error");
         assert!(
             gpui_only_canvas.contains("GPUI WebAssembly viewer")
-                && gpui_only_canvas.contains("DUI_EMBED_CANVAS=1"),
+                && gpui_only_canvas.contains("Canvas viewer is not embedded")
+                && !gpui_only_canvas.contains("DUI_EMBED_CANVAS"),
             "{gpui_only_canvas}"
         );
         let no_assets_canvas =
@@ -2011,7 +2012,8 @@ mod tests {
                 .expect_err("canvas request without embedded canvas must error");
         assert!(
             no_assets_canvas.contains("Canvas viewer is not embedded")
-                && no_assets_canvas.contains("DUI_EMBED_CANVAS=1"),
+                && no_assets_canvas.contains("GPUI WebAssembly viewer")
+                && !no_assets_canvas.contains("DUI_EMBED_CANVAS"),
             "{no_assets_canvas}"
         );
         assert_eq!(
