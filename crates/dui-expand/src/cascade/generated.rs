@@ -276,11 +276,13 @@ impl QuoteScan<'_> {
         if self.pseudo_custom_rules.is_empty() && self.unstrippable_pseudo_custom_props.is_empty() {
             return match super::substitute_vars(
                 raw,
-                self.table,
-                self.tree,
-                element,
-                self.viewport,
-                self.scheme,
+                super::ElementCascadeCtx {
+                    table: self.table,
+                    tree: self.tree,
+                    element,
+                    viewport: self.viewport,
+                    color_scheme: self.scheme,
+                },
                 &mut BTreeSet::new(),
                 0,
             ) {
