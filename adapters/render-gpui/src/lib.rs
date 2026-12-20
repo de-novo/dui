@@ -445,6 +445,12 @@ fn resolve_style_value(
         "transforms" => Ok(RValue::Transforms(value.clone())),
         "fillLayers" => Ok(RValue::FillLayers(value.clone())),
         "position" => Ok(RValue::Position(value.clone())),
+        // `list-style-image: url(...)` and other image values are real paint
+        // requests. They are unrenderable, not an unrecognized value kind.
+        "image" => Err(unsupported(
+            property,
+            "image values have no native GPUI paint API",
+        )),
         other => Err(unresolved(
             property.to_owned(),
             format!("unsupported value kind {other}"),
@@ -675,6 +681,63 @@ fn gpui_absolute(length: LengthValue) -> Option<AbsoluteLength> {
 
 fn unsupported(property: &str, reason: &str) -> RenderIssue {
     issue(property, property, format!("unrenderable: {reason}"), true)
+}
+
+/// CSS text-transform as `dui-layout` applies it before measuring text lines
+/// (`crates/dui-layout/src/engine.rs` inline content). Shared paint draws those
+/// already-transformed fragment strings, and the control fallback uses this
+/// same mapping so its glyphs match.
+pub(crate) fn apply_css_text_transform(text: &str, transform: &str) -> String {
+    match transform {
+        "uppercase" => text.to_uppercase(),
+        "lowercase" => text.to_lowercase(),
+        "capitalize" => {
+            let mut output = String::with_capacity(text.len());
+            let mut boundary = true;
+            for ch in text.chars() {
+                if boundary {
+                    output.extend(ch.to_uppercase());
+                } else {
+                    output.push(ch);
+                }
+                boundary = ch.is_whitespace();
+            }
+            output
+        }
+        _ => text.to_owned(),
+    }
+}
+
+/// True when the value is a CSS initial or an equivalent no-op that GPUI's
+/// default paint already matches. Non-default values stay unrenderable.
+fn css_paint_noop(property: &str, value: &RValue) -> bool {
+    match property {
+        // `normal` and `0` add no extra advance. Non-zero spacing is not drawn
+        // per glyph, so it stays unrenderable.
+        "letterSpacing" => letter_spacing_noop(value),
+        "textTransform" => matches!(value, RValue::Keyword(keyword) if keyword == "none"),
+        // Background paint fills the border box, which is the CSS initial clip.
+        "backgroundClip" => matches!(value, RValue::Keyword(keyword) if keyword == "border-box"),
+        "listStyleImage" => matches!(value, RValue::Keyword(keyword) if keyword == "none"),
+        // `top` is the initial caption side and the default placement. `bottom`
+        // is not moved, so it stays unrenderable.
+        "captionSide" => matches!(value, RValue::Keyword(keyword) if keyword == "top"),
+        _ => false,
+    }
+}
+
+fn letter_spacing_noop(value: &RValue) -> bool {
+    match value {
+        RValue::Keyword(keyword) => keyword == "normal",
+        RValue::Length(LengthValue::Px(px)) => px.abs() <= 0.001,
+        RValue::Length(LengthValue::Fraction(fraction)) => fraction.abs() <= 0.001,
+        RValue::Number(number) => number.abs() <= 0.001,
+        RValue::Color(_)
+        | RValue::Tracks(_)
+        | RValue::Transforms(_)
+        | RValue::Position(_)
+        | RValue::FillLayers(_) => false,
+    }
 }
 
 fn px_length_value(value: &RValue) -> Option<f32> {
@@ -2572,8 +2635,11 @@ fn apply_values(
         "textUnderlinePosition",
         "textDecorationSkipInk",
     ] {
-        if values.contains_key(property) {
+        if let Some(value) = values.get(property) {
             used.insert(property);
+            if css_paint_noop(property, value) {
+                continue;
+            }
             let reason = match property {
                 "gridColumnMinimum" => "automatic responsive grid tracks have no native GPUI API",
                 "letterSpacing" => "GPUI text styles have no letter-spacing field",
@@ -2612,8 +2678,11 @@ fn apply_values(
         }
     }
 
-    for property in values.keys() {
+    for (property, value) in values {
         if !used.contains(property.as_str()) {
+            if css_paint_noop(property, value) {
+                continue;
+            }
             issues.push(unsupported(property, "no native GPUI API"));
         }
     }
@@ -2728,6 +2797,18 @@ fn inline_box_exactly_flat(computed: &ComputedStyle) -> Result<(), String> {
             "borderColor" | "borderTopColor" | "borderRightColor" | "borderBottomColor"
             | "borderLeftColor" | "borderStyle" | "borderTopStyle" | "borderRightStyle"
             | "borderBottomStyle" | "borderLeftStyle" => {}
+            "letterSpacing" | "textTransform" | "backgroundClip" | "captionSide"
+            | "listStyleImage" => {
+                let noop = computed
+                    .values
+                    .get(property)
+                    .is_some_and(|value| css_paint_noop(property, value));
+                if !noop {
+                    return Err(format!(
+                        "inline layout with {property} has no native GPUI text-run equivalent"
+                    ));
+                }
+            }
             _ => {
                 return Err(format!(
                     "inline layout with {property} has no native GPUI text-run equivalent"
@@ -4263,12 +4344,7 @@ fn report_list_marker(
                         env.width,
                         0,
                     ) {
-                        Ok(RValue::Keyword(keyword)) if keyword == "normal" => {}
-                        Ok(RValue::Length(length))
-                            if match length {
-                                LengthValue::Px(px) => px.abs() <= 0.001,
-                                LengthValue::Fraction(fraction) => fraction.abs() <= 0.001,
-                            } => {}
+                        Ok(value) if css_paint_noop("letterSpacing", &value) => {}
                         Ok(_) => report.push(issue(
                             "listMarkerLetterSpacing",
                             "list marker letter-spacing",
@@ -5618,5 +5694,322 @@ mod tests {
         let issue = validate_fill_layers(&value).expect("absolute stops must be explicit");
         assert!(issue.unrenderable);
         assert!(issue.reason.contains("absolute lengths"));
+    }
+
+    fn decl(property: &str, value: Value) -> Value {
+        json!({"property": property, "value": value})
+    }
+
+    fn keyword_value(value: &str) -> Value {
+        json!({"kind": "keyword", "value": value})
+    }
+
+    fn proven_model(style: Value) -> Value {
+        json!({
+            "documentStyle": {
+                "rootFontSize": {"value": 16, "unit": "px"},
+                "colorScheme": "light"
+            },
+            "components": [{
+                "id": "screen",
+                "root": {
+                    "kind": "element",
+                    "id": "root",
+                    "tag": "div",
+                    "style": style,
+                    "children": [{
+                        "kind": "text",
+                        "id": "root/text",
+                        "parts": [{"kind": "literal", "value": "aa bb"}]
+                    }]
+                }
+            }]
+        })
+    }
+
+    fn initial_style() -> Value {
+        json!([
+            decl("lineHeight", keyword_value("normal")),
+            decl("letterSpacing", keyword_value("normal")),
+            decl("textTransform", keyword_value("none")),
+            decl("backgroundClip", keyword_value("border-box")),
+            decl("captionSide", keyword_value("top")),
+            decl("listStyleImage", keyword_value("none"))
+        ])
+    }
+
+    fn unrenderable_properties(report: &RenderReport) -> Vec<String> {
+        report
+            .unrenderable
+            .iter()
+            .map(|item| item.property.clone())
+            .collect()
+    }
+
+    #[test]
+    fn css_initial_values_produce_no_unrenderable_issues() {
+        let report = analyze_model(&proven_model(initial_style()), &env());
+        assert!(
+            report.unrenderable.is_empty(),
+            "initial values must not warn on the shared inspector: {report:?}"
+        );
+
+        let mut zero_spacing = initial_style();
+        zero_spacing.as_array_mut().expect("style")[1]["value"] =
+            json!({"kind": "length", "value": 0, "unit": "px"});
+        let report = analyze_model(&proven_model(zero_spacing), &env());
+        assert!(
+            report.unrenderable.is_empty(),
+            "0px letter-spacing must not warn: {report:?}"
+        );
+
+        // GPUI's own text-style default is phi, not CSS normal, so the legacy
+        // div path still reports line-height. The other initials match both paths.
+        let legacy = analyze_for_layout(&proven_model(initial_style()), &env(), false);
+        assert_eq!(
+            unrenderable_properties(&legacy),
+            vec!["lineHeight".to_owned()],
+            "legacy report: {legacy:?}"
+        );
+    }
+
+    #[test]
+    fn non_default_unsupported_values_stay_unrenderable() {
+        let cases = [
+            (
+                "lineHeight",
+                keyword_value("large"),
+                "expected a length or number",
+            ),
+            (
+                "letterSpacing",
+                json!({"kind": "length", "value": 2, "unit": "px"}),
+                "letter-spacing",
+            ),
+            (
+                "backgroundClip",
+                keyword_value("text"),
+                "no native GPUI API",
+            ),
+            (
+                "backgroundClip",
+                keyword_value("padding-box"),
+                "no native GPUI API",
+            ),
+            (
+                "backgroundClip",
+                keyword_value("content-box"),
+                "no native GPUI API",
+            ),
+            ("captionSide", keyword_value("bottom"), "no native GPUI API"),
+            (
+                "listStyleImage",
+                json!({
+                    "kind": "image",
+                    "paint": {
+                        "kind": "image",
+                        "reference": {"kind": "project", "path": "x.png"}
+                    }
+                }),
+                "image values",
+            ),
+            (
+                "textTransform",
+                keyword_value("full-width"),
+                "text-transform",
+            ),
+        ];
+        for (property, value, reason) in cases {
+            let report = analyze_model(&proven_model(json!([decl(property, value)])), &env());
+            assert!(
+                report.unrenderable.iter().any(|item| {
+                    item.property == property && item.unrenderable && item.reason.contains(reason)
+                }),
+                "{property} must stay unrenderable: {report:?}"
+            );
+        }
+
+        let mut style = initial_style();
+        style.as_array_mut().expect("style").push(decl(
+            "letterSpacing",
+            json!({"kind": "length", "value": 2, "unit": "px"}),
+        ));
+        let report = analyze_model(&proven_model(style), &env());
+        assert_eq!(
+            unrenderable_properties(&report),
+            vec!["letterSpacing".to_owned()],
+            "a real spacing must survive beside initials: {report:?}"
+        );
+    }
+
+    #[test]
+    fn shared_text_transform_keywords_are_not_false_unrenderable() {
+        for value in ["uppercase", "lowercase", "capitalize", "none"] {
+            let model = proven_model(json!([decl("textTransform", keyword_value(value))]));
+            let shared = analyze_model(&model, &env());
+            assert!(
+                shared
+                    .unrenderable
+                    .iter()
+                    .all(|item| item.property != "textTransform"),
+                "{value} is already in laid-out text: {shared:?}"
+            );
+            if value == "none" {
+                continue;
+            }
+            let legacy = analyze_for_layout(&model, &env(), false);
+            assert!(
+                legacy
+                    .unrenderable
+                    .iter()
+                    .any(|item| item.property == "textTransform"),
+                "legacy divs do not transform text ({value}): {legacy:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn css_text_transform_matches_layout_mapping() {
+        assert_eq!(apply_css_text_transform("aa bb", "uppercase"), "AA BB");
+        assert_eq!(apply_css_text_transform("AA Bb", "lowercase"), "aa bb");
+        assert_eq!(apply_css_text_transform("aa bb", "capitalize"), "Aa Bb");
+        assert_eq!(apply_css_text_transform("aa bb", "none"), "aa bb");
+        assert_eq!(apply_css_text_transform("ß", "uppercase"), "SS");
+        assert_eq!(apply_css_text_transform("aa bb", "full-width"), "aa bb");
+    }
+
+    #[test]
+    fn initial_inline_text_properties_still_flatten() {
+        let mut style = initial_style();
+        style
+            .as_array_mut()
+            .expect("style")
+            .retain(|entry| entry["property"] != "lineHeight");
+        let flat = json!({
+            "kind": "element",
+            "id": "label",
+            "tag": "span",
+            "style": style,
+            "children": [{"kind": "text", "parts": [{"kind": "literal", "value": "Orders"}]}]
+        });
+        let inline = inline_group(&[flat], &BTreeMap::new(), &BTreeMap::new(), &env())
+            .expect("initial values stay flat");
+        assert_eq!(inline.text, "Orders");
+
+        let spaced = json!({
+            "kind": "element",
+            "id": "label",
+            "tag": "span",
+            "style": [decl("letterSpacing", json!({"kind": "length", "value": 2, "unit": "px"}))],
+            "children": [{"kind": "text", "parts": [{"kind": "literal", "value": "Orders"}]}]
+        });
+        let error = inline_group(&[spaced], &BTreeMap::new(), &BTreeMap::new(), &env())
+            .expect_err("nonzero letter-spacing must not flatten");
+        assert!(error.contains("letterSpacing"), "{error}");
+    }
+
+    fn workspace_orders_model() -> Value {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("fixtures/showcase/workspace/source-model.json");
+        let mut model: Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).expect("workspace source model"))
+                .expect("workspace source model json");
+        let orders = model["components"]
+            .as_array()
+            .and_then(|components| {
+                components
+                    .iter()
+                    .find(|component| component["id"] == "App.tsx#Orders")
+                    .cloned()
+            })
+            .expect("Orders component");
+        model["components"] = json!([orders]);
+        model
+    }
+
+    fn stamp_missing_initials(node: &mut Value) {
+        let initials = [
+            ("lineHeight", keyword_value("normal")),
+            ("letterSpacing", keyword_value("normal")),
+            ("textTransform", keyword_value("none")),
+            ("backgroundClip", keyword_value("border-box")),
+            ("captionSide", keyword_value("top")),
+            ("listStyleImage", keyword_value("none")),
+        ];
+        if node.get("kind").and_then(Value::as_str) == Some("element") {
+            let style = node
+                .as_object_mut()
+                .expect("element")
+                .entry("style")
+                .or_insert_with(|| json!([]));
+            let entries = style.as_array_mut().expect("style array");
+            for (property, value) in initials {
+                let present = entries
+                    .iter()
+                    .any(|entry| entry.get("property").and_then(Value::as_str) == Some(property));
+                if !present {
+                    entries.push(decl(property, value));
+                }
+            }
+        }
+        if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
+            for child in children {
+                stamp_missing_initials(child);
+            }
+        }
+    }
+
+    #[test]
+    fn orders_root_drops_initial_style_false_warnings() {
+        let mut model = workspace_orders_model();
+        assert_eq!(model["components"][0]["root"]["id"], "App.tsx#Orders@0");
+        assert_eq!(model["components"][0]["root"]["tag"], "main");
+        let before = analyze_model(&model, &env());
+        let root = model["components"][0].get_mut("root").expect("Orders root");
+        stamp_missing_initials(root);
+        let style = model["components"][0]["root"]["style"]
+            .as_array()
+            .expect("Orders root style");
+        for property in [
+            "lineHeight",
+            "letterSpacing",
+            "textTransform",
+            "backgroundClip",
+            "captionSide",
+            "listStyleImage",
+        ] {
+            assert!(
+                style.iter().any(|entry| entry["property"] == property),
+                "Orders root is missing stamped {property}"
+            );
+        }
+        let after = analyze_model(&model, &env());
+        for property in [
+            "lineHeight",
+            "letterSpacing",
+            "textTransform",
+            "backgroundClip",
+            "captionSide",
+            "listStyleImage",
+        ] {
+            let before_count = before
+                .unrenderable
+                .iter()
+                .filter(|item| item.property == property)
+                .count();
+            let after_count = after
+                .unrenderable
+                .iter()
+                .filter(|item| item.property == property)
+                .count();
+            assert_eq!(
+                before_count, 0,
+                "{property} already warned on the Orders tree: {before:?}"
+            );
+            assert_eq!(
+                after_count, 0,
+                "{property} stayed a false positive after stamping CSS initials: {after:?}"
+            );
+        }
     }
 }

@@ -1187,6 +1187,17 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
             keyword(values, property),
             Some("auto" | "hidden" | "clip" | "scroll" | "visible")
         ),
+        // CSS `line-height: normal` is dui-layout's unset line height. Shared
+        // paint uses those fragment baselines. GPUI's own text-style default is
+        // the golden ratio, so the legacy div path still reports this value.
+        "lineHeight" => keyword(values, "lineHeight") == Some("normal"),
+        // dui-layout rewrites uppercase, lowercase, and capitalize into the
+        // text lines before measurement. Shared paint draws that text, and
+        // control fallback text uses the same transform.
+        "textTransform" => matches!(
+            keyword(values, "textTransform"),
+            Some("none" | "uppercase" | "lowercase" | "capitalize")
+        ),
         _ => false,
     }
 }
@@ -1877,6 +1888,8 @@ fn paint_control_text(
     window: &mut Window,
     cx: &mut App,
 ) {
+    let text =
+        crate::apply_css_text_transform(&text, keyword(values, "textTransform").unwrap_or("none"));
     let weight = number(values, "fontWeight").unwrap_or(400.0);
     let italic = keyword(values, "fontStyle") == Some("italic");
     let size = length_px_value(values, "fontSize").unwrap_or(13.0);
