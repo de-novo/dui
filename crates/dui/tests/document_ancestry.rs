@@ -1,3 +1,4 @@
+use dui_core::source_model as sm;
 use serde_json::{Value, json};
 use sha2::Digest;
 use std::{
@@ -330,6 +331,13 @@ fn proven_edge_matches_the_control_main_geometry_at_mobile_and_desktop_widths() 
         }
         assert_eq!(unresolved_positions(&positive_expanded), 0);
         assert_eq!(unresolved_positions(&control_expanded), 0);
+        assert!(
+            positive_expanded.get("documentAncestry").is_none(),
+            "expanded output must not reuse route proof evidence"
+        );
+        let typed: sm::SourceModel = serde_json::from_value(positive_expanded.clone())
+            .expect("expanded output deserializes as a source model");
+        sm::validate(&typed).expect("expanded output remains valid schema-v1 evidence");
 
         let positive_boxes = layout_boxes(
             &positive_expanded_path,
@@ -351,6 +359,25 @@ fn proven_edge_matches_the_control_main_geometry_at_mobile_and_desktop_widths() 
             "main content becomes geometry-comparable to the no-boundary control at {width}x{height}"
         );
     }
+
+    let inputs_path = proven_archive.join("source-inputs.json");
+    let original_inputs = fs::read(&inputs_path).expect("read original inputs");
+    let mut overridden: Value = serde_json::from_slice(&original_inputs).expect("inputs json");
+    overridden["states"]["default"]["slots"]["unrelated"] = json!(true);
+    fs::write(
+        &inputs_path,
+        serde_json::to_vec(&overridden).expect("input json"),
+    )
+    .expect("write inputs");
+    let overridden_path = temp.path().join("state-override.json");
+    let (override_report, overridden_expanded) =
+        expand(&proven_archive, 390, 844, &overridden_path, &home);
+    fs::write(&inputs_path, original_inputs).expect("restore inputs");
+    assert_eq!(
+        override_report["report"]["documentAncestryProofsRejected"]["state-values-unproven"], 1,
+        "an unbound selected state value must reject the proof"
+    );
+    assert!(unresolved_positions(&overridden_expanded) >= 3);
 
     let mut shell = OpenOptions::new()
         .append(true)
@@ -408,6 +435,29 @@ fn real_wrapper_wrong_route_missing_and_stale_evidence_stay_conservative() {
     )
     .expect("change source input");
     archives.push(("stale source", map_project(&stale_source, &home), 3));
+
+    let duplicate_mapping = temp.path().join("duplicate-mapping");
+    write_project(&duplicate_mapping, true, false);
+    let initial = map_project(&duplicate_mapping, &home);
+    write_artifact(&duplicate_mapping, &initial, "/", "/html[1]/body[1]/div[1]");
+    let artifact_path = duplicate_mapping.join(".next/server/app/index.html.ancestry.json");
+    let mut artifact: Value = serde_json::from_slice(&fs::read(&artifact_path).expect("artifact"))
+        .expect("artifact json");
+    let duplicate = artifact["proofs"][0].clone();
+    artifact["proofs"]
+        .as_array_mut()
+        .expect("proof array")
+        .push(duplicate);
+    fs::write(
+        &artifact_path,
+        serde_json::to_vec(&artifact).expect("artifact json"),
+    )
+    .expect("write duplicate artifact");
+    archives.push((
+        "duplicate mapping",
+        map_project(&duplicate_mapping, &home),
+        3,
+    ));
 
     let real_wrapper = temp.path().join("real-wrapper");
     write_project(&real_wrapper, true, true);

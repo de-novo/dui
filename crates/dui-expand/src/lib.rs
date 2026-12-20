@@ -8699,7 +8699,7 @@ fn expand_model_inner(
         &mut root,
         model,
         &options.component,
-        options.values.state.as_deref(),
+        &options.values,
         options.settled_execution,
     );
     expander.report.document_ancestry_proofs_applied = ancestry.applied;

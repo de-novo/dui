@@ -22,6 +22,14 @@ fn external(id: &str, tag: &str, children: Vec<Value>) -> Value {
 }
 
 fn chain_with_wrapper(include_intrinsic_wrapper: bool, effectful: bool) -> Value {
+    chain_with_options(include_intrinsic_wrapper, effectful, false)
+}
+
+fn chain_with_options(
+    include_intrinsic_wrapper: bool,
+    effectful: bool,
+    sibling_inside_boundary: bool,
+) -> Value {
     let main = element(
         "main",
         "main",
@@ -31,7 +39,11 @@ fn chain_with_wrapper(include_intrinsic_wrapper: bool, effectful: bool) -> Value
         })],
     );
     let div = element("div", "div", vec![main]);
-    let gamma = external("gamma", "Gamma", vec![div]);
+    let mut gamma_children = vec![div];
+    if sibling_inside_boundary {
+        gamma_children.push(element("auxiliary", "span", vec![]));
+    }
+    let gamma = external("gamma", "Gamma", gamma_children);
     let beta = external("beta", "Beta", vec![gamma]);
     let mut alpha = external("alpha", "Alpha", vec![beta]);
     if effectful {
@@ -177,6 +189,38 @@ fn missing_route_state_and_settled_scope_leave_boundaries_conservative() {
         assert!(tags(&expanded.model).contains(&"Alpha"));
     }
 
+    let mut values = InputValues::default();
+    values.state = Some("default".into());
+    values.slots.insert("unrelated".into(), json!(true));
+    let expanded = expand_model(
+        &source,
+        &ExpandOptions {
+            component: "root".into(),
+            values,
+            viewport: None,
+            root_font_size: None,
+            settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
+        },
+    )
+    .expect("expansion with a state value");
+    assert_eq!(expanded.report.document_ancestry_proofs_applied, 0);
+    assert_eq!(
+        expanded.report.document_ancestry_proofs_rejected["state-values-unproven"], 1,
+        "even an unrelated unbound state value is outside the narrow v1 proof"
+    );
+    assert!(tags(&expanded.model).contains(&"Alpha"));
+
+    let mut stale_source = single_component_model();
+    stale_source.files[0].sha256 = "1".repeat(64);
+    let expanded = expand(&stale_source, Some("default"), false);
+    assert_eq!(expanded.report.document_ancestry_proofs_applied, 0);
+    assert_eq!(
+        expanded.report.document_ancestry_proofs_rejected["stale-build-input"], 1,
+        "a changed extraction input digest must invalidate the proof inside expansion too"
+    );
+    assert!(tags(&expanded.model).contains(&"Alpha"));
+
     let mut wrong_route = proof();
     wrong_route["route"] = json!("/other");
     let source = model(
@@ -240,4 +284,18 @@ fn intrinsic_or_effectful_intervening_nodes_cannot_be_omitted() {
         );
         assert!(tags(&expanded.model).contains(&"Alpha"));
     }
+
+    let source = model(
+        vec![component("root", chain_with_options(false, false, true))],
+        "root",
+        vec![proof()],
+    );
+    let expanded = expand(&source, Some("default"), false);
+    assert_eq!(expanded.report.document_ancestry_proofs_applied, 0);
+    assert_eq!(
+        expanded.report.document_ancestry_proofs_rejected["effectful-external-boundary"], 1,
+        "an unproven sibling inside the external boundary must not be re-parented by the proof"
+    );
+    assert!(tags(&expanded.model).contains(&"Alpha"));
+    assert!(tags(&expanded.model).contains(&"span"));
 }

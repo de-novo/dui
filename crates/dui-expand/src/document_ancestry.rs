@@ -5,6 +5,7 @@
 //! the target expansion must be the same route and pre-script state, and the state-specific
 //! expanded tree must still contain exactly one occurrence of both intrinsic endpoints.
 
+use crate::InputValues;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -123,6 +124,7 @@ fn strict_prefix(prefix: &[usize], path: &[usize]) -> bool {
 
 fn inert_external_element(element: &sm::Element) -> bool {
     element.module.is_some()
+        && element.package.is_none()
         && element.role.is_none()
         && element.role_provenance.is_none()
         && element.prop_sources.is_empty()
@@ -132,6 +134,7 @@ fn inert_external_element(element: &sm::Element) -> bool {
         && element.unresolved_style.is_empty()
         && element.unmodeled_style.is_empty()
         && element.generated_text.is_none()
+        && element.children.len() == 1
         && element.omitted_component_ancestors.is_empty()
 }
 
@@ -169,7 +172,7 @@ pub(crate) fn apply_document_ancestry_proofs(
     root: &mut sm::Node,
     model: &sm::SourceModel,
     component: &str,
-    selected_state: Option<&str>,
+    values: &InputValues,
     settled_execution: bool,
 ) -> DocumentAncestryApplication {
     let mut outcome = DocumentAncestryApplication::default();
@@ -183,6 +186,11 @@ pub(crate) fn apply_document_ancestry_proofs(
         .map(|edge| edge.from.as_str())
         .chain(model.motion.iter().map(|motion| motion.target.as_str()))
         .collect();
+    let files: BTreeMap<&str, &str> = model
+        .files
+        .iter()
+        .map(|file| (file.path.as_str(), file.sha256.as_str()))
+        .collect();
     for proof in &model.document_ancestry {
         if route.as_deref() != Some(proof.route.as_str()) {
             continue;
@@ -191,8 +199,29 @@ pub(crate) fn apply_document_ancestry_proofs(
             outcome.reject("settled-execution");
             continue;
         }
-        if selected_state != Some(proof.initial_state.as_str()) {
+        if values.state.as_deref() != Some(proof.initial_state.as_str()) {
             outcome.reject("state-mismatch");
+            continue;
+        }
+        if !values.slots.is_empty() || !values.expressions.is_empty() {
+            outcome.reject("state-values-unproven");
+            continue;
+        }
+        let distinct_inputs = proof
+            .build
+            .inputs
+            .iter()
+            .map(|input| input.path.as_str())
+            .collect::<BTreeSet<_>>();
+        if proof.build.inputs.len() != files.len()
+            || distinct_inputs.len() != proof.build.inputs.len()
+            || !proof
+                .build
+                .inputs
+                .iter()
+                .all(|input| files.get(input.path.as_str()).copied() == Some(input.sha256.as_str()))
+        {
+            outcome.reject("stale-build-input");
             continue;
         }
         let mut parents = Vec::new();

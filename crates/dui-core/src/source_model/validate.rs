@@ -207,6 +207,7 @@ fn intrinsic_document_endpoint(element: &super::Element) -> bool {
 
 fn inert_external_component(element: &super::Element) -> bool {
     element.module.is_some()
+        && element.package.is_none()
         && element.role.is_none()
         && element.role_provenance.is_none()
         && element.prop_sources.is_empty()
@@ -216,6 +217,7 @@ fn inert_external_component(element: &super::Element) -> bool {
         && element.unresolved_style.is_empty()
         && element.unmodeled_style.is_empty()
         && element.generated_text.is_none()
+        && element.children.len() == 1
 }
 
 fn static_element_chain<'a>(

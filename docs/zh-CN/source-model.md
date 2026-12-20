@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-20：英文版新增 document ancestry proof 合约、version-1 build element mapping intake artifact、expansion-only `omittedComponentAncestors` 证据，以及缺失、过期、歧义、动态或 settled-only 证据保持保守边界的规则（#1035）。本译文尚未同步。
 > 2026-12-20：英文版新增文本装饰颜色、线型、粗细、下划线偏移、下划线位置和 skip-ink 的模型属性、CSS 简写/长写映射、继承规则以及 paint-only 布局读取规则（#1580）。本译文尚未同步。
 > 2026-12-19：英文版新增规则：`:has()` 相对选择器在展开后的具体渲染树中求值；除后代默认与前置 child 外，前置 next-sibling/subsequent-sibling（包括其后的相对复杂选择器链）也得到支持，开放兄弟位置、opaque 属性和未证明 class 证据保持不确定（#1586）。本译文尚未同步。
 > 2026-12-19：英文版补充规则：容器查询与容器查询单位按未缩放 CSS 像素求值——单位基准与布局证明的查询宽度为缩放空间内容盒除以查询容器的有效 zoom，消费元素的有效 zoom 在其 used length 生成时恰好应用一次（#1575）。本译文尚未同步。

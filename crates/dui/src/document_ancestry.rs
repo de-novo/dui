@@ -339,6 +339,7 @@ fn intrinsic_document_endpoint(element: &sm::Element) -> bool {
 
 fn inert_external_component(element: &sm::Element) -> bool {
     element.module.is_some()
+        && element.package.is_none()
         && element.role.is_none()
         && element.role_provenance.is_none()
         && element.prop_sources.is_empty()
@@ -348,6 +349,7 @@ fn inert_external_component(element: &sm::Element) -> bool {
         && element.unresolved_style.is_empty()
         && element.unmodeled_style.is_empty()
         && element.generated_text.is_none()
+        && element.children.len() == 1
 }
 
 fn document_xpaths(document: &HtmlDocument) -> BTreeMap<String, usize> {
@@ -634,11 +636,16 @@ pub(crate) fn validate_shell_artifact(
             &right.child.element,
         ))
     });
-    converted.dedup_by(|left, right| {
+    if converted.windows(2).any(|pair| {
+        let [left, right] = pair else {
+            return false;
+        };
         left.route == right.route
             && left.parent.element == right.parent.element
             && left.child.element == right.child.element
-    });
+    }) {
+        return Err("document ancestry mapping contains duplicate endpoint evidence".into());
+    }
     Ok((converted, mapping_sha256))
 }
 
