@@ -17,6 +17,8 @@ fn fill_length(raw: &str) -> Option<m::Length> {
         | V::FillLayers { .. }
         | V::Image { .. }
         | V::ClipShape { .. }
+        | V::FontFeatures { .. }
+        | V::FontVariationAxes { .. }
         | V::DashPattern { .. }
         | V::BorderSpacing { .. }
         | V::Position { .. }

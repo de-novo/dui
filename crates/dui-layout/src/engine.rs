@@ -296,6 +296,8 @@ impl TextIndent {
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
             | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::FontFeatures { .. }
+            | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
             | sm::StyleValue::BorderSpacing { .. }
             | sm::StyleValue::Position { .. } => None,
@@ -328,6 +330,8 @@ impl TextIndent {
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
             | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::FontFeatures { .. }
+            | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
             | sm::StyleValue::BorderSpacing { .. }
             | sm::StyleValue::Position { .. } => false,
@@ -1180,6 +1184,14 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
             keyword(&style.values, sm::StyleProperty::OverflowWrap).unwrap_or("normal")
         }
         .to_owned();
+    let features = match style.values.get(&sm::StyleProperty::FontFeatures) {
+        Some(sm::StyleValue::FontFeatures { settings }) => settings.clone(),
+        _ => Vec::new(),
+    };
+    let variation_axes = match style.values.get(&sm::StyleProperty::FontVariationAxes) {
+        Some(sm::StyleValue::FontVariationAxes { axes }) => axes.clone(),
+        _ => Vec::new(),
+    };
     TextStyle {
         font: TextFont {
             family,
@@ -1187,6 +1199,8 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
             weight,
             italic,
             letter_spacing,
+            features,
+            variation_axes,
             variant_numeric: None,
         },
         line_height,
@@ -1463,7 +1477,9 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Keyword { .. }
-        | sm::StyleValue::Number { .. } => false,
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. } => false,
     }
 }
 
@@ -1666,6 +1682,7 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
             // essential evidence, so use the generic font-relative label here.
             value_has_unknown_font_metric(value, font).then_some("font-relative")
         }
+        sm::StyleValue::FontFeatures { .. } | sm::StyleValue::FontVariationAxes { .. } => None,
         sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
@@ -1811,6 +1828,8 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::Position { .. } => false,
     }
@@ -1839,6 +1858,8 @@ fn value_has_percentage_length_expression(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::Position { .. } => false,
     }
@@ -2012,6 +2033,8 @@ fn list_marker_text_style(
             letter_spacing,
             // Absent means the platform default. The UA ::marker value is explicit so
             // a measurer can distinguish proven tabular figures from an assumption.
+            features: Vec::new(),
+            variation_axes: Vec::new(),
             variant_numeric: (variant_numeric == "tabular-nums").then_some(variant_numeric.clone()),
         },
         line_height,
@@ -12014,6 +12037,8 @@ fn resolve_container_value(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => None,
@@ -12507,6 +12532,8 @@ fn style_value_length_expression(value: &sm::StyleValue) -> Option<&sm::LengthEx
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::Position { .. } => None,
@@ -15322,6 +15349,8 @@ mod tests {
                 weight: 400.0,
                 italic: false,
                 letter_spacing: 0.0,
+                features: Vec::new(),
+                variation_axes: Vec::new(),
                 variant_numeric: None,
             },
             line_height: Some(12.0),

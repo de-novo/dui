@@ -555,9 +555,12 @@ fn unresolved_style_may_affect_layout(
 /// A property whose layout effect the spec table limits to a rendering condition
 /// (`layoutDependsOn`) does not count when the layout bridge rules that condition out:
 /// `dui-layout` lays out with zero-thickness (overlay) scrollbars and performs no text
-/// inflation, as the reference engine does, and it measures text advances with an
-/// approximate measurer that applies no font features at all, so font-shaping properties
-/// change nothing it computes beyond that stated approximation.
+/// inflation, as the reference engine does. Font-shaping inputs are modeled now: their
+/// resolved union reaches the measurer as `fontFeatures`/`fontVariationAxes`, so exact
+/// measurement applies them and unresolved union values degrade geometry through the
+/// generic rule above. Unmodeled font-shaping evidence survives only in artifacts that
+/// predate the union model; measurement of those artifacts never receives the inputs,
+/// so the leftover entries cannot change anything the layout computes.
 fn own_geometry_unknowns(
     element: &sm::Element,
     node: Option<&BoxNode>,
@@ -1909,11 +1912,19 @@ fn plain_inline_height_neutral_declaration(declaration: &sm::StyleDeclaration) -
         // but apply only to table captions, tables and list items, none of which a
         // plain inline box can be. `white-space` itself is different: anything other
         // than `pre` can reintroduce width-dependent soft wrapping and is rejected.
-        // Conditional or unresolved winners were discarded before this match.
+        // Conditional or unresolved winners were discarded before this match. The
+        // shaped feature and variation-axis unions belong to the same class: soft
+        // wrapping is suppressed in `pre` (CSS Text 3 section 4.1) and shaping never
+        // changes the character sequence, so no break opportunity can appear or
+        // disappear with the advance width, and with the explicit uniform line height
+        // the fragments verify below the logical inline box height is the line height
+        // itself regardless of what the shaped font metrics are (CSS 2.1 section 10.8).
         P::FontFamily
         | P::FontSize
         | P::FontWeight
         | P::FontStyle
+        | P::FontFeatures
+        | P::FontVariationAxes
         | P::LineHeight
         | P::LetterSpacing
         | P::TextAlign
@@ -9209,6 +9220,8 @@ mod tests {
                         weight: 400.0,
                         italic: false,
                         letter_spacing: 0.0,
+                        features: Vec::new(),
+                        variation_axes: Vec::new(),
                         variant_numeric: None,
                     },
                     line_height: None,

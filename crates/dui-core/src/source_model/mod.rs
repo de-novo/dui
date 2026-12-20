@@ -2827,6 +2827,15 @@ pub enum StyleProperty {
     /// concept covers native clipping inputs (rounded-rect bounds clipping, layer masks,
     /// clip shapes). Clipping never changes layout; hit testing is clipped with paint.
     ClipShape,
+    /// Resolved glyph-shaping feature settings as a sorted, de-duplicated map. Web
+    /// `font-variant-*` and `font-feature-settings` inputs both resolve into this single
+    /// concept (CSS Fonts 4 §6–7); platform shaping-feature controls express the same
+    /// on-screen meaning.
+    FontFeatures,
+    /// Resolved font variation axis settings as a sorted, de-duplicated map. Low-level
+    /// axis settings and the variation effects of font selection properties resolve into
+    /// this single concept (CSS Fonts 4 §7–8).
+    FontVariationAxes,
     /// CSS Text Decoration text-decoration-color: the color of underline, overline and
     /// line-through ink originating from this element. Decoration ink is paint-only.
     TextDecorationColor,
@@ -3007,6 +3016,17 @@ pub enum StyleValue {
     ClipShape {
         clips: Vec<ClipShapeClip>,
     },
+    /// Sorted, de-duplicated glyph-shaping feature settings. Tags and values follow
+    /// OpenType feature semantics; the list order is canonical and does not itself
+    /// encode precedence.
+    FontFeatures {
+        settings: Vec<FontFeatureSetting>,
+    },
+    /// Sorted, de-duplicated font variation axis settings. Values are requests before
+    /// font-specific clamping; shaping proves support and clamps against the selected font.
+    FontVariationAxes {
+        axes: Vec<FontVariationAxis>,
+    },
     /// The alternating on/off lengths of a stroked outline's dash pattern (SVG 2
     /// §13.5.6). Odd-count lists are the written pattern; the doubling that makes the
     /// pattern even is a painting-time repetition of this same list, not model data.
@@ -3036,6 +3056,43 @@ pub enum StyleValue {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         refinement: Option<Box<StyleValue>>,
     },
+}
+
+/// One glyph-shaping feature setting. `tag` is exactly four printable ASCII bytes.
+/// A zero value disables the feature; positive values enable it, with values above
+/// one selecting among non-boolean feature alternatives where the font defines them.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FontFeatureSetting {
+    pub tag: String,
+    pub value: u32,
+}
+
+/// Why a variation axis participates in the resolved axis map. The distinction is
+/// resolution evidence, not a separate visual concept: explicit axis settings are
+/// strict shaping requests, while font-matching and optical-size values are applied
+/// only when the selected font proves the corresponding axis.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FontVariationAxisOrigin {
+    /// The axis value is implied by font selection properties such as weight, width or style.
+    FontMatching,
+    /// The axis value is implied by the optical-sizing control.
+    OpticalSizing,
+    /// The axis value is an explicit low-level or platform-native axis setting.
+    Explicit,
+}
+
+/// One font variation axis setting. `tag` is exactly four printable ASCII bytes.
+/// The value is finite and may be fractional or negative. Entries are sorted by tag
+/// and a tag appears at most once in one axis map.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FontVariationAxis {
+    pub tag: String,
+    #[serde(serialize_with = "number")]
+    pub value: f64,
+    pub origin: FontVariationAxisOrigin,
 }
 
 /// One grid track in a `tracks` value.
@@ -3745,6 +3802,8 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::StyleProperty(StyleProperty::Zoom),
             ReaderFeature::StyleProperty(StyleProperty::ClipShape),
+            ReaderFeature::StyleProperty(StyleProperty::FontFeatures),
+            ReaderFeature::StyleProperty(StyleProperty::FontVariationAxes),
             ReaderFeature::StyleProperty(StyleProperty::TextDecorationColor),
             ReaderFeature::StyleProperty(StyleProperty::TextDecorationStyle),
             ReaderFeature::StyleProperty(StyleProperty::TextDecorationThickness),

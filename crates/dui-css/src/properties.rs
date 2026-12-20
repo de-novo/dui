@@ -298,7 +298,10 @@ pub fn four_sides(raw: &str) -> Option<[&str; 4]> {
 /// same property as the standard name (CSS Basic User Interface 4 §appearance:
 /// `-webkit-appearance`). A declaration using the alias takes part in the cascade as the
 /// standard property, in the same declaration order, exactly as an engine does.
-pub const LEGACY_NAME_ALIASES: &[(&str, &str)] = &[("-webkit-appearance", "appearance")];
+pub const LEGACY_NAME_ALIASES: &[(&str, &str)] = &[
+    ("-webkit-appearance", "appearance"),
+    ("font-stretch", "font-width"),
+];
 
 /// Returns the standard property name for a spec-defined legacy name alias, or `name`.
 pub fn canonical_property_name(name: &str) -> &str {

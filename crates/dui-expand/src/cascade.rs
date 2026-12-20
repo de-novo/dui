@@ -3725,6 +3725,11 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
         return true;
     }
     match shorthand {
+        // CSS Cascading 5 §3.1: `all` resets every property except custom
+        // properties, `direction`, and `unicode-bidi`.
+        "all" => {
+            !css_property.starts_with("--") && !matches!(css_property, "direction" | "unicode-bidi")
+        }
         "padding" => matches!(
             css_property,
             "padding-top" | "padding-right" | "padding-bottom" | "padding-left"
@@ -7182,6 +7187,31 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
             position_axis_css_text(y)
         )),
         sm::StyleValue::Unresolved { text, .. } => Some(text.clone()),
+        sm::StyleValue::FontFeatures { settings } => Some(
+            settings
+                .iter()
+                .map(|setting| {
+                    format!(
+                        "\"{}\" {}",
+                        setting.tag.replace('\\', "\\\\").replace('"', "\\\""),
+                        setting.value
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", "),
+        ),
+        sm::StyleValue::FontVariationAxes { axes } => Some(
+            axes.iter()
+                .map(|axis| {
+                    format!(
+                        "\"{}\" {}",
+                        axis.tag.replace('\\', "\\\\").replace('"', "\\\""),
+                        css_number(axis.value)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", "),
+        ),
         sm::StyleValue::DashPattern { dashes } => Some(
             dashes
                 .iter()
@@ -9301,6 +9331,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::FontSize => "font-size",
         P::FontWeight => "font-weight",
         P::FontStyle => "font-style",
+        P::FontFeatures => "font-feature-settings",
+        P::FontVariationAxes => "font-variation-settings",
         P::LineHeight => "line-height",
         P::LetterSpacing => "letter-spacing",
         P::TextDecorationLine => "text-decoration-line",
@@ -10426,6 +10458,8 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -12637,6 +12671,8 @@ fn union_model_rejection_reason(
                 sm::StyleValue::DashPattern { .. } => "dash pattern list",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
+                sm::StyleValue::FontFeatures { .. } => "font feature map",
+                sm::StyleValue::FontVariationAxes { .. } => "font variation axis map",
                 sm::StyleValue::BorderSpacing { .. } => "border spacing pair",
                 sm::StyleValue::Position { .. } => "position value",
                 sm::StyleValue::Unresolved { .. } => "unresolved value",
@@ -13676,6 +13712,20 @@ pub(crate) fn is_handled_css_property(css_property: &str) -> bool {
             css_property,
             "background-position"
                 | "background-repeat"
+                | "font-feature-settings"
+                | "font-kerning"
+                | "font-optical-sizing"
+                | "font-stretch"
+                | "font-variant"
+                | "font-variant-alternates"
+                | "font-variant-caps"
+                | "font-variant-east-asian"
+                | "font-variant-emoji"
+                | "font-variant-ligatures"
+                | "font-variant-numeric"
+                | "font-variant-position"
+                | "font-variation-settings"
+                | "font-width"
                 | "background-origin"
                 | "background-size"
                 | "background-clip"
@@ -15691,6 +15741,8 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::Position { .. }
@@ -16191,6 +16243,8 @@ fn compute_font_size_inherited(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => (value.clone(), None),
@@ -16328,6 +16382,8 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -16611,6 +16667,8 @@ fn compute_inherited_value(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
@@ -16706,6 +16764,8 @@ fn value_compounds_on_inheritance(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => false,
     }
@@ -19001,6 +19061,1693 @@ fn inline_text_value(css: &str, raw: &str) -> Option<sm::StyleValue> {
 /// A losing inline grid projection must be removed when the winner uses
 /// the other representation. Consumers would otherwise see both forms.
 #[allow(clippy::too_many_arguments)]
+const FONT_SHAPING_INPUT_PROPERTIES: [&str; 12] = [
+    "font-feature-settings",
+    "font-kerning",
+    "font-variant-ligatures",
+    "font-variant-position",
+    "font-variant-caps",
+    "font-variant-numeric",
+    "font-variant-alternates",
+    "font-variant-east-asian",
+    "font-variant-emoji",
+    "font-variation-settings",
+    "font-optical-sizing",
+    "font-width",
+];
+
+fn normalize_font_input_key(raw: &str) -> Option<String> {
+    let mut key = raw.trim();
+    if key.len() >= 2
+        && matches!(key.chars().next(), Some('"' | '\''))
+        && key.ends_with(key.chars().next().expect("nonempty key"))
+    {
+        key = &key[1..key.len() - 1];
+    }
+    if key.is_empty() || key.chars().any(char::is_whitespace) {
+        return None;
+    }
+    let mut out = String::new();
+    for character in key.chars() {
+        if character.is_ascii_uppercase() {
+            out.push('-');
+            out.push(character.to_ascii_lowercase());
+        } else if character.is_ascii_alphanumeric() || character == '-' {
+            out.push(character.to_ascii_lowercase());
+        }
+    }
+    if out == "font-stretch" {
+        out = "font-width".into();
+    }
+    Some(out)
+}
+
+fn font_input_key_relevant(key: &str) -> bool {
+    key == "all"
+        || key == "font"
+        || key == "font-variant"
+        || FONT_SHAPING_INPUT_PROPERTIES.contains(&key)
+}
+
+#[derive(Clone, Debug)]
+struct FontInlineDeclarationEvidence {
+    css_property: String,
+    raw_value: String,
+    important: bool,
+    order: usize,
+    invalid_reason: Option<String>,
+    from: sm::StyleSource,
+}
+
+#[derive(Clone, Debug, Default)]
+struct FontInlineEvidence {
+    declarations: Vec<FontInlineDeclarationEvidence>,
+    open: bool,
+}
+
+fn font_style_attribute_declarations(
+    text: &str,
+    location: &sm::Location,
+) -> Vec<FontInlineDeclarationEvidence> {
+    let mut out = Vec::new();
+    for (order, declaration) in dui_css::split_declarations(text).into_iter().enumerate() {
+        let Some((name, raw_value)) = declaration.split_once(':') else {
+            continue;
+        };
+        let Some(css_property) = normalize_font_input_key(name) else {
+            continue;
+        };
+        if !font_input_key_relevant(&css_property) {
+            continue;
+        }
+        let (raw_value, importance) =
+            dui_css::syntax::split_declaration_importance(raw_value.trim());
+        out.push(FontInlineDeclarationEvidence {
+            css_property,
+            raw_value: raw_value.trim().into(),
+            important: importance == Some(true),
+            order,
+            invalid_reason: (importance.is_none())
+                .then(|| "Malformed CSS declaration importance".to_owned()),
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Inline,
+                text: declaration.into(),
+                location: location.clone(),
+            },
+        });
+    }
+    out
+}
+
+fn strip_js_string_literal(raw: &str) -> Option<String> {
+    let raw = raw.trim();
+    if raw.len() < 2 {
+        return None;
+    }
+    if raw.starts_with('"') && raw.ends_with('"') {
+        return serde_json::from_str::<String>(raw).ok();
+    }
+    if raw.starts_with('\'') && raw.ends_with('\'') {
+        let inner = &raw[1..raw.len() - 1];
+        let mut out = String::new();
+        let mut escaped = false;
+        for character in inner.chars() {
+            if escaped {
+                out.push(match character {
+                    'n' => '\n',
+                    'r' => '\r',
+                    't' => '\t',
+                    other => other,
+                });
+                escaped = false;
+            } else if character == '\\' {
+                escaped = true;
+            } else {
+                out.push(character);
+            }
+        }
+        return (!escaped).then_some(out);
+    }
+    None
+}
+
+fn font_pair_key_value(text: &str) -> Option<(String, String)> {
+    let (key, raw) = text.split_once(':')?;
+    let key = normalize_font_input_key(key)?;
+    let raw = raw.trim().trim_end_matches(',').trim();
+    let value = strip_js_string_literal(raw).unwrap_or_else(|| raw.to_owned());
+    Some((key, value))
+}
+
+fn remember_font_inline_declaration(
+    evidence: &mut FontInlineEvidence,
+    seen: &mut BTreeSet<(String, String, bool)>,
+    declaration: FontInlineDeclarationEvidence,
+) {
+    let key = (
+        declaration.css_property.clone(),
+        declaration.raw_value.clone(),
+        declaration.important,
+    );
+    if seen.insert(key) {
+        evidence.declarations.push(declaration);
+    }
+}
+
+/// Whether element-attached inline style evidence can hide a font shaping input.
+/// Entries already attributed to a typed or textually parseable non-font property
+/// cannot: they are evidence about their own property only, exactly like the
+/// ordinary longhand pipeline treats them. Genuine openness remains when the JSX
+/// style value is not enumerable or an inline entry cannot be attributed to any
+/// property at all.
+fn font_inline_evidence_open(element: &sm::Element) -> bool {
+    if let Some(expr) = element.props.get("style") {
+        match expr {
+            sm::Expr::Undefined => {}
+            sm::Expr::Literal {
+                value: Value::Null | Value::String(_) | Value::Object(_),
+            } => {}
+            sm::Expr::Object { .. } => {}
+            _ => return true,
+        }
+    }
+    for (css_property, text) in element
+        .unmodeled_style
+        .iter()
+        .filter(|style| style.syntax == sm::StyleSyntax::Inline)
+        .map(|style| (Some(style.css_property.as_str()), style.text.as_str()))
+        .chain(
+            element
+                .unresolved_style
+                .iter()
+                .filter(|style| style.syntax == sm::StyleSyntax::Inline)
+                .map(|style| (style.css_property.as_deref(), style.text.as_str())),
+        )
+    {
+        if css_property.is_some() || inline_declaration_text_property(text).is_some() {
+            continue;
+        }
+        return true;
+    }
+    false
+}
+
+fn collect_font_inline_evidence(
+    root: &sm::Node,
+    tree: &ElementTree,
+) -> BTreeMap<usize, FontInlineEvidence> {
+    let mut out = BTreeMap::<usize, FontInlineEvidence>::new();
+    let mut seen = BTreeMap::<usize, BTreeSet<(String, String, bool)>>::new();
+    // Synthetic document shell elements of a component model are outside the
+    // extracted surface. Exactly like their inherited ordinary properties, their
+    // element-attached style is treated as absent unless extraction recorded it.
+    // The captured style attribute is exact at capture time for every element,
+    // exactly like the ordinary longhand pipeline reads it: attribute openness is
+    // a selector-matching and mutation-settling fact, not proof that the captured
+    // declarations are incomplete. Only the unclosed-capture flavor, where the
+    // style attribute content itself was never recorded, keeps the input open.
+    for (index, record) in tree.elements.iter().enumerate() {
+        let mut evidence = FontInlineEvidence {
+            declarations: Vec::new(),
+            open: record.unknown_attrs.contains("style"),
+        };
+        if let Some(style) = record.attrs.get("style")
+            && let Some(location) = &record.location
+        {
+            for declaration in font_style_attribute_declarations(style, location) {
+                remember_font_inline_declaration(
+                    &mut evidence,
+                    seen.entry(index).or_default(),
+                    declaration,
+                );
+            }
+        }
+        if evidence.open || !evidence.declarations.is_empty() {
+            out.insert(index, evidence);
+        }
+    }
+
+    fn visit(
+        node: &sm::Node,
+        tree: &ElementTree,
+        out: &mut BTreeMap<usize, FontInlineEvidence>,
+        seen: &mut BTreeMap<usize, BTreeSet<(String, String, bool)>>,
+    ) {
+        if let sm::Node::Element(element) = node
+            && let Some(index) = tree.by_id.get(&element.id).copied()
+        {
+            let evidence = out.entry(index).or_default();
+            evidence.open |= font_inline_evidence_open(element);
+            let mut order = evidence
+                .declarations
+                .iter()
+                .map(|declaration| declaration.order)
+                .max()
+                .map(|order| order + 1)
+                .unwrap_or(0);
+            let mut seen_pairs = BTreeSet::new();
+            for declaration in &element.style {
+                if declaration.from.syntax != sm::StyleSyntax::Inline
+                    || !matches!(
+                        declaration.property,
+                        sm::StyleProperty::FontFeatures | sm::StyleProperty::FontVariationAxes
+                    )
+                    || !seen_pairs.insert(declaration.from.text.clone())
+                {
+                    continue;
+                }
+                let Some((key, mut raw_value)) = font_pair_key_value(&declaration.from.text) else {
+                    continue;
+                };
+                if !font_input_key_relevant(&key) {
+                    continue;
+                }
+                let mut invalid_reason = None;
+                if let sm::StyleValue::Unresolved { text, reason, .. } = &declaration.value {
+                    if reason == dui_css::FONT_SHAPING_PENDING_REASON {
+                        raw_value = text.clone();
+                    }
+                    if reason == dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON {
+                        invalid_reason = Some(reason.clone());
+                    }
+                }
+                remember_font_inline_declaration(
+                    evidence,
+                    seen.entry(index).or_default(),
+                    FontInlineDeclarationEvidence {
+                        css_property: key,
+                        raw_value,
+                        important: declaration.important == Some(true),
+                        order,
+                        invalid_reason,
+                        from: declaration.from.clone(),
+                    },
+                );
+                order += 1;
+            }
+            for style in element
+                .unmodeled_style
+                .iter()
+                .map(|style| {
+                    (
+                        Some(style.css_property.as_str()),
+                        style.text.as_str(),
+                        style.syntax,
+                        &style.location,
+                    )
+                })
+                .chain(element.unresolved_style.iter().map(|style| {
+                    (
+                        style.css_property.as_deref(),
+                        style.text.as_str(),
+                        style.syntax,
+                        &style.location,
+                    )
+                }))
+            {
+                let (css_property, text, syntax, location) = style;
+                if syntax != sm::StyleSyntax::Inline {
+                    continue;
+                }
+                let parsed = css_property
+                    .and_then(normalize_font_input_key)
+                    .and_then(|key| {
+                        text.split_once(':').map(|(_, raw)| {
+                            let (raw, importance) =
+                                dui_css::syntax::split_declaration_importance(raw.trim());
+                            (
+                                key,
+                                raw.trim().to_owned(),
+                                importance == Some(true),
+                                importance.is_none(),
+                            )
+                        })
+                    })
+                    .or_else(|| {
+                        let (key, raw) = font_pair_key_value(text)?;
+                        let (raw, importance) =
+                            dui_css::syntax::split_declaration_importance(raw.trim());
+                        Some((
+                            key,
+                            raw.trim().to_owned(),
+                            importance == Some(true),
+                            importance.is_none(),
+                        ))
+                    });
+                let Some((key, raw_value, important, malformed)) = parsed else {
+                    continue;
+                };
+                if !font_input_key_relevant(&key) {
+                    continue;
+                }
+                remember_font_inline_declaration(
+                    evidence,
+                    seen.entry(index).or_default(),
+                    FontInlineDeclarationEvidence {
+                        css_property: key,
+                        raw_value,
+                        important,
+                        order,
+                        invalid_reason: malformed
+                            .then(|| "Malformed CSS declaration importance".to_owned()),
+                        from: sm::StyleSource {
+                            syntax: sm::StyleSyntax::Inline,
+                            text: text.into(),
+                            location: location.clone(),
+                        },
+                    },
+                );
+                order += 1;
+            }
+        }
+        for child in node.children() {
+            visit(child, tree, out, seen);
+        }
+    }
+    visit(root, tree, &mut out, &mut seen);
+    out
+}
+
+#[derive(Clone, Debug)]
+enum FontInputState {
+    Value {
+        value: sm::StyleValue,
+        from: sm::StyleSource,
+    },
+    Unresolved {
+        reason: String,
+        from: Option<sm::StyleSource>,
+    },
+}
+
+#[derive(Clone, Debug)]
+enum FontInputLocal {
+    Absent,
+    Inherit,
+    Initial,
+    Value {
+        value: sm::StyleValue,
+        from: sm::StyleSource,
+    },
+    Unresolved {
+        reason: String,
+        from: Option<sm::StyleSource>,
+    },
+}
+
+fn initial_font_input_states(tree: &ElementTree) -> BTreeMap<&'static str, FontInputState> {
+    let mut out = BTreeMap::new();
+    for css_property in FONT_SHAPING_INPUT_PROPERTIES {
+        let initial = dui_css::property_values::initial_value_text(css_property)
+            .unwrap_or("normal")
+            .to_owned();
+        let value = dui_css::declaration(css_property, &initial)
+            .map(|(_, value)| value)
+            .unwrap_or(sm::StyleValue::Unresolved {
+                text: initial.clone(),
+                reason: format!("Cannot parse the CSS initial value for {css_property}"),
+                refinement: None,
+            });
+        out.insert(
+            css_property,
+            FontInputState::Value {
+                value,
+                from: inherited_initial_source(css_property, tree),
+            },
+        );
+    }
+    out
+}
+
+fn font_input_css_wide(value: &sm::StyleValue) -> Option<&str> {
+    let sm::StyleValue::Keyword { value } = value else {
+        return None;
+    };
+    matches!(
+        value.as_str(),
+        "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+    )
+    .then_some(value.as_str())
+}
+
+fn font_input_local_from_decision(css_property: &str, decision: Decision) -> FontInputLocal {
+    match decision {
+        Decision::Absent => FontInputLocal::Absent,
+        Decision::Unresolved {
+            reason,
+            winner_from,
+            ..
+        } => FontInputLocal::Unresolved {
+            reason: format!("{css_property} could not be resolved for font shaping: {reason}"),
+            from: winner_from,
+        },
+        Decision::Winner { value, from, .. } => {
+            if let Some(keyword) = font_input_css_wide(&value) {
+                return match keyword {
+                    "inherit" | "unset" => FontInputLocal::Inherit,
+                    "initial" => FontInputLocal::Initial,
+                    _ => FontInputLocal::Unresolved {
+                        reason: format!(
+                            "{css_property} uses a rollback keyword, which font shaping resolution does not prove"
+                        ),
+                        from: Some(from),
+                    },
+                };
+            }
+            if let sm::StyleValue::Unresolved { reason, .. } = &value {
+                return FontInputLocal::Unresolved {
+                    reason: format!(
+                        "{css_property} could not be resolved for font shaping: {reason}"
+                    ),
+                    from: Some(from),
+                };
+            }
+            FontInputLocal::Value { value, from }
+        }
+    }
+}
+
+fn font_input_candidate_rule_ids(
+    table: &sm::BuiltCssCascade,
+    table_id: usize,
+    css_property: &str,
+) -> Rc<CandidateRuleIds> {
+    let key = (table_id, format!("font-input:{css_property}"));
+    if let Some(cached) = INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+        return cached;
+    }
+    let properties = singleton(css_property);
+    let ids = table
+        .rules
+        .iter()
+        .filter(|rule| !dui_css::rule_targets_pseudo_element(rule))
+        .filter(|rule| contribution(rule, &properties, None).is_some())
+        .map(|rule| rule.id.clone())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let ids = intern_candidate_rule_ids(table_id, ids);
+    INFERRED_RULE_IDS_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, ids.clone());
+    });
+    ids
+}
+
+fn parse_font_input_value(css_property: &str, raw: &str) -> sm::StyleValue {
+    dui_css::declaration(css_property, raw)
+        .map(|(_, value)| value)
+        .unwrap_or(sm::StyleValue::Unresolved {
+            text: raw.into(),
+            reason: format!("Unsupported {css_property} value"),
+            refinement: None,
+        })
+}
+
+fn all_font_input_value(raw: &str) -> sm::StyleValue {
+    let lower = raw.trim().to_ascii_lowercase();
+    if matches!(
+        lower.as_str(),
+        "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+    ) {
+        sm::StyleValue::Keyword { value: lower }
+    } else {
+        sm::StyleValue::Unresolved {
+            text: raw.into(),
+            reason: "Unsupported all shorthand value for font shaping".into(),
+            refinement: None,
+        }
+    }
+}
+
+fn expanded_font_input_value(
+    declaration_property: &str,
+    css_property: &str,
+    raw: &str,
+    from: &sm::StyleSource,
+) -> sm::StyleValue {
+    if declaration_property == "all" {
+        return all_font_input_value(raw);
+    }
+    if declaration_property == css_property {
+        return parse_font_input_value(css_property, raw);
+    }
+    let expanded = dui_css::expand_declaration(declaration_property, raw, false, from.clone());
+    expanded
+        .longhands
+        .iter()
+        .chain(expanded.omitted_longhand_resets.iter())
+        .find(|longhand| longhand.css_property == css_property)
+        .map(|longhand| longhand.value.clone())
+        .unwrap_or(sm::StyleValue::Unresolved {
+            text: raw.into(),
+            reason: format!(
+                "Cannot decompose {declaration_property} for the font shaping input {css_property}"
+            ),
+            refinement: None,
+        })
+}
+
+fn resolve_font_input_custom_properties(
+    decision: Decision,
+    css_property: &str,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
+    } = decision
+    else {
+        return decision;
+    };
+    let sm::StyleValue::Unresolved { text, reason, .. } = &value else {
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    };
+    if !text.contains("var(") {
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    }
+    let pending_shorthand =
+        reason == "CSS custom property substitution is required before shorthand decomposition";
+    let substitution = substitute_vars(
+        text,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        &mut BTreeSet::new(),
+        0,
+    );
+    match substitution {
+        Substitution::Invalid => Decision::Absent,
+        Substitution::Unknown => Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        },
+        Substitution::Value { text, .. } => {
+            let text = declaration_value_without_importance(&text).to_owned();
+            if css_token_stream_empty(&text) {
+                return Decision::Absent;
+            }
+            let typed = if pending_shorthand || declaration_css_property != css_property {
+                expanded_font_input_value(&declaration_css_property, css_property, &text, &from)
+            } else {
+                parse_font_input_value(css_property, &text)
+            };
+            Decision::Winner {
+                value: typed,
+                from,
+                rule_id,
+                declaration_css_property,
+            }
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct FontInlineContribution {
+    value: sm::StyleValue,
+    important: bool,
+    order: usize,
+    declaration_property: String,
+    invalid_reason: Option<String>,
+    from: sm::StyleSource,
+}
+
+fn font_inline_contributions(
+    evidence: &FontInlineEvidence,
+    css_property: &str,
+) -> Vec<FontInlineContribution> {
+    let mut out = Vec::new();
+    for declaration in &evidence.declarations {
+        let writes = declaration.css_property == css_property
+            || matches!(
+                declaration.css_property.as_str(),
+                "all" | "font" | "font-variant"
+            );
+        if !writes {
+            continue;
+        }
+        let value = expanded_font_input_value(
+            &declaration.css_property,
+            css_property,
+            &declaration.raw_value,
+            &declaration.from,
+        );
+        out.push(FontInlineContribution {
+            value,
+            important: declaration.important,
+            order: declaration.order,
+            declaration_property: declaration.css_property.clone(),
+            invalid_reason: declaration.invalid_reason.clone(),
+            from: declaration.from.clone(),
+        });
+    }
+    out
+}
+
+fn resolve_inline_font_input_value(
+    contribution: FontInlineContribution,
+    css_property: &str,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> FontInputLocal {
+    let from = contribution.from.clone();
+    if let Some(reason) = contribution.invalid_reason {
+        return FontInputLocal::Unresolved {
+            reason: format!("{css_property} element-attached value is invalid: {reason}"),
+            from: Some(from),
+        };
+    }
+    let mut value = contribution.value;
+    if let sm::StyleValue::Unresolved { text, .. } = &value
+        && text.contains("var(")
+    {
+        match substitute_vars(
+            text,
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+            &mut BTreeSet::new(),
+            0,
+        ) {
+            Substitution::Invalid => return FontInputLocal::Inherit,
+            Substitution::Unknown => {
+                return FontInputLocal::Unresolved {
+                    reason: format!(
+                        "{css_property} element-attached value depends on an unresolved CSS custom property"
+                    ),
+                    from: Some(from),
+                };
+            }
+            Substitution::Value { text, .. } => {
+                let text = declaration_value_without_importance(&text);
+                if css_token_stream_empty(text) {
+                    return FontInputLocal::Inherit;
+                }
+                value = expanded_font_input_value(
+                    &contribution.declaration_property,
+                    css_property,
+                    text,
+                    &from,
+                );
+            }
+        }
+    }
+    font_input_local_from_decision(
+        css_property,
+        Decision::Winner {
+            value,
+            from,
+            rule_id: String::new(),
+            declaration_css_property: contribution.declaration_property,
+        },
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn font_input_stylesheet_decision(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+    css_property: &str,
+) -> (Decision, Rc<CandidateRuleIds>) {
+    let rule_ids = font_input_candidate_rule_ids(table, tree.table_identity, css_property);
+    let properties = singleton(css_property);
+    let decision = decide_simple(
+        table,
+        &rule_ids,
+        &properties,
+        None,
+        None,
+        Some(rule_ids.identity),
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    let decision = resolve_font_input_custom_properties(
+        decision,
+        css_property,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    if [css_property, "font", "font-variant", "all"]
+        .into_iter()
+        .any(|animated| {
+            css_animation_may_override(
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+                settled_execution,
+                animated,
+            )
+        })
+    {
+        let reason = format!(
+            "{css_property} may be changed by CSS animation keyframe effects, which are not part of the font shaping proof"
+        );
+        return (
+            Decision::Unresolved {
+                reasons: vec![reason.clone()],
+                reason,
+                winner_from: None,
+            },
+            rule_ids,
+        );
+    }
+    (decision, rule_ids)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn resolve_font_input_local(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+    complete_web_input: bool,
+    evidence: &FontInlineEvidence,
+    css_property: &str,
+) -> FontInputLocal {
+    if !complete_web_input {
+        return FontInputLocal::Unresolved {
+            reason: format!(
+                "{css_property} cannot be proven because web style input is incomplete"
+            ),
+            from: None,
+        };
+    }
+    let (stylesheet, rule_ids) = font_input_stylesheet_decision(
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        settled_execution,
+        css_property,
+    );
+    if evidence.open {
+        return FontInputLocal::Unresolved {
+            reason: format!(
+                "{css_property} cannot be proven because element-attached style evidence is open"
+            ),
+            from: evidence
+                .declarations
+                .first()
+                .map(|declaration| declaration.from.clone()),
+        };
+    }
+    let mut contributions = font_inline_contributions(evidence, css_property);
+    contributions.sort_by_key(|contribution| (contribution.important, contribution.order));
+    let Some(inline) = contributions.pop() else {
+        return font_input_local_from_decision(css_property, stylesheet);
+    };
+    let inline_important = inline.important;
+    let inline_local = resolve_inline_font_input_value(
+        inline,
+        css_property,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    let inline_wins = match &stylesheet {
+        Decision::Absent => true,
+        Decision::Winner { .. } => {
+            !winner_is_important(table, tree.table_identity, &stylesheet)
+                || (inline_important
+                    && !winner_is_user_agent_important(table, tree.table_identity, &stylesheet))
+        }
+        Decision::Unresolved { .. } => !important_element_attached_challenger(
+            table,
+            &rule_ids,
+            css_property,
+            inline_important,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        ),
+    };
+    if inline_wins {
+        inline_local
+    } else {
+        font_input_local_from_decision(css_property, stylesheet)
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn compute_font_input_states(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    inline_evidence: &BTreeMap<usize, FontInlineEvidence>,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+    complete_web_input: bool,
+) -> Vec<BTreeMap<&'static str, FontInputState>> {
+    let initial = initial_font_input_states(tree);
+    let empty_inline = FontInlineEvidence::default();
+    // Pure synthetic document shell elements stand for surface outside the
+    // extraction. Exactly like `inherited_context`, which drops an unproven shell
+    // value instead of poisoning the subtree, an unresolved input decision on
+    // them falls back to the inherited state; proven shell winners still apply.
+    let real_indices: BTreeSet<usize> = tree.by_id.values().copied().collect();
+    let mut states: Vec<BTreeMap<&'static str, FontInputState>> = Vec::new();
+    for index in 0..tree.elements.len() {
+        let inherited = tree
+            .element(index)
+            .parent
+            .and_then(|parent| states.get(parent).cloned())
+            .unwrap_or_else(|| initial.clone());
+        let mut state = inherited;
+        let evidence = inline_evidence.get(&index).unwrap_or(&empty_inline);
+        let shell = !real_indices.contains(&index);
+        for css_property in FONT_SHAPING_INPUT_PROPERTIES {
+            let local = resolve_font_input_local(
+                table,
+                tree,
+                index,
+                viewport,
+                color_scheme,
+                settled_execution,
+                complete_web_input,
+                evidence,
+                css_property,
+            );
+            match local {
+                FontInputLocal::Absent | FontInputLocal::Inherit => {}
+                FontInputLocal::Initial => {
+                    if let Some(initial) = initial.get(css_property) {
+                        state.insert(css_property, initial.clone());
+                    }
+                }
+                FontInputLocal::Value { value, from } => {
+                    state.insert(css_property, FontInputState::Value { value, from });
+                }
+                FontInputLocal::Unresolved { reason, from } => {
+                    if !shell {
+                        state.insert(css_property, FontInputState::Unresolved { reason, from });
+                    }
+                }
+            }
+        }
+        states.push(state);
+    }
+    states
+}
+
+fn effective_style_declaration(
+    element: &sm::Element,
+    property: sm::StyleProperty,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Result<Option<&sm::StyleDeclaration>, String> {
+    for declaration in element.style.iter().rev() {
+        if declaration.property != property {
+            continue;
+        }
+        match style_condition_state(declaration.when.as_ref(), viewport, color_scheme) {
+            Tri::Yes => return Ok(Some(declaration)),
+            Tri::Maybe => {
+                return Err(format!(
+                    "the computed {declaration:?} declaration is conditional on unresolved environment evidence"
+                ));
+            }
+            Tri::No => {}
+        }
+    }
+    Ok(None)
+}
+
+fn font_composition_fallback_source(element: &sm::Element, text: &str) -> sm::StyleSource {
+    sm::StyleSource {
+        syntax: sm::StyleSyntax::UserAgent,
+        text: text.into(),
+        location: element.location.clone(),
+    }
+}
+
+fn feature_input_problem(
+    css_property: &str,
+    reason: impl Into<String>,
+    from: Option<sm::StyleSource>,
+) -> (String, Option<sm::StyleSource>) {
+    (
+        format!(
+            "{css_property} could not be composed into font features: {}",
+            reason.into()
+        ),
+        from,
+    )
+}
+
+fn insert_feature_settings(
+    entries: &mut BTreeMap<String, u32>,
+    primary_source: &mut Option<sm::StyleSource>,
+    settings: &[sm::FontFeatureSetting],
+    from: &sm::StyleSource,
+) {
+    if settings.is_empty() {
+        return;
+    }
+    for setting in settings {
+        entries.insert(setting.tag.clone(), setting.value);
+    }
+    *primary_source = Some(from.clone());
+}
+
+#[derive(Clone, Debug)]
+enum FontScalar<T> {
+    Value(T, sm::StyleSource),
+    /// The scalar's own declaration already records why it is unresolved. Composition
+    /// only needs the fact: projections of an unproven scalar stay out of the union
+    /// maps instead of doubling the degradation on every inheriting element.
+    Unresolved,
+}
+
+/// Inherited scalar inputs of font shaping composition. The expand-time
+/// inheritance pass materializes most inherited declarations, but layout's
+/// `compute_style` still inherits through elements whose user-agent behavior is
+/// unproven; this tracker reproduces exactly that inheritance for the four
+/// scalars shaping composition consumes.
+#[derive(Clone, Debug)]
+struct FontScalarInheritance {
+    weight: FontScalar<f64>,
+    font_size_px: FontScalar<f64>,
+    italic: FontScalar<bool>,
+    letter_spacing_nonzero: FontScalar<bool>,
+}
+
+/// Environment inputs condition evaluation threads through font-scalar resolution.
+#[derive(Clone, Copy)]
+struct FontScalarEnv {
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+}
+
+fn update_font_scalar<T: Clone>(
+    element: &sm::Element,
+    property: sm::StyleProperty,
+    inherited: &FontScalar<T>,
+    initial: &FontScalar<T>,
+    environment: FontScalarEnv,
+    parse: impl Fn(&sm::StyleDeclaration) -> Result<T, String>,
+) -> FontScalar<T> {
+    let declaration = match effective_style_declaration(
+        element,
+        property,
+        environment.viewport,
+        environment.color_scheme,
+    ) {
+        Ok(Some(declaration)) => declaration,
+        Ok(None) => return inherited.clone(),
+        Err(_) => {
+            return FontScalar::Unresolved;
+        }
+    };
+    match &declaration.value {
+        sm::StyleValue::Keyword { value }
+            if value.eq_ignore_ascii_case("inherit") || value.eq_ignore_ascii_case("unset") =>
+        {
+            inherited.clone()
+        }
+        sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("initial") => {
+            initial.clone()
+        }
+        sm::StyleValue::Keyword { value }
+            if value.eq_ignore_ascii_case("revert")
+                || value.eq_ignore_ascii_case("revert-layer") =>
+        {
+            FontScalar::Unresolved
+        }
+        sm::StyleValue::Unresolved { .. } => FontScalar::Unresolved,
+        _ => match parse(declaration) {
+            Ok(value) => FontScalar::Value(value, declaration.from.clone()),
+            Err(_) => FontScalar::Unresolved,
+        },
+    }
+}
+
+fn font_scalar_inheritance_update(
+    element: &sm::Element,
+    inherited: &FontScalarInheritance,
+    initial: &FontScalarInheritance,
+    environment: FontScalarEnv,
+) -> FontScalarInheritance {
+    FontScalarInheritance {
+        weight: update_font_scalar(
+            element,
+            sm::StyleProperty::FontWeight,
+            &inherited.weight,
+            &initial.weight,
+            environment,
+            |declaration| match &declaration.value {
+                sm::StyleValue::Number { value } if value.is_finite() => Ok(*value),
+                sm::StyleValue::Keyword { value } if value == "normal" => Ok(400.0),
+                sm::StyleValue::Keyword { value } if value == "bold" => Ok(700.0),
+                _ => Err("its computed value is not a proven numeric weight".to_owned()),
+            },
+        ),
+        font_size_px: update_font_scalar(
+            element,
+            sm::StyleProperty::FontSize,
+            &inherited.font_size_px,
+            &initial.font_size_px,
+            environment,
+            |declaration| {
+                if let Some(evidence) = &declaration.font_size_evidence
+                    && evidence.computed_px.is_finite()
+                    && evidence.computed_px >= 0.0
+                {
+                    return Ok(evidence.computed_px);
+                }
+                match declaration.value {
+                    sm::StyleValue::Length {
+                        value,
+                        unit: sm::LengthUnit::Px | sm::LengthUnit::Dp,
+                    } if value.is_finite() && value >= 0.0 => Ok(value),
+                    sm::StyleValue::Length {
+                        value,
+                        unit: sm::LengthUnit::Pt,
+                    } if value.is_finite() && value >= 0.0 => Ok(value * 96.0 / 72.0),
+                    _ => Err(
+                        "the computed font size does not have proven CSS-pixel evidence".to_owned(),
+                    ),
+                }
+            },
+        ),
+        italic: update_font_scalar(
+            element,
+            sm::StyleProperty::FontStyle,
+            &inherited.italic,
+            &initial.italic,
+            environment,
+            |declaration| match &declaration.value {
+                sm::StyleValue::Keyword { value } if value == "normal" => Ok(false),
+                sm::StyleValue::Keyword { value } if value == "italic" => Ok(true),
+                _ => Err(
+                    "oblique angles are not represented in the current font-style model".to_owned(),
+                ),
+            },
+        ),
+        letter_spacing_nonzero: update_font_scalar(
+            element,
+            sm::StyleProperty::LetterSpacing,
+            &inherited.letter_spacing_nonzero,
+            &initial.letter_spacing_nonzero,
+            environment,
+            |declaration| match &declaration.value {
+                sm::StyleValue::Keyword { value } if value == "normal" => Ok(false),
+                sm::StyleValue::Length { value, .. } if value.is_finite() => Ok(*value != 0.0),
+                _ => Err("its computed value is not a proven length or `normal`".to_owned()),
+            },
+        ),
+    }
+}
+
+fn compose_font_features(
+    element: &sm::Element,
+    states: &[BTreeMap<&'static str, FontInputState>],
+    element_index: usize,
+    scalars: &FontScalarInheritance,
+) -> Option<(sm::StyleValue, sm::StyleSource)> {
+    const ORDER: [&str; 8] = [
+        "font-kerning",
+        "font-variant-ligatures",
+        "font-variant-position",
+        "font-variant-caps",
+        "font-variant-numeric",
+        "font-variant-alternates",
+        "font-variant-east-asian",
+        "font-variant-emoji",
+    ];
+    let state = states.get(element_index)?;
+    let mut entries = BTreeMap::<String, u32>::new();
+    let mut primary_source: Option<sm::StyleSource> = None;
+    let mut problem: Option<(String, Option<sm::StyleSource>)> = None;
+    for css_property in ORDER {
+        let Some(input) = state.get(css_property) else {
+            continue;
+        };
+        let (value, from) = match input {
+            FontInputState::Value { value, from } => (value, from),
+            FontInputState::Unresolved { reason, from } => {
+                problem = Some((reason.clone(), from.clone()));
+                continue;
+            }
+        };
+        match (css_property, value) {
+            ("font-kerning", sm::StyleValue::Keyword { value }) if value == "auto" => {}
+            ("font-kerning", sm::StyleValue::Keyword { value }) if value == "normal" => {
+                insert_feature_settings(
+                    &mut entries,
+                    &mut primary_source,
+                    &[sm::FontFeatureSetting {
+                        tag: "kern".into(),
+                        value: 1,
+                    }],
+                    from,
+                );
+            }
+            ("font-kerning", sm::StyleValue::Keyword { value }) if value == "none" => {
+                insert_feature_settings(
+                    &mut entries,
+                    &mut primary_source,
+                    &[sm::FontFeatureSetting {
+                        tag: "kern".into(),
+                        value: 0,
+                    }],
+                    from,
+                );
+            }
+            ("font-variant-emoji", sm::StyleValue::Keyword { value }) if value == "normal" => {}
+            ("font-variant-emoji", sm::StyleValue::Keyword { value }) => {
+                problem = Some(feature_input_problem(
+                    css_property,
+                    format!(
+                        "`{value}` selects text or emoji presentation outside the OpenType feature model"
+                    ),
+                    Some(from.clone()),
+                ));
+            }
+            (_, sm::StyleValue::Keyword { value }) if value == "normal" => {}
+            (_, sm::StyleValue::FontFeatures { settings }) => {
+                insert_feature_settings(&mut entries, &mut primary_source, settings, from);
+            }
+            _ => {
+                problem = Some(feature_input_problem(
+                    css_property,
+                    "the input value is not a resolved feature map or `normal`",
+                    Some(from.clone()),
+                ));
+            }
+        }
+    }
+
+    // CSS Fonts 4 §7.2: letter-spacing is not normal disables every ligature
+    // feature, at the high-level precedence step before font-variant-alternates.
+    match &scalars.letter_spacing_nonzero {
+        FontScalar::Value(true, from) => {
+            insert_feature_settings(
+                &mut entries,
+                &mut primary_source,
+                &[
+                    sm::FontFeatureSetting {
+                        tag: "liga".into(),
+                        value: 0,
+                    },
+                    sm::FontFeatureSetting {
+                        tag: "clig".into(),
+                        value: 0,
+                    },
+                    sm::FontFeatureSetting {
+                        tag: "dlig".into(),
+                        value: 0,
+                    },
+                    sm::FontFeatureSetting {
+                        tag: "hlig".into(),
+                        value: 0,
+                    },
+                ],
+                from,
+            );
+        }
+        FontScalar::Value(false, _) => {}
+        // Ligature disabling is a projection of the letter-spacing scalar. When the
+        // scalar is unresolved its own letterSpacing declaration already degrades
+        // measurement; no separate union error is fabricated.
+        FontScalar::Unresolved => {}
+    }
+
+    // CSS Fonts 4 §7.2 gives low-level font-feature-settings precedence over
+    // every high-level and letter-spacing feature input. Apply it last in the
+    // tag-keyed map.
+    if let Some(input) = state.get("font-feature-settings") {
+        match input {
+            FontInputState::Value {
+                value: sm::StyleValue::FontFeatures { settings },
+                from,
+            } => insert_feature_settings(&mut entries, &mut primary_source, settings, from),
+            FontInputState::Value {
+                value: sm::StyleValue::Keyword { value },
+                ..
+            } if value == "normal" => {}
+            FontInputState::Value { from, .. } => {
+                problem = Some(feature_input_problem(
+                    "font-feature-settings",
+                    "the input value is not a resolved feature map or `normal`",
+                    Some(from.clone()),
+                ));
+            }
+            FontInputState::Unresolved { reason, from } => {
+                problem = Some((reason.clone(), from.clone()));
+            }
+        }
+    }
+
+    if entries.is_empty() && problem.is_none() {
+        return None;
+    }
+    let source = problem
+        .as_ref()
+        .and_then(|(_, from)| from.clone())
+        .or_else(|| primary_source.clone())
+        .unwrap_or_else(|| font_composition_fallback_source(element, "font features: initial"));
+    if let Some((reason, from)) = problem {
+        let settings = entries
+            .iter()
+            .map(|(tag, value)| sm::FontFeatureSetting {
+                tag: tag.clone(),
+                value: *value,
+            })
+            .collect::<Vec<_>>();
+        return Some((
+            sm::StyleValue::Unresolved {
+                text: from
+                    .as_ref()
+                    .map(|from| from.text.clone())
+                    .unwrap_or_else(|| "font features".into()),
+                reason,
+                refinement: (!settings.is_empty())
+                    .then(|| Box::new(sm::StyleValue::FontFeatures { settings })),
+            },
+            from.unwrap_or(source),
+        ));
+    }
+    Some((
+        sm::StyleValue::FontFeatures {
+            settings: entries
+                .into_iter()
+                .map(|(tag, value)| sm::FontFeatureSetting { tag, value })
+                .collect(),
+        },
+        source,
+    ))
+}
+
+fn axis_input_problem(
+    css_property: &str,
+    reason: impl Into<String>,
+    from: Option<sm::StyleSource>,
+) -> (String, Option<sm::StyleSource>) {
+    (
+        format!(
+            "{css_property} could not be composed into font variation axes: {}",
+            reason.into()
+        ),
+        from,
+    )
+}
+
+fn insert_variation_axes(
+    entries: &mut BTreeMap<String, (f64, sm::FontVariationAxisOrigin)>,
+    primary_source: &mut Option<sm::StyleSource>,
+    axes: &[sm::FontVariationAxis],
+    from: &sm::StyleSource,
+) {
+    if axes.is_empty() {
+        return;
+    }
+    for axis in axes {
+        entries.insert(axis.tag.clone(), (axis.value, axis.origin));
+    }
+    *primary_source = Some(from.clone());
+}
+
+fn compose_font_variation_axes(
+    element: &sm::Element,
+    states: &[BTreeMap<&'static str, FontInputState>],
+    element_index: usize,
+    scalars: &FontScalarInheritance,
+) -> Option<(sm::StyleValue, sm::StyleSource)> {
+    let state = states.get(element_index)?;
+    let mut entries = BTreeMap::<String, (f64, sm::FontVariationAxisOrigin)>::new();
+    let mut primary_source: Option<sm::StyleSource> = None;
+    let mut problem: Option<(String, Option<sm::StyleSource>)> = None;
+
+    match &scalars.weight {
+        FontScalar::Value(value, from) => insert_variation_axes(
+            &mut entries,
+            &mut primary_source,
+            &[sm::FontVariationAxis {
+                tag: "wght".into(),
+                value: *value,
+                origin: sm::FontVariationAxisOrigin::FontMatching,
+            }],
+            from,
+        ),
+        // The unresolved font-weight scalar already degrades measurement through its
+        // own fontWeight declaration. The wght axis is only its projection, so the
+        // axis stays absent instead of double-poisoning the element and every
+        // descendant inheriting the scalar.
+        FontScalar::Unresolved => {}
+    }
+
+    if let Some(input) = state.get("font-width") {
+        match input {
+            FontInputState::Value {
+                value: sm::StyleValue::FontVariationAxes { axes },
+                from,
+            } => insert_variation_axes(&mut entries, &mut primary_source, axes, from),
+            FontInputState::Value { from, .. } => {
+                problem = Some(axis_input_problem(
+                    "font-width",
+                    "the input value is not a resolved width axis",
+                    Some(from.clone()),
+                ));
+            }
+            FontInputState::Unresolved { reason, from } => {
+                problem = Some((reason.clone(), from.clone()));
+            }
+        }
+    }
+
+    match &scalars.italic {
+        FontScalar::Value(true, from) => insert_variation_axes(
+            &mut entries,
+            &mut primary_source,
+            &[sm::FontVariationAxis {
+                tag: "ital".into(),
+                value: 1.0,
+                origin: sm::FontVariationAxisOrigin::FontMatching,
+            }],
+            from,
+        ),
+        FontScalar::Value(false, _) => {}
+        // Same projection rule as font-weight: the unresolved font-style scalar is
+        // already recorded through its own declaration.
+        FontScalar::Unresolved => {}
+    }
+
+    if let Some(input) = state.get("font-optical-sizing") {
+        match input {
+            FontInputState::Value {
+                value: sm::StyleValue::Keyword { value },
+                from,
+            } if value == "none" => {
+                let _ = from;
+            }
+            FontInputState::Value {
+                value: sm::StyleValue::Keyword { value },
+                from,
+            } if value == "auto" => match &scalars.font_size_px {
+                FontScalar::Value(size, _) => insert_variation_axes(
+                    &mut entries,
+                    &mut primary_source,
+                    &[sm::FontVariationAxis {
+                        tag: "opsz".into(),
+                        value: *size,
+                        origin: sm::FontVariationAxisOrigin::OpticalSizing,
+                    }],
+                    from,
+                ),
+                // The opsz axis value is a projection of the computed font size.
+                // Its uncertainty already degrades measurement through the fontSize
+                // declaration itself, so no separate union error is fabricated.
+                FontScalar::Unresolved => {
+                    let _ = from;
+                }
+            },
+            FontInputState::Value { from, .. } => {
+                problem = Some(axis_input_problem(
+                    "font-optical-sizing",
+                    "the input value is not `auto` or `none`",
+                    Some(from.clone()),
+                ));
+            }
+            FontInputState::Unresolved { reason, from } => {
+                problem = Some((reason.clone(), from.clone()));
+            }
+        }
+    }
+
+    if let Some(input) = state.get("font-variation-settings") {
+        match input {
+            FontInputState::Value {
+                value: sm::StyleValue::FontVariationAxes { axes },
+                from,
+            } => insert_variation_axes(&mut entries, &mut primary_source, axes, from),
+            FontInputState::Value {
+                value: sm::StyleValue::Keyword { value },
+                ..
+            } if value == "normal" => {}
+            FontInputState::Value { from, .. } => {
+                problem = Some(axis_input_problem(
+                    "font-variation-settings",
+                    "the input value is not a resolved axis map or `normal`",
+                    Some(from.clone()),
+                ));
+            }
+            FontInputState::Unresolved { reason, from } => {
+                problem = Some((reason.clone(), from.clone()));
+            }
+        }
+    }
+
+    if entries.is_empty() && problem.is_none() {
+        return None;
+    }
+    let source = problem
+        .as_ref()
+        .and_then(|(_, from)| from.clone())
+        .or_else(|| primary_source.clone())
+        .unwrap_or_else(|| {
+            font_composition_fallback_source(element, "font variation axes: initial")
+        });
+    let axes = entries
+        .iter()
+        .map(|(tag, (value, origin))| sm::FontVariationAxis {
+            tag: tag.clone(),
+            value: *value,
+            origin: *origin,
+        })
+        .collect::<Vec<_>>();
+    if let Some((reason, from)) = problem {
+        return Some((
+            sm::StyleValue::Unresolved {
+                text: from
+                    .as_ref()
+                    .map(|from| from.text.clone())
+                    .unwrap_or_else(|| "font variation axes".into()),
+                reason,
+                refinement: (!axes.is_empty())
+                    .then(|| Box::new(sm::StyleValue::FontVariationAxes { axes })),
+            },
+            from.unwrap_or(source),
+        ));
+    }
+    Some((sm::StyleValue::FontVariationAxes { axes }, source))
+}
+
+fn handled_font_input_key(key: &str) -> bool {
+    key == "font-variant" || FONT_SHAPING_INPUT_PROPERTIES.contains(&key)
+}
+
+/// Model properties one CSS spelling feeds through the font-shaping union resolution
+/// of CSS Fonts 4 §6–7. This is evidence-only query data for support reporting: the
+/// resolution pass composes the union maps from these inputs, but the cascade winner
+/// machinery must not project them, so they stay out of the cascade mapping registry.
+pub(crate) fn font_shaping_model_properties_for_css_property(
+    css_property: &str,
+) -> Vec<sm::StyleProperty> {
+    use sm::StyleProperty as P;
+    let key = match normalize_font_input_key(css_property) {
+        Some(key) => key,
+        None => return Vec::new(),
+    };
+    match key.as_str() {
+        "font-feature-settings"
+        | "font-kerning"
+        | "font-variant"
+        | "font-variant-ligatures"
+        | "font-variant-position"
+        | "font-variant-caps"
+        | "font-variant-numeric"
+        | "font-variant-alternates"
+        | "font-variant-east-asian"
+        | "font-variant-emoji" => {
+            vec![P::FontFeatures]
+        }
+        "font-variation-settings" | "font-optical-sizing" | "font-width" => {
+            vec![P::FontVariationAxes]
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn font_input_key_from_text(text: &str) -> Option<String> {
+    let (key, _) = text.split_once(':')?;
+    normalize_font_input_key(key).filter(|key| handled_font_input_key(key))
+}
+
+fn clean_font_shaping_extraction_evidence(element: &mut sm::Element) {
+    element.unmodeled_style.retain(|style| {
+        !handled_font_input_key(&normalize_font_input_key(&style.css_property).unwrap_or_default())
+    });
+    element.unresolved_style.retain(|style| {
+        if let Some(css_property) = &style.css_property
+            && normalize_font_input_key(css_property)
+                .as_deref()
+                .is_some_and(handled_font_input_key)
+        {
+            return false;
+        }
+        font_input_key_from_text(&style.text).is_none()
+    });
+}
+
+fn font_style_declaration(
+    property: sm::StyleProperty,
+    value: sm::StyleValue,
+    from: sm::StyleSource,
+) -> sm::StyleDeclaration {
+    sm::StyleDeclaration {
+        important: None,
+        property,
+        value,
+        when: None,
+        provenance: None,
+        cascade: None,
+        font_size_evidence: None,
+        from,
+    }
+}
+
+fn initial_font_scalars(tree: &ElementTree, initial_font_size: f64) -> FontScalarInheritance {
+    FontScalarInheritance {
+        weight: FontScalar::Value(400.0, inherited_initial_source("font-weight", tree)),
+        font_size_px: FontScalar::Value(
+            initial_font_size,
+            inherited_initial_source("font-size", tree),
+        ),
+        italic: FontScalar::Value(false, inherited_initial_source("font-style", tree)),
+        letter_spacing_nonzero: FontScalar::Value(
+            false,
+            inherited_initial_source("letter-spacing", tree),
+        ),
+    }
+}
+
+/// Whether text is shaped directly under this element's own style: a literal text
+/// child, generated ::before/::after content, or loose text inside a transparent
+/// wrapper. Descendant elements recompose their own shaping unions, so their text
+/// never depends on this element's declarations. An unresolved union value on an
+/// element without such text cannot change any measurement, so emitting it would
+/// only degrade geometry evidence that font shaping never influenced.
+fn element_shapes_own_text(element: &sm::Element) -> bool {
+    fn loose_text(node: &sm::Node) -> bool {
+        match node {
+            sm::Node::Text(_) => true,
+            sm::Node::Element(_) => false,
+            other => other.children().into_iter().any(loose_text),
+        }
+    }
+    element.generated_text.is_some() || element.children.iter().any(loose_text)
+}
+
+fn apply_font_shaping_resolution_node(
+    node: &mut sm::Node,
+    states: &[BTreeMap<&'static str, FontInputState>],
+    tree: &ElementTree,
+    inherited_scalars: &FontScalarInheritance,
+    initial_scalars: &FontScalarInheritance,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) {
+    let mut element_scalars = None;
+    if let sm::Node::Element(element) = node
+        && tree.by_id.contains_key(&element.id)
+    {
+        element_scalars = Some(font_scalar_inheritance_update(
+            element,
+            inherited_scalars,
+            initial_scalars,
+            FontScalarEnv {
+                viewport,
+                color_scheme,
+            },
+        ));
+    }
+    let child_scalars = element_scalars.as_ref().unwrap_or(inherited_scalars);
+    if let sm::Node::Element(element) = node
+        && let Some(element_index) = tree.by_id.get(&element.id).copied()
+    {
+        let features = compose_font_features(element, states, element_index, child_scalars);
+        let axes = compose_font_variation_axes(element, states, element_index, child_scalars);
+        element.style.retain(|declaration| {
+            !matches!(
+                declaration.property,
+                sm::StyleProperty::FontFeatures | sm::StyleProperty::FontVariationAxes
+            )
+        });
+        clean_font_shaping_extraction_evidence(element);
+        let text_shaped = element_shapes_own_text(element);
+        if let Some((value, from)) = features
+            && (text_shaped || !matches!(value, sm::StyleValue::Unresolved { .. }))
+        {
+            element.style.push(font_style_declaration(
+                sm::StyleProperty::FontFeatures,
+                value,
+                from,
+            ));
+        }
+        if let Some((value, from)) = axes
+            && (text_shaped || !matches!(value, sm::StyleValue::Unresolved { .. }))
+        {
+            element.style.push(font_style_declaration(
+                sm::StyleProperty::FontVariationAxes,
+                value,
+                from,
+            ));
+        }
+    }
+    for child in node.children_mut() {
+        apply_font_shaping_resolution_node(
+            child,
+            states,
+            tree,
+            child_scalars,
+            initial_scalars,
+            viewport,
+            color_scheme,
+        );
+    }
+}
+
 fn apply_inline_cascade_competition(
     node: &mut sm::Node,
     table: &sm::BuiltCssCascade,
@@ -19527,6 +21274,32 @@ fn decide_with_merged_table(
         &mut report.unmodeled_winners_by_property,
         &mut report.elements_degraded_by_unmodeled,
     );
+    if web_document_input(source_model) {
+        let font_inline_evidence = collect_font_inline_evidence(root, &tree);
+        let font_states = compute_font_input_states(
+            table,
+            &tree,
+            &font_inline_evidence,
+            viewport,
+            color_scheme,
+            settled_execution,
+            complete_web_input
+                && applicable_unknown_sheets(table, viewport, color_scheme).is_empty(),
+        );
+        let initial_scalars = initial_font_scalars(
+            &tree,
+            initial_root_font_size(source_model, viewport, base_initial_font_size),
+        );
+        apply_font_shaping_resolution_node(
+            root,
+            &font_states,
+            &tree,
+            &initial_scalars,
+            &initial_scalars,
+            viewport,
+            color_scheme,
+        );
+    }
     // CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp becomes a
     // block container with `maxLines`; every other legacy box stays unresolved.
     line_clamp::apply(root, false);

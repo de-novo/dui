@@ -122,6 +122,9 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::BorderSpacing
             | sm::StyleProperty::CaptionSide
             | sm::StyleProperty::Color
+            // CSS Fonts 4: every input composing these union maps is inherited.
+            | sm::StyleProperty::FontFeatures
+            | sm::StyleProperty::FontVariationAxes
             | sm::StyleProperty::FontFamily
             | sm::StyleProperty::FontSize
             | sm::StyleProperty::FontStyle
@@ -458,9 +461,11 @@ pub fn value_length_px(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
-        | sm::StyleValue::DashPattern { .. } => None,
-        sm::StyleValue::BorderSpacing { .. } => None,
-        sm::StyleValue::Position { .. } => None,
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. } => None,
     }
 }
 
@@ -528,9 +533,11 @@ fn resolve_value(
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
-        | sm::StyleValue::DashPattern { .. } => Ok(Some(value.clone())),
-        sm::StyleValue::BorderSpacing { .. } => Ok(Some(value.clone())),
-        sm::StyleValue::Position { .. } => Ok(Some(value.clone())),
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. } => Ok(Some(value.clone())),
     }
 }
 
@@ -749,6 +756,8 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::FieldSizing => "fieldSizing",
             sm::StyleProperty::Zoom => "zoom",
             sm::StyleProperty::ClipShape => "clipShape",
+            sm::StyleProperty::FontFeatures => "fontFeatures",
+            sm::StyleProperty::FontVariationAxes => "fontVariationAxes",
             sm::StyleProperty::FillPaint => "fillPaint",
             sm::StyleProperty::FillOpacity => "fillOpacity",
             sm::StyleProperty::StrokePaint => "strokePaint",
@@ -939,6 +948,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::TransformOriginX
         | sm::StyleProperty::TransformOriginY
         | sm::StyleProperty::FontOpticalSize
+        | sm::StyleProperty::FontFeatures
+        | sm::StyleProperty::FontVariationAxes
         | sm::StyleProperty::LineSpacing
         | sm::StyleProperty::JustifyItems
         | sm::StyleProperty::JustifySelf

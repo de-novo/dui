@@ -58,6 +58,7 @@ export const directCss: Record<string, string> = {
   fontStyle: "font-style",
   lineHeight: "line-height",
   letterSpacing: "letter-spacing",
+  fontFeatures: "font-feature-settings",
   textAlign: "text-align",
   textDecorationLine: "text-decoration-line",
   textDecorationColor: "text-decoration-color",

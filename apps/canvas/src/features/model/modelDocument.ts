@@ -176,6 +176,11 @@ type Value =
   | { kind: "fillLayers"; layers: FillLayer[] }
   | { kind: "transforms"; operations: TransformOperation[] }
   | { kind: "clipShape"; clips: ClipShapeClip[] }
+  | { kind: "fontFeatures"; settings: { tag: string; value: number }[] }
+  | {
+      kind: "fontVariationAxes";
+      axes: { tag: string; value: number; origin?: string }[];
+    }
   | { kind: "dashPattern"; dashes: ModelLength[] }
   | {
       kind: "image";
@@ -625,6 +630,14 @@ function cssValue(v: Value, env: LengthEnvironment): string | undefined {
     return parts.every((part) => part !== undefined) ? `clamp(${parts.join(", ")})` : undefined;
   }
   if (v.kind === "number") return String(v.value);
+  if (v.kind === "fontFeatures")
+    return v.settings.length
+      ? v.settings.map((setting) => `"${setting.tag}" ${setting.value}`).join(", ")
+      : "normal";
+  if (v.kind === "fontVariationAxes")
+    return v.axes.length
+      ? v.axes.map((axis) => `"${axis.tag}" ${axis.value}`).join(", ")
+      : "normal";
   if (v.kind === "color") return String(v.css ?? v.value);
   if (v.kind === "keyword") {
     const keywords: Record<string, string> = {
@@ -2168,6 +2181,20 @@ function prepareDrawing(
           if (amount && ["length", "clamp"].includes(typedValue(d.value).kind))
             el.style.backdropFilter = `blur(${amount})`;
           else note(n, d.from.text);
+          continue;
+        }
+        if (d.property === "fontVariationAxes") {
+          const val = cssValue(d.value, env);
+          if (val && CSS.supports("font-variation-settings", val)) {
+            el.style.fontVariationSettings = val;
+            const axes = typedValue(d.value);
+            const list = axes.kind === "fontVariationAxes" ? axes.axes : [];
+            if (!list.some((axis) => axis.tag === "opsz")) {
+              // Without an opsz entry the model proves optical sizing off; the browser
+              // default would otherwise instantiate opsz at the font size on its own.
+              el.style.fontOpticalSizing = "none";
+            }
+          } else note(n, d.from.text);
           continue;
         }
         const key = directCss[d.property];

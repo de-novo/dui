@@ -16335,6 +16335,64 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.clipShape=unresolved"
     },
     {
+      "cell": "style.fontFeatures=fontFeatures",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontFeatures",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontFeatures--fontFeatures.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontFeatures=fontFeatures"
+    },
+    {
+      "cell": "style.fontFeatures=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontFeatures",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontFeatures--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontFeatures=inherit"
+    },
+    {
+      "cell": "style.fontFeatures=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontFeatures",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontFeatures--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontFeatures=token"
+    },
+    {
+      "cell": "style.fontFeatures=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontFeatures--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontFeatures=unresolved"
+    },
+    {
+      "cell": "style.fontVariationAxes=fontVariationAxes",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontVariationAxes",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontVariationAxes--fontVariationAxes.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontVariationAxes=fontVariationAxes"
+    },
+    {
+      "cell": "style.fontVariationAxes=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontVariationAxes",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontVariationAxes--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontVariationAxes=inherit"
+    },
+    {
+      "cell": "style.fontVariationAxes=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontVariationAxes",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontVariationAxes--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontVariationAxes=token"
+    },
+    {
+      "cell": "style.fontVariationAxes=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontVariationAxes--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontVariationAxes=unresolved"
+    },
+    {
       "cell": "style.textDecorationColor=color",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for textDecorationColor",

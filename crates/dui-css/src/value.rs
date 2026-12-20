@@ -927,6 +927,8 @@ fn border_spacing_component(raw: &str) -> Option<m::LengthExpressionNode> {
         | V::FillLayers { .. }
         | V::Image { .. }
         | V::ClipShape { .. }
+        | V::FontFeatures { .. }
+        | V::FontVariationAxes { .. }
         | V::BorderSpacing { .. }
         | V::DashPattern { .. }
         | V::Position { .. }
@@ -1080,6 +1082,8 @@ fn needs_refinement(value: &V) -> bool {
         | V::FillLayers { .. }
         | V::Image { .. }
         | V::ClipShape { .. }
+        | V::FontFeatures { .. }
+        | V::FontVariationAxes { .. }
         | V::DashPattern { .. }
         | V::BorderSpacing { .. }
         | V::Position { .. }
@@ -2186,6 +2190,8 @@ pub fn nonnegative_length(value: &V) -> bool {
         | V::FillLayers { .. }
         | V::Image { .. }
         | V::ClipShape { .. }
+        | V::FontFeatures { .. }
+        | V::FontVariationAxes { .. }
         | V::DashPattern { .. }
         | V::BorderSpacing { .. }
         | V::Position { .. }

@@ -1290,6 +1290,52 @@ impl<'a> Check<'a> {
                     self.clip_shape_clip(&format!("{pointer}/clips/{index}"), clip);
                 }
             }
+            StyleValue::FontFeatures { settings } => {
+                if settings.is_empty() {
+                    self.error(
+                        format!("{pointer}/settings"),
+                        "must list at least one feature setting",
+                    );
+                }
+                for (index, setting) in settings.iter().enumerate() {
+                    let setting_pointer = format!("{pointer}/settings/{index}");
+                    if !is_opentype_tag(&setting.tag) {
+                        self.error(
+                            format!("{setting_pointer}/tag"),
+                            "must be exactly four printable ASCII characters",
+                        );
+                    }
+                    if index > 0 && settings[index - 1].tag >= setting.tag {
+                        self.error(setting_pointer, "feature tags must be sorted and unique");
+                    }
+                }
+            }
+            StyleValue::FontVariationAxes { axes } => {
+                if axes.is_empty() {
+                    self.error(
+                        format!("{pointer}/axes"),
+                        "must list at least one variation axis",
+                    );
+                }
+                for (index, axis) in axes.iter().enumerate() {
+                    let axis_pointer = format!("{pointer}/axes/{index}");
+                    if !is_opentype_tag(&axis.tag) {
+                        self.error(
+                            format!("{axis_pointer}/tag"),
+                            "must be exactly four printable ASCII characters",
+                        );
+                    }
+                    if !axis.value.is_finite() {
+                        self.error(format!("{axis_pointer}/value"), "must be a finite number");
+                    }
+                    if index > 0 && axes[index - 1].tag >= axis.tag {
+                        self.error(
+                            axis_pointer,
+                            "variation axis tags must be sorted and unique",
+                        );
+                    }
+                }
+            }
             StyleValue::DashPattern { dashes } => {
                 if dashes.is_empty() {
                     self.error(
@@ -3579,6 +3625,8 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::FontFeatures { .. }
+            | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
@@ -3721,6 +3769,8 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::FontFeatures { .. }
+            | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
@@ -3835,6 +3885,8 @@ impl<'a> Check<'a> {
             | StyleValue::FillLayers { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
+            | StyleValue::FontFeatures { .. }
+            | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
@@ -4378,6 +4430,7 @@ impl FeatureScan {
                     self.clip_shape_clip(&format!("{pointer}/clips/{index}"), clip);
                 }
             }
+            StyleValue::FontFeatures { .. } | StyleValue::FontVariationAxes { .. } => {}
             StyleValue::DashPattern { dashes } => {
                 for (index, dash) in dashes.iter().enumerate() {
                     self.length(&format!("{pointer}/dashes/{index}"), dash);
@@ -4920,6 +4973,23 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::ClipShape { .. } | StyleValue::Unresolved { .. }
             );
         }
+        P::FontFeatures => {
+            return match value {
+                StyleValue::FontFeatures { .. } | StyleValue::Unresolved { .. } => true,
+                // Both union properties are inherited (CSS Fonts 4 marks every input
+                // inherited), so the renderer resolves an `inherit` request against
+                // the parent chain like any other inherited property.
+                StyleValue::Keyword { value } => value == "inherit",
+                _ => false,
+            };
+        }
+        P::FontVariationAxes => {
+            return match value {
+                StyleValue::FontVariationAxes { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "inherit",
+                _ => false,
+            };
+        }
         P::StrokeDashArray => {
             return match value {
                 StyleValue::DashPattern { .. } | StyleValue::Unresolved { .. } => true,
@@ -4938,7 +5008,6 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             return match value {
                 StyleValue::Position { .. } | StyleValue::Unresolved { .. } => true,
                 StyleValue::Keyword { value } => value == "inherit",
-
                 _ => false,
             };
         }
@@ -4994,6 +5063,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::FontFeatures { .. }
+                | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
@@ -5018,6 +5089,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::FontFeatures { .. }
+                | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
@@ -5040,6 +5113,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FillLayers { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
+                | StyleValue::FontFeatures { .. }
+                | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
@@ -5434,12 +5509,14 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::Transform
         | P::FillLayers
         | P::ClipShape
+        | P::FontFeatures
+        | P::FontVariationAxes
         | P::BorderSpacing
         | P::ReplacedContentPosition
         | P::BackgroundClip
         | P::StrokeDashArray => {
             unreachable!(
-                "grid, transform, fill, clip, position and background-clip values return before the scalar table"
+                "grid, transform, fill, clip, font-map, position and background-clip values return before the scalar table"
             )
         }
     };
@@ -5512,6 +5589,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::FillLayers { .. }
         | StyleValue::Image { .. }
         | StyleValue::ClipShape { .. }
+        | StyleValue::FontFeatures { .. }
+        | StyleValue::FontVariationAxes { .. }
         | StyleValue::DashPattern { .. }
         | StyleValue::Position { .. }
         | StyleValue::Token { .. } => false,
@@ -5586,6 +5665,10 @@ fn is_hex_color(value: &str) -> bool {
                 .bytes()
                 .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
     })
+}
+
+fn is_opentype_tag(value: &str) -> bool {
+    value.len() == 4 && value.bytes().all(|byte| matches!(byte, 0x20..=0x7e))
 }
 
 fn binding_names(pattern: &super::BindingPattern) -> Vec<&str> {

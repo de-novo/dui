@@ -16,6 +16,8 @@ export type CellValue =
   | { kind: "transform"; operation: string }
   | { kind: "fillLayers" }
   | { kind: "clipShape"; shape: string }
+  | { kind: "fontFeatures" }
+  | { kind: "fontVariationAxes" }
   | { kind: "dashPattern" }
   | { kind: "borderSpacing" }
   | { kind: "position"; form: string }
@@ -43,6 +45,8 @@ export type PropertyAcceptance = {
   transforms: boolean;
   fillLayers: boolean;
   clipShape: boolean;
+  fontFeatures: boolean;
+  fontVariationAxes: boolean;
   dashPattern: boolean;
   borderSpacing: boolean;
   position: boolean;
@@ -152,6 +156,21 @@ export function deriveAcceptance(): {
         },
       ],
     });
+    push(property, "fontFeatures", {
+      kind: "fontFeatures",
+      settings: [{ tag: "tnum", value: 1 }],
+    });
+    push(property, "fontVariationAxes", {
+      kind: "fontVariationAxes",
+      axes: [{ tag: "wght", value: 500, origin: "font-matching" }],
+    });
+    push(property, "dashPattern", {
+      kind: "dashPattern",
+      dashes: [
+        { value: 8, unit: "px" },
+        { value: 4, unit: "px" },
+      ],
+    });
     push(property, "borderSpacing", {
       kind: "borderSpacing",
       horizontal: { kind: "dimension", value: 10, unit: "px" },
@@ -183,6 +202,8 @@ export function deriveAcceptance(): {
       transforms: false,
       fillLayers: false,
       clipShape: false,
+      fontFeatures: false,
+      fontVariationAxes: false,
       dashPattern: false,
       borderSpacing: false,
       position: false,
@@ -202,6 +223,8 @@ export function deriveAcceptance(): {
     else if (key.probe === "transforms") entry.transforms = true;
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
+    else if (key.probe === "fontFeatures") entry.fontFeatures = true;
+    else if (key.probe === "fontVariationAxes") entry.fontVariationAxes = true;
     else if (key.probe === "dashPattern") entry.dashPattern = true;
     else if (key.probe === "borderSpacing") entry.borderSpacing = true;
     else if (key.probe === "position") entry.position = true;
@@ -253,6 +276,9 @@ export function deriveCells(): {
         style(property, { kind: "clipShape", shape }, `clipShape:${shape}`);
       }
     }
+    if (accepted.fontFeatures) style(property, { kind: "fontFeatures" }, "fontFeatures");
+    if (accepted.fontVariationAxes)
+      style(property, { kind: "fontVariationAxes" }, "fontVariationAxes");
     if (accepted.dashPattern) style(property, { kind: "dashPattern" }, "dashPattern");
     if (accepted.borderSpacing) style(property, { kind: "borderSpacing" }, "borderSpacing");
     if (accepted.position) {

@@ -1,0 +1,120 @@
+{
+  "comment": "Chrome reference widths for the font-shaping fixture cases of issue #1583. Regenerate with scripts/measure-font-shaping-chrome.mts; the binary and date are recorded for provenance.",
+  "measuredWith": "/Users/denovo/Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "measuredAt": "2026-12-19",
+  "fontSize": 20,
+  "widths": {
+    "digits-default": {
+      "width": 93,
+      "fontFamily": "DuiProbeDigits",
+      "fontFeatureSettings": "",
+      "fontVariationSettings": "",
+      "fontWeight": ""
+    },
+    "digits-tnum": {
+      "width": 100,
+      "fontFamily": "DuiProbeDigits",
+      "fontFeatureSettings": "\"tnum\"",
+      "fontVariationSettings": "",
+      "fontWeight": ""
+    },
+    "digits-tnum-off": {
+      "width": 93,
+      "fontFamily": "DuiProbeDigits",
+      "fontFeatureSettings": "\"tnum\" 0",
+      "fontVariationSettings": "",
+      "fontWeight": ""
+    },
+    "digits-variant-tabular": {
+      "width": 100,
+      "fontFamily": "DuiProbeDigits",
+      "fontFeatureSettings": "",
+      "fontVariationSettings": "",
+      "fontWeight": ""
+    },
+    "lig-fi-default": {
+      "width": 9.203125,
+      "fontFamily": "DuiProbeLigatures",
+      "fontFeatureSettings": "",
+      "fontVariationSettings": "",
+      "fontWeight": ""
+    },
+    "lig-fi-off": {
+      "width": 11.203125,
+      "fontFamily": "DuiProbeLigatures",
+      "fontFeatureSettings": "\"liga\" 0",
+      "fontVariationSettings": "",
+      "fontWeight": ""
+    },
+    "lig-ffi-default": {
+      "width": 15.609375,
+      "fontFamily": "DuiProbeLigatures",
+      "fontFeatureSettings": "",
+      "fontVariationSettings": "",
+      "fontWeight": ""
+    },
+    "lig-ffi-dlig": {
+      "width": 12.8125,
+      "fontFamily": "DuiProbeLigatures",
+      "fontFeatureSettings": "\"liga\" 0, \"dlig\"",
+      "fontVariationSettings": "",
+      "fontWeight": ""
+    },
+    "lig-ffi-all-off": {
+      "width": 17.609375,
+      "fontFamily": "DuiProbeLigatures",
+      "fontFeatureSettings": "\"liga\" 0, \"dlig\" 0",
+      "fontVariationSettings": "",
+      "fontWeight": ""
+    },
+    "lig-variant-none": {
+      "width": 11.203125,
+      "fontFamily": "DuiProbeLigatures",
+      "fontFeatureSettings": "",
+      "fontVariationSettings": "",
+      "fontWeight": ""
+    },
+    "var-weight-400": {
+      "width": 17,
+      "fontFamily": "DuiProbeVariable",
+      "fontFeatureSettings": "",
+      "fontVariationSettings": "",
+      "fontWeight": "400"
+    },
+    "var-weight-700": {
+      "width": 19.40625,
+      "fontFamily": "DuiProbeVariable",
+      "fontFeatureSettings": "",
+      "fontVariationSettings": "",
+      "fontWeight": "700"
+    },
+    "var-weight-900": {
+      "width": 21,
+      "fontFamily": "DuiProbeVariable",
+      "fontFeatureSettings": "",
+      "fontVariationSettings": "",
+      "fontWeight": "900"
+    },
+    "var-fvs-650": {
+      "width": 19,
+      "fontFamily": "DuiProbeVariable",
+      "fontFeatureSettings": "",
+      "fontVariationSettings": "\"wght\" 650",
+      "fontWeight": ""
+    },
+    "var-fvs-clamped": {
+      "width": 21,
+      "fontFamily": "DuiProbeVariable",
+      "fontFeatureSettings": "",
+      "fontVariationSettings": "\"wght\" 1200",
+      "fontWeight": ""
+    },
+    "var-weight-100": {
+      "width": 17,
+      "fontFamily": "DuiProbeVariable",
+      "fontFeatureSettings": "",
+      "fontVariationSettings": "",
+      "fontWeight": "100"
+    }
+  }
+}

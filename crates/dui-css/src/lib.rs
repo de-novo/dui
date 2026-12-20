@@ -37,7 +37,9 @@ pub use combine::{
     BuiltCssSegment, CombinedCssSource, StylesheetSource, combine_sources,
     finish_concatenated_cascade, line_starts, remap_location, segment_for,
 };
-pub use declaration::{declaration, grid_preview};
+pub use declaration::{
+    FONT_SHAPING_PENDING_REASON, declaration, font_shaping_inline_properties, grid_preview,
+};
 pub use source::{
     OffsetStylesheetFile, Stylesheet, StylesheetFile, children, parse_stylesheet, parser_input,
 };

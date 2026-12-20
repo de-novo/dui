@@ -95,9 +95,15 @@ fn collect_effective_model_properties(
         return;
     }
     out.extend(dui_expand::model_properties_for_css_property(css_property));
+    out.extend(dui_expand::font_shaping_model_properties_for_css_property(
+        css_property,
+    ));
     out.extend(dui_css::properties::affected(css_property));
     for competitor in dui_expand::logical_competitors_for_css_property(css_property) {
         out.extend(dui_expand::model_properties_for_css_property(&competitor));
+        out.extend(dui_expand::font_shaping_model_properties_for_css_property(
+            &competitor,
+        ));
     }
     for decomposed in decomposed_css_properties(css_property) {
         collect_effective_model_properties(&decomposed, seen, out);
