@@ -3947,8 +3947,7 @@ impl<'a> Context<'a> {
                 .style_keyword(id, P::Display)
                 .unwrap_or_else(|| dui_layout::default_display(&element.tag))
                 != "inline"
-            || !own_geometry_unknowns(element, None, false, &Default::default(), false)
-                .is_empty()
+            || !own_geometry_unknowns(element, None, false, &Default::default(), false).is_empty()
             || element.style.iter().any(|d| {
                 (d.when.is_some() || value_unresolved(&d.value))
                     && undecided_value_affects_geometry(d.property, false)
