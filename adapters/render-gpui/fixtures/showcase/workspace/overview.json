@@ -1,0 +1,60 @@
+{
+  "sourceModel": "source-model.json",
+  "sourceInputs": "source-inputs.json",
+  "diff": "diff.json",
+  "comments": "comments.json",
+  "screens": [
+    {
+      "id": "route:/overview",
+      "name": "Overview",
+      "path": "/overview",
+      "component": "App.tsx#Overview",
+      "sourceModel": "source-model.json",
+      "sourceLocation": { "file": "App.tsx", "line": 4, "column": 1 }
+    },
+    {
+      "id": "route:/orders",
+      "name": "Orders · 주문",
+      "path": "/orders",
+      "component": "App.tsx#Orders",
+      "sourceModel": "source-model.json",
+      "sourceLocation": { "file": "App.tsx", "line": 62, "column": 1 }
+    },
+    {
+      "id": "route:/orders/detail",
+      "name": "Order Detail",
+      "path": "/orders/detail",
+      "component": "App.tsx#OrderDetail",
+      "sourceModel": "source-model.json",
+      "sourceLocation": { "file": "App.tsx", "line": 221, "column": 1 }
+    },
+    {
+      "id": "route:/settings",
+      "name": "Settings",
+      "path": "/settings",
+      "component": "App.tsx#Settings",
+      "sourceModel": "source-model.json",
+      "sourceLocation": { "file": "App.tsx", "line": 256, "column": 1 }
+    },
+    {
+      "id": "route:/billing",
+      "name": "Billing (unverified)",
+      "path": "/billing",
+      "sourceLocation": { "file": "Billing.tsx", "line": 1, "column": 1 },
+      "entries": [
+        {
+          "status": "unverified",
+          "reason": "not-rendered",
+          "image": "billing.png"
+        }
+      ]
+    }
+  ],
+  "links": [
+    { "source": "route:/overview", "target": "route:/orders", "navigationKind": "link" },
+    { "source": "route:/overview", "target": "route:/settings", "navigationKind": "link" },
+    { "source": "route:/orders", "target": "route:/orders/detail", "navigationKind": "link" },
+    { "source": "route:/orders/detail", "target": "route:/orders", "navigationKind": "link" },
+    { "source": "route:/settings", "target": "route:/billing", "navigationKind": "link" }
+  ]
+}

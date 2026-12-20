@@ -1,25 +1,177 @@
+use super::evidence::{CommentList, DiffReport};
 use crate::{
     RenderEnv, RenderReport, SharedLayout, SharedPaintContext, analyze_model, canvas_background,
     layout_shared, render_env_for_model, shared_paint_context,
 };
-use dui_core::source_model::{EdgeTarget, Expr, Slot, SourceModel, TypeRef};
+use dui_core::source_model::{EdgeKind, EdgeTarget, Expr, Match, Node, Slot, SourceModel, TypeRef};
 use gpui::Window;
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, rc::Rc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    rc::Rc,
+};
+
+/// One reviewer-supplied or mock state entry from `source-inputs.json`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SourceInputState {
+    pub slots: BTreeMap<String, Value>,
+    pub expressions: BTreeMap<String, Value>,
+    pub slot_provenance: BTreeMap<String, String>,
+    pub expression_provenance: BTreeMap<String, String>,
+}
+
+/// Decoded `source-inputs.json` archive file.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SourceInputs {
+    pub default_state: Option<String>,
+    pub states: BTreeMap<String, SourceInputState>,
+}
+
+impl SourceInputs {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let value: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        Self::from_value(&value)
+    }
+
+    pub fn from_value(raw: &Value) -> Result<Self, String> {
+        let raw_states = raw
+            .get("states")
+            .and_then(Value::as_object)
+            .ok_or("Invalid source-inputs: missing states object")?;
+        let mut states = BTreeMap::new();
+        for (name, entry) in raw_states {
+            let Some(obj) = entry.as_object() else {
+                return Err(format!("Invalid source-inputs state '{name}'"));
+            };
+            let mut state = SourceInputState::default();
+            if let Some(slots) = obj.get("slots").and_then(Value::as_object) {
+                for (k, v) in slots {
+                    state.slots.insert(k.clone(), v.clone());
+                }
+            }
+            if let Some(exprs) = obj.get("expressions").and_then(Value::as_object) {
+                for (k, v) in exprs {
+                    state.expressions.insert(k.clone(), v.clone());
+                }
+            }
+            if let Some(prov) = obj.get("provenance").and_then(Value::as_object) {
+                if let Some(slots) = prov.get("slots").and_then(Value::as_object) {
+                    for (k, v) in slots {
+                        if let Some(s) = v.as_str() {
+                            state.slot_provenance.insert(k.clone(), s.to_owned());
+                        }
+                    }
+                }
+                if let Some(exprs) = prov.get("expressions").and_then(Value::as_object) {
+                    for (k, v) in exprs {
+                        if let Some(s) = v.as_str() {
+                            state.expression_provenance.insert(k.clone(), s.to_owned());
+                        }
+                    }
+                }
+            }
+            states.insert(name.clone(), state);
+        }
+        let default_state = raw
+            .get("defaultState")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        if let Some(default) = &default_state
+            && !states.contains_key(default)
+        {
+            return Err(format!("Invalid defaultState '{default}'"));
+        }
+        Ok(Self {
+            default_state,
+            states,
+        })
+    }
+
+    fn resolve_slots(&self, state_name: &str) -> BTreeMap<String, Value> {
+        let Some(selected) = self.states.get(state_name) else {
+            return BTreeMap::new();
+        };
+        let is_mock = state_name.starts_with("mock:");
+        let mut out = BTreeMap::new();
+        if (self.default_state.as_deref() == Some(state_name) || is_mock)
+            && let Some(base) = self.states.get("default")
+        {
+            for (k, v) in &base.slots {
+                out.insert(k.clone(), v.clone());
+            }
+        }
+        if is_mock
+            && let Some(default_name) = self.default_state.as_deref()
+            && default_name != "default"
+            && let Some(declared_default) = self.states.get(default_name)
+        {
+            for (k, v) in &declared_default.slots {
+                out.insert(k.clone(), v.clone());
+            }
+        }
+        for (k, v) in &selected.slots {
+            out.insert(k.clone(), v.clone());
+        }
+        out
+    }
+}
+
+/// One declared named state for a screen, sourced from `source-inputs.json`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DeclaredState {
+    pub id: String,
+    pub label: String,
+    pub is_mock: bool,
+    pub slots: BTreeMap<String, Value>,
+    pub provenance: Vec<String>,
+}
+
+/// One declared overlay/dialog component reachable from a screen via a `present` edge or `#overlay:` route.
+#[derive(Clone)]
+pub struct DeclaredOverlay {
+    pub id: String,
+    pub name: String,
+    pub route: String,
+    component: Value,
+}
 
 #[derive(Clone)]
 pub struct Choice {
     pub name: String,
-    id: String,
+    pub id: String,
     values: Vec<Value>,
     pub current: Option<Value>,
 }
 
 impl Choice {
-    fn new(slot: &Slot) -> Option<Self> {
+    fn new(slot: &Slot, branch_values: &[Value]) -> Option<Self> {
+        let current = if let Some(Expr::Literal { value }) = &slot.initial {
+            Some(value.clone())
+        } else {
+            None
+        };
         let values = match &slot.ty {
             TypeRef::Boolean => vec![json!(false), json!(true)],
             TypeRef::Enum { values } if !values.is_empty() => values.clone(),
+            TypeRef::String | TypeRef::Number | TypeRef::Unknown { .. }
+                if !branch_values.is_empty() =>
+            {
+                let mut collected = Vec::new();
+                if let Some(init) = &current
+                    && is_scalar(init)
+                {
+                    collected.push(init.clone());
+                }
+                for val in branch_values {
+                    if is_scalar(val) && !collected.contains(val) {
+                        collected.push(val.clone());
+                    }
+                }
+                if collected.len() < 2 {
+                    return None;
+                }
+                collected
+            }
             TypeRef::Enum { .. }
             | TypeRef::String
             | TypeRef::Number
@@ -28,11 +180,6 @@ impl Choice {
             | TypeRef::Node
             | TypeRef::Function
             | TypeRef::Unknown { .. } => return None,
-        };
-        let current = if let Some(Expr::Literal { value }) = &slot.initial {
-            Some(value.clone())
-        } else {
-            None
         };
         Some(Self {
             name: slot.name.clone(),
@@ -50,11 +197,182 @@ impl Choice {
             .map_or(0, |i| (i + 1) % self.values.len());
         self.current = Some(self.values[next].clone());
     }
+
+    pub fn set_if_valid(&mut self, value: &Value) {
+        if self.values.contains(value) {
+            self.current = Some(value.clone());
+        }
+    }
 }
 
-// Only substitute explicit scalar text bindings. Never evaluate app expressions,
-// guess missing defaults, or modify the loaded archive.
-fn bind_text(node: &mut Value, choices: &[Choice]) {
+fn is_scalar(value: &Value) -> bool {
+    value.is_string() || value.is_number() || value.is_boolean()
+}
+
+fn collect_branch_values(node: &Node, out: &mut BTreeMap<String, Vec<Value>>) {
+    match node {
+        Node::Branch(branch) => {
+            if let Expr::Slot { slot, path } = &branch.on
+                && path.is_empty()
+            {
+                let entry = out.entry(slot.clone()).or_default();
+                for arm in &branch.arms {
+                    match &arm.when {
+                        Match::Equals(v) => {
+                            if is_scalar(v) && !entry.contains(v) {
+                                entry.push(v.clone());
+                            }
+                        }
+                        Match::Truthy(_) | Match::Otherwise => {}
+                    }
+                }
+            }
+            for arm in &branch.arms {
+                for child in &arm.children {
+                    collect_branch_values(child, out);
+                }
+            }
+        }
+        Node::Element(el) => {
+            for child in &el.children {
+                collect_branch_values(child, out);
+            }
+        }
+        Node::Fragment(frag) => {
+            for child in &frag.children {
+                collect_branch_values(child, out);
+            }
+        }
+        Node::Layer(layer) => {
+            for child in &layer.children {
+                collect_branch_values(child, out);
+            }
+        }
+        Node::List(list) => {
+            for child in &list.children {
+                collect_branch_values(child, out);
+            }
+        }
+        Node::Instance(inst) => {
+            for child in &inst.children {
+                collect_branch_values(child, out);
+            }
+        }
+        Node::CreateElement(create) => {
+            for child in &create.children {
+                collect_branch_values(child, out);
+            }
+        }
+        Node::RenderFunction(rf) => {
+            for child in &rf.children {
+                collect_branch_values(child, out);
+            }
+        }
+        Node::Text(_) | Node::Outlet(_) | Node::Invoke(_) | Node::Placeholder(_) => {}
+    }
+}
+
+fn eval_slot_expr(expr: &Value, bindings: &BTreeMap<String, Value>) -> Option<Value> {
+    match expr.get("kind").and_then(Value::as_str)? {
+        "literal" => expr.get("value").cloned(),
+        "slot" => {
+            if expr["path"].as_array().is_some_and(|p| !p.is_empty()) {
+                return None;
+            }
+            bindings.get(expr["slot"].as_str()?).cloned()
+        }
+        "unary" => {
+            let val = eval_slot_expr(expr.get("value")?, bindings)?;
+            match expr.get("operator").and_then(Value::as_str)? {
+                "!" => Some(Value::Bool(!value_truthy(&val))),
+                _ => None,
+            }
+        }
+        "binary" => {
+            let left = eval_slot_expr(expr.get("left")?, bindings)?;
+            let right = eval_slot_expr(expr.get("right")?, bindings)?;
+            match expr.get("operator").and_then(Value::as_str)? {
+                "===" => Some(Value::Bool(left == right)),
+                "!==" => Some(Value::Bool(left != right)),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+fn value_truthy(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().is_some_and(|v| v != 0.0),
+        Value::String(s) => !s.is_empty(),
+        Value::Array(_) | Value::Object(_) => true,
+    }
+}
+
+fn arm_matches(when: &Value, value: &Value) -> bool {
+    if when.as_str() == Some("otherwise") {
+        return true;
+    }
+    if let Some(expected) = when.get("equals") {
+        return expected == value;
+    }
+    if let Some(expected) = when.get("truthy").and_then(Value::as_bool) {
+        return value_truthy(value) == expected;
+    }
+    false
+}
+
+fn substitute_expr_slots(expr: &mut Value, bindings: &BTreeMap<String, Value>) {
+    if expr.get("kind").and_then(Value::as_str) == Some("slot")
+        && expr["path"].as_array().is_none_or(Vec::is_empty)
+        && let Some(slot_id) = expr.get("slot").and_then(Value::as_str)
+        && let Some(val) = bindings.get(slot_id)
+        && is_scalar(val)
+    {
+        *expr = json!({"kind": "literal", "value": val});
+        return;
+    }
+    if let Some(obj) = expr.as_object_mut() {
+        for value in obj.values_mut() {
+            substitute_expr_slots(value, bindings);
+        }
+    } else if let Some(arr) = expr.as_array_mut() {
+        for item in arr {
+            substitute_expr_slots(item, bindings);
+        }
+    }
+}
+
+// Deterministically substitute explicit scalar slot bindings in text parts, style
+// conditions, and declared branches. Never evaluate arbitrary app code or guess
+// missing defaults.
+fn project_node(node: &mut Value, bindings: &BTreeMap<String, Value>) {
+    if node["kind"] == "branch" {
+        if let Some(val) = eval_slot_expr(&node["on"], bindings) {
+            let matched = node
+                .get("arms")
+                .and_then(Value::as_array)
+                .and_then(|arms| {
+                    arms.iter()
+                        .find(|arm| arm_matches(&arm["when"], &val))
+                        .and_then(|arm| arm.get("children"))
+                        .cloned()
+                })
+                .unwrap_or_else(|| json!([]));
+            let id = node["id"].clone();
+            let location = node["location"].clone();
+            *node = json!({
+                "kind": "fragment",
+                "id": id,
+                "children": matched,
+                "location": location
+            });
+        } else {
+            return;
+        }
+    }
     if node["kind"] == "text" {
         for part in node
             .get_mut("parts")
@@ -64,13 +382,20 @@ fn bind_text(node: &mut Value, choices: &[Choice]) {
         {
             if part["kind"] == "slot"
                 && part["path"].as_array().is_none_or(Vec::is_empty)
-                && let Some(value) = choices
-                    .iter()
-                    .find(|s| s.id == part["slot"])
-                    .and_then(|s| s.current.as_ref())
-                && (value.is_string() || value.is_number() || value.is_boolean())
+                && let Some(slot_id) = part["slot"].as_str()
+                && let Some(value) = bindings.get(slot_id)
+                && is_scalar(value)
             {
-                *part = json!({"kind":"literal","value":value});
+                *part = json!({"kind": "literal", "value": value});
+            }
+        }
+    }
+    if let Some(styles) = node.get_mut("style").and_then(Value::as_array_mut) {
+        for decl in styles {
+            if let Some(when) = decl.get_mut("when")
+                && let Some(expr) = when.get_mut("expr")
+            {
+                substitute_expr_slots(expr, bindings);
             }
         }
     }
@@ -80,8 +405,63 @@ fn bind_text(node: &mut Value, choices: &[Choice]) {
         .into_iter()
         .flatten()
     {
-        bind_text(child, choices);
+        project_node(child, bindings);
     }
+    if let Some(child) = node.get_mut("child") {
+        project_node(child, bindings);
+    }
+}
+
+fn composite_overlay(screen_root: Value, overlay_root: Value, env: &RenderEnv) -> Value {
+    let loc = screen_root
+        .get("location")
+        .cloned()
+        .unwrap_or_else(|| json!({"file":"overlay","line":1,"column":1,"start":0,"end":1}));
+    let decl = |property: &str, value: Value| {
+        json!({
+            "property": property,
+            "value": value,
+            "from": {"syntax": "inline", "text": "declared-overlay", "location": loc}
+        })
+    };
+    let backdrop = json!({
+        "kind": "element",
+        "id": "dui:overlay-backdrop",
+        "tag": "div",
+        "role": "container",
+        "location": loc,
+        "style": [
+            decl("position", json!({"kind": "keyword", "value": "absolute"})),
+            decl("top", json!({"kind": "length", "value": 0, "unit": "px"})),
+            decl("left", json!({"kind": "length", "value": 0, "unit": "px"})),
+            decl("width", json!({"kind": "length", "value": env.width, "unit": "px"})),
+            decl("height", json!({"kind": "length", "value": env.height, "unit": "px"})),
+            decl("display", json!({"kind": "keyword", "value": "flex"})),
+            decl("direction", json!({"kind": "keyword", "value": "column"})),
+            decl("alignItems", json!({"kind": "keyword", "value": "center"})),
+            decl("justifyContent", json!({"kind": "keyword", "value": "center"})),
+            decl("paddingTop", json!({"kind": "length", "value": 24, "unit": "px"})),
+            decl("paddingBottom", json!({"kind": "length", "value": 24, "unit": "px"})),
+            decl("paddingStart", json!({"kind": "length", "value": 20, "unit": "px"})),
+            decl("paddingEnd", json!({"kind": "length", "value": 20, "unit": "px"})),
+            decl("boxSizing", json!({"kind": "keyword", "value": "border-box"})),
+            decl("background", json!({"kind": "color", "value": "#0f172a99"}))
+        ],
+        "children": [overlay_root]
+    });
+    json!({
+        "kind": "element",
+        "id": "dui:overlay-host",
+        "tag": "div",
+        "role": "container",
+        "location": loc,
+        "style": [
+            decl("position", json!({"kind": "keyword", "value": "relative"})),
+            decl("width", json!({"kind": "length", "value": env.width, "unit": "px"})),
+            decl("height", json!({"kind": "length", "value": env.height, "unit": "px"}))
+        ],
+        "children": [screen_root, backdrop]
+    })
 }
 
 pub struct Frame {
@@ -99,9 +479,14 @@ pub struct Card {
     pub name: String,
     pub route: String,
     pub source: String,
+    pub states: Vec<DeclaredState>,
+    pub active_state: usize,
+    pub overlays: Vec<DeclaredOverlay>,
+    pub active_overlay: Option<usize>,
     pub choices: Vec<Choice>,
     pub frame: Result<Rc<Frame>, String>,
     component: Value,
+    slot_ids: BTreeSet<String>,
 }
 
 pub fn location(loc: &Value) -> Option<String> {
@@ -114,16 +499,89 @@ pub fn location(loc: &Value) -> Option<String> {
 }
 
 impl Card {
-    fn model(&self) -> Value {
+    pub fn has_controls(&self) -> bool {
+        !self.states.is_empty() || !self.overlays.is_empty() || !self.choices.is_empty()
+    }
+
+    pub fn active_state_label(&self) -> Option<&str> {
+        self.states.get(self.active_state).map(|s| s.label.as_str())
+    }
+
+    pub fn active_overlay_name(&self) -> Option<&str> {
+        self.active_overlay
+            .and_then(|i| self.overlays.get(i))
+            .map(|o| o.name.as_str())
+    }
+
+    pub fn select_state(&mut self, index: usize) {
+        if index < self.states.len() {
+            self.active_state = index;
+            let state_slots = self.states[index].slots.clone();
+            for choice in &mut self.choices {
+                if let Some(val) = state_slots.get(&choice.id) {
+                    choice.set_if_valid(val);
+                }
+            }
+        }
+    }
+
+    pub fn cycle_state(&mut self) {
+        if !self.states.is_empty() {
+            let next = (self.active_state + 1) % self.states.len();
+            self.select_state(next);
+        }
+    }
+
+    pub fn select_overlay(&mut self, overlay: Option<usize>) {
+        self.active_overlay = overlay.filter(|&i| i < self.overlays.len());
+    }
+
+    pub fn cycle_overlay(&mut self) {
+        if self.overlays.is_empty() {
+            self.active_overlay = None;
+            return;
+        }
+        self.active_overlay = match self.active_overlay {
+            None => Some(0),
+            Some(i) if i + 1 < self.overlays.len() => Some(i + 1),
+            Some(_) => None,
+        };
+    }
+
+    fn effective_bindings(&self) -> BTreeMap<String, Value> {
+        let mut bindings = BTreeMap::new();
+        if let Some(state) = self.states.get(self.active_state) {
+            for (k, v) in &state.slots {
+                bindings.insert(k.clone(), v.clone());
+            }
+        }
+        for choice in &self.choices {
+            if let Some(val) = &choice.current {
+                bindings.insert(choice.id.clone(), val.clone());
+            }
+        }
+        bindings
+    }
+
+    pub(crate) fn model(&self, env: &RenderEnv) -> Value {
         let mut model = (*self.metadata).clone();
         let mut component = self.component.clone();
-        bind_text(&mut component["root"], &self.choices);
+        let bindings = self.effective_bindings();
+        project_node(&mut component["root"], &bindings);
+        if let Some(ov_idx) = self.active_overlay
+            && let Some(overlay) = self.overlays.get(ov_idx)
+        {
+            let mut overlay_root = overlay.component["root"].clone();
+            project_node(&mut overlay_root, &bindings);
+            let base_root = component["root"].take();
+            component["root"] = composite_overlay(base_root, overlay_root, env);
+        }
         model["components"] = Value::Array(vec![component]);
         model
     }
 
     fn layout(&self, env: &RenderEnv, window: &Window) -> Result<Rc<Frame>, String> {
-        let model = self.model();
+        let model = self.model(env);
         let env = render_env_for_model(&model, env);
         let layout = layout_shared(&model, &env, None, window.text_system().clone())?;
         let context = shared_paint_context(&model, &env).ok_or("Missing paint context")?;
@@ -143,6 +601,9 @@ impl Card {
 pub struct Archive {
     pub cards: Vec<Card>,
     pub edges: Vec<(usize, usize)>,
+    pub present_edges: Vec<(usize, usize)>,
+    pub diff: Option<DiffReport>,
+    pub comments: CommentList,
 }
 
 impl Archive {
@@ -153,18 +614,27 @@ impl Archive {
                 .map(|e| format!("{} {}", e.pointer, e.message))
                 .unwrap_or_else(|| "Invalid archive".into())
         })?;
-        let edges = model
-            .screen_edges()
-            .into_iter()
-            .filter_map(|entry| {
-                let edge = model.edges.iter().find(|e| e.id == entry.edge)?;
-                let from = model.screens.iter().position(|s| s.id == entry.from)?;
-                let EdgeTarget::Screen { screen } = &edge.to else {
-                    return None;
-                };
-                Some((from, model.screens.iter().position(|s| s.id == *screen)?))
-            })
-            .collect();
+        let mut edges = Vec::new();
+        let mut present_edges = Vec::new();
+        for entry in model.screen_edges() {
+            let Some(edge) = model.edges.iter().find(|e| e.id == entry.edge) else {
+                continue;
+            };
+            let Some(from) = model.screens.iter().position(|s| s.id == entry.from) else {
+                continue;
+            };
+            let EdgeTarget::Screen { screen } = &edge.to else {
+                continue;
+            };
+            let Some(to) = model.screens.iter().position(|s| s.id == *screen) else {
+                continue;
+            };
+            edges.push((from, to));
+            match edge.kind {
+                EdgeKind::Present => present_edges.push((from, to)),
+                EdgeKind::Link | EdgeKind::Navigate => {}
+            }
+        }
         // The adapter layout and style APIs both resolve the first component.
         // Share document facts and project only the current screen into that position.
         let mut metadata = serde_json::to_value(&model).map_err(|e| e.to_string())?;
@@ -178,6 +648,17 @@ impl Archive {
                 .component(&screen.component)
                 .ok_or("Missing screen component")?;
             let loc = &screen.location;
+            let mut branch_vals = BTreeMap::new();
+            collect_branch_values(&component.root, &mut branch_vals);
+            let slot_ids = component.slots.iter().map(|s| s.id.clone()).collect();
+            let choices = component
+                .slots
+                .iter()
+                .filter_map(|slot| {
+                    let vals = branch_vals.get(&slot.id).map_or(&[][..], Vec::as_slice);
+                    Choice::new(slot, vals)
+                })
+                .collect();
             cards.push(Card {
                 id: screen.id.clone(),
                 metadata: metadata.clone(),
@@ -188,12 +669,128 @@ impl Archive {
                     .or_else(|| screen.route_template.clone())
                     .unwrap_or_else(|| screen.name.clone()),
                 source: format!("{}:{}:{}", loc.file, loc.line, loc.column),
-                choices: component.slots.iter().filter_map(Choice::new).collect(),
+                states: vec![],
+                active_state: 0,
+                overlays: vec![],
+                active_overlay: None,
+                choices,
                 component: serde_json::to_value(component).map_err(|e| e.to_string())?,
                 frame: Err("Awaiting layout".into()),
+                slot_ids,
             });
         }
-        Ok(Self { cards, edges })
+        let mut archive = Self {
+            cards,
+            edges,
+            present_edges,
+            diff: None,
+            comments: CommentList::default(),
+        };
+        archive.link_declared_overlays();
+        Ok(archive)
+    }
+
+    fn link_declared_overlays(&mut self) {
+        let mut overlay_pairs: Vec<(usize, usize)> = self.present_edges.clone();
+        for (idx, card) in self.cards.iter().enumerate() {
+            if let Some((parent_route, _)) = card.route.split_once("#overlay:")
+                && let Some(parent_idx) = self.cards.iter().position(|c| c.route == parent_route)
+                && !overlay_pairs.contains(&(parent_idx, idx))
+            {
+                overlay_pairs.push((parent_idx, idx));
+            }
+        }
+        for (from, to) in overlay_pairs {
+            if from == to || self.cards[to].component.is_null() {
+                continue;
+            }
+            let target = &self.cards[to];
+            let overlay = DeclaredOverlay {
+                id: target.id.clone(),
+                name: target.name.clone(),
+                route: target.route.clone(),
+                component: target.component.clone(),
+            };
+            if !self.cards[from].overlays.iter().any(|o| o.id == overlay.id) {
+                self.cards[from].overlays.push(overlay);
+            }
+        }
+    }
+
+    pub fn attach_source_inputs(&mut self, inputs: &SourceInputs) {
+        let default_name = inputs
+            .default_state
+            .as_deref()
+            .unwrap_or("default")
+            .to_owned();
+        for card in &mut self.cards {
+            if card.slot_ids.is_empty() {
+                continue;
+            }
+            let mut declared = Vec::new();
+            let mut mocks = Vec::new();
+            let mut has_non_default = false;
+            for (name, state) in &inputs.states {
+                let touches = state.slots.keys().any(|k| card.slot_ids.contains(k));
+                if !touches && name != &default_name && name != "default" {
+                    continue;
+                }
+                let resolved_slots = inputs.resolve_slots(name);
+                let scoped_slots: BTreeMap<String, Value> = resolved_slots
+                    .into_iter()
+                    .filter(|(k, _)| card.slot_ids.contains(k))
+                    .collect();
+                if scoped_slots.is_empty() && name != &default_name && name != "default" {
+                    continue;
+                }
+                let provenance: Vec<String> = state
+                    .slot_provenance
+                    .iter()
+                    .filter(|(k, _)| card.slot_ids.contains(*k))
+                    .map(|(_, v)| v.clone())
+                    .collect();
+                let is_mock = name.starts_with("mock:");
+                let entry = DeclaredState {
+                    id: name.clone(),
+                    label: name.strip_prefix("mock:").unwrap_or(name).replace('-', " "),
+                    is_mock,
+                    slots: scoped_slots,
+                    provenance,
+                };
+                if name == &default_name {
+                    declared.insert(0, entry);
+                } else if is_mock {
+                    has_non_default = true;
+                    mocks.push(entry);
+                } else if name != "default" {
+                    has_non_default = true;
+                    declared.push(entry);
+                }
+            }
+            if !has_non_default && declared.len() <= 1 {
+                continue;
+            }
+            if declared.is_empty() {
+                declared.push(DeclaredState {
+                    id: default_name.clone(),
+                    label: default_name.clone(),
+                    is_mock: false,
+                    slots: BTreeMap::new(),
+                    provenance: vec![],
+                });
+            }
+            declared.extend(mocks);
+            card.states = declared;
+            card.select_state(0);
+        }
+    }
+
+    pub fn attach_diff(&mut self, diff: DiffReport) {
+        self.diff = Some(diff);
+    }
+
+    pub fn attach_comments(&mut self, comments: CommentList) {
+        self.comments = comments;
     }
 
     fn match_screen(&self, screen: &Value, id: &str, route: &str) -> Option<&Card> {
@@ -286,13 +883,19 @@ impl Archive {
                 route: route.into(),
                 source: location(&screen[if graph { "location" } else { "sourceLocation" }])
                     .unwrap_or_default(),
+                states: vec![],
+                active_state: 0,
+                overlays: vec![],
+                active_overlay: None,
                 frame: Err(message),
                 component: Value::Null,
                 metadata: Rc::default(),
                 choices: vec![],
+                slot_ids: BTreeSet::new(),
             });
         }
         let mut edges = Vec::new();
+        let mut present_edges = Vec::new();
         for link in links.iter().filter(|e| !graph || e["kind"] == "linksTo") {
             let endpoint = |key: &str| {
                 link[key]
@@ -301,9 +904,35 @@ impl Archive {
                     .copied()
                     .ok_or("Invalid run link")
             };
-            edges.push((endpoint("source")?, endpoint("target")?));
+            let pair = (endpoint("source")?, endpoint("target")?);
+            edges.push(pair);
+            if link["navigationKind"].as_str() == Some("present")
+                || link["origin"].as_str() == Some("overlay")
+            {
+                present_edges.push(pair);
+            }
         }
-        Ok(Self { cards, edges })
+        let mut archive = Self {
+            cards,
+            edges,
+            present_edges,
+            diff: index
+                .get("diff")
+                .filter(|v| v.is_object())
+                .and_then(|v| DiffReport::from_value(v).ok()),
+            comments: index
+                .get("comments")
+                .filter(|v| v.is_object() || v.is_array())
+                .and_then(|v| CommentList::from_value(v).ok())
+                .unwrap_or_default(),
+        };
+        archive.link_declared_overlays();
+        if let Some(inline_inputs) = index.get("sourceInputs").filter(|v| v.is_object())
+            && let Ok(inputs) = SourceInputs::from_value(inline_inputs)
+        {
+            archive.attach_source_inputs(&inputs);
+        }
+        Ok(archive)
     }
 
     pub fn layout(&mut self, env: &RenderEnv, window: &Window, only: Option<usize>) {
@@ -320,13 +949,15 @@ impl Archive {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn switch_rebinds_one_screen_without_mutating_archive() {
+        let env = RenderEnv::default();
         let mut archive = Archive::read(&super::super::demo()).expect("valid demo");
         let card = &mut archive.cards[3];
-        let before = card.model();
+        let before = card.model(&env);
         card.choices[0].cycle();
-        let after = card.model();
+        let after = card.model(&env);
         let part = "/components/0/root/children/4/children/0/parts/0/value";
         assert_eq!(before.pointer(part), Some(&json!("Day pass")));
         assert_eq!(after.pointer(part), Some(&json!("Weekend pass")));
@@ -335,6 +966,7 @@ mod tests {
         assert!(archive.edges.contains(&(3, 4)));
         assert!(!archive.edges.contains(&(4, 5)));
     }
+
     #[test]
     fn bad_version_is_rejected() {
         assert!(
@@ -345,6 +977,7 @@ mod tests {
             .is_err()
         );
     }
+
     #[test]
     fn run_projects_only_declared_screens_and_links() {
         let archive = Archive::read(&super::super::demo()).expect("demo");
@@ -396,5 +1029,123 @@ mod tests {
         assert_eq!(run.edges, [(0, 1)]);
         overview["links"][0]["target"] = json!("unknown");
         assert!(Archive::from_run(&overview, &models).is_err());
+    }
+
+    #[test]
+    fn declared_states_and_branches_switch_and_never_invent_states() {
+        let loc = json!({"file":"App.tsx","line":1,"column":1,"start":0,"end":1});
+        let model = json!({
+            "schemaVersion": 1,
+            "extractor": {"name": "test", "version": "0.1.0"},
+            "files": [{"path": "App.tsx", "language": "typescript", "sha256": "0".repeat(64)}],
+            "screens": [
+                {"id": "screen:about", "name": "About", "route": "/about", "component": "comp:about", "origin": "syntax", "location": loc},
+                {"id": "screen:modal", "name": "Filter modal", "route": "/orders#overlay:filter", "component": "comp:modal", "origin": "syntax", "location": loc},
+                {"id": "screen:orders", "name": "Orders", "route": "/orders", "component": "comp:orders", "origin": "syntax", "location": loc}
+            ],
+            "components": [
+                {
+                    "id": "comp:about",
+                    "name": "About",
+                    "location": loc,
+                    "root": {"kind": "element", "id": "node:about", "tag": "div", "role": "container", "location": loc}
+                },
+                {
+                    "id": "comp:modal",
+                    "name": "Filter modal",
+                    "location": loc,
+                    "root": {"kind": "element", "id": "node:modal", "tag": "dialog", "role": "container", "location": loc}
+                },
+                {
+                    "id": "comp:orders",
+                    "name": "Orders",
+                    "location": loc,
+                    "slots": [
+                        {
+                            "id": "slot:status",
+                            "name": "status",
+                            "kind": "local",
+                            "type": {"kind": "unknown", "text": "\"ready\" | \"empty\""},
+                            "initial": {"kind": "literal", "value": "ready"},
+                            "origin": "syntax",
+                            "location": loc
+                        }
+                    ],
+                    "root": {
+                        "kind": "element",
+                        "id": "node:root",
+                        "tag": "div",
+                        "role": "container",
+                        "location": loc,
+                        "children": [
+                            {
+                                "kind": "branch",
+                                "id": "node:branch",
+                                "on": {"kind": "slot", "slot": "slot:status"},
+                                "location": loc,
+                                "arms": [
+                                    {"when": {"equals": "ready"}, "children": [{"kind": "text", "id": "t:ready", "parts": [{"kind": "literal", "value": "Ready list"}], "location": loc}]},
+                                    {"when": {"equals": "empty"}, "children": [{"kind": "text", "id": "t:empty", "parts": [{"kind": "literal", "value": "Empty list"}], "location": loc}]}
+                                ]
+                            }
+                        ]
+                    }
+                }
+            ],
+            "edges": [
+                {"id": "edge:present", "from": "node:root", "kind": "present", "to": {"kind": "screen", "screen": "screen:modal"}, "origin": "syntax", "location": loc}
+            ]
+        });
+        let mut archive = Archive::read(&model.to_string()).expect("archive");
+        let inputs = SourceInputs::parse(
+            r#"{
+              "defaultState": "default",
+              "states": {
+                "default": {"slots": {"slot:status": "ready"}},
+                "empty": {"slots": {"slot:status": "empty"}}
+              }
+            }"#,
+        )
+        .expect("inputs");
+        archive.attach_source_inputs(&inputs);
+        let env = RenderEnv::default();
+
+        // About (index 0) has no declared states, slots, or overlays — none invented!
+        assert!(!archive.cards[0].has_controls());
+        assert!(archive.cards[0].states.is_empty());
+        assert!(archive.cards[0].overlays.is_empty());
+
+        // Orders (index 2) has declared states, slot choices, and declared overlay.
+        assert_eq!(archive.cards[2].states.len(), 2);
+        assert_eq!(archive.cards[2].choices.len(), 1);
+        assert_eq!(archive.cards[2].overlays.len(), 1);
+        assert_eq!(archive.cards[2].overlays[0].name, "Filter modal");
+
+        // Switching declared state rewrites the branch arm deterministically.
+        let before = archive.cards[2].model(&env);
+        assert_eq!(
+            before.pointer("/components/0/root/children/0/children/0/parts/0/value"),
+            Some(&json!("Ready list"))
+        );
+        archive.cards[2].cycle_state();
+        assert_eq!(archive.cards[2].active_state_label(), Some("empty"));
+        let after = archive.cards[2].model(&env);
+        assert_eq!(
+            after.pointer("/components/0/root/children/0/children/0/parts/0/value"),
+            Some(&json!("Empty list"))
+        );
+
+        // Activating declared overlay composites the declared modal over the screen.
+        archive.cards[2].cycle_overlay();
+        assert_eq!(archive.cards[2].active_overlay_name(), Some("Filter modal"));
+        let overlaid = archive.cards[2].model(&env);
+        assert_eq!(
+            overlaid.pointer("/components/0/root/id"),
+            Some(&json!("dui:overlay-host"))
+        );
+        assert_eq!(
+            overlaid.pointer("/components/0/root/children/1/children/0/id"),
+            Some(&json!("node:modal"))
+        );
     }
 }

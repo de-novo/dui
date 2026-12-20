@@ -1,7 +1,10 @@
 #![cfg_attr(target_family = "wasm", no_main)]
 
 #[cfg(target_family = "wasm")]
-use dui_render_gpui::viewer::{Archive, Viewer, demo};
+use dui_render_gpui::viewer::{
+    Archive, CommentList, DiffReport, ProjectBundle, ProjectManifest, SourceInputs, Viewer,
+    builtin_showcase, demo, validate_relative_path,
+};
 #[cfg(target_family = "wasm")]
 use gpui::{Bounds, WindowBounds, WindowOptions, prelude::*, px, size};
 #[cfg(target_family = "wasm")]
@@ -100,66 +103,206 @@ async fn fallback_font() -> Result<Vec<u8>, String> {
 }
 
 #[cfg(target_family = "wasm")]
-async fn archive() -> Result<Archive, String> {
-    let location = web_sys::window().ok_or("Missing window")?.location();
-    let page = location.href().map_err(|_| "Missing page URL")?;
-    let query = web_sys::Url::new(&page)
-        .map_err(|_| "Invalid URL")?
-        .search_params();
-    let Some(path) = query.get("archive") else {
-        return Archive::read(&demo());
-    };
-    if path.is_empty() {
-        return Err("Missing archive URL".into());
+fn resolve_member_url(base: &web_sys::Url, file: &str) -> Result<web_sys::Url, String> {
+    // Only follow relative archive members. Never follow a URL or parent traversal
+    // supplied by a manifest or graph, even when the index itself was explicitly selected.
+    validate_relative_path(file)?;
+    let member =
+        web_sys::Url::new_with_base(file, &base.href()).map_err(|_| "Invalid member URL")?;
+    if member.origin() != base.origin() {
+        return Err("Invalid member origin".into());
     }
-    let url = web_sys::Url::new_with_base(&path, &page).map_err(|_| "Invalid archive URL")?;
-    if !url.pathname().ends_with(".json") && matches!(url.protocol().as_str(), "http:" | "https:") {
-        url.set_pathname(&format!(
-            "{}/graph.json",
-            url.pathname().trim_end_matches('/')
-        ));
-    }
+    Ok(member)
+}
+
+#[cfg(target_family = "wasm")]
+async fn load_archive_url(
+    url: &web_sys::Url,
+    extra_inputs: Option<&web_sys::Url>,
+    extra_diff: Option<&web_sys::Url>,
+    extra_comments: Option<&web_sys::Url>,
+) -> Result<Archive, String> {
     let text = download(&url.href()).await?;
-    if !url.pathname().ends_with("/graph.json") && !url.pathname().ends_with("/overview.json") {
-        return Archive::read(&text);
-    }
-    let index: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
-    let mut models = std::collections::BTreeMap::new();
-    for entry in std::iter::once(&index).chain(
-        index
-            .get("nodes")
-            .unwrap_or(&index["screens"])
-            .as_array()
-            .into_iter()
-            .flatten(),
-    ) {
-        let Some(file) = entry["sourceModel"].as_str() else {
-            continue;
-        };
-        if models.contains_key(file) {
-            continue;
+    let mut archive = if !url.pathname().ends_with("/graph.json")
+        && !url.pathname().ends_with("/overview.json")
+    {
+        Archive::read(&text)?
+    } else {
+        let index: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+        let mut models = std::collections::BTreeMap::new();
+        for entry in std::iter::once(&index).chain(
+            index
+                .get("nodes")
+                .unwrap_or(&index["screens"])
+                .as_array()
+                .into_iter()
+                .flatten(),
+        ) {
+            let Some(file) = entry["sourceModel"].as_str() else {
+                continue;
+            };
+            if models.contains_key(file) {
+                continue;
+            }
+            let member = resolve_member_url(url, file)?;
+            let model = download(&member.href())
+                .await
+                .and_then(|s| Archive::read(&s));
+            models.insert(file.to_owned(), model);
         }
-        // Only follow relative archive members. Never follow a URL or parent traversal
-        // supplied by a graph, even when the graph itself was explicitly selected.
-        if file.trim() != file
-            || file.chars().any(char::is_control)
-            || file.split('/').any(|part| {
-                part.is_empty() || part == ".." || part.contains([':', '%', '?', '#', '\\'])
-            })
+        let mut archive = Archive::from_run(&index, &models)?;
+        if let Some(inputs_file) = index["sourceInputs"].as_str()
+            && let Ok(member) = resolve_member_url(url, inputs_file)
+            && let Ok(raw) = download(&member.href()).await
+            && let Ok(inputs) = SourceInputs::parse(&raw)
         {
-            return Err("Invalid source model path".into());
+            archive.attach_source_inputs(&inputs);
         }
-        let member =
-            web_sys::Url::new_with_base(file, &url.href()).map_err(|_| "Invalid model URL")?;
-        if member.origin() != url.origin() {
-            return Err("Invalid model origin".into());
+        if let Some(diff_file) = index["diff"].as_str()
+            && let Ok(member) = resolve_member_url(url, diff_file)
+            && let Ok(raw) = download(&member.href()).await
+            && let Ok(diff) = DiffReport::parse(&raw)
+        {
+            archive.attach_diff(diff);
         }
-        let model = download(&member.href())
-            .await
-            .and_then(|s| Archive::read(&s));
-        models.insert(file.to_owned(), model);
+        if let Some(comments_file) = index["comments"].as_str()
+            && let Ok(member) = resolve_member_url(url, comments_file)
+            && let Ok(raw) = download(&member.href()).await
+            && let Ok(comments) = CommentList::parse(&raw)
+        {
+            archive.attach_comments(comments);
+        }
+        archive
+    };
+
+    if let Some(inputs_url) = extra_inputs
+        && let Ok(raw) = download(&inputs_url.href()).await
+        && let Ok(inputs) = SourceInputs::parse(&raw)
+    {
+        archive.attach_source_inputs(&inputs);
     }
-    Archive::from_run(&index, &models)
+    if let Some(diff_url) = extra_diff
+        && let Ok(raw) = download(&diff_url.href()).await
+        && let Ok(diff) = DiffReport::parse(&raw)
+    {
+        archive.attach_diff(diff);
+    }
+    if let Some(comments_url) = extra_comments
+        && let Ok(raw) = download(&comments_url.href()).await
+        && let Ok(comments) = CommentList::parse(&raw)
+    {
+        archive.attach_comments(comments);
+    }
+    Ok(archive)
+}
+
+#[cfg(target_family = "wasm")]
+enum LaunchInput {
+    Single(Result<Archive, String>),
+    Workspace(Vec<ProjectBundle>, usize),
+}
+
+#[cfg(target_family = "wasm")]
+async fn load_launch() -> LaunchInput {
+    let Some(window) = web_sys::window() else {
+        return LaunchInput::Single(Err("Missing window".into()));
+    };
+    let Ok(page) = window.location().href() else {
+        return LaunchInput::Single(Err("Missing page URL".into()));
+    };
+    let Ok(parsed_page) = web_sys::Url::new(&page) else {
+        return LaunchInput::Single(Err("Invalid URL".into()));
+    };
+    let query = parsed_page.search_params();
+
+    if let Some(manifest_path) = query.get("manifest") {
+        if manifest_path.is_empty() {
+            return LaunchInput::Single(Err("Missing manifest URL".into()));
+        }
+        let manifest_url = match web_sys::Url::new_with_base(&manifest_path, &page) {
+            Ok(u) => u,
+            Err(_) => return LaunchInput::Single(Err("Invalid manifest URL".into())),
+        };
+        let manifest_text = match download(&manifest_url.href()).await {
+            Ok(t) => t,
+            Err(e) => return LaunchInput::Single(Err(e)),
+        };
+        let manifest = match ProjectManifest::parse(&manifest_text) {
+            Ok(m) => m,
+            Err(e) => return LaunchInput::Single(Err(e)),
+        };
+        let mut bundles = Vec::with_capacity(manifest.projects.len());
+        for entry in manifest.projects {
+            let archive = if entry.archive == "builtin:demo" {
+                Archive::read(&demo())
+            } else {
+                match resolve_member_url(&manifest_url, &entry.archive) {
+                    Ok(archive_url) => {
+                        if !archive_url.pathname().ends_with(".json")
+                            && matches!(archive_url.protocol().as_str(), "http:" | "https:")
+                        {
+                            archive_url.set_pathname(&format!(
+                                "{}/graph.json",
+                                archive_url.pathname().trim_end_matches('/')
+                            ));
+                        }
+                        let inputs_url = entry
+                            .source_inputs
+                            .as_deref()
+                            .and_then(|p| resolve_member_url(&manifest_url, p).ok());
+                        let diff_url = entry
+                            .diff
+                            .as_deref()
+                            .and_then(|p| resolve_member_url(&manifest_url, p).ok());
+                        let comments_url = entry
+                            .comments
+                            .as_deref()
+                            .and_then(|p| resolve_member_url(&manifest_url, p).ok());
+                        load_archive_url(
+                            &archive_url,
+                            inputs_url.as_ref(),
+                            diff_url.as_ref(),
+                            comments_url.as_ref(),
+                        )
+                        .await
+                    }
+                    Err(e) => Err(e),
+                }
+            };
+            bundles.push(ProjectBundle { entry, archive });
+        }
+        let initial = query
+            .get("project")
+            .and_then(|key| bundles.iter().position(|b| b.entry.key == key))
+            .unwrap_or(0);
+        return LaunchInput::Workspace(bundles, initial);
+    }
+
+    if let Some(path) = query.get("archive") {
+        if path.is_empty() {
+            return LaunchInput::Single(Err("Missing archive URL".into()));
+        }
+        let url = match web_sys::Url::new_with_base(&path, &page) {
+            Ok(u) => u,
+            Err(_) => return LaunchInput::Single(Err("Invalid archive URL".into())),
+        };
+        if !url.pathname().ends_with(".json")
+            && matches!(url.protocol().as_str(), "http:" | "https:")
+        {
+            url.set_pathname(&format!(
+                "{}/graph.json",
+                url.pathname().trim_end_matches('/')
+            ));
+        }
+        return LaunchInput::Single(load_archive_url(&url, None, None, None).await);
+    }
+
+    let bundles = builtin_showcase();
+    let initial = query
+        .get("project")
+        .and_then(|key| bundles.iter().position(|b| b.entry.key == key))
+        .unwrap_or(0);
+    LaunchInput::Workspace(bundles, initial)
 }
 
 #[cfg(target_family = "wasm")]
@@ -174,7 +317,7 @@ pub async fn start() {
     gpui_platform::web_init();
     write_state(json!({"ready":false,"loading":true}));
     let fallback = fallback_font().await;
-    let input = archive().await;
+    let launch = load_launch().await;
     let (width, height) = viewport_size();
     gpui_platform::single_threaded_web().run(move |cx| {
         if let Err(error) = fallback.and_then(|bytes| load_fonts(cx, bytes)) {
@@ -192,7 +335,14 @@ pub async fn start() {
                 show: true,
                 ..Default::default()
             },
-            move |window, cx| cx.new(|cx| Viewer::new(input, write_state, window, cx)),
+            move |window, cx| {
+                cx.new(|cx| match launch {
+                    LaunchInput::Single(input) => Viewer::new(input, write_state, window, cx),
+                    LaunchInput::Workspace(bundles, active) => {
+                        Viewer::new_workspace(bundles, active, write_state, window, cx)
+                    }
+                })
+            },
         );
         cx.spawn(async move |cx| match opening.await {
             Ok(handle) => {

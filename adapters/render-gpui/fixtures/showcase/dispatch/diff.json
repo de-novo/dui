@@ -1,0 +1,45 @@
+{
+  "beforeRunKey": "dispatch-v1",
+  "afterRunKey": "dispatch-v2",
+  "summary": {
+    "totalChanged": 1,
+    "changed": 1,
+    "added": 0,
+    "removed": 0,
+    "unchanged": 2,
+    "screensAffected": 1
+  },
+  "screens": [
+    {
+      "path": "/collection.html",
+      "cells": [
+        {
+          "kind": "changed",
+          "path": "/collection.html",
+          "state": "default",
+          "width": 1440,
+          "changedFiles": ["collection.html", "board.css"],
+          "pixelDiff": { "diffPixels": 640, "diffRatio": 0.042 },
+          "renderDiff": {
+            "added": 0,
+            "removed": 0,
+            "textChanged": 1,
+            "layoutMoved": 0,
+            "styleChanged": 1,
+            "visualOnly": false,
+            "changes": [
+              {
+                "kind": "text-changed",
+                "id": "bay-heading",
+                "tag": "h1",
+                "beforeText": "Bay 01 · Market St",
+                "afterText": "Bay 02 · Market Street",
+                "summary": "Updated pickup bay heading"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

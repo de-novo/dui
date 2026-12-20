@@ -2,6 +2,8 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
+> ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/render-gpui.md)을 기준으로 본다.
+
 > 상태: dui 0.4 G3 실험 구현. 1983개 셀 중 368개에 공식 렌더러 증명이 있고 1615개는 아직 unsupported입니다.
 >
 > 목표 역할(2026-12-18 결정): 이 어댑터는 데스크톱과 웹의 GPUI viewer가 사용하는 단일 GPUI renderer의 출발점입니다. GPUI 0.3 업그레이드와 웹 빌드는 [#1494](https://github.com/de-novo/dui/issues/1494)에서 추적합니다.

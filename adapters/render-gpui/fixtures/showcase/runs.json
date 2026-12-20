@@ -1,0 +1,23 @@
+{
+  "runs": [
+    {
+      "id": "workspace",
+      "name": "Workspace · TSX",
+      "path": "workspace/overview.json",
+      "sourceInputs": "workspace/source-inputs.json",
+      "diff": "workspace/diff.json",
+      "comments": "workspace/comments.json",
+      "framework": "react-tsx",
+      "screenCount": 5
+    },
+    {
+      "id": "dispatch",
+      "name": "Dispatch · HTML+CSS",
+      "path": "dispatch/graph.json",
+      "diff": "dispatch/diff.json",
+      "comments": "dispatch/comments.json",
+      "framework": "html-css",
+      "screenCount": 3
+    }
+  ]
+}
