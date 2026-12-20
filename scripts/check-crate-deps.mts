@@ -74,7 +74,14 @@ for (const pkg of metadata.packages) {
 const pureDirectDeps: Record<string, Set<string>> = {
   "dui-core": new Set(["csv", "serde", "serde_json", "sha2"]),
   "dui-css": new Set(["dui-core", "sha2", "tree-sitter", "tree-sitter-css"]),
-  "dui-layout": new Set(["dui-core", "serde", "serde_json", "taffy", "unicode-linebreak"]),
+  "dui-layout": new Set([
+    "dui-core",
+    "serde",
+    "serde_json",
+    "taffy",
+    "unicode-linebreak",
+    "unicode-segmentation",
+  ]),
 };
 
 for (const [pkgName, allowed] of Object.entries(pureDirectDeps)) {
