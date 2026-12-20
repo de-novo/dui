@@ -298,7 +298,13 @@ fn base64_png() -> Vec<u8> {
     PNG.to_vec()
 }
 
-fn run_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
+fn run_expand_with_size(
+    root: &Path,
+    out: &Path,
+    width: u32,
+    height: u32,
+    extra: &[&str],
+) -> (Value, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
     command
         .arg("expand")
@@ -308,9 +314,9 @@ fn run_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
         .arg("--inputs")
         .arg(root.join("inputs.json"))
         .arg("--width")
-        .arg("390")
+        .arg(width.to_string())
         .arg("--height")
-        .arg("844")
+        .arg(height.to_string())
         .arg("--out")
         .arg(out)
         .args(extra);
@@ -324,6 +330,10 @@ fn run_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
         }),
         String::from_utf8_lossy(&output.stderr).to_string(),
     )
+}
+
+fn run_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
+    run_expand_with_size(root, out, 390, 844, extra)
 }
 
 #[test]
@@ -3485,10 +3495,176 @@ fn shadow_projection_requires_the_exact_default_slot_and_preserves_light_childre
     let button = expanded_element_by_id(&root, "tab").expect("button");
     assert_eq!(expanded_text(button), "Static");
     assert!(find_element_by_tag(&root, "slot").is_none());
+    let main = find_element_by_tag(&root, "main").expect("expanded main");
+    let shadow = &main["shadowRoot"];
+    assert_eq!(shadow["projection"], "default-slot");
+    assert_eq!(shadow["children"][0]["tag"], "slot");
+    assert_eq!(shadow["slots"][0]["slot"], shadow["children"][0]["id"]);
+    let light_ids = main["children"]
+        .as_array()
+        .expect("light children")
+        .iter()
+        .map(|child| child["id"].clone())
+        .collect::<Vec<_>>();
+    let assigned_ids = shadow["slots"][0]["assigned"]
+        .as_array()
+        .expect("assigned nodes")
+        .iter()
+        .map(|assigned| assigned["node"].clone())
+        .collect::<Vec<_>>();
+    assert_eq!(assigned_ids, light_ids);
+    assert!(!shadow.to_string().contains("data-dui-provenance-source"));
 }
 
 #[test]
-fn client_shadow_content_cannot_be_certified_from_its_light_tree() {
+fn empty_assigned_text_suppresses_slot_fallback_without_a_node_reference() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_fixture(
+        dir.path(),
+        &runtime_style_script(
+            r#"
+const host=document.createElement('div');
+const visible=document.createElement('span');
+visible.textContent='Visible light';
+host.append(document.createTextNode(''),visible,document.createTextNode(''));
+const root=host.attachShadow({mode:'open'});
+root.innerHTML='<slot>Fallback evidence</slot>';
+window.__duiTarget=host;
+"#,
+        ),
+    );
+    let out = dir.path().join("out.json");
+    let (response, stderr) = run_expand(dir.path(), &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = element_with_shadow_root(&root).expect("shadow host");
+    assert_eq!(
+        host["children"]
+            .as_array()
+            .expect("visible light children")
+            .len(),
+        1
+    );
+    let assigned = host["shadowRoot"]["slots"][0]["assigned"]
+        .as_array()
+        .expect("assigned entries");
+    assert_eq!(assigned.len(), 3, "{assigned:?}");
+    assert_eq!(assigned[0]["kind"], "text");
+    assert!(assigned[0].get("node").is_none(), "{assigned:?}");
+    assert_eq!(assigned[1]["kind"], "element");
+    assert_eq!(assigned[1]["node"], host["children"][0]["id"]);
+    assert_eq!(assigned[2]["kind"], "text");
+    assert!(assigned[2].get("node").is_none(), "{assigned:?}");
+    assert_eq!(
+        expanded_text(&host["shadowRoot"]["children"][0]),
+        "Fallback evidence"
+    );
+}
+
+#[test]
+fn shadow_link_stylesheet_evidence_preserves_owner_order_and_readability() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_fixture(
+        dir.path(),
+        &runtime_style_script(
+            r#"
+const host=document.createElement('div');
+host.innerHTML='<span>Linked light</span>';
+const root=host.attachShadow({mode:'open'});
+root.innerHTML='<link rel="stylesheet" href="/shadow.css" media="screen"><slot></slot>';
+window.__duiTarget=host;
+"#,
+        ),
+    );
+    fs::write(
+        dir.path().join("project/dist/shadow.css"),
+        ".scoped { color: rgb(8, 7, 6); }",
+    )
+    .expect("shadow stylesheet");
+    let out = dir.path().join("out.json");
+    let (response, stderr) = run_expand(dir.path(), &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = element_with_shadow_root(&root).expect("shadow host");
+    let sheet = &host["shadowRoot"]["styleSheets"][0];
+    assert_eq!(sheet["kind"], "link", "{sheet}");
+    assert_eq!(
+        sheet["owner"], host["shadowRoot"]["children"][0]["id"],
+        "{sheet}"
+    );
+    assert_eq!(sheet["href"], "/shadow.css", "{sheet}");
+    assert_eq!(sheet["media"], "screen", "{sheet}");
+    assert_eq!(sheet["status"], "readable", "{sheet}");
+    assert!(
+        sheet["cssText"]
+            .as_str()
+            .is_some_and(|css| css.contains("rgb(8, 7, 6)")),
+        "{sheet}"
+    );
+}
+
+#[test]
+fn missing_service_responses_do_not_contaminate_exact_shadow_tree_evidence() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_fixture(
+        dir.path(),
+        &runtime_style_script(
+            r#"
+const host=document.createElement('div');
+host.innerHTML='<span>First</span><span>Second</span>';
+host.attachShadow({mode:'open'}).append(document.createElement('slot'));
+window.__duiTarget=host;
+fetch('/api/unanswered').then(() => {});
+"#,
+        ),
+    );
+    let out = dir.path().join("out.json");
+    let report = dir.path().join("report.json");
+    let (response, stderr) = run_expand(
+        dir.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("path"),
+        ],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    let raw = read_expanded(&report);
+    let host = find_element_by_tag(&raw["tree"], "main").expect("mount")["children"][0].clone();
+    assert_eq!(
+        host["shadowBoundary"]["projection"], "default-slot",
+        "{host}"
+    );
+    assert_eq!(host["shadowBoundary"]["assigned"], 2, "{host}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = element_with_shadow_root(&root).expect("shadow host");
+    assert_eq!(host["shadowRoot"]["projection"], "default-slot");
+    assert_ne!(
+        response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+        "{response}"
+    );
+}
+
+#[test]
+fn shadow_content_is_preserved_as_unverified_boundary_evidence() {
     for (mode, change) in [
         ("closed", "root.textContent='private-content'"),
         ("open", "root.innerHTML='<slot name=x></slot>'"),
@@ -3530,32 +3706,275 @@ fn client_shadow_content_cannot_be_certified_from_its_light_tree() {
             ],
         );
         assert_eq!(
-            response["execution"]["status"], "execution-failed",
+            response["execution"]["status"], "executed",
             "{change}: {response} {stderr}"
         );
-        assert!(
-            response["execution"]["reason"]
-                .as_str()
-                .is_some_and(|r| r.contains("shadow tree omitted")),
-            "{change}: {response} {stderr}"
+        assert_eq!(
+            response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+            "{change}: {response}"
         );
         let raw = read_expanded(&report);
         let boundary = &find_element_by_tag(&raw["tree"], "main").expect("mount")["children"][0]["shadowBoundary"];
         assert_eq!(boundary["mode"], mode);
-        assert_eq!(boundary["projection"], "omitted");
         if mode == "closed" {
-            assert_eq!(boundary.as_object().expect("boundary").len(), 3);
+            assert_eq!(boundary["projection"], "omitted");
+            assert_eq!(boundary["omittedCause"], "closed");
+            assert_eq!(boundary.as_object().expect("boundary").len(), 5);
             assert!(!raw.to_string().contains("private-content"));
-        }
-        if change.contains("2049") {
+            assert!(
+                !fs::read_to_string(&out)
+                    .expect("expanded")
+                    .contains("private-content")
+            );
+        } else if change.contains("2049") {
+            assert_eq!(boundary["projection"], "omitted");
+            assert_eq!(boundary["omittedCause"], "truncated");
             assert_eq!(boundary["truncated"], true);
+            assert!(boundary.get("children").is_none());
+        } else {
+            assert_eq!(boundary["projection"], "represented", "{change}");
+            assert!(boundary["children"].is_array(), "{change}: {boundary}");
         }
         if change.contains("attachShadow") {
             assert_eq!(boundary["nestedHosts"], 1);
         }
         if change.contains("adoptedStyleSheets") {
             assert_eq!(boundary["adoptedSheets"], 1);
+            assert_eq!(boundary["styleSheets"][0]["kind"], "adopted");
         }
+
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let host = element_with_shadow_root(&root).expect("shadow host in model");
+        let model_boundary = &host["shadowRoot"];
+        assert_eq!(model_boundary["mode"], mode);
+        assert_eq!(model_boundary["projection"], boundary["projection"]);
+        assert!(
+            !model_boundary
+                .to_string()
+                .contains("data-dui-provenance-source")
+        );
+        if change.contains("slot name=x") {
+            assert_eq!(model_boundary["slots"][0]["name"], "x");
+            let assigned = &model_boundary["slots"][0]["assigned"];
+            assert!(
+                assigned.is_null() || assigned.as_array().is_some_and(Vec::is_empty),
+                "{assigned}"
+            );
+        }
+        if change.contains("fallback") {
+            let slot = &model_boundary["children"][0];
+            assert_eq!(slot["tag"], "slot");
+            assert_eq!(expanded_text(slot), "fallback");
+        }
+        if change.contains("<style>") {
+            assert_eq!(model_boundary["styleSheets"][0]["kind"], "style");
+            assert_eq!(model_boundary["styleSheets"][0]["status"], "readable");
+            assert!(
+                model_boundary["styleSheets"][0]["cssText"]
+                    .as_str()
+                    .is_some_and(|css| css.contains(":host"))
+            );
+        }
+        if change.contains("adoptedStyleSheets") {
+            assert_eq!(model_boundary["styleSheets"][0]["kind"], "adopted");
+        }
+        if change.contains("attachShadow") {
+            assert_eq!(
+                model_boundary["children"][0]["shadowRoot"]["omittedCause"], "closed",
+                "{change}: {model_boundary}"
+            );
+        }
+    }
+}
+
+#[test]
+fn shadow_boundary_controls_are_consistent_on_mobile_and_desktop() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_fixture(
+        dir.path(),
+        &runtime_style_script(
+            r#"
+const controls=document.createElement('div');
+function control(name, setup) {
+  const host=document.createElement('div');
+  host.dataset.control=name;
+  controls.appendChild(host);
+  setup(host);
+  return host;
+}
+control('exact', (host) => {
+  host.innerHTML='<span>Exact light</span>';
+  host.append(document.createComment('not slottable'));
+  host.attachShadow({mode:'open'}).append(document.createElement('slot'));
+});
+control('named', (host) => {
+  host.innerHTML='<span>Unnamed light</span><span slot="named">Named light</span>';
+  const root=host.attachShadow({mode:'open'});
+  root.innerHTML='<slot name="named"></slot><slot></slot>';
+});
+control('nested', (host) => {
+  const root=host.attachShadow({mode:'open'});
+  const inner=document.createElement('div');
+  inner.innerHTML='<span>Nested light</span>';
+  inner.attachShadow({mode:'open'}).append(document.createElement('slot'));
+  root.appendChild(inner);
+});
+control('closed', (host) => {
+  host.attachShadow({mode:'closed'}).textContent='closed-secret';
+});
+control('scoped', (host) => {
+  host.innerHTML='<span class="scoped">Scoped light</span>';
+  const root=host.attachShadow({mode:'open'});
+  root.innerHTML='<style>.scoped { color: rgb(9, 8, 7); }</style><slot></slot><span class="scoped shadow-only-target" data-shadow-control="scoped-shadow">Shadow evidence</span>';
+  const adopted=new CSSStyleSheet();
+  adopted.replaceSync(':host { outline-color: rgb(4, 3, 2); }');
+  root.adoptedStyleSheets=[adopted];
+});
+control('none', (host) => {
+  host.textContent='No shadow';
+});
+const documentStyle=document.createElement('style');
+documentStyle.textContent='.shadow-only-target { color: rgb(1, 2, 3); }';
+document.head.appendChild(documentStyle);
+window.__duiTarget=controls;
+"#,
+        ),
+    );
+    for (width, height) in [(390, 844), (1440, 920)] {
+        let out = dir.path().join(format!("shadow-{width}.json"));
+        let report = dir.path().join(format!("shadow-report-{width}.json"));
+        let (response, stderr) = run_expand_with_size(
+            dir.path(),
+            &out,
+            width,
+            height,
+            &[
+                "--execute",
+                "--execution-report",
+                report.to_str().expect("path"),
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{width}: {response} {stderr}"
+        );
+        assert_eq!(
+            response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+            "{width}: {response}"
+        );
+        let raw = read_expanded(&report);
+        let document_sheets = raw["stylesheets"].to_string();
+        assert!(
+            !document_sheets.contains("rgb(9, 8, 7)"),
+            "{width}: {document_sheets}"
+        );
+        assert!(
+            !document_sheets.contains(":host"),
+            "{width}: {document_sheets}"
+        );
+
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let exact = element_with_literal_prop(&root, "data-control", "exact").expect("exact host");
+        assert_eq!(exact["shadowRoot"]["projection"], "default-slot", "{width}");
+        let exact_light_ids = exact["children"]
+            .as_array()
+            .expect("exact light children")
+            .iter()
+            .map(|child| child["id"].clone())
+            .collect::<Vec<_>>();
+        let exact_assigned = exact["shadowRoot"]["slots"][0]["assigned"]
+            .as_array()
+            .expect("exact assignments")
+            .iter()
+            .map(|assigned| assigned["node"].clone())
+            .collect::<Vec<_>>();
+        assert_eq!(exact_assigned, exact_light_ids, "{width}");
+
+        let named = element_with_literal_prop(&root, "data-control", "named").expect("named host");
+        assert_eq!(named["shadowRoot"]["projection"], "represented", "{width}");
+        let slots = named["shadowRoot"]["slots"]
+            .as_array()
+            .expect("slot records");
+        assert_eq!(slots.len(), 2, "{width}: {slots:?}");
+        assert_eq!(slots[0]["name"], "named", "{width}");
+        assert_eq!(slots[1]["name"], "", "{width}");
+        assert_eq!(
+            slots[0]["assigned"][0]["node"], named["children"][1]["id"],
+            "{width}"
+        );
+        assert_eq!(
+            slots[1]["assigned"][0]["node"], named["children"][0]["id"],
+            "{width}"
+        );
+
+        let nested =
+            element_with_literal_prop(&root, "data-control", "nested").expect("nested host");
+        assert_eq!(nested["shadowRoot"]["projection"], "represented", "{width}");
+        assert_eq!(
+            nested["shadowRoot"]["children"][0]["shadowRoot"]["projection"], "default-slot",
+            "{width}: {}",
+            nested["shadowRoot"]
+        );
+        assert_eq!(
+            nested["shadowRoot"]["children"][0]["shadowRoot"]["slots"][0]["assigned"][0]["node"],
+            nested["shadowRoot"]["children"][0]["children"][0]["id"],
+            "{width}: {}",
+            nested["shadowRoot"]
+        );
+
+        let closed =
+            element_with_literal_prop(&root, "data-control", "closed").expect("closed host");
+        assert_eq!(closed["shadowRoot"]["projection"], "omitted", "{width}");
+        assert_eq!(closed["shadowRoot"]["omittedCause"], "closed", "{width}");
+        assert!(closed["shadowRoot"].get("children").is_none(), "{width}");
+
+        let scoped =
+            element_with_literal_prop(&root, "data-control", "scoped").expect("scoped host");
+        assert_eq!(scoped["shadowRoot"]["projection"], "represented", "{width}");
+        let sheets = scoped["shadowRoot"]["styleSheets"]
+            .as_array()
+            .expect("scoped sheets");
+        assert_eq!(sheets[0]["kind"], "style", "{width}: {sheets:?}");
+        assert_eq!(sheets[1]["kind"], "adopted", "{width}: {sheets:?}");
+        assert_eq!(
+            sheets[0]["owner"], scoped["shadowRoot"]["children"][0]["id"],
+            "{width}"
+        );
+        assert!(
+            sheets[0]["cssText"]
+                .as_str()
+                .is_some_and(|css| css.contains("rgb(9, 8, 7)")),
+            "{width}"
+        );
+        assert!(
+            sheets[1]["cssText"]
+                .as_str()
+                .is_some_and(|css| css.contains(":host")),
+            "{width}"
+        );
+        let light_scoped = &scoped["children"][0];
+        assert!(
+            style_entries(light_scoped, "color").is_empty(),
+            "{width}: {light_scoped}"
+        );
+        let shadow_target = element_with_literal_prop_including_shadow(
+            scoped,
+            "data-shadow-control",
+            "scoped-shadow",
+        )
+        .expect("shadow target");
+        assert!(
+            style_entries(shadow_target, "color").is_empty(),
+            "{width}: {shadow_target}"
+        );
+
+        let none = element_with_literal_prop(&root, "data-control", "none").expect("ordinary host");
+        assert!(
+            none.get("shadowRoot").is_none() || none["shadowRoot"].is_null(),
+            "{width}"
+        );
+        let expanded = fs::read_to_string(&out).expect("expanded");
+        assert!(!expanded.contains("closed-secret"), "{width}");
     }
 }
 
@@ -3600,21 +4019,24 @@ fn only_an_empty_clipped_live_region_can_be_omitted_from_an_empty_host() {
             ],
         );
         assert_eq!(
-            response["execution"]["status"], expected,
+            response["execution"]["status"], "executed",
             "{change}: {response} {stderr}"
         );
         let raw = read_expanded(&report);
         let host = find_element_by_tag(&raw["tree"], "section").expect("host");
-        assert!(!host.to_string().contains("private-identifier"));
         if expected == "executed" {
             assert_eq!(host["shadowBoundary"]["projection"], "empty-live-region");
             assert_eq!(host["shadowBoundary"]["region"]["live"], "polite");
-        } else {
-            assert_eq!(host["shadowBoundary"]["projection"], "omitted");
             assert!(
-                response["execution"]["reason"]
-                    .as_str()
-                    .is_some_and(|r| r.contains("shadow tree omitted"))
+                response["execution"].get("verification").is_none()
+                    || response["execution"]["verification"].is_null(),
+                "{change}: {response}"
+            );
+        } else {
+            assert_eq!(host["shadowBoundary"]["projection"], "represented");
+            assert_eq!(
+                response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+                "{change}: {response}"
             );
         }
     }
@@ -3665,7 +4087,7 @@ fn shadow_projection_is_bound_to_the_selected_virtual_time() {
     "#,
         ),
     );
-    for (time, expected) in [("500", "executed"), ("3000", "execution-failed")] {
+    for (time, expected) in [("500", "executed"), ("3000", "executed")] {
         let out = dir.path().join(format!("time-{time}.json"));
         let (response, stderr) =
             run_expand(dir.path(), &out, &["--execute", "--execute-time-ms", time]);
@@ -3673,17 +4095,20 @@ fn shadow_projection_is_bound_to_the_selected_virtual_time() {
             response["execution"]["status"], expected,
             "{time} {response} {stderr}"
         );
-        if expected == "executed" {
+        if time == "500" {
             let tree = expanded_root(&out, "src/routes/login.tsx#LoginCard");
             assert_eq!(
                 expanded_text(find_element_by_tag(&tree, "main").expect("main")),
                 "FirstSecond"
             );
-        } else {
             assert!(
-                response["execution"]["reason"]
-                    .as_str()
-                    .is_some_and(|r| r.contains("shadow tree omitted")),
+                response["execution"].get("verification").is_none()
+                    || response["execution"]["verification"].is_null(),
+                "{response}"
+            );
+        } else {
+            assert_eq!(
+                response["execution"]["verification"]["reason"], "shadow-root-unresolved",
                 "{response}"
             );
         }
@@ -3701,15 +4126,11 @@ fn static_document_closed_shadow_on_shipped_host_is_not_light_dom_evidence() {
     let (response, stderr) =
         run_static_expand(dir.path(), &dir.path().join("out.json"), &["--execute"]);
     assert_eq!(
-        response["execution"]["status"], "execution-failed",
+        response["execution"]["status"], "executed",
         "{response} {stderr}"
     );
-    assert!(
-        response["execution"]["reason"]
-            .as_str()
-            .is_some_and(|reason| reason.starts_with(
-                "execution-proof-missing: shadow tree omitted from the selected document"
-            )),
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "shadow-root-unresolved",
         "{response}"
     );
 }
@@ -9263,6 +9684,53 @@ fn find_element_by_tag<'a>(node: &'a Value, tag: &str) -> Option<&'a Value> {
         .find_map(|child| find_element_by_tag(child, tag))
 }
 
+fn element_with_shadow_root(node: &Value) -> Option<&Value> {
+    if node.get("shadowRoot").is_some_and(|root| !root.is_null()) {
+        return Some(node);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(element_with_shadow_root)
+}
+
+fn element_with_literal_prop<'a>(node: &'a Value, name: &str, value: &str) -> Option<&'a Value> {
+    if literal_prop(node, name) == Some(value) {
+        return Some(node);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| element_with_literal_prop(child, name, value))
+}
+
+fn element_with_literal_prop_including_shadow<'a>(
+    node: &'a Value,
+    name: &str,
+    value: &str,
+) -> Option<&'a Value> {
+    if literal_prop(node, name) == Some(value) {
+        return Some(node);
+    }
+    if let Some(child) = node
+        .get("shadowRoot")
+        .and_then(|root| root.get("children"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| element_with_literal_prop_including_shadow(child, name, value))
+    {
+        return Some(child);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| element_with_literal_prop_including_shadow(child, name, value))
+}
+
 fn expanded_root(path: &Path, component: &str) -> Value {
     let model: Value =
         serde_json::from_slice(&fs::read(path).expect("expanded output")).expect("expanded json");
@@ -12116,6 +12584,17 @@ fn run_document_app_expand_viewport(
     out: &Path,
     extra: &[&str],
 ) -> (Value, String) {
+    run_document_app_expand_size(root, component, width, 920.0, out, extra)
+}
+
+fn run_document_app_expand_size(
+    root: &Path,
+    component: &str,
+    width: f64,
+    height: f64,
+    out: &Path,
+    extra: &[&str],
+) -> (Value, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
     command
         .arg("expand")
@@ -12125,7 +12604,7 @@ fn run_document_app_expand_viewport(
         .arg("--width")
         .arg(width.to_string())
         .arg("--height")
-        .arg("920")
+        .arg(height.to_string())
         .arg("--out")
         .arg(out)
         .arg("--execute")
@@ -18408,6 +18887,573 @@ host.appendChild(view);
     );
 }
 
+/// #1015 fixture: a neutral two-route shell whose client module navigates at run time.
+/// `routes` are `(route, export name)` pairs in one synthetic source file; `states` is the
+/// `states` object of a sibling `source-inputs.json` archive. No framework or router names:
+/// the navigation is only the executed settled URL.
+fn write_observed_redirect_fixture(
+    root: &Path,
+    module_js: &str,
+    routes: &[(&str, &str)],
+    states: Value,
+) -> PathBuf {
+    let project = root.join("project");
+    let dist = project.join("dist");
+    fs::create_dir_all(&dist).expect("dist");
+    fs::write(dist.join("main.js"), module_js).expect("main.js");
+    fs::write(
+        dist.join("index.html"),
+        r#"<!doctype html><html><head><meta charset="utf-8"><script type="module" src="./main.js"></script></head><body><div id="app">loading</div></body></html>"#,
+    )
+    .expect("index.html");
+    fs::create_dir_all(project.join("src")).expect("src");
+    fs::write(
+        project.join("src/routes.ts"),
+        "export const fixture = true;\n",
+    )
+    .expect("source");
+    let loc =
+        serde_json::json!({"file": "src/routes.ts", "line": 1, "column": 1, "start": 0, "end": 1});
+    let mut screens = Vec::new();
+    let mut components = Vec::new();
+    for (route, export_name) in routes {
+        let comp_id = format!("src/routes.ts#{export_name}");
+        screens.push(serde_json::json!({
+            "id": format!("route:{route}"),
+            "name": export_name,
+            "route": route,
+            "component": comp_id,
+            "origin": "syntax",
+            "location": loc,
+        }));
+        components.push(serde_json::json!({
+            "id": comp_id,
+            "name": export_name,
+            "location": loc,
+            "slots": [],
+            "root": {
+                "kind": "placeholder",
+                "id": format!("{comp_id}@0"),
+                "reason": "route evidence",
+                "location": loc
+            }
+        }));
+    }
+    components.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
+    let model_dir = root.join("model");
+    fs::create_dir_all(&model_dir).expect("model dir");
+    let model = serde_json::json!({
+        "schemaVersion": 1,
+        "extractor": {"name": "fixture", "version": "1"},
+        "files": [{"path": "src/routes.ts", "language": "typescript", "sha256": "0".repeat(64)}],
+        "screens": screens,
+        "components": components,
+        "diagnostics": []
+    });
+    fs::write(
+        model_dir.join("source-model.json"),
+        serde_json::to_vec_pretty(&model).expect("model json"),
+    )
+    .expect("source-model.json");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot json"),
+    )
+    .expect("snapshot.json");
+    let inputs = serde_json::json!({
+        "defaultState": "default",
+        "states": states,
+    });
+    fs::write(
+        model_dir.join("source-inputs.json"),
+        serde_json::to_vec_pretty(&inputs).expect("inputs json"),
+    )
+    .expect("source-inputs.json");
+    model_dir.join("source-model.json")
+}
+
+fn run_observed_redirect_expand(
+    model_path: &Path,
+    screen: &str,
+    root: &Path,
+    out_name: &str,
+) -> (Value, Value, Value, String) {
+    let project = model_path
+        .parent()
+        .and_then(|model| model.parent())
+        .expect("fixture root")
+        .join("project");
+    let out = root.join(format!("{out_name}.json"));
+    let report = root.join(format!("{out_name}.report.json"));
+    let (response, stderr) = run_expand_screen(
+        model_path,
+        screen,
+        &out,
+        &[
+            "--execute",
+            "--execute-root",
+            project.join("dist").to_str().expect("dist path"),
+            "--execute-html",
+            project.join("dist/index.html").to_str().expect("html path"),
+            "--execution-report",
+            report.to_str().expect("report path"),
+        ],
+    );
+    let expanded: Value = serde_json::from_slice(&fs::read(&out).expect("expanded output"))
+        .expect("expanded output json");
+    let report: Value = serde_json::from_slice(&fs::read(&report).expect("execution report"))
+        .expect("execution report json");
+    (response, expanded, report, stderr)
+}
+
+fn observed_states_fixture() -> Value {
+    serde_json::json!({
+        "default": {"environment": {}},
+        "mock:session": {"environment": {}, "execution": {"storage": {"session": "present"}}},
+    })
+}
+
+fn observed_redirect_states(report: &Value) -> &Value {
+    &report["observedRedirect"]["states"]
+}
+
+/// #1015: unconditional run-time navigation. The default state and the applicable mock
+/// state both settle at the same concrete target, so the source becomes a redirect edge
+/// with `evidence: "observed-all-states"` and stops being a screen.
+#[test]
+fn observed_redirect_unconditional_navigation_becomes_edge() {
+    let module_js = r#"
+if (window.location.pathname === '/') history.replaceState(null, '', '/home');
+document.body.replaceChildren();
+const main = document.createElement('main');
+main.id = 'view';
+main.textContent = 'rendered:' + window.location.pathname;
+document.body.appendChild(main);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    let model_path = write_observed_redirect_fixture(
+        directory.path(),
+        module_js,
+        &[("/", "Start"), ("/home", "Home")],
+        observed_states_fixture(),
+    );
+    let (response, expanded, report, stderr) =
+        run_observed_redirect_expand(&model_path, "route:/", directory.path(), "unconditional");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+
+    let observed = &report["observedRedirect"];
+    assert_eq!(observed["status"], "proven", "{observed}");
+    assert_eq!(observed["evidence"], "observed-all-states", "{observed}");
+    assert_eq!(observed["targetRoute"], "/home", "{observed}");
+    let states = observed_redirect_states(&report)
+        .as_array()
+        .expect("per-state runs");
+    assert_eq!(states.len(), 2, "{states:?}");
+    assert_eq!(states[0]["state"], "default", "{states:?}");
+    assert_eq!(states[1]["state"], "mock:session", "{states:?}");
+    for state in states {
+        assert_eq!(state["outcome"], "navigated", "{state}");
+        assert_eq!(state["settledRoute"], "/home", "{state}");
+    }
+
+    let screens = expanded["screens"].as_array().expect("screens");
+    assert!(
+        !screens.iter().any(|screen| screen["id"] == "route:/"),
+        "the source stops being a screen: {screens:?}"
+    );
+    assert!(
+        screens.iter().any(|screen| screen["id"] == "route:/home"),
+        "the target screen remains: {screens:?}"
+    );
+    let edges = expanded["redirectEdges"]
+        .as_array()
+        .expect("redirect edges");
+    assert_eq!(edges.len(), 1, "{edges:?}");
+    assert_eq!(edges[0]["id"], "redirect:/", "{edges:?}");
+    assert_eq!(edges[0]["from"], "/", "{edges:?}");
+    assert_eq!(
+        edges[0]["to"],
+        serde_json::json!({"kind": "route", "route": "/home"}),
+        "{edges:?}"
+    );
+    assert_eq!(edges[0]["evidence"], "observed-all-states", "{edges:?}");
+    assert_eq!(
+        edges[0]["location"]["file"], "src/routes.ts",
+        "the edge location is the source route component: {edges:?}"
+    );
+
+    let expanded_text =
+        fs::read_to_string(directory.path().join("unconditional.json")).expect("expanded text");
+    assert!(
+        expanded_text.contains("observed redirect / → /home proven"),
+        "the redirect proof is reported: {expanded_text}"
+    );
+    assert_eq!(
+        report.pointer("/metrics/routeRedirect/kind"),
+        Some(&serde_json::json!("observed-redirect")),
+        "the execution report distinguishes the observed proof"
+    );
+}
+
+/// #1015: a state-dependent navigation (a gate). The default state leaves the route but
+/// the mock state stays, so no edge is recorded, the route stays a screen, and each
+/// state's settled route is reported for that state.
+#[test]
+fn observed_redirect_state_dependent_gate_stays_screen() {
+    let module_js = r#"
+if (window.location.pathname === '/gate' && !localStorage.getItem('session')) {
+  history.replaceState(null, '', '/login');
+}
+document.body.replaceChildren();
+const main = document.createElement('main');
+main.id = 'view';
+main.textContent = 'rendered:' + window.location.pathname;
+document.body.appendChild(main);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    let model_path = write_observed_redirect_fixture(
+        directory.path(),
+        module_js,
+        &[("/gate", "Gate"), ("/login", "Login")],
+        observed_states_fixture(),
+    );
+    let (response, expanded, report, stderr) =
+        run_observed_redirect_expand(&model_path, "route:/gate", directory.path(), "gate");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    // The gate is proven as a screen under the seeded session state: execution succeeds,
+    // and the all-states report explains why no edge exists.
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+
+    let observed = &report["observedRedirect"];
+    assert_eq!(observed["status"], "rejected", "{observed}");
+    assert_eq!(observed["reason"], "states-disagree", "{observed}");
+    assert!(
+        observed.get("evidence").is_none(),
+        "a rejected proof records no evidence: {observed}"
+    );
+    let states = observed_redirect_states(&report)
+        .as_array()
+        .expect("per-state runs");
+    assert_eq!(states.len(), 3, "{states:?}");
+    assert_eq!(states[0]["state"], "default", "{states:?}");
+    assert_eq!(states[0]["outcome"], "navigated", "{states:?}");
+    assert_eq!(states[0]["settledRoute"], "/login", "{states:?}");
+    assert_eq!(
+        states[1]["state"], "mock:authenticated-session",
+        "{states:?}"
+    );
+    assert_eq!(states[1]["outcome"], "stayed", "{states:?}");
+    assert_eq!(states[1]["settledRoute"], "/gate", "{states:?}");
+    assert_eq!(states[2]["state"], "mock:session", "{states:?}");
+    assert_eq!(states[2]["outcome"], "stayed", "{states:?}");
+    assert_eq!(states[2]["settledRoute"], "/gate", "{states:?}");
+
+    let screens = expanded["screens"].as_array().expect("screens");
+    assert!(
+        screens.iter().any(|screen| screen["id"] == "route:/gate"),
+        "the gate stays a screen: {screens:?}"
+    );
+    assert!(
+        expanded["redirectEdges"].is_null()
+            || expanded["redirectEdges"]
+                .as_array()
+                .is_some_and(|edges| edges.is_empty()),
+        "no redirect edge is recorded: {}",
+        expanded["redirectEdges"]
+    );
+}
+
+/// #1015: a route whose deterministic state set has a single runnable state cannot prove
+/// an edge. The route stays unproven with that reason.
+#[test]
+fn observed_redirect_single_state_cannot_prove_edge() {
+    let module_js = r#"
+if (window.location.pathname === '/') history.replaceState(null, '', '/home');
+document.body.replaceChildren();
+const main = document.createElement('main');
+main.id = 'view';
+main.textContent = 'rendered:' + window.location.pathname;
+document.body.appendChild(main);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    let model_path = write_observed_redirect_fixture(
+        directory.path(),
+        module_js,
+        &[("/", "Start"), ("/home", "Home")],
+        serde_json::json!({"default": {"environment": {}}}),
+    );
+    let (response, expanded, report, stderr) =
+        run_observed_redirect_expand(&model_path, "route:/", directory.path(), "single");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+
+    let observed = &report["observedRedirect"];
+    assert_eq!(observed["status"], "rejected", "{observed}");
+    assert_eq!(observed["reason"], "single-runnable-state", "{observed}");
+    let states = observed_redirect_states(&report)
+        .as_array()
+        .expect("per-state runs");
+    assert_eq!(states.len(), 1, "{states:?}");
+    assert_eq!(states[0]["outcome"], "navigated", "{states:?}");
+
+    let screens = expanded["screens"].as_array().expect("screens");
+    assert!(
+        screens.iter().any(|screen| screen["id"] == "route:/"),
+        "the source stays a screen: {screens:?}"
+    );
+    assert!(
+        expanded["redirectEdges"].is_null()
+            || expanded["redirectEdges"]
+                .as_array()
+                .is_some_and(|edges| edges.is_empty()),
+        "no redirect edge is recorded: {}",
+        expanded["redirectEdges"]
+    );
+}
+
+/// #1015: a state whose run fails before settling blocks the edge even when every
+/// settling state agrees on the target.
+#[test]
+fn observed_redirect_state_failure_blocks_edge() {
+    let module_js = r#"
+if (localStorage.getItem('session')) throw new Error('state run failure');
+if (window.location.pathname === '/') history.replaceState(null, '', '/home');
+document.body.replaceChildren();
+const main = document.createElement('main');
+main.id = 'view';
+main.textContent = 'rendered:' + window.location.pathname;
+document.body.appendChild(main);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    let model_path = write_observed_redirect_fixture(
+        directory.path(),
+        module_js,
+        &[("/", "Start"), ("/home", "Home")],
+        observed_states_fixture(),
+    );
+    // The generated session seed carries a compiler writer proof so the failure
+    // rejection is about the crashing state, not about unproven seed inputs.
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([compiler_session_read(
+            serde_json::json!("session"),
+            serde_json::json!({"kind":"string"})
+        )]),
+        serde_json::json!([]),
+    );
+    patch_session_writes(
+        directory.path(),
+        serde_json::json!([compiler_session_write("session", writer_shape_value())]),
+    );
+    let (response, expanded, report, stderr) =
+        run_observed_redirect_expand(&model_path, "route:/", directory.path(), "failing");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+
+    let observed = &report["observedRedirect"];
+    assert_eq!(observed["status"], "rejected", "{observed}");
+    assert_eq!(
+        observed["reason"], "state-failed-before-settling",
+        "{observed}"
+    );
+    let states = observed_redirect_states(&report)
+        .as_array()
+        .expect("per-state runs");
+    assert_eq!(states.len(), 3, "{states:?}");
+    assert_eq!(states[0]["outcome"], "navigated", "{states:?}");
+    assert_eq!(
+        states[1]["outcome"], "failed-before-settle",
+        "the failing seeded state is reported for that state: {states:?}"
+    );
+    assert_eq!(
+        states[2]["outcome"], "failed-before-settle",
+        "the failing declared state is reported for that state: {states:?}"
+    );
+
+    let screens = expanded["screens"].as_array().expect("screens");
+    assert!(
+        screens.iter().any(|screen| screen["id"] == "route:/"),
+        "the source stays a screen: {screens:?}"
+    );
+    assert!(
+        expanded["redirectEdges"].is_null()
+            || expanded["redirectEdges"]
+                .as_array()
+                .is_some_and(|edges| edges.is_empty()),
+        "no redirect edge is recorded: {}",
+        expanded["redirectEdges"]
+    );
+}
+
+/// #1015: an auth gate that accepts only a specific JSON object shape, paired with a
+/// recovery seed whose shape is unproven (`runtime-observed`). Every state settling at
+/// `/login` proves only that the opaque seed failed the gate — never that the redirect
+/// is unconditional — so no redirect edge is recorded and the report fails closed with
+/// the unproven-input reason while keeping every per-state outcome.
+#[test]
+fn observed_redirect_unproven_recovery_seed_blocks_edge() {
+    let module_js = r#"
+let session = null;
+try { session = JSON.parse(localStorage.getItem('session') ?? 'null'); } catch (error) { session = null; }
+const authed = !!(session && typeof session === 'object' && session.user && typeof session.user.id === 'string');
+if (window.location.pathname === '/admin' && !authed) {
+  history.replaceState(null, '', '/login');
+}
+document.body.replaceChildren();
+const main = document.createElement('main');
+main.id = 'view';
+main.textContent = 'rendered:' + window.location.pathname;
+document.body.appendChild(main);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    let model_path = write_observed_redirect_fixture(
+        directory.path(),
+        module_js,
+        &[("/admin", "Admin"), ("/login", "Login")],
+        serde_json::json!({"default": {"environment": {}}}),
+    );
+    let (response, expanded, report, stderr) =
+        run_observed_redirect_expand(&model_path, "route:/admin", directory.path(), "unproven");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+    let reason = response["execution"]["reason"].as_str().unwrap_or_default();
+    assert!(
+        reason.contains("execution-route-mismatch")
+            && reason.contains("authenticated-session-unresolved"),
+        "the execution behavior stays as on main: {response}"
+    );
+
+    let observed = &report["observedRedirect"];
+    assert_eq!(observed["status"], "rejected", "{observed}");
+    assert_eq!(
+        observed["reason"],
+        "state-input-unproven: mock:authenticated-session: storage.session has no proven value shape",
+        "{observed}"
+    );
+    assert!(
+        observed.get("evidence").is_none(),
+        "a rejected proof records no evidence: {observed}"
+    );
+    let states = observed_redirect_states(&report)
+        .as_array()
+        .expect("per-state runs");
+    assert_eq!(states.len(), 2, "{states:?}");
+    assert_eq!(states[0]["state"], "default", "{states:?}");
+    assert_eq!(states[0]["outcome"], "navigated", "{states:?}");
+    assert_eq!(states[0]["settledRoute"], "/login", "{states:?}");
+    assert_eq!(
+        states[1]["state"], "mock:authenticated-session",
+        "{states:?}"
+    );
+    // Both states settle at the same target, yet the agreement proves nothing because
+    // the seeded session value is an opaque string no shape proof backs.
+    assert_eq!(states[1]["outcome"], "navigated", "{states:?}");
+    assert_eq!(states[1]["settledRoute"], "/login", "{states:?}");
+    assert_eq!(
+        states[1]["unprovenInputs"],
+        serde_json::json!(["storage.session"]),
+        "{states:?}"
+    );
+
+    let screens = expanded["screens"].as_array().expect("screens");
+    assert!(
+        screens.iter().any(|screen| screen["id"] == "route:/admin"),
+        "the source stays a screen: {screens:?}"
+    );
+    assert!(
+        expanded["redirectEdges"].is_null()
+            || expanded["redirectEdges"]
+                .as_array()
+                .is_some_and(|edges| edges.is_empty()),
+        "no redirect edge is recorded: {}",
+        expanded["redirectEdges"]
+    );
+}
+
+/// #1015: the same fail-closed rule when the unproven seed arrives through a generated
+/// archive state rather than the in-memory recovery candidate: a generated state counts
+/// only when every seeded key carries a compiler shape proof.
+#[test]
+fn observed_redirect_unproven_generated_state_blocks_edge() {
+    let module_js = r#"
+let session = null;
+try { session = JSON.parse(localStorage.getItem('session') ?? 'null'); } catch (error) { session = null; }
+const authed = !!(session && typeof session === 'object' && session.user && typeof session.user.id === 'string');
+if (window.location.pathname === '/admin' && !authed) {
+  history.replaceState(null, '', '/login');
+}
+document.body.replaceChildren();
+const main = document.createElement('main');
+main.id = 'view';
+main.textContent = 'rendered:' + window.location.pathname;
+document.body.appendChild(main);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    let model_path = write_observed_redirect_fixture(
+        directory.path(),
+        module_js,
+        &[("/admin", "Admin"), ("/login", "Login")],
+        serde_json::json!({
+            "default": {"environment": {}},
+            "mock:authenticated-session": {
+                "generated": true,
+                "execution": {"storage": {"session": "mock value for session"}},
+                "provenance": {"execution": {"storage": {"session": "mock: standard storage string type for key read at src/routes.ts:1"}}}
+            }
+        }),
+    );
+    let (response, expanded, report, stderr) = run_observed_redirect_expand(
+        &model_path,
+        "route:/admin",
+        directory.path(),
+        "unproven-generated",
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+
+    let observed = &report["observedRedirect"];
+    assert_eq!(observed["status"], "rejected", "{observed}");
+    assert_eq!(
+        observed["reason"],
+        "state-input-unproven: mock:authenticated-session: storage.session has no proven value shape",
+        "{observed}"
+    );
+    let states = observed_redirect_states(&report)
+        .as_array()
+        .expect("per-state runs");
+    assert_eq!(states.len(), 2, "{states:?}");
+    for state in states {
+        assert_eq!(state["outcome"], "navigated", "{state}");
+        assert_eq!(state["settledRoute"], "/login", "{state}");
+    }
+    assert_eq!(
+        states[1]["unprovenInputs"],
+        serde_json::json!(["storage.session"]),
+        "{states:?}"
+    );
+    assert!(
+        expanded["redirectEdges"].is_null()
+            || expanded["redirectEdges"]
+                .as_array()
+                .is_some_and(|edges| edges.is_empty()),
+        "no redirect edge is recorded: {}",
+        expanded["redirectEdges"]
+    );
+}
+
 #[test]
 fn element_scroll_distinguishes_measured_offsets_from_unresolved_requests() {
     for behavior in ["instant", "smooth"] {
@@ -23618,4 +24664,422 @@ fn zoom_fact_fixture_matches_committed_chrome_reference() {
         serde_json::from_str(include_str!("fixtures/chrome-facts/1575.chrome.json"))
             .expect("chrome reference json");
     assert_json_matches_zoom_reference(&actual, &expected, "$");
+}
+
+#[test]
+fn initial_virtualized_range_uses_scrollport_clipping_at_read_time() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}
+main{position:absolute;inset:0}
+.frame{position:absolute;left:20px;right:20px;top:80px;height:420px}
+.host{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.view{position:relative;height:100%;display:flex;flex-direction:column;font-size:14px;line-height:20px}
+.scroller{display:flex;align-items:flex-start;position:relative;height:100%;overflow-x:auto}
+.gutter{flex-shrink:0;display:flex;height:100%;box-sizing:border-box;width:28px;inset-inline-start:0}
+.gutterColumn{display:flex;flex-direction:column;flex-shrink:0;box-sizing:border-box;min-height:100%;overflow:hidden}
+.gutterElement{box-sizing:border-box;padding:0 3px 0 5px;min-width:20px;text-align:right;white-space:nowrap}
+.content{margin:0;flex-grow:2;flex-shrink:0;display:block;white-space:pre;box-sizing:border-box;min-height:100%;padding:4px 0}
+.row{display:block;padding:0 2px 0 6px}
+.gap{display:block}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const total = 79;
+const estimate = 14;
+const initialCount = 36;
+const overscan = 500;
+const host = document.querySelector('main');
+const frame = host.appendChild(document.createElement('div'));
+frame.className = 'frame';
+const box = frame.appendChild(document.createElement('div'));
+box.className = 'host';
+const view = box.appendChild(document.createElement('div'));
+view.className = 'view';
+const scroller = view.appendChild(document.createElement('div'));
+scroller.className = 'scroller';
+const gutter = scroller.appendChild(document.createElement('aside'));
+gutter.className = 'gutter';
+gutter.style.minHeight = (total * estimate) + 'px';
+gutter.style.position = 'sticky';
+const gutterColumn = gutter.appendChild(document.createElement('div'));
+gutterColumn.className = 'gutterColumn';
+const content = scroller.appendChild(document.createElement('article'));
+content.className = 'content';
+function render(count) {
+  content.textContent = '';
+  gutterColumn.textContent = '';
+  for (let i = 0; i < count; i++) {
+    const row = content.appendChild(document.createElement('div'));
+    row.className = 'row';
+    if (i % 9 === 3) {
+      row.appendChild(document.createElement('br'));
+    } else {
+      const first = row.appendChild(document.createElement('span'));
+      first.textContent = 'row';
+      const second = row.appendChild(document.createElement('span'));
+      second.textContent = ' ' + (i + 1);
+    }
+    const number = gutterColumn.appendChild(document.createElement('div'));
+    number.className = 'gutterElement';
+    number.style.height = estimate + 'px';
+    number.textContent = String(i + 1);
+  }
+  if (count < total) {
+    const gap = content.appendChild(document.createElement('div'));
+    gap.className = 'gap';
+    gap.style.height = ((total - count) * estimate) + 'px';
+  }
+}
+function visibleContentBottom() {
+  const rect = content.getBoundingClientRect();
+  const win = content.ownerDocument.defaultView;
+  let top = Math.max(0, rect.top);
+  let bottom = Math.min(win.innerHeight, rect.bottom);
+  for (let parent = content.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    const style = win.getComputedStyle(parent);
+    if ((parent.scrollHeight > parent.clientHeight || parent.scrollWidth > parent.clientWidth) && style.overflow !== 'visible') {
+      const parentRect = parent.getBoundingClientRect();
+      top = Math.max(top, parentRect.top);
+      bottom = Math.min(parent === content.parentElement ? win.innerHeight : bottom, parentRect.bottom);
+    }
+  }
+  return Math.max(top, bottom) - (rect.top + 4);
+}
+render(initialCount);
+const visibleBottom = visibleContentBottom();
+let count = initialCount;
+if (overscan < visibleBottom + 10) {
+  count = Math.min(total, Math.ceil((visibleBottom + overscan) / estimate));
+  render(count);
+}
+host.dataset.visibleBottom = String(visibleBottom);
+host.dataset.count = String(count);
+host.dataset.metrics = [scroller.scrollHeight, scroller.clientHeight, content.getBoundingClientRect().height].join('/');
+host.dataset.scrollPosition = [scroller.scrollLeft, scroller.scrollTop].join('/');
+host.dataset.overscan = String(overscan);
+"#;
+    for (width, height) in [(1440.0, 920.0), (768.0, 1024.0), (390.0, 844.0)] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, html, html, script, &[]);
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand_size(
+            root,
+            "index.html#document",
+            width,
+            height,
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("report")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{width}x{height}: {stderr} {response}"
+        );
+        let report = report_json(&path);
+        let document = report["html"].as_str().expect("document");
+        assert!(
+            document.contains(r#"data-scroll-position="0/0""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-overscan="500""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-visible-bottom="416""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-count="36""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-metrics="1330/420/1330""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            response["execution"]["verification"].is_null(),
+            "{width}x{height}: {response}"
+        );
+        let reads = report["measurementReads"]["reads"]
+            .as_array()
+            .expect("measurement reads");
+        let first_scroll_height = reads
+            .iter()
+            .find(|read| read["api"] == "scrollHeight")
+            .expect("scrollHeight read");
+        assert_eq!(
+            first_scroll_height["status"], "known",
+            "{width}x{height}: {reads:?}"
+        );
+        assert_eq!(first_scroll_height["answer"], 1330, "{reads:?}");
+        let first_client_height = reads
+            .iter()
+            .find(|read| read["api"] == "clientHeight")
+            .expect("clientHeight read");
+        assert_eq!(first_client_height["status"], "known", "{reads:?}");
+        assert_eq!(first_client_height["answer"], 420, "{reads:?}");
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{width}x{height}: {reads:?}"
+        );
+    }
+}
+
+#[test]
+fn nested_scrollports_keep_variable_height_virtualized_range_unexpanded() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}
+main{position:absolute;inset:0}
+.outer{position:absolute;left:12px;right:12px;top:0;height:600px;overflow:auto}
+.before{height:120px}
+.inner{height:260px;overflow:auto;font-size:14px;line-height:20px}
+.sticky{position:sticky;top:0;height:28px;overflow:hidden}
+.item{display:block;overflow:hidden;white-space:nowrap}
+.gap{display:block}
+.after{height:500px}
+.control{position:absolute;left:12px;top:620px;height:150px;width:240px;overflow:auto}
+.controlRow{height:20px;overflow:hidden;white-space:nowrap}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const total = 60;
+const initialCount = 12;
+const overscan = 500;
+const host = document.querySelector('main');
+const outer = host.appendChild(document.createElement('div'));
+outer.className = 'outer';
+const before = outer.appendChild(document.createElement('div'));
+before.className = 'before';
+const inner = outer.appendChild(document.createElement('div'));
+inner.className = 'inner';
+const sticky = inner.appendChild(document.createElement('div'));
+sticky.className = 'sticky';
+sticky.textContent = 'fixed header';
+const content = inner.appendChild(document.createElement('article'));
+const after = outer.appendChild(document.createElement('div'));
+after.className = 'after';
+function itemHeight(index) {
+  return 18 + (index % 3) * 8;
+}
+function render(count) {
+  content.textContent = '';
+  for (let i = 0; i < count; i++) {
+    if (i % 10 === 4) {
+      const media = content.appendChild(document.createElement('canvas'));
+      media.className = 'item replacement';
+      media.style.display = 'block';
+      media.style.width = '32px';
+      media.style.height = itemHeight(i) + 'px';
+      continue;
+    }
+    const row = content.appendChild(document.createElement('div'));
+    row.className = 'item';
+    row.style.height = itemHeight(i) + 'px';
+    row.textContent = 'variable row ' + (i + 1);
+  }
+  if (count < total) {
+    let remaining = 0;
+    for (let i = count; i < total; i++) remaining += itemHeight(i);
+    const gap = content.appendChild(document.createElement('div'));
+    gap.className = 'gap';
+    gap.style.height = remaining + 'px';
+  }
+}
+function visibleContentBottom() {
+  const rect = content.getBoundingClientRect();
+  const win = content.ownerDocument.defaultView;
+  let top = Math.max(0, rect.top);
+  let bottom = Math.min(win.innerHeight, rect.bottom);
+  for (let parent = content.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    const style = win.getComputedStyle(parent);
+    if ((parent.scrollHeight > parent.clientHeight || parent.scrollWidth > parent.clientWidth) && style.overflow !== 'visible') {
+      const parentRect = parent.getBoundingClientRect();
+      top = Math.max(top, parentRect.top);
+      bottom = Math.min(parent === content.parentElement ? win.innerHeight : bottom, parentRect.bottom);
+    }
+  }
+  return Math.max(top, bottom) - rect.top;
+}
+render(initialCount);
+const visibleBottom = visibleContentBottom();
+let count = initialCount;
+if (overscan < visibleBottom + 10) {
+  let budget = visibleBottom + overscan;
+  count = 0;
+  while (count < total && budget > 0) {
+    budget -= itemHeight(count);
+    count++;
+  }
+  render(count);
+}
+const control = host.appendChild(document.createElement('div'));
+control.className = 'control';
+for (let i = 0; i < 10; i++) {
+  const row = control.appendChild(document.createElement('div'));
+  row.className = 'controlRow';
+  row.textContent = 'control ' + (i + 1);
+}
+host.dataset.visibleBottom = String(visibleBottom);
+host.dataset.count = String(count);
+host.dataset.innerMetrics = [inner.scrollHeight, inner.clientHeight].join('/');
+host.dataset.outerMetrics = [outer.scrollHeight, outer.clientHeight].join('/');
+host.dataset.controlMetrics = [control.scrollHeight, control.clientHeight, control.childElementCount].join('/');
+host.dataset.scrollPositions = [inner.scrollLeft, inner.scrollTop, outer.scrollLeft, outer.scrollTop].join('/');
+host.dataset.overscan = String(overscan);
+"#;
+    for (width, height) in [(1440.0, 920.0), (768.0, 1024.0), (390.0, 844.0)] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, html, html, script, &[]);
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand_size(
+            root,
+            "index.html#document",
+            width,
+            height,
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("report")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{width}x{height}: {stderr} {response}"
+        );
+        let report = report_json(&path);
+        let document = report["html"].as_str().expect("document");
+        assert!(
+            document.contains(r#"data-scroll-positions="0/0/0/0""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-overscan="500""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-visible-bottom="232""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-count="12""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(document.contains("<canvas"), "{width}x{height}: {document}");
+        assert!(
+            response["execution"]["verification"].is_null(),
+            "{width}x{height}: {response}"
+        );
+        assert!(
+            document.contains(r#"data-inner-metrics="1588/260""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-outer-metrics="880/600""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-control-metrics="200/150/10""#),
+            "{width}x{height}: {document}"
+        );
+        let reads = report["measurementReads"]["reads"]
+            .as_array()
+            .expect("measurement reads");
+        let scroll_reads = reads
+            .iter()
+            .filter(|read| read["api"] == "scrollHeight")
+            .collect::<Vec<_>>();
+        assert!(
+            scroll_reads.len() >= 3 && scroll_reads.iter().all(|read| read["status"] == "known"),
+            "{width}x{height}: {scroll_reads:?}"
+        );
+        assert_eq!(scroll_reads[0]["answer"], 1588, "{scroll_reads:?}");
+        assert!(
+            scroll_reads
+                .iter()
+                .any(|read| read["answer"] == 880 && read["status"] == "known"),
+            "{scroll_reads:?}"
+        );
+        assert!(
+            scroll_reads
+                .iter()
+                .any(|read| read["answer"] == 200 && read["status"] == "known"),
+            "{scroll_reads:?}"
+        );
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{width}x{height}: {reads:?}"
+        );
+    }
+}
+
+#[test]
+fn incomplete_scrollport_size_keeps_virtualized_measurement_explicitly_unproven() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}
+main{width:300px}
+.port{height:100px;overflow:auto}
+.row{white-space:pre-wrap}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const host = document.querySelector('main');
+const port = host.appendChild(document.createElement('div'));
+port.className = 'port';
+const content = port.appendChild(document.createElement('article'));
+for (let i = 0; i < 20; i++) {
+  const row = content.appendChild(document.createElement('div'));
+  row.className = 'row';
+  row.textContent = 'wrapping row ' + (i + 1) + ' with enough inline text to make the line count depend on the inline size';
+}
+host.dataset.metrics = [port.clientHeight, port.scrollHeight].join('/');
+"#;
+    for (width, height) in [(1440.0, 920.0), (768.0, 1024.0), (390.0, 844.0)] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, html, html, script, &[]);
+        let path = root.join("report.json");
+        let (response, stderr) = run_document_app_expand_size(
+            root,
+            "index.html#document",
+            width,
+            height,
+            &root.join("expanded.json"),
+            &["--execution-report", path.to_str().expect("report")],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{width}x{height}: {stderr} {response}"
+        );
+        let report = report_json(&path);
+        assert!(
+            report["html"]
+                .as_str()
+                .is_some_and(|document| document.contains(r#"data-metrics="100/NaN""#)),
+            "{width}x{height}: {}",
+            report["html"]
+        );
+        assert_eq!(
+            response["execution"]["verification"]["status"], "unverified",
+            "{width}x{height}: {response}"
+        );
+        assert_eq!(
+            response["execution"]["verification"]["reason"], "layout-read-unknown",
+            "{width}x{height}: {response}"
+        );
+        let reads = report["measurementReads"]["reads"]
+            .as_array()
+            .expect("measurement reads");
+        let client_height = reads
+            .iter()
+            .find(|read| read["api"] == "clientHeight")
+            .expect("client height read");
+        assert_eq!(client_height["status"], "known", "{client_height:?}");
+        assert_eq!(client_height["answer"], 100, "{client_height:?}");
+        let scroll_height = reads
+            .iter()
+            .find(|read| read["api"] == "scrollHeight")
+            .expect("scroll height read");
+        assert_eq!(scroll_height["status"], "unknown", "{scroll_height:?}");
+        assert!(scroll_height["answer"].is_null(), "{scroll_height:?}");
+        assert!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"].as_u64() >= Some(1),
+            "{report}"
+        );
+    }
 }

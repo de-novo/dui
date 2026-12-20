@@ -77,7 +77,7 @@ export function Content({ title, children }) {
       private: true,
       type: "module",
       dependencies: { react: "19.2.8", "react-dom": "19.2.8", "@radix-ui/react-dialog": "1.1.0" },
-      devDependencies: { vite: "8.3.8", typescript: "7.0.2" },
+      devDependencies: { vite: "8.3.8", typescript: "7.1.2" },
     }),
   );
   writeFileSync(join(app, "tsconfig.json"), readFileSync(join(toggle, "tsconfig.json"), "utf8"));

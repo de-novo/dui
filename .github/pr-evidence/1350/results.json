@@ -1,0 +1,116 @@
+{
+  "ok": true,
+  "fixture": "fixtures/shadow-host-boundaries",
+  "chrome": "Google Chrome for Testing 159.0.8154.6",
+  "platform": "darwin",
+  "runs": [
+    {
+      "name": "desktop-1440x920",
+      "width": 1440,
+      "height": 920,
+      "placeholders": 4,
+      "hosts": [
+        {
+          "control": "exact",
+          "mode": "open",
+          "projection": "default-slot",
+          "slots": 1,
+          "sheets": []
+        },
+        {
+          "control": "named",
+          "mode": "open",
+          "projection": "represented",
+          "slots": 2,
+          "sheets": []
+        },
+        {
+          "control": "nested",
+          "mode": "open",
+          "projection": "represented",
+          "slots": 0,
+          "sheets": []
+        },
+        {
+          "control": "closed",
+          "mode": "closed",
+          "projection": "omitted",
+          "slots": 0,
+          "sheets": [],
+          "omittedCause": "closed"
+        },
+        {
+          "control": "scoped",
+          "mode": "open",
+          "projection": "represented",
+          "slots": 1,
+          "sheets": [
+            "style/readable",
+            "adopted/readable"
+          ]
+        },
+        {
+          "control": "live",
+          "mode": "open",
+          "projection": "empty-live-region",
+          "slots": 0,
+          "sheets": []
+        }
+      ]
+    },
+    {
+      "name": "mobile-390x844",
+      "width": 390,
+      "height": 844,
+      "placeholders": 4,
+      "hosts": [
+        {
+          "control": "exact",
+          "mode": "open",
+          "projection": "default-slot",
+          "slots": 1,
+          "sheets": []
+        },
+        {
+          "control": "named",
+          "mode": "open",
+          "projection": "represented",
+          "slots": 2,
+          "sheets": []
+        },
+        {
+          "control": "nested",
+          "mode": "open",
+          "projection": "represented",
+          "slots": 0,
+          "sheets": []
+        },
+        {
+          "control": "closed",
+          "mode": "closed",
+          "projection": "omitted",
+          "slots": 0,
+          "sheets": [],
+          "omittedCause": "closed"
+        },
+        {
+          "control": "scoped",
+          "mode": "open",
+          "projection": "represented",
+          "slots": 1,
+          "sheets": [
+            "style/readable",
+            "adopted/readable"
+          ]
+        },
+        {
+          "control": "live",
+          "mode": "open",
+          "projection": "empty-live-region",
+          "slots": 0,
+          "sheets": []
+        }
+      ]
+    }
+  ]
+}
