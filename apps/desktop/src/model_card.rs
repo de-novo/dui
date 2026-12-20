@@ -2645,6 +2645,93 @@ mod tests {
     }
 
     #[test]
+    fn expanded_var_box_shadows_use_the_canonical_hex_grammar() {
+        // `dui-expand` output for `box-shadow: var(--shadow-a), var(--shadow-b)` with
+        // `--shadow-a: 0 0 #0000` and `--shadow-b: 1px 2px 3px 4px #336699`.
+        assert_eq!(
+            parse_box_shadow("0px 0px #00000000, 1px 2px 3px 4px #336699"),
+            (
+                vec![
+                    Shadow {
+                        offset_x: 1.0,
+                        offset_y: 2.0,
+                        blur: 3.0,
+                        spread: 4.0,
+                        rgba: 0x336699ff
+                    },
+                    Shadow {
+                        offset_x: 0.0,
+                        offset_y: 0.0,
+                        blur: 0.0,
+                        spread: 0.0,
+                        rgba: 0x00000000
+                    },
+                ],
+                vec![]
+            )
+        );
+        // A non-canonical functional colour is reported, never guessed into a shadow.
+        let (shadows, gaps) = parse_box_shadow("rgb(51,102,153) 1px 2px 3px 4px");
+        assert!(shadows.is_empty());
+        assert!(!gaps.is_empty());
+        assert!(
+            gaps.iter()
+                .all(|gap| gap == "unsupported box-shadow layer not painted")
+        );
+    }
+
+    #[test]
+    fn text_runs_use_dui_layout_transformed_text_and_line_boxes() {
+        // `textTransform` changes shaping width, so `dui-layout` applies it before
+        // measuring; the painter must paint the laid-out fragment text, never re-transform
+        // or re-measure it. `lineHeight` sizes the line box and places the baseline.
+        let (paint, node) = paint_single(element(
+            "label",
+            "div",
+            vec![
+                decl("width", px_len(300.0)),
+                decl("fontSize", px_len(16.0)),
+                decl("lineHeight", px_len(40.0)),
+                decl("textTransform", keyword("uppercase")),
+            ],
+            vec![text("label-text", "go now")],
+        ));
+        let line = node.text_lines.first().expect("laid-out line");
+        assert_eq!(line.text, "GO NOW");
+        assert!((line.height - 40.0).abs() < 0.01, "{line:?}");
+        let (painted_text, y, height, baseline) = paint
+            .flat_ops()
+            .into_iter()
+            .find_map(|op| {
+                if let PaintOp::Text {
+                    text,
+                    y,
+                    height,
+                    baseline,
+                    ..
+                } = op
+                {
+                    Some((text.clone(), *y, *height, *baseline))
+                } else {
+                    None
+                }
+            })
+            .expect("text op");
+        assert_eq!(painted_text, "GO NOW");
+        assert_eq!(y, (node.y + line.y) as f32);
+        assert_eq!(height, line.height as f32);
+        assert_eq!(baseline, (node.y + line.baseline) as f32);
+
+        let (paint, _) = paint_single(element(
+            "title",
+            "div",
+            vec![decl("textTransform", keyword("capitalize"))],
+            vec![text("title-text", "hello wide world")],
+        ));
+        assert_eq!(texts(&paint), vec!["Hello Wide World"]);
+    }
+
+    #[test]
     fn outer_box_shadows_paint_and_inset_shadows_are_reported() {
         assert_eq!(
             parse_box_shadow("0px 1px 2px 0px #0000001a, 0 4px 6px -1px #00000033"),
