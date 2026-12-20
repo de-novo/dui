@@ -31,6 +31,7 @@ import {
   number,
   overflowScene,
   positionScene,
+  svgPaintScene,
   prepareScene,
   sceneArtifacts,
   tableScene,
@@ -486,7 +487,8 @@ function valueForCell(cell: Cell): Json {
   if (value.kind === "length") {
     const decoration = DECORATION_LENGTH_PROPERTIES.has(cell.property ?? "");
     return length(
-      decoration ? decorationLengthExample(value.unit) : (LENGTH_EXAMPLES[value.unit] ?? 24),
+      value.value ??
+        (decoration ? decorationLengthExample(value.unit) : (LENGTH_EXAMPLES[value.unit] ?? 24)),
       value.unit,
     );
   }
@@ -512,6 +514,9 @@ function valueForCell(cell: Cell): Json {
       grow: 1,
       shrink: 1,
       opacity: 0.5,
+      fillOpacity: 0.5,
+      strokeOpacity: 0.5,
+      strokeMiterlimit: 6,
       fontWeight: 700,
       lineHeight: 1.4,
       zIndex: 2,
@@ -577,6 +582,40 @@ function valueForCell(cell: Cell): Json {
       kind: "scrollbarColor",
       thumb: "#cc3300",
       track: "#2244cc",
+    };
+  }
+  if (value.kind === "fontFeatures") {
+    return {
+      kind: "fontFeatures",
+      settings: [
+        { tag: "kern", value: 0 },
+        { tag: "tnum", value: 1 },
+      ],
+    };
+  }
+  if (value.kind === "fontVariationAxes") {
+    return {
+      kind: "fontVariationAxes",
+      axes: [
+        { tag: "opsz", value: 14, origin: "optical-sizing" },
+        { tag: "wght", value: 650, origin: "font-matching" },
+      ],
+    };
+  }
+  if (value.kind === "dashPattern") {
+    return {
+      kind: "dashPattern",
+      dashes: [
+        { value: 12, unit: "px" },
+        { value: 6, unit: "px" },
+      ],
+    };
+  }
+  if (value.kind === "borderSpacing") {
+    return {
+      kind: "borderSpacing",
+      horizontal: { kind: "dimension", value: 8, unit: "px" },
+      vertical: { kind: "dimension", value: 4, unit: "px" },
     };
   }
   if (value.kind === "position") return positionCellValue(value.form);
@@ -665,6 +704,12 @@ function representativeValue(property: string): Json {
     textUnderlinePosition: keyword("under"),
     textDecorationSkipInk: keyword("none"),
     borderCollapse: keyword("collapse"),
+    tableLayout: keyword("fixed"),
+    borderSpacing: {
+      kind: "borderSpacing",
+      horizontal: { kind: "dimension", value: 8, unit: "px" },
+      vertical: { kind: "dimension", value: 4, unit: "px" },
+    },
     captionSide: keyword("bottom"),
     verticalAlign: keyword("top"),
     textTransform: keyword("uppercase"),
@@ -707,6 +752,10 @@ function representativeValue(property: string): Json {
     borderLeftStyle: keyword("groove"),
     borderRadius: length(8),
     borderWidth: length(4),
+    outlineWidth: length(4),
+    outlineStyle: keyword("dashed"),
+    outlineColor: color("#ff0000"),
+    outlineOffset: length(3),
     overflowY: keyword("hidden"),
     writingDirection: keyword("rtl"),
     boxSizing: keyword("border-box"),
@@ -726,10 +775,40 @@ function representativeValue(property: string): Json {
       operations: [{ translate: { x: bareLength(8), y: bareLength(5) } }],
     },
     clipShape: clipShapeCellValue("insetRound"),
+    fillPaint: color("#112233"),
+    fillOpacity: number(0.5),
+    strokePaint: color("#112233"),
+    strokeWidth: length(4),
+    strokeLineCap: keyword("round"),
+    strokeLineJoin: keyword("round"),
+    strokeMiterlimit: number(8),
+    strokeDashArray: {
+      kind: "dashPattern",
+      dashes: [
+        { value: 10, unit: "px" },
+        { value: 5, unit: "px" },
+      ],
+    },
+    strokeDashOffset: length(3),
+    strokeOpacity: number(0.5),
     transformOriginX: length(20, "percent"),
     transformOriginY: length(30, "percent"),
     isolation: keyword("isolate"),
     fontOpticalSize: length(22),
+    fontFeatures: {
+      kind: "fontFeatures",
+      settings: [
+        { tag: "kern", value: 0 },
+        { tag: "tnum", value: 1 },
+      ],
+    },
+    fontVariationAxes: {
+      kind: "fontVariationAxes",
+      axes: [
+        { tag: "opsz", value: 14, origin: "optical-sizing" },
+        { tag: "wght", value: 650, origin: "font-matching" },
+      ],
+    },
     lineSpacing: length(4),
     aspectRatio: number(1.5),
     appearance: keyword("none"),
@@ -738,6 +817,8 @@ function representativeValue(property: string): Json {
     visibility: keyword("hidden"),
     tabSize: number(4),
     listStyleType: keyword("square"),
+    listStylePosition: keyword("inside"),
+    inlineTruncation: keyword("ellipsis"),
     maxLines: number(2),
     blockEllipsis: keyword("ellipsis"),
     textIndent: length(12),
@@ -786,11 +867,19 @@ function differentValue(
   if (property === "listStyleType")
     return keyword(test.kind === "keyword" && test.value === "none" ? "square" : "none");
   if (property === "wordBreak" && test.kind === "token") return keyword("normal");
+  // A token cell renders its resolved value, so the control must contrast with that
+  // resolution instead of vacuously repeating the representative value.
+  if (test.kind === "token") return differentValue(property, test.resolved, accepted);
   if (property === "gridColumnMinimum")
     return test.kind === "keyword" ? length(70) : keyword("single");
   if (test.kind === "length") return length(Number(test.value) + 13, test.unit);
   if (test.kind === "clamp") {
     return { kind: "clamp", min: bareLength(4), preferred: bareLength(9), max: bareLength(15) };
+  }
+  if (test.kind === "number" && (property === "fillOpacity" || property === "strokeOpacity")) {
+    // Opacities clamp to [0, 1], so the contrast cannot simply add: it must stay inside
+    // the range and still change the painted alpha.
+    return number(Number(test.value) > 0.5 ? 0.25 : 1);
   }
   if (test.kind === "number") {
     const integer = new Set([
@@ -808,6 +897,24 @@ function differentValue(
     return number(Number(test.value) + (integer ? 2 : 1.25));
   }
   if (test.kind === "color") return color("#ff00aa");
+  if (test.kind === "fontFeatures") {
+    return {
+      kind: "fontFeatures",
+      settings: [
+        { tag: "kern", value: 1 },
+        { tag: "liga", value: 0 },
+      ],
+    };
+  }
+  if (test.kind === "fontVariationAxes") {
+    return {
+      kind: "fontVariationAxes",
+      axes: [
+        { tag: "opsz", value: 30, origin: "optical-sizing" },
+        { tag: "wght", value: 300, origin: "font-matching" },
+      ],
+    };
+  }
   if (test.kind === "tracks") return { kind: "tracks", tracks: [bareLength(18), bareLength(22)] };
   if (test.kind === "transforms") {
     return { kind: "transforms", operations: [{ rotate: { degrees: -10 } }] };
@@ -831,6 +938,13 @@ function differentValue(
       }
     }
     return hidden;
+  }
+  if (test.kind === "borderSpacing") {
+    return {
+      kind: "borderSpacing",
+      horizontal: { kind: "dimension", value: 14, unit: "px" },
+      vertical: { kind: "dimension", value: 10, unit: "px" },
+    };
   }
   if (test.kind === "fillLayers") {
     return {
@@ -933,9 +1047,11 @@ const TEXT = new Set([
   "textTransform",
   "whiteSpace",
   "fontOpticalSize",
+  "fontFeatures",
+  "fontVariationAxes",
   "lineSpacing",
 ]);
-const TABLE = new Set(["borderCollapse"]);
+const TABLE = new Set(["borderCollapse", "tableLayout", "borderSpacing"]);
 const TABLE_CELL = new Set(["verticalAlign"]);
 const MULTICOL_CONTAINER = new Set(["columnCount", "columnWidth", "columnFill"]);
 const MULTICOL_CHILD = new Set(["columnSpan", "breakInside"]);
@@ -1032,6 +1148,17 @@ function sceneFor(property: string): SceneNode {
     return textScene([decl("textDecorationLine", keyword("underline"))]);
   }
   if (TEXT.has(property)) return textScene();
+  if (property === "tableLayout") {
+    const scene = tableScene();
+    const table = scene.children?.[0];
+    table?.style?.push(decl("width", length(120)));
+    const other = table?.children?.[0]?.children?.[1];
+    if (other) {
+      other.text = "LongUnbrokenAutomaticContent";
+      other.style = (other.style ?? []).filter((entry) => entry.property !== "width");
+    }
+    return scene;
+  }
   if (TABLE.has(property)) return tableScene();
   if (TABLE_CELL.has(property)) return tableScene([], true);
   if (property === "columnFill") return multicolScene(false, [decl("columnCount", number(2))]);
@@ -1048,6 +1175,14 @@ function sceneFor(property: string): SceneNode {
         decl("paddingStart", length(8)),
       ],
     });
+  if (property === "fillPaint" || property === "fillOpacity") return svgPaintScene("fill");
+  if (property === "strokePaint" || property === "strokeWidth" || property === "strokeOpacity")
+    return svgPaintScene("stroke");
+  if (property === "strokeLineCap") return svgPaintScene("cap");
+  if (property === "strokeLineJoin" || property === "strokeMiterlimit")
+    return svgPaintScene("join");
+  if (property === "strokeDashArray" || property === "strokeDashOffset")
+    return svgPaintScene("dash");
   if (property === "display") return boxScene({ child: true });
   if (property.startsWith("margin")) {
     return boxScene({ parentStyle: [decl("overflowY", keyword("hidden"))], child: true });
@@ -1058,7 +1193,17 @@ function sceneFor(property: string): SceneNode {
     return textScene([decl("whiteSpace", keyword("pre"))], "A\tB\nCC\tD");
   }
   if (property === "wordBreak") return textScene([], "LongUnbrokenLabel");
-  if (property === "listStyleType") return listScene();
+  if (property === "inlineTruncation") {
+    return textScene(
+      [
+        decl("width", length(72)),
+        decl("overflowX", keyword("hidden")),
+        decl("whiteSpace", keyword("nowrap")),
+      ],
+      "Inline truncation fixture text",
+    );
+  }
+  if (property === "listStyleType" || property === "listStylePosition") return listScene();
   // Line clamping needs a block container, clipped block-axis overflow and enough text
   // to wrap past the clamp point at 120px. The container is a clamp-ready block too
   // (`blockEllipsis` is inherited from it), so an `inherit` cell's parent value lands on a
@@ -1097,6 +1242,21 @@ function sceneFor(property: string): SceneNode {
     property === "transformOriginY"
   ) {
     return boxScene({ child: true });
+  }
+  // Outlines draw outside the border edge (CSS Basic User Interface 4 §3.1), so the
+  // target needs slack on every side inside the clipped stage. Width, color and offset
+  // cells are invisible without a line style, which the scene therefore carries; style
+  // cells rely on the initial medium thickness both renderers share.
+  if (property === "outlineWidth" || property === "outlineColor" || property === "outlineOffset") {
+    return boxScene({
+      parentStyle: [decl("paddingTop", length(28)), decl("paddingStart", length(28))],
+      targetStyle: [decl("outlineStyle", keyword("solid"))],
+    });
+  }
+  if (property === "outlineStyle") {
+    return boxScene({
+      parentStyle: [decl("paddingTop", length(28)), decl("paddingStart", length(28))],
+    });
   }
   if (property === "replacedContentFit") return replacedContentScene();
   // Positions are only visible when the concrete object differs from the content box.
@@ -1138,6 +1298,10 @@ function mappingFor(property: string): string {
     shadowColor:
       "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
     writingDirection: "adapter maps the neutral writing direction to the CSS direction property",
+    listStyleType:
+      "adapter draws the expanded marker content and counter identity as a ::marker; cyclic symbolic identities use the browser's UA-chosen symbolic geometry rather than the source declaration",
+    listStylePosition:
+      "adapter positions the expanded ::marker inside or outside from marker evidence rather than passing through the source declaration",
     columnCount:
       "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
     columnWidth:
@@ -1152,12 +1316,19 @@ function mappingFor(property: string): string {
       "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
     blockEllipsis:
       "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+    inlineTruncation: "adapter maps the neutral inline truncation mode to CSS text-overflow",
     lineSpacing:
       "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
     transform:
       "adapter emits transform operations in reverse CSS order so the model order is the visible operation order",
     clipShape:
       "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+    fillPaint:
+      "adapter writes the model fill paint as the CSS fill property; markup presentation attributes never reach the reconstructed element",
+    strokePaint:
+      "adapter writes the model stroke paint as the CSS stroke property; markup presentation attributes never reach the reconstructed element",
+    strokeDashArray:
+      "adapter serializes the neutral dash pattern as the space-separated CSS stroke-dasharray list it means",
     replacedContentFit:
       "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
     replacedContentPosition:
@@ -1179,6 +1350,8 @@ function assertions(property: string, cell: Cell): Json[] {
     property === "scrollbarWidth" ||
     property === "scrollbarColor" ||
     property === "scrollbarGutter" ||
+    property === "tableLayout" ||
+    property === "borderSpacing" ||
     property === "replacedContentFit" ||
     property === "replacedContentPosition" ||
     IMPLICIT_GRID.has(property)
@@ -1249,7 +1422,14 @@ function buildStyleCell(
       referenceHtml: artifacts.referenceHtml,
       baselineHtml: artifacts.baselineHtml,
       actions: [],
-      assertions: assertions(property, cell),
+      assertions: assertions(property, cell).filter(
+        (assertion) =>
+          !(
+            property === "borderSpacing" &&
+            cell.value?.kind === "inherit" &&
+            assertion.type === "regionsDiffer"
+          ),
+      ),
     };
   });
   // The control must visibly differ, even when both renderers ignore the same property.
@@ -1337,9 +1517,9 @@ function main(): void {
   let generated = 0;
   const isInvalidInherit = (cell: Cell): boolean =>
     cell.value?.kind === "inherit" && !derived.acceptance.get(cell.property ?? "")?.inherit;
-  // The web adapter does not emit list-style-image or list-style-position yet, so
-  // their cells report not-implemented instead of drawing fixtures the renderer ignores.
-  const unimplementedProperties = new Set(["colorScheme", "listStyleImage", "listStylePosition"]);
+  // The web adapter does not emit list-style-image yet, so its cells report
+  // not-implemented instead of drawing fixtures the renderer ignores.
+  const unimplementedProperties = new Set(["colorScheme", "listStyleImage"]);
   const isUnimplementedStyle = (cell: Cell): boolean =>
     cell.group === "style" &&
     cell.value?.kind !== "unresolved" &&

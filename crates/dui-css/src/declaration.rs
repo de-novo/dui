@@ -537,6 +537,157 @@ fn zoom_value(raw: &str) -> V {
     }
 }
 
+fn outline_unresolved(raw: &str, reason: &str) -> V {
+    V::Unresolved {
+        text: raw.into(),
+        reason: reason.into(),
+        refinement: None,
+    }
+}
+
+fn length_has_percent(value: &V) -> bool {
+    match value {
+        V::Length { unit, .. } => *unit == m::LengthUnit::Percent,
+        V::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            min.unit == m::LengthUnit::Percent
+                || preferred.unit == m::LengthUnit::Percent
+                || max.unit == m::LengthUnit::Percent
+        }
+        _ => false,
+    }
+}
+
+fn length_nonnegative(value: &V) -> bool {
+    match value {
+        V::Length { value, .. } => value.is_finite() && *value >= 0.0,
+        V::Clamp {
+            min,
+            preferred,
+            max,
+        } => min.value >= 0.0 && preferred.value >= 0.0 && max.value >= 0.0,
+        _ => false,
+    }
+}
+
+/// CSS Basic User Interface 4 §4.2. The `thin`/`medium`/`thick` keyword thicknesses are
+/// implementation-defined (CSS Backgrounds 3 §3.3 `<line-width>`), so the keyword stays
+/// as written and expansion converts it with the reference engine's mapping, exactly as
+/// border widths do. Lengths are non-negative and never percentages.
+fn outline_width_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let lower = raw.trim().to_ascii_lowercase();
+    if matches!(lower.as_str(), "thin" | "medium" | "thick") {
+        return V::Keyword { value: lower };
+    }
+    match length_or_calc(raw) {
+        Some(value) if length_nonnegative(&value) && !length_has_percent(&value) => value,
+        Some(_) => outline_unresolved(
+            raw,
+            "outline-width must be a non-negative length and never uses percentages",
+        ),
+        None => outline_unresolved(raw, "Unsupported outline-width value"),
+    }
+}
+
+/// CSS Basic User Interface 4 §4.3. `auto` is a valid specified keyword, but it draws
+/// the platform-dependent focus ring, whose appearance the environment does not prove;
+/// `hidden` is not a legal outline style at all.
+pub(crate) fn outline_style_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let lower = raw.trim().to_ascii_lowercase();
+    if lower == "auto" {
+        return outline_unresolved(
+            raw,
+            "outline-style auto draws the platform-dependent focus ring whose appearance is not proven",
+        );
+    }
+    if matches!(
+        lower.as_str(),
+        "none" | "dotted" | "dashed" | "solid" | "double" | "groove" | "ridge" | "inset" | "outset"
+    ) {
+        return V::Keyword { value: lower };
+    }
+    outline_unresolved(raw, "Unsupported outline-style value")
+}
+
+/// CSS Basic User Interface 4 §4.4. When outline-style is not `auto`, `auto` computes to
+/// currentColor; expansion resolves that proven case. Otherwise `auto` represents the
+/// platform accent color, which the environment does not prove. `invert` was retired
+/// from the specification and current engines reject it.
+pub(crate) fn outline_color_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let trimmed = raw.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    if lower == "auto" {
+        return outline_unresolved(
+            raw,
+            "outline-color auto computes to currentColor unless outline-style is auto; the platform accent color is not proven",
+        );
+    }
+    if lower == "invert" {
+        return outline_unresolved(
+            raw,
+            "outline-color invert was retired from CSS Basic User Interface 4 and is unsupported",
+        );
+    }
+    if lower == "-webkit-focus-ring-color" {
+        return outline_unresolved(raw, "the platform focus-ring color is not proven");
+    }
+    if lower == "currentcolor" {
+        return V::Keyword {
+            value: "currentcolor".into(),
+        };
+    }
+    if let Some(value) = color(raw) {
+        return value;
+    }
+    if !trimmed.is_empty()
+        && trimmed
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+    {
+        // System color keywords resolve through the measured user-agent profile during
+        // expansion, exactly as on the border color properties.
+        return V::Keyword {
+            value: trimmed.into(),
+        };
+    }
+    outline_unresolved(raw, "Unsupported outline-color value")
+}
+
+/// CSS Basic User Interface 4 §4.5. The signed length may be negative, shrinking the
+/// outline into the border box. The `inset` keyword (csswg-drafts issue 13765) uses the
+/// negated used outline width yet computes to the keyword itself, so the used offset
+/// behind it — platform-dependent for the automatic width it exists for — is not a
+/// length the signed-length model can prove.
+fn outline_offset_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let lower = raw.trim().to_ascii_lowercase();
+    if lower == "inset" {
+        return outline_unresolved(
+            raw,
+            "outline-offset inset computes to the keyword itself and uses the negated used outline width, a value the reference engine does not implement",
+        );
+    }
+    match length_or_calc(raw) {
+        Some(value) if !length_has_percent(&value) => value,
+        Some(_) => outline_unresolved(raw, "outline-offset never uses percentages"),
+        None => outline_unresolved(raw, "Unsupported outline-offset value"),
+    }
+}
+
 fn keyword_value(raw: &str, values: &[(&str, &str)]) -> Option<V> {
     if let Some(keyword) = css_wide_keyword(raw) {
         return Some(V::Keyword { value: keyword });
@@ -613,6 +764,497 @@ fn scrollbar_color_value(raw: &str) -> Option<V> {
         track,
         track_css,
     })
+}
+
+pub const FONT_SHAPING_PENDING_REASON: &str =
+    "font shaping input requires cascade-time union resolution";
+
+/// Model placeholders used to carry web font-shaping inputs from element-attached
+/// script style objects into expansion. They are extraction evidence only: expansion
+/// removes them before composing the union values.
+pub fn font_shaping_inline_properties(css_property: &str) -> Option<Vec<P>> {
+    let feature = matches!(
+        css_property,
+        "font"
+            | "font-feature-settings"
+            | "font-kerning"
+            | "font-variant"
+            | "font-variant-alternates"
+            | "font-variant-caps"
+            | "font-variant-east-asian"
+            | "font-variant-emoji"
+            | "font-variant-ligatures"
+            | "font-variant-numeric"
+            | "font-variant-position"
+    );
+    let axes = matches!(
+        css_property,
+        "font" | "font-optical-sizing" | "font-stretch" | "font-variation-settings" | "font-width"
+    );
+    if !feature && !axes {
+        return None;
+    }
+    let mut out = Vec::new();
+    if feature {
+        out.push(P::FontFeatures);
+    }
+    if axes {
+        out.push(P::FontVariationAxes);
+    }
+    Some(out)
+}
+
+fn split_whitespace_respecting_functions_and_strings(text: &str) -> Option<Vec<&str>> {
+    let mut out = Vec::new();
+    let mut start = None;
+    let mut depth = 0usize;
+    let mut quote = None;
+    let mut escaped = false;
+    for (index, character) in text.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if character == '\\' {
+            escaped = true;
+            continue;
+        }
+        if let Some(mark) = quote {
+            if character == mark {
+                quote = None;
+            }
+            continue;
+        }
+        match character {
+            '"' | '\'' => quote = Some(character),
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.checked_sub(1)?,
+            character if character.is_whitespace() && depth == 0 => {
+                if let Some(from) = start.take() {
+                    out.push(&text[from..index]);
+                }
+            }
+            _ => {}
+        }
+        if !character.is_whitespace() && start.is_none() {
+            start = Some(index);
+        }
+    }
+    if depth != 0 || quote.is_some() {
+        return None;
+    }
+    if let Some(from) = start {
+        out.push(&text[from..]);
+    }
+    Some(out)
+}
+
+fn css_string_contents(token: &str) -> Option<String> {
+    let mut chars = token.char_indices();
+    let (_, quote @ ('"' | '\'')) = chars.next()? else {
+        return None;
+    };
+    let content_start = quote.len_utf8();
+    let mut end = None;
+    let mut escaped = false;
+    for (index, character) in token.char_indices().skip(1) {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if character == '\\' {
+            escaped = true;
+            continue;
+        }
+        if matches!(character, '\n' | '\r' | '\x0c') {
+            return None;
+        }
+        if character == quote {
+            if index != token.len() - 1 {
+                return None;
+            }
+            end = Some(index);
+        }
+    }
+    let end = end?;
+    (end >= content_start).then(|| crate::syntax::unescape_css(&token[content_start..end]))
+}
+
+fn opentype_tag(token: &str) -> Option<String> {
+    let tag = css_string_contents(token)?;
+    (tag.len() == 4 && tag.bytes().all(|byte| matches!(byte, 0x20..=0x7e))).then_some(tag)
+}
+
+fn feature_map(entries: &[(&str, u32)]) -> V {
+    let mut settings = entries
+        .iter()
+        .map(|(tag, value)| m::FontFeatureSetting {
+            tag: (*tag).into(),
+            value: *value,
+        })
+        .collect::<Vec<_>>();
+    settings.sort_by(|left, right| left.tag.cmp(&right.tag));
+    V::FontFeatures { settings }
+}
+
+fn unsupported_font_value(raw: &str, property: &str) -> V {
+    V::Unresolved {
+        text: raw.into(),
+        reason: format!("Unsupported {property} value"),
+        refinement: None,
+    }
+}
+
+fn font_feature_settings_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    if raw.trim().eq_ignore_ascii_case("normal") {
+        return V::Keyword {
+            value: "normal".into(),
+        };
+    }
+    let Some(items) = split_top_level_commas(raw) else {
+        return unsupported_font_value(raw, "font-feature-settings");
+    };
+    let mut settings: Vec<m::FontFeatureSetting> = Vec::new();
+    let mut valid = !items.is_empty();
+    for item in items {
+        let Some(parts) = split_whitespace_respecting_functions_and_strings(item) else {
+            valid = false;
+            break;
+        };
+        let [tag, value @ ..] = parts.as_slice() else {
+            valid = false;
+            break;
+        };
+        if value.len() > 1 {
+            valid = false;
+            break;
+        }
+        let Some(tag) = opentype_tag(tag) else {
+            valid = false;
+            break;
+        };
+        let value = match value.first().map(|value| value.to_ascii_lowercase()) {
+            None => Some(1),
+            Some(value) if value == "on" => Some(1),
+            Some(value) if value == "off" => Some(0),
+            Some(value) => value.parse::<u32>().ok(),
+        };
+        let Some(value) = value else {
+            valid = false;
+            break;
+        };
+        if let Some(index) = settings.iter().position(|setting| setting.tag == tag) {
+            settings[index].value = value;
+        } else {
+            settings.push(m::FontFeatureSetting { tag, value });
+        }
+    }
+    if !valid || settings.is_empty() {
+        return unsupported_font_value(raw, "font-feature-settings");
+    }
+    settings.sort_by(|left, right| left.tag.cmp(&right.tag));
+    V::FontFeatures { settings }
+}
+
+fn number_or_calc(raw: &str) -> Option<f64> {
+    if let Ok(value) = raw.trim().parse::<f64>()
+        && value.is_finite()
+    {
+        return Some(value);
+    }
+    match crate::evaluation::calc_value(raw, &std::collections::BTreeMap::new()) {
+        Some(crate::evaluation::CalcValue::Number(value)) if value.is_finite() => Some(value),
+        _ => None,
+    }
+}
+
+fn font_variation_settings_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    if raw.trim().eq_ignore_ascii_case("normal") {
+        return V::Keyword {
+            value: "normal".into(),
+        };
+    }
+    let Some(items) = split_top_level_commas(raw) else {
+        return unsupported_font_value(raw, "font-variation-settings");
+    };
+    let mut axes: Vec<m::FontVariationAxis> = Vec::new();
+    let mut valid = !items.is_empty();
+    for item in items {
+        let Some(parts) = split_whitespace_respecting_functions_and_strings(item) else {
+            valid = false;
+            break;
+        };
+        let [tag, value] = parts.as_slice() else {
+            valid = false;
+            break;
+        };
+        let (Some(tag), Some(value)) = (opentype_tag(tag), number_or_calc(value)) else {
+            valid = false;
+            break;
+        };
+        if let Some(index) = axes.iter().position(|axis| axis.tag == tag) {
+            axes[index].value = value;
+        } else {
+            axes.push(m::FontVariationAxis {
+                tag,
+                value,
+                origin: m::FontVariationAxisOrigin::Explicit,
+            });
+        }
+    }
+    if !valid || axes.is_empty() {
+        return unsupported_font_value(raw, "font-variation-settings");
+    }
+    axes.sort_by(|left, right| left.tag.cmp(&right.tag));
+    V::FontVariationAxes { axes }
+}
+
+fn font_variant_ligatures_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let Some(tokens) = split_whitespace_respecting_functions_and_strings(raw) else {
+        return unsupported_font_value(raw, "font-variant-ligatures");
+    };
+    let lower: Vec<String> = tokens
+        .iter()
+        .map(|token| token.to_ascii_lowercase())
+        .collect();
+    if lower == ["normal"] {
+        return V::Keyword {
+            value: "normal".into(),
+        };
+    }
+    if lower == ["none"] {
+        return feature_map(&[
+            ("calt", 0),
+            ("clig", 0),
+            ("dlig", 0),
+            ("hlig", 0),
+            ("liga", 0),
+        ]);
+    }
+    let mut entries = Vec::new();
+    let mut groups = 0u8;
+    let mut valid = !lower.is_empty();
+    for token in lower {
+        let (group, tags, value): (u8, &[&str], u32) = match token.as_str() {
+            "common-ligatures" => (1, &["liga", "clig"], 1),
+            "no-common-ligatures" => (1, &["liga", "clig"], 0),
+            "discretionary-ligatures" => (2, &["dlig"], 1),
+            "no-discretionary-ligatures" => (2, &["dlig"], 0),
+            "historical-ligatures" => (4, &["hlig"], 1),
+            "no-historical-ligatures" => (4, &["hlig"], 0),
+            "contextual" => (8, &["calt"], 1),
+            "no-contextual" => (8, &["calt"], 0),
+            _ => {
+                valid = false;
+                break;
+            }
+        };
+        if groups & group != 0 {
+            valid = false;
+            break;
+        }
+        groups |= group;
+        for tag in tags {
+            entries.push((*tag, value));
+        }
+    }
+    if !valid {
+        unsupported_font_value(raw, "font-variant-ligatures")
+    } else {
+        feature_map(&entries)
+    }
+}
+
+fn font_variant_numeric_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let Some(tokens) = split_whitespace_respecting_functions_and_strings(raw) else {
+        return unsupported_font_value(raw, "font-variant-numeric");
+    };
+    let lower: Vec<String> = tokens
+        .iter()
+        .map(|token| token.to_ascii_lowercase())
+        .collect();
+    if lower == ["normal"] {
+        return V::Keyword {
+            value: "normal".into(),
+        };
+    }
+    let mut entries = Vec::new();
+    let mut groups = 0u8;
+    let mut valid = !lower.is_empty();
+    for token in lower {
+        let (group, tag): (u8, &str) = match token.as_str() {
+            "lining-nums" => (1, "lnum"),
+            "oldstyle-nums" => (1, "onum"),
+            "proportional-nums" => (2, "pnum"),
+            "tabular-nums" => (2, "tnum"),
+            "diagonal-fractions" => (4, "frac"),
+            "stacked-fractions" => (4, "afrc"),
+            "ordinal" => (8, "ordn"),
+            "slashed-zero" => (16, "zero"),
+            _ => {
+                valid = false;
+                break;
+            }
+        };
+        if groups & group != 0 {
+            valid = false;
+            break;
+        }
+        groups |= group;
+        entries.push((tag, 1));
+    }
+    if !valid {
+        unsupported_font_value(raw, "font-variant-numeric")
+    } else {
+        feature_map(&entries)
+    }
+}
+
+fn font_variant_east_asian_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let Some(tokens) = split_whitespace_respecting_functions_and_strings(raw) else {
+        return unsupported_font_value(raw, "font-variant-east-asian");
+    };
+    let lower: Vec<String> = tokens
+        .iter()
+        .map(|token| token.to_ascii_lowercase())
+        .collect();
+    if lower == ["normal"] {
+        return V::Keyword {
+            value: "normal".into(),
+        };
+    }
+    let mut entries = Vec::new();
+    let mut groups = 0u8;
+    let mut valid = !lower.is_empty();
+    for token in lower {
+        let (group, tag): (u8, &str) = match token.as_str() {
+            "jis78" => (1, "jp78"),
+            "jis83" => (1, "jp83"),
+            "jis90" => (1, "jp90"),
+            "jis04" => (1, "jp04"),
+            "simplified" => (1, "smpl"),
+            "traditional" => (1, "trad"),
+            "full-width" => (2, "fwid"),
+            "proportional-width" => (2, "pwid"),
+            "ruby" => (4, "ruby"),
+            _ => {
+                valid = false;
+                break;
+            }
+        };
+        if groups & group != 0 {
+            valid = false;
+            break;
+        }
+        groups |= group;
+        entries.push((tag, 1));
+    }
+    if !valid {
+        unsupported_font_value(raw, "font-variant-east-asian")
+    } else {
+        feature_map(&entries)
+    }
+}
+
+fn font_variant_alternates_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let trimmed = raw.trim();
+    if trimmed.eq_ignore_ascii_case("normal") {
+        return V::Keyword {
+            value: "normal".into(),
+        };
+    }
+    if trimmed.eq_ignore_ascii_case("historical-forms") {
+        return feature_map(&[("hist", 1)]);
+    }
+    let valid_function_list = split_whitespace_respecting_functions_and_strings(trimmed)
+        .is_some_and(|tokens| {
+            !tokens.is_empty()
+                && tokens.iter().all(|token| {
+                    let lower = token.to_ascii_lowercase();
+                    lower == "historical-forms"
+                        || [
+                            "stylistic(",
+                            "styleset(",
+                            "character-variant(",
+                            "swash(",
+                            "ornaments(",
+                            "annotation(",
+                        ]
+                        .iter()
+                        .any(|prefix| lower.starts_with(prefix) && lower.ends_with(')'))
+                })
+        });
+    if valid_function_list {
+        return V::Unresolved {
+            text: raw.into(),
+            reason: "font-variant-alternates font-specific feature-value names require @font-feature-values resolution".into(),
+            refinement: None,
+        };
+    }
+    unsupported_font_value(raw, "font-variant-alternates")
+}
+
+fn font_width_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let trimmed = raw.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    let percent = match lower.as_str() {
+        "ultra-condensed" => Some(50.0),
+        "extra-condensed" => Some(62.5),
+        "condensed" => Some(75.0),
+        "semi-condensed" => Some(87.5),
+        "normal" => Some(100.0),
+        "semi-expanded" => Some(112.5),
+        "expanded" => Some(125.0),
+        "extra-expanded" => Some(150.0),
+        "ultra-expanded" => Some(200.0),
+        _ => lower
+            .strip_suffix('%')
+            .and_then(|number| number.parse::<f64>().ok())
+            .filter(|value| value.is_finite() && *value >= 0.0),
+    };
+    let Some(value) = percent else {
+        return unsupported_font_value(raw, "font-width");
+    };
+    V::FontVariationAxes {
+        axes: vec![m::FontVariationAxis {
+            tag: "wdth".into(),
+            value,
+            origin: m::FontVariationAxisOrigin::FontMatching,
+        }],
+    }
+}
+
+fn simple_font_keyword_value(raw: &str, property: &str, values: &[&str]) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    let lower = raw.trim().to_ascii_lowercase();
+    if values.iter().any(|value| *value == lower) {
+        V::Keyword { value: lower }
+    } else {
+        unsupported_font_value(raw, property)
+    }
 }
 
 fn decoration_unresolved(raw: &str, reason: &str) -> V {
@@ -863,6 +1505,102 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             "grid-template-rows" => {
                 return grid_tracks(raw).map(|value| (vec![P::GridTemplateRows], value));
             }
+            "font-feature-settings" => {
+                return Some((vec![P::FontFeatures], font_feature_settings_value(raw)));
+            }
+            "font-variation-settings" => {
+                return Some((
+                    vec![P::FontVariationAxes],
+                    font_variation_settings_value(raw),
+                ));
+            }
+            "font-variant-ligatures" => {
+                return Some((vec![P::FontFeatures], font_variant_ligatures_value(raw)));
+            }
+            "font-variant-numeric" => {
+                return Some((vec![P::FontFeatures], font_variant_numeric_value(raw)));
+            }
+            "font-variant-east-asian" => {
+                return Some((vec![P::FontFeatures], font_variant_east_asian_value(raw)));
+            }
+            "font-variant-alternates" => {
+                return Some((vec![P::FontFeatures], font_variant_alternates_value(raw)));
+            }
+            "font-width" | "font-stretch" => {
+                return Some((vec![P::FontVariationAxes], font_width_value(raw)));
+            }
+            "font-variant-caps" => {
+                return Some((
+                    vec![P::FontFeatures],
+                    match simple_font_keyword_value(
+                        raw,
+                        "font-variant-caps",
+                        &[
+                            "normal",
+                            "small-caps",
+                            "all-small-caps",
+                            "petite-caps",
+                            "all-petite-caps",
+                            "unicase",
+                            "titling-caps",
+                        ],
+                    ) {
+                        V::Keyword { ref value } => match value.as_str() {
+                            "small-caps" => feature_map(&[("smcp", 1)]),
+                            "all-small-caps" => feature_map(&[("c2sc", 1), ("smcp", 1)]),
+                            "petite-caps" => feature_map(&[("pcap", 1)]),
+                            "all-petite-caps" => feature_map(&[("c2pc", 1), ("pcap", 1)]),
+                            "unicase" => feature_map(&[("unic", 1)]),
+                            "titling-caps" => feature_map(&[("titl", 1)]),
+                            value => V::Keyword {
+                                value: value.into(),
+                            },
+                        },
+                        value => value,
+                    },
+                ));
+            }
+            "font-variant-position" => {
+                return Some((
+                    vec![P::FontFeatures],
+                    match simple_font_keyword_value(
+                        raw,
+                        "font-variant-position",
+                        &["normal", "sub", "super"],
+                    ) {
+                        V::Keyword { ref value } => match value.as_str() {
+                            "sub" => feature_map(&[("subs", 1)]),
+                            "super" => feature_map(&[("sups", 1)]),
+                            value => V::Keyword {
+                                value: value.into(),
+                            },
+                        },
+                        value => value,
+                    },
+                ));
+            }
+            "font-variant-emoji" => {
+                return Some((
+                    vec![P::FontFeatures],
+                    simple_font_keyword_value(
+                        raw,
+                        "font-variant-emoji",
+                        &["normal", "text", "emoji", "unicode"],
+                    ),
+                ));
+            }
+            "font-kerning" => {
+                return Some((
+                    vec![P::FontFeatures],
+                    simple_font_keyword_value(raw, "font-kerning", &["auto", "normal", "none"]),
+                ));
+            }
+            "font-optical-sizing" => {
+                return Some((
+                    vec![P::FontVariationAxes],
+                    simple_font_keyword_value(raw, "font-optical-sizing", &["auto", "none"]),
+                ));
+            }
             "font-weight" => (
                 vec![P::FontWeight],
                 raw.parse::<f64>()
@@ -878,6 +1616,40 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             ),
             "clip-path" => (vec![P::ClipShape], crate::clip::clip_path_value(raw)),
             "clip" => (vec![P::ClipShape], crate::clip::legacy_clip_value(raw)),
+            "fill" => (vec![P::FillPaint], Some(crate::paint::paint_value(raw))),
+            "stroke" => (vec![P::StrokePaint], Some(crate::paint::paint_value(raw))),
+            "fill-opacity" => (
+                vec![P::FillOpacity],
+                Some(crate::paint::paint_opacity_value(raw)),
+            ),
+            "stroke-opacity" => (
+                vec![P::StrokeOpacity],
+                Some(crate::paint::paint_opacity_value(raw)),
+            ),
+            "stroke-width" => (
+                vec![P::StrokeWidth],
+                Some(crate::paint::stroke_width_or_offset_value(raw, true)),
+            ),
+            "stroke-dashoffset" => (
+                vec![P::StrokeDashOffset],
+                Some(crate::paint::stroke_width_or_offset_value(raw, false)),
+            ),
+            "stroke-linecap" => (
+                vec![P::StrokeLineCap],
+                Some(crate::paint::stroke_linecap_value(raw)),
+            ),
+            "stroke-linejoin" => (
+                vec![P::StrokeLineJoin],
+                Some(crate::paint::stroke_linejoin_value(raw)),
+            ),
+            "stroke-miterlimit" => (
+                vec![P::StrokeMiterlimit],
+                Some(crate::paint::stroke_miterlimit_value(raw)),
+            ),
+            "stroke-dasharray" => (
+                vec![P::StrokeDashArray],
+                Some(crate::paint::stroke_dasharray_value(raw)),
+            ),
             "letter-spacing" => (vec![P::LetterSpacing], crate::value::letter_spacing(raw)),
             "line-height" => (vec![P::LineHeight], crate::value::line_height(raw)),
             "gap" => (vec![P::Gap], crate::value::uniform_gap(raw)),
@@ -1017,6 +1789,10 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             ),
             "background-color" => (vec![P::Background], color(raw)),
             "border-color" => (vec![P::BorderColor], color(raw)),
+            "outline-width" => (vec![P::OutlineWidth], Some(outline_width_value(raw))),
+            "outline-style" => (vec![P::OutlineStyle], Some(outline_style_value(raw))),
+            "outline-color" => (vec![P::OutlineColor], Some(outline_color_value(raw))),
+            "outline-offset" => (vec![P::OutlineOffset], Some(outline_offset_value(raw))),
             "flex-grow" => (vec![P::Grow], crate::value::grow_factor(raw)),
             "flex-shrink" => (vec![P::Shrink], crate::value::grow_factor(raw)),
             "translate" => (
@@ -1118,6 +1894,11 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 };
                 (vec![P::TabSize], parsed)
             }
+            "table-layout" => (
+                vec![P::TableLayout],
+                keyword_value(raw, &[("auto", "auto"), ("fixed", "fixed")]),
+            ),
+            "border-spacing" => (vec![P::BorderSpacing], crate::value::border_spacing(raw)),
             "opacity" => (
                 vec![P::Opacity],
                 raw.parse::<f64>()
@@ -1849,7 +2630,6 @@ mod tests {
             "hanging each-line 0",
             "2em 3em",
             "hanging",
-            "calc(1px + 1%)",
             "",
         ] {
             let Some((props, value)) = declaration("text-indent", raw) else {
@@ -1858,6 +2638,14 @@ mod tests {
             assert_eq!(props, vec![P::TextIndent]);
             assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
         }
+        let Some((props, value)) = declaration("text-indent", "calc(1px + 1%)") else {
+            panic!("text-indent must keep a percentage calculation");
+        };
+        assert_eq!(props, vec![P::TextIndent]);
+        assert!(
+            matches!(value, V::LengthExpression { .. }),
+            "calc(1px + 1%): {value:?}"
+        );
     }
 
     #[test]
@@ -1980,5 +2768,135 @@ mod tests {
         };
         assert_eq!(props, vec![P::GridColumnMinimum]);
         assert!(!matches!(value, V::Tracks { .. }));
+    }
+    #[test]
+    fn font_feature_settings_parse_tags_values_and_duplicate_precedence() {
+        let Some((props, V::FontFeatures { settings })) = declaration(
+            "font-feature-settings",
+            "\"tnum\" 1, 'liga' off, \"tnum\" 0",
+        ) else {
+            panic!("font-feature-settings must parse");
+        };
+        assert_eq!(props, vec![P::FontFeatures]);
+        assert_eq!(settings.len(), 2);
+        assert_eq!(settings[0].tag, "liga");
+        assert_eq!(settings[0].value, 0);
+        assert_eq!(settings[1].tag, "tnum");
+        assert_eq!(settings[1].value, 0);
+        assert!(matches!(
+            declaration("font-feature-settings", "normal").expect("normal").1,
+            V::Keyword { ref value } if value == "normal"
+        ));
+        for invalid in ["tnum", "\"tnum\" -1", "\"tnum\" 1 2", "\"toolong\""] {
+            assert!(
+                matches!(
+                    declaration("font-feature-settings", invalid)
+                        .expect("kept")
+                        .1,
+                    V::Unresolved { .. }
+                ),
+                "{invalid}"
+            );
+        }
+    }
+
+    #[test]
+    fn font_variation_settings_parse_finite_axis_values() {
+        let Some((props, V::FontVariationAxes { axes })) = declaration(
+            "font-variation-settings",
+            "\"wght\" 700, \"slnt\" calc(1 - 13)",
+        ) else {
+            panic!("font-variation-settings must parse");
+        };
+        assert_eq!(props, vec![P::FontVariationAxes]);
+        assert_eq!(axes.len(), 2);
+        assert_eq!(axes[0].tag, "slnt");
+        assert!((axes[0].value + 12.0).abs() < 0.000001);
+        assert_eq!(axes[1].tag, "wght");
+        assert!((axes[1].value - 700.0).abs() < 0.000001);
+        assert!(
+            axes.iter()
+                .all(|axis| axis.origin == m::FontVariationAxisOrigin::Explicit)
+        );
+    }
+
+    #[test]
+    fn font_variant_numeric_and_ligatures_map_spec_feature_tags() {
+        let Some((_, V::FontFeatures { settings })) =
+            declaration("font-variant-numeric", "tabular-nums slashed-zero")
+        else {
+            panic!("font-variant-numeric must parse");
+        };
+        assert_eq!(
+            settings
+                .iter()
+                .map(|setting| (setting.tag.as_str(), setting.value))
+                .collect::<Vec<_>>(),
+            vec![("tnum", 1), ("zero", 1)]
+        );
+        assert!(matches!(
+            declaration("font-variant-numeric", "tabular-nums proportional-nums")
+                .expect("kept")
+                .1,
+            V::Unresolved { .. }
+        ));
+
+        let Some((_, V::FontFeatures { settings })) =
+            declaration("font-variant-ligatures", "no-common-ligatures contextual")
+        else {
+            panic!("font-variant-ligatures must parse");
+        };
+        assert_eq!(
+            settings
+                .iter()
+                .map(|setting| (setting.tag.as_str(), setting.value))
+                .collect::<Vec<_>>(),
+            vec![("calt", 1), ("clig", 0), ("liga", 0)]
+        );
+        let Some((_, V::FontFeatures { settings })) = declaration("font-variant-ligatures", "none")
+        else {
+            panic!("none must parse");
+        };
+        assert!(
+            settings
+                .iter()
+                .any(|setting| setting.tag == "liga" && setting.value == 0)
+        );
+    }
+
+    #[test]
+    fn font_variant_caps_position_east_asian_and_width_map_feature_inputs() {
+        for (property, raw, expected) in [
+            (
+                "font-variant-caps",
+                "all-small-caps",
+                vec![("c2sc", 1), ("smcp", 1)],
+            ),
+            ("font-variant-position", "super", vec![("sups", 1)]),
+            (
+                "font-variant-east-asian",
+                "ruby full-width",
+                vec![("fwid", 1), ("ruby", 1)],
+            ),
+        ] {
+            let Some((_, V::FontFeatures { settings })) = declaration(property, raw) else {
+                panic!("{property} must parse");
+            };
+            assert_eq!(
+                settings
+                    .iter()
+                    .map(|setting| (setting.tag.as_str(), setting.value))
+                    .collect::<Vec<_>>(),
+                expected,
+                "{property}: {raw}"
+            );
+        }
+        let Some((_, V::FontVariationAxes { axes })) = declaration("font-stretch", "condensed")
+        else {
+            panic!("font-stretch alias must parse");
+        };
+        assert_eq!(axes.len(), 1);
+        assert_eq!(axes[0].tag, "wdth");
+        assert!((axes[0].value - 75.0).abs() < 0.000001);
     }
 }

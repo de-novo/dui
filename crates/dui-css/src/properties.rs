@@ -20,6 +20,16 @@ pub const DIRECT: &[(&str, P)] = &[
     ("zoom", P::Zoom),
     ("clip-path", P::ClipShape),
     ("clip", P::ClipShape),
+    ("fill", P::FillPaint),
+    ("fill-opacity", P::FillOpacity),
+    ("stroke", P::StrokePaint),
+    ("stroke-width", P::StrokeWidth),
+    ("stroke-linecap", P::StrokeLineCap),
+    ("stroke-linejoin", P::StrokeLineJoin),
+    ("stroke-miterlimit", P::StrokeMiterlimit),
+    ("stroke-dasharray", P::StrokeDashArray),
+    ("stroke-dashoffset", P::StrokeDashOffset),
+    ("stroke-opacity", P::StrokeOpacity),
     ("object-fit", P::ReplacedContentFit),
     ("object-position", P::ReplacedContentPosition),
     ("translate", P::Transform),
@@ -34,6 +44,8 @@ pub const DIRECT: &[(&str, P)] = &[
     ("order", P::Order),
     ("text-align", P::TextAlign),
     ("border-collapse", P::BorderCollapse),
+    ("table-layout", P::TableLayout),
+    ("border-spacing", P::BorderSpacing),
     ("caption-side", P::CaptionSide),
     ("vertical-align", P::VerticalAlign),
     ("text-transform", P::TextTransform),
@@ -55,6 +67,10 @@ pub const DIRECT: &[(&str, P)] = &[
     ("border-left-width", P::BorderLeftWidth),
     ("border-left-color", P::BorderLeftColor),
     ("border-left-style", P::BorderLeftStyle),
+    ("outline-width", P::OutlineWidth),
+    ("outline-style", P::OutlineStyle),
+    ("outline-color", P::OutlineColor),
+    ("outline-offset", P::OutlineOffset),
     ("position", P::Position),
     ("top", P::Top),
     ("right", P::Right),
@@ -285,7 +301,10 @@ pub fn four_sides(raw: &str) -> Option<[&str; 4]> {
 /// same property as the standard name (CSS Basic User Interface 4 §appearance:
 /// `-webkit-appearance`). A declaration using the alias takes part in the cascade as the
 /// standard property, in the same declaration order, exactly as an engine does.
-pub const LEGACY_NAME_ALIASES: &[(&str, &str)] = &[("-webkit-appearance", "appearance")];
+pub const LEGACY_NAME_ALIASES: &[(&str, &str)] = &[
+    ("-webkit-appearance", "appearance"),
+    ("font-stretch", "font-width"),
+];
 
 /// Returns the standard property name for a spec-defined legacy name alias, or `name`.
 pub fn canonical_property_name(name: &str) -> &str {
@@ -409,6 +428,7 @@ pub fn affected(name: &str) -> Vec<P> {
             P::TextDecorationStyle,
             P::TextDecorationColor,
         ],
+        "outline" => vec![P::OutlineWidth, P::OutlineStyle, P::OutlineColor],
         "font" => vec![P::FontSize, P::LineHeight, P::FontFamily, P::FontWeight],
         "flex" => vec![P::Grow, P::Shrink, P::FlexBasis],
         "flex-flow" => vec![P::Direction, P::Wrap],

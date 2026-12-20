@@ -5,6 +5,8 @@
 > 상태: dui 0.4 G3 실험 구현. 1983개 셀 중 368개에 공식 렌더러 증명이 있고 1615개는 아직 unsupported입니다.
 >
 > 목표 역할(2026-12-18 결정): 이 어댑터는 데스크톱과 웹의 GPUI viewer가 사용하는 단일 GPUI renderer의 출발점입니다. GPUI 0.3 업그레이드와 웹 빌드는 [#1494](https://github.com/de-novo/dui/issues/1494)에서 추적합니다.
+>
+> 앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)): 이 렌더러가 모든 상호작용 화면(`dui open`, `dui desktop`, `dui.sh/demo/`)에서 HTML 근사 렌더러와 기본 캡처 PNG 카드를 대체하며, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그립니다. 정적 `dui.sh` 랜딩·문서 페이지만 HTML로 남습니다. `--capture` PNG는 선택적 픽셀 검증 증거로 남습니다. [로드맵](roadmap.md#gpui-app-boundary)을 봅니다.
 
 GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui/)의 독립 Rust 크레이트입니다. 스키마 v1 소스 모델을 읽고 Zed의 공식 UI 프레임워크인 GPUI로 그립니다. 증명 경로는 macOS에서 실제 화면에 표시되는 GPUI 창을 열고, 해당 프로세스의 창을 직접 식별하고, macOS `screencapture`로 그 창을 캡처한 뒤 PNG를 sRGB로 변환하고 캡처 배율 기준 픽셀 assertion을 검사합니다. GPUI 페인팅을 재구현한 것이 아니며 기본 `dui` 렌더 경로에도 포함되지 않습니다.
 

@@ -183,7 +183,7 @@
                 "property": "columnGap",
                 "value": {
                   "kind": "length",
-                  "value": 9,
+                  "value": 22,
                   "unit": "px"
                 },
                 "from": {

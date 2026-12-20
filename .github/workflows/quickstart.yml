@@ -10,6 +10,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # A new commit on the same pull request cancels the superseded run. Push, tag and manual runs
+  # get their own group (the run id), so they are never cancelled or queued behind another run.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   quickstart:
     runs-on: ubuntu-latest
@@ -23,6 +29,10 @@ jobs:
         with:
           node-version: 26
           cache: npm
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          cache-workspace-crates: true
       - name: Build the default install and the development CLI
         run: |
           DUI_INSTALL_DIR="$RUNNER_TEMP/dui-install" DUI_NO_MODIFY_PATH=1 sh scripts/install

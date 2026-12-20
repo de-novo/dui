@@ -894,12 +894,10 @@ fn shorthand_without_local_longhand_expansion(name: &str) -> bool {
             | "contain-intrinsic-size"
             | "container"
             | "font-synthesis"
-            | "font-variant"
             | "list-style"
             | "mask"
             | "mask-border"
             | "offset"
-            | "outline"
             | "overscroll-behavior"
             | "position-try"
             | "scroll-margin"
@@ -2005,6 +2003,38 @@ pub fn container_name_idents(raw: &str) -> Option<Vec<String>> {
     (!out.is_empty()).then_some(out)
 }
 
+/// The decoded names and container type in a `container` shorthand value
+/// (CSS Containment 3 §4.3). An empty name vector is the `none` name value.
+/// CSS-wide keywords are not shorthand component values here; callers handle
+/// them before using this decomposition.
+pub fn container_shorthand_parts(raw: &str) -> Option<(Vec<String>, String)> {
+    let (names, type_) = match raw.split_once('/') {
+        Some((left, right)) => (left.trim(), Some(right.trim())),
+        None => (raw.trim(), None),
+    };
+    let type_value = match type_ {
+        None => "normal",
+        Some(keyword) => {
+            let keyword = keyword.to_ascii_lowercase();
+            match keyword.as_str() {
+                "normal" => "normal",
+                "size" => "size",
+                "inline-size" => "inline-size",
+                _ => return None,
+            }
+        }
+    };
+    if names.is_empty() {
+        return None;
+    }
+    let names = if names.eq_ignore_ascii_case("none") {
+        Vec::new()
+    } else {
+        container_name_idents(names)?
+    };
+    Some((names, type_value.to_owned()))
+}
+
 /// Container facts for one `@container` prelude (CSS Containment 3 §4.4). Width and
 /// inline-size leaves are structured. Boolean combinations over those leaves keep a
 /// typed tree for tri-state evaluation; non-width and style features stay explicit
@@ -2058,6 +2088,7 @@ impl IntoLength for Option<m::StyleValue> {
         match self? {
             m::StyleValue::Length { value, unit } => Some(m::Length { value, unit }),
             m::StyleValue::Clamp { .. }
+            | m::StyleValue::LengthExpression { .. }
             | m::StyleValue::Color { .. }
             | m::StyleValue::Number { .. }
             | m::StyleValue::Keyword { .. }
@@ -2067,6 +2098,10 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::Image { .. }
             | m::StyleValue::ClipShape { .. }
             | m::StyleValue::ScrollbarColor { .. }
+            | m::StyleValue::FontFeatures { .. }
+            | m::StyleValue::FontVariationAxes { .. }
+            | m::StyleValue::DashPattern { .. }
+            | m::StyleValue::BorderSpacing { .. }
             | m::StyleValue::Position { .. }
             | m::StyleValue::Token { .. }
             | m::StyleValue::Unresolved { .. } => None,
@@ -2399,17 +2434,10 @@ pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<
     let mut pos = 0usize;
     let mut depth = 0usize;
     let mut quote = None;
-    let mut escaped = false;
     while pos < selector.len() {
         let c = selector[pos..].chars().next().unwrap_or('\0');
-        if escaped {
-            escaped = false;
-            pos += c.len_utf8();
-            continue;
-        }
         if c == '\\' {
-            escaped = true;
-            pos += 1;
+            pos = crate::syntax::consume_css_escape(selector, pos).unwrap_or(pos + 1);
             continue;
         }
         if let Some(mark) = quote {
@@ -2583,6 +2611,37 @@ fn raw_unresolved(text: &str, reason: &str) -> m::StyleValue {
     }
 }
 
+/// How a property's grammar consumes dimensionless numbers in math functions.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum MathNumberKind {
+    /// `<integer>` only: number-typed calculations are valid and round to the
+    /// nearest integer at the end of the conversion (CSS Values 4 §10.9).
+    Integer,
+    /// `<number>` only: number-typed calculations are valid as written.
+    Number,
+    /// The grammar accepts both a dimensionless number and a length or
+    /// percentage, so either math result type is valid.
+    NumberOrLength,
+}
+
+fn math_number_kind(css_property: &str) -> Option<MathNumberKind> {
+    Some(match css_property {
+        "z-index" | "order" | "orphans" | "widows" | "column-count" => MathNumberKind::Integer,
+        "opacity" | "flex-grow" | "flex-shrink" | "font-weight" | "font-size-adjust" => {
+            MathNumberKind::Number
+        }
+        "line-height" | "tab-size" => MathNumberKind::NumberOrLength,
+        _ => return None,
+    })
+}
+
+/// CSS Values and Units 4 §5.2: rounding to the nearest integer rounds in the
+/// direction of +∞ when the fractional portion is exactly 0.5.
+fn round_math_integer(value: f64) -> f64 {
+    let rounded = (value + 0.5).floor();
+    if rounded == 0.0 { 0.0 } else { rounded }
+}
+
 pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     let raw = raw.trim();
     if raw.contains("var(") {
@@ -2599,6 +2658,19 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             | "zoom"
             | "clip-path"
             | "clip"
+            | "font-feature-settings"
+            | "font-kerning"
+            | "font-optical-sizing"
+            | "font-stretch"
+            | "font-variant-alternates"
+            | "font-variant-caps"
+            | "font-variant-east-asian"
+            | "font-variant-emoji"
+            | "font-variant-ligatures"
+            | "font-variant-numeric"
+            | "font-variant-position"
+            | "font-variation-settings"
+            | "font-width"
             | "text-decoration-line"
             | "text-decoration-color"
             | "text-decoration-style"
@@ -2606,6 +2678,21 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             | "text-underline-offset"
             | "text-underline-position"
             | "text-decoration-skip-ink"
+            | "outline-width"
+            | "outline-style"
+            | "outline-color"
+            | "outline-offset"
+            | "fill"
+            | "fill-opacity"
+            | "stroke"
+            | "stroke-width"
+            | "stroke-linecap"
+            | "stroke-linejoin"
+            | "stroke-miterlimit"
+            | "stroke-dasharray"
+            | "stroke-dashoffset"
+            | "stroke-opacity"
+            | "border-spacing"
             | "object-fit"
             | "object-position"
     ) && let Some((_, value)) = declaration(css_property, raw)
@@ -2621,6 +2708,34 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         } else {
             raw_unresolved(raw, "Unsupported word-break value")
         };
+    }
+    if css_property == "text-overflow" {
+        if let Some(keyword) = css_wide_keyword(raw) {
+            return m::StyleValue::Keyword {
+                value: keyword.into(),
+            };
+        }
+        let lower = raw.to_ascii_lowercase();
+        if matches!(lower.as_str(), "clip" | "ellipsis") {
+            return m::StyleValue::Keyword { value: lower };
+        }
+        let parts = crate::value::css_components(raw).unwrap_or_default();
+        if parts.len() > 1 {
+            return raw_unresolved(
+                raw,
+                "text-overflow two-edge values are not representable in the model",
+            );
+        }
+        if raw.starts_with('\'') || raw.starts_with('"') {
+            return raw_unresolved(
+                raw,
+                "text-overflow string requires proof that the fonts cover its glyphs",
+            );
+        }
+        if lower == "fade" || lower.starts_with("fade(") {
+            return raw_unresolved(raw, "text-overflow fade is not representable in the model");
+        }
+        return raw_unresolved(raw, "Unsupported text-overflow value");
     }
     if css_property == "container-type" {
         let value = raw.to_ascii_lowercase();
@@ -2658,44 +2773,83 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         css_property,
         "grid-column-start" | "grid-column-end" | "grid-row-start" | "grid-row-end"
     );
+    let whole_math_function = crate::math::complete_math_function_value(raw);
     if let Some((_, value)) = declaration(css_property, raw)
-        && (!matches!(value, m::StyleValue::Unresolved { .. })
+        && (!matches!(value, m::StyleValue::Unresolved { .. }) && !whole_math_function
             || grid_line_property
             || implicit_grid)
     {
         return value;
     }
-    if raw.contains("calc(")
-        || raw.contains("clamp(")
-        || raw.contains("min(")
-        || raw.contains("max(")
+    let lower = raw.to_ascii_lowercase();
+    if lower.contains("calc(")
+        || lower.contains("clamp(")
+        || lower.contains("min(")
+        || lower.contains("max(")
     {
-        if (raw.starts_with("calc(") || raw.starts_with("min(") || raw.starts_with("max("))
+        let number_kind = math_number_kind(css_property);
+        if (raw.starts_with("calc(")
+            || raw.starts_with("min(")
+            || raw.starts_with("max(")
+            || raw.starts_with("clamp("))
             && let Some(value) =
                 crate::evaluation::calc_value(raw, &std::collections::BTreeMap::new())
         {
             match value {
                 crate::evaluation::CalcValue::Length(length) => {
-                    return m::StyleValue::Length {
-                        value: length.value,
-                        unit: length.unit,
-                    };
+                    // A length-typed calculation is only valid where the property's
+                    // grammar accepts a length. On `<integer>`/`<number>`-only
+                    // properties fall through to the property-appropriate error.
+                    if !matches!(
+                        number_kind,
+                        Some(MathNumberKind::Integer | MathNumberKind::Number)
+                    ) {
+                        return m::StyleValue::Length {
+                            value: length.value,
+                            unit: length.unit,
+                        };
+                    }
                 }
-                crate::evaluation::CalcValue::Number(value)
-                    if matches!(
-                        css_property,
-                        "line-height" | "opacity" | "flex-grow" | "flex-shrink" | "order"
-                    ) =>
-                {
-                    return m::StyleValue::Number { value };
-                }
-                crate::evaluation::CalcValue::Number(_) => {}
+                crate::evaluation::CalcValue::Number(value) => match number_kind {
+                    Some(MathNumberKind::Integer) => {
+                        return m::StyleValue::Number {
+                            value: round_math_integer(value),
+                        };
+                    }
+                    Some(MathNumberKind::Number | MathNumberKind::NumberOrLength) => {
+                        return m::StyleValue::Number { value };
+                    }
+                    None => {}
+                },
             }
         }
-        if let Some(value) = crate::value::length(raw) {
+        // `<integer>`/`<number>`-only grammars reject length math outright; parsing
+        // the text as a length here would invent a value the property cannot take.
+        if !matches!(
+            number_kind,
+            Some(MathNumberKind::Integer | MathNumberKind::Number)
+        ) && let Some(value) = crate::value::length(raw)
+        {
             return value;
         }
-        return raw_unresolved(raw, m::PENDING_CSS_CALCULATION);
+        let reason = if whole_math_function {
+            let expectation = match number_kind {
+                Some(MathNumberKind::Integer | MathNumberKind::Number) => {
+                    crate::math::MathTypeExpectation::Number
+                }
+                Some(MathNumberKind::NumberOrLength) | None => {
+                    crate::math::MathTypeExpectation::LengthPercentage
+                }
+            };
+            crate::math::typed_expression(raw, expectation)
+                .err()
+                .map_or(m::PENDING_CSS_CALCULATION.into(), |error| {
+                    error.reason().to_owned()
+                })
+        } else {
+            m::PENDING_CSS_CALCULATION.into()
+        };
+        return raw_unresolved(raw, &reason);
     }
     if css_property == "backdrop-filter"
         && let Some(inner) = raw.strip_prefix("blur(").and_then(|v| v.strip_suffix(')'))
@@ -3039,6 +3193,7 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
             "border-left-style",
             "border-left-color",
         ]),
+        "outline" => Some(vec!["outline-width", "outline-style", "outline-color"]),
         "flex" => Some(vec!["flex-grow", "flex-shrink", "flex-basis"]),
         "flex-flow" => Some(vec!["flex-direction", "flex-wrap"]),
         "place-items" => Some(vec!["align-items", "justify-items"]),
@@ -3046,10 +3201,33 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
         "place-content" => Some(vec!["align-content", "justify-content"]),
         "font" => Some(vec![
             "font-style",
+            "font-variant-caps",
             "font-weight",
+            "font-width",
             "font-size",
             "line-height",
             "font-family",
+            "font-feature-settings",
+            "font-kerning",
+            "font-language-override",
+            "font-optical-sizing",
+            "font-size-adjust",
+            "font-variant-alternates",
+            "font-variant-east-asian",
+            "font-variant-emoji",
+            "font-variant-ligatures",
+            "font-variant-numeric",
+            "font-variant-position",
+            "font-variation-settings",
+        ]),
+        "font-variant" => Some(vec![
+            "font-variant-ligatures",
+            "font-variant-caps",
+            "font-variant-alternates",
+            "font-variant-numeric",
+            "font-variant-east-asian",
+            "font-variant-position",
+            "font-variant-emoji",
         ]),
         "text-decoration" => Some(vec![
             "text-decoration-line",
@@ -3173,6 +3351,79 @@ fn parse_border_parts(raw: &str) -> Option<BorderParts<'_>> {
     Some(out)
 }
 
+struct OutlineParts<'a> {
+    width: Option<&'a str>,
+    style: Option<&'a str>,
+    color: Option<&'a str>,
+}
+
+/// CSS Basic User Interface 4 §3.1: `<'outline-width'> || <'outline-style'> ||
+/// <'outline-color'>`. The shorthand deliberately does not write `outline-offset`.
+/// `auto` is ambiguous between the style and the color: a lone `auto`, or `auto` with
+/// a width but no explicit color, sets both outline-style and outline-color; `auto`
+/// with an explicit color sets only the style. `auto` together with an explicit line
+/// style cannot mean anything and the declaration is invalid, matching the reference
+/// engine.
+fn parse_outline_parts(raw: &str) -> Option<OutlineParts<'_>> {
+    let mut width = None;
+    let mut style = None;
+    let mut color = None;
+    let mut auto = None;
+    let words = css_words(raw);
+    if words.is_empty() || words.len() > 3 {
+        return None;
+    }
+    for word in words {
+        let lower = word.to_ascii_lowercase();
+        if lower == "auto" {
+            if auto.replace(word).is_some() {
+                return None;
+            }
+        } else if matches!(
+            lower.as_str(),
+            "none"
+                | "dotted"
+                | "dashed"
+                | "solid"
+                | "double"
+                | "groove"
+                | "ridge"
+                | "inset"
+                | "outset"
+        ) {
+            if style.replace(word).is_some() {
+                return None;
+            }
+        } else if crate::value::border_width_keyword_px(&lower).is_some()
+            || crate::value::length(word).is_some()
+        {
+            if width.replace(word).is_some() {
+                return None;
+            }
+        } else if color_like(word) || lower == "-webkit-focus-ring-color" {
+            if color.replace(word).is_some() {
+                return None;
+            }
+        } else {
+            return None;
+        }
+    }
+    if let Some(auto_word) = auto {
+        if style.is_some() {
+            return None;
+        }
+        style = Some(auto_word);
+        if color.is_none() {
+            color = Some(auto_word);
+        }
+    }
+    Some(OutlineParts {
+        width,
+        style,
+        color,
+    })
+}
+
 fn flex_basis_word(word: &str) -> bool {
     let css_dimension = word
         .strip_suffix('%')
@@ -3265,43 +3516,67 @@ fn parse_font(raw: &str) -> Option<Vec<(&'static str, String)>> {
     ) {
         return None;
     }
-    let mut style: Option<&str> = None;
+    let mut style: Option<String> = None;
+    let mut variant_caps: Option<&str> = None;
     let mut weight: Option<&str> = None;
+    let mut width: Option<&str> = None;
     let mut size_index = None;
-    for (index, word) in words.iter().enumerate() {
+    let mut index = 0usize;
+    while index < words.len() {
+        let word = words[index];
         let first = word.split('/').next().unwrap_or(word);
         if font_size_word(first) {
             size_index = Some(index);
             break;
         }
         let lower = word.to_ascii_lowercase();
-        if matches!(
-            lower.as_str(),
-            "normal"
-                | "italic"
-                | "oblique"
-                | "small-caps"
-                | "ultra-condensed"
-                | "extra-condensed"
-                | "condensed"
-                | "semi-condensed"
-                | "semi-expanded"
-                | "expanded"
-                | "extra-expanded"
-                | "ultra-expanded"
-        ) {
-            if (lower == "italic" || lower == "oblique") && style.replace(word).is_some() {
-                return None;
+        match lower.as_str() {
+            "italic" | "oblique" => {
+                if style.is_some() {
+                    return None;
+                }
+                let mut parsed_style = lower.clone();
+                if lower == "oblique"
+                    && let Some(angle) = words.get(index + 1)
+                    && let Some(degrees) = angle
+                        .strip_suffix("deg")
+                        .and_then(|number| number.parse::<f64>().ok())
+                    && degrees.is_finite()
+                    && (-90.0..=90.0).contains(&degrees)
+                {
+                    parsed_style.push(' ');
+                    parsed_style.push_str(angle);
+                    index += 1;
+                }
+                style = Some(parsed_style);
             }
-        } else if matches!(lower.as_str(), "bold" | "bolder" | "lighter")
-            || word.parse::<u16>().is_ok_and(|n| (1..=1000).contains(&n))
-        {
-            if weight.replace(word).is_some() {
-                return None;
+            "small-caps" => {
+                if variant_caps.replace(word).is_some() {
+                    return None;
+                }
             }
-        } else {
-            return None;
+            "ultra-condensed" | "extra-condensed" | "condensed" | "semi-condensed"
+            | "semi-expanded" | "expanded" | "extra-expanded" | "ultra-expanded" => {
+                if width.replace(word).is_some() {
+                    return None;
+                }
+            }
+            "normal" => {
+                // `normal` is legal for several optional prefix longhands. All of those
+                // initial values are `normal`, so the shorthand need not disambiguate it.
+            }
+            _ if matches!(lower.as_str(), "bold" | "bolder" | "lighter")
+                || word
+                    .parse::<f64>()
+                    .is_ok_and(|number| number.is_finite() && (1.0..=1000.0).contains(&number)) =>
+            {
+                if weight.replace(word).is_some() {
+                    return None;
+                }
+            }
+            _ => return None,
         }
+        index += 1;
     }
     let size_index = size_index?;
     if size_index + 1 >= words.len() {
@@ -3332,8 +3607,13 @@ fn parse_font(raw: &str) -> Option<Vec<(&'static str, String)>> {
         return None;
     }
     let mut out = vec![
-        ("font-style", style.unwrap_or("normal").to_owned()),
+        ("font-style", style.unwrap_or_else(|| "normal".to_owned())),
+        (
+            "font-variant-caps",
+            variant_caps.unwrap_or("normal").to_owned(),
+        ),
         ("font-weight", weight.unwrap_or("normal").to_owned()),
+        ("font-width", width.unwrap_or("normal").to_owned()),
         ("font-size", size.to_owned()),
         (
             "line-height",
@@ -3342,6 +3622,150 @@ fn parse_font(raw: &str) -> Option<Vec<(&'static str, String)>> {
         ("font-family", family),
     ];
     out.sort_by_key(|(name, _)| *name);
+    Some(out)
+}
+
+fn font_variant_token_category(token: &str) -> Option<&'static str> {
+    let lower = token.to_ascii_lowercase();
+    if [
+        "common-ligatures",
+        "no-common-ligatures",
+        "discretionary-ligatures",
+        "no-discretionary-ligatures",
+        "historical-ligatures",
+        "no-historical-ligatures",
+        "contextual",
+        "no-contextual",
+    ]
+    .contains(&lower.as_str())
+    {
+        return Some("font-variant-ligatures");
+    }
+    if [
+        "small-caps",
+        "all-small-caps",
+        "petite-caps",
+        "all-petite-caps",
+        "unicase",
+        "titling-caps",
+    ]
+    .contains(&lower.as_str())
+    {
+        return Some("font-variant-caps");
+    }
+    if lower == "historical-forms"
+        || [
+            "stylistic(",
+            "styleset(",
+            "character-variant(",
+            "swash(",
+            "ornaments(",
+            "annotation(",
+        ]
+        .iter()
+        .any(|prefix| lower.starts_with(prefix) && lower.ends_with(')'))
+    {
+        return Some("font-variant-alternates");
+    }
+    if [
+        "lining-nums",
+        "oldstyle-nums",
+        "proportional-nums",
+        "tabular-nums",
+        "diagonal-fractions",
+        "stacked-fractions",
+        "ordinal",
+        "slashed-zero",
+    ]
+    .contains(&lower.as_str())
+    {
+        return Some("font-variant-numeric");
+    }
+    if [
+        "jis78",
+        "jis83",
+        "jis90",
+        "jis04",
+        "simplified",
+        "traditional",
+        "full-width",
+        "proportional-width",
+        "ruby",
+    ]
+    .contains(&lower.as_str())
+    {
+        return Some("font-variant-east-asian");
+    }
+    if matches!(lower.as_str(), "sub" | "super") {
+        return Some("font-variant-position");
+    }
+    if matches!(lower.as_str(), "text" | "emoji" | "unicode") {
+        return Some("font-variant-emoji");
+    }
+    None
+}
+
+fn parse_font_variant(raw: &str) -> Option<Vec<(&'static str, String)>> {
+    const LONGHANDS: [&str; 7] = [
+        "font-variant-ligatures",
+        "font-variant-caps",
+        "font-variant-alternates",
+        "font-variant-numeric",
+        "font-variant-east-asian",
+        "font-variant-position",
+        "font-variant-emoji",
+    ];
+    let words = css_words(raw.trim());
+    if words.is_empty() {
+        return None;
+    }
+    if words.len() == 1 && words[0].eq_ignore_ascii_case("normal") {
+        return Some(
+            LONGHANDS
+                .iter()
+                .map(|property| (*property, "normal".to_owned()))
+                .collect(),
+        );
+    }
+    if words.len() == 1 && words[0].eq_ignore_ascii_case("none") {
+        return Some(
+            LONGHANDS
+                .iter()
+                .map(|property| {
+                    (
+                        *property,
+                        if *property == "font-variant-ligatures" {
+                            "none".to_owned()
+                        } else {
+                            "normal".to_owned()
+                        },
+                    )
+                })
+                .collect(),
+        );
+    }
+    let mut groups: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for word in words {
+        let category = font_variant_token_category(word)?;
+        groups.entry(category).or_default().push(word);
+    }
+    let mut out = Vec::new();
+    for property in LONGHANDS {
+        let value = groups
+            .get(property)
+            .map(|tokens| tokens.join(" "))
+            .unwrap_or_else(|| "normal".to_owned());
+        if groups.contains_key(property) {
+            let parsed = declaration(property, &value)?;
+            if matches!(parsed.1, m::StyleValue::Unresolved { .. }) {
+                // When one component cannot even be decomposed locally, keep the whole
+                // shorthand unresolved instead of accidentally applying only part of it.
+                // Valid but font-dependent alternates use the same conservative path.
+                return None;
+            }
+        }
+        out.push((property, value));
+    }
     Some(out)
 }
 
@@ -3938,9 +4362,17 @@ pub fn expand_declaration(
         }
     };
     if let Some(targets) = shorthand_targets(name) {
+        // `font` resets `font-size-adjust` and `font-language-override` per CSS Fonts 4
+        // §3.1, but no part of the pipeline can consume those properties at any value:
+        // emitting their undecomposed entries only falsely degraded every element whose
+        // font shorthand cannot be expanded locally. A direct author declaration still
+        // surfaces through the ordinary unmodeled-evidence path.
+        let consumable = |property: &str| {
+            name != "font" || !matches!(property, "font-size-adjust" | "font-language-override")
+        };
         let opaque = css_wide_keyword(value).is_none() && value.contains("var(");
         if let Some(keyword) = css_wide_keyword(value) {
-            for property in targets {
+            for property in targets.iter().copied().filter(|p| consumable(p)) {
                 longhands.push(longhand(property, keyword));
             }
             return m::BuiltCssDeclaration {
@@ -3959,7 +4391,7 @@ pub fn expand_declaration(
             } else {
                 "Cannot decompose CSS shorthand locally"
             };
-            for property in targets {
+            for property in targets.iter().copied().filter(|p| consumable(p)) {
                 longhands.push(m::BuiltCssLonghand {
                     css_property: property.into(),
                     value: raw_unresolved(value, reason),
@@ -4305,6 +4737,37 @@ pub fn expand_declaration(
                 }
             }
         }
+        "outline" => {
+            let targets = ["outline-width", "outline-style", "outline-color"];
+            let Some(parts) = parse_outline_parts(value) else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &targets.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>(),
+                );
+                return m::BuiltCssDeclaration {
+                    css_property: name.into(),
+                    important,
+                    longhands,
+                    omitted_longhand_resets: resets,
+                    from,
+                };
+            };
+            let explicit = [
+                ("outline-width", parts.width, "medium"),
+                ("outline-style", parts.style, "none"),
+                ("outline-color", parts.color, "auto"),
+            ];
+            for (property, found, initial) in explicit {
+                if let Some(token) = found {
+                    longhands.push(longhand(property, token));
+                } else {
+                    resets.push(m::BuiltCssLonghand {
+                        css_property: property.into(),
+                        value: typed_value(property, initial),
+                    });
+                }
+            }
+        }
         "flex" => {
             if let Some([grow, shrink, basis]) = parse_flex(value) {
                 longhands.push(longhand("flex-grow", grow));
@@ -4397,58 +4860,75 @@ pub fn expand_declaration(
                 push_shorthand_failure(&mut longhands, &[first.into(), second.into()]);
             }
         }
+        "font-variant" => {
+            if let Some(parts) = parse_font_variant(value) {
+                for (property, token) in parts {
+                    longhands.push(longhand(property, &token));
+                }
+            } else {
+                let targets = shorthand_targets(name).unwrap_or_default();
+                push_shorthand_failure(
+                    &mut longhands,
+                    &targets.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>(),
+                );
+            }
+        }
         "font" => {
             if let Some(parts) = parse_font(value) {
                 for (property, token) in parts {
                     longhands.push(longhand(property, &token));
                 }
+                // CSS Fonts 4 §3.1 resets every font sub-property not written by the
+                // shorthand. The reset evidence stays for the properties this model
+                // consumes; font-size-adjust and font-language-override resets are
+                // not emitted because no part of the pipeline can consume those
+                // properties at any value: at their initial values the entries only
+                // falsely degraded every font-shorthand element as unmodeled, while
+                // a direct author declaration still surfaces through the ordinary
+                // unmodeled-evidence path.
+                for (property, initial) in [
+                    ("font-feature-settings", "normal"),
+                    ("font-kerning", "auto"),
+                    ("font-optical-sizing", "auto"),
+                    ("font-variant-alternates", "normal"),
+                    ("font-variant-east-asian", "normal"),
+                    ("font-variant-emoji", "normal"),
+                    ("font-variant-ligatures", "normal"),
+                    ("font-variant-numeric", "normal"),
+                    ("font-variant-position", "normal"),
+                    ("font-variation-settings", "normal"),
+                ] {
+                    resets.push(m::BuiltCssLonghand {
+                        css_property: property.into(),
+                        value: typed_value(property, initial),
+                    });
+                }
             } else {
+                let targets = shorthand_targets(name).unwrap_or_default();
                 push_shorthand_failure(
                     &mut longhands,
-                    &[
-                        "font-style".into(),
-                        "font-weight".into(),
-                        "font-size".into(),
-                        "line-height".into(),
-                        "font-family".into(),
-                    ],
+                    &targets
+                        .iter()
+                        .filter(|property| {
+                            !matches!(**property, "font-size-adjust" | "font-language-override")
+                        })
+                        .map(|v| (*v).to_owned())
+                        .collect::<Vec<_>>(),
                 );
             }
         }
         // CSS Containment 3 §4.3: `<'container-name'> [ / <'container-type'> ]?` where the
         // omitted longhand resets to its initial value like every shorthand expansion.
         "container" => {
-            let decompose = || {
-                let (names, type_) = match value.split_once('/') {
-                    Some((left, right)) => (left.trim(), Some(right.trim())),
-                    None => (value.trim(), None),
-                };
-                let type_value = match type_ {
-                    None => "normal",
-                    Some(keyword) => {
-                        let keyword = keyword.to_ascii_lowercase();
-                        match keyword.as_str() {
-                            "normal" => "normal",
-                            "size" => "size",
-                            "inline-size" => "inline-size",
-                            _ => return None,
-                        }
-                    }
-                };
-                let names_value = if names.eq_ignore_ascii_case("none") || names.is_empty() {
-                    if names.is_empty() {
-                        return None;
-                    }
-                    "none".to_owned()
-                } else {
-                    container_name_idents(names)?.join(" ")
-                };
-                Some((names_value, type_value.to_owned()))
-            };
             if let Some(keyword) = css_wide_keyword(value) {
                 longhands.push(longhand("container-name", keyword));
                 longhands.push(longhand("container-type", keyword));
-            } else if let Some((names, type_)) = decompose() {
+            } else if let Some((names, type_)) = container_shorthand_parts(value) {
+                let names = if names.is_empty() {
+                    "none".to_owned()
+                } else {
+                    names.join(" ")
+                };
                 longhands.push(longhand("container-name", &names));
                 longhands.push(longhand("container-type", &type_));
             } else {
@@ -4635,6 +5115,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Order => "order",
         P::TextAlign => "text-align",
         P::BorderCollapse => "border-collapse",
+        P::TableLayout => "table-layout",
+        P::BorderSpacing => "border-spacing",
         P::CaptionSide => "caption-side",
         P::VerticalAlign => "vertical-align",
         P::TextTransform => "text-transform",
@@ -4700,6 +5182,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::FontSize => "font-size",
         P::FontWeight => "font-weight",
         P::FontStyle => "font-style",
+        P::FontFeatures => "font-feature-settings",
+        P::FontVariationAxes => "font-variation-settings",
         P::LineHeight => "line-height",
         P::LetterSpacing => "letter-spacing",
         P::TextDecorationLine => "text-decoration-line",
@@ -4755,8 +5239,19 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::ScrollbarWidth => "scrollbar-width",
         P::ScrollbarColor => "scrollbar-color",
         P::ScrollbarGutter => "scrollbar-gutter",
+        P::FillPaint => "fill",
+        P::FillOpacity => "fill-opacity",
+        P::StrokePaint => "stroke",
+        P::StrokeWidth => "stroke-width",
+        P::StrokeLineCap => "stroke-linecap",
+        P::StrokeLineJoin => "stroke-linejoin",
+        P::StrokeMiterlimit => "stroke-miterlimit",
+        P::StrokeDashArray => "stroke-dasharray",
+        P::StrokeDashOffset => "stroke-dashoffset",
+        P::StrokeOpacity => "stroke-opacity",
         P::ReplacedContentFit => "object-fit",
         P::ReplacedContentPosition => "object-position",
+        P::InlineTruncation => "text-overflow",
         P::ListStyleType => "list-style-type",
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",
@@ -4764,6 +5259,10 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Isolation => "isolation",
         P::Transform => "transform",
         P::TransformOriginX | P::TransformOriginY => "transform-origin",
+        P::OutlineColor => "outline-color",
+        P::OutlineStyle => "outline-style",
+        P::OutlineWidth => "outline-width",
+        P::OutlineOffset => "outline-offset",
         // Line clamping comes only from the `-webkit-line-clamp` / `line-clamp` shorthands
         // together with the box's display (CSS Overflow 4 §line-clamp), never from one
         // CSS longhand of the reference engine.
@@ -5034,6 +5533,60 @@ mod tests {
             assert_eq!(ast.compounds[0].attributes[0].value.as_deref(), Some(value));
             assert_eq!(parse_file(&file).model.rules.len(), 2);
         }
+    }
+
+    #[test]
+    fn escaped_id_selectors_keep_rule_structure_and_clean_ast() {
+        for selector in [
+            r"#\# .probe",
+            r"#\31 23 .probe",
+            r":is(*,#\#) .probe",
+            r":where(#\#) .probe",
+            r":not(#\#) .probe",
+            r":has(#\#) .probe",
+        ] {
+            let css = format!("{selector}{{display:flex}}.after{{display:grid}}");
+            let file = crate::StylesheetFile::parse("bundle.css", css).expect("stylesheet");
+            assert!(
+                !crate::syntax::has_structural_error(&file.src, file.tree.root_node()),
+                "{selector}: {}",
+                file.tree.root_node().to_sexp()
+            );
+            let table = parse_file(&file).model;
+            assert_eq!(table.rules.len(), 2, "{selector}: {:#?}", table.rules);
+            assert_eq!(table.rules[0].selector, selector);
+            assert!(
+                !table.rules[0].selector_ast.parse_error,
+                "{selector}: {:?}",
+                table.rules[0].selector_ast
+            );
+            assert!(
+                !table.rules[0]
+                    .match_limits
+                    .iter()
+                    .any(|limit| limit == "css-parse-error"),
+                "{selector}: {:?}",
+                table.rules[0].match_limits
+            );
+            assert_eq!(table.rules[1].selector, ".after");
+        }
+    }
+
+    #[test]
+    fn escaped_hex_ids_stay_inside_their_selector_compound() {
+        let (ast, _, _) = parse_selector(r"#\31 23 .probe");
+        assert!(!ast.parse_error, "{ast:?}");
+        assert_eq!(ast.compounds.len(), 2, "{ast:?}");
+        assert_eq!(ast.combinators, vec![m::CssCombinator::Descendant]);
+        assert_eq!(ast.compounds[0].ids, vec!["123"]);
+        assert_eq!(ast.compounds[1].classes, vec!["probe"]);
+
+        let (ast, _, _) = parse_selector(r":is(#\31 23) .probe");
+        assert!(!ast.parse_error, "{ast:?}");
+        let nested = &ast.compounds[0].pseudo_classes[0].selectors[0];
+        assert_eq!(nested.compounds.len(), 1, "{nested:?}");
+        assert!(nested.combinators.is_empty(), "{nested:?}");
+        assert_eq!(nested.compounds[0].ids, vec!["123"]);
     }
 
     #[test]
@@ -5387,6 +5940,30 @@ mod tests {
             }),
             "the escape terminator is part of the first name, not a name separator: {escaped:#?}"
         );
+    }
+
+    #[test]
+    fn container_shorthand_parts_decode_names_type_and_none() {
+        assert_eq!(
+            container_shorthand_parts("Panel sidebar / INLINE-SIZE"),
+            Some((vec!["Panel".into(), "sidebar".into()], "inline-size".into()))
+        );
+        assert_eq!(
+            container_shorthand_parts("none / size"),
+            Some((Vec::new(), "size".into()))
+        );
+        assert_eq!(
+            container_shorthand_parts("panel"),
+            Some((vec!["panel".into()], "normal".into()))
+        );
+        for invalid in [
+            "",
+            "panel / layout",
+            "panel / inline-size / size",
+            "and / inline-size",
+        ] {
+            assert_eq!(container_shorthand_parts(invalid), None, "{invalid}");
+        }
     }
 
     #[test]
@@ -6346,6 +6923,115 @@ mod tests {
     }
 
     #[test]
+    fn font_shorthand_writes_width_variant_caps_and_reset_font_shaping_inputs() {
+        let parsed = expand_declaration(
+            "font",
+            "small-caps condensed bold 12px Inter",
+            false,
+            source("font:small-caps condensed bold 12px Inter;"),
+        );
+        assert_eq!(parsed.longhands.len(), 7, "{parsed:#?}");
+        assert_eq!(parsed.omitted_longhand_resets.len(), 10, "{parsed:#?}");
+        let width = parsed
+            .longhands
+            .iter()
+            .find(|longhand| longhand.css_property == "font-width")
+            .expect("font-width longhand");
+        assert!(
+            matches!(&width.value, m::StyleValue::FontVariationAxes { axes }
+                if axes.len() == 1 && axes[0].tag == "wdth" && (axes[0].value - 75.0).abs() < 0.000001),
+            "{width:#?}"
+        );
+        let caps = parsed
+            .longhands
+            .iter()
+            .find(|longhand| longhand.css_property == "font-variant-caps")
+            .expect("font-variant-caps longhand");
+        assert!(
+            matches!(&caps.value, m::StyleValue::FontFeatures { settings }
+                if settings.len() == 1 && settings[0].tag == "smcp" && settings[0].value == 1),
+            "{caps:#?}"
+        );
+        for property in [
+            "font-feature-settings",
+            "font-kerning",
+            "font-optical-sizing",
+            "font-variant-ligatures",
+            "font-variant-numeric",
+            "font-variation-settings",
+        ] {
+            assert!(
+                parsed
+                    .omitted_longhand_resets
+                    .iter()
+                    .any(|longhand| longhand.css_property == property),
+                "missing reset {property}: {parsed:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn font_variant_shorthand_distributes_independent_feature_groups() {
+        let parsed = expand_declaration(
+            "font-variant",
+            "small-caps tabular-nums no-common-ligatures",
+            false,
+            source("font-variant:small-caps tabular-nums no-common-ligatures;"),
+        );
+        assert_eq!(parsed.longhands.len(), 7, "{parsed:#?}");
+        let features = |property: &str| {
+            parsed
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .expect(property)
+                .value
+                .clone()
+        };
+        assert!(
+            matches!(features("font-variant-numeric"), m::StyleValue::FontFeatures { ref settings }
+                if settings.iter().any(|setting| setting.tag == "tnum" && setting.value == 1))
+        );
+        assert!(
+            matches!(features("font-variant-ligatures"), m::StyleValue::FontFeatures { ref settings }
+                if settings.iter().any(|setting| setting.tag == "liga" && setting.value == 0))
+        );
+        assert!(
+            matches!(features("font-variant-caps"), m::StyleValue::FontFeatures { ref settings }
+                if settings.iter().any(|setting| setting.tag == "smcp" && setting.value == 1))
+        );
+        assert!(
+            matches!(features("font-variant-east-asian"), m::StyleValue::Keyword { ref value } if value == "normal")
+        );
+
+        let none = expand_declaration("font-variant", "none", false, source("font-variant:none;"));
+        let ligatures = none
+            .longhands
+            .iter()
+            .find(|longhand| longhand.css_property == "font-variant-ligatures")
+            .expect("ligatures");
+        assert!(
+            matches!(&ligatures.value, m::StyleValue::FontFeatures { settings }
+                if settings.iter().any(|setting| setting.tag == "liga" && setting.value == 0)),
+            "{ligatures:#?}"
+        );
+
+        let invalid = expand_declaration(
+            "font-variant",
+            "tabular-nums proportional-nums",
+            false,
+            source("font-variant:tabular-nums proportional-nums;"),
+        );
+        assert!(
+            invalid
+                .longhands
+                .iter()
+                .all(|longhand| matches!(&longhand.value, m::StyleValue::Unresolved { .. })),
+            "{invalid:#?}"
+        );
+    }
+
+    #[test]
     fn background_shorthand_decomposes_position_and_resets_omitted_parts() {
         let declaration = expand_declaration("background", "0 0", false, source("background:0 0;"));
         assert!(declaration.longhands.iter().any(|longhand| {
@@ -6557,6 +7243,33 @@ mod tests {
     }
 
     #[test]
+    fn text_overflow_accepts_end_modes_and_keeps_unproven_strings_unresolved() {
+        for (raw, expected) in [
+            ("clip", "clip"),
+            ("ELLIPSIS", "ellipsis"),
+            ("inherit", "inherit"),
+            ("unset", "unset"),
+        ] {
+            assert!(
+                matches!(typed_value("text-overflow", raw), m::StyleValue::Keyword { value } if value == expected),
+                "{raw}"
+            );
+        }
+        assert!(matches!(
+            typed_value("text-overflow", "\"..\""),
+            m::StyleValue::Unresolved { ref reason, .. } if reason.contains("glyph")
+        ));
+        assert!(matches!(
+            typed_value("text-overflow", "ellipsis clip"),
+            m::StyleValue::Unresolved { ref reason, .. } if reason.contains("two-edge")
+        ));
+        assert!(matches!(
+            typed_value("text-overflow", "fade"),
+            m::StyleValue::Unresolved { ref reason, .. } if reason.contains("fade")
+        ));
+    }
+
+    #[test]
     fn typed_calculation_and_backdrop_blur_parse_bounded_values() {
         assert_eq!(
             typed_value("line-height", "calc(1.5 / 1)"),
@@ -6569,6 +7282,110 @@ mod tests {
                 unit: m::LengthUnit::Px
             }
         );
+    }
+
+    #[test]
+    fn length_math_functions_become_typed_expressions_without_losing_eager_values() {
+        assert_eq!(
+            typed_value("width", "calc(10px + 2px)"),
+            m::StyleValue::Length {
+                value: 12.0,
+                unit: m::LengthUnit::Px
+            }
+        );
+        let mixed = typed_value("width", "min(16rem, calc((100vw - 100%) / 2 - 10px))");
+        let m::StyleValue::LengthExpression { expression } = mixed else {
+            panic!("mixed length math must stay typed: {mixed:?}");
+        };
+        assert!(matches!(expression, m::LengthExpressionNode::Min { .. }));
+
+        let margin = expand_declaration(
+            "margin",
+            "calc(100% - 10px) 0",
+            false,
+            source("margin:calc(100% - 10px) 0"),
+        );
+        assert!(margin.longhands.iter().any(|longhand| {
+            longhand.css_property == "margin-top"
+                && matches!(longhand.value, m::StyleValue::LengthExpression { .. })
+        }));
+
+        let invalid = typed_value("width", "calc(1px + 2)");
+        let m::StyleValue::Unresolved { reason, .. } = invalid else {
+            panic!("type-mismatched math must stay unresolved: {invalid:?}");
+        };
+        assert!(reason.contains("type mismatch"), "{reason}");
+        let attr = typed_value("width", "calc(attr(data-width type(<number>)) * 1px)");
+        let m::StyleValue::Unresolved { reason, .. } = attr else {
+            panic!("attr() math must stay unresolved: {attr:?}");
+        };
+        assert!(reason.contains("attr()"), "{reason}");
+    }
+
+    #[test]
+    fn table_layout_and_border_spacing_parse_typed_values() {
+        assert_eq!(
+            typed_value("table-layout", "fixed"),
+            m::StyleValue::Keyword {
+                value: "fixed".into()
+            }
+        );
+        let spacing = typed_value("border-spacing", "calc(.25rem * .5) 4px");
+        let m::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } = spacing
+        else {
+            panic!("border-spacing must be typed: {spacing:?}");
+        };
+        assert!(
+            matches!(
+                horizontal,
+                m::LengthExpressionNode::Dimension {
+                    value,
+                    unit: m::LengthUnit::Rem,
+                } if (value - 0.125).abs() < 0.000001
+            ),
+            "{horizontal:?}"
+        );
+        assert!(
+            matches!(
+                vertical,
+                m::LengthExpressionNode::Dimension {
+                    value: 4.0,
+                    unit: m::LengthUnit::Px,
+                }
+            ),
+            "{vertical:?}"
+        );
+        let clamped = typed_value("border-spacing", "calc(2px - 5px)");
+        assert!(
+            matches!(
+                clamped,
+                m::StyleValue::BorderSpacing {
+                    horizontal: m::LengthExpressionNode::Dimension {
+                        value: 0.0,
+                        unit: m::LengthUnit::Px,
+                    },
+                    ..
+                }
+            ),
+            "negative calculation must clamp to zero: {clamped:?}"
+        );
+        let mixed = typed_value("border-spacing", "calc(1em + 2px)");
+        assert!(
+            matches!(mixed, m::StyleValue::BorderSpacing { .. }),
+            "mixed font/absolute math must stay typed: {mixed:?}"
+        );
+        for invalid in ["10%", "-1px", "1px 2px 3px", "auto"] {
+            assert!(
+                matches!(
+                    typed_value("border-spacing", invalid),
+                    m::StyleValue::Unresolved { .. }
+                ),
+                "{invalid}"
+            );
+        }
     }
 
     #[test]
@@ -7031,13 +7848,14 @@ mod tests {
     fn keyframes_extract_sorted_expanded_properties_and_unknown_custom_values() {
         let css = "@keyframes fade{from{opacity:0;margin:1px}50%{inset:2px}to{transform:translateX(1px)}}\
             @keyframes custom{to{--distance:var(--x);width:var(--distance)}}\
-            @keyframes outline{to{outline:1px solid red}}\
-            @keyframes opaque-outline{to{outline:var(--outline)}}";
+            @keyframes columnrule{to{column-rule:1px solid red}}\
+            @keyframes opaque-columnrule{to{column-rule:var(--columnrule)}}\
+            @keyframes outline{to{outline:1px solid red}}";
         let file =
             crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
                 .expect("css parse");
         let table = parse_file(&file).model;
-        assert_eq!(table.keyframes.len(), 4, "{:#?}", table.keyframes);
+        assert_eq!(table.keyframes.len(), 5, "{:#?}", table.keyframes);
         let fade = &table.keyframes[0];
         assert_eq!(fade.name, "fade");
         assert!(!fade.properties_unknown);
@@ -7069,6 +7887,22 @@ mod tests {
         // without `var()` in the value.
         assert!(table.keyframes[2].properties_unknown);
         assert!(table.keyframes[3].properties_unknown);
+        // The outline shorthand decomposes locally into its three longhands (CSS Basic
+        // User Interface 4 §3.1), so the animated property set is exactly enumerated.
+        let outline = &table.keyframes[4];
+        assert!(!outline.properties_unknown, "{outline:#?}");
+        for property in ["outline-width", "outline-style", "outline-color"] {
+            assert!(
+                outline.properties.iter().any(|p| p == property),
+                "missing {property} in {:?}",
+                outline.properties
+            );
+        }
+        assert!(
+            !outline.properties.iter().any(|p| p == "outline-offset"),
+            "the outline shorthand never writes outline-offset: {:?}",
+            outline.properties
+        );
     }
 
     #[test]
@@ -7362,6 +8196,162 @@ mod tests {
                 .iter()
                 .any(|reason| reason.contains("height")),
             "{condition:#?}"
+        );
+    }
+
+    #[test]
+    fn outline_shorthand_decomposes_and_resets_only_its_three_longhands() {
+        let declaration = expand_declaration(
+            "outline",
+            "1px solid #112233",
+            false,
+            source("outline: 1px solid #112233;"),
+        );
+        let value = |property: &str, list: &[m::BuiltCssLonghand]| {
+            list.iter()
+                .find(|longhand| longhand.css_property == property)
+                .map(|longhand| longhand.value.clone())
+        };
+        assert_eq!(
+            value("outline-width", &declaration.longhands),
+            Some(m::StyleValue::Length {
+                value: 1.0,
+                unit: m::LengthUnit::Px,
+            })
+        );
+        assert_eq!(
+            value("outline-style", &declaration.longhands),
+            Some(m::StyleValue::Keyword {
+                value: "solid".into()
+            })
+        );
+        assert!(matches!(
+            value("outline-color", &declaration.longhands),
+            Some(m::StyleValue::Color { ref value, .. }) if value == "#112233"
+        ));
+        assert!(declaration.omitted_longhand_resets.is_empty());
+        assert!(
+            declaration
+                .longhands
+                .iter()
+                .chain(declaration.omitted_longhand_resets.iter())
+                .all(|longhand| longhand.css_property != "outline-offset"),
+            "the outline shorthand must not write outline-offset: {declaration:#?}"
+        );
+
+        let omitted = expand_declaration("outline", "dashed", false, source("outline: dashed;"));
+        assert_eq!(omitted.longhands.len(), 1);
+        assert_eq!(
+            value("outline-width", &omitted.omitted_longhand_resets),
+            Some(m::StyleValue::Keyword {
+                value: "medium".into()
+            })
+        );
+        assert!(matches!(
+            value("outline-color", &omitted.omitted_longhand_resets),
+            Some(m::StyleValue::Unresolved { ref reason, .. }) if reason.contains("platform")
+        ));
+    }
+
+    #[test]
+    fn outline_shorthand_applies_the_auto_ambiguity_rule() {
+        for raw in ["auto", "1px auto", "auto 1px"] {
+            let declaration = expand_declaration("outline", raw, false, source("x: y;"));
+            for property in ["outline-style", "outline-color"] {
+                assert!(
+                    declaration.longhands.iter().any(|longhand| {
+                        longhand.css_property == property
+                            && matches!(
+                                &longhand.value,
+                                m::StyleValue::Unresolved { text, .. } if text == "auto"
+                            )
+                    }),
+                    "{raw} must write {property} as unresolved auto: {declaration:#?}"
+                );
+            }
+            assert_eq!(
+                declaration
+                    .longhands
+                    .iter()
+                    .filter(|longhand| longhand.css_property == "outline-width")
+                    .count(),
+                usize::from(raw != "auto"),
+                "{raw}: {declaration:#?}"
+            );
+        }
+
+        let colored = expand_declaration("outline", "auto red", false, source("x: y;"));
+        assert!(colored.longhands.iter().any(|longhand| {
+            longhand.css_property == "outline-style"
+                && matches!(
+                    &longhand.value,
+                    m::StyleValue::Unresolved { text, .. } if text == "auto"
+                )
+        }));
+        assert!(matches!(
+            colored
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == "outline-color")
+                .map(|longhand| &longhand.value),
+            Some(m::StyleValue::Color { .. })
+        ));
+
+        for invalid in [
+            "auto solid",
+            "solid auto",
+            "auto auto",
+            "1px solid red dashed",
+        ] {
+            let declaration = expand_declaration("outline", invalid, false, source("x: y;"));
+            assert!(
+                declaration
+                    .longhands
+                    .iter()
+                    .all(|longhand| matches!(&longhand.value, m::StyleValue::Unresolved { .. })),
+                "{invalid}: {declaration:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn outline_longhands_keep_platform_dependent_forms_precisely_unresolved() {
+        for (property, raw, reason) in [
+            ("outline-style", "auto", "platform-dependent focus ring"),
+            (
+                "outline-color",
+                "auto",
+                "platform accent color is not proven",
+            ),
+            ("outline-color", "invert", "retired"),
+            (
+                "outline-color",
+                "-webkit-focus-ring-color",
+                "platform focus-ring color is not proven",
+            ),
+            ("outline-offset", "inset", "computes to the keyword itself"),
+        ] {
+            let value = typed_value(property, raw);
+            let m::StyleValue::Unresolved {
+                text,
+                reason: actual,
+                ..
+            } = &value
+            else {
+                panic!("{property}: {raw} must stay unresolved, got {value:?}");
+            };
+            assert_eq!(text, raw);
+            assert!(
+                actual.contains(reason),
+                "{property}: {raw}: reason `{actual}` does not contain `{reason}`"
+            );
+        }
+        assert_eq!(
+            typed_value("outline-offset", "-2px"),
+            m::StyleValue::Length {
+                value: -2.0,
+                unit: m::LengthUnit::Px,
+            }
         );
     }
 

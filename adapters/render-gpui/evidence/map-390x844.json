@@ -1,0 +1,80 @@
+{
+  "output": "map-390x844.png",
+  "errors": [],
+  "heap": {
+    "usedSize": 1800884,
+    "totalSize": 4194304,
+    "embedderHeapUsedSize": 791392,
+    "backingStorageSize": 164094
+  },
+  "interactions": [
+    "zoom button",
+    "drag",
+    "wheel",
+    "fit",
+    "inspect node",
+    "slot",
+    "arrow",
+    "tab",
+    "close",
+    "theme",
+    "viewport",
+    "filter",
+    "clear filter",
+    "plus",
+    "minus",
+    "reset"
+  ],
+  "width": 390,
+  "height": 844,
+  "environment": {
+    "firstMapFrameMs": 228.40000009536743,
+    "wasmBytes": 27000832,
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "devicePixelRatio": 1,
+    "crossOriginIsolated": false,
+    "navigatorGpu": true,
+    "canvasCount": 1,
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.0.0 Safari/537.36"
+  },
+  "state": {
+    "ready": true,
+    "error": null,
+    "renderer": "gpui",
+    "layoutMode": "shared",
+    "width": 390,
+    "height": 844,
+    "cards": 40,
+    "painted": 40,
+    "visible": 40,
+    "edges": 32,
+    "unresolved": 40,
+    "unrenderable": 0,
+    "theme": "light",
+    "viewport": [
+      390,
+      844
+    ],
+    "zoom": 0.07544934749603271,
+    "pan": [
+      33.88739013671875,
+      72
+    ],
+    "selected": null,
+    "node": null,
+    "filter": "",
+    "slots": null
+  },
+  "backend": "WebGPU",
+  "graphicsMessage": "[INFO] gpui_platform_web::platform: Browser graphics initialized successfully with BrowserWebGpu",
+  "responseHeaders": {
+    "crossOriginOpenerPolicy": null,
+    "crossOriginEmbedderPolicy": null,
+    "server": "SimpleHTTP/0.6 Python/3.14.6"
+  },
+  "consoleMessages": [
+    "[INFO] gpui_renderer_wgpu::wgpu_context: Browser graphics initialized: requested=WebGpu, selected=BrowserWebGpu, adapter=\"\", limits=Limits { max_texture_dimension_1d: 16384, max_texture_dimension_2d: 16384, max_texture_dimension_3d: 2048, max_texture_array_layers: 256, max_bind_groups: 4, max_bind_groups_plus_vertex_buffers: 24, max_bindings_per_bind_group: 1000, max_dynamic_uniform_buffers_per_pipeline_layout: 8, max_dynamic_storage_buffers_per_pipeline_layout: 4, max_sampled_textures_per_shader_stage: 16, max_samplers_per_shader_stage: 16, max_storage_buffers_per_shader_stage: 8, max_storage_buffers_in_vertex_stage: 8, max_storage_buffers_in_fragment_stage: 8, max_storage_textures_per_shader_stage: 4, max_storage_textures_in_vertex_stage: 4, max_storage_textures_in_fragment_stage: 4, max_uniform_buffers_per_shader_stage: 12, max_binding_array_elements_per_shader_stage: 0, max_binding_array_acceleration_structure_elements_per_shader_stage: 0, max_binding_array_sampler_elements_per_shader_stage: 0, max_uniform_buffer_binding_size: 65536, max_storage_buffer_binding_size: 134217728, max_vertex_buffers: 8, max_buffer_size: 268435456, max_vertex_attributes: 16, max_vertex_buffer_array_stride: 2048, max_inter_stage_shader_variables: 16, min_uniform_buffer_offset_alignment: 256, min_storage_buffer_offset_alignment: 256, max_color_attachments: 8, max_color_attachment_bytes_per_sample: 32, max_compute_workgroup_storage_size: 16384, max_compute_invocations_per_workgroup: 256, max_compute_workgroup_size_x: 256, max_compute_workgroup_size_y: 256, max_compute_workgroup_size_z: 64, max_compute_workgroups_per_dimension: 65535, max_immediate_size: 0, max_non_sampler_bindings: 1000000, max_task_workgroup_total_count: 0, max_task_workgroups_per_dimension: 0, max_mesh_workgroup_total_count: 0, max_mesh_workgroups_per_dimension: 0, max_task_invocations_per_workgroup: 0, max_task_invocations_per_dimension: 0, max_mesh_invocations_per_workgroup: 0, max_mesh_invocations_per_dimension: 0, max_task_payload_size: 0, max_mesh_output_vertices: 0, max_mesh_output_primitives: 0, max_mesh_output_layers: 0, max_mesh_multiview_view_count: 0, max_blas_primitive_count: 0, max_blas_geometry_count: 0, max_tlas_instance_count: 0, max_acceleration_structures_per_shader_stage: 0, max_buffers_and_acceleration_structures_per_shader_stage: 28, max_multiview_view_count: 0, max_ray_dispatch_count: 0, max_ray_recursion_depth: 0 }, dual_source_blending=true",
+    "[INFO] gpui_platform_web::platform: Browser graphics initialized successfully with BrowserWebGpu"
+  ]
+}

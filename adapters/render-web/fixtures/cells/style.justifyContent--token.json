@@ -183,7 +183,7 @@
                 "property": "justifyContent",
                 "value": {
                   "kind": "keyword",
-                  "value": "spaceBetween"
+                  "value": "start"
                 },
                 "from": {
                   "syntax": "inline",

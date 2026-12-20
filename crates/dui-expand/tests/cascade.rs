@@ -1867,7 +1867,7 @@ fn custom_rule(
     out
 }
 
-fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
+fn var_value_rule(id: &str, order: u32, css_property: &str, text: &str) -> Value {
     rule(
         id,
         "test",
@@ -1876,12 +1876,16 @@ fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
         None,
         order,
         false,
-        "width",
+        css_property,
         vec![
-            json!({"cssProperty":"width","value":{"kind":"unresolved","text":text,"reason":"CSS custom property depends on the element cascade environment"}}),
+            json!({"cssProperty":css_property,"value":{"kind":"unresolved","text":text,"reason":"CSS custom property depends on the element cascade environment"}}),
         ],
         json!(null),
     )
+}
+
+fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
+    var_value_rule(id, order, "width", text)
 }
 
 fn custom_width_case_with_registrations(
@@ -2987,9 +2991,9 @@ fn keyframe_var_longhand_targets_keep_unanimated_properties_proven() {
 
 #[test]
 fn keyframe_unexpanded_shorthand_var_keeps_every_property_unknown() {
-    // `outline` has no local longhand expansion, so a pending substitution in its
+    // `column-rule` has no local longhand expansion, so a pending substitution in its
     // value cannot be attributed to a proven property set.
-    let css = "@keyframes ring { to { outline: var(--ring) } }\
+    let css = "@keyframes ring { to { column-rule: var(--ring) } }\
         .panel[data-state=closed] { animation: .3s ease-out ring; height: 120px }\
         [hidden] { display: none }";
     let source = keyframe_var_source(css);
@@ -4488,6 +4492,303 @@ fn font_var_shorthand_preserves_size_line_height_pair() {
     assert!(
         matches!(border_value(&target, sm::StyleProperty::FontSize), Some(sm::StyleValue::Length { value, unit }) if (*value - 0.875).abs() < 0.000001 && *unit == sm::LengthUnit::Rem),
         "{target:#?}"
+    );
+}
+
+fn custom_length_substitution_case(
+    model_property: &str,
+    css_property: &str,
+    value_text: &str,
+    custom_values: Vec<(&str, &str)>,
+) -> sm::Element {
+    let target_decl = declaration(model_property, css_property);
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut rules = Vec::new();
+    for (index, (name, raw)) in custom_values.iter().enumerate() {
+        rules.push(custom_rule(
+            &format!("r-custom-{index}"),
+            "shell",
+            index as u32 + 1,
+            false,
+            None,
+            name,
+            json!({"kind":"unresolved","text":raw,"reason":"Cannot determine style value locally from built CSS"}),
+        ));
+    }
+    rules.push(var_value_rule(
+        "r-value",
+        rules.len() as u32 + 1,
+        css_property,
+        value_text,
+    ));
+    let source = model(root, rules, vec![]);
+    target(&expand(&source, Some(800.0)).model)
+}
+
+fn assert_length_expression(target: &sm::Element, property: sm::StyleProperty) {
+    let value = style_value(target, property);
+    assert!(
+        matches!(value, Some(sm::StyleValue::LengthExpression { .. })),
+        "{property:?} must be a typed length expression: {target:#?}"
+    );
+}
+
+#[test]
+fn substituted_custom_property_math_becomes_typed_across_length_properties() {
+    // `ch` needs layout font metrics, so the calculation cannot compute at
+    // computed-value time and the typed expression is what the audit sees.
+    let raw = "calc(1.5ch + .75rem + calc(1px * 2))";
+    for (model_property, css_property, property) in [
+        ("width", "width", sm::StyleProperty::Width),
+        ("height", "height", sm::StyleProperty::Height),
+        ("top", "top", sm::StyleProperty::Top),
+        ("marginTop", "margin-top", sm::StyleProperty::MarginTop),
+        (
+            "paddingStart",
+            "padding-inline-start",
+            sm::StyleProperty::PaddingStart,
+        ),
+        ("rowGap", "row-gap", sm::StyleProperty::RowGap),
+        (
+            "borderTopLeftRadius",
+            "border-top-left-radius",
+            sm::StyleProperty::BorderTopLeftRadius,
+        ),
+        ("fontSize", "font-size", sm::StyleProperty::FontSize),
+        ("lineHeight", "line-height", sm::StyleProperty::LineHeight),
+    ] {
+        let target = custom_length_substitution_case(
+            model_property,
+            css_property,
+            "var(--h)",
+            vec![("--h", raw)],
+        );
+        assert_length_expression(&target, property);
+    }
+}
+
+#[test]
+fn substituted_custom_property_math_survives_box_shorthand_decomposition() {
+    let raw = "calc(1.5ch + .75rem + calc(1px * 2))";
+    for (model_property, css_property, property) in [
+        ("marginTop", "margin", sm::StyleProperty::MarginTop),
+        ("paddingStart", "padding", sm::StyleProperty::PaddingStart),
+        (
+            "borderTopLeftRadius",
+            "border-radius",
+            sm::StyleProperty::BorderTopLeftRadius,
+        ),
+    ] {
+        let target = custom_length_substitution_case(
+            model_property,
+            css_property,
+            "var(--h)",
+            vec![("--h", raw)],
+        );
+        assert_length_expression(&target, property);
+    }
+}
+
+#[test]
+fn nested_var_inside_substituted_calc_becomes_typed() {
+    let target = custom_length_substitution_case(
+        "height",
+        "height",
+        "calc(var(--x) + 1px)",
+        vec![("--x", ".75ch")],
+    );
+    assert_length_expression(&target, sm::StyleProperty::Height);
+}
+
+#[test]
+fn var_fallback_math_substitution_becomes_typed() {
+    let target = custom_length_substitution_case(
+        "height",
+        "height",
+        "var(--missing, calc(1ch + 2px))",
+        vec![],
+    );
+    assert_length_expression(&target, sm::StyleProperty::Height);
+}
+
+#[test]
+fn invalid_math_substitution_stays_unresolved_with_the_type_error() {
+    let target = custom_length_substitution_case(
+        "height",
+        "height",
+        "var(--bad)",
+        vec![("--bad", "calc(1px + 2)")],
+    );
+    let value = style_value(&target, sm::StyleProperty::Height);
+    let Some(sm::StyleValue::Unresolved { reason, .. }) = value else {
+        panic!("invalid substitution must stay unresolved: {target:#?}");
+    };
+    assert!(reason.contains("type mismatch"), "{reason}");
+}
+
+fn assert_border_spacing_dimensions(
+    target: &sm::Element,
+    horizontal: (f64, sm::LengthUnit),
+    vertical: (f64, sm::LengthUnit),
+) {
+    let value = style_value(target, sm::StyleProperty::BorderSpacing);
+    let Some(sm::StyleValue::BorderSpacing {
+        horizontal: x,
+        vertical: y,
+    }) = value
+    else {
+        panic!("borderSpacing must be a typed pair: {target:#?}");
+    };
+    for (node, (expected, unit), axis) in [(x, horizontal, "horizontal"), (y, vertical, "vertical")]
+    {
+        assert!(
+            matches!(
+                node,
+                sm::LengthExpressionNode::Dimension { value, unit: actual }
+                    if (value - expected).abs() < 0.000001 && *actual == unit
+            ),
+            "{axis}: {node:?}"
+        );
+    }
+}
+
+fn table_target_with_rules(rules: Vec<Value>) -> sm::Element {
+    let target_node = element("target@0", "table", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, rules, vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    target(&expanded.model)
+}
+
+#[test]
+fn table_layout_and_border_spacing_reach_the_expanded_model() {
+    let target = table_target_with_rules(vec![
+        grid_rule("r1-table-layout", 1, "table-layout", "fixed"),
+        grid_rule(
+            "r2-border-spacing",
+            2,
+            "border-spacing",
+            "calc(.25rem * .5) 4px",
+        ),
+    ]);
+    assert!(
+        matches!(
+            style_value(&target, sm::StyleProperty::TableLayout),
+            Some(sm::StyleValue::Keyword { value }) if value == "fixed"
+        ),
+        "{target:#?}"
+    );
+    // CSS 2.1 §17.6.1: the computed value is two absolute lengths. The root
+    // font-size is the proven initial 16px here, so 0.125rem computes to 2px.
+    assert_border_spacing_dimensions(
+        &target,
+        (2.0, sm::LengthUnit::Px),
+        (4.0, sm::LengthUnit::Px),
+    );
+    assert!(
+        !target.unmodeled_style.iter().any(|declaration| matches!(
+            declaration.css_property.as_str(),
+            "table-layout" | "border-spacing"
+        )),
+        "modeled table properties must not remain unmodeled: {target:#?}"
+    );
+}
+
+#[test]
+fn substituted_multi_component_border_spacing_becomes_typed() {
+    let target = custom_length_substitution_case(
+        "borderSpacing",
+        "border-spacing",
+        "var(--s) 4px",
+        vec![("--s", "calc(.25rem * .5)")],
+    );
+    // CSS 2.1 §17.6.1: the computed value is two absolute lengths. The root
+    // font-size is the proven initial 16px here, so 0.125rem computes to 2px.
+    assert_border_spacing_dimensions(
+        &target,
+        (2.0, sm::LengthUnit::Px),
+        (4.0, sm::LengthUnit::Px),
+    );
+}
+
+#[test]
+fn one_component_border_spacing_calc_supplies_both_axes() {
+    let target = custom_length_substitution_case(
+        "borderSpacing",
+        "border-spacing",
+        "var(--missing, calc(1em + 2px))",
+        vec![],
+    );
+    let value = style_value(&target, sm::StyleProperty::BorderSpacing);
+    let Some(sm::StyleValue::BorderSpacing {
+        horizontal,
+        vertical,
+    }) = value
+    else {
+        panic!("borderSpacing must be a typed pair: {target:#?}");
+    };
+    assert_eq!(horizontal, vertical);
+    // CSS 2.1 §17.6.1: the computed value is two absolute lengths. The element
+    // font-size is the proven initial 16px here, so calc(1em + 2px) is 18px.
+    assert!(
+        matches!(
+            horizontal,
+            sm::LengthExpressionNode::Dimension { value, unit: sm::LengthUnit::Px }
+                if (value - 18.0).abs() < 0.000001
+        ),
+        "{horizontal:?}"
+    );
+}
+
+#[test]
+fn border_spacing_computes_to_absolute_lengths_before_inheritance() {
+    let inner = element("inner@0", "table", "inner", vec![], vec![]);
+    let outer = element("outer@0", "table", "outer", vec![inner], vec![]);
+    let root = element("root@0", "section", "shell", vec![outer], vec![]);
+    let mut source = model(
+        root,
+        vec![
+            parsed_class_css_rule("r1-font", 1, "outer", "font-size", "20px"),
+            parsed_class_css_rule(
+                "r2-spacing",
+                2,
+                "outer",
+                "border-spacing",
+                "calc(.5em + 2px) 4px",
+            ),
+            parsed_class_css_rule("r3-inherit", 3, "inner", "border-spacing", "inherit"),
+        ],
+        vec![],
+    );
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(outer) = &root.children[0] else {
+        panic!("outer")
+    };
+    assert_border_spacing_dimensions(outer, (12.0, sm::LengthUnit::Px), (4.0, sm::LengthUnit::Px));
+    let sm::Node::Element(inner) = &outer.children[0] else {
+        panic!("inner")
+    };
+    assert_border_spacing_dimensions(inner, (12.0, sm::LengthUnit::Px), (4.0, sm::LengthUnit::Px));
+}
+
+#[test]
+fn negative_border_spacing_calculation_clamps_to_zero() {
+    let target = table_target_with_rules(vec![grid_rule(
+        "r1-spacing",
+        1,
+        "border-spacing",
+        "calc(2px - 5px) 4px",
+    )]);
+    assert_border_spacing_dimensions(
+        &target,
+        (0.0, sm::LengthUnit::Px),
+        (4.0, sm::LengthUnit::Px),
     );
 }
 
@@ -8778,6 +9079,222 @@ fn stylesheet_aspect_ratio_is_modeled_not_unmodeled() {
     );
 }
 
+fn outline_target(css: &str) -> sm::Element {
+    let sheet =
+        dui_css::StylesheetFile::parse("styles/app.css", css.into()).expect("parse stylesheet");
+    let cascade = dui_css::parse_file(&sheet).model;
+    let ring = element("ring@0", "div", "ring", vec![], vec![]);
+    let root = element("root@0", "main", "", vec![ring], vec![]);
+    let mut source = model_components(
+        vec![json!({"id": "root", "name": "root", "location": location(), "root": root})],
+        vec![],
+        vec![],
+    );
+    source.files.push(sm::SourceFile {
+        path: "styles/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "0".repeat(64),
+        imports: vec![],
+    });
+    source.files.sort_by(|a, b| a.path.cmp(&b.path));
+    source.built_css_cascade = Some(cascade);
+
+    let expanded = expand(&source, Some(1440.0));
+    let sm::Node::Element(exp_root) = &expanded.model.components[0].root else {
+        panic!("root");
+    };
+    let sm::Node::Element(exp_ring) = &exp_root.children[0] else {
+        panic!("ring");
+    };
+    exp_ring.clone()
+}
+
+fn outline_value(target: &sm::Element, property: sm::StyleProperty) -> Option<sm::StyleValue> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| declaration.value.clone())
+}
+
+fn px(value: Option<sm::StyleValue>) -> Option<f64> {
+    match value {
+        Some(sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        }) => Some(value),
+        _ => None,
+    }
+}
+
+#[test]
+fn stylesheet_outline_longhands_are_modeled_not_unmodeled() {
+    let ring = outline_target(
+        ".ring { outline-width: 2px; outline-style: dashed; outline-color: #112233; outline-offset: -2px; }",
+    );
+    assert_eq!(
+        px(outline_value(&ring, sm::StyleProperty::OutlineWidth)),
+        Some(2.0),
+        "{ring:#?}"
+    );
+    assert!(
+        matches!(
+            outline_value(&ring, sm::StyleProperty::OutlineStyle),
+            Some(sm::StyleValue::Keyword { value }) if value == "dashed"
+        ),
+        "{ring:#?}"
+    );
+    assert!(
+        matches!(
+            outline_value(&ring, sm::StyleProperty::OutlineColor),
+            Some(sm::StyleValue::Color { ref value, .. }) if value == "#112233"
+        ),
+        "{ring:#?}"
+    );
+    assert_eq!(
+        px(outline_value(&ring, sm::StyleProperty::OutlineOffset)),
+        Some(-2.0),
+        "negative offsets are signed lengths: {ring:#?}"
+    );
+    assert!(
+        ring.unmodeled_style
+            .iter()
+            .all(|entry| !entry.css_property.starts_with("outline")),
+        "modeled outline properties must not be recorded as unmodeled: {ring:#?}"
+    );
+}
+
+#[test]
+fn outline_shorthand_decomposes_and_resolves_auto_color_to_currentcolor() {
+    let ring = outline_target(".ring { outline: 1px solid red; outline-offset: 2px; }");
+    assert_eq!(
+        px(outline_value(&ring, sm::StyleProperty::OutlineWidth)),
+        Some(1.0),
+        "{ring:#?}"
+    );
+    assert!(
+        matches!(
+            outline_value(&ring, sm::StyleProperty::OutlineColor),
+            Some(sm::StyleValue::Color { ref value, .. }) if value == "#ff0000"
+        ),
+        "{ring:#?}"
+    );
+    assert_eq!(
+        px(outline_value(&ring, sm::StyleProperty::OutlineOffset)),
+        Some(2.0),
+        "{ring:#?}"
+    );
+
+    // CSS Basic User Interface 4 §4.4: with a concrete non-auto style, the omitted
+    // color's initial `auto` computes to currentColor.
+    let current = outline_target(".ring { outline: 2px solid; color: #336699; }");
+    assert!(
+        matches!(
+            outline_value(&current, sm::StyleProperty::OutlineColor),
+            Some(sm::StyleValue::Color { ref value, .. }) if value == "#336699"
+        ),
+        "auto must resolve to the element color: {current:#?}"
+    );
+    assert_eq!(
+        px(outline_value(&current, sm::StyleProperty::OutlineWidth)),
+        Some(2.0),
+        "{current:#?}"
+    );
+}
+
+#[test]
+fn outline_width_keywords_compute_to_reference_lengths() {
+    for (keyword, expected) in [("thin", 1.0), ("medium", 3.0), ("thick", 5.0)] {
+        let ring = outline_target(&format!(".ring {{ outline: {keyword} solid red; }}"));
+        assert_eq!(
+            px(outline_value(&ring, sm::StyleProperty::OutlineWidth)),
+            Some(expected),
+            "{keyword}: {ring:#?}"
+        );
+    }
+    // The shorthand reset of an omitted width is the initial medium, which computes
+    // to the same reference length.
+    let ring = outline_target(".ring { outline: dashed red; }");
+    assert_eq!(
+        px(outline_value(&ring, sm::StyleProperty::OutlineWidth)),
+        Some(3.0),
+        "{ring:#?}"
+    );
+}
+
+#[test]
+fn outline_auto_and_invert_stay_precisely_unresolved() {
+    let ring = outline_target(".ring { outline-style: auto; outline-width: 1px; }");
+    let style = outline_value(&ring, sm::StyleProperty::OutlineStyle);
+    assert!(
+        matches!(&style, Some(sm::StyleValue::Unresolved { reason, .. }) if reason.contains("platform")),
+        "style auto must stay unresolved with a precise reason: {ring:#?}"
+    );
+    assert!(
+        ring.unmodeled_style
+            .iter()
+            .all(|entry| !entry.css_property.starts_with("outline")),
+        "a modeled but unresolved property must not be recorded as unmodeled: {ring:#?}"
+    );
+
+    // `outline: auto` writes auto into both the style and the color (CSS Basic User
+    // Interface 4 §3.1); neither can be proven, so both stay unresolved.
+    let shorthand = outline_target(".ring { outline: 2px auto; }");
+    for property in [
+        sm::StyleProperty::OutlineStyle,
+        sm::StyleProperty::OutlineColor,
+    ] {
+        assert!(
+            matches!(
+                outline_value(&shorthand, property),
+                Some(sm::StyleValue::Unresolved { .. })
+            ),
+            "{property:?} must stay unresolved: {shorthand:#?}"
+        );
+    }
+    assert_eq!(
+        px(outline_value(&shorthand, sm::StyleProperty::OutlineWidth)),
+        Some(2.0),
+        "{shorthand:#?}"
+    );
+}
+
+#[test]
+fn outline_none_is_distinguished_from_unknown() {
+    let ring = outline_target(".ring { outline: none; }");
+    assert!(
+        matches!(
+            outline_value(&ring, sm::StyleProperty::OutlineStyle),
+            Some(sm::StyleValue::Keyword { value }) if value == "none"
+        ),
+        "outline:none must be a modeled none, not an unknown: {ring:#?}"
+    );
+    // CSS Basic User Interface 4 removed the zero-width special case (csswg issue
+    // 11494): the reference engine keeps the initial medium thickness, which computes
+    // to its reference length even though nothing is painted.
+    assert_eq!(
+        px(outline_value(&ring, sm::StyleProperty::OutlineWidth)),
+        Some(3.0),
+        "{ring:#?}"
+    );
+}
+
+#[test]
+fn outline_shorthand_never_writes_outline_offset() {
+    let ring = outline_target(".ring { outline-offset: 4px; outline: 1px solid red; }");
+    assert_eq!(
+        px(outline_value(&ring, sm::StyleProperty::OutlineOffset)),
+        Some(4.0),
+        "the shorthand must not reset the offset: {ring:#?}"
+    );
+    let reversed = outline_target(".ring { outline: 1px solid red; outline-offset: -4px; }");
+    assert_eq!(
+        px(outline_value(&reversed, sm::StyleProperty::OutlineOffset)),
+        Some(-4.0),
+        "{reversed:#?}"
+    );
+}
+
 #[test]
 fn unmodeled_winning_property_records_and_degrades_while_interaction_only_does_not() {
     let sheet = dui_css::StylesheetFile::parse(
@@ -11841,6 +12358,20 @@ fn wrap_case(rules: &[(&str, &str, &str, bool)]) -> dui_expand::ExpandedModel {
 }
 
 #[test]
+fn text_overflow_maps_to_the_inline_truncation_union() {
+    let expanded = wrap_case(&[("title", "text-overflow", "ellipsis", false)]);
+    let title = target(&expanded.model);
+    assert_keyword(&title, sm::StyleProperty::InlineTruncation, "ellipsis");
+    assert!(
+        !title
+            .unmodeled_style
+            .iter()
+            .any(|entry| entry.css_property == "text-overflow"),
+        "{title:#?}"
+    );
+}
+
+#[test]
 fn text_wrap_inherits_and_can_be_reset_without_changing_collapse() {
     for (base, nowrap, wrap) in [
         ("normal", "nowrap", "normal"),
@@ -13103,6 +13634,653 @@ fn pass_through_css_wide_keyword_entries_resolve_before_mapping() {
     }
 }
 
+fn marker_source(root: Value, css: &str) -> sm::SourceModel {
+    let sheet = dui_css::StylesheetFile::parse("styles/app.css", css.into()).expect("parse css");
+    let mut source = model_components(
+        vec![json!({"id":"root","name":"root","location":location(),"root":root})],
+        vec![],
+        vec![],
+    );
+    source.files.push(sm::SourceFile {
+        path: "styles/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "0".repeat(64),
+        imports: vec![],
+    });
+    source.files.sort_by(|a, b| a.path.cmp(&b.path));
+    source.built_css_cascade = Some(dui_css::parse_file(&sheet).model);
+    close_static_document(&mut source);
+    source
+}
+
+fn marker_collect_li(node: &sm::Node, out: &mut Vec<sm::ListMarker>) {
+    if let sm::Node::Element(element) = node {
+        if element.tag == "li"
+            && let Some(marker) = &element.marker
+        {
+            out.push(marker.as_ref().clone());
+        }
+        for child in &element.children {
+            marker_collect_li(child, out);
+        }
+    }
+}
+
+fn expanded_li_markers(source: &sm::SourceModel) -> Vec<sm::ListMarker> {
+    let expanded = expand(source, Some(800.0));
+    let mut out = Vec::new();
+    marker_collect_li(&expanded.model.components[0].root, &mut out);
+    out
+}
+
+#[test]
+fn list_markers_resolve_html_counters_and_predefined_styles() {
+    let first = element_with_props("first@0", "li", json!({}), vec![]);
+    let second = element_with_props("second@0", "li", json!({}), vec![]);
+    let ordered = element_with_props(
+        "ordered@0",
+        "ol",
+        json!({"start":{"kind":"literal","value":"4"}}),
+        vec![first, second],
+    );
+    let bullet = element_with_props("bullet@0", "li", json!({}), vec![]);
+    let unordered = element_with_props("unordered@0", "ul", json!({}), vec![bullet]);
+    let root = element("root@0", "main", "root", vec![ordered, unordered], vec![]);
+    let source = marker_source(root, ".root { font-family: Arial; }");
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 3, "{markers:#?}");
+    let first = markers[0].clone();
+    assert_eq!(first.position, sm::ListMarkerPosition::Outside);
+    assert_eq!(
+        first.content,
+        sm::ListMarkerContent::Text {
+            text: "4. ".into(),
+            counter_style: Some("decimal".into()),
+        }
+    );
+    assert!(
+        matches!(first.font, sm::ListMarkerFont::Resolved(_)),
+        "plain HTML list markers need a resolved font: {first:#?}"
+    );
+    let serialized = serde_json::to_value(&first).expect("serialize marker");
+    assert!(serialized["content"].get("counterStyle").is_some());
+    assert!(serialized["content"].get("counter_style").is_none());
+    assert!(serialized["font"].get("letterSpacing").is_some());
+    assert!(serialized["font"].get("letter_spacing").is_none());
+
+    let second = markers[1].clone();
+    assert_eq!(
+        second.content,
+        sm::ListMarkerContent::Text {
+            text: "5. ".into(),
+            counter_style: Some("decimal".into()),
+        }
+    );
+    let bullet = markers[2].clone();
+    assert_eq!(
+        bullet.content,
+        sm::ListMarkerContent::Text {
+            text: "\u{2022} ".into(),
+            counter_style: Some("disc".into()),
+        }
+    );
+}
+
+#[test]
+fn string_list_style_type_is_the_exact_marker_text() {
+    let item = element("item@0", "li", "string", vec![], vec![]);
+    let list = element_with_props("list@0", "ul", json!({}), vec![item]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .string { list-style-type: \"Note: \"; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 1, "{markers:#?}");
+    assert_eq!(
+        markers[0].content,
+        sm::ListMarkerContent::Text {
+            text: "Note: ".into(),
+            counter_style: None,
+        }
+    );
+}
+
+#[test]
+fn predefined_counter_style_names_lowercase_on_parse() {
+    let item = element("item@0", "li", "mixed", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![item]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .mixed { list-style-type: LoWeR-AlPhA; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 1, "{markers:#?}");
+    assert_eq!(
+        markers[0].content,
+        sm::ListMarkerContent::Text {
+            text: "a. ".into(),
+            counter_style: Some("lower-alpha".into()),
+        }
+    );
+}
+
+#[test]
+fn list_markers_follow_type_none_alpha_and_marker_content_font_rules() {
+    let none = element("none@0", "li", "plain", vec![], vec![]);
+    let alpha_a = element("alpha-a@0", "li", "alpha", vec![], vec![]);
+    let alpha_b = element("alpha-b@0", "li", "alpha", vec![], vec![]);
+    let custom = element("custom@0", "li", "custom", vec![], vec![]);
+    let sized = element("sized@0", "li", "sized", vec![], vec![]);
+    let list = element_with_props(
+        "list@0",
+        "ol",
+        json!({}),
+        vec![none, alpha_a, alpha_b, custom, sized],
+    );
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .plain { list-style-type: none; }\n\
+         .alpha { list-style-type: lower-alpha; }\n\
+         .custom::marker { content: \"*\"; }\n\
+         .sized::marker { font-size: 24px; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 5, "{markers:#?}");
+    assert_eq!(markers[0].content, sm::ListMarkerContent::None);
+    assert_eq!(
+        markers[1].content,
+        sm::ListMarkerContent::Text {
+            text: "b. ".into(),
+            counter_style: Some("lower-alpha".into()),
+        }
+    );
+    assert_eq!(
+        markers[2].content,
+        sm::ListMarkerContent::Text {
+            text: "c. ".into(),
+            counter_style: Some("lower-alpha".into()),
+        }
+    );
+    assert_eq!(
+        markers[3].content,
+        sm::ListMarkerContent::Text {
+            text: "*".into(),
+            counter_style: None,
+        }
+    );
+    let sized = markers[4].clone();
+    let sm::ListMarkerFont::Resolved(font) = &sized.font else {
+        panic!("::marker font-size must resolve: {sized:#?}");
+    };
+    let size = &font.size;
+    assert_eq!(
+        size,
+        &sm::StyleValue::Length {
+            value: 24.0,
+            unit: sm::LengthUnit::Px
+        }
+    );
+}
+
+#[test]
+fn spec_allowed_but_unmodeled_marker_properties_keep_the_font_unresolved() {
+    let animated = element("animated@0", "li", "animated", vec![], vec![]);
+    let combined = element("combined@0", "li", "combined", vec![], vec![]);
+    let synthesis = element("synthesis@0", "li", "synthesis", vec![], vec![]);
+    let shorthand = element("shorthand@0", "li", "shorthand", vec![], vec![]);
+    let list = element_with_props(
+        "list@0",
+        "ol",
+        json!({}),
+        vec![animated, combined, synthesis, shorthand],
+    );
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         @keyframes marker-pulse { to { font-size: 24px; } }\n\
+         .animated::marker { animation: marker-pulse 1s; }\n\
+         .combined::marker { text-combine-upright: all; }\n\
+         .synthesis::marker { font-synthesis: none; }\n\
+         .shorthand::marker { font: 20px Arial; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 4, "{markers:#?}");
+    for (index, property) in [
+        "animation",
+        "text-combine-upright",
+        "font-synthesis",
+        "font",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let sm::ListMarkerFont::Unresolved { reason } = &markers[index].font else {
+            panic!("::marker {property} must not be silently dropped: {markers:#?}");
+        };
+        assert!(
+            reason.contains(property),
+            "item {index} reason must name {property}: {reason}"
+        );
+    }
+}
+
+#[test]
+fn marker_color_css_wide_keywords_do_not_invent_paint() {
+    let initial = element("initial@0", "li", "initial", vec![], vec![]);
+    let inherit = element("inherit@0", "li", "inherit", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![initial, inherit]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .initial::marker { color: initial; }\n\
+         .inherit::marker { color: inherit; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 2, "{markers:#?}");
+    assert!(
+        matches!(
+            &markers[0].color,
+            Some(sm::StyleValue::Unresolved { reason, .. })
+                if reason.contains("::marker color initial is not proven")
+        ),
+        "initial marker color must stay unresolved: {markers:#?}"
+    );
+    assert_eq!(
+        markers[1].color, None,
+        "inherited marker color stays implicit on the originating element: {markers:#?}"
+    );
+}
+
+#[test]
+fn reversed_lists_and_li_values_drive_list_item_counters() {
+    let first = element_with_props("first@0", "li", json!({}), vec![]);
+    let second = element_with_props("second@0", "li", json!({}), vec![]);
+    let valued = element_with_props(
+        "valued@0",
+        "li",
+        json!({"value":{"kind":"literal","value":"2"}}),
+        vec![],
+    );
+    let after = element_with_props("after@0", "li", json!({}), vec![]);
+    let ordered = element_with_props(
+        "ordered@0",
+        "ol",
+        json!({
+            "reversed":{"kind":"literal","value":true},
+            "start":{"kind":"literal","value":"5"},
+        }),
+        vec![first, second, valued, after],
+    );
+    let root = element_with_props("root@0", "main", json!({}), vec![ordered]);
+    let source = marker_source(root, ".unused { color: red; }");
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 4, "{markers:#?}");
+    for (index, text) in ["5. ", "4. ", "2. ", "1. "].into_iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn nested_list_item_counters_keep_outer_and_inner_scopes() {
+    let first = element("first@0", "li", "item", vec![], vec![]);
+    let nested_first = element("nested-first@0", "li", "item", vec![], vec![]);
+    let nested_second = element("nested-second@0", "li", "item", vec![], vec![]);
+    let nested = element_with_props(
+        "nested@0",
+        "ol",
+        json!({}),
+        vec![nested_first, nested_second],
+    );
+    let second = element("second@0", "li", "item", vec![nested], vec![]);
+    let third = element("third@0", "li", "item", vec![], vec![]);
+    let outer = element_with_props("outer@0", "ol", json!({}), vec![first, second, third]);
+    let root = element("root@0", "main", "root", vec![outer], vec![]);
+    let source = marker_source(root, ".root { font-family: Arial; }");
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 5, "{markers:#?}");
+    for (index, text) in ["1. ", "2. ", "1. ", "2. ", "3. "].into_iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn reversed_list_item_count_skips_display_none_subtrees() {
+    let first = element("first@0", "li", "visible", vec![], vec![]);
+    let hidden_item = element("hidden-item@0", "li", "hidden-item", vec![], vec![]);
+    let hidden = element("hidden@0", "div", "hidden", vec![hidden_item], vec![]);
+    let second = element("second@0", "li", "visible", vec![], vec![]);
+    let ordered = element_with_props(
+        "ordered@0",
+        "ol",
+        json!({"reversed":{"kind":"literal","value":true}}),
+        vec![first, hidden, second],
+    );
+    let root = element("root@0", "main", "root", vec![ordered], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .hidden { display: none; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 2, "{markers:#?}");
+    for (index, text) in ["2. ", "1. "].into_iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn list_item_counter_reset_on_a_list_item_does_not_replace_the_ancestor_counter() {
+    let first = element("first@0", "li", "item", vec![], vec![]);
+    let reset = element("reset@0", "li", "item reset", vec![], vec![]);
+    let third = element("third@0", "li", "item", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![first, reset, third]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .reset { counter-reset: list-item 5; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 3, "{markers:#?}");
+    for (index, text) in ["1. ", "6. ", "2. "].into_iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn list_item_counter_reset_replaces_counters_from_any_previous_sibling() {
+    let first = element("first@0", "li", "item", vec![], vec![]);
+    let reset_a = element("reset-a@0", "li", "item reset-a", vec![], vec![]);
+    let middle = element("middle@0", "li", "item", vec![], vec![]);
+    let reset_b = element("reset-b@0", "li", "item reset-b", vec![], vec![]);
+    let last = element("last@0", "li", "item", vec![], vec![]);
+    let group = element(
+        "group@0",
+        "div",
+        "group",
+        vec![first, reset_a, middle, reset_b, last],
+        vec![],
+    );
+    let root = element("root@0", "main", "root", vec![group], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .item { list-style-type: decimal; }\n\
+         .reset-a { counter-reset: list-item 5; }\n\
+         .reset-b { counter-reset: list-item 10; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 5, "{markers:#?}");
+    for (index, text) in ["1. ", "6. ", "7. ", "11. ", "12. "]
+        .into_iter()
+        .enumerate()
+    {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn symbolic_marker_text_does_not_depend_on_the_numeric_counter() {
+    let item = element("item@0", "li", "bullet", vec![], vec![]);
+    let list = element_with_props(
+        "list@0",
+        "ol",
+        json!({"start":{"kind":"literal","value":"not-an-integer"}}),
+        vec![item],
+    );
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .bullet { list-style-type: disc; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 1, "{markers:#?}");
+    assert_eq!(
+        markers[0].content,
+        sm::ListMarkerContent::Text {
+            text: "\u{2022} ".into(),
+            counter_style: Some("disc".into()),
+        }
+    );
+}
+
+#[test]
+fn explicit_counter_increment_and_set_drive_list_item_counters() {
+    let step_items: Vec<_> = (0..3)
+        .map(|index| element(&format!("step{index}@0"), "li", "step", vec![], vec![]))
+        .collect();
+    let set_items: Vec<_> = (0..3)
+        .map(|index| {
+            element(
+                &format!("set{index}@0"),
+                "li",
+                if index == 1 { "set-value" } else { "plain-set" },
+                vec![],
+                vec![],
+            )
+        })
+        .collect();
+    let step_list = element_with_props("step-list@0", "ol", json!({}), step_items);
+    let set_list = element_with_props("set-list@0", "ol", json!({}), set_items);
+    let root = element("root@0", "main", "root", vec![step_list, set_list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .step { counter-increment: list-item 2; }\n\
+         .set-value { counter-set: list-item 10; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 6, "{markers:#?}");
+    for (index, text) in ["2. ", "4. ", "6. ", "1. ", "10. ", "11. "]
+        .into_iter()
+        .enumerate()
+    {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn display_none_descendants_do_not_drive_list_item_counters() {
+    let first = element("first@0", "li", "visible", vec![], vec![]);
+    let hidden_item = element("hidden-item@0", "div", "hidden-item", vec![], vec![]);
+    let hidden = element("hidden@0", "li", "hidden", vec![hidden_item], vec![]);
+    let second = element("second@0", "li", "visible", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![first, hidden, second]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .hidden { display: none; }\n\
+         .hidden-item { display: list-item; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 2, "{markers:#?}");
+    assert_eq!(
+        markers[1].content,
+        sm::ListMarkerContent::Text {
+            text: "2. ".into(),
+            counter_style: Some("decimal".into()),
+        }
+    );
+}
+
+#[test]
+fn display_contents_descendants_still_drive_list_item_counters() {
+    let first = element("first@0", "li", "visible", vec![], vec![]);
+    let contents_item = element("contents-item@0", "div", "contents-item", vec![], vec![]);
+    let contents = element("contents@0", "li", "contents", vec![contents_item], vec![]);
+    let second = element("second@0", "li", "visible", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![first, contents, second]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .contents { display: contents; }\n\
+         .contents-item { display: list-item; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 2, "{markers:#?}");
+    assert_eq!(
+        markers[1].content,
+        sm::ListMarkerContent::Text {
+            text: "3. ".into(),
+            counter_style: Some("decimal".into()),
+        }
+    );
+}
+
+#[test]
+fn predefined_counter_styles_follow_counter_styles_3_ranges_suffixes_and_fallbacks() {
+    let cases: [(&str, i64, &str); 48] = [
+        ("decimal-leading-zero", -5, "-5. "),
+        ("decimal-leading-zero", 5, "05. "),
+        ("decimal-leading-zero", 105, "105. "),
+        ("lower-alpha", 27, "aa. "),
+        ("lower-alpha", 0, "0. "),
+        ("lower-alpha", -1, "-1. "),
+        ("hiragana", 1, "あ、"),
+        ("hiragana", 48, "ん、"),
+        ("hiragana", 49, "ああ、"),
+        ("hiragana", 0, "0、"),
+        ("hiragana", -1, "-1、"),
+        ("hiragana-iroha", 1, "い、"),
+        ("katakana", 1, "ア、"),
+        ("katakana-iroha", 1, "イ、"),
+        ("cjk-decimal", 0, "〇、"),
+        ("cjk-decimal", 10, "一〇、"),
+        ("cjk-decimal", -1, "-1、"),
+        ("arabic-indic", -1, "-١. "),
+        ("arabic-indic", 1234567890, "١٢٣٤٥٦٧٨٩٠. "),
+        ("bengali", 1234567890, "১২৩৪৫৬৭৮৯০. "),
+        ("cambodian", 1234567890, "១២៣៤៥៦៧៨៩០. "),
+        ("devanagari", 1234567890, "१२३४५६७८९०. "),
+        ("gujarati", 1234567890, "૧૨૩૪૫૬૭૮૯૦. "),
+        ("gurmukhi", 1234567890, "੧੨੩੪੫੬੭੮੯੦. "),
+        ("kannada", 1234567890, "೧೨೩೪೫೬೭೮೯೦. "),
+        ("lao", 1234567890, "໑໒໓໔໕໖໗໘໙໐. "),
+        ("malayalam", 1234567890, "൧൨൩൪൫൬൭൮൯൦. "),
+        ("mongolian", 1234567890, "᠑᠒᠓᠔᠕᠖᠗᠘᠙᠐. "),
+        ("myanmar", 1234567890, "၁၂၃၄၅၆၇၈၉၀. "),
+        ("oriya", 1234567890, "୧୨୩୪୫୬୭୮୯୦. "),
+        ("persian", 1234567890, "۱۲۳۴۵۶۷۸۹۰. "),
+        ("tamil", 1234567890, "௧௨௩௪௫௬௭௮௯௦. "),
+        ("telugu", 1234567890, "౧౨౩౪౫౬౭౮౯౦. "),
+        ("thai", 1234567890, "๑๒๓๔๕๖๗๘๙๐. "),
+        ("tibetan", 1234567890, "༡༢༣༤༥༦༧༨༩༠. "),
+        ("cjk-decimal", 1234567890, "一二三四五六七八九〇、"),
+        ("lower-roman", 3999, "mmmcmxcix. "),
+        ("lower-roman", 4000, "4000. "),
+        ("upper-roman", 2024, "MMXXIV. "),
+        ("upper-armenian", 100, "Ճ. "),
+        ("upper-armenian", 9999, "ՔՋՂԹ. "),
+        ("upper-armenian", 10000, "10000. "),
+        ("lower-armenian", 100, "ճ. "),
+        ("georgian", 19999, "ჵჰშჟთ. "),
+        ("georgian", 20000, "20000. "),
+        ("hebrew", 15, "טו. "),
+        ("hebrew", 10999, "י׳תתקצט. "),
+        ("hebrew", 11000, "11000. "),
+    ];
+    let mut lists = Vec::new();
+    let mut css = String::from(".root { font-family: Arial; }\n");
+    for (index, (style_name, value, _)) in cases.iter().enumerate() {
+        let class = format!("c{index}");
+        let mut item = element_with_props(
+            &format!("item{index}@0"),
+            "li",
+            json!({"value":{"kind":"literal","value":value.to_string()}}),
+            vec![],
+        );
+        item["props"]["className"] = json!({"kind":"literal","value":class});
+        lists.push(element_with_props(
+            &format!("list{index}@0"),
+            "ol",
+            json!({}),
+            vec![item],
+        ));
+        css.push_str(&format!(".c{index} {{ list-style-type: {style_name}; }}\n"));
+    }
+    let root = element("root@0", "main", "root", lists, vec![]);
+    let source = marker_source(root, &css);
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), cases.len(), "{markers:#?}");
+    for (index, (style_name, _, expected)) in cases.iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: (*expected).into(),
+                counter_style: Some((*style_name).into()),
+            },
+            "{style_name} case {index}"
+        );
+    }
+}
+
 fn clip_shape_of(element: &sm::Element) -> Option<&sm::StyleValue> {
     element
         .style
@@ -13218,4 +14396,347 @@ fn animated_position_keeps_the_legacy_clip_unresolved() {
         reason.contains("animation") || reason.contains("absolutely positioned"),
         "unexpected reason: {reason}"
     );
+}
+
+fn paint_rule(id: &str, tag: &str, order: u32, css_property: &str, value: Value) -> Value {
+    rule(
+        id,
+        tag,
+        json!({"compounds":[{"tag":tag}]}),
+        [0, 0, 1],
+        None,
+        order + 10,
+        false,
+        css_property,
+        vec![json!({"cssProperty":css_property,"value":value})],
+        json!(null),
+    )
+}
+
+fn unused_width_rule() -> Value {
+    width_rule(
+        "r-0-unused",
+        json!({"compounds":[class(&["unused"])]}),
+        1,
+        42.0,
+    )
+}
+
+fn svg_paint_case(path_props: &[(&str, &str)], rules: Vec<Value>) -> sm::Element {
+    let mut path = element("path@0", "path", "icon-stroke", vec![], vec![]);
+    for (name, value) in path_props {
+        path["props"][*name] = json!({"kind":"literal","value":value});
+    }
+    let image = element("image@0", "svg", "icon", vec![path], vec![]);
+    let root = element("root@0", "section", "shell", vec![image], vec![]);
+    let mut all_rules = vec![unused_width_rule()];
+    all_rules.extend(rules);
+    let expanded = expand(&model(root, all_rules, vec![]), Some(800.0));
+    nested_target(&expanded.model, &[0, 0])
+}
+
+fn paint_style(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm::StyleValue> {
+    element
+        .style
+        .iter()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| &declaration.value)
+}
+
+#[test]
+fn svg_fill_presentation_attribute_types_as_paint_color() {
+    let path = svg_paint_case(&[("fill", "#ff0000")], vec![]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#ff0000"
+        ),
+        "the fill attribute must type as a solid paint color: {path:#?}"
+    );
+}
+
+#[test]
+fn stylesheet_fill_beats_svg_fill_presentation_attribute() {
+    let winner = paint_rule(
+        "r-fill",
+        "path",
+        1,
+        "fill",
+        json!({"kind":"color","value":"#0000ff"}),
+    );
+    let path = svg_paint_case(&[("fill", "#ff0000")], vec![winner]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#0000ff"
+        ),
+        "any author rule must beat the specificity-0 presentation attribute: {path:#?}"
+    );
+}
+
+#[test]
+fn svg_fill_none_keyword_survives_the_cascade() {
+    let path = svg_paint_case(&[("fill", "none")], vec![]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Keyword { value }) if value == "none"
+        ),
+        "fill:none is the explicit absence of interior paint, not a missing value: {path:#?}"
+    );
+}
+
+#[test]
+fn svg_fill_paint_server_reference_stays_unresolved_with_reason() {
+    let path = svg_paint_case(&[("fill", "url(#grad)")], vec![]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Unresolved { reason, .. }) if reason.contains("paint server")
+        ),
+        "a url() paint server never becomes a guessed color: {path:#?}"
+    );
+}
+
+#[test]
+fn svg_stroke_geometry_attributes_type_their_model_values() {
+    let path = svg_paint_case(
+        &[
+            ("stroke", "#336699"),
+            ("stroke-width", "2"),
+            ("stroke-linecap", "round"),
+            ("stroke-linejoin", "bevel"),
+            ("stroke-miterlimit", "6"),
+            ("stroke-dasharray", "4 2"),
+            ("stroke-dashoffset", "1"),
+        ],
+        vec![],
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokePaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#336699"
+        ),
+        "stroke must type as a paint color: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeWidth),
+            Some(sm::StyleValue::Length { value, unit }) if *value == 2.0 && *unit == sm::LengthUnit::Px
+        ),
+        "unitless stroke-width converts to user units: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeLineCap),
+            Some(sm::StyleValue::Keyword { value }) if value == "round"
+        ),
+        "linecap: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeLineJoin),
+            Some(sm::StyleValue::Keyword { value }) if value == "bevel"
+        ),
+        "linejoin: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeMiterlimit),
+            Some(sm::StyleValue::Number { value }) if *value == 6.0
+        ),
+        "miterlimit: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeDashArray),
+            Some(sm::StyleValue::DashPattern { dashes }) if dashes.len() == 2
+        ),
+        "dasharray: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeDashOffset),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 1.0
+        ),
+        "dashoffset: {path:#?}"
+    );
+}
+
+fn math_eval_case(css_property: &str, model_property: &str, raw: &str) -> sm::Element {
+    let target_decl = declaration(model_property, css_property);
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(
+        root,
+        vec![parsed_class_css_rule("r1", 1, "card", css_property, raw)],
+        vec![],
+    );
+    // Real extractions close the document shell: html/body carry proven class
+    // lists, so a class rule is disproved on them and the inherited font stays
+    // proven. Mirror that or the synthetic shell keeps every font unproven.
+    close_static_document(&mut source);
+    target(&expand(&source, Some(390.0)).model)
+}
+
+fn assert_length_px(target: &sm::Element, property: sm::StyleProperty, expected: f64) {
+    let value = style_value(target, property);
+    assert!(
+        matches!(
+            value,
+            Some(sm::StyleValue::Length { value, unit })
+                if (*value - expected).abs() < 0.000001 && *unit == sm::LengthUnit::Px
+        ),
+        "{property:?} must compute to {expected}px: {target:#?}"
+    );
+}
+
+#[test]
+fn svg_fill_inherits_from_the_group_to_the_path() {
+    let mut group = element("group@0", "g", "icon-part", vec![], vec![]);
+    group["props"]["fill"] = json!({"kind":"literal","value":"#00ff00"});
+    let path = element("path@0", "path", "icon-stroke", vec![], vec![]);
+    let grouped = {
+        let mut group = group;
+        group["children"] = json!([path]);
+        group
+    };
+    let image = element("image@0", "svg", "icon", vec![grouped], vec![]);
+    let root = element("root@0", "section", "shell", vec![image], vec![]);
+    let expanded = expand(&model(root, vec![unused_width_rule()], vec![]), Some(800.0));
+    let path = nested_target(&expanded.model, &[0, 0, 0]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#00ff00"
+        ),
+        "fill inherits through the SVG tree: {path:#?}"
+    );
+}
+
+#[test]
+fn length_math_computes_to_absolute_px_across_length_properties() {
+    // CSS Values and Units 4 §10.11: a calculation computes as far as possible at
+    // computed-value time. At the 390px viewport with the proven 16px root font,
+    // 1.375rem is 22px and 1.5vw is 5.85px, so the sum is 27.85px wherever the
+    // calculation appears — font-size is not a special case.
+    for (css_property, model_property, property) in [
+        ("font-size", "fontSize", sm::StyleProperty::FontSize),
+        ("width", "width", sm::StyleProperty::Width),
+        ("min-height", "minHeight", sm::StyleProperty::MinHeight),
+    ] {
+        let target = math_eval_case(css_property, model_property, "calc(1.375rem + 1.5vw)");
+        assert_length_px(&target, property, 27.85);
+        let target = math_eval_case(css_property, model_property, "min(1rem, 3.8vw)");
+        assert_length_px(&target, property, 14.82);
+    }
+}
+
+#[test]
+fn width_math_with_containing_block_percentage_stays_a_length_expression() {
+    // A width percentage resolves against the containing block, which is layout
+    // information. The rem term still computes to absolute px; only the
+    // percentage stays symbolic per CSS Values and Units 4 §10.11.
+    let target = math_eval_case("width", "width", "calc(100% - 2rem)");
+    let value = style_value(&target, sm::StyleProperty::Width);
+    let Some(sm::StyleValue::LengthExpression { expression }) = value else {
+        panic!("calc(100% - 2rem) must stay a length expression: {target:#?}");
+    };
+    let sm::LengthExpressionNode::Sum { terms } = expression else {
+        panic!("the calculation must keep its sum shape: {expression:?}");
+    };
+    assert!(
+        terms.iter().any(|term| matches!(
+            term,
+            sm::LengthExpressionNode::Dimension {
+                value,
+                unit: sm::LengthUnit::Percent,
+            } if (*value - 100.0).abs() < 0.000001
+        )),
+        "the percentage term must stay symbolic: {terms:?}"
+    );
+    assert!(
+        terms.iter().any(|term| matches!(
+            term,
+            sm::LengthExpressionNode::Dimension {
+                value,
+                unit: sm::LengthUnit::Px,
+            } if (*value + 32.0).abs() < 0.000001
+        )),
+        "the rem term must compute to -32px at the proven 16px root font: {terms:?}"
+    );
+}
+
+#[test]
+fn svg_fill_currentcolor_resolves_against_the_elements_own_color() {
+    // color is #123456 on the group, inherited by the path; the path fill is
+    // currentColor, so the used paint is exactly that color.
+    let mut group = element("group@0", "g", "icon-part", vec![], vec![]);
+    group["props"]["fill"] = json!({"kind":"literal","value":"currentColor"});
+    let path = element("path@0", "path", "icon-stroke", vec![], vec![]);
+    let mut grouped = group;
+    grouped["children"] = json!([path]);
+    let image = element("image@0", "svg", "icon", vec![grouped], vec![]);
+    let mut root = element("root@0", "section", "shell", vec![image], vec![]);
+    root["style"] = json!([direct_declaration(
+        "color",
+        json!({"kind":"color","value":"#123456"}),
+        "color:#123456;",
+    )]);
+    let expanded = expand(&model(root, vec![unused_width_rule()], vec![]), Some(800.0));
+    let path = nested_target(&expanded.model, &[0, 0, 0]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#123456"
+        ),
+        "currentColor inherits as the keyword and resolves against the element's own color: {path:#?}"
+    );
+}
+
+#[test]
+fn integer_math_on_z_index_computes_and_rounds() {
+    // CSS Values and Units 4 §10.9: a calculation resolving to <number> is valid
+    // where <integer> is expected; the result rounds to the nearest integer at
+    // the end of the conversion.
+    let target = math_eval_case("z-index", "zIndex", "calc(10 + 5)");
+    let value = style_value(&target, sm::StyleProperty::ZIndex);
+    assert!(
+        matches!(value, Some(sm::StyleValue::Number { value }) if (*value - 15.0).abs() < 0.000001),
+        "calc(10 + 5) must compute to 15: {target:#?}"
+    );
+    let target = math_eval_case("z-index", "zIndex", "calc(10 + 1.4)");
+    let value = style_value(&target, sm::StyleProperty::ZIndex);
+    assert!(
+        matches!(value, Some(sm::StyleValue::Number { value }) if (*value - 11.0).abs() < 0.000001),
+        "calc(10 + 1.4) must round to 11: {target:#?}"
+    );
+}
+
+#[test]
+fn svg_fill_opacity_clamps_to_the_zero_one_range() {
+    let path = svg_paint_case(&[("fill-opacity", "1.5")], vec![]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillOpacity),
+            Some(sm::StyleValue::Number { value }) if *value == 1.0
+        ),
+        "fill-opacity clamps at computed-value time: {path:#?}"
+    );
+}
+
+#[test]
+fn length_math_on_z_index_reports_a_number_type_error() {
+    let target = math_eval_case("z-index", "zIndex", "calc(10px + 5px)");
+    let value = style_value(&target, sm::StyleProperty::ZIndex);
+    assert!(
+        !matches!(value, Some(sm::StyleValue::Number { .. })),
+        "length math is invalid on z-index: {target:#?}"
+    );
+    if let Some(sm::StyleValue::Unresolved { reason, .. }) = value {
+        assert!(
+            !reason.contains("expected a length"),
+            "the reason must not claim a length was expected on an <integer> property: {reason}"
+        );
+    }
 }

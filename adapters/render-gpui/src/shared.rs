@@ -7,7 +7,8 @@
 
 use crate::{
     ComputedStyle, LayoutBox, RenderEnv, apply_ua_defaults, compute_style, hsla, literal_prop,
-    paint_fill_layers, proven_image_path, selected_option_text, serialized_inline_svg,
+    paint_fill_layers, proven_image_path, resolve_style_value, selected_option_text,
+    serialized_inline_svg,
 };
 use dui_core::source_model::SourceModel;
 use dui_layout::{
@@ -16,9 +17,9 @@ use dui_layout::{
 };
 use gpui::prelude::*;
 use gpui::{
-    App, BorderStyle, Bounds, ContentMask, Corners, Edges, Font, FontFallbacks, FontStyle,
-    FontWeight, Hsla, Pixels, Point, SharedString, StrikethroughStyle, TextAlign, TextRun,
-    UnderlineStyle, Window, WindowTextSystem, fill, point, px, size,
+    App, BorderStyle, Bounds, ContentMask, Corners, Edges, Font, FontFallbacks, FontFeatures,
+    FontStyle, FontWeight, Hsla, Pixels, Point, SharedString, StrikethroughStyle, TextAlign,
+    TextRun, UnderlineStyle, Window, WindowTextSystem, fill, point, px, size,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -108,8 +109,17 @@ fn exact_gpui_font(family: &str, weight: f64, italic: bool) -> Font {
     }
 }
 
-fn cascading_gpui_font(family: &str, weight: f64, italic: bool, families: &[String]) -> Font {
+fn cascading_gpui_font(
+    family: &str,
+    weight: f64,
+    italic: bool,
+    families: &[String],
+    variant_numeric: Option<&str>,
+) -> Font {
     let mut font = exact_gpui_font(family, weight, italic);
+    if variant_numeric == Some("tabular-nums") {
+        font.features = FontFeatures(Arc::new(vec![("tnum".to_owned(), 1)]));
+    }
     let fallbacks = families
         .iter()
         .filter(|candidate| *candidate != family)
@@ -194,6 +204,7 @@ fn fallback_text_runs(
     family: &str,
     weight: f64,
     italic: bool,
+    variant_numeric: Option<&str>,
 ) -> Vec<TextRun> {
     if text.is_empty() {
         return Vec::new();
@@ -231,7 +242,7 @@ fn fallback_text_runs(
     pieces
         .into_iter()
         .map(|(family, piece)| {
-            let font = cascading_gpui_font(&family, weight, italic, &families);
+            let font = cascading_gpui_font(&family, weight, italic, &families, variant_numeric);
             text_run(font, piece.len())
         })
         .collect()
@@ -298,6 +309,7 @@ impl GpuiTextMeasurer {
             &style.font.family,
             style.font.weight,
             style.font.italic,
+            style.font.variant_numeric.as_deref(),
         );
         let line =
             self.text_system
@@ -469,6 +481,9 @@ pub fn layout_shared(
                 weight: 400.0,
                 italic: false,
                 letter_spacing: 0.0,
+                features: Vec::new(),
+                variation_axes: Vec::new(),
+                variant_numeric: None,
             },
             line_height: None,
             white_space: "normal".to_owned(),
@@ -632,6 +647,8 @@ pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Ve
 pub struct SharedPaintContext {
     pub(crate) styles: BTreeMap<String, BTreeMap<String, crate::RValue>>,
     pub(crate) nodes: BTreeMap<String, Value>,
+    pub(crate) marker_color_overrides: BTreeMap<String, u32>,
+    pub(crate) unresolved_marker_colors: BTreeSet<String>,
 }
 
 fn collect_shared_styles(
@@ -651,6 +668,27 @@ fn collect_shared_styles(
                     .styles
                     .insert(id.to_owned(), computed.values.clone());
                 context.nodes.insert(id.to_owned(), node.clone());
+                if let Some(color) = node.get("marker").and_then(|marker| marker.get("color")) {
+                    match resolve_style_value(
+                        color,
+                        "color",
+                        &computed.values,
+                        tokens,
+                        env,
+                        env.root_font_size,
+                        env.width,
+                        0,
+                    ) {
+                        Ok(crate::RValue::Color(color)) => {
+                            context.marker_color_overrides.insert(id.to_owned(), color);
+                        }
+                        Ok(crate::RValue::Keyword(keyword))
+                            if keyword.eq_ignore_ascii_case("currentcolor") => {}
+                        _ => {
+                            context.unresolved_marker_colors.insert(id.to_owned());
+                        }
+                    }
+                }
             }
             for child in node
                 .get("children")
@@ -692,6 +730,8 @@ pub fn shared_paint_context(model: &Value, env: &RenderEnv) -> Option<SharedPain
     let mut context = SharedPaintContext {
         styles: BTreeMap::new(),
         nodes: BTreeMap::new(),
+        marker_color_overrides: BTreeMap::new(),
+        unresolved_marker_colors: BTreeSet::new(),
     };
     collect_shared_styles(root, &inherited, &tokens, env, &mut context);
     Some(context)
@@ -1210,6 +1250,69 @@ fn paint_image_node(
     }
 }
 
+fn ellipse_path(rect: Bounds<Pixels>, stroke: Option<Pixels>) -> Option<gpui::Path> {
+    let mut builder = stroke.map_or_else(gpui::PathBuilder::fill, gpui::PathBuilder::stroke);
+    let left = f32::from(rect.origin.x);
+    let top = f32::from(rect.origin.y);
+    let width = f32::from(rect.size.width);
+    let height = f32::from(rect.size.height);
+    if width <= 0.0 || height <= 0.0 {
+        return None;
+    }
+    let center_x = left + width / 2.0;
+    let radius = point(px(width / 2.0), px(height / 2.0));
+    builder.move_to(point(px(center_x), px(top)));
+    builder.arc_to(
+        radius,
+        px(0.0),
+        true,
+        true,
+        point(px(center_x), px(top + height)),
+    );
+    builder.arc_to(radius, px(0.0), true, true, point(px(center_x), px(top)));
+    builder.close();
+    builder.build().ok()
+}
+
+fn paint_marker_symbol(
+    node: &BoxNode,
+    symbol: &dui_layout::ListMarkerSymbol,
+    ink: Hsla,
+    window: &mut Window,
+) {
+    if symbol.width <= 0.0 || symbol.height <= 0.0 {
+        return;
+    }
+    let rect = Bounds {
+        origin: point(
+            px((node.x + symbol.x) as f32),
+            px((node.y + symbol.y) as f32),
+        ),
+        size: size(px(symbol.width as f32), px(symbol.height as f32)),
+    };
+    match symbol.kind.as_str() {
+        "square" => window.paint_quad(fill(rect, ink)),
+        "disc" => {
+            if let Some(path) = ellipse_path(rect, None) {
+                window.paint_path(path, ink);
+            }
+        }
+        "circle" => {
+            let stroke = px(1.0);
+            let inset_width = (f32::from(rect.size.width) - 1.0).max(0.0);
+            let inset_height = (f32::from(rect.size.height) - 1.0).max(0.0);
+            let inset = Bounds {
+                origin: point(rect.origin.x + px(0.5), rect.origin.y + px(0.5)),
+                size: size(px(inset_width), px(inset_height)),
+            };
+            if let Some(path) = ellipse_path(inset, Some(stroke)) {
+                window.paint_path(path, ink);
+            }
+        }
+        _ => {}
+    }
+}
+
 fn paint_fragment(
     node: &BoxNode,
     fragment: &dui_layout::TextLineFragment,
@@ -1226,10 +1329,27 @@ fn paint_fragment(
     let owner_id = fragment.node_id.as_deref().unwrap_or(&node.id);
     let owner = context.styles.get(owner_id).unwrap_or(&empty);
     let fallback = context.styles.get(&node.id).unwrap_or(&empty);
-    let color = color_value(owner, "color")
-        .or_else(|| color_value(fallback, "color"))
-        .unwrap_or(0x000000ff);
+    if fragment.list_marker && context.unresolved_marker_colors.contains(owner_id) {
+        return;
+    }
+    let color = if fragment.list_marker {
+        context
+            .marker_color_overrides
+            .get(owner_id)
+            .copied()
+            .or_else(|| color_value(owner, "color"))
+    } else {
+        color_value(owner, "color")
+    }
+    .or_else(|| color_value(fallback, "color"))
+    .unwrap_or(0x000000ff);
     let ink = with_opacity(hsla(color), opacity);
+    if fragment.list_marker
+        && let Some(symbol) = &fragment.marker_symbol
+    {
+        paint_marker_symbol(node, symbol, ink, window);
+        return;
+    }
     let decoration = keyword(owner, "textDecorationLine").unwrap_or("none");
     let mut runs = fallback_text_runs(
         window.text_system(),
@@ -1237,6 +1357,7 @@ fn paint_fragment(
         &fragment.style.font.family,
         fragment.style.font.weight,
         fragment.style.font.italic,
+        fragment.style.font.variant_numeric.as_deref(),
     );
     for run in &mut runs {
         run.color = ink;
@@ -1282,12 +1403,16 @@ fn control_display_text(node: &Value) -> Option<String> {
             let value = literal_prop(node, "value").and_then(|value| match value {
                 Value::String(text) => Some(text),
                 Value::Number(number) => Some(number.to_string()),
-                _ => None,
+                Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
             });
             value.or_else(|| {
                 literal_prop(node, "placeholder").and_then(|value| match value {
                     Value::String(text) => Some(text),
-                    _ => None,
+                    Value::Null
+                    | Value::Bool(_)
+                    | Value::Number(_)
+                    | Value::Array(_)
+                    | Value::Object(_) => None,
                 })
             })
         }
@@ -1307,7 +1432,7 @@ fn select_is_closed(node: &Value) -> bool {
         .and_then(|value| match value {
             Value::Number(number) => number.as_f64(),
             Value::String(text) => text.parse::<f64>().ok(),
-            _ => None,
+            Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
         })
         .unwrap_or(1.0);
     !multiple && size <= 1.0
@@ -1385,7 +1510,14 @@ fn paint_control_text(
         hsla(color_value(values, "color").unwrap_or(0x000000ff)),
         opacity,
     );
-    let mut runs = fallback_text_runs(window.text_system(), &text, "system-ui", weight, italic);
+    let mut runs = fallback_text_runs(
+        window.text_system(),
+        &text,
+        "system-ui",
+        weight,
+        italic,
+        None,
+    );
     for run in &mut runs {
         run.color = ink;
     }
@@ -1420,7 +1552,60 @@ fn paint_control_text(
     let _ = line.paint(origin, line_height, TextAlign::Left, None, window, cx);
 }
 
+/// Project a completed tree into map space. Box positions are absolute but
+/// fragments and marker symbols are relative to their containing box.
+fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
+    node.x = f32::from(origin.x) as f64 + node.x * scale;
+    node.y = f32::from(origin.y) as f64 + node.y * scale;
+    node.width *= scale;
+    node.height *= scale;
+    for edges in [&mut node.border, &mut node.padding] {
+        edges.left *= scale;
+        edges.right *= scale;
+        edges.top *= scale;
+        edges.bottom *= scale;
+    }
+    for line in &mut node.text_lines {
+        line.x *= scale;
+        line.y *= scale;
+        line.width *= scale;
+        line.height *= scale;
+        line.baseline *= scale;
+        line.style.font.size *= scale;
+        if let Some(marker) = &mut line.marker_symbol {
+            marker.x *= scale;
+            marker.y *= scale;
+            marker.width *= scale;
+            marker.height *= scale;
+        }
+    }
+    for child in &mut node.children {
+        project(child, origin, scale);
+    }
+}
+
+pub(crate) fn paint_card(
+    layout: &SharedLayout,
+    context: &SharedPaintContext,
+    env: &RenderEnv,
+    origin: Point<Pixels>,
+    scale: f32,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let mut root = layout.tree.root.clone();
+    project(&mut root, origin, scale.into());
+    SharedPainter {
+        context,
+        env,
+        scale,
+        coverage: &layout.coverage,
+    }
+    .paint_box(&root, window, cx);
+}
+
 struct SharedPainter<'a> {
+    scale: f32,
     context: &'a SharedPaintContext,
     env: &'a RenderEnv,
     coverage: &'a GlyphCoverage,
@@ -1433,6 +1618,18 @@ impl<'a> SharedPainter<'a> {
         }
         let empty = BTreeMap::new();
         let values = self.context.styles.get(&node.id).unwrap_or(&empty);
+        let mut scaled;
+        let values = if self.scale == 1.0 {
+            values
+        } else {
+            scaled = values.clone();
+            for value in scaled.values_mut() {
+                if let crate::RValue::Length(crate::LengthValue::Px(length)) = value {
+                    *length *= self.scale;
+                }
+            }
+            &scaled
+        };
         let clips =
             |axis: &str| matches!(keyword(values, axis), Some("hidden" | "clip" | "scroll"));
         let rect = frame(node);
@@ -1542,6 +1739,8 @@ pub fn render_shared_tree(
     let styles = SharedPaintContext {
         styles: context.styles.clone(),
         nodes: context.nodes.clone(),
+        marker_color_overrides: context.marker_color_overrides.clone(),
+        unresolved_marker_colors: context.unresolved_marker_colors.clone(),
     };
     let env = env.clone();
     let canvas = gpui::canvas(
@@ -1549,6 +1748,7 @@ pub fn render_shared_tree(
         move |bounds, _, window, cx| {
             window.paint_quad(fill(bounds, hsla(background)));
             let painter = SharedPainter {
+                scale: 1.0,
                 context: &styles,
                 env: &env,
                 coverage: &coverage,

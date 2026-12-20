@@ -5,6 +5,8 @@
 > Status: dui 0.4 G3 experimental implementation. 368 of 1983 cells have official-renderer proof; 1615 remain unsupported.
 >
 > Target role (decided 2026-12-18): this adapter is the starting point for the single GPUI renderer used by the GPUI viewer on desktop and web. The upgrade to GPUI 0.3 and the web build are tracked in [#1494](https://github.com/de-novo/dui/issues/1494).
+>
+> App boundary (decided 2026-12-20, [#1611](https://github.com/de-novo/dui/issues/1611)): this renderer replaces the HTML approximate renderer and the default captured-PNG cards on every interactive surface (`dui open`, `dui desktop`, `dui.sh/demo/`), painting from the versioned source model at `dui-layout` geometry. Only the static `dui.sh` landing and documentation pages stay HTML. `--capture` PNGs remain optional pixel-verification evidence. See the [roadmap](roadmap.md#gpui-app-boundary).
 
 The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. The proof path opens a real on-screen GPUI window on macOS, identifies that process-owned window directly, captures the window with macOS `screencapture`, converts the PNG to sRGB, and checks exact capture-scale pixel assertions. It is not a reimplementation of GPUI painting and it is not part of the default `dui` render path.
 

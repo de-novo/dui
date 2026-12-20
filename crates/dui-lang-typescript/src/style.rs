@@ -109,7 +109,10 @@ fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
             }
             let Some(next) = links.get(current) else {
                 break tokens.get(current).and_then(|t| match &t.value {
-                    v @ (V::Color { .. } | V::Length { .. } | V::Clamp { .. }) => Some(v.clone()),
+                    v @ (V::Color { .. }
+                    | V::Length { .. }
+                    | V::Clamp { .. }
+                    | V::LengthExpression { .. }) => Some(v.clone()),
                     V::Number { .. }
                     | V::Keyword { .. }
                     | V::Tracks { .. }
@@ -118,6 +121,10 @@ fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
                     | V::Image { .. }
                     | V::ClipShape { .. }
                     | V::ScrollbarColor { .. }
+                    | V::FontFeatures { .. }
+                    | V::FontVariationAxes { .. }
+                    | V::DashPattern { .. }
+                    | V::BorderSpacing { .. }
                     | V::Position { .. }
                     | V::Token { .. }
                     | V::Unresolved { .. } => None,
@@ -257,6 +264,16 @@ fn inline(f: &File, pair: Ast<'_>, value_text: Option<&str>) -> Option<(Vec<P>, 
                 refinement: None,
             });
         return Some((vec![P::LineHeight], value));
+    }
+    if let Some(properties) = dui_css::font_shaping_inline_properties(&css_name) {
+        return Some((
+            properties,
+            V::Unresolved {
+                text: value_text.unwrap_or_else(|| f.text(raw)).into(),
+                reason: dui_css::FONT_SHAPING_PENDING_REASON.into(),
+                refinement: None,
+            },
+        ));
     }
     let val = literal?;
     let props = match name {

@@ -201,7 +201,7 @@
                 "property": "textDecorationSkipInk",
                 "value": {
                   "kind": "keyword",
-                  "value": "none"
+                  "value": "auto"
                 },
                 "from": {
                   "syntax": "inline",

@@ -26,6 +26,8 @@
 
 ## 1. 범위와 진입점
 
+**앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)).** 정적 `dui.sh` 랜딩·문서 페이지(`site/index.html`, `site/architecture.html`, `site/cli.html`, `site/examples.html`)만 정적 HTML로 남는다. 상호작용하는 기능은 모두 하나의 GPUI 앱에서 돌며, 데스크톱은 네이티브, 브라우저는 단일 스레드 WebAssembly이고, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그린다. 대상은 `dui.sh/demo/` 쇼케이스, `dui open`, `dui desktop` 카드, 2D 화면 지도, 상태·슬롯·너비 전환, 요소 인스펙터, diff와 비교, 코멘트, 검색이다. `apps/canvas`의 HTML 근사 렌더러(`ApproximateModelFrame.tsx`, `directCss.ts`)와 기본 캡처 PNG 카드(`CaptureCard.tsx`, `dui desktop`의 PNG `RenderImage` 카드, Pages 데모 PNG 아카이브)는 교체 대상이다. `--capture` PNG는 선택적 픽셀 검증 증거로만 남는다. [로드맵](roadmap.md#gpui-app-boundary)을 본다.
+
 이 문서는 v0.0.2의 구현 기준이다. 현재는 `crates/dui`가 독립 HTML 갤러리를 쓰고 `dui open`이 기록 파일을 연다. 새 뷰어는 `apps/canvas`에 둔다. TypeScript 7, React 19, TanStack Start SPA 모드, shadcn/ui, Tailwind CSS, `@de-novo/canvas`를 사용한다. 이 의존성은 뷰어에만 둔다. 캡처 대상 프로젝트는 자체 스택을 사용한다.
 
 dui 빌드에서 클라이언트를 빌드하고 진입 페이지와 해시가 붙은 리소스를 Rust 바이너리에 내장한다. 소스 설치와 릴리스 빌드는 같은 리소스 빌드 경로를 사용한다. 저장된 기록은 dui와 브라우저만으로 열 수 있게 한다. 기존 독립 HTML 갤러리도 계속 열 수 있게 한다. 라이브 세션에는 대상 앱의 툴체인과 렌더러가 필요하다. [코어 아키텍처](architecture.md) · [마일스톤](roadmap.md#v002)

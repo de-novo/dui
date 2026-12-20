@@ -8,6 +8,7 @@ fn fill_length(raw: &str) -> Option<m::Length> {
     match length(raw)? {
         V::Length { value, unit } => Some(m::Length { value, unit }),
         V::Clamp { .. }
+        | V::LengthExpression { .. }
         | V::Color { .. }
         | V::Number { .. }
         | V::Keyword { .. }
@@ -17,6 +18,10 @@ fn fill_length(raw: &str) -> Option<m::Length> {
         | V::Image { .. }
         | V::ClipShape { .. }
         | V::ScrollbarColor { .. }
+        | V::FontFeatures { .. }
+        | V::FontVariationAxes { .. }
+        | V::DashPattern { .. }
+        | V::BorderSpacing { .. }
         | V::Position { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => None,

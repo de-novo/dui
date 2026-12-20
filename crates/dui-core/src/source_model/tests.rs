@@ -327,6 +327,14 @@ fn additive_v1_document() -> Value {
         ),
         declaration("lineSpacing", length(1.5, "sp")),
         declaration("maxWidth", length(2.0, "ch")),
+        declaration("tableLayout", json!({"kind": "keyword", "value": "fixed"})),
+        declaration(
+            "borderSpacing",
+            json!({"kind": "borderSpacing",
+                "horizontal": {"kind": "dimension", "value": 2, "unit": "px"},
+                "vertical": {"kind": "dimension", "value": 4, "unit": "px"}
+            }),
+        ),
         declaration(
             "justifyItems",
             json!({"kind": "keyword", "value": "center"}),
@@ -420,6 +428,8 @@ fn additive_v1_properties_layer_role_sp_motion_and_capabilities_round_trip() {
         ReaderFeature::StyleProperty(StyleProperty::JustifySelf),
         ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
         ReaderFeature::StyleProperty(StyleProperty::AlignContent),
+        ReaderFeature::StyleProperty(StyleProperty::TableLayout),
+        ReaderFeature::StyleProperty(StyleProperty::BorderSpacing),
         ReaderFeature::SpLength,
         ReaderFeature::FontRelativeLength,
         ReaderFeature::TracksValue,
@@ -435,6 +445,28 @@ fn additive_v1_properties_layer_role_sp_motion_and_capabilities_round_trip() {
     assert!(serialized.contains(r#""unit": "sp""#));
     let reparsed = SourceModel::from_json(&serialized).expect("round trip");
     assert_eq!(reparsed, model);
+}
+
+#[test]
+fn border_spacing_rejects_percentage_axes() {
+    let mut document = reference();
+    let location = document["components"][0]["root"]["location"].clone();
+    document["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("style")
+        .push(json!({
+            "property": "borderSpacing",
+            "value": {"kind": "borderSpacing",
+                "horizontal": {"kind": "dimension", "value": 10, "unit": "percent"},
+                "vertical": {"kind": "dimension", "value": 4, "unit": "px"}
+            },
+            "from": {"syntax": "modifier", "text": "border-spacing: 10% 4px", "location": location}
+        }));
+    let errors = rust_errors(&document);
+    assert!(
+        errors.iter().any(|error| error.contains("percentages")),
+        "{errors:?}"
+    );
 }
 
 #[test]
@@ -510,13 +542,13 @@ fn schema_lists_every_serialized_style_property_and_evidence_field() {
 }
 
 #[test]
-fn background_clip_and_substituted_spacing_require_aware_readers() {
+fn background_clip_and_substituted_unmodeled_values_require_aware_readers() {
     let mut doc = reference();
     let root = &mut doc["components"][0]["root"];
     root["style"][0]["property"] = json!("backgroundClip");
     root["style"][0]["value"] = json!({"kind":"keyword","value":"padding-box"});
     root["unmodeledStyle"] = json!([{
-        "cssProperty":"border-spacing","text":"border-spacing:var(--gap)",
+        "cssProperty":"outline-width","text":"outline-width:var(--gap)",
         "syntax":"stylesheet","affectsPaint":true,"affectsLayout":true,
         "location":root["location"]
     }]);
@@ -624,6 +656,64 @@ fn word_break_requires_an_aware_reader_and_its_own_keywords() {
 }
 
 #[test]
+fn outline_properties_are_additive_reader_features() {
+    let mut doc = reference();
+    let style = doc["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("root style");
+    for (property, value) in [
+        ("outlineColor", json!({"kind":"color","value":"#112233"})),
+        ("outlineStyle", json!({"kind":"keyword","value":"solid"})),
+        (
+            "outlineWidth",
+            json!({"kind":"length","value":3,"unit":"px"}),
+        ),
+        (
+            "outlineOffset",
+            json!({"kind":"length","value":-2,"unit":"px"}),
+        ),
+    ] {
+        style.push(json!({
+            "property": property,
+            "value": value,
+            "from": {
+                "syntax": "inline",
+                "text": format!("{property}: fixture"),
+                "location": {"file":"src/App.tsx","line":1,"column":1,"start":0,"end":1}
+            }
+        }));
+    }
+    let serialized = doc.to_string();
+    let model = SourceModel::from_json(&serialized).expect("current reader accepts outlines");
+    for property in [
+        StyleProperty::OutlineColor,
+        StyleProperty::OutlineStyle,
+        StyleProperty::OutlineWidth,
+        StyleProperty::OutlineOffset,
+    ] {
+        assert!(
+            model
+                .required_features()
+                .contains(&ReaderFeature::StyleProperty(property)),
+            "{property:?} must be negotiated as additive"
+        );
+    }
+    let errors = SourceModel::from_json_with_capabilities(&serialized, &ReaderCapabilities::base())
+        .expect_err("strict base reader rejects additive outlines");
+    for property in [
+        "OutlineColor",
+        "OutlineStyle",
+        "OutlineWidth",
+        "OutlineOffset",
+    ] {
+        assert!(
+            errors.iter().any(|error| error.message.contains(property)),
+            "base reader must name {property}: {errors:?}"
+        );
+    }
+}
+
+#[test]
 fn replaced_content_properties_require_aware_readers() {
     let mut doc = reference();
     for (property, value, feature) in [
@@ -702,6 +792,8 @@ fn strict_base_reader_rejects_additive_features_cleanly() {
         ReaderFeature::StyleProperty(StyleProperty::JustifySelf),
         ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
         ReaderFeature::StyleProperty(StyleProperty::AlignContent),
+        ReaderFeature::StyleProperty(StyleProperty::TableLayout),
+        ReaderFeature::StyleProperty(StyleProperty::BorderSpacing),
         ReaderFeature::SpLength,
         ReaderFeature::FontRelativeLength,
         ReaderFeature::TracksValue,

@@ -109,6 +109,16 @@ pub fn model_properties_for_css_property(css_property: &str) -> Vec<sm::StylePro
     cascade::model_properties_for_css_property(css_property)
 }
 
+/// Model properties one CSS spelling feeds through the font-shaping union resolution
+/// of CSS Fonts 4 §6–7, for support reporting. The resolution composes the union maps
+/// outside the cascade winner registry, so these spellings do not appear in
+/// [`model_properties_for_css_property`].
+pub fn font_shaping_model_properties_for_css_property(
+    css_property: &str,
+) -> Vec<sm::StyleProperty> {
+    cascade::font_shaping_model_properties_for_css_property(css_property)
+}
+
 /// Whether built-CSS expansion consumes one CSS property spelling, either through a
 /// direct model mapping or through a registered logical/shorthand decomposition.
 pub fn is_handled_css_property(css_property: &str) -> bool {
@@ -5925,6 +5935,7 @@ impl<'a> Expander<'a> {
                                 }
                             } else if sm::accepts_style_value(property, &longhand.value)
                                 || cascade::border_width_keyword_value(property, &longhand.value)
+                                || cascade::outline_width_keyword_value(property, &longhand.value)
                             {
                                 longhand.value.clone()
                             } else {
@@ -6746,6 +6757,7 @@ impl<'a> Expander<'a> {
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            marker: None,
             omitted_component_ancestors: Vec::new(),
             children,
             shadow_root: None,
@@ -7448,6 +7460,7 @@ impl<'a> Expander<'a> {
             unresolved_style,
             unmodeled_style,
             generated_text: None,
+            marker: None,
             omitted_component_ancestors: Vec::new(),
             children: expanded_children,
             shadow_root: expanded_shadow_root,
@@ -8011,6 +8024,7 @@ fn count_style_value_refinements(value: &sm::StyleValue) -> u64 {
     match value {
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
@@ -8019,8 +8033,12 @@ fn count_style_value_refinements(value: &sm::StyleValue) -> u64 {
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
-        | sm::StyleValue::ScrollbarColor { .. } => 0,
-        sm::StyleValue::Position { .. } => 0,
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. } => 0,
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_ref()
             .map_or(0, |resolved| count_style_value_refinements(resolved)),
@@ -8037,6 +8055,7 @@ fn strip_style_value_refinements(value: &mut sm::StyleValue) -> u64 {
     match value {
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
@@ -8045,8 +8064,12 @@ fn strip_style_value_refinements(value: &mut sm::StyleValue) -> u64 {
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
-        | sm::StyleValue::ScrollbarColor { .. } => 0,
-        sm::StyleValue::Position { .. } => 0,
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. } => 0,
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_mut()
             .map_or(0, |resolved| strip_style_value_refinements(resolved)),
@@ -8274,6 +8297,7 @@ fn root_font_value_px(
             .as_deref()
             .and_then(|value| root_font_value_px(value, viewport, initial_font_size, depth + 1)),
         sm::StyleValue::Color { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
@@ -8282,6 +8306,10 @@ fn root_font_value_px(
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => None,
     }
@@ -8800,6 +8828,7 @@ fn expand_model_inner(
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            marker: None,
             omitted_component_ancestors: Vec::new(),
             children: expanded,
             shadow_root: None,
@@ -11583,6 +11612,23 @@ mod tests {
     }
 
     #[test]
+    fn built_length_math_winner_stays_a_typed_expression() {
+        let expanded = expand_with_built_css_rules(vec![built_css_rule(
+            "width-math",
+            0,
+            "width",
+            "min(16rem, calc((100vw - 100%) / 2 - 10px))",
+        )]);
+        let root = &root_component(&expanded.model).root;
+        let root = find_element(root, "div").expect("root element");
+        let value = style_value(root, sm::StyleProperty::Width);
+        let sm::StyleValue::LengthExpression { expression } = value else {
+            panic!("expected typed width expression: {value:?}");
+        };
+        assert!(matches!(expression, sm::LengthExpressionNode::Min { .. }));
+    }
+
+    #[test]
     fn transform_origin_cascade_winner_projects_both_model_axes() {
         let expanded = expand_with_built_css_rules(vec![
             transform_origin_rule("r0", 0, "left top"),
@@ -11641,7 +11687,7 @@ mod tests {
     }
 
     #[test]
-    fn transform_origin_unknown_stays_unresolved_instead_of_center() {
+    fn transform_origin_calc_projects_as_a_typed_length_expression() {
         let expanded = expand_with_built_css_rules(vec![transform_origin_rule(
             "r-origin",
             0,
@@ -11650,18 +11696,25 @@ mod tests {
         let sm::Node::Element(root) = &root_component(&expanded.model).root else {
             panic!("root must be an element")
         };
-        for property in [
-            sm::StyleProperty::TransformOriginX,
-            sm::StyleProperty::TransformOriginY,
-        ] {
-            assert!(
-                matches!(
-                    style_value(root, property),
-                    sm::StyleValue::Unresolved { .. }
-                ),
-                "{property:?} must stay unresolved"
-            );
-        }
+        let sm::StyleValue::LengthExpression { expression } =
+            style_value(root, sm::StyleProperty::TransformOriginX)
+        else {
+            panic!("TransformOriginX must be a typed length expression")
+        };
+        let sm::LengthExpressionNode::Sum { terms } = expression else {
+            panic!("the calc sum must be preserved")
+        };
+        assert_eq!(terms.len(), 2, "the 100% term and the negated 10px term");
+        assert!(
+            matches!(
+                terms[0],
+                sm::LengthExpressionNode::Dimension {
+                    value: 100.0,
+                    unit: sm::LengthUnit::Percent
+                }
+            ),
+            "the first term is the 100% dimension"
+        );
     }
 
     fn background_values_by_property(

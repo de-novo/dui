@@ -164,7 +164,7 @@
                 "property": "overflowY",
                 "value": {
                   "kind": "keyword",
-                  "value": "hidden"
+                  "value": "auto"
                 },
                 "from": {
                   "syntax": "inline",

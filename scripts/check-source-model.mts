@@ -107,9 +107,9 @@ const declaration = (property: string, value: unknown) => ({ property, value, fr
 const length = (value: number, unit: string) => ({ kind: "length", value, unit });
 additive.components[0].root.role = "container";
 const spacing = {
-  cssProperty: "border-spacing",
+  cssProperty: "outline-width",
   syntax: "stylesheet",
-  text: "border-spacing: var(--gap)",
+  text: "outline-width: var(--gap)",
   affectsPaint: true,
   affectsLayout: true,
   location: at,
@@ -151,7 +151,27 @@ additive.components[0].root.style.push(
   declaration("transformOriginY", length(8, "sp")),
   declaration("isolation", { kind: "keyword", value: "isolate" }),
   declaration("fontOpticalSize", { kind: "keyword", value: "auto" }),
+  declaration("fontFeatures", {
+    kind: "fontFeatures",
+    settings: [
+      { tag: "liga", value: 0 },
+      { tag: "tnum", value: 1 },
+    ],
+  }),
+  declaration("fontVariationAxes", {
+    kind: "fontVariationAxes",
+    axes: [
+      { tag: "opsz", value: 14, origin: "optical-sizing" },
+      { tag: "wght", value: 650, origin: "font-matching" },
+    ],
+  }),
   declaration("lineSpacing", length(1.5, "sp")),
+  declaration("tableLayout", { kind: "keyword", value: "fixed" }),
+  declaration("borderSpacing", {
+    kind: "borderSpacing",
+    horizontal: { kind: "dimension", value: 2, unit: "px" },
+    vertical: { kind: "dimension", value: 4, unit: "px" },
+  }),
   declaration("justifyItems", { kind: "keyword", value: "center" }),
   declaration("justifySelf", { kind: "keyword", value: "auto" }),
   declaration("alignSelf", { kind: "keyword", value: "end" }),

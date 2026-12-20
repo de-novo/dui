@@ -7992,6 +7992,154 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
     assert_eq!(probe["props"]["data-top"]["value"], "0", "{probe}");
 }
 
+/// Regression coverage for the M1 corpus gate: font-shaping unknowns must stay
+/// scoped to the text measurement they input to.
+///
+/// 1. `font-language-override` is not consumed anywhere in the pipeline, so at any
+///    value it must not block layout reads on non-text boxes at all.
+/// 2. Undecided `font-feature-settings` evidence composes into an unresolved
+///    `fontFeatures` union only on elements that themselves shape text; containers
+///    and probes that carry no loose text keep their geometry proven.
+/// 3. An unresolved font-weight or font-size scalar must not fabricate a
+///    `fontVariationAxes` error: the scalar declarations already carry their own
+///    unresolved state, so container and child boxes stay proven.
+///
+/// The undecided feature evidence uses `@media (dynamic-range: high)` — the
+/// execution viewport cannot decide the feature, so the winning declaration stays
+/// unproven exactly as undecided selector or at-rule evidence does in real captures.
+/// The unresolved scalar uses container-query units — the computed size cannot
+/// resolve without a proven container inline size, the shape real captures produce
+/// for fluid typography.
+#[test]
+fn font_shaping_unknowns_stay_scoped_to_text_measurement() {
+    let script = |cases: &str, with_control: bool| {
+        format!(
+            r#"
+const style = document.createElement('style');
+style.textContent = '.frame {{ position: relative; }} .probe {{ width: 20px; height: 6px; }} .control {{ position: absolute; top: 0; left: 40px; }} {cases}';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.className = 'frame';
+const wrap = document.createElement('div');
+wrap.className = 'wrap';
+const probe = document.createElement('div');
+probe.className = 'probe';
+if ({with_control}) {{
+  const control = document.createElement('span');
+  control.className = 'control';
+  control.textContent = 'label';
+  wrap.appendChild(control);
+}}
+wrap.appendChild(probe);
+root.appendChild(wrap);
+document.body.appendChild(root);
+const top = probe.getBoundingClientRect().top;
+if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
+"#
+        )
+    };
+    let run_case = |cases: &str, with_control: bool| -> (tempfile::TempDir, Value, Value) {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(directory.path(), &script(cases, with_control));
+        let out = directory.path().join("out.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(response["status"], "ok", "{stderr} {response}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        (directory, root, report_json(&report))
+    };
+    let assert_probe_proven = |label: &str, root: &Value, report: &Value| {
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{label}: {}",
+            report["measurementReads"]
+        );
+        let probe = find_element_by_class(root, "probe").expect("probe");
+        assert!(
+            probe["props"]["data-top"]["value"].is_string(),
+            "{label}: the non-text probe inside the wrapper must keep its proven layout read: {probe}"
+        );
+    };
+    fn declaration<'a>(element: &'a Value, property: &str) -> Option<&'a Value> {
+        element["style"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|entry| entry["property"].as_str() == Some(property))
+    }
+
+    // font-language-override blocks nothing on non-text boxes, at the initial value
+    // or an explicit one, declared on the wrapper or inherited into the probe.
+    let (_dir, root, report) = run_case(
+        ".wrap { font-language-override: \"ENG\"; } .probe { font-language-override: normal; }",
+        true,
+    );
+    assert_probe_proven("font-language-override", &root, &report);
+    let serialized = serde_json::to_string(&root).expect("root json");
+    assert!(
+        serialized.contains("font-language-override"),
+        "the scenario must materialize the unmodeled declaration evidence: {}",
+        &serialized[..serialized.len().min(2000)]
+    );
+
+    // Undecided font-feature-settings evidence composes into the honest unresolved
+    // union on the text-bearing control: the scenario genuinely materializes.
+    let ffs_css = "@media (dynamic-range: high) { .wrap { font-feature-settings: \"tnum\"; } }";
+    let (_dir, root, _report) = run_case(ffs_css, true);
+    let control = find_element_by_class(&root, "control").expect("control");
+    let features = declaration(&control, "fontFeatures");
+    assert!(
+        features.is_some_and(|entry| entry["value"]["kind"].as_str() == Some("unresolved")),
+        "the text-bearing control must keep the honest unresolved fontFeatures union: {control}"
+    );
+
+    // The same undecided evidence inherits into the probe, but the probe shapes no
+    // text itself, so nothing is emitted on it and its geometry stays proven. (The
+    // control is left out here: its genuinely unproven measurement is a layout
+    // unknown in its own right, independent of this regression.)
+    let (_dir, root, report) = run_case(ffs_css, false);
+    assert_probe_proven("undecided font-feature-settings", &root, &report);
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert!(
+        declaration(&probe, "fontFeatures").is_none(),
+        "the non-text probe must not be poisoned by the inherited undecided evidence: {probe}"
+    );
+    let wrap = find_element_by_class(&root, "wrap").expect("wrap");
+    assert!(
+        declaration(&wrap, "fontFeatures").is_none(),
+        "the non-text wrapper must not be poisoned by the undecided evidence either: {wrap}"
+    );
+
+    // A computed font size in container-query units stays unresolved at expansion
+    // time (no container inline size is proven), so the opsz projection cannot
+    // compose — exactly the corpus shape where the fabrication poisoned every
+    // container. The declaration itself is a proven typed length, so nothing else
+    // degrades the layout: the probe must keep its proven read, no fabricated
+    // fontVariationAxes error may appear anywhere, and the typed map simply omits
+    // the unproven opsz projection.
+    let (_dir, root, report) = run_case(".wrap { font-size: 5cqw; }", false);
+    assert_probe_proven("unresolved computed font size", &root, &report);
+    let serialized = serde_json::to_string(&root).expect("root json");
+    assert!(
+        !serialized.contains("could not be composed into font variation axes"),
+        "no fabricated fontVariationAxes error may appear anywhere in the tree: {}",
+        &serialized[..serialized.len().min(2000)]
+    );
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    let axes = declaration(&probe, "fontVariationAxes").expect("typed axes compose");
+    let tags: Vec<&str> = axes["value"]["axes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|axis| axis["tag"].as_str())
+        .collect();
+    assert!(
+        !tags.contains(&"opsz") && tags.contains(&"wght"),
+        "the unproven opsz projection stays out while proven axes compose: {tags:?}"
+    );
+}
+
 /// CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp is a block
 /// line-clamp container (`maxLines`). Chrome 158 offsetHeight for the nine cases:
 /// 20, 40, 20, 40, 20, 40, 20, 20, 20. The horizontal box, the block child, the
@@ -8149,8 +8297,6 @@ for (const probe of root.children) {
     for (class, property, layout_evidence, width) in [
         ("paint", "border-image", false, "40"),
         ("line", "line-break", true, "41"),
-        ("spacing-zero", "border-spacing", true, "43"),
-        ("spacing-leaf", "border-spacing", true, "44"),
     ] {
         let element = find_element_by_class(&root, class).expect(class);
         assert_eq!(element["props"]["data-width"]["value"], width, "{element}");
@@ -8162,6 +8308,47 @@ for (const probe of root.children) {
             .collect();
         assert_eq!(entries.len(), 1, "{class}: {element}");
         assert_eq!(entries[0]["affectsLayout"], layout_evidence, "{entries:?}");
+    }
+
+    // `border-spacing` is a modeled property now, so both winners cascade into
+    // the typed `borderSpacing` pair with no unmodeled residue. The zero initial
+    // value and the non-table leaf cannot change table geometry, so both reads
+    // stay proven.
+    for (class, spacing, width) in [("spacing-zero", 0.0, "43"), ("spacing-leaf", 2.0, "44")] {
+        let element = find_element_by_class(&root, class).expect(class);
+        assert_eq!(element["props"]["data-width"]["value"], width, "{element}");
+        let unmodeled: Vec<&Value> = element["unmodeledStyle"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["cssProperty"] == "border-spacing")
+            .collect();
+        assert!(unmodeled.is_empty(), "{element}");
+        let modeled: Vec<&Value> = element["style"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["property"] == "borderSpacing")
+            .collect();
+        assert_eq!(modeled.len(), 1, "{element}");
+        for axis in ["horizontal", "vertical"] {
+            let dimension = &modeled[0]["value"][axis];
+            assert_eq!(
+                dimension["kind"],
+                serde_json::json!("dimension"),
+                "{class} {axis}: {element}"
+            );
+            assert_eq!(
+                dimension["unit"],
+                serde_json::json!("px"),
+                "{class} {axis}: {element}"
+            );
+            assert_eq!(
+                dimension["value"].as_f64(),
+                Some(spacing),
+                "{class} {axis}: {element}"
+            );
+        }
     }
 
     // `text-indent` is a modeled property now, so the literal zero winner never
@@ -8562,22 +8749,43 @@ for (const probe of reads) void probe.offsetWidth;
         "{response}"
     );
 
+    // `border-spacing` is a modeled property now: the substituted winner cascades
+    // into the typed `borderSpacing` pair instead of unmodeled evidence. The
+    // provenance text still names the var() reference, and the substitution
+    // types the zero length on both axes.
     let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
     let substituted = find_element_by_class(&root, "spacing-var").expect("spacing-var");
-    let entries: Vec<&Value> = substituted["unmodeledStyle"]
+    let entries: Vec<&Value> = substituted["style"]
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|entry| entry["cssProperty"] == "border-spacing")
+        .filter(|entry| entry["property"] == "borderSpacing")
         .collect();
     assert_eq!(entries.len(), 1, "{substituted}");
     assert!(
-        entries[0]["text"]
+        entries[0]["from"]["text"]
             .as_str()
             .is_some_and(|text| text.contains("var(--amount")),
         "{entries:?}"
     );
-    assert_eq!(entries[0]["substitutedValue"], "0px", "{entries:?}");
+    for axis in ["horizontal", "vertical"] {
+        let dimension = &entries[0]["value"][axis];
+        assert_eq!(
+            dimension["kind"],
+            serde_json::json!("dimension"),
+            "{axis}: {entries:?}"
+        );
+        assert_eq!(
+            dimension["unit"],
+            serde_json::json!("px"),
+            "{axis}: {entries:?}"
+        );
+        assert_eq!(
+            dimension["value"].as_f64(),
+            Some(0.0),
+            "{axis}: {entries:?}"
+        );
+    }
 }
 
 /// Dependency-scoped taint: a later in-flow block sibling cannot move an earlier block.
@@ -9171,7 +9379,7 @@ fn box_resets_preserve_physical_spacing_and_paint_uncertainty() {
         directory.path(),
         r#"
 const sheet = document.createElement('style');
-sheet.textContent = 'html,body{margin:0;padding:0} main{box-sizing:border-box;margin-left:13px;max-width:75px;padding-left:15px;width:150px;height:44px} main{box-sizing:initial;max-width:unset;outline-color:red;outline-offset:1px}';
+sheet.textContent = 'html,body{margin:0;padding:0} main{box-sizing:border-box;margin-left:13px;max-width:75px;padding-left:15px;width:150px;height:44px} main{box-sizing:initial;max-width:unset;accent-color:red;text-shadow:1px 1px 1px red}';
 document.head.appendChild(sheet);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
@@ -9192,7 +9400,7 @@ root.dataset.probe = [box.x,box.y,box.width,box.height,root.offsetWidth].join(',
     let host = find_element_by_class(&root, "host").expect("host");
     assert_eq!(host["props"]["data-probe"]["value"], "13,0,165,44,165");
     let unmodeled = host["unmodeledStyle"].as_array().expect("paint evidence");
-    for property in ["outline-color", "outline-offset"] {
+    for property in ["accent-color", "text-shadow"] {
         assert!(
             unmodeled.iter().any(|s| s["cssProperty"] == property
                 && s["affectsPaint"] == true
@@ -9202,6 +9410,64 @@ root.dataset.probe = [box.x,box.y,box.width,box.height,root.offsetWidth].join(',
     }
 }
 
+#[test]
+fn split_inline_proofs_ignore_paint_only_outline_uncertainty() {
+    // Regression coverage for the corpus vector: once outlines are modeled, cascade
+    // uncertainty about them surfaces as unresolved values in element.style (Tailwind v4
+    // preflight carries `:-moz-focusring { outline: auto }` on every page). Paint-only
+    // evidence can never move or size a box (CSS Basic UI 4 section 5), so the split-inline
+    // union proof must answer exactly as if the declaration were absent, while the same
+    // uncertainty about a geometry-affecting property must still discard the proof.
+    for (css, expected) in [
+        // An unconditional unresolved paint-only winner. The y offset is the first empty
+        // fragment's strut line: the inline is split around its block child exactly as in
+        // a browser, and the union is the child rectangle shifted by that line.
+        (".wrap{outline-style:auto}", "0,20,200,20"),
+        // The Tailwind preflight pattern: an undecided pseudo-class keeps the cascade
+        // winner unproven, but every longhand stays paint-only.
+        (
+            ".wrap:-moz-focusring{outline-style:solid;outline-width:2px}",
+            "0,20,200,20",
+        ),
+        // Negative control: the same cascade uncertainty about a geometry-affecting
+        // property must keep the read unproven.
+        (".wrap:-moz-focusring{width:50px}", "NaN,NaN,NaN,NaN"),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let script = format!(
+            r#"
+const sheet = document.createElement('style');
+sheet.textContent = 'html,body{{margin:0;padding:0}} main{{width:200px;line-height:20px}} div{{height:20px}} {css}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+root.className = 'host';
+const span = document.createElement('span');
+span.className = 'wrap';
+span.appendChild(document.createElement('div'));
+root.appendChild(span);
+document.body.appendChild(root);
+const box = span.getBoundingClientRect();
+root.dataset.probe = [box.x,box.y,box.width,box.height].join(',');
+"#,
+        );
+        write_fixture(directory.path(), &script);
+        let out = directory.path().join("expanded.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let host = find_element_by_class(&root, "host").expect("host");
+        assert_eq!(
+            host["props"]["data-probe"]["value"],
+            serde_json::json!(expected),
+            "{css}"
+        );
+    }
+}
 #[test]
 fn typography_proofs_respect_cascade_text_and_marker_contents() {
     for (css, text, known) in [
@@ -9482,6 +9748,72 @@ fn display_multikeyword_and_compat_aliases_resolve_to_union_keywords() {
 }
 
 #[test]
+fn display_revert_substitution_and_escaped_id_selectors_resolve() {
+    for (css, extra_js, expected) in [
+        (
+            ":root{--results-display:flex}.probe{display:var(--results-display);width:20px;height:10px}",
+            "",
+            "flex",
+        ),
+        (
+            "#\\#.probe{display:none}.probe{width:20px;height:10px}",
+            "",
+            "block",
+        ),
+        (
+            "#\\#.probe{display:flex;width:20px;height:10px}",
+            "probe.id='#';",
+            "flex",
+        ),
+        (
+            ":is(#\\#).probe{display:flex;width:20px;height:10px}",
+            "probe.id='#';",
+            "flex",
+        ),
+        (
+            "#\\31 23.probe{display:flex;width:20px;height:10px}",
+            "probe.id='123';",
+            "flex",
+        ),
+        (
+            ":root{--results-display:flex}:is(*, #\\#):is(*, #\\#) .probe{display:var(--results-display);width:20px;height:10px}",
+            "",
+            "flex",
+        ),
+        (
+            "@layer base,reset;@layer reset{.probe{display:revert-layer;width:20px;height:10px}}@layer base{.probe{display:flex}}",
+            "",
+            "flex",
+        ),
+        (
+            ".probe{display:flex;width:20px;height:10px}.probe{display:flex grid}",
+            "",
+            "flex",
+        ),
+        (
+            ".reset *:where(:not(html,iframe,canvas,img,svg,video):not(svg *,symbol *)){display:revert}.probe{width:20px;height:10px}",
+            "root.className='reset';",
+            "block",
+        ),
+    ] {
+        let (directory, _response, report) = execute_probe_fixture(css, extra_js);
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+        let root = expanded_root(
+            &directory.path().join("expanded.json"),
+            "src/routes/login.tsx#LoginCard",
+        );
+        let probe = find_element_by_class(&root, "probe").expect("probe");
+        let display = style_entries(probe, "display");
+        assert_eq!(display.len(), 1, "{css}: {display:?}");
+        assert_eq!(display[0]["value"]["value"], expected, "{css}: {display:?}");
+    }
+}
+
+#[test]
 fn unsupported_display_values_keep_layout_reads_unknown() {
     for css in [
         ".probe{display:ruby;width:20px;height:10px}",
@@ -9499,6 +9831,49 @@ fn unsupported_display_values_keep_layout_reads_unknown() {
             final_layout_evidence(&report)
         );
     }
+}
+
+#[test]
+fn quote_content_outside_the_quotes_subtree_does_not_block_layout_reads() {
+    // `quotes` is inherited, so quote generation in a sibling subtree cannot be
+    // selected by this element's value (CSS Generated Content 3 §3.2 and §4).
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const style=document.createElement('style');
+style.textContent='.probe{quotes:"“" "”";width:20px;height:10px}.host blockquote p:first-of-type::before{content:open-quote}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const probe=document.createElement('div');
+probe.className='probe';
+probe.textContent='measured';
+const host=document.createElement('div');
+host.className='host';
+const quote=document.createElement('blockquote');
+const child=document.createElement('p');
+child.textContent='inner';
+quote.appendChild(child);
+host.appendChild(quote);
+root.appendChild(probe);
+root.appendChild(host);
+document.body.appendChild(root);
+probe.dataset.measured=String(probe.getBoundingClientRect().width);
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert_eq!(
+        probe["props"]["data-measured"]["value"],
+        "20",
+        "reads={}",
+        report_json(&report)["measurementReads"]
+    );
 }
 
 #[test]
@@ -9532,9 +9907,10 @@ fn quote_keyword_content_keeps_quotes_layout_unknown() {
 }
 
 #[test]
-fn named_container_query_use_keeps_container_name_layout_unknown() {
-    // The name selects a layout-affecting query whose shrink-to-fit container inline
-    // size the fixed point cannot decide, so the name is not evidence of an inert cascade.
+fn named_container_query_use_stays_unknown_through_the_query_rule_not_the_name() {
+    // CSS Containment 3 §4.1 gives container-name no layout effect of its own. The
+    // shrink-to-fit container inline size remains unproven, and that uncertainty is
+    // represented by the layout-affecting query rule it can select.
     let (_directory, _response, report) = execute_probe_fixture(
         ".probe{display:inline-block;container-type:inline-size;container-name:panel;height:10px}@container panel (width > 0px){.inner{width:1px}}",
         "const inner = document.createElement('span'); inner.className = 'inner'; inner.textContent = 'x'; probe.appendChild(inner);",
@@ -9544,11 +9920,32 @@ fn named_container_query_use_keeps_container_name_layout_unknown() {
         "{}",
         report["measurementReads"]
     );
+    let evidence = final_layout_evidence(&report);
     assert!(
-        final_layout_evidence(&report)
-            .contains("unmodeled property container-name may affect layout"),
-        "{}",
-        final_layout_evidence(&report)
+        evidence
+            .contains("width: query container content-box inline size is not compile-time proven"),
+        "{evidence}"
+    );
+    assert!(
+        !evidence.contains("unmodeled property container-name may affect layout"),
+        "{evidence}"
+    );
+}
+
+/// A winning `container` shorthand carries the same names as its `container-name`
+/// longhand (CSS Containment 3 §4.3). When none of those names select a query, the
+/// shorthand form must not become a name blocker merely because its longhand winner
+/// keeps the shorthand source text. `size` containment itself remains honestly unknown.
+#[test]
+fn unmatched_container_query_name_in_container_shorthand_does_not_block_layout_reads() {
+    let (_directory, _response, report) = execute_probe_fixture(
+        ".probe{container:panel/size;width:20px;height:10px}@container other (width > 0px){.inner{width:1px}}",
+        "const inner = document.createElement('span'); inner.className = 'inner'; inner.textContent = 'x'; probe.appendChild(inner);",
+    );
+    let evidence = final_layout_evidence(&report);
+    assert!(
+        !evidence.contains("unmodeled property container-name may affect layout"),
+        "{evidence}"
     );
 }
 
@@ -9567,16 +9964,16 @@ fn named_container_query_on_a_decided_container_does_not_block_layout_reads() {
     );
 }
 
-/// Only the proven no-marker case is excluded. A list that can generate a marker remains
-/// layout unknown until marker layout is modeled.
+/// A proven text marker participates in the list item's laid-out first line, so it no
+/// longer blocks independent measurement reads.
 #[test]
-fn non_none_list_marker_remains_a_layout_unknown() {
+fn proven_text_list_marker_does_not_block_layout_reads() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
         directory.path(),
         r#"
 const style = document.createElement('style');
-style.textContent = 'ul { list-style: disc; margin: 0; padding-left: 20px; } .probe { width: 20px; height: 6px; }';
+style.textContent = 'body { font-family: Arial; } ul { list-style: disc; margin: 0; padding-left: 20px; } .probe { width: 20px; height: 6px; }';
 document.head.appendChild(style);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -9597,19 +9994,17 @@ if (top === top) probe.setAttribute('data-top', String(top));
     let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
     assert_eq!(response["status"], "ok", "{stderr} {response}");
     let report = report_json(&report);
-    assert!(
-        report["measurementReads"]["nonFiniteAnswers"]["count"]
-            .as_u64()
-            .is_some_and(|count| count >= 1),
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
         "{}",
         report["measurementReads"]
     );
-    assert_eq!(
+    assert_ne!(
         response["execution"]["verification"]["reason"], "layout-read-unknown",
         "{response}"
     );
     let expanded = fs::read_to_string(&out).expect("expanded output");
-    assert!(!expanded.contains("data-top"), "{expanded}");
+    assert!(expanded.contains("data-top"), "{expanded}");
 }
 
 fn execute_list_probe_script(script: &str) -> (tempfile::TempDir, Value, Value) {
@@ -19920,15 +20315,20 @@ main.dataset.width = main.firstChild.offsetWidth;
 
 #[test]
 fn static_offsets_before_unresolved_table_require_an_independent_block_chain() {
+    // With table-layout and border-spacing modeled, the fixed table is proven in
+    // every case: its used width is the greatest of the width property, the
+    // min-width and the column sum plus spacing (CSS 2.1 §17.5.2.1), matching the
+    // reference browser. Cases that broke the static offset chain before only did
+    // so because the unresolved table poisoned it; the chain itself is independent.
     for (body, main, spacing, expected) in [
         ("margin:0", "", 0, "19,13"),
         ("margin:0", "", 32, "19,13"),
         ("margin:8px", "", 32, "NaN,NaN"),
-        ("margin:0", "position:relative", 32, "NaN,NaN"),
-        ("margin:0", "overflow:auto", 32, "NaN,NaN"),
-        ("margin:0", "display:flex", 32, "NaN,NaN"),
-        ("margin:0", "display:inline-block", 0, "NaN,NaN"),
-        ("margin:0", "display:inline-block", 32, "NaN,NaN"),
+        ("margin:0", "position:relative", 32, "19,13"),
+        ("margin:0", "overflow:auto", 32, "19,13"),
+        ("margin:0", "display:flex", 32, "19,13"),
+        ("margin:0", "display:inline-block", 0, "19,13"),
+        ("margin:0", "display:inline-block", 32, "19,13"),
     ] {
         let html = format!(
             r#"<!doctype html><html><head><style>
@@ -19966,7 +20366,11 @@ host.dataset.table = String(host.lastChild.offsetWidth);
             settled.contains(&format!("data-result=\"{expected}\"")),
             "{body} {main} {spacing} {settled}"
         );
-        assert!(settled.contains("data-table=\"NaN\""), "{settled}");
+        let table_width = if spacing == 0 { "640" } else { "736" };
+        assert!(
+            settled.contains(&format!("data-table=\"{table_width}\"")),
+            "{body} {main} {spacing} {settled}"
+        );
         assert_eq!(report["layoutBridge"]["converged"], true);
     }
 }
@@ -21336,6 +21740,11 @@ fn animation_geometry_requires_known_paint_only_keyframes() {
             ("pulse 2s", "@keyframes pulse{to{filter:blur(2px)}}", true),
             (
                 "pulse 2s",
+                "@keyframes pulse{to{mix-blend-mode:screen;isolation:isolate;background:linear-gradient(red,blue) center/50% 50% no-repeat fixed;background-position-x:1px;background-position-y:2px;stroke-dasharray:1px 2px;stroke-dashoffset:1px;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:2}}",
+                true,
+            ),
+            (
+                "pulse 2s",
                 "@keyframes pulse{to{opacity:.5}} @media (min-width:1px){@keyframes pulse{to{height:40px}}}",
                 false,
             ),
@@ -21574,6 +21983,47 @@ fn paused_transform_animation_is_not_finished() {
         "{}",
         report["measurementReads"]
     );
+}
+
+#[test]
+fn absent_user_agent_autofill_does_not_extend_a_finished_animation() {
+    // HTML §4.16.3 ties `:autofill` and `:-webkit-autofill` to input values filled
+    // by the user agent. The deterministic browserless runtime has no autofill store,
+    // so the long autofill-only duration must not join the animation evidence. The
+    // unfinished control keeps the layout guard even after the same proof is sound.
+    for (duration, expected) in [("10ms", "73"), ("1000000s", "NaN")] {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style=document.createElement('style');
+style.textContent='.row{{width:73px;height:10px;padding:0;border:0;appearance:none;animation:cancel {duration};}} .row:-webkit-autofill{{animation:fill 5000s;}} @keyframes cancel{{from{{display:block}}}} @keyframes fill{{from{{display:block}}}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('input');
+row.className='row';
+root.appendChild(row);
+document.body.appendChild(root);
+root.dataset.measured=String(row.getBoundingClientRect().width);
+"#
+            ),
+        );
+        let out = directory.path().join("out.json");
+        let report = directory.path().join("report.json");
+        let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(result["execution"]["status"], "executed", "{err}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            main["props"]["data-measured"]["value"],
+            expected,
+            "{duration}: reads={} row={}",
+            report_json(&report)["measurementReads"],
+            find_element_by_class(&root, "row").expect("row")["unmodeledStyle"]
+        );
+    }
 }
 
 #[test]
@@ -22825,7 +23275,18 @@ new ResizeObserver(entries=>{host.dataset.chart=String(entries[0].contentRect.wi
             settled.contains(&format!("data-widths=\"{expected}\"")),
             "{stack} {grid} {first} {later} {settled}"
         );
-        assert!(settled.contains("data-later=\"NaN\""), "{settled}");
+        // The fixed table's own width is now proven from the typed model:
+        // 640px definite, matching the reference browser. Only dense auto-flow
+        // keeps the item order unproven, which still blocks the read.
+        let later_expected = if grid == "grid-auto-flow:dense" {
+            "NaN"
+        } else {
+            "640"
+        };
+        assert!(
+            settled.contains(&format!("data-later=\"{later_expected}\"")),
+            "{stack} {grid} {first} {later} {settled}"
+        );
         assert_eq!(
             settled.contains("data-chart=\"320\""),
             expected == "320,320",
@@ -23506,7 +23967,15 @@ document.querySelector('main').innerHTML='<table>'+row+'</table><table class="ba
         "{stderr} {response}"
     );
     let model = report_json(&out);
-    fn collect<'a>(node: &'a Value, entries: &mut Vec<&'a Value>) {
+    fn collect_tables<'a>(node: &'a Value, tables: &mut Vec<&'a Value>) {
+        if node["tag"] == "table" {
+            tables.push(node);
+        }
+        for child in node["children"].as_array().into_iter().flatten() {
+            collect_tables(child, tables);
+        }
+    }
+    fn collect_unmodeled<'a>(node: &'a Value, entries: &mut Vec<&'a Value>) {
         if let Some(styles) = node["unmodeledStyle"].as_array() {
             entries.extend(
                 styles
@@ -23515,24 +23984,53 @@ document.querySelector('main').innerHTML='<table>'+row+'</table><table class="ba
             );
         }
         for child in node["children"].as_array().into_iter().flatten() {
-            collect(child, entries);
+            collect_unmodeled(child, entries);
         }
     }
-    let mut entries = Vec::new();
-    collect(&model["components"][0]["root"], &mut entries);
-    assert_eq!(entries.len(), 2, "{entries:?}");
-    assert_eq!(
-        entries[0]["substitutedValue"], "calc(0.25rem * .5) 4px",
-        "{entries:?}"
-    );
-    assert!(entries[1].get("substitutedValue").is_none(), "{entries:?}");
-    for entry in entries {
+    let mut unmodeled = Vec::new();
+    collect_unmodeled(&model["components"][0]["root"], &mut unmodeled);
+    assert!(unmodeled.is_empty(), "{unmodeled:?}");
+    let mut tables = Vec::new();
+    collect_tables(&model["components"][0]["root"], &mut tables);
+    assert_eq!(tables.len(), 2, "{tables:?}");
+    // `border-spacing` is a modeled property now, so the winners cascade into the
+    // typed pair with their var() provenance instead of unmodeled evidence.
+    // css-properties-values-api-1 §3: the second table's `--horizontal: orange`
+    // violates the registered `<length>` syntax at computed-value time and resets
+    // to the registered initial 0px. CSS 2.1 §17.6.1 computes both axes to
+    // absolute lengths, so calc(0.25rem * .5) at the proven 16px root is 2px.
+    for (table, horizontal) in [(tables[0], 2.0), (tables[1], 0.0)] {
+        let entries: Vec<&Value> = table["style"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["property"] == "borderSpacing")
+            .collect();
+        assert_eq!(entries.len(), 1, "{table}");
         assert!(
-            entry["text"]
+            entries[0]["from"]["text"]
                 .as_str()
-                .is_some_and(|s| s.contains("var(--horizontal)"))
+                .is_some_and(|text| text.contains("var(--horizontal)")),
+            "{entries:?}"
         );
-        assert_eq!(entry["affectsLayout"], true);
+        for (axis, expected) in [("horizontal", horizontal), ("vertical", 4.0)] {
+            let dimension = &entries[0]["value"][axis];
+            assert_eq!(
+                dimension["kind"],
+                serde_json::json!("dimension"),
+                "{axis}: {entries:?}"
+            );
+            assert_eq!(
+                dimension["unit"],
+                serde_json::json!("px"),
+                "{axis}: {entries:?}"
+            );
+            assert_eq!(
+                dimension["value"].as_f64(),
+                Some(expected),
+                "{axis}: {entries:?}"
+            );
+        }
     }
 }
 
@@ -25117,6 +25615,108 @@ fn zoom_fact_fixture_matches_committed_chrome_reference() {
     assert_json_matches_zoom_reference(&actual, &expected, "$");
 }
 
+/// Executes the generated math-function fixture (`tests/fixtures/chrome-facts/1565.html`) at its
+/// reference viewport and compares every probe's geometry with the committed Chrome-measured
+/// values in `1565.chrome.json`. Invalid type mixes must stay unresolved rather than collapse
+/// to a guessed number.
+#[test]
+fn math_function_geometry_matches_chrome_facts() {
+    let fixture =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/chrome-facts/1565.html");
+    let html = fs::read_to_string(&fixture).expect("fixture html");
+    let chrome: Value = serde_json::from_str(
+        &fs::read_to_string(fixture.with_file_name("1565.chrome.json")).expect("chrome facts"),
+    )
+    .expect("chrome facts json");
+
+    let directory = tempfile::tempdir().expect("fixture dir");
+    let root = directory.path();
+    write_document_app_fixture(root, &html, &html, "", &[]);
+    let out = root.join("expanded.json");
+    let report_path = root.join("report.json");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .arg("expand")
+        .arg(root.join("doc-model/source-model.json"))
+        .arg("--component")
+        .arg("index.html#document")
+        .arg("--width")
+        .arg("800")
+        .arg("--height")
+        .arg("600")
+        .arg("--out")
+        .arg(&out)
+        .arg("--execute")
+        .arg("--execute-root")
+        .arg(root.join("doc-app/dist"))
+        .arg("--execution-report")
+        .arg(&report_path);
+    let output = command.output().expect("dui expand runs");
+    let response: Value = serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+        serde_json::json!({
+            "status":"not-json",
+            "stderr":String::from_utf8_lossy(&output.stderr)
+        })
+    });
+    assert_eq!(
+        response["execution"]["status"],
+        "executed",
+        "{} {response}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report = report_json(&report_path);
+    let document = report["html"].as_str().expect("html");
+    let attribute = document
+        .split("data-answer=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("answer attribute")
+        .replace("&quot;", "\"");
+    let answers: Value = serde_json::from_str(&attribute).expect("answer json");
+
+    // CSS Values 4 math-function probes: percentage/viewport mixes on width and margin,
+    // nested min/max/clamp and nested calc flattening must match the committed Chrome
+    // reference geometry. See the fixture for the hand-computed expectations.
+    for probe in [
+        "a-width",
+        "b-margin",
+        "c-nested",
+        "f-clamp",
+        "h-nested-calc",
+        "g-fontmix",
+        "d-absolute",
+    ] {
+        let expected = &chrome[probe]["rect"];
+        let actual = &answers[probe]["rect"];
+        for axis in ["x", "y", "width", "height"] {
+            let expected = expected[axis].as_f64().expect("chrome number");
+            let actual = actual[axis]
+                .as_f64()
+                .unwrap_or_else(|| panic!("{probe}.{axis} unresolved in {answers}"));
+            assert!(
+                (actual - expected).abs() <= 0.01,
+                "{probe}.{axis}: dui {actual}, chrome {expected}\n{answers}"
+            );
+        }
+    }
+
+    // CSS Values 4 §10.1: `calc(10px + 5)` adds a number to a length and `calc(1px * 1px)`
+    // multiplies two lengths, so both are invalid at computed-value time. Chrome drops the
+    // declarations; dui keeps them unresolved and the bridge reports non-finite reads.
+    for probe in ["e-invalid-add", "e-invalid-mul"] {
+        assert_eq!(
+            answers[probe]["rect"], "unknown",
+            "{probe} must stay unresolved in {answers}"
+        );
+    }
+    assert!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"]
+            .as_u64()
+            .is_some_and(|count| count >= 2),
+        "{report}"
+    );
+}
+
 #[test]
 fn initial_virtualized_range_uses_scrollport_clipping_at_read_time() {
     let html = r#"<!doctype html><html><head><style>
@@ -25280,6 +25880,142 @@ host.dataset.overscan = String(overscan);
             "{width}x{height}: {reads:?}"
         );
     }
+}
+
+/// Concrete `fontFeatures`/`fontVariationAxes` declarations on inline descendants of a
+/// `white-space: pre` block must not defeat the plain preformatted height proof: soft
+/// wrapping is suppressed, so shaping inputs cannot make the line count depend on
+/// approximate advances, and the explicit uniform line height fixes every fragment's
+/// vertical metrics. The first block exercises the default weight projection that
+/// expansion composes onto every text-bearing element, the second explicit feature
+/// and variation inputs.
+#[test]
+fn preformatted_height_proof_tolerates_concrete_font_shaping_unions() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}
+main{position:absolute;inset:0}
+.scroller{height:100px;overflow:auto}
+.pre{white-space:pre;font-size:14px;line-height:20px;margin:0}
+.row{display:block}
+.shaped{font-feature-settings:"kern" 0;font-variation-settings:"wght" 450}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const host = document.querySelector('main');
+function block(id, shaped) {
+  const scroller = host.appendChild(document.createElement('div'));
+  scroller.className = 'scroller';
+  const container = scroller.appendChild(document.createElement('div'));
+  container.id = id;
+  container.className = shaped ? 'pre shaped' : 'pre';
+  for (let i = 0; i < 8; i++) {
+    const row = container.appendChild(document.createElement('div'));
+    row.className = 'row';
+    const first = row.appendChild(document.createElement('span'));
+    first.textContent = 'row';
+    const second = row.appendChild(document.createElement('span'));
+    second.textContent = ' ' + (i + 1);
+  }
+  return scroller;
+}
+const firstScroller = block('a', false);
+const secondScroller = block('b', true);
+document.body.dataset.first = String(firstScroller.scrollHeight);
+document.body.dataset.second = String(secondScroller.scrollHeight);
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand_size(
+        root,
+        "index.html#document",
+        1440.0,
+        920.0,
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("document");
+    assert!(
+        document.contains(r#"data-first="160""#),
+        "default-projection block: {document}"
+    );
+    assert!(
+        document.contains(r#"data-second="160""#),
+        "explicit-input block: {document}"
+    );
+    let expanded = report_json(&root.join("expanded.json"));
+    fn collect_union_declarations(node: &Value, unions: &mut Vec<Value>) {
+        if node.get("kind").and_then(Value::as_str) == Some("element") {
+            for declaration in node["style"].as_array().into_iter().flatten() {
+                if matches!(
+                    declaration["property"].as_str(),
+                    Some("fontFeatures") | Some("fontVariationAxes")
+                ) {
+                    unions.push(declaration.clone());
+                }
+            }
+        }
+        for child in node["children"].as_array().into_iter().flatten() {
+            collect_union_declarations(child, unions);
+        }
+        if let Some(root) = node.get("root") {
+            collect_union_declarations(root, unions);
+        }
+        for component in node["components"].as_array().into_iter().flatten() {
+            collect_union_declarations(component, unions);
+        }
+    }
+    let mut unions = Vec::new();
+    collect_union_declarations(&expanded, &mut unions);
+    assert!(
+        unions.iter().any(|declaration| {
+            declaration["property"].as_str() == Some("fontVariationAxes")
+                && declaration["value"]["kind"].as_str() == Some("fontVariationAxes")
+                && declaration["value"]["axes"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|axis| axis["tag"].as_str() == Some("wght"))
+        }),
+        "concrete axes unions must land on the inline spans: {unions:?}"
+    );
+    assert!(
+        unions.iter().any(|declaration| {
+            declaration["property"].as_str() == Some("fontFeatures")
+                && declaration["value"]["kind"].as_str() == Some("fontFeatures")
+                && declaration["value"]["settings"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|setting| setting["tag"].as_str() == Some("kern"))
+        }),
+        "explicit kern input must compose into a concrete union: {unions:?}"
+    );
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    let heights = reads
+        .iter()
+        .filter(|read| read["api"] == "scrollHeight")
+        .collect::<Vec<_>>();
+    assert_eq!(
+        heights.len(),
+        2,
+        "the script reads both scroller heights: {reads:?}"
+    );
+    for read in &heights {
+        assert_eq!(read["status"], "known", "{reads:?}");
+        assert_eq!(read["answer"], 160, "{reads:?}");
+    }
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{reads:?}"
+    );
 }
 
 #[test]

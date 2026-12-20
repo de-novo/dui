@@ -274,7 +274,7 @@
                 "property": "shadowSpread",
                 "value": {
                   "kind": "length",
-                  "value": 1,
+                  "value": 14,
                   "unit": "px"
                 },
                 "from": {

@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>1582 chrome facts</title>
+<!-- reference viewport: 200x160. Reference-browser answers are in
+     1582.chrome.json. The ellipsis itself is not a DOM node; its reference
+     advance is measured by the hidden probe and its painted start is inferred
+     beside the visible clipped text. -->
+<style>
+  body { margin: 0; font: 20px/24px monospace; }
+  .case { width: 72px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .rtl { direction: rtl; }
+  .atomic { display: inline-block; width: 40px; height: 10px; }
+  .probe { position: absolute; left: 0; top: 200px; }
+</style>
+</head>
+<body>
+<div class="case" id="overflowing">abcdefghij</div>
+<div class="case" id="fitting">abc</div>
+<div class="case rtl" id="rtl">abcdefghij</div>
+<div class="case" id="atomic">aaa<span class="atomic" id="atomic-child"></span>z</div>
+<div class="case" id="nested">aa<span>n<span>bcdef</span></span></div>
+<span class="probe" id="probe-ellipsis">…</span><span class="probe" id="probe-alphabet">abcdefghij</span>
+<script>
+(function () {
+  function finite(value) {
+    return typeof value === "number" && isFinite(value) ? value : "unknown";
+  }
+  function rectValue(r) {
+    return {
+      x: finite(typeof r.x === "number" ? r.x : r.left),
+      y: finite(typeof r.y === "number" ? r.y : r.top),
+      width: finite(r.width),
+      height: finite(r.height)
+    };
+  }
+  function rectOf(el) {
+    return rectValue(el.getBoundingClientRect());
+  }
+  function rangeRects(range) {
+    var out = [];
+    var rects = range.getClientRects();
+    for (var i = 0; i < rects.length; i++) {
+      out.push(rectValue(typeof rects.item === "function" ? rects.item(i) : rects[i]));
+    }
+    return out;
+  }
+  function nodeRangeRects(node) {
+    var range = document.createRange();
+    range.selectNode(node);
+    return rangeRects(range);
+  }
+  function contentsRangeRects(el) {
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    return rangeRects(range);
+  }
+  function textFacts(el) {
+    var out = [];
+    function walk(node, path) {
+      for (var i = 0; i < node.childNodes.length; i++) {
+        var child = node.childNodes[i];
+        var childPath = path.concat(i);
+        if (child.nodeType === 3) {
+          out.push({ path: childPath.join("."), text: child.nodeValue, rects: nodeRangeRects(child) });
+        } else if (child.nodeType === 1) {
+          walk(child, childPath);
+        }
+      }
+    }
+    walk(el, []);
+    return out;
+  }
+  function caseFacts(id) {
+    var el = document.getElementById(id);
+    var facts = {
+      rect: rectOf(el),
+      clientWidth: el.clientWidth,
+      scrollWidth: el.scrollWidth,
+      contentsRects: contentsRangeRects(el),
+      textNodes: textFacts(el)
+    };
+    var atomic = el.querySelector(".atomic");
+    if (atomic) facts.atomicRect = rectOf(atomic);
+    return facts;
+  }
+  function collect() {
+    var answer = {
+      font: getComputedStyle(document.body).fontFamily,
+      probes: {
+        ellipsis: rectOf(document.getElementById("probe-ellipsis")),
+        alphabet: rectOf(document.getElementById("probe-alphabet"))
+      },
+      cases: {}
+    };
+    ["overflowing", "fitting", "rtl", "atomic", "nested"].forEach(function (id) {
+      answer.cases[id] = caseFacts(id);
+    });
+    document.body.dataset.answer = JSON.stringify(answer);
+  }
+  if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
+    document.fonts.ready.then(collect, collect);
+  } else {
+    collect();
+  }
+})();
+</script>
+</body>
+</html>

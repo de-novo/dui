@@ -292,7 +292,7 @@
                 "property": "marginEnd",
                 "value": {
                   "kind": "length",
-                  "value": 8,
+                  "value": 21,
                   "unit": "px"
                 },
                 "from": {

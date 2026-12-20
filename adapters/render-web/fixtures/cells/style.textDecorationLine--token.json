@@ -183,7 +183,7 @@
                 "property": "textDecorationLine",
                 "value": {
                   "kind": "keyword",
-                  "value": "underline"
+                  "value": "none"
                 },
                 "from": {
                   "syntax": "inline",
