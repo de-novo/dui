@@ -556,7 +556,11 @@ function sceneFor(property: string): SceneNode {
     return {
       id: "root",
       tag: "div",
-      style: [decl("width", length(160)), decl("height", length(100)), decl("background", color("#ffffff"))],
+      style: [
+        decl("width", length(160)),
+        decl("height", length(100)),
+        decl("background", color("#ffffff")),
+      ],
       children: [
         {
           id: "target",
@@ -590,7 +594,11 @@ function sceneFor(property: string): SceneNode {
     return {
       id: "root",
       tag: "div",
-      style: [decl("width", length(160)), decl("height", length(100)), decl("background", color("#ffffff"))],
+      style: [
+        decl("width", length(160)),
+        decl("height", length(100)),
+        decl("background", color("#ffffff")),
+      ],
       children: [
         {
           id: "target",
@@ -833,7 +841,9 @@ function buildStyleCell(
   // launched with classic scrollbars instead, where the modeled values paint and reserve
   // gutter space exactly as the reference CSS does.
   const classicScrollbars =
-    property === "scrollbarWidth" || property === "scrollbarColor" || property === "scrollbarGutter";
+    property === "scrollbarWidth" ||
+    property === "scrollbarColor" ||
+    property === "scrollbarGutter";
   return {
     model: first.model,
     spec: {

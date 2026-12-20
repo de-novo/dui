@@ -370,10 +370,7 @@ async function main(): Promise<void> {
   const captureScrollbars = new Map<string, "hidden" | "classic">();
   for (const cell of executableCells) {
     const spec = readJson(resolve(adapterRoot, "fixtures/specs", cellFileName(cell)));
-    captureScrollbars.set(
-      cell,
-      spec.capture?.scrollbarType === "classic" ? "classic" : "hidden",
-    );
+    captureScrollbars.set(cell, spec.capture?.scrollbarType === "classic" ? "classic" : "hidden");
   }
   console.log(
     JSON.stringify({
