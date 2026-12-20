@@ -7161,7 +7161,7 @@ fn flow_starts_with_inline_content(
         }
         let mut pieces = Vec::new();
         split_flow_node(child, inherited, env, &mut pieces);
-        for piece in pieces {
+        if let Some(piece) = pieces.into_iter().next() {
             return match piece {
                 FlowChild::Inline(part) => inline_node_has_content(part.node, &part.inherited, env),
                 FlowChild::Block { .. } => false,
