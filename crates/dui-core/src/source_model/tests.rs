@@ -843,6 +843,43 @@ fn reader_accepts_additive_document_context_and_length_refinement() {
 }
 
 #[test]
+fn font_dependent_decoration_thickness_is_a_refinement_not_a_concrete_keyword() {
+    for keyword in ["auto", "from-font"] {
+        assert!(!accepts_style_value(
+            StyleProperty::TextDecorationThickness,
+            &StyleValue::Keyword {
+                value: keyword.into()
+            }
+        ));
+
+        let mut document = reference();
+        let location = document["components"][0]["root"]["location"].clone();
+        document["components"][0]["root"]["style"] = json!([{
+            "property": "textDecorationThickness",
+            "value": {
+                "kind": "unresolved",
+                "text": keyword,
+                "reason": "font metrics are not proven",
+                "refinement": {"kind": "keyword", "value": keyword}
+            },
+            "from": {"syntax": "stylesheet", "text": format!("text-decoration-thickness: {keyword}"), "location": location}
+        }]);
+        let errors = rust_errors(&document);
+        assert!(errors.is_empty(), "{keyword} refinement: {errors:?}");
+
+        document["components"][0]["root"]["style"][0]["value"] = json!({
+            "kind": "keyword",
+            "value": keyword
+        });
+        let errors = rust_errors(&document);
+        assert!(
+            errors.iter().any(|error| error.contains("not a value for")),
+            "concrete {keyword} must stay outside the model value vocabulary: {errors:?}"
+        );
+    }
+}
+
+#[test]
 fn reference_model_covers_styles_tokens_branches_and_lists() {
     let model = SourceModel::from_json(REFERENCE).expect("valid");
     let mut kinds = BTreeSet::new();

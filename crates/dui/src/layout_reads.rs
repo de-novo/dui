@@ -3871,10 +3871,10 @@ impl<'a> Context<'a> {
                 .unwrap_or_else(|| dui_layout::default_display(&element.tag))
                 != "inline"
             || !own_geometry_unknowns(element, None, true, &Default::default(), false).is_empty()
-            || element
-                .style
-                .iter()
-                .any(|d| d.when.is_some() || value_unresolved(&d.value))
+            || element.style.iter().any(|d| {
+                dui_layout::property_affects_geometry(d.property)
+                    && (d.when.is_some() || value_unresolved(&d.value))
+            })
             || [
                 P::BorderWidth,
                 P::BorderLeftWidth,

@@ -242,9 +242,10 @@ public final class SharedLayoutView: NSView {
             case .element(let element):
                 style = resolver.resolvedStyle(declarations: element.style, unresolvedStyle: element.unresolvedStyle, parent: parent)
                 style = nativeApplyUserAgentDefaults(style: style, tag: element.tag, role: element.role)
+                style = nativeAnnotateDecorationDetailsUnsupported(style: style)
                 element.children.forEach { walk($0, parent: style) }
             case .layer(let layer):
-                style = resolver.resolvedStyle(declarations: layer.style, parent: parent)
+                style = nativeAnnotateDecorationDetailsUnsupported(style: resolver.resolvedStyle(declarations: layer.style, parent: parent))
                 layer.children.forEach { walk($0, parent: style) }
             case .fragment(let fragment):
                 fragment.children.forEach { walk($0, parent: style) }
@@ -398,6 +399,7 @@ public final class SharedLayoutView: NSView {
         if !isNative {
             drawElementBorder(frame, style: style)
         }
+        drawDecorationIssueOutline(frame, style: self.style(for: box.id))
         cg.restoreGState()
     }
 
@@ -456,6 +458,20 @@ public final class SharedLayoutView: NSView {
             color.setFill()
             path.fill()
         }
+    }
+
+    private func drawDecorationIssueOutline(_ rect: CGRect, style: NativeResolvedStyle) {
+        let properties: Set<String> = [
+            "textDecorationColor", "textDecorationStyle", "textDecorationThickness",
+            "textUnderlineOffset", "textUnderlinePosition", "textDecorationSkipInk",
+        ]
+        guard rect.width > 1, rect.height > 1,
+              style.issues.contains(where: { $0.unrenderable && properties.contains($0.property) }) else { return }
+        let path = NSBezierPath(rect: rect.insetBy(dx: 0.5, dy: 0.5))
+        NSColor(red: 217 / 255, green: 119 / 255, blue: 6 / 255, alpha: 1).setStroke()
+        path.lineWidth = 1
+        path.setLineDash([3, 2], count: 2, phase: 0)
+        path.stroke()
     }
 
     private func drawElementBorder(_ rect: CGRect, style: NativeResolvedStyle) {
