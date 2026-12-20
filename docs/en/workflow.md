@@ -209,6 +209,27 @@ flowchart LR
 
 **Checks that apply** — the CI checks in [Architecture §6.2](architecture.md#62-automated-checks-ci-fails-on-any-violation): workspace lints, core purity, `npm run check:deps`, `npm run check:licenses`, `cargo xtask gen` freshness, and fixtures. When crate sources, Cargo manifests or other inputs that Rust builds and tests read change, the `Rust workspace tests` workflow runs `cargo test --locked --workspace`; this covers the touched crates' tests and `insta` snapshots, including every `dui` integration test target. Docs-only PRs need no CI; the author checks that links resolve and that the three languages keep the same structure (below). A failing check is fixed in the code, never by loosening the check.
 
+**PR verification edits (decided 2026-12-12, [#1041](https://github.com/de-novo/dui/issues/1041))** — `.github/workflows/pr-verification.yml` keeps `pull_request` `edited` in its trigger types, `permissions: contents: read`, and its single non-skipping `Compare base and head captures` job. GitHub has no separate base-retarget trigger and lets authors change `title`, `body`, and `base` together; omitting `edited` drops retarget coverage, workflow-level concurrency applies before job guards, conditional `skipped` jobs count as passing and can mask prior failures, and there is no atomic, unprivileged way under `contents: read` to prove and reuse an authoritative verdict for a `(PR, base ref, base SHA, head SHA, verifier)` tuple across concurrent runs, re-runs, base advances, and fork PRs.
+
+To avoid unnecessary restarts without weakening the gate:
+
+1. Include available CLI output, checks, and evidence in the initial PR body when opening the PR.
+2. Use ordinary PR comments for interim updates while **Compare base and head captures** is queued or running.
+3. Batch any required final PR body corrections into one edit after the comparison finishes, then wait for that run and verify its reported base and head SHAs before merging.
+
+Any future change that reuses results across metadata-only edits must preserve read-only permissions and satisfy this acceptance matrix (enforced by `scripts/pr-verification-policy.mts`):
+
+| Event or state | Required outcome |
+|---|---|
+| Open, reopen, synchronize including force-push | Run a fresh comparison on the event pair |
+| Base retarget, including same SHA or simultaneous title/body changes | Run a fresh comparison |
+| Title only, body only, or both after success | Reuse only proven current evidence for the same PR, base ref and SHA, head SHA and verifier, with no superseding attempt |
+| Edit after base advances on the same ref, or head changes | Compare the new pair even if the edit lists only metadata |
+| Edit during queued or active work, repeated edits, late edit racing a push or retarget | Preserve pending and running comparisons and their real conclusions. No substitute pass |
+| Edit after regression (5), inconclusive (2), setup failure, timeout, cancellation or during retry | No skip or synthetic success. Only a genuine passing comparison can establish a pass |
+| Missing, unknown or mixed changes, fork with limited data, unavailable or stale evidence | Compare when inputs are known. Otherwise block pending evidence. Never elevate permissions |
+| No delivered run, including merge conflict | No inference of success. Require evidence for the resolved pair before merge |
+
 **Three-language docs rule** — every doc change follows the [translation rules](../i18n.md#rules):
 
 - Change the English file first. In the same PR, update `zh-CN` and `ko`, or add the "outdated" banner to each file not updated.
