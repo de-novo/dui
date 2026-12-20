@@ -879,7 +879,198 @@ pub struct Element {
     pub generated_text: Option<Box<GeneratedText>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
+    /// Shadow-root evidence attached to this element at the documented observation time.
+    /// `children` remains the host's light-tree child list. It is not the flattened tree:
+    /// a reader that supports this additive feature must use the root's slot assignment
+    /// and scoped-tree evidence instead of treating light children as rendered content.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shadow_root: Option<ShadowRoot>,
     pub location: Location,
+}
+
+/// Whether a shadow root exposes its tree to outside DOM access. A closed root is still
+/// rendering evidence; its omitted content is unknown, never empty.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShadowRootMode {
+    Open,
+    Closed,
+}
+
+/// The shadow root's slot assignment mode at the observation time (WHATWG DOM).
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShadowSlotAssignment {
+    Named,
+    Manual,
+}
+
+/// How much of the shadow tree this evidence represents. The two projection variants are
+/// exact visual facts proved at extraction time; `represented` is complete structure whose
+/// scoped rendering may still be unsupported by a reader, and `omitted` is explicitly
+/// unknown rather than empty.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShadowRootProjection {
+    Represented,
+    DefaultSlot,
+    EmptyLiveRegion,
+    Omitted,
+}
+
+/// Why shadow-tree content is omitted.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShadowRootOmission {
+    Closed,
+    Truncated,
+    Unsupported,
+}
+
+/// Versioned shadow-root evidence attached to a host element.
+///
+/// `children` is the shadow root's own child list when fully represented. It is not part
+/// of the host element's light-tree `children`. `slots` records direct assignment in
+/// shadow-tree order; fallback content remains the slot element's ordinary children.
+/// `styleSheets` is ordered as the root's final CSS style sheets: tree-order style/link
+/// sheets first, then adopted sheets in array order (CSSOM 1 §6.2). No sheet in this list
+/// applies outside its root without implementing the shadow cascade contract.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ShadowRoot {
+    pub version: u32,
+    pub mode: ShadowRootMode,
+    pub slot_assignment: ShadowSlotAssignment,
+    pub projection: ShadowRootProjection,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub omitted_cause: Option<ShadowRootOmission>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub children: Option<Vec<Node>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slots: Option<Vec<ShadowSlot>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style_sheets: Option<Vec<ShadowStyleSheet>>,
+}
+
+/// Direct slottable assignment for one slot at the observation time. Nested slot
+/// redistribution is derived by consumers through the nested root's own slot records.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ShadowSlot {
+    /// Node identifier of the `slot` element in this root's represented tree.
+    pub slot: String,
+    /// The slot's normalized name. The empty string is the default slot.
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub assigned: Vec<ShadowAssignedNode>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShadowAssignedNodeKind {
+    Element,
+    Text,
+}
+
+/// One assigned slottable. `node` is the identifier of the direct light child when that
+/// child has visible model content. An empty text slottable has no box but still suppresses
+/// fallback content, so it is recorded as kind `text` without a node reference.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ShadowAssignedNode {
+    pub kind: ShadowAssignedNodeKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub node: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShadowStyleSheetKind {
+    Style,
+    Link,
+    Adopted,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShadowStyleSheetStatus {
+    Readable,
+    Failed,
+    Unreadable,
+}
+
+/// One CSS style sheet in a shadow root's final style-sheet order. `cssText` is the CSSOM
+/// serialization at the observation time, bounded by the producing extractor; it is
+/// evidence, not executable input. `owner` identifies the style or link element in this
+/// root's represented tree. Constructed/adopted sheets have no owner element.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ShadowStyleSheet {
+    pub kind: ShadowStyleSheetKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub disabled: bool,
+    pub status: ShadowStyleSheetStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub css_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+impl Element {
+    /// The conservative visual child view available to consumers that do not implement
+    /// the WHATWG flat tree. Only the exact `default-slot` proof preserves light children
+    /// through a shadow host. An explicitly empty represented tree and the narrow
+    /// empty-live-region proof render no light children, while every other shadow host is
+    /// an unresolved unknown whose light children must not supply layout or rendering
+    /// evidence. This is not a general flat-tree traversal.
+    pub fn visual_children(&self) -> &[Node] {
+        if self.light_children_are_rendered() {
+            &self.children
+        } else {
+            &[]
+        }
+    }
+
+    /// Whether the exact default-slot proof makes the light children the
+    /// rendered flat-tree children in unchanged order.
+    pub fn light_children_are_rendered(&self) -> bool {
+        self.shadow_root
+            .as_ref()
+            .is_none_or(|root| root.projection == ShadowRootProjection::DefaultSlot)
+    }
+
+    /// Whether the shadow evidence proves that the host paints no shadow or
+    /// light-child content. This covers only an explicitly empty represented
+    /// tree without scoped sheets and the narrow visually empty live-region proof.
+    pub fn shadow_tree_is_visually_empty(&self) -> bool {
+        self.shadow_root
+            .as_ref()
+            .is_some_and(|root| match root.projection {
+                ShadowRootProjection::EmptyLiveRegion => true,
+                ShadowRootProjection::Represented => {
+                    root.children.as_ref().is_some_and(Vec::is_empty)
+                        && root.style_sheets.as_ref().is_some_and(Vec::is_empty)
+                }
+                _ => false,
+            })
+    }
+
+    /// Whether a shadow root exists but its rendered content is not proven by
+    /// the narrow consumer contract. Such a host is never a visually empty
+    /// leaf.
+    pub fn shadow_tree_is_unresolved(&self) -> bool {
+        self.shadow_root.is_some()
+            && !self.light_children_are_rendered()
+            && !self.shadow_tree_is_visually_empty()
+    }
 }
 
 /// A platform-neutral element kind, independent of the source tag spelling.
@@ -3126,6 +3317,7 @@ pub enum ReaderFeature {
     FontSizeEvidence,
     RedirectEdge,
     JustifyContentStretch,
+    ShadowRoot,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -3220,6 +3412,7 @@ impl ReaderCapabilities {
             ReaderFeature::FontSizeEvidence,
             ReaderFeature::RedirectEdge,
             ReaderFeature::JustifyContentStretch,
+            ReaderFeature::ShadowRoot,
         ] {
             capabilities.features.insert(feature);
         }

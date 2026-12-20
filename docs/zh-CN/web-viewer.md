@@ -1,4 +1,5 @@
 # Web 查看器架构
+> 2026-12-20：英文版更新静态文档 shadow tree 行为：light DOM 永不充当 shadow 内容证据；只有精确 default-slot 或 empty-live-region projection 可保守使用，represented/closed/truncated 等未知内容保持 unverified，malformed execution evidence 保留 static fallback（#1350）。本译文尚未同步。
 > 2026-12-19：英文版新增说明：框架路由清单运行只扫描项目根 `tsconfig.json` 的官方 TypeScript 程序所选择的 TypeScript 源文件，不解析组件标记，并把缺失或不可用的配置/安装记录为 `compiler-oracle-unavailable` 诊断（#1562）。本译文尚未同步。
 > 2026-12-19：英文版新增规则：没有绘制输出的 recorded Canvas 2D frame 是透明证据；查看器预览（包括空命令列表）按透明画布位图重放并保留下层内容，frame 不可用的画布仍显示带标签占位符及 `data-dui-canvas-frame-unavailable` 机器原因（#1571）。本译文尚未同步。
 > 2026-12-19：英文版更新 `sitePrefix` 静态路由绑定规则：比较原始元素与文本节点的对象身份、原始文档顺序、文本和隐藏标记；生成节点不参与该比较，但必须独立满足静态文档 mutation proof，因此生成 wrapper 可包住原始标记，而重排或替换原始节点仍使绑定无效（#1551）。本译文尚未同步。

@@ -7051,6 +7051,7 @@ mod tests {
             unmodeled_style: Vec::new(),
             generated_text: None,
             children,
+            shadow_root: None,
             location: location(),
         }
     }

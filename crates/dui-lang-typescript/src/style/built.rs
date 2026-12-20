@@ -1954,6 +1954,7 @@ impl<'a> Sheet<'a> {
                         unmodeled_style: vec![],
                         generated_text: None,
                         children: vec![],
+                        shadow_root: None,
                         location: el.location.clone(),
                     };
                     self.direct_custom_value(
@@ -5167,6 +5168,7 @@ mod tests {
             unmodeled_style: vec![],
             generated_text: None,
             children: vec![],
+            shadow_root: None,
             location: dui_core::source_model::Location {
                 file: "component.tsx".into(),
                 line: 1,
