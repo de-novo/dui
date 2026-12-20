@@ -18,14 +18,13 @@ use std::{
     time::Duration,
 };
 
-const ROUTE_FACTORIES: &[&str] = &[
-    "createBrowserRouter",
-    "createHashRouter",
-    "createMemoryRouter",
-];
 const PROBE_GLOBAL: &str = "__duiRouteProbe";
 const VITE_MODULE_RESOLUTION: &str =
     include_str!(concat!(env!("OUT_DIR"), "/vite/module-resolution.mjs"));
+
+fn route_factories() -> &'static [String] {
+    crate::stacks::route_factories()
+}
 
 #[derive(Clone, Debug)]
 struct RouterCandidate {
@@ -61,7 +60,9 @@ fn subtree_contains_router_factory(node: tree_sitter::Node, src: &str) -> bool {
                 .or_else(|| node.child_by_field_name("callee"))
                 .is_some_and(|callee| {
                     callee.kind() == "identifier"
-                        && ROUTE_FACTORIES.contains(&callee.utf8_text(src.as_bytes()).unwrap_or(""))
+                        && route_factories().iter().any(|factory| {
+                            factory == callee.utf8_text(src.as_bytes()).unwrap_or("")
+                        })
                 })
         {
             return true;
@@ -179,12 +180,18 @@ fn router_candidates(source_root: &Path, model: &sm::SourceModel) -> Vec<RouterC
         let Ok(src) = fs::read_to_string(&absolute) else {
             continue;
         };
-        if !(src.contains("react-router") || src.contains("react-router-dom"))
-            || !(ROUTE_FACTORIES.iter().any(|factory| src.contains(factory))
-                || src.contains("<Route")
-                || src.contains("<Routes")
-                || src.contains("useRoutes"))
-        {
+        let matches_router_stack = crate::stacks::route_execution_stacks().any(|(stack, exec)| {
+            stack.packages.iter().any(|pkg| src.contains(pkg.as_str()))
+                && (exec
+                    .factories
+                    .iter()
+                    .any(|factory| src.contains(factory.as_str()))
+                    || exec
+                        .declarative_markers
+                        .iter()
+                        .any(|marker| src.contains(marker.as_str())))
+        });
+        if !matches_router_stack {
             continue;
         }
         out.push(RouterCandidate {
@@ -280,10 +287,30 @@ fn write_probe_files(
     root_candidate: Option<&Path>,
     candidates: &[RouterCandidate],
 ) -> Result<(), String> {
+    let Some((router_stack, router_exec)) = crate::stacks::route_execution_stacks().next() else {
+        return Err("no route-execution stack is declared in stacks.toml".into());
+    };
     let config = json!({
         "sourceRoot": source_root,
         "entry": entry,
         "rootCandidate": root_candidate,
+        "router": {
+            "stackId": router_stack.id,
+            "packages": router_stack.packages,
+            "primaryPackage": router_exec.primary_package,
+            "domSubpath": router_exec.dom_subpath,
+            "runtimePackage": router_exec.runtime_package,
+            "domClientPackage": router_exec.dom_client_package,
+            "factories": router_exec.factories,
+            "pathFactories": router_exec.path_factories,
+            "hashFactories": router_exec.hash_factories,
+            "routesComponent": router_exec.routes_component,
+            "routesHook": router_exec.routes_hook,
+            "pathRouterComponents": router_exec.path_router_components,
+            "hashRouterComponents": router_exec.hash_router_components,
+            "routeComponent": router_exec.route_component,
+            "redirectComponent": router_exec.redirect_component,
+        },
         "routers": candidates.iter().map(|candidate| json!({
             "path": candidate.path,
             "absolute": candidate.absolute,
@@ -605,9 +632,15 @@ fn analyze_element(
     project_root: &Path,
 ) -> Result<AnalyzedRouteElement, String> {
     let type_ref = element.get("type").cloned().unwrap_or(Value::Null);
-    if type_ref.get("kind").and_then(Value::as_str) == Some("library")
-        && type_ref.get("name").and_then(Value::as_str) == Some("Navigate")
-    {
+    let is_redirect = type_ref.get("kind").and_then(Value::as_str) == Some("library")
+        && type_ref
+            .get("name")
+            .and_then(Value::as_str)
+            .is_some_and(|name| {
+                crate::stacks::route_execution_stacks()
+                    .any(|(_, exec)| exec.redirect_component == name)
+            });
+    if is_redirect {
         let target = element
             .get("props")
             .and_then(|props| props.get("to"))
@@ -1291,6 +1324,11 @@ const internal = {
   invocations: [],
   moduleErrors: [],
   renderAttempts: [],
+  router: {
+    pathFactories: [],
+    hashFactories: [],
+    routeComponent: '',
+  },
 };
 const MAX_DECLARATIVE_CAPTURES = 96;
 const MAX_ROUTE_NAVIGATIONS = 10;
@@ -1316,12 +1354,18 @@ export function registerLibraryComponent(name, value) {
   if (!registrable(value)) return;
   internal.libraryTypes.set(value, name);
 }
+export function configureRouter(spec) {
+  if (!spec || typeof spec !== 'object') return;
+  if (Array.isArray(spec.pathFactories)) internal.router.pathFactories = spec.pathFactories;
+  if (Array.isArray(spec.hashFactories)) internal.router.hashFactories = spec.hashFactories;
+  if (typeof spec.routeComponent === 'string') internal.router.routeComponent = spec.routeComponent;
+}
 export function noteRouterMode(mode) {
   if (mode === 'hash' || mode === 'path') internal.routerMode = mode;
 }
 export function captureFactory(factory, args, stack) {
-  if (factory === 'createHashRouter') noteRouterMode('hash');
-  if (factory === 'createBrowserRouter' || factory === 'createMemoryRouter') noteRouterMode('path');
+  if (internal.router.hashFactories.includes(factory)) noteRouterMode('hash');
+  if (internal.router.pathFactories.includes(factory)) noteRouterMode('path');
   const routes = args[0];
   if ((typeof routes !== 'object' || routes === null) || internal.captureSet.has(routes)) return;
   internal.captureSet.add(routes);
@@ -1374,7 +1418,7 @@ function unsupported(route, reason) {
 }
 function isRouteElement(value) {
   if (!isElement(value)) return false;
-  if (internal.libraryTypes.get(value.type) === 'Route') return true;
+  if (internal.router.routeComponent && internal.libraryTypes.get(value.type) === internal.router.routeComponent) return true;
   const props = value.props ?? {};
   return Object.prototype.hasOwnProperty.call(props, 'path') || props.index === true;
 }
@@ -1789,16 +1833,38 @@ function bundleSpecifier(file) {
 function resolvePackage(spec) {
   try { return projectRequire.resolve(spec); } catch { return null; }
 }
+const routerSpec = config.router ?? {};
+const routerRuntimeConfig = {
+  pathFactories: Array.isArray(routerSpec.pathFactories) ? routerSpec.pathFactories : [],
+  hashFactories: Array.isArray(routerSpec.hashFactories) ? routerSpec.hashFactories : [],
+  routeComponent: typeof routerSpec.routeComponent === 'string' ? routerSpec.routeComponent : '',
+};
 function writeRouterFacade(file, original, domOriginal) {
   const runtime = bundleSpecifier(path.join(scratch, 'probe-runtime.mjs'));
   const originalModule = bundleSpecifier(original);
+  const runtimePackage = routerSpec.runtimePackage;
+  const routesComponent = routerSpec.routesComponent;
+  const routesHook = routerSpec.routesHook;
+  const libraryNames = [routerSpec.redirectComponent, routerSpec.routeComponent].filter((name) => typeof name === 'string' && name.length > 0);
+  const libraryRegistrations = libraryNames
+    .map((name) => `if (ns[${JSON.stringify(name)}]) registerLibraryComponent(${JSON.stringify(name)}, ns[${JSON.stringify(name)}]);`)
+    .join('\n');
+  const pathRouterExports = (Array.isArray(routerSpec.pathRouterComponents) ? routerSpec.pathRouterComponents : [])
+    .map((name) => `export function ${name}(props) { noteRouterMode('path'); return ns[${JSON.stringify(name)}](props); }`)
+    .join('\n');
+  const hashRouterExports = (Array.isArray(routerSpec.hashRouterComponents) ? routerSpec.hashRouterComponents : [])
+    .map((name) => `export function ${name}(props) { noteRouterMode('hash'); return ns[${JSON.stringify(name)}](props); }`)
+    .join('\n');
+  const factoryExports = (Array.isArray(routerSpec.factories) ? routerSpec.factories : [])
+    .map((name) => `export function ${name}(...args) { return capture(${JSON.stringify(name)}, args); }`)
+    .join('\n');
   const source = `import * as ns from ${JSON.stringify(originalModule)};
-import * as RouterReact from 'react';
-import { captureFactory, captureRoutes, noteRouterMode, registerLibraryComponent } from ${JSON.stringify(runtime)};
+import * as RouterReact from ${JSON.stringify(runtimePackage)};
+import { captureFactory, captureRoutes, configureRouter, noteRouterMode, registerLibraryComponent } from ${JSON.stringify(runtime)};
 export * from ${JSON.stringify(originalModule)};
+configureRouter(${JSON.stringify(routerRuntimeConfig)});
 const RouteNestingContext = RouterReact.createContext({ depth: 0, base: null });
-if (ns.Navigate) registerLibraryComponent('Navigate', ns.Navigate);
-if (ns.Route) registerLibraryComponent('Route', ns.Route);
+${libraryRegistrations}
 function capture(factory, args) {
   captureFactory(factory, args, new Error().stack);
   return ns[factory](...args);
@@ -1816,27 +1882,24 @@ function routerContext() {
   }
   return context;
 }
-export function Routes(props) {
+export function ${routesComponent}(props) {
   const parent = RouterReact.useContext(RouteNestingContext);
   const capture = captureRoutes(props?.children, routerContext(), new Error().stack, parent);
-  const rendered = ns.Routes(props);
+  const rendered = ns[${JSON.stringify(routesComponent)}](props);
   return RouterReact.createElement(
     RouteNestingContext.Provider,
     { value: { depth: (capture?.depth ?? parent.depth) + 1, base: capture?.childBase ?? parent.base } },
     rendered,
   );
 }
-export function useRoutes(routes, location) {
+export function ${routesHook}(routes, location) {
   const parent = RouterReact.useContext(RouteNestingContext);
   captureRoutes(routes, routerContext(), new Error().stack, parent);
-  return ns.useRoutes(routes, location);
+  return ns[${JSON.stringify(routesHook)}](routes, location);
 }
-export function BrowserRouter(props) { noteRouterMode('path'); return ns.BrowserRouter(props); }
-export function HashRouter(props) { noteRouterMode('hash'); return ns.HashRouter(props); }
-export function MemoryRouter(props) { noteRouterMode('path'); return ns.MemoryRouter(props); }
-export function createBrowserRouter(...args) { return capture('createBrowserRouter', args); }
-export function createHashRouter(...args) { return capture('createHashRouter', args); }
-export function createMemoryRouter(...args) { return capture('createMemoryRouter', args); }
+${pathRouterExports}
+${hashRouterExports}
+${factoryExports}
 `;
   fs.writeFileSync(file, source);
 }
@@ -1871,22 +1934,22 @@ function addFacade(spec, file, original) {
   facades[spec] = file;
 }
 {
-  const original = resolvePackage('react-router');
+  const original = routerSpec.primaryPackage ? resolvePackage(routerSpec.primaryPackage) : null;
   if (original) {
     const file = path.join(scratch, 'facade-router.mjs');
-    writeRouterFacade(file, original, resolvePackage('react-router/dom'));
-    for (const spec of ['react-router', 'react-router-dom']) addFacade(spec, file, original);
+    writeRouterFacade(file, original, routerSpec.domSubpath ? resolvePackage(routerSpec.domSubpath) : null);
+    for (const spec of Array.isArray(routerSpec.packages) ? routerSpec.packages : []) addFacade(spec, file, original);
   }
 }
 {
-  const original = resolvePackage('react');
+  const original = routerSpec.runtimePackage ? resolvePackage(routerSpec.runtimePackage) : null;
   if (original) {
     const file = path.join(scratch, 'facade-react.mjs');
     writeReactFacade(file, original);
-    addFacade('react', file, original);
+    addFacade(routerSpec.runtimePackage, file, original);
   }
-  const domClient = resolvePackage('react-dom/client');
-  if (domClient) addFacade('react-dom/client', domClient, domClient);
+  const domClient = routerSpec.domClientPackage ? resolvePackage(routerSpec.domClientPackage) : null;
+  if (domClient) addFacade(routerSpec.domClientPackage, domClient, domClient);
 }
 function invokeStatements() {
   const lines = [];
@@ -1910,9 +1973,10 @@ catch (error) { recordModuleError('application-entry', error); }` : 'let Applica
   const rootCandidateImport = config.rootCandidate ? `let RootCandidate = null;
 try { RootCandidate = await import(${JSON.stringify(bundleSpecifier(path.resolve(config.rootCandidate)))}); }
 catch (error) { recordModuleError('application-root-candidate', error); }` : 'let RootCandidate = null;';
-  return `import { finishProbe, invokeFactory, recordModuleError, registerModule, renderApplication } from ${JSON.stringify(runtime)};
-import * as ProbeReact from 'react';
-import { createRoot as probeCreateRoot } from 'react-dom/client';
+  return `import { configureRouter, finishProbe, invokeFactory, recordModuleError, registerModule, renderApplication } from ${JSON.stringify(runtime)};
+import * as ProbeReact from ${JSON.stringify(routerSpec.runtimePackage)};
+import { createRoot as probeCreateRoot } from ${JSON.stringify(routerSpec.domClientPackage)};
+configureRouter(${JSON.stringify(routerRuntimeConfig)});
 ${applicationImport}
 ${rootCandidateImport}
 ${routerImports}
@@ -2290,6 +2354,64 @@ export function Route() { return null; }
             &format!(r#"export * from "{vite_url}";"#),
         );
         true
+    }
+
+    #[test]
+    fn route_factories_come_from_stacks_metadata_and_match_all_prior_factories() {
+        assert_eq!(
+            route_factories(),
+            &[
+                "createBrowserRouter".to_owned(),
+                "createHashRouter".to_owned(),
+                "createMemoryRouter".to_owned(),
+            ]
+        );
+        for factory in route_factories() {
+            let source = format!("export function buildRouter() {{ return {factory}([]); }}");
+            assert_eq!(
+                candidate_invokes(&source, true),
+                vec!["buildRouter"],
+                "expected {factory} to be detected"
+            );
+        }
+        assert!(
+            candidate_invokes(
+                "export function buildRouter() { return createOther([]); }",
+                true
+            )
+            .is_empty()
+        );
+    }
+
+    #[test]
+    fn probe_config_carries_router_metadata_from_stacks_toml() {
+        let dir = tempfile::tempdir().expect("probe dir");
+        write_probe_files(
+            dir.path(),
+            dir.path(),
+            &dir.path().join("src/main.tsx"),
+            None,
+            &[],
+        )
+        .expect("write probe files");
+        let config: Value = serde_json::from_str(
+            &fs::read_to_string(dir.path().join("probe-config.json")).expect("read probe-config"),
+        )
+        .expect("parse probe-config");
+        assert_eq!(config["router"]["stackId"], "react-router");
+        assert_eq!(
+            config["router"]["packages"],
+            json!(["react-router", "react-router-dom"])
+        );
+        assert_eq!(
+            config["router"]["factories"],
+            json!([
+                "createBrowserRouter",
+                "createHashRouter",
+                "createMemoryRouter"
+            ])
+        );
+        assert_eq!(config["router"]["redirectComponent"], "Navigate");
     }
 
     #[test]

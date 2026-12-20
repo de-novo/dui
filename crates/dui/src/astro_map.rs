@@ -21,18 +21,31 @@ fn package_has_astro(project: &Path) -> bool {
         return false;
     };
     serde_json::from_slice::<Value>(&bytes).is_ok_and(|pkg| {
-        ["dependencies", "devDependencies", "peerDependencies"]
-            .iter()
-            .any(|key| pkg[*key].get("astro").is_some())
+        crate::stacks::by_adapter("astro")
+            .any(|stack| crate::stacks::package_declares_any(&pkg, &stack.packages, false))
     })
 }
 
 pub(crate) fn is_astro_project(project: &Path) -> bool {
-    (package_has_astro(project)
-        || ["ts", "mts", "js", "mjs"]
-            .iter()
-            .any(|ext| project.join(format!("astro.config.{ext}")).is_file()))
-        && project.join("src/pages").is_dir()
+    let has_config = crate::stacks::by_adapter("astro").any(|stack| {
+        stack.detection.as_ref().is_some_and(|detection| {
+            detection.config_prefixes.iter().any(|prefix| {
+                detection
+                    .config_extensions
+                    .iter()
+                    .any(|ext| project.join(format!("{prefix}.{ext}")).is_file())
+            })
+        })
+    });
+    let has_route_dir = crate::stacks::by_adapter("astro").any(|stack| {
+        stack.detection.as_ref().is_some_and(|detection| {
+            detection
+                .route_dirs
+                .iter()
+                .any(|dir| project.join(dir).is_dir())
+        })
+    });
+    (package_has_astro(project) || has_config) && has_route_dir
 }
 
 pub(crate) struct AstroExtraction {

@@ -48,6 +48,7 @@ mod source_assertions;
 #[cfg(feature = "source-edit")]
 mod source_edit;
 mod source_inputs;
+mod stacks;
 mod surface;
 mod transition;
 mod tsx_map;
