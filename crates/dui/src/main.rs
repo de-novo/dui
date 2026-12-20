@@ -1039,6 +1039,8 @@ A RUN_DIR is a run's output directory (it contains graph.json).
 
 Options:
   --port PORT   Bind a fixed port (default: any free port)
+  --viewer gpui|canvas  Prefer GPUI when available or force Canvas (default: DUI_VIEWER or gpui)
+  --no-browser  Alias for --no-open
   --no-open     Print the URL without launching a browser (the default for dui serve)
   --no-execute  Keep source-model cards static; do not start background browserless execution
   -h, --help    Print this help
@@ -1082,7 +1084,8 @@ AUTH
       --headless                          Run headless for redirect/automated login flows
 
 VIEW
-  dui open [RUN_DIR...] [OPTIONS]         Open embedded 2D canvas viewer in browser
+  dui open [RUN_DIR...] [OPTIONS]         Open the screen-map viewer in a browser
+      --viewer gpui|canvas                 Select the local viewer (DUI_VIEWER)
       --port PORT | --no-open | --no-execute
                                            Bind port / skip browser / keep cards static
   dui serve [RUN_DIR...] [OPTIONS]        Same as `dui open --no-open`
@@ -1111,6 +1114,7 @@ GLOBAL OPTIONS
 }
 
 struct ViewInvocation {
+    viewer: viewer::Preference,
     run_dirs: Vec<std::path::PathBuf>,
     port: u16,
     open_browser: bool,
@@ -1128,11 +1132,18 @@ fn parse_view_args(
 ) -> Result<ViewParse, (u8, Value)> {
     let mut port: u16 = 0;
     let mut open_browser = cmd == "open";
+    let mut requested = std::env::var_os("DUI_VIEWER");
     let mut execution_enabled = true;
     let mut run_dirs = Vec::new();
     let mut iter = tail.iter();
     while let Some(arg) = iter.next() {
-        if arg == "--no-open" {
+        if arg == "--viewer" {
+            requested = Some(
+                iter.next()
+                    .ok_or_else(|| failure(2, "missing value for --viewer"))?
+                    .clone(),
+            );
+        } else if arg == "--no-open" || arg == "--no-browser" {
             open_browser = false;
         } else if arg == "--no-execute" {
             execution_enabled = false;
@@ -1171,7 +1182,18 @@ fn parse_view_args(
             run_dirs.push(dir);
         }
     }
+    let viewer = match requested.as_deref().map(std::ffi::OsStr::to_str) {
+        None | Some(Some("gpui")) => viewer::Preference::Gpui,
+        Some(Some("canvas")) => viewer::Preference::Canvas,
+        _ => {
+            return Err(failure(
+                2,
+                "expected gpui or canvas for --viewer or DUI_VIEWER",
+            ));
+        }
+    };
     Ok(ViewParse::Run(ViewInvocation {
+        viewer,
         run_dirs,
         port,
         open_browser,
@@ -1452,6 +1474,7 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
             ViewParse::Run(invocation) => {
                 return viewer::serve(
                     invocation.run_dirs,
+                    invocation.viewer,
                     invocation.port,
                     invocation.open_browser,
                     invocation.execution_enabled,
@@ -2428,6 +2451,29 @@ mod view_args_tests {
         let (code, body) = run_with(args(&["serve", &path])).expect_err("not a run");
         assert_eq!(code, 2);
         assert!(body["reason"].as_str().is_some_and(|r| r.contains(&path)));
+    }
+
+    #[test]
+    fn viewer_selection_and_no_browser_alias() {
+        for (name, expected) in [
+            ("canvas", super::viewer::Preference::Canvas),
+            ("gpui", super::viewer::Preference::Gpui),
+        ] {
+            let parsed = super::parse_view_args(
+                &"open".into(),
+                &["--viewer".into(), name.into(), "--no-browser".into()],
+            )
+            .expect("viewer");
+            let super::ViewParse::Run(invocation) = parsed else {
+                panic!("expected viewer")
+            };
+            assert_eq!(invocation.viewer, expected);
+            assert!(!invocation.open_browser);
+        }
+        assert!(
+            super::parse_view_args(&"open".into(), &["--viewer".into(), "unknown".into()]).is_err()
+        );
+        assert!(super::parse_view_args(&"open".into(), &["--viewer".into()]).is_err());
     }
 
     #[test]

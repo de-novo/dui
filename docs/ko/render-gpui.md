@@ -1,4 +1,5 @@
 # GPUI 렌더러
+> 2026-12-20 · 이 번역에는 `dui open`의 GPUI WebAssembly 번들 선택, Canvas 대체 동작 및 로컬 보관 파일 로딩이 아직 반영되지 않았습니다. [영어 원문](../en/render-gpui.md)을 참고하세요.
 > 2026-12-20 · 이 번역에는 Pages 데모의 GPUI WebAssembly 전환과 확장 모델 우선 로딩이 아직 반영되지 않았습니다. [영어 원문](../en/render-gpui.md)을 참고하세요.
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
