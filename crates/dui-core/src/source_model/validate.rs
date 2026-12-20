@@ -202,6 +202,12 @@ fn direct_document_xpath(parent: &str, child: &str) -> bool {
         && !child[parent.len() + 1..].contains('/')
 }
 
+fn concrete_route_path(route: &str) -> bool {
+    route.starts_with('/')
+        && !route.contains(['*', '#', '?'])
+        && !route.split('/').any(|segment| segment.starts_with(':'))
+}
+
 fn intrinsic_document_endpoint(element: &super::Element) -> bool {
     element.module.is_none()
         && element
@@ -1843,8 +1849,11 @@ impl<'a> Check<'a> {
                 "invalid project-relative app path",
             );
         }
-        if !proof.route.starts_with('/') {
-            self.error(format!("{pointer}/route"), "route must start with `/`");
+        if !concrete_route_path(&proof.route) {
+            self.error(
+                format!("{pointer}/route"),
+                "route must be a concrete route path starting with `/`",
+            );
         }
         self.non_empty(format!("{pointer}/initialState"), &proof.initial_state);
         if !schema_relative_path(&proof.output) {
@@ -3404,12 +3413,7 @@ impl<'a> Check<'a> {
         if edge.id != format!("redirect:{}", edge.from) {
             self.error(format!("{pointer}/id"), "must be redirect:<from>");
         }
-        let concrete = |route: &str| {
-            route.starts_with('/')
-                && !route.contains(['*', '#', '?'])
-                && !route.split('/').any(|segment| segment.starts_with(':'))
-        };
-        if !concrete(&edge.from) {
+        if !concrete_route_path(&edge.from) {
             self.error(
                 format!("{pointer}/from"),
                 "must be a concrete route path starting with /",

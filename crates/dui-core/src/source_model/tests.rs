@@ -150,6 +150,12 @@ fn document_ancestry_requires_exact_static_path_inert_boundaries_and_reader_supp
                     json!("/html[1]/body[1]/aside[1]/div[1]");
             }) as Mutation,
         ),
+        (
+            "template route scope",
+            Box::new(|document: &mut Value| {
+                document["documentAncestry"][0]["route"] = json!("/posts/:id");
+            }) as Mutation,
+        ),
     ] {
         let mut invalid = document.clone();
         mutate(&mut invalid);
