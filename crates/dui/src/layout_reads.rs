@@ -1369,6 +1369,61 @@ fn list_marker_font_size(element: &sm::Element) -> Option<f64> {
     }
 }
 
+/// A font-independent line height in the expanded computed-style evidence. A hard-break
+/// line with no text has no fragment whose metrics can be checked, so its height is
+/// evidence only when the computed line height is an absolute length or a number applied
+/// to an absolute font size (CSS 2.1 §10.8). Other unit dependencies stay unknown here.
+fn explicit_text_independent_line_height(element: &sm::Element) -> Option<f64> {
+    let declaration = final_declaration(element, sm::StyleProperty::LineHeight)?;
+    if declaration.when.is_some() || value_unresolved(&declaration.value) {
+        return None;
+    }
+    match &declaration.value {
+        sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        } if value.is_finite() && *value > 0.0 => Some(*value),
+        sm::StyleValue::Number { value } if value.is_finite() && *value > 0.0 => {
+            let font_size = final_declaration(element, sm::StyleProperty::FontSize)?;
+            if font_size.when.is_some() || value_unresolved(&font_size.value) {
+                return None;
+            }
+            let sm::StyleValue::Length {
+                value: size,
+                unit: sm::LengthUnit::Px,
+            } = &font_size.value
+            else {
+                return None;
+            };
+            (size.is_finite() && *size > 0.0).then_some(value * size)
+        }
+        _ => None,
+    }
+}
+
+/// Whether two elements carry the same unconditional concrete winner. This is only a
+/// conservative equality test for text metrics inherited into a hard-break element.
+fn same_concrete_winner(
+    first: &sm::Element,
+    second: &sm::Element,
+    property: sm::StyleProperty,
+) -> bool {
+    match (
+        final_declaration(first, property),
+        final_declaration(second, property),
+    ) {
+        (None, None) => true,
+        (Some(first), Some(second)) => {
+            first.when.is_none()
+                && second.when.is_none()
+                && !value_unresolved(&first.value)
+                && !value_unresolved(&second.value)
+                && first.value == second.value
+        }
+        _ => false,
+    }
+}
+
 /// The first direct line-box baseline of the list item's principal box. Text from
 /// descendant block boxes is deliberately not evidence: CSS aligns an outside marker
 /// with the first baseline of the item's contents, and the nested-block cases are not
@@ -1813,6 +1868,82 @@ pub(crate) fn measurement_elements_with_report<'a>(
         index.quote_content_unknown = true;
     }
     index
+}
+
+/// Whether a winning declaration cannot make the vertical size of a non-atomic inline
+/// box depend on approximate horizontal advances. Some allowed typographic values still
+/// change the line-box height directly; the fragments carry those vertical metrics. The
+/// proof relies on ordinary inline text being unable to change line breaking in
+/// `white-space: pre`.
+fn plain_inline_height_neutral_declaration(declaration: &sm::StyleDeclaration) -> bool {
+    use sm::StyleProperty as P;
+    if declaration.when.is_some() || value_unresolved(&declaration.value) {
+        return false;
+    }
+    if !dui_layout::property_affects_geometry(declaration.property) {
+        return true;
+    }
+    match declaration.property {
+        P::Display => matches!(
+            &declaration.value,
+            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inline")
+        ),
+        P::Position => matches!(
+            &declaration.value,
+            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("static")
+        ),
+        P::Float | P::Clear => matches!(
+            &declaration.value,
+            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("none")
+        ),
+        P::VerticalAlign => matches!(
+            &declaration.value,
+            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("baseline")
+        ),
+        // Typographic values can change the exact height of the line box, but never
+        // through approximate horizontal advances while wrapping is forbidden. The
+        // fragments below carry the resulting vertical metrics. `white-space` itself
+        // is different: anything other than `pre` can reintroduce width-dependent
+        // soft wrapping and is rejected. Conditional or unresolved winners were
+        // discarded before this match.
+        P::FontFamily
+        | P::FontSize
+        | P::FontWeight
+        | P::FontStyle
+        | P::LineHeight
+        | P::LetterSpacing
+        | P::TextAlign
+        | P::TextTransform
+        | P::CaptionSide
+        | P::ListStyleType
+        | P::ListStyleImage
+        | P::ListStylePosition => true,
+        P::WhiteSpace => matches!(
+            &declaration.value,
+            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("pre")
+        ),
+        P::OverflowWrap | P::WordBreak => matches!(
+            &declaration.value,
+            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("normal")
+        ),
+        P::MarginTop
+        | P::MarginBottom
+        | P::MarginStart
+        | P::MarginEnd
+        | P::PaddingTop
+        | P::PaddingBottom
+        | P::PaddingStart
+        | P::PaddingEnd
+        | P::BorderTopWidth
+        | P::BorderRightWidth
+        | P::BorderBottomWidth
+        | P::BorderLeftWidth
+        | P::BorderWidth => matches!(
+            &declaration.value,
+            sm::StyleValue::Length { value, .. } if value.abs() <= EPSILON
+        ),
+        _ => false,
+    }
 }
 
 impl<'a> Context<'a> {
@@ -4566,11 +4697,225 @@ impl<'a> Context<'a> {
         self.children.get(id).cloned().unwrap_or_default()
     }
 
+    /// Validate one non-atomic inline subtree whose text participates in the parent
+    /// preformatted line. Such a subtree has no CSS principal border box of its own;
+    /// an engine bookkeeping box is only consistency evidence. With no geometry-affecting
+    /// declarations beyond vertical text metrics, it cannot alter line breaking or the
+    /// parent block's vertical bounds when only horizontal advances are approximate.
+    fn collect_plain_preformatted_inline_text(
+        &self,
+        id: &str,
+        element: &sm::Element,
+        text_ids: &mut BTreeSet<String>,
+        break_count: &mut usize,
+        line_bounds: Option<(f64, f64)>,
+        break_reference: &sm::Element,
+    ) -> bool {
+        use sm::StyleProperty as P;
+        let is_break = element.tag.eq_ignore_ascii_case("br");
+        if may_transform_overflow(element)
+            || !horizontal_axis(&self.elements, id)
+            || self.position(id) != "static"
+            || self.may_float(id)
+            || element.generated_text.is_some()
+        {
+            return false;
+        }
+        let display = self
+            .style_keyword(id, P::Display)
+            .unwrap_or_else(|| dui_layout::default_display(&element.tag));
+        if display != "inline" {
+            return false;
+        }
+        // A break has no text fragment whose metrics can be checked. Keep its font and
+        // line height identical to the block's so an empty break line cannot silently
+        // use a different height.
+        if is_break
+            && ![P::FontSize, P::LineHeight]
+                .into_iter()
+                .all(|property| same_concrete_winner(element, break_reference, property))
+        {
+            return false;
+        }
+        if is_break {
+            if !element.children.is_empty() || self.boxes.contains_key(id) {
+                return false;
+            }
+        } else {
+            if self.fact(id).and_then(|fact| fact.inline_item) != Some(false) {
+                return false;
+            }
+            if let Some(item) = self.boxes.get(id) {
+                let Some((line_top, line_bottom)) = line_bounds else {
+                    return false;
+                };
+                if !item.y.is_finite()
+                    || !item.height.is_finite()
+                    || item.y < line_top - EPSILON
+                    || item.y + item.height > line_bottom + EPSILON
+                {
+                    return false;
+                }
+            }
+        }
+        if self.fact(id).is_some_and(|fact| fact.moved)
+            || !element
+                .style
+                .iter()
+                .all(plain_inline_height_neutral_declaration)
+            || element.unmodeled_style.iter().any(|style| {
+                dui_css::property_effects::classify(&style.css_property).affects_layout
+            })
+            || element
+                .unresolved_style
+                .iter()
+                .any(|style| unresolved_style_may_affect_layout(style, false))
+        {
+            return false;
+        }
+        if is_break {
+            *break_count += 1;
+            return true;
+        }
+        for child in &element.children {
+            match child {
+                sm::Node::Text(text) => {
+                    let Some(content) = literal_text(&text.parts) else {
+                        return false;
+                    };
+                    if content.contains(['\n', '\r', '\u{000c}']) {
+                        return false;
+                    }
+                    if !content.is_empty() {
+                        text_ids.insert(text.id.clone());
+                    }
+                }
+                sm::Node::Element(child_element) => {
+                    if !self.collect_plain_preformatted_inline_text(
+                        &child_element.id,
+                        child_element,
+                        text_ids,
+                        break_count,
+                        line_bounds,
+                        break_reference,
+                    ) {
+                        return false;
+                    }
+                }
+                _ => return false,
+            }
+        }
+        true
+    }
+
+    /// In a non-wrapping preformatted block, plain inline text cannot acquire extra
+    /// line boxes when approximate glyph advances change. When every inline descendant
+    /// is height-neutral, the block border-box bottom is therefore vertical evidence even
+    /// though its inline overflow width is not. Keep the proof deliberately narrower
+    /// than the single-run replacement-image path below: every text-carrying fragment
+    /// must be on explicit line zero, with no generated or atomic inline content. Hard
+    /// breaks may add empty lines because their count is independent of inline width,
+    /// but only when their height is independent of font metrics too.
+    fn plain_preformatted_text_height_bounded(&self, id: &str, node: &BoxNode) -> bool {
+        use sm::StyleProperty as P;
+        if self.display(id) != Some("block")
+            || !horizontal_axis(&self.elements, id)
+            || self.style_keyword(id, P::WhiteSpace) != Some("pre")
+        {
+            return false;
+        }
+        let content_top = node.border.top + node.padding.top;
+        let content_bottom = node.height - node.border.bottom - node.padding.bottom;
+        let mut fragment_text_ids = BTreeSet::new();
+        for fragment in &node.text_lines {
+            if fragment.line != 0
+                || fragment.text.is_empty()
+                || fragment.text.contains(['\n', '\r', '\u{000c}'])
+                || fragment.style.white_space != "pre"
+                || fragment.style.line_height.is_none_or(|height| {
+                    !height.is_finite()
+                        || height <= 0.0
+                        || (height - fragment.height).abs() > EPSILON
+                })
+                || !fragment.y.is_finite()
+                || !fragment.height.is_finite()
+                || fragment.y < content_top - EPSILON
+                || fragment.y + fragment.height > content_bottom + EPSILON
+            {
+                return false;
+            }
+            let Some(text_id) = fragment.node_id.as_deref() else {
+                return false;
+            };
+            fragment_text_ids.insert(text_id.to_owned());
+        }
+        let line_bounds = (!node.text_lines.is_empty()).then(|| {
+            let top = node.y
+                + node
+                    .text_lines
+                    .iter()
+                    .map(|fragment| fragment.y)
+                    .fold(f64::INFINITY, f64::min);
+            let bottom = node.y
+                + node
+                    .text_lines
+                    .iter()
+                    .map(|fragment| fragment.y + fragment.height)
+                    .fold(f64::NEG_INFINITY, f64::max);
+            (top, bottom)
+        });
+        let mut source_text_ids = BTreeSet::new();
+        let mut break_count = 0usize;
+        let Some(entry) = self.elements.get(id) else {
+            return false;
+        };
+        let block_element = entry.element;
+        let empty_line_height = explicit_text_independent_line_height(block_element).is_some();
+        for child in &block_element.children {
+            match child {
+                sm::Node::Text(text) => {
+                    let Some(content) = literal_text(&text.parts) else {
+                        return false;
+                    };
+                    if content.contains(['\n', '\r', '\u{000c}']) {
+                        return false;
+                    }
+                    if !content.is_empty() {
+                        source_text_ids.insert(text.id.clone());
+                    }
+                }
+                sm::Node::Element(element) => {
+                    if !self.collect_plain_preformatted_inline_text(
+                        &element.id,
+                        element,
+                        &mut source_text_ids,
+                        &mut break_count,
+                        line_bounds,
+                        block_element,
+                    ) {
+                        return false;
+                    }
+                }
+                _ => return false,
+            }
+        }
+        if source_text_ids != fragment_text_ids {
+            return false;
+        }
+        if break_count > 0 && !empty_line_height {
+            return false;
+        }
+        !source_text_ids.is_empty() || break_count > 0
+    }
+
     // A single preformatted line cannot gain a second line when glyph
     // advances change. Its block bounds can be proven without trusting its
     // measured inline extent. Never use this for wrapping or multiline text.
     fn bounded_text_line(&mut self, id: &str, node: &BoxNode, contained: bool) -> bool {
         use sm::StyleProperty as P;
+        if self.plain_preformatted_text_height_bounded(id, node) {
+            return true;
+        }
         let children = &self.elements[id].element.children;
         let mut nested_run = None;
         if node.text_lines.is_empty() {
@@ -6695,6 +7040,7 @@ mod tests {
             unmodeled_style: Vec::new(),
             generated_text: None,
             children,
+            shadow_root: None,
             location: location(),
         }
     }

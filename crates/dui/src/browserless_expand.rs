@@ -78,6 +78,21 @@ pub struct ExecutionPreparation<'a> {
     pub runtime_fonts: std::collections::BTreeMap<String, Vec<u8>>,
 }
 
+fn reown_preparation<'a>(preparation: ExecutionPreparation<'_>) -> ExecutionPreparation<'a> {
+    let model = match preparation.model {
+        Cow::Borrowed(model) => Cow::Owned(model.clone()),
+        Cow::Owned(model) => Cow::Owned(model),
+    };
+    ExecutionPreparation {
+        dependencies: preparation.dependencies,
+        model,
+        evidence: preparation.evidence,
+        failure: preparation.failure,
+        expanded: preparation.expanded,
+        runtime_fonts: preparation.runtime_fonts,
+    }
+}
+
 fn merge_objects(base: &mut Map<String, Value>, overlay: &Map<String, Value>) {
     for (key, value) in overlay {
         match (
@@ -1179,6 +1194,726 @@ fn redirect_expectation(
     }
 }
 
+/// The proof is bounded independently of the type-derived mock-state budget: the default
+/// plus at most three applicable mock states. A larger deterministic set cannot be proven
+/// on this path, so it fails closed before running an unbounded sequence.
+const OBSERVED_REDIRECT_MAX_STATES: usize = 4;
+
+struct ObservedRedirectProof {
+    model: SourceModel,
+    target_component: String,
+    report: Value,
+}
+
+enum ObservedRedirectDecision {
+    Proven(Box<ObservedRedirectProof>),
+    Rejected(Value),
+}
+
+fn concrete_route_path(route: &str) -> bool {
+    route.starts_with('/')
+        && !route.contains(['*', '#', '?'])
+        && !route.split('/').any(|segment| segment.starts_with(':'))
+}
+
+fn observed_redirect_report(
+    status: &str,
+    reason: Option<&str>,
+    requested_route: &str,
+    target_route: Option<&str>,
+    state_runs: Vec<Value>,
+    context: &ProbeContext,
+) -> Value {
+    let mut report = json!({
+        "status": status,
+        "requestedRoute": requested_route,
+        "stateCount": state_runs.len(),
+        "states": state_runs,
+        "bounds": {
+            "maxStates": OBSERVED_REDIRECT_MAX_STATES,
+            "perStateTimeoutMs": context.timeout.as_millis(),
+            "perStateMemoryCapBytes": context.memory_cap_bytes,
+        },
+    });
+    if let Some(reason) = reason {
+        report["reason"] = json!(reason);
+    }
+    if let Some(target_route) = target_route {
+        report["targetRoute"] = json!(target_route);
+    }
+    if status == "proven" {
+        report["evidence"] = json!("observed-all-states");
+    }
+    report
+}
+
+fn observed_state_runnable(inputs: Option<&Value>, state: &str, default_state: &str) -> bool {
+    if state == default_state {
+        return true;
+    }
+    inputs
+        .and_then(|inputs| inputs.get("states"))
+        .and_then(Value::as_object)
+        .and_then(|states| states.get(state))
+        .and_then(crate::source_inputs::executable_state_material)
+        .is_some()
+}
+
+fn observed_navigation_entry(
+    state: &str,
+    requested_route: &str,
+    output: Option<&Value>,
+    proof_failure: Option<&str>,
+    base_url: &str,
+) -> Value {
+    let mut entry = json!({
+        "state": state,
+        "requestedRoute": requested_route,
+    });
+    if let Some(reason) = proof_failure {
+        entry["proofFailure"] = json!(reason);
+    }
+    let Some(output) = output else {
+        entry["outcome"] = json!("failed-before-settle");
+        entry["reason"] = json!("no execution output");
+        return entry;
+    };
+    if let Some(url) = output
+        .get("settledUrl")
+        .and_then(Value::as_str)
+        .or_else(|| output.pointer("/location/href").and_then(Value::as_str))
+    {
+        entry["settledUrl"] = json!(url);
+    }
+    let failed = output.get("settled").and_then(Value::as_bool) != Some(true)
+        || structured_runtime_failure(output).is_some();
+    if failed {
+        entry["outcome"] = json!("failed-before-settle");
+        if !entry
+            .as_object()
+            .is_some_and(|entry| entry.contains_key("proofFailure"))
+        {
+            entry["reason"] = json!("execution did not settle without a fatal error");
+        }
+        return entry;
+    }
+    let Some(settled_url) = entry.get("settledUrl").and_then(Value::as_str) else {
+        entry["outcome"] = json!("unknown");
+        entry["reason"] = json!("settled execution has no final URL");
+        return entry;
+    };
+    let (Ok(base), Ok(settled)) = (url::Url::parse(base_url), url::Url::parse(settled_url)) else {
+        entry["outcome"] = json!("unknown");
+        entry["reason"] = json!("settled URL could not be parsed");
+        return entry;
+    };
+    if settled.origin() != base.origin() {
+        entry["outcome"] = json!("cross-origin");
+        entry["reason"] = json!("navigation left the executed origin");
+        return entry;
+    }
+    let Some(route) = settled_route_from_execution(output) else {
+        entry["outcome"] = json!("unknown");
+        entry["reason"] = json!("settled execution has no route");
+        return entry;
+    };
+    entry["settledRoute"] = json!(route);
+    entry["outcome"] = json!(if route == requested_route {
+        "stayed"
+    } else {
+        "navigated"
+    });
+    entry
+}
+
+fn observed_state_context(
+    base: &ProbeContext,
+    inputs: Option<&Value>,
+    state: &str,
+    default_state: &str,
+    forced_language: Option<&str>,
+) -> ProbeContext {
+    let mut context = base.clone();
+    let (_selected, mut worker_input) = worker_state(inputs, Some(state));
+    if let (Some(source), Some(target)) = (base.state.as_object(), worker_input.as_object_mut()) {
+        for key in [
+            "_duiRecordedScripts",
+            "_duiDeferredScripts",
+            "_duiMappedDocument",
+            "_duiAssetPrefix",
+            "archivedRoute",
+            "virtualClock",
+            "canvasFrame",
+            "media",
+            "executionTime",
+        ] {
+            if let Some(value) = source.get(key) {
+                target.insert(key.to_owned(), value.clone());
+            }
+        }
+        if let Some(remote) = source
+            .get("environment")
+            .and_then(Value::as_object)
+            .and_then(|environment| environment.get("remoteResources"))
+            && let Some(environment) = target
+                .entry("environment".to_owned())
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+        {
+            environment.insert("remoteResources".into(), remote.clone());
+        }
+        if let Some(language) = forced_language
+            && let Some(environment) = target
+                .entry("environment".to_owned())
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+        {
+            environment.insert("language".into(), json!(language));
+        }
+    }
+    context.state = worker_input;
+    context.session_evidence = None;
+    context.default_state = state == default_state;
+    context
+}
+
+#[allow(clippy::too_many_arguments)]
+fn execute_observed_state(
+    base: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    inputs: Option<&Value>,
+    state: &str,
+    default_state: &str,
+    forced_language: Option<&str>,
+    requested_route: &str,
+) -> Value {
+    let context = observed_state_context(base, inputs, state, default_state, forced_language);
+    match execute_probe(&context, model, component, None, "observed-state-input") {
+        Ok((output, _)) => {
+            observed_navigation_entry(state, requested_route, Some(&output), None, &base.base_url)
+        }
+        Err(failure) => observed_navigation_entry(
+            state,
+            requested_route,
+            failure.output.as_ref(),
+            Some(&failure.reason),
+            &base.base_url,
+        ),
+    }
+}
+
+/// Execute the generated redirect-recovery candidate as one state of the deterministic
+/// set. The worker input is the default execution input plus the candidate material,
+/// exactly the input session recovery would execute for it.
+fn execute_observed_candidate(
+    base: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    candidate: &SessionExecutionCandidate,
+    requested_route: &str,
+) -> Value {
+    let context = context_with_execution(base, &candidate.material);
+    match execute_probe(&context, model, component, None, "observed-state-input") {
+        Ok((output, _)) => observed_navigation_entry(
+            &candidate.name,
+            requested_route,
+            Some(&output),
+            None,
+            &base.base_url,
+        ),
+        Err(failure) => observed_navigation_entry(
+            &candidate.name,
+            requested_route,
+            failure.output.as_ref(),
+            Some(&failure.reason),
+            &base.base_url,
+        ),
+    }
+}
+
+/// The generated session state execution recovery would construct for this navigation, or
+/// the declared fixture it would select. That state is deterministic for the app — the
+/// same model and the same default run always produce it — so it belongs to the route's
+/// deterministic state set even though no archive entry names it.
+fn observed_redirect_candidate(
+    inputs: Option<&Value>,
+    model: &SourceModel,
+    component: &str,
+    context: &ProbeContext,
+    default_output: &Value,
+) -> Option<SessionExecutionCandidate> {
+    match redirected_fixture(inputs, model, component, context, default_output) {
+        RedirectedFixtureSelection::One(candidate) => Some(candidate),
+        RedirectedFixtureSelection::None => {
+            redirected_observed_seed(model, component, context, default_output)
+        }
+        RedirectedFixtureSelection::Ambiguous => None,
+    }
+}
+
+fn unavailable_observed_state(state: &str, requested_route: &str, reason: &str) -> Value {
+    json!({
+        "state": state,
+        "requestedRoute": requested_route,
+        "outcome": "unavailable",
+        "reason": reason,
+    })
+}
+
+/// Storage keys of one execution material whose seeded value shape no compiler proof
+/// backs. Response resources never appear here: derived resource mocks exist only when
+/// a response shape is proven, and unproven requests stay unresolved instead. Keys whose
+/// shape is unproven seed opaque deterministic strings, so a gate rejecting them says
+/// nothing about the values the application actually writes.
+fn unproven_material_keys(model: &SourceModel, material: &Map<String, Value>) -> Vec<String> {
+    let mut out = Vec::new();
+    for (field, mechanism) in [
+        (
+            "storage",
+            dui_core::source_model::SessionReadMechanism::LocalStorage,
+        ),
+        (
+            "sessionStorage",
+            dui_core::source_model::SessionReadMechanism::SessionStorage,
+        ),
+        (
+            "cookies",
+            dui_core::source_model::SessionReadMechanism::CookieStore,
+        ),
+    ] {
+        if let Some(values) = material.get(field).and_then(Value::as_object) {
+            for key in values.keys() {
+                if !session_state::storage_key_shape_proven(model, mechanism, key) {
+                    out.push(format!("{field}.{key}"));
+                }
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
+/// The seeded inputs of one deterministic-set state whose value shape is unproven. A
+/// declared fixture is the project's own evidence and always counts as proven; a
+/// generated state or candidate counts only when every seeded key is backed by a
+/// compiler shape proof. States without execution material seed nothing.
+fn observed_state_unproven_inputs(
+    model: &SourceModel,
+    inputs: Option<&Value>,
+    state: &str,
+    candidate: Option<&SessionExecutionCandidate>,
+) -> Vec<String> {
+    if let Some(candidate) = candidate.filter(|candidate| candidate.name == state) {
+        if candidate.source == "declared" {
+            return Vec::new();
+        }
+        return unproven_material_keys(model, &candidate.material);
+    }
+    let Some(state_value) = inputs
+        .and_then(|inputs| inputs.get("states"))
+        .and_then(Value::as_object)
+        .and_then(|states| states.get(state))
+    else {
+        return Vec::new();
+    };
+    let generated = state_value.get("generated").and_then(Value::as_bool) == Some(true);
+    if !generated {
+        return Vec::new();
+    }
+    let Some(material) = crate::source_inputs::executable_state_material(state_value) else {
+        return Vec::new();
+    };
+    unproven_material_keys(model, material)
+}
+
+fn revise_model_for_observed_redirect(
+    model: &SourceModel,
+    component: &str,
+    source_route: &str,
+    target_route: &str,
+) -> Result<(SourceModel, String), String> {
+    let source_route = normalize_route_path(source_route);
+    let target_route = normalize_route_path(target_route);
+    if !concrete_route_path(&target_route) {
+        return Err("target-not-concrete".into());
+    }
+    let Some(component_model) = model.components.iter().find(|entry| entry.id == component) else {
+        return Err("source-component-missing".into());
+    };
+    let removed: BTreeSet<String> = model
+        .screens
+        .iter()
+        .filter(|screen| {
+            screen
+                .route
+                .as_deref()
+                .is_some_and(|route| sm::normalize_route(route) == source_route.as_str())
+        })
+        .map(|screen| screen.id.clone())
+        .collect();
+    if removed.is_empty() {
+        return Err("source-screen-missing".into());
+    }
+    let mut revised = model.clone();
+    revised
+        .screens
+        .retain(|screen| !removed.contains(&screen.id));
+    for edge in &mut revised.edges {
+        if let sm::EdgeTarget::Screen { screen } = &edge.to
+            && removed.contains(screen)
+        {
+            edge.to = sm::EdgeTarget::Route {
+                route: source_route.clone(),
+            };
+        }
+    }
+    revised.redirect_edges.push(sm::RedirectEdge {
+        id: format!("redirect:{source_route}"),
+        from: source_route.clone(),
+        to: sm::RedirectTarget::Route {
+            route: target_route,
+        },
+        origin: sm::Origin::Syntax,
+        evidence: "observed-all-states".into(),
+        location: component_model.location.clone(),
+    });
+    revised.redirect_edges.sort_by(|a, b| a.id.cmp(&b.id));
+    if let Err(errors) = sm::validate(&revised) {
+        return Err(format!(
+            "revised-model-invalid:{}",
+            errors
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(";")
+        ));
+    }
+    match sm::resolve_redirect(&revised, &source_route) {
+        sm::RedirectResolution::Screen { screen, .. } => {
+            let target_component = revised
+                .screens
+                .iter()
+                .find(|entry| entry.id == screen)
+                .map(|target_screen| target_screen.component.clone())
+                .ok_or_else(|| "target-screen-missing".to_owned())?;
+            Ok((revised, target_component))
+        }
+        sm::RedirectResolution::NotRedirect | sm::RedirectResolution::Unknown { .. } => {
+            Err("target-screen-unknown".into())
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn prove_observed_redirect(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    requested_route: &str,
+    inputs: Option<&Value>,
+    default_state: &str,
+    forced_language: Option<&str>,
+    initial_output: Option<&Value>,
+    initial_failure: Option<&str>,
+) -> ObservedRedirectDecision {
+    let requested_route = normalize_route_path(requested_route);
+    let mut state_names =
+        crate::source_inputs::deterministic_state_names_for_route(inputs, model, component);
+    // The generated or fixture-selected session state execution recovery would run for
+    // this navigation belongs to the deterministic state set: it is the same for the same
+    // app and model, and it is exactly the state that separates a gate from an
+    // unconditional navigation. When the archive already names it, the archive definition
+    // is the state and the candidate adds nothing.
+    let candidate = initial_output
+        .and_then(|output| observed_redirect_candidate(inputs, model, component, context, output))
+        .filter(|candidate| !state_names.contains(&candidate.name));
+    if let Some(candidate) = &candidate {
+        let position = state_names
+            .iter()
+            .position(|name| name.as_str() > candidate.name.as_str())
+            .unwrap_or(state_names.len());
+        state_names.insert(position.max(1), candidate.name.clone());
+    }
+    let runnable_count = state_names
+        .iter()
+        .filter(|state| {
+            observed_state_runnable(inputs, state, default_state)
+                || candidate
+                    .as_ref()
+                    .is_some_and(|candidate| candidate.name.as_str() == state.as_str())
+        })
+        .count();
+    let insufficient = runnable_count < 2;
+    let over_limit = state_names.len() > OBSERVED_REDIRECT_MAX_STATES;
+    let mut states = Vec::new();
+    for state in &state_names {
+        if state == default_state {
+            states.push(observed_navigation_entry(
+                state,
+                &requested_route,
+                initial_output,
+                initial_failure,
+                &context.base_url,
+            ));
+        } else if let Some(candidate) = candidate
+            .as_ref()
+            .filter(|candidate| candidate.name == *state)
+        {
+            if insufficient || over_limit {
+                states.push(unavailable_observed_state(
+                    state,
+                    &requested_route,
+                    "not run because the state set cannot prove a redirect",
+                ));
+            } else {
+                states.push(execute_observed_candidate(
+                    context,
+                    model,
+                    component,
+                    candidate,
+                    &requested_route,
+                ));
+            }
+        } else if !observed_state_runnable(inputs, state, default_state) {
+            states.push(unavailable_observed_state(
+                state,
+                &requested_route,
+                "the state supplies no execution environment",
+            ));
+        } else if insufficient || over_limit {
+            states.push(unavailable_observed_state(
+                state,
+                &requested_route,
+                "not run because the state set cannot prove a redirect",
+            ));
+        } else {
+            states.push(execute_observed_state(
+                context,
+                model,
+                component,
+                inputs,
+                state,
+                default_state,
+                forced_language,
+                &requested_route,
+            ));
+        }
+    }
+    // A state counts toward "every state settles at the same target" only when every
+    // seeded input in it has a proven value shape: a declared fixture, or a generated
+    // value backed by a compiler shape proof. An unproven opaque seed failing the app's
+    // own gate says nothing about the values the application actually writes, so the
+    // proof must fail closed. The per-state entries still carry their outcomes.
+    let mut unproven: Vec<(String, Vec<String>)> = Vec::new();
+    for (index, state) in state_names.iter().enumerate() {
+        let keys = observed_state_unproven_inputs(model, inputs, state, candidate.as_ref());
+        if keys.is_empty() {
+            continue;
+        }
+        if let Some(entry) = states.get_mut(index)
+            && let Some(object) = entry.as_object_mut()
+        {
+            object.insert("unprovenInputs".into(), json!(keys));
+        }
+        unproven.push((state.clone(), keys));
+    }
+    let reject = |reason: &str, target: Option<&str>| {
+        ObservedRedirectDecision::Rejected(observed_redirect_report(
+            "rejected",
+            Some(reason),
+            &requested_route,
+            target,
+            states.clone(),
+            context,
+        ))
+    };
+    if over_limit {
+        return reject("state-set-limit-exceeded", None);
+    }
+    if insufficient {
+        return reject("single-runnable-state", None);
+    }
+    if let Some((state, keys)) = unproven.first()
+        && let Some(key) = keys.first()
+    {
+        return reject(
+            &format!("state-input-unproven: {state}: {key} has no proven value shape"),
+            None,
+        );
+    }
+    if states
+        .iter()
+        .any(|state| state.get("outcome").and_then(Value::as_str) == Some("unavailable"))
+    {
+        return reject("state-execution-unavailable", None);
+    }
+    if states.iter().any(|state| {
+        matches!(
+            state.get("outcome").and_then(Value::as_str),
+            Some("failed-before-settle" | "cross-origin" | "unknown")
+        )
+    }) {
+        return reject("state-failed-before-settling", None);
+    }
+    let routes: Vec<&str> = states
+        .iter()
+        .filter_map(|state| state.get("settledRoute").and_then(Value::as_str))
+        .collect();
+    let Some(first) = routes.first().copied() else {
+        return reject("state-failed-before-settling", None);
+    };
+    if routes.len() != states.len() || routes.iter().any(|route| *route != first) {
+        return reject("states-disagree", None);
+    }
+    let target = normalize_route_path(first);
+    if target == requested_route {
+        return reject("no-navigation-observed", Some(&target));
+    }
+    match revise_model_for_observed_redirect(model, component, &requested_route, &target) {
+        Ok((revised, target_component)) => {
+            let report = observed_redirect_report(
+                "proven",
+                None,
+                &requested_route,
+                Some(&target),
+                states,
+                context,
+            );
+            ObservedRedirectDecision::Proven(Box::new(ObservedRedirectProof {
+                model: revised,
+                target_component,
+                report,
+            }))
+        }
+        Err(reason) => reject(&reason, Some(&target)),
+    }
+}
+
+fn attach_observed_redirect_report(output: &mut Value, report: &Value) {
+    output["observedRedirect"] = report.clone();
+    if let Some(metrics) = output.get_mut("metrics").and_then(Value::as_object_mut) {
+        metrics.insert("observedRedirect".into(), report.clone());
+    }
+}
+
+/// When session recovery proves the screen of a route the default run left, the recovered
+/// state stayed while the default state navigated, so the states already disagree and no
+/// redirect edge can ever be recorded for the route. The all-states rule still requires
+/// each state's settled route to be reported for that state. This builds that report after
+/// the success: the default and recovered runs are reused, and the remaining applicable
+/// archive states execute once each under the same per-run bounds, so the report names
+/// every state of the route's deterministic state set.
+fn report_observed_gate_states(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    inputs: Option<&Value>,
+    forced_language: Option<&str>,
+    execution_output: &mut Value,
+) {
+    let Some(evidence) = execution_output.get("authenticatedSession").cloned() else {
+        return;
+    };
+    if evidence.get("redirectRecovery").and_then(Value::as_bool) != Some(true) {
+        return;
+    }
+    let Some(recovered_state) = evidence.get("state").and_then(Value::as_str) else {
+        return;
+    };
+    let Some(requested_route) = route_from_url(&context.base_url)
+        .or_else(|| {
+            execution_output
+                .pointer("/routeProvenance/expectedRoute")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
+        .map(|route| normalize_route_path(&route))
+    else {
+        return;
+    };
+    let default_state = inputs
+        .and_then(|inputs| inputs.get("defaultState"))
+        .and_then(Value::as_str)
+        .unwrap_or("default")
+        .to_owned();
+    let mut state_names =
+        crate::source_inputs::deterministic_state_names_for_route(inputs, model, component);
+    let recovered_in_archive = state_names.iter().any(|name| name == recovered_state);
+    if !recovered_in_archive {
+        let position = state_names
+            .iter()
+            .position(|name| name.as_str() > recovered_state)
+            .unwrap_or(state_names.len());
+        state_names.insert(position.max(1), recovered_state.to_owned());
+    }
+    let bounded = state_names.len() <= OBSERVED_REDIRECT_MAX_STATES;
+    let mut states = Vec::new();
+    for state in &state_names {
+        if *state == default_state {
+            let mut entry = json!({
+                "state": state,
+                "requestedRoute": requested_route,
+            });
+            if let Some(url) = evidence.get("defaultSettledUrl").and_then(Value::as_str) {
+                entry["settledUrl"] = json!(url);
+            }
+            if let Some(route) = evidence.get("defaultSettledRoute").and_then(Value::as_str) {
+                entry["settledRoute"] = json!(route);
+                entry["outcome"] = json!(if route == requested_route {
+                    "stayed"
+                } else {
+                    "navigated"
+                });
+            } else {
+                entry["outcome"] = json!("unknown");
+                entry["reason"] = json!("the default run's settled route was not recorded");
+            }
+            states.push(entry);
+        } else if state == recovered_state && !recovered_in_archive {
+            states.push(observed_navigation_entry(
+                state,
+                &requested_route,
+                Some(execution_output),
+                None,
+                &context.base_url,
+            ));
+        } else if !bounded {
+            states.push(unavailable_observed_state(
+                state,
+                &requested_route,
+                "not run because the state set exceeds the report bound",
+            ));
+        } else if !observed_state_runnable(inputs, state, &default_state) {
+            states.push(unavailable_observed_state(
+                state,
+                &requested_route,
+                "the state supplies no execution environment",
+            ));
+        } else {
+            states.push(execute_observed_state(
+                context,
+                model,
+                component,
+                inputs,
+                state,
+                &default_state,
+                forced_language,
+                &requested_route,
+            ));
+        }
+    }
+    let report = observed_redirect_report(
+        "rejected",
+        Some("states-disagree"),
+        &requested_route,
+        None,
+        states,
+        context,
+    );
+    attach_observed_redirect_report(execution_output, &report);
+}
+
 /// `base_url` with its route (the hash route when the URL routes by fragment, else the path)
 /// replaced by `route`.
 fn url_with_route(base_url: &str, route: &str) -> Option<String> {
@@ -1873,6 +2608,322 @@ fn convert_node(
         }
         _ => None,
     }
+}
+
+fn report_node_has_model_content(node: &Value) -> bool {
+    match node.get("kind").and_then(Value::as_str) {
+        Some("element") => true,
+        Some("text") => node
+            .get("value")
+            .and_then(Value::as_str)
+            .is_some_and(|value| !value.is_empty()),
+        _ => false,
+    }
+}
+
+fn visible_report_children(children: &[Value]) -> Vec<&Value> {
+    children
+        .iter()
+        .filter(|child| report_node_has_model_content(child))
+        .collect()
+}
+
+fn strip_shadow_source_provenance(converted: &mut Value) {
+    if let Some(props) = converted.get_mut("props").and_then(Value::as_object_mut) {
+        props.remove("data-dui-provenance-source");
+        props.insert(
+            "data-dui-provenance".into(),
+            literal(Value::String("unmapped-runtime".to_owned())),
+        );
+        props.insert(
+            "data-dui-provenance-confidence".into(),
+            literal(Value::String("none".to_owned())),
+        );
+    }
+}
+
+fn collect_shadow_path_ids(
+    raw: &Value,
+    converted: &Value,
+    paths: &mut BTreeMap<String, String>,
+) -> Result<(), String> {
+    if raw.get("kind").and_then(Value::as_str) != Some("element") {
+        return Ok(());
+    }
+    let path = raw
+        .get("shadowPath")
+        .and_then(Value::as_str)
+        .ok_or_else(shadow_evidence_invalid)?;
+    let id = converted
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(shadow_evidence_invalid)?;
+    if paths.insert(path.to_owned(), id.to_owned()).is_some() {
+        return Err(shadow_evidence_invalid());
+    }
+    let raw_children = raw
+        .get("children")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    let visible = visible_report_children(raw_children);
+    let converted_children = converted
+        .get("children")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    if visible.len() != converted_children.len() {
+        return Err(shadow_evidence_invalid());
+    }
+    for (raw_child, converted_child) in visible.into_iter().zip(converted_children) {
+        collect_shadow_path_ids(raw_child, converted_child, paths)?;
+    }
+    Ok(())
+}
+
+fn convert_shadow_stylesheet(
+    sheet: &Value,
+    path_ids: &BTreeMap<String, String>,
+) -> Result<Value, String> {
+    let object = sheet.as_object().ok_or_else(shadow_evidence_invalid)?;
+    let mut out = Map::new();
+    let kind = shadow_string(object, "kind").ok_or_else(shadow_evidence_invalid)?;
+    out.insert("kind".into(), Value::String(kind.to_owned()));
+    if let Some(owner_path) = object.get("ownerPath").and_then(Value::as_str) {
+        let owner = path_ids
+            .get(owner_path)
+            .ok_or_else(shadow_evidence_invalid)?;
+        out.insert("owner".into(), Value::String(owner.clone()));
+    }
+    if let Some(href) = object.get("href").and_then(Value::as_str) {
+        out.insert("href".into(), Value::String(href.to_owned()));
+    }
+    if let Some(media) = object.get("media").and_then(Value::as_str)
+        && !media.is_empty()
+    {
+        out.insert("media".into(), Value::String(media.to_owned()));
+    }
+    out.insert(
+        "disabled".into(),
+        Value::Bool(
+            object
+                .get("disabled")
+                .and_then(Value::as_bool)
+                .ok_or_else(shadow_evidence_invalid)?,
+        ),
+    );
+    out.insert(
+        "status".into(),
+        Value::String(
+            shadow_string(object, "status")
+                .ok_or_else(shadow_evidence_invalid)?
+                .to_owned(),
+        ),
+    );
+    if let Some(css_text) = object.get("cssText").and_then(Value::as_str) {
+        out.insert("cssText".into(), Value::String(css_text.to_owned()));
+    }
+    if let Some(reason) = object.get("reason").and_then(Value::as_str) {
+        out.insert("reason".into(), Value::String(reason.to_owned()));
+    }
+    Ok(Value::Object(out))
+}
+
+fn convert_shadow_boundary(
+    boundary: &Value,
+    light_ids: &BTreeMap<u64, String>,
+    next_id: &mut u64,
+    project: Option<&Path>,
+    base_url: &str,
+    images: &std::collections::BTreeMap<String, Value>,
+    canvases: &std::collections::BTreeMap<String, Value>,
+    model_files: &std::collections::BTreeSet<&str>,
+) -> Result<Value, String> {
+    let object = boundary.as_object().ok_or_else(shadow_evidence_invalid)?;
+    let mut out = Map::new();
+    for key in ["version", "mode", "slotAssignment", "projection"] {
+        out.insert(
+            key.into(),
+            object
+                .get(key)
+                .cloned()
+                .ok_or_else(shadow_evidence_invalid)?,
+        );
+    }
+    if let Some(cause) = object.get("omittedCause") {
+        out.insert("omittedCause".into(), cause.clone());
+    }
+    if let Some(reason) = object.get("reason").and_then(Value::as_str) {
+        out.insert("reason".into(), Value::String(reason.to_owned()));
+    }
+    if object.get("projection").and_then(Value::as_str) == Some("omitted") {
+        return Ok(Value::Object(out));
+    }
+
+    let raw_children = object
+        .get("children")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    let mut children = Vec::new();
+    for raw_child in raw_children {
+        if !report_node_has_model_content(raw_child) {
+            continue;
+        }
+        let mut converted = convert_node(
+            raw_child,
+            next_id,
+            project,
+            base_url,
+            images,
+            canvases,
+            model_files,
+        )
+        .ok_or_else(shadow_evidence_invalid)?;
+        attach_shadow_roots(
+            raw_child,
+            &mut converted,
+            next_id,
+            project,
+            base_url,
+            images,
+            canvases,
+            model_files,
+            true,
+        )?;
+        children.push((raw_child, converted));
+    }
+
+    let mut path_ids = BTreeMap::new();
+    for (raw_child, converted) in &children {
+        collect_shadow_path_ids(raw_child, converted, &mut path_ids)?;
+    }
+
+    let slots = object
+        .get("slotAssignments")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    let mut converted_slots = Vec::new();
+    for slot in slots {
+        let slot_object = slot.as_object().ok_or_else(shadow_evidence_invalid)?;
+        let path = shadow_string(slot_object, "path").ok_or_else(shadow_evidence_invalid)?;
+        let slot_id = path_ids.get(path).ok_or_else(shadow_evidence_invalid)?;
+        let assigned = slot_object
+            .get("assigned")
+            .and_then(Value::as_array)
+            .ok_or_else(shadow_evidence_invalid)?;
+        let mut converted_assigned = Vec::new();
+        for entry in assigned {
+            let entry_object = entry.as_object().ok_or_else(shadow_evidence_invalid)?;
+            let kind = shadow_string(entry_object, "kind").ok_or_else(shadow_evidence_invalid)?;
+            let index =
+                shadow_u64(entry_object, "lightIndex").ok_or_else(shadow_evidence_invalid)?;
+            let mut converted_entry = Map::new();
+            converted_entry.insert("kind".into(), Value::String(kind.to_owned()));
+            if let Some(node_id) = light_ids.get(&index) {
+                converted_entry.insert("node".into(), Value::String(node_id.clone()));
+            } else if kind == "element" {
+                return Err(shadow_evidence_invalid());
+            }
+            converted_assigned.push(Value::Object(converted_entry));
+        }
+        converted_slots.push(json!({
+            "slot": slot_id,
+            "name": shadow_string(slot_object, "name").ok_or_else(shadow_evidence_invalid)?,
+            "assigned": converted_assigned,
+        }));
+    }
+
+    let sheets = object
+        .get("styleSheets")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    let mut converted_sheets = Vec::new();
+    for sheet in sheets {
+        converted_sheets.push(convert_shadow_stylesheet(sheet, &path_ids)?);
+    }
+
+    out.insert(
+        "children".into(),
+        Value::Array(
+            children
+                .into_iter()
+                .map(|(_, converted)| converted)
+                .collect(),
+        ),
+    );
+    out.insert("slots".into(), Value::Array(converted_slots));
+    out.insert("styleSheets".into(), Value::Array(converted_sheets));
+    Ok(Value::Object(out))
+}
+
+fn attach_shadow_roots(
+    raw: &Value,
+    converted: &mut Value,
+    next_id: &mut u64,
+    project: Option<&Path>,
+    base_url: &str,
+    images: &std::collections::BTreeMap<String, Value>,
+    canvases: &std::collections::BTreeMap<String, Value>,
+    model_files: &std::collections::BTreeSet<&str>,
+    in_shadow: bool,
+) -> Result<(), String> {
+    if in_shadow {
+        strip_shadow_source_provenance(converted);
+    }
+    if raw.get("kind").and_then(Value::as_str) != Some("element") {
+        return Ok(());
+    }
+    let mut light_ids = BTreeMap::new();
+    if let Some(raw_children) = raw.get("children").and_then(Value::as_array) {
+        let visible = visible_report_children(raw_children);
+        let converted_ids = converted
+            .get("children")
+            .and_then(Value::as_array)
+            .ok_or_else(shadow_evidence_invalid)?
+            .iter()
+            .filter_map(|child| child.get("id").and_then(Value::as_str).map(str::to_owned))
+            .collect::<Vec<_>>();
+        if visible.len() != converted_ids.len() {
+            return Err(shadow_evidence_invalid());
+        }
+        for (raw_child, converted_id) in visible.iter().zip(converted_ids.iter()) {
+            if let Some(index) = raw_child.get("childIndex").and_then(Value::as_u64) {
+                light_ids.insert(index, converted_id.clone());
+            }
+        }
+        if let Some(converted_children) =
+            converted.get_mut("children").and_then(Value::as_array_mut)
+        {
+            for (position, converted_child) in converted_children.iter_mut().enumerate() {
+                attach_shadow_roots(
+                    visible[position],
+                    converted_child,
+                    next_id,
+                    project,
+                    base_url,
+                    images,
+                    canvases,
+                    model_files,
+                    in_shadow,
+                )?;
+            }
+        }
+    }
+    if let Some(boundary) = raw.get("shadowBoundary") {
+        let converted_boundary = convert_shadow_boundary(
+            boundary,
+            &light_ids,
+            next_id,
+            project,
+            base_url,
+            images,
+            canvases,
+            model_files,
+        )?;
+        converted
+            .as_object_mut()
+            .ok_or_else(shadow_evidence_invalid)?
+            .insert("shadowRoot".into(), converted_boundary);
+    }
+    Ok(())
 }
 
 fn append_file_if_missing(files: &mut Vec<sm::SourceFile>, execution_bytes: &[u8]) {
@@ -2646,60 +3697,704 @@ fn conflicting_component_marker(
 
 // The worker witnesses object identity and slot order. Check the selected
 // tree independently before using it for either proof or layout feedback.
-fn validate_shadow_boundaries(execution: &Value) -> Result<(), String> {
-    let omitted =
-        || "execution-proof-missing: shadow tree omitted from the selected document".to_owned();
-    let mut hosts = 0u64;
-    let mut pending = vec![&execution["tree"]];
-    while let Some(node) = pending.pop() {
-        let children = node.get("children").and_then(Value::as_array);
-        if let Some(boundary) = node.get("shadowBoundary") {
-            hosts += 1;
-            let children = children.ok_or_else(omitted)?;
-            let represented = match boundary["projection"].as_str() {
-                Some("default-slot") => {
-                    boundary["slots"] == 1
-                        && children.len() <= 16384
-                        && boundary["assigned"].as_u64() == Some(children.len() as u64)
-                        && children.iter().all(|c| match c["kind"].as_str() {
-                            Some("text") => true,
-                            Some("element") => c["attributes"].get("slot").is_none_or(|v| v == ""),
-                            _ => false,
-                        })
-                }
-                Some("empty-live-region") => {
-                    let region = &boundary["region"];
-                    boundary["slots"] == 0
-                        && children.is_empty()
-                        && matches!(region["live"].as_str(), Some("polite" | "assertive"))
-                        && matches!(region["role"].as_str(), Some("status" | "alert"))
-                        && ["empty", "absolute", "zeroClip", "contained"]
-                            .iter()
-                            .all(|key| region[*key] == true)
-                }
-                _ => false,
-            };
-            if !represented
-                || node["kind"] != "element"
-                || boundary["version"] != 1
-                || boundary["mode"] != "open"
-                || boundary["nodes"] != 1
-                || boundary["nestedHosts"] != 0
-                || boundary["styleOwners"] != 0
-                || boundary["adoptedSheets"] != 0
-                || boundary.get("truncated").is_some()
-            {
-                return Err(omitted());
-            }
+const SHADOW_ROOT_NODE_LIMIT: u64 = 2048;
+const SHADOW_DOCUMENT_NODE_LIMIT: u64 = 16384;
+const SHADOW_LIGHT_CHILD_LIMIT: u64 = 16384;
+const SHADOW_TEXT_CHAR_LIMIT: usize = 65536;
+const SHADOW_SHEET_LIMIT: u64 = 64;
+const SHADOW_SHEET_CHAR_LIMIT: usize = 1024 * 1024;
+const SHADOW_SHEET_TOTAL_CHAR_LIMIT: usize = 4 * 1024 * 1024;
+
+fn shadow_evidence_invalid() -> String {
+    "execution-proof-missing: shadow boundary evidence is inconsistent with the selected document"
+        .to_owned()
+}
+
+fn shadow_object<'a>(value: &'a Value, allowed: &[&str]) -> Option<&'a Map<String, Value>> {
+    let object = value.as_object()?;
+    object
+        .keys()
+        .all(|key| allowed.contains(&key.as_str()))
+        .then_some(object)
+}
+
+fn shadow_u64(object: &Map<String, Value>, key: &str) -> Option<u64> {
+    object.get(key).and_then(Value::as_u64)
+}
+
+fn shadow_string<'a>(object: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
+    object.get(key).and_then(Value::as_str)
+}
+
+#[derive(Default)]
+struct ShadowTreeFacts {
+    nodes: u64,
+    slots: u64,
+    nested_hosts: u64,
+    style_owners: u64,
+    paths: BTreeMap<String, ShadowNodeInfo>,
+    slot_paths: Vec<String>,
+    sheet_owner_paths: Vec<String>,
+}
+
+struct ShadowNodeInfo {
+    tag: String,
+    slot_name: Option<String>,
+}
+
+fn shadow_stylesheet_owner(tag: &str, attributes: Option<&Map<String, Value>>) -> bool {
+    if tag == "style" {
+        return true;
+    }
+    if tag != "link" {
+        return false;
+    }
+    attributes
+        .and_then(|attributes| attributes.get("rel"))
+        .and_then(Value::as_str)
+        .is_some_and(|rel| {
+            rel.split_ascii_whitespace()
+                .any(|part| part.eq_ignore_ascii_case("stylesheet"))
+        })
+}
+
+fn validate_shadow_text(
+    node: &Value,
+    facts: &mut ShadowTreeFacts,
+    document_nodes: &mut u64,
+) -> Result<(), String> {
+    if shadow_object(node, &["kind", "value", "childIndex"]).is_none()
+        || node["kind"] != "text"
+        || !node["value"].is_string()
+        || node["childIndex"].as_u64().is_none()
+        || node["value"]
+            .as_str()
+            .is_none_or(|value| value.chars().count() > SHADOW_TEXT_CHAR_LIMIT)
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    facts.nodes += 1;
+    *document_nodes += 1;
+    if facts.nodes > SHADOW_ROOT_NODE_LIMIT || *document_nodes > SHADOW_DOCUMENT_NODE_LIMIT {
+        return Err(shadow_evidence_invalid());
+    }
+    Ok(())
+}
+
+fn validate_shadow_node_list(
+    children: &[Value],
+    parent_path: &str,
+    facts: &mut ShadowTreeFacts,
+    document_nodes: &mut u64,
+) -> Result<(), String> {
+    let mut ordinals = BTreeMap::<String, u64>::new();
+    let mut previous_child_index = None;
+    for child in children {
+        let child_index = child["childIndex"]
+            .as_u64()
+            .ok_or_else(shadow_evidence_invalid)?;
+        if previous_child_index.is_some_and(|previous| child_index <= previous) {
+            return Err(shadow_evidence_invalid());
         }
-        if let Some(children) = children {
-            pending.extend(children);
+        previous_child_index = Some(child_index);
+        match child["kind"].as_str() {
+            Some("text") => validate_shadow_text(child, facts, document_nodes)?,
+            Some("element") => {
+                let tag = child["tag"]
+                    .as_str()
+                    .filter(|tag| !tag.is_empty())
+                    .ok_or_else(shadow_evidence_invalid)?;
+                let ordinal = ordinals.entry(tag.to_owned()).or_insert(0);
+                *ordinal += 1;
+                let path = if parent_path.is_empty() {
+                    format!("/{tag}[{ordinal}]")
+                } else {
+                    format!("{parent_path}/{tag}[{ordinal}]")
+                };
+                validate_shadow_element(child, &path, facts, document_nodes)?;
+            }
+            _ => return Err(shadow_evidence_invalid()),
         }
     }
-    if let Some(count) = execution.pointer("/documentScripts/shadowHostCount")
-        && count.as_u64() != Some(hosts)
+    Ok(())
+}
+
+fn validate_shadow_element(
+    node: &Value,
+    expected_path: &str,
+    facts: &mut ShadowTreeFacts,
+    document_nodes: &mut u64,
+) -> Result<(), String> {
+    let object = shadow_object(
+        node,
+        &[
+            "kind",
+            "tag",
+            "attributes",
+            "control",
+            "popover",
+            "shadowPath",
+            "shadowBoundary",
+            "timeDependent",
+            "children",
+            "childIndex",
+        ],
+    )
+    .ok_or_else(shadow_evidence_invalid)?;
+    let tag = shadow_string(object, "tag")
+        .filter(|tag| !tag.is_empty())
+        .ok_or_else(shadow_evidence_invalid)?;
+    let attributes = object
+        .get("attributes")
+        .and_then(Value::as_object)
+        .filter(|attributes| attributes.values().all(Value::is_string))
+        .ok_or_else(shadow_evidence_invalid)?;
+    if object.get("shadowPath").and_then(Value::as_str) != Some(expected_path)
+        || object
+            .get("timeDependent")
+            .is_some_and(|value| !value.is_boolean())
+        || object
+            .get("control")
+            .is_some_and(|value| !value.is_object())
+        || object
+            .get("popover")
+            .is_some_and(|value| !value.is_object())
     {
-        return Err(omitted());
+        return Err(shadow_evidence_invalid());
+    }
+    facts.nodes += 1;
+    *document_nodes += 1;
+    if facts.nodes > SHADOW_ROOT_NODE_LIMIT || *document_nodes > SHADOW_DOCUMENT_NODE_LIMIT {
+        return Err(shadow_evidence_invalid());
+    }
+    if tag == "slot" {
+        facts.slots += 1;
+        facts.slot_paths.push(expected_path.to_owned());
+    }
+    if matches!(tag, "style" | "link") {
+        facts.style_owners += 1;
+    }
+    if shadow_stylesheet_owner(tag, Some(attributes)) {
+        facts.sheet_owner_paths.push(expected_path.to_owned());
+    }
+    if facts
+        .paths
+        .insert(
+            expected_path.to_owned(),
+            ShadowNodeInfo {
+                tag: tag.to_owned(),
+                slot_name: attributes
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+            },
+        )
+        .is_some()
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    if let Some(boundary) = object.get("shadowBoundary") {
+        facts.nested_hosts += 1;
+        validate_shadow_boundary(node, boundary, document_nodes)?;
+    }
+    let children = object
+        .get("children")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    validate_shadow_node_list(children, expected_path, facts, document_nodes)
+}
+
+struct ShadowLightChild {
+    kind: String,
+    slot_name: Option<String>,
+}
+
+fn shadow_light_children(host: &Value) -> Result<BTreeMap<u64, ShadowLightChild>, String> {
+    let children = host["children"]
+        .as_array()
+        .ok_or_else(shadow_evidence_invalid)?;
+    let mut out = BTreeMap::new();
+    let mut previous_child_index = None;
+    for child in children {
+        let index = child["childIndex"]
+            .as_u64()
+            .ok_or_else(shadow_evidence_invalid)?;
+        if previous_child_index.is_some_and(|previous| index <= previous) {
+            return Err(shadow_evidence_invalid());
+        }
+        previous_child_index = Some(index);
+        let kind = child["kind"]
+            .as_str()
+            .filter(|kind| matches!(*kind, "element" | "text"))
+            .ok_or_else(shadow_evidence_invalid)?;
+        let slot_name = if kind == "element" {
+            child["attributes"]
+                .as_object()
+                .and_then(|attributes| attributes.get("slot"))
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        } else {
+            None
+        };
+        if out
+            .insert(
+                index,
+                ShadowLightChild {
+                    kind: kind.to_owned(),
+                    slot_name,
+                },
+            )
+            .is_some()
+        {
+            return Err(shadow_evidence_invalid());
+        }
+    }
+    Ok(out)
+}
+
+fn validate_shadow_slots(
+    boundary: &Map<String, Value>,
+    facts: &ShadowTreeFacts,
+    light_children: &BTreeMap<u64, ShadowLightChild>,
+) -> Result<(), String> {
+    let slots = boundary
+        .get("slotAssignments")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    if slots.len() as u64 != facts.slots || slots.len() != facts.slot_paths.len() {
+        return Err(shadow_evidence_invalid());
+    }
+    let slot_assignment =
+        shadow_string(boundary, "slotAssignment").ok_or_else(shadow_evidence_invalid)?;
+    let mut actual: Vec<Vec<u64>> = Vec::with_capacity(slots.len());
+    let mut assigned_once = BTreeSet::new();
+    for (position, slot) in slots.iter().enumerate() {
+        let object = shadow_object(slot, &["path", "name", "assigned"])
+            .ok_or_else(shadow_evidence_invalid)?;
+        let path = shadow_string(object, "path").ok_or_else(shadow_evidence_invalid)?;
+        let info = facts.paths.get(path).ok_or_else(shadow_evidence_invalid)?;
+        if facts.slot_paths[position] != path || info.tag != "slot" {
+            return Err(shadow_evidence_invalid());
+        }
+        let name = shadow_string(object, "name").ok_or_else(shadow_evidence_invalid)?;
+        if name != info.slot_name.as_deref().unwrap_or("") {
+            return Err(shadow_evidence_invalid());
+        }
+        let assigned = object
+            .get("assigned")
+            .and_then(Value::as_array)
+            .ok_or_else(shadow_evidence_invalid)?;
+        let mut indexes = Vec::with_capacity(assigned.len());
+        let mut previous = None;
+        for entry in assigned {
+            let entry = shadow_object(entry, &["kind", "lightIndex"])
+                .ok_or_else(shadow_evidence_invalid)?;
+            let kind = shadow_string(entry, "kind").ok_or_else(shadow_evidence_invalid)?;
+            let index = shadow_u64(entry, "lightIndex").ok_or_else(shadow_evidence_invalid)?;
+            if index >= SHADOW_LIGHT_CHILD_LIMIT
+                || previous.is_some_and(|previous| index <= previous)
+                || !assigned_once.insert(index)
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            previous = Some(index);
+            let child = light_children
+                .get(&index)
+                .ok_or_else(shadow_evidence_invalid)?;
+            if child.kind != kind {
+                return Err(shadow_evidence_invalid());
+            }
+            indexes.push(index);
+        }
+        actual.push(indexes);
+    }
+
+    if slot_assignment == "manual" {
+        return Ok(());
+    }
+    if slot_assignment != "named" {
+        return Err(shadow_evidence_invalid());
+    }
+    let mut first_by_name = BTreeMap::<String, usize>::new();
+    for (position, slot) in slots.iter().enumerate() {
+        let name = slot["name"].as_str().ok_or_else(shadow_evidence_invalid)?;
+        first_by_name.entry(name.to_owned()).or_insert(position);
+    }
+    let mut expected = vec![Vec::new(); slots.len()];
+    for (index, child) in light_children {
+        let target = if child.kind == "text" {
+            first_by_name.get("")
+        } else {
+            match child.slot_name.as_deref().filter(|name| !name.is_empty()) {
+                Some(name) => first_by_name.get(name),
+                None => first_by_name.get(""),
+            }
+        };
+        if let Some(target) = target {
+            expected[*target].push(*index);
+        }
+    }
+    if expected != actual {
+        return Err(shadow_evidence_invalid());
+    }
+    Ok(())
+}
+
+fn validate_shadow_stylesheets(
+    boundary: &Map<String, Value>,
+    facts: &ShadowTreeFacts,
+) -> Result<(), String> {
+    let sheets = boundary
+        .get("styleSheets")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    if sheets.len() as u64 > SHADOW_SHEET_LIMIT {
+        return Err(shadow_evidence_invalid());
+    }
+    let adopted = shadow_u64(boundary, "adoptedSheets").ok_or_else(shadow_evidence_invalid)?;
+    let mut adopted_seen = 0u64;
+    let mut tree_owners = Vec::new();
+    let mut total_chars = 0usize;
+    let mut adopted_started = false;
+    for sheet in sheets {
+        let object = shadow_object(
+            sheet,
+            &[
+                "kind",
+                "ownerPath",
+                "href",
+                "media",
+                "disabled",
+                "status",
+                "cssText",
+                "reason",
+            ],
+        )
+        .ok_or_else(shadow_evidence_invalid)?;
+        let kind = shadow_string(object, "kind").ok_or_else(shadow_evidence_invalid)?;
+        if !matches!(kind, "style" | "link" | "adopted")
+            || !object.get("disabled").is_some_and(Value::is_boolean)
+            || object.get("media").is_some_and(|media| !media.is_string())
+        {
+            return Err(shadow_evidence_invalid());
+        }
+        if kind == "adopted" {
+            adopted_started = true;
+            adopted_seen += 1;
+            if object.contains_key("ownerPath") || object.contains_key("href") {
+                return Err(shadow_evidence_invalid());
+            }
+        } else {
+            if adopted_started {
+                return Err(shadow_evidence_invalid());
+            }
+            let owner = shadow_string(object, "ownerPath").ok_or_else(shadow_evidence_invalid)?;
+            let info = facts.paths.get(owner).ok_or_else(shadow_evidence_invalid)?;
+            if info.tag != kind {
+                return Err(shadow_evidence_invalid());
+            }
+            if kind == "link" {
+                if !object.get("href").is_some_and(Value::is_string) {
+                    return Err(shadow_evidence_invalid());
+                }
+            } else if object.contains_key("href") {
+                return Err(shadow_evidence_invalid());
+            }
+            tree_owners.push(owner.to_owned());
+        }
+        match shadow_string(object, "status").ok_or_else(shadow_evidence_invalid)? {
+            "readable" => {
+                let css = shadow_string(object, "cssText").ok_or_else(shadow_evidence_invalid)?;
+                let chars = css.chars().count();
+                if chars > SHADOW_SHEET_CHAR_LIMIT || object.contains_key("reason") {
+                    return Err(shadow_evidence_invalid());
+                }
+                total_chars += chars;
+                if total_chars > SHADOW_SHEET_TOTAL_CHAR_LIMIT {
+                    return Err(shadow_evidence_invalid());
+                }
+            }
+            "failed" | "unreadable" => {
+                if object.contains_key("cssText")
+                    || object
+                        .get("reason")
+                        .and_then(Value::as_str)
+                        .is_none_or(str::is_empty)
+                {
+                    return Err(shadow_evidence_invalid());
+                }
+            }
+            _ => return Err(shadow_evidence_invalid()),
+        }
+    }
+    if adopted_seen != adopted || tree_owners != facts.sheet_owner_paths {
+        return Err(shadow_evidence_invalid());
+    }
+    Ok(())
+}
+
+fn validate_shadow_projection(
+    host: &Value,
+    boundary: &Map<String, Value>,
+    facts: &ShadowTreeFacts,
+    light_children: &BTreeMap<u64, ShadowLightChild>,
+) -> Result<(), String> {
+    match shadow_string(boundary, "projection").ok_or_else(shadow_evidence_invalid)? {
+        "represented" => Ok(()),
+        "default-slot" => {
+            if facts.nodes != 1
+                || facts.slots != 1
+                || facts.nested_hosts != 0
+                || facts.style_owners != 0
+                || shadow_u64(boundary, "adoptedSheets") != Some(0)
+                || !boundary
+                    .get("styleSheets")
+                    .and_then(Value::as_array)
+                    .is_some_and(Vec::is_empty)
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            let children = boundary["children"]
+                .as_array()
+                .ok_or_else(shadow_evidence_invalid)?;
+            let [slot] = children.as_slice() else {
+                return Err(shadow_evidence_invalid());
+            };
+            if slot["tag"] != "slot"
+                || !slot["attributes"].as_object().is_some_and(Map::is_empty)
+                || !slot["children"].as_array().is_some_and(Vec::is_empty)
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            let light_count =
+                shadow_u64(boundary, "lightChildCount").ok_or_else(shadow_evidence_invalid)?;
+            if light_count as usize != light_children.len()
+                || light_count > SHADOW_LIGHT_CHILD_LIMIT
+                || !light_children
+                    .keys()
+                    .enumerate()
+                    .all(|(index, child_index)| *child_index == index as u64)
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            let assignments = boundary["slotAssignments"]
+                .as_array()
+                .ok_or_else(shadow_evidence_invalid)?;
+            let [assignment] = assignments.as_slice() else {
+                return Err(shadow_evidence_invalid());
+            };
+            let assigned = assignment["assigned"]
+                .as_array()
+                .ok_or_else(shadow_evidence_invalid)?;
+            if assignment["name"] != ""
+                || assigned.len() as u64 != light_count
+                || assigned.len() != light_children.len()
+                || !assigned
+                    .iter()
+                    .zip(light_children.iter())
+                    .all(|(entry, (index, child))| {
+                        entry["lightIndex"].as_u64() == Some(*index)
+                            && (child.kind == "text"
+                                || child.slot_name.as_deref().is_none_or(str::is_empty))
+                    })
+                || boundary
+                    .get("assigned")
+                    .is_some_and(|count| count.as_u64() != Some(assigned.len() as u64))
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            Ok(())
+        }
+        "empty-live-region" => {
+            if facts.nodes != 1
+                || facts.slots != 0
+                || facts.nested_hosts != 0
+                || facts.style_owners != 0
+                || shadow_u64(boundary, "adoptedSheets") != Some(0)
+                || shadow_u64(boundary, "lightChildCount") != Some(0)
+                || !light_children.is_empty()
+                || host["children"]
+                    .as_array()
+                    .is_none_or(|children| !children.is_empty())
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            let region = shadow_object(
+                boundary.get("region").ok_or_else(shadow_evidence_invalid)?,
+                &["live", "role", "empty", "absolute", "zeroClip", "contained"],
+            )
+            .ok_or_else(shadow_evidence_invalid)?;
+            if !matches!(shadow_string(region, "live"), Some("polite" | "assertive"))
+                || !matches!(shadow_string(region, "role"), Some("status" | "alert"))
+                || ["empty", "absolute", "zeroClip", "contained"]
+                    .iter()
+                    .any(|key| region[*key] != true)
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            Ok(())
+        }
+        _ => Err(shadow_evidence_invalid()),
+    }
+}
+
+fn validate_shadow_boundary(
+    host: &Value,
+    boundary: &Value,
+    document_nodes: &mut u64,
+) -> Result<(), String> {
+    let object = shadow_object(
+        boundary,
+        &[
+            "version",
+            "mode",
+            "slotAssignment",
+            "projection",
+            "omittedCause",
+            "reason",
+            "nodes",
+            "slots",
+            "nestedHosts",
+            "styleOwners",
+            "adoptedSheets",
+            "lightChildCount",
+            "children",
+            "slotAssignments",
+            "styleSheets",
+            "assigned",
+            "region",
+            "truncated",
+        ],
+    )
+    .ok_or_else(shadow_evidence_invalid)?;
+    if shadow_u64(object, "version") != Some(1)
+        || !matches!(
+            shadow_string(object, "slotAssignment"),
+            Some("named" | "manual")
+        )
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    match shadow_string(object, "mode") {
+        Some("closed") => {
+            if shadow_string(object, "projection") != Some("omitted")
+                || shadow_string(object, "omittedCause") != Some("closed")
+                || object.keys().any(|key| {
+                    !matches!(
+                        key.as_str(),
+                        "version"
+                            | "mode"
+                            | "slotAssignment"
+                            | "projection"
+                            | "omittedCause"
+                            | "reason"
+                    )
+                })
+            {
+                return Err(shadow_evidence_invalid());
+            }
+            return Ok(());
+        }
+        Some("open") => {}
+        _ => return Err(shadow_evidence_invalid()),
+    }
+    let projection = shadow_string(object, "projection").ok_or_else(shadow_evidence_invalid)?;
+    for key in [
+        "nodes",
+        "slots",
+        "nestedHosts",
+        "styleOwners",
+        "adoptedSheets",
+        "lightChildCount",
+    ] {
+        if shadow_u64(object, key).is_none() {
+            return Err(shadow_evidence_invalid());
+        }
+    }
+    if shadow_u64(object, "lightChildCount").is_some_and(|count| count > SHADOW_LIGHT_CHILD_LIMIT) {
+        return Err(shadow_evidence_invalid());
+    }
+    if projection == "omitted" {
+        if !matches!(
+            shadow_string(object, "omittedCause"),
+            Some("truncated" | "unsupported")
+        ) || object.contains_key("children")
+            || object.contains_key("slotAssignments")
+            || object.contains_key("styleSheets")
+            || object.contains_key("region")
+            || object.contains_key("assigned")
+        {
+            return Err(shadow_evidence_invalid());
+        }
+        match shadow_string(object, "omittedCause") {
+            Some("truncated") if object.get("truncated") == Some(&Value::Bool(true)) => {}
+            Some("unsupported") if !object.contains_key("truncated") => {}
+            _ => return Err(shadow_evidence_invalid()),
+        }
+        return Ok(());
+    }
+    if object.contains_key("omittedCause")
+        || object.contains_key("reason")
+        || object.get("truncated") == Some(&Value::Bool(true))
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    let children = object
+        .get("children")
+        .and_then(Value::as_array)
+        .ok_or_else(shadow_evidence_invalid)?;
+    let mut facts = ShadowTreeFacts::default();
+    validate_shadow_node_list(children, "", &mut facts, document_nodes)?;
+    if facts.nodes != shadow_u64(object, "nodes").ok_or_else(shadow_evidence_invalid)?
+        || facts.slots != shadow_u64(object, "slots").ok_or_else(shadow_evidence_invalid)?
+        || facts.nested_hosts
+            != shadow_u64(object, "nestedHosts").ok_or_else(shadow_evidence_invalid)?
+        || facts.style_owners
+            != shadow_u64(object, "styleOwners").ok_or_else(shadow_evidence_invalid)?
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    let light_children = shadow_light_children(host)?;
+    if shadow_u64(object, "lightChildCount").ok_or_else(shadow_evidence_invalid)?
+        != light_children.len() as u64
+    {
+        return Err(shadow_evidence_invalid());
+    }
+    validate_shadow_slots(object, &facts, &light_children)?;
+    validate_shadow_stylesheets(object, &facts)?;
+    validate_shadow_projection(host, object, &facts, &light_children)
+}
+
+fn validate_light_shadow_boundaries(
+    node: &Value,
+    light_hosts: &mut u64,
+    document_nodes: &mut u64,
+) -> Result<(), String> {
+    if node["kind"] != "element" {
+        return Ok(());
+    }
+    if let Some(boundary) = node.get("shadowBoundary") {
+        *light_hosts += 1;
+        validate_shadow_boundary(node, boundary, document_nodes)?;
+    }
+    if let Some(children) = node["children"].as_array() {
+        for child in children {
+            validate_light_shadow_boundaries(child, light_hosts, document_nodes)?;
+        }
+    }
+    Ok(())
+}
+
+fn validate_shadow_boundaries(execution: &Value) -> Result<(), String> {
+    let mut light_hosts = 0u64;
+    let mut document_nodes = 0u64;
+    validate_light_shadow_boundaries(&execution["tree"], &mut light_hosts, &mut document_nodes)?;
+    if let Some(count) = execution.pointer("/documentScripts/shadowHostCount")
+        && count.as_u64() != Some(light_hosts)
+    {
+        return Err(
+            "execution-proof-missing: shadow tree omitted from the selected document".to_owned(),
+        );
     }
     Ok(())
 }
@@ -3895,6 +5590,29 @@ fn normalize_runtime_locations(
     }
 }
 
+fn unresolved_shadow_hosts(node: &Node) -> usize {
+    let mut count = 0;
+    if let Node::Element(element) = node {
+        count += usize::from(element.shadow_tree_is_unresolved());
+        if let Some(shadow_root) = &element.shadow_root
+            && let Some(children) = &shadow_root.children
+        {
+            count += children
+                .iter()
+                .map(|child| unresolved_shadow_hosts(child))
+                .sum::<usize>();
+        }
+    }
+    count
+        + node
+            .children()
+            .iter()
+            .map(|child| unresolved_shadow_hosts(child))
+            .sum::<usize>()
+}
+
+const SHADOW_ROOT_UNRESOLVED: &str = "shadow-root-unresolved";
+
 fn model_with_executed_root(
     model: &SourceModel,
     component: &str,
@@ -3926,7 +5644,8 @@ fn model_with_executed_root(
             .into_iter()
             .flatten()
             .find(|child| child.get("tag").and_then(Value::as_str) == Some("body"));
-        let children = body
+        let mut children = Vec::new();
+        for child in body
             .and_then(|body| body.get("children"))
             .and_then(Value::as_array)
             .into_iter()
@@ -3937,22 +5656,34 @@ fn model_with_executed_root(
                     Some("script" | "template")
                 )
             })
-            .filter_map(|child| {
-                convert_node(
+        {
+            if let Some(mut converted) = convert_node(
+                child,
+                &mut next_id,
+                project,
+                base_url,
+                &images,
+                &canvases,
+                &model_files,
+            ) {
+                attach_shadow_roots(
                     child,
+                    &mut converted,
                     &mut next_id,
                     project,
                     base_url,
                     &images,
                     &canvases,
                     &model_files,
-                )
-            })
-            .collect::<Vec<_>>();
+                    false,
+                )?;
+                children.push(converted);
+            }
+        }
         fragment["children"] = Value::Array(children);
         fragment
     } else {
-        convert_node(
+        let mut converted = convert_node(
             tree,
             &mut next_id,
             project,
@@ -3961,7 +5692,19 @@ fn model_with_executed_root(
             &canvases,
             &model_files,
         )
-        .ok_or_else(|| "execution output tree is not an element".to_owned())?
+        .ok_or_else(|| "execution output tree is not an element".to_owned())?;
+        attach_shadow_roots(
+            tree,
+            &mut converted,
+            &mut next_id,
+            project,
+            base_url,
+            &images,
+            &canvases,
+            &model_files,
+            false,
+        )?;
+        converted
     };
     normalize_runtime_locations(&mut root, &model_files, 0);
     let layout_taint = non_finite_layout_answers(execution);
@@ -4059,6 +5802,21 @@ fn model_with_executed_root(
             code:"runtime-only-document-elements".into(),
             message:"Generated document elements have no shipped source. Their visual effects are unverified.".into(),
             location:None,
+        });
+    }
+    let unresolved_shadow_count = unresolved_shadow_hosts(
+        converted
+            .components
+            .iter()
+            .find(|entry| entry.id == component)
+            .map(|entry| &entry.root)
+            .expect("selected component remains in the converted model"),
+    );
+    if unresolved_shadow_count > 0 {
+        converted.diagnostics.push(sm::Diagnostic {
+            code: SHADOW_ROOT_UNRESOLVED.to_owned(),
+            message: format!("The executed document contains {unresolved_shadow_count} shadow host(s) whose content or scoped style evidence is outside the exact default-slot, empty-live-region, or empty-sheetless-tree proofs. Their light children are not credited as rendered content, generated shadow content is not attributed to a source box, and the screen is unverified ({SHADOW_ROOT_UNRESOLVED})."),
+            location: None,
         });
     }
     converted.diagnostics.push(sm::Diagnostic {
@@ -6210,14 +7968,21 @@ fn execute_probe_detailed(
         attach_session_evidence(&mut execution.output, evidence);
     }
     if let Some(redirect) = &context.redirect {
-        // Proven: the request for the declared source settled at the declared target.
+        // Proven: the request for the redirect source settled at the target. The kind names
+        // how the chain entered the model: router-declared edges are declared, edges proven
+        // by executing every deterministic state are observed.
         let settled_url = execution
             .output
             .get("settledUrl")
             .cloned()
             .unwrap_or(Value::Null);
+        let observed = !redirect.evidence.is_empty()
+            && redirect
+                .evidence
+                .iter()
+                .all(|evidence| evidence == "observed-all-states");
         execution.output["routeRedirect"] = json!({
-            "kind": "declared-redirect",
+            "kind": if observed { "observed-redirect" } else { "declared-redirect" },
             "requestedRoute": redirect.from,
             "settledRoute": redirect.target,
             "chain": redirect.chain,
@@ -6849,37 +8614,26 @@ fn declared_session_candidates(
             }
             let Some(execution) = states
                 .get(&name)
-                .and_then(|state| state.get("execution"))
-                .and_then(Value::as_object)
+                .and_then(crate::source_inputs::executable_state_material)
             else {
                 continue;
             };
-            if ["storage", "sessionStorage", "cookies", "resources"]
-                .iter()
-                .any(|field| {
-                    execution
-                        .get(*field)
-                        .and_then(Value::as_object)
-                        .is_some_and(|v| !v.is_empty())
-                })
-            {
-                let provenance = states
-                    .get(&name)
-                    .and_then(|state| state.get("provenance"))
-                    .and_then(|value| value.get("execution"))
-                    .cloned()
-                    .unwrap_or_else(|| json!({}));
-                let source = if generated { "derived" } else { "declared" };
-                out.push(SessionExecutionCandidate {
-                    source,
-                    name,
-                    material: execution.clone(),
-                    provenance,
-                    unresolved_requests: Vec::new(),
-                    runtime_observed_keys: Vec::new(),
-                    key_sources: execution_key_sources(execution, source),
-                });
-            }
+            let provenance = states
+                .get(&name)
+                .and_then(|state| state.get("provenance"))
+                .and_then(|value| value.get("execution"))
+                .cloned()
+                .unwrap_or_else(|| json!({}));
+            let source = if generated { "derived" } else { "declared" };
+            out.push(SessionExecutionCandidate {
+                source,
+                name,
+                material: execution.clone(),
+                provenance,
+                unresolved_requests: Vec::new(),
+                runtime_observed_keys: Vec::new(),
+                key_sources: execution_key_sources(execution, source),
+            });
         }
     }
     out
@@ -7329,7 +9083,7 @@ fn session_retry(
                         .iter()
                         .map(|(key, key_source)| (key.clone(), json!(key_source)))
                         .collect::<Map<String, Value>>();
-                    let evidence = json!({
+                    let mut evidence = json!({
                         "state": name,
                         "source": source,
                         "gate": "behavioral: default execution failed requested-route proof",
@@ -7342,6 +9096,17 @@ fn session_retry(
                         "runtimeObservedKeys": runtime_seeded_keys,
                         "runtimeSeedingRounds": seeding_rounds,
                     });
+                    if redirected {
+                        // The all-states report built after success needs where the default
+                        // state settled; the failed default output does not escape this
+                        // recovery path in any other form.
+                        if let Some(url) = output.get("settledUrl").and_then(Value::as_str) {
+                            evidence["defaultSettledUrl"] = json!(url);
+                        }
+                        if let Some(route) = settled_route_from_execution(output) {
+                            evidence["defaultSettledRoute"] = json!(route);
+                        }
+                    }
                     if redirected && !confirmed_fixture(&accepted, &context.base_url, &evidence) {
                         return Err(reason.to_owned());
                     }
@@ -10110,6 +11875,22 @@ fn write_execution_report(path: Option<&Path>, report: &Value) -> Result<(), (u8
     .map_err(|error| failure(3, &error.to_string()))
 }
 
+fn write_execution_report_augmented(
+    path: Option<&Path>,
+    report: &Value,
+    observed_redirect: Option<&Value>,
+) -> Result<(), (u8, Value)> {
+    let Some(observed_redirect) = observed_redirect else {
+        return write_execution_report(path, report);
+    };
+    if report.get("observedRedirect").is_some() {
+        return write_execution_report(path, report);
+    }
+    let mut report = report.clone();
+    attach_observed_redirect_report(&mut report, observed_redirect);
+    write_execution_report(path, &report)
+}
+
 pub fn prepare_model<'a>(
     model: &'a SourceModel,
     model_path: &Path,
@@ -10121,6 +11902,37 @@ pub fn prepare_model<'a>(
     model_sha256: Option<&str>,
     options: &ExecuteOptions,
     expand_options: Option<&dui_expand::ExpandOptions>,
+) -> Result<ExecutionPreparation<'a>, (u8, Value)> {
+    prepare_model_impl(
+        model,
+        model_path,
+        component,
+        inputs,
+        state,
+        width,
+        height,
+        model_sha256,
+        options,
+        expand_options,
+        true,
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn prepare_model_impl<'a>(
+    model: &'a SourceModel,
+    model_path: &Path,
+    component: &str,
+    inputs: Option<&Value>,
+    state: Option<&str>,
+    width: Option<f64>,
+    height: Option<f64>,
+    model_sha256: Option<&str>,
+    options: &ExecuteOptions,
+    expand_options: Option<&dui_expand::ExpandOptions>,
+    allow_observed_redirect: bool,
+    observed_redirect_report: Option<&Value>,
 ) -> Result<ExecutionPreparation<'a>, (u8, Value)> {
     if !options.enabled {
         return Ok(ExecutionPreparation {
@@ -10720,7 +12532,11 @@ pub fn prepare_model<'a>(
         }
         let mut dependencies = entry.dependencies;
         dependencies.extend(context.build.pinned.clone());
-        write_execution_report(options.report_path.as_deref(), &entry.execution_output)?;
+        write_execution_report_augmented(
+            options.report_path.as_deref(),
+            &entry.execution_output,
+            observed_redirect_report,
+        )?;
         return Ok(ExecutionPreparation {
             dependencies,
             model: Cow::Borrowed(model),
@@ -10785,9 +12601,84 @@ pub fn prepare_model<'a>(
             },
         ) {
             Ok(success) => success,
-            Err(probe_failure) => {
+            Err(mut probe_failure) => {
+                if allow_observed_redirect
+                    && context.default_state
+                    && context.redirect.is_none()
+                    && !state_url
+                    && probe_failure
+                        .reason
+                        .starts_with("execution-route-mismatch:")
+                    && let Some(requested_route) = route_from_url(&context.base_url)
+                {
+                    match prove_observed_redirect(
+                        &context,
+                        model,
+                        component,
+                        &requested_route,
+                        inputs,
+                        &selected,
+                        options.language.as_deref(),
+                        probe_failure.output.as_ref(),
+                        Some(&probe_failure.reason),
+                    ) {
+                        ObservedRedirectDecision::Proven(proof) => {
+                            let proof = *proof;
+                            let mut nested_options = options.clone();
+                            if nested_options.route.is_none() {
+                                nested_options.route = Some(requested_route.clone());
+                            }
+                            let mut nested_expand_options = expand_options.cloned();
+                            if let Some(nested) = nested_expand_options.as_mut() {
+                                nested.component = proof.target_component.clone();
+                            }
+                            let nested_model_sha256 = if model_sha256.is_some() {
+                                serde_json::to_vec(&proof.model)
+                                    .ok()
+                                    .map(|bytes| format!("{:x}", Sha256::digest(bytes.as_slice())))
+                            } else {
+                                None
+                            };
+                            let nested = prepare_model_impl(
+                                &proof.model,
+                                model_path,
+                                &proof.target_component,
+                                inputs,
+                                state,
+                                width,
+                                height,
+                                nested_model_sha256.as_deref(),
+                                &nested_options,
+                                nested_expand_options.as_ref(),
+                                false,
+                                Some(&proof.report),
+                            )?;
+                            return Ok(reown_preparation(nested));
+                        }
+                        ObservedRedirectDecision::Rejected(report) => {
+                            if let Some(output) = probe_failure.output.as_mut() {
+                                attach_observed_redirect_report(output, &report);
+                            }
+                            let mut evidence =
+                                probe_failure.evidence.take().unwrap_or_else(|| json!({}));
+                            if let Some(object) = evidence.as_object_mut() {
+                                object.insert("observedRedirect".into(), report);
+                            } else {
+                                evidence = json!({
+                                    "execution": evidence,
+                                    "observedRedirect": report,
+                                });
+                            }
+                            probe_failure.evidence = Some(evidence);
+                        }
+                    }
+                }
                 if let Some(output) = probe_failure.output.as_ref() {
-                    write_execution_report(options.report_path.as_deref(), output)?;
+                    write_execution_report_augmented(
+                        options.report_path.as_deref(),
+                        output,
+                        observed_redirect_report,
+                    )?;
                 }
                 return Ok(ExecutionPreparation {
                     dependencies: Default::default(),
@@ -10837,7 +12728,11 @@ pub fn prepare_model<'a>(
         }
         let mut dependencies = entry.dependencies;
         dependencies.extend(context.build.pinned.clone());
-        write_execution_report(options.report_path.as_deref(), &entry.execution_output)?;
+        write_execution_report_augmented(
+            options.report_path.as_deref(),
+            &entry.execution_output,
+            observed_redirect_report,
+        )?;
         return Ok(ExecutionPreparation {
             dependencies,
             model: Cow::Borrowed(model),
@@ -11216,7 +13111,11 @@ pub fn prepare_model<'a>(
                 }
                 Err(probe_failure) => {
                     if let Some(output) = probe_failure.output.as_ref() {
-                        write_execution_report(options.report_path.as_deref(), output)?;
+                        write_execution_report_augmented(
+                            options.report_path.as_deref(),
+                            output,
+                            observed_redirect_report,
+                        )?;
                     }
                     return Ok(ExecutionPreparation {
                         dependencies: Default::default(),
@@ -11233,7 +13132,11 @@ pub fn prepare_model<'a>(
             .pointer("/timeStates/selectionError")
             .and_then(Value::as_str)
         {
-            write_execution_report(options.report_path.as_deref(), &execution_output)?;
+            write_execution_report_augmented(
+                options.report_path.as_deref(),
+                &execution_output,
+                observed_redirect_report,
+            )?;
             return Ok(ExecutionPreparation {
                 dependencies: Default::default(),
                 model: Cow::Borrowed(model),
@@ -11250,7 +13153,11 @@ pub fn prepare_model<'a>(
                 || (!bootstrap_sizes.is_empty()
                     && live_size_reads(&execution_output).as_ref() != Some(&bootstrap_sizes)))
         {
-            write_execution_report(options.report_path.as_deref(), &execution_output)?;
+            write_execution_report_augmented(
+                options.report_path.as_deref(),
+                &execution_output,
+                observed_redirect_report,
+            )?;
             return Ok(fallback(
                 "execution-proof-missing: live rectangle retry could not be confirmed".into(),
             ));
@@ -11317,6 +13224,17 @@ pub fn prepare_model<'a>(
             metrics.insert("shellDiscovery".into(), shell.report.clone());
         }
     }
+    if let Some(report) = observed_redirect_report {
+        attach_observed_redirect_report(&mut execution_output, report);
+    }
+    report_observed_gate_states(
+        &active_context,
+        model,
+        component,
+        inputs,
+        options.language.as_deref(),
+        &mut execution_output,
+    );
 
     let Some((mut dependencies, summary)) = context.build.verified() else {
         return Ok(changed_build());
@@ -11354,7 +13272,11 @@ pub fn prepare_model<'a>(
             }
         }
     }
-    write_execution_report(options.report_path.as_deref(), &execution_output)?;
+    write_execution_report_augmented(
+        options.report_path.as_deref(),
+        &execution_output,
+        observed_redirect_report,
+    )?;
     // Server HTML is transient. Validate it while alive, but never keep
     // a dependency on a temporary file that disappears before the first poll.
     if context.server_html_tempdir.is_some()
@@ -11393,6 +13315,7 @@ pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
                         | NEVER_SETTLED_TIME_DEPENDENT
                         | TIMER_DRAIN_INCOMPLETE
                         | SCRIPT_ANIMATION_UNVERIFIED
+                        | SHADOW_ROOT_UNRESOLVED
                 )
             )
         })?;
@@ -11488,10 +13411,19 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
             && let Some(chain) = redirect.get("chain").and_then(Value::as_array)
         {
             let chain: Vec<&str> = chain.iter().filter_map(Value::as_str).collect();
+            let kind = redirect
+                .get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or("declared-redirect");
+            let label = if kind == "observed-redirect" {
+                "observed redirect"
+            } else {
+                "declared redirect"
+            };
             diagnostics.push(json!({
                 "code":"browserless-route-redirect",
                 "message":format!(
-                    "declared redirect {} proven: the request settled at the target screen route",
+                    "{label} {} proven: the request settled at the target screen route",
                     chain.join(" → ")
                 ),
             }));
@@ -11816,15 +13748,28 @@ mod tests {
         let valid = json!({
             "documentScripts":{"shadowHostCount":1},
             "tree":{"kind":"element","children":[
-                {"kind":"element","children":[{"kind":"text","value":"A"},{"kind":"element","attributes":{},"children":[]}],
-                "shadowBoundary":{"version":1,"mode":"open","projection":"default-slot","nodes":1,"slots":1,
-                "nestedHosts":0,"adoptedSheets":0,"styleOwners":0,"assigned":2}}
+                {"kind":"element","tag":"main","attributes":{},"children":[
+                    {"kind":"text","value":"A","childIndex":0},
+                    {"kind":"element","tag":"span","attributes":{},"children":[],"childIndex":1}
+                ],
+                "shadowBoundary":{
+                    "version":1,"mode":"open","slotAssignment":"named","projection":"default-slot",
+                    "nodes":1,"slots":1,"nestedHosts":0,"adoptedSheets":0,"styleOwners":0,"lightChildCount":2,
+                    "children":[{"kind":"element","tag":"slot","attributes":{},"shadowPath":"/slot[1]","children":[],"childIndex":0}],
+                    "slotAssignments":[{"path":"/slot[1]","name":"","assigned":[
+                        {"kind":"text","lightIndex":0},
+                        {"kind":"element","lightIndex":1}
+                    ]}],
+                    "styleSheets":[],"assigned":2
+                }}
             ]}
         });
         assert!(validate_shadow_boundaries(&valid).is_ok());
+        let mut weaker = valid.clone();
+        weaker["tree"]["children"][0]["shadowBoundary"]["projection"] = json!("represented");
+        assert!(validate_shadow_boundaries(&weaker).is_ok());
         for (field, value) in [
             ("version", json!(2)),
-            ("projection", json!("omitted")),
             ("assigned", json!(1)),
             ("mode", json!("closed")),
             ("nestedHosts", json!(1)),
@@ -11832,18 +13777,74 @@ mod tests {
             ("styleOwners", json!(1)),
             ("nodes", json!(2)),
             ("slots", json!(0)),
+            ("lightChildCount", json!(3)),
             ("truncated", json!(true)),
         ] {
             let mut bad = valid.clone();
             bad["tree"]["children"][0]["shadowBoundary"][field] = value;
             assert!(validate_shadow_boundaries(&bad).is_err(), "{field}");
         }
+        for (path, value) in [("/slot[2]", Value::Null), ("/slot[1]", json!("named"))] {
+            let mut bad = valid.clone();
+            if value.is_null() {
+                bad["tree"]["children"][0]["shadowBoundary"]["slotAssignments"][0]["path"] =
+                    json!(path);
+            } else {
+                bad["tree"]["children"][0]["shadowBoundary"]["slotAssignments"][0]["name"] = value;
+            }
+            assert!(validate_shadow_boundaries(&bad).is_err());
+        }
+        let mut bad = valid.clone();
+        bad["tree"]["children"][0]["shadowBoundary"]["slotAssignments"][0]["assigned"]
+            .as_array_mut()
+            .expect("assigned")
+            .reverse();
+        assert!(validate_shadow_boundaries(&bad).is_err());
+        let mut bad = valid.clone();
+        bad["tree"]["children"][0]["shadowBoundary"]["children"][0]["shadowPath"] =
+            json!("/slot[2]");
+        assert!(validate_shadow_boundaries(&bad).is_err());
+        let mut bad = valid.clone();
+        bad["tree"]["children"][0]["shadowBoundary"]["children"][0]["shippedXpath"] =
+            json!("/html[1]/body[1]/main[1]");
+        assert!(validate_shadow_boundaries(&bad).is_err());
         let mut bad = valid.clone();
         bad["documentScripts"]["shadowHostCount"] = json!(2);
         assert!(validate_shadow_boundaries(&bad).is_err());
         let mut bad = valid;
         bad["tree"]["children"][0]["children"][1]["attributes"]["slot"] = json!("named");
         assert!(validate_shadow_boundaries(&bad).is_err());
+    }
+
+    #[test]
+    fn closed_and_omitted_shadow_boundaries_are_explicitly_unknown_without_content() {
+        let host = json!({"kind":"element","tag":"main","attributes":{},"children":[]});
+        for boundary in [
+            json!({"version":1,"mode":"closed","slotAssignment":"named","projection":"omitted","omittedCause":"closed"}),
+            json!({"version":1,"mode":"open","slotAssignment":"named","projection":"omitted","omittedCause":"truncated","truncated":true,
+                "nodes":2048,"slots":0,"nestedHosts":0,"styleOwners":0,"adoptedSheets":0,"lightChildCount":0}),
+        ] {
+            let mut bounded_host = host.clone();
+            bounded_host["shadowBoundary"] = boundary;
+            let report = json!({
+                "documentScripts":{"shadowHostCount":1},
+                "tree":{"kind":"element","children":[bounded_host]}
+            });
+            assert!(validate_shadow_boundaries(&report).is_ok(), "{report}");
+        }
+        let mut leaked_host = host;
+        leaked_host["shadowBoundary"] = json!({
+            "version":1,"mode":"closed","slotAssignment":"named","projection":"omitted","omittedCause":"closed",
+            "children":[{"kind":"text","value":"secret","childIndex":0}]
+        });
+        let mut leaked = json!({
+            "documentScripts":{"shadowHostCount":1},
+            "tree":{"kind":"element","children":[leaked_host]}
+        });
+        assert!(validate_shadow_boundaries(&leaked).is_err());
+        leaked["tree"]["children"][0]["shadowBoundary"] =
+            json!({"version":1,"mode":"closed","slotAssignment":"named","projection":"omitted"});
+        assert!(validate_shadow_boundaries(&leaked).is_err());
     }
 
     #[test]

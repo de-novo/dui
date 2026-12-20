@@ -76,7 +76,7 @@ export const unresolvedProbe = definePrimitive({
     compiler: string;
     facts: ScanFact[];
   };
-  assert.equal(facts.compiler, "7.0.2");
+  assert.equal(facts.compiler, "7.1.2");
   const primitive = facts.facts.find(
     (fact) => fact.kind === "primitive" && fact.primitive === "lookup-control",
   );
