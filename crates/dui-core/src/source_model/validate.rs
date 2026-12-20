@@ -1263,6 +1263,71 @@ impl<'a> Check<'a> {
         }
     }
 
+    fn list_marker(&mut self, pointer: &str, marker: &super::ListMarker) {
+        match &marker.position {
+            super::ListMarkerPosition::Inside | super::ListMarkerPosition::Outside => {}
+            super::ListMarkerPosition::Unresolved { reason } => {
+                self.non_empty(format!("{pointer}/position/reason"), reason);
+            }
+        }
+        match &marker.content {
+            super::ListMarkerContent::None => {}
+            super::ListMarkerContent::Text {
+                text,
+                counter_style,
+            } => {
+                if text.len() > 512 || text.contains('\0') {
+                    self.error(format!("{pointer}/content/text"), "invalid marker text");
+                }
+                if counter_style
+                    .as_ref()
+                    .is_some_and(|style| style.is_empty() || style.len() > 64)
+                {
+                    self.error(
+                        format!("{pointer}/content/counterStyle"),
+                        "invalid counter style name",
+                    );
+                }
+            }
+            super::ListMarkerContent::Image { image } => {
+                if !matches!(image.as_ref(), StyleValue::Image { .. }) {
+                    self.error(
+                        format!("{pointer}/content/image"),
+                        "must be an image style value",
+                    );
+                }
+                self.style_value(&format!("{pointer}/content/image"), image);
+            }
+            super::ListMarkerContent::Unresolved { reason } => {
+                self.non_empty(format!("{pointer}/content/reason"), reason);
+            }
+        }
+        match &marker.font {
+            super::ListMarkerFont::Resolved(font) => {
+                for (name, value) in [
+                    ("family", &font.family),
+                    ("size", &font.size),
+                    ("weight", &font.weight),
+                    ("style", &font.style),
+                    ("letterSpacing", &font.letter_spacing),
+                    ("lineHeight", &font.line_height),
+                    ("whiteSpace", &font.white_space),
+                    ("textTransform", &font.text_transform),
+                    ("variantNumeric", &font.variant_numeric),
+                ] {
+                    self.style_value(&format!("{pointer}/font/{name}"), value);
+                }
+            }
+            super::ListMarkerFont::Unresolved { reason } => {
+                self.non_empty(format!("{pointer}/font/reason"), reason);
+            }
+        }
+        if let Some(color) = &marker.color {
+            self.style_value(&format!("{pointer}/color"), color);
+        }
+        self.location(&format!("{pointer}/location"), &marker.location);
+    }
+
     fn fill_layer(&mut self, pointer: &str, layer: &super::FillLayer) {
         use super::{FillImageReference, FillPaint, FillSize};
         let paint_pointer = format!("{pointer}/paint");
@@ -2589,6 +2654,9 @@ impl<'a> Check<'a> {
                             self.location(&format!("{path}/location"), &text.location);
                         }
                     }
+                }
+                if let Some(marker) = &element.marker {
+                    self.list_marker(&format!("{pointer}/marker"), marker);
                 }
                 for (index, omitted) in element.omitted_component_ancestors.iter().enumerate() {
                     let omitted_pointer = format!("{pointer}/omittedComponentAncestors/{index}");
@@ -4360,6 +4428,30 @@ impl FeatureScan {
                 }
                 for (index, declaration) in element.style.iter().enumerate() {
                     self.declaration(&format!("{pointer}/style/{index}"), declaration);
+                }
+                if let Some(marker) = &element.marker {
+                    self.mark(ReaderFeature::ListMarker, &format!("{pointer}/marker"));
+                    if let super::ListMarkerContent::Image { image } = &marker.content {
+                        self.style_value(&format!("{pointer}/marker/content/image"), image);
+                    }
+                    if let super::ListMarkerFont::Resolved(font) = &marker.font {
+                        for (name, value) in [
+                            ("family", &font.family),
+                            ("size", &font.size),
+                            ("weight", &font.weight),
+                            ("style", &font.style),
+                            ("letterSpacing", &font.letter_spacing),
+                            ("lineHeight", &font.line_height),
+                            ("whiteSpace", &font.white_space),
+                            ("textTransform", &font.text_transform),
+                            ("variantNumeric", &font.variant_numeric),
+                        ] {
+                            self.style_value(&format!("{pointer}/marker/font/{name}"), value);
+                        }
+                    }
+                    if let Some(color) = &marker.color {
+                        self.style_value(&format!("{pointer}/marker/color"), color);
+                    }
                 }
                 self.nodes(&format!("{pointer}/children"), &element.children);
                 if let Some(shadow_root) = &element.shadow_root {

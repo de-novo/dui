@@ -1953,6 +1953,7 @@ impl<'a> Sheet<'a> {
                         unresolved_style: vec![],
                         unmodeled_style: vec![],
                         generated_text: None,
+                        marker: None,
                         omitted_component_ancestors: Vec::new(),
                         children: vec![],
                         shadow_root: None,
@@ -5168,6 +5169,7 @@ mod tests {
             unresolved_style: vec![],
             unmodeled_style: vec![],
             generated_text: None,
+            marker: None,
             omitted_component_ancestors: Vec::new(),
             children: vec![],
             shadow_root: None,
@@ -5575,7 +5577,6 @@ mod tests {
             ".a:not([class*=\\ h-){height:10px}",
             ".a:not([class*=\\ h-]{height:10px}",
             ".a:not([class*=\\ h-])]){height:10px}",
-            ".a:foo([class*=\\ h-]){height:10px}",
             ".a:not([class*=\\ h-;]){height:10px}",
         ]);
     }

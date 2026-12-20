@@ -110,6 +110,7 @@ pub(crate) struct MeasurementElements<'a> {
     animation_effects: BTreeMap<String, animation::AnimationLayoutEffect>,
     quote_content_elements: BTreeSet<String>,
     quote_content_unknown: bool,
+    container_query_effects_accounted: bool,
     pub(crate) inline_containment: BTreeSet<String>,
 }
 
@@ -140,6 +141,7 @@ struct Context<'a> {
     quote_content_unknown: bool,
     quote_content_subtree: BTreeMap<String, bool>,
     container_query_names: Option<BTreeSet<String>>,
+    container_query_effects_accounted: bool,
     size_containment_excluded: bool,
     // Proven inline-size winners with no potentially matching container rules.
     query_containers: BTreeSet<String>,
@@ -386,41 +388,6 @@ fn keyword_or_initial<'a>(
         },
         Some(_) => None,
     }
-}
-
-/// SVG 2 §13.5.4–6. Caps, joins and dash patterns paint inside a viewport.
-/// Only discount their ink for an independently sized, clipped outer box.
-/// A transform can reference the stroke box. Shape reads still go through
-/// the separate SVG object-bounds and transform proofs.
-fn clipped_svg_viewport(entry: &ElementEntry<'_>) -> bool {
-    use sm::StyleProperty as P;
-    let element = entry.element;
-    !entry.inside_svg
-        && element.tag.eq_ignore_ascii_case("svg")
-        && [P::Width, P::Height].into_iter().all(|property| {
-            matches!(
-                style_value(element, property),
-                Some(sm::StyleValue::Length {
-                    value,
-                    unit: sm::LengthUnit::Px | sm::LengthUnit::Em | sm::LengthUnit::Rem,
-                }) if *value > 0.0 && value.is_finite()
-            )
-        })
-        && [P::OverflowX, P::OverflowY].into_iter().all(|property| {
-            matches!(style_value(element, property), Some(sm::StyleValue::Keyword { value }) if value == "hidden")
-        })
-        && !element.props.contains_key("transform")
-        && !element.style.iter().any(|style| {
-            style.property == P::Transform
-                || (style.when.is_some()
-                    && matches!(style.property, P::Width | P::Height | P::OverflowX | P::OverflowY))
-        })
-        && !element.unmodeled_style.iter().any(|style| {
-            matches!(
-                style.css_property.as_str(),
-                "transform" | "transform-box" | "scale" | "rotate" | "translate"
-            )
-        })
 }
 
 // The layout tree has pre-transform coordinates. A runtime declaration
@@ -1505,6 +1472,19 @@ fn paints_visibility_only(d: &sm::BuiltCssDeclaration) -> bool {
     dui_css::property_effects::visibility_declaration_is_paint_only(d)
 }
 
+/// Whether one rule inside a container query can change box geometry. Visibility is
+/// the only table-backed property with a value-dependent exception: `visible` and
+/// `hidden` paint or clip, while `collapse` can remove or size boxes.
+fn container_rule_may_affect_layout(rule: &sm::BuiltCssRule) -> bool {
+    rule.declarations.iter().any(|declaration| {
+        if declaration.css_property.eq_ignore_ascii_case("visibility") {
+            !paints_visibility_only(declaration)
+        } else {
+            dui_css::property_effects::classify(&declaration.css_property).affects_layout
+        }
+    })
+}
+
 // A query can leave the winning visibility unresolved. Check the competing
 // element-attached declarations as well as the compiled rules in that case.
 fn possible_visibility_collapse(el: &sm::Element) -> bool {
@@ -1839,6 +1819,20 @@ pub(crate) fn measurement_elements_with_report<'a>(
         || independent_query_containers(&index.elements, cascade),
         |report| decided_query_containers(&index.elements, &index.children, cascade, report),
     );
+    // The expansion report enumerates every undecided layout-affecting `@container`
+    // rule and the elements it can reach. In that complete-cascade case a name does
+    // not need a second layout guard: CSS Containment 3 §4.1 makes the name only a
+    // query selector, while any geometry selected through that query is already the
+    // rule evidence above. Without the report, or when sheet/query matching is
+    // incomplete, the name must keep its conservative guard.
+    index.container_query_effects_accounted = cascade_report.is_some()
+        && cascade.is_some_and(|table| {
+            table.unknown_sheets.is_empty()
+                && !table
+                    .match_limits
+                    .iter()
+                    .any(|limit| limit.starts_with("@container"))
+        });
     for (id, entry) in &index.elements {
         let el = entry.element;
         if entry.inside_svg
@@ -2856,19 +2850,108 @@ impl<'a> Context<'a> {
 
     /// CSS Lists 3 §3.1–3.2: a list item's marker contents are the image when
     /// `list-style-image` is not none, the counter-style string when the type is not
-    /// none, or nothing. dui-layout does not lay out marker boxes, so any marker
-    /// contents keep the item's reads unknown except inside the proven outside-image
-    /// boundary. Models without any modeled list declaration predate marker modeling;
-    /// their unmodeled winners govern instead.
+    /// none, or nothing. Expanded models carry that generated content explicitly, so a
+    /// laid-out `list-marker` box is positive geometry evidence. Marker-specific layout
+    /// unresolved evidence keeps the read unknown; unrelated box evidence is handled by
+    /// the ordinary geometry proof. Models without the optional marker field predate
+    /// marker modeling and use the legacy declaration reconstruction below.
     fn modeled_list_marker_unknown(&self, id: &str, node: &BoxNode) -> Option<String> {
-        const UNKNOWN_IMAGE: &str = "list-style-image marker geometry is not proven";
-        const UNKNOWN_TYPE: &str = "list-style-type text marker geometry is not modeled";
-        const UNKNOWN_CONTENTS: &str = "list marker contents are not proven";
         let entry = self.elements.get(id)?;
         let element = entry.element;
         if self.display_value(id).as_deref() != Some("list-item") {
             return None;
         }
+        if let Some(marker) = element.marker.as_deref() {
+            return self.expanded_list_marker_unknown(id, element, marker, node);
+        }
+        self.legacy_list_marker_unknown(id, element, node)
+    }
+
+    fn expanded_list_marker_unknown(
+        &self,
+        id: &str,
+        element: &sm::Element,
+        marker: &sm::ListMarker,
+        node: &BoxNode,
+    ) -> Option<String> {
+        match &marker.content {
+            sm::ListMarkerContent::None => None,
+            sm::ListMarkerContent::Unresolved { reason } => {
+                Some(format!("list marker geometry: {reason}"))
+            }
+            sm::ListMarkerContent::Image { .. } => {
+                // Image markers are not laid out yet. Keep the narrow pre-existing proof
+                // that a small outside image cannot alter the measurements this module
+                // reads, rather than regressing those cases into generic unknowns.
+                let Some(declaration) =
+                    final_declaration(element, sm::StyleProperty::ListStyleImage)
+                else {
+                    return Some(
+                        "list-style-image marker geometry is not proven: declaration evidence is missing"
+                            .to_owned(),
+                    );
+                };
+                self.outside_image_marker_unknown(id, element, declaration, node)
+            }
+            sm::ListMarkerContent::Text { text, .. } if text.is_empty() => None,
+            sm::ListMarkerContent::Text { .. } => {
+                if let Some(reason) = node
+                    .unresolved
+                    .iter()
+                    .find(|reason| reason.contains("list marker geometry:"))
+                {
+                    return Some(reason.clone());
+                }
+                let marker_id = format!("{id}::marker");
+                let proven = node.children.iter().any(|child| {
+                    child.id == marker_id
+                        && child.kind == "list-marker"
+                        && finite(child)
+                        && child.text_lines.iter().any(|fragment| fragment.list_marker)
+                });
+                if proven {
+                    None
+                } else {
+                    Some("list marker geometry: marker box is missing".to_owned())
+                }
+            }
+        }
+    }
+
+    /// Whether the narrow outside-image proof establishes that the image marker cannot
+    /// change any measurement this module reads. In that case the engine's generic
+    /// "image marker not laid out" entry is redundant evidence and is filtered before
+    /// the ordinary geometry-unknown pass; every other image case still returns early
+    /// from `expanded_list_marker_unknown` as unknown.
+    fn outside_image_marker_has_no_layout_effect(
+        &self,
+        id: &str,
+        element: &sm::Element,
+        node: &BoxNode,
+    ) -> bool {
+        let Some(marker) = element.marker.as_deref() else {
+            return false;
+        };
+        if !matches!(marker.content, sm::ListMarkerContent::Image { .. }) {
+            return false;
+        }
+        let Some(declaration) = final_declaration(element, sm::StyleProperty::ListStyleImage)
+        else {
+            return false;
+        };
+        self.outside_image_marker_unknown(id, element, declaration, node)
+            .is_none()
+    }
+
+    fn legacy_list_marker_unknown(
+        &self,
+        id: &str,
+        element: &sm::Element,
+        node: &BoxNode,
+    ) -> Option<String> {
+        const UNKNOWN_IMAGE: &str = "list-style-image marker geometry is not proven";
+        const UNKNOWN_TYPE: &str = "list-style-type text marker geometry is not modeled";
+        const UNKNOWN_CONTENTS: &str = "list marker contents are not proven";
         let image_declaration = final_declaration(element, sm::StyleProperty::ListStyleImage);
         if image_declaration.is_none() && !self.has_list_style_type(id) {
             return None;
@@ -3061,14 +3144,22 @@ impl<'a> Context<'a> {
         if entries.next().is_some() {
             return false;
         }
-        let value = declaration_value_text(&entry.text);
+        let raw = entry.substituted_value.as_deref().map_or_else(
+            || declaration_value_text(&entry.text),
+            declaration_value_text,
+        );
         if matches!(
-            value.trim().to_ascii_lowercase().as_str(),
+            raw.trim().to_ascii_lowercase().as_str(),
             "none" | "initial" | "unset"
         ) {
             return true;
         }
-        let Some(names) = dui_css::container_name_idents(value) else {
+        let names = if declaration_is_for_property(&entry.text, "container") {
+            dui_css::container_shorthand_parts(raw).map(|(names, _)| names)
+        } else {
+            dui_css::container_name_idents(raw)
+        };
+        let Some(names) = names else {
             return false;
         };
         !names.iter().any(|name| query_names.contains(name))
@@ -3171,12 +3262,14 @@ impl<'a> Context<'a> {
         {
             out.extend(LEGACY_BOX_ITEM_LONGHANDS.map(str::to_owned));
         }
-        // A name only selects queries. Inline containment still affects layout.
-        // On a decided query container the fixed-point machinery already accounts
-        // for every rule the name can select, so the name itself stays inert there too.
+        // A name only selects queries; it never sizes or positions the container
+        // itself (CSS Containment 3 §4.1). When the expansion fixed point accounts
+        // for every query rule, any geometry the name can select is already carried
+        // by undecided-rule evidence, so the name must not block again.
         if non_query_container_type(entry.element)
             || self.container_name_cannot_select_query(entry.element)
             || self.query_containers.contains(id)
+            || self.container_query_effects_accounted
         {
             out.insert("container-name".to_owned());
         }
@@ -3197,18 +3290,6 @@ impl<'a> Context<'a> {
             if self.query_containers.contains(id) {
                 out.insert("container-type".to_owned());
             }
-        }
-        if clipped_svg_viewport(entry) {
-            out.extend(
-                [
-                    "stroke-linecap",
-                    "stroke-linejoin",
-                    "stroke-miterlimit",
-                    "stroke-dasharray",
-                    "stroke-dashoffset",
-                ]
-                .map(str::to_owned),
-            );
         }
         let backfaces = entry.element.unmodeled_style.iter().filter(|style| {
             matches!(
@@ -4204,9 +4285,19 @@ impl<'a> Context<'a> {
                 ignored_unmodeled.insert("resize".to_owned());
             }
         }
+        let mut filtered_image_marker_node;
+        let geometry_node = if self.outside_image_marker_has_no_layout_effect(id, element, node) {
+            filtered_image_marker_node = node.clone();
+            filtered_image_marker_node
+                .unresolved
+                .retain(|reason| !reason.starts_with("listStyleImage: list marker geometry:"));
+            &filtered_image_marker_node
+        } else {
+            node
+        };
         let unknowns = own_geometry_unknowns(
             element,
-            Some(node),
+            Some(geometry_node),
             self.may_scroll(id),
             &ignored_unmodeled,
             float_inapplicable,
@@ -4222,8 +4313,14 @@ impl<'a> Context<'a> {
             if self.fixed_scroll_viewport(id, element, node) {
                 let mut outer = ignored_unmodeled.clone();
                 outer.insert("contain".to_owned());
-                if own_geometry_unknowns(element, Some(node), true, &outer, float_inapplicable)
-                    .is_empty()
+                if own_geometry_unknowns(
+                    element,
+                    Some(geometry_node),
+                    true,
+                    &outer,
+                    float_inapplicable,
+                )
+                .is_empty()
                 {
                     return LocalProof {
                         proof: Proof::Proven,
@@ -4236,7 +4333,7 @@ impl<'a> Context<'a> {
                 ignored.insert("container-type".to_owned());
                 if own_geometry_unknowns(
                     element,
-                    Some(node),
+                    Some(geometry_node),
                     self.may_scroll(id),
                     &ignored,
                     float_inapplicable,
@@ -6847,11 +6944,13 @@ fn measurement_context<'a>(
         quote_content_elements: index.quote_content_elements,
         quote_content_unknown: index.quote_content_unknown,
         quote_content_subtree: BTreeMap::new(),
+        container_query_effects_accounted: index.container_query_effects_accounted,
         container_query_names: cascade.and_then(|table| {
             table.unknown_sheets.is_empty().then(|| {
                 table
                     .rules
                     .iter()
+                    .filter(|rule| container_rule_may_affect_layout(rule))
                     .flat_map(|rule| rule.containers.iter())
                     .filter_map(|condition| condition.name.clone())
                     .collect()
@@ -7045,6 +7144,7 @@ mod tests {
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            marker: None,
             omitted_component_ancestors: Vec::new(),
             children,
             shadow_root: None,
@@ -7146,6 +7246,7 @@ mod tests {
             quote_content_unknown: false,
             quote_content_subtree: BTreeMap::new(),
             container_query_names: None,
+            container_query_effects_accounted: false,
             size_containment_excluded: false,
             query_containers: BTreeSet::new(),
             local_proofs: BTreeMap::new(),
@@ -7285,6 +7386,44 @@ mod tests {
             assert!(
                 own_geometry_unknowns(&target, None, false, &ignored, false).is_empty(),
                 "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn container_shorthand_names_are_compared_with_layout_query_names() {
+        for (text, substituted, query, expected) in [
+            ("container:panel/inline-size;", None, "other", true),
+            ("container:panel/inline-size;", None, "panel", false),
+            ("container:none/inline-size;", None, "panel", true),
+            ("container-name:panel;", None, "other", true),
+            ("container-name:panel;", None, "panel", false),
+            (
+                "container:var(--names);",
+                Some("panel/inline-size"),
+                "other",
+                true,
+            ),
+        ] {
+            let mut target = element("target", "div", vec![]);
+            add_unmodeled(
+                &mut target,
+                "container-name",
+                text,
+                sm::StyleSyntax::Stylesheet,
+                substituted.map(str::to_owned),
+            );
+            let root = sm::Node::Element(target);
+            let facts = LayoutFacts::new();
+            let mut ctx = dependency_context(&root, &facts);
+            ctx.container_query_names = Some(BTreeSet::from([query.to_owned()]));
+            let sm::Node::Element(target) = &root else {
+                panic!("test root must be an element")
+            };
+            assert_eq!(
+                ctx.container_name_cannot_select_query(target),
+                expected,
+                "{text} {substituted:?} {query}"
             );
         }
     }
@@ -8065,7 +8204,7 @@ mod tests {
     }
 
     #[test]
-    fn svg_clipped_viewport_stroke_keeps_unknown_shapes_unproven() {
+    fn svg_stroke_paint_does_not_block_viewport_boxes() {
         let mut nested = element("nested", "svg", Vec::new());
         xpath(&mut nested, "/svg[1]/svg[1]");
         let mut svg = element("svg", "svg", vec![sm::Node::Element(nested)]);
@@ -8137,7 +8276,7 @@ mod tests {
             let mut incomplete = svg.clone();
             incomplete.style.retain(|style| style.property != missing);
             assert!(
-                !viewport_fixture(incomplete).0.contains_key("/svg[1]"),
+                viewport_fixture(incomplete).0.contains_key("/svg[1]"),
                 "{missing:?}"
             );
         }
@@ -8901,6 +9040,8 @@ mod tests {
                 baseline: 8.0,
                 text: "fits".to_owned(),
                 node_id: None,
+                list_marker: false,
+                marker_symbol: None,
                 style: dui_layout::TextStyle {
                     font: dui_layout::TextFont {
                         family: "test".to_owned(),
@@ -8908,6 +9049,7 @@ mod tests {
                         weight: 400.0,
                         italic: false,
                         letter_spacing: 0.0,
+                        variant_numeric: None,
                     },
                     line_height: None,
                     white_space: "normal".to_owned(),
@@ -8916,6 +9058,136 @@ mod tests {
             }],
             children: Vec::new(),
         }
+    }
+
+    fn expanded_marker(content: sm::ListMarkerContent) -> sm::ListMarker {
+        sm::ListMarker {
+            position: sm::ListMarkerPosition::Outside,
+            content,
+            font: sm::ListMarkerFont::Resolved(Box::new(sm::ListMarkerFontResolved {
+                family: sm::StyleValue::Keyword {
+                    value: "sans-serif".to_owned(),
+                },
+                size: sm::StyleValue::Length {
+                    value: 16.0,
+                    unit: sm::LengthUnit::Px,
+                },
+                weight: sm::StyleValue::Number { value: 400.0 },
+                style: sm::StyleValue::Keyword {
+                    value: "normal".to_owned(),
+                },
+                letter_spacing: sm::StyleValue::Keyword {
+                    value: "normal".to_owned(),
+                },
+                line_height: sm::StyleValue::Keyword {
+                    value: "normal".to_owned(),
+                },
+                white_space: sm::StyleValue::Keyword {
+                    value: "pre".to_owned(),
+                },
+                text_transform: sm::StyleValue::Keyword {
+                    value: "none".to_owned(),
+                },
+                variant_numeric: sm::StyleValue::Keyword {
+                    value: "tabular-nums".to_owned(),
+                },
+            })),
+            color: None,
+            location: location(),
+        }
+    }
+
+    fn laid_out_marker_box(owner: &str) -> BoxNode {
+        let mut marker = measured_line_box();
+        marker.id = format!("{owner}::marker");
+        marker.kind = "list-marker".to_owned();
+        marker.tag = None;
+        marker.text_lines[0].list_marker = true;
+        marker
+    }
+
+    #[test]
+    fn expanded_text_marker_discharges_when_the_marker_box_is_laid_out() {
+        let mut item = element("item", "li", Vec::new());
+        item.marker = Some(Box::new(expanded_marker(sm::ListMarkerContent::Text {
+            text: "1. ".to_owned(),
+            counter_style: Some("decimal".to_owned()),
+        })));
+        let root = sm::Node::Element(item);
+        let facts = LayoutFacts::new();
+        let context = dependency_context(&root, &facts);
+        let node = test_box(
+            "item",
+            "li",
+            0.0,
+            0.0,
+            100.0,
+            20.0,
+            vec![laid_out_marker_box("item")],
+        );
+        assert_eq!(context.modeled_list_marker_unknown("item", &node), None);
+    }
+
+    #[test]
+    fn expanded_text_marker_stays_unknown_without_positive_layout_evidence() {
+        let mut item = element("item", "li", Vec::new());
+        item.marker = Some(Box::new(expanded_marker(sm::ListMarkerContent::Text {
+            text: "1. ".to_owned(),
+            counter_style: Some("decimal".to_owned()),
+        })));
+        let root = sm::Node::Element(item);
+        let facts = LayoutFacts::new();
+        let context = dependency_context(&root, &facts);
+        let missing = test_box("item", "li", 0.0, 0.0, 100.0, 20.0, Vec::new());
+        assert_eq!(
+            context.modeled_list_marker_unknown("item", &missing),
+            Some("list marker geometry: marker box is missing".to_owned())
+        );
+
+        let mut unresolved = test_box(
+            "item",
+            "li",
+            0.0,
+            0.0,
+            100.0,
+            20.0,
+            vec![laid_out_marker_box("item")],
+        );
+        unresolved.unresolved.push(
+            "list marker geometry: outside alignment to a descendant block's first line is not modeled"
+                .to_owned(),
+        );
+        assert_eq!(
+            context.modeled_list_marker_unknown("item", &unresolved),
+            Some(
+                "list marker geometry: outside alignment to a descendant block's first line is not modeled"
+                    .to_owned()
+            )
+        );
+    }
+
+    #[test]
+    fn expanded_marker_absence_and_expanded_content_unknowns_are_explicit() {
+        let mut item = element("item", "li", Vec::new());
+        item.marker = Some(Box::new(expanded_marker(sm::ListMarkerContent::None)));
+        let root = sm::Node::Element(item);
+        let facts = LayoutFacts::new();
+        let context = dependency_context(&root, &facts);
+        let node = test_box("item", "li", 0.0, 0.0, 100.0, 20.0, Vec::new());
+        assert_eq!(context.modeled_list_marker_unknown("item", &node), None);
+
+        let mut item = element("item", "li", Vec::new());
+        item.marker = Some(Box::new(expanded_marker(
+            sm::ListMarkerContent::Unresolved {
+                reason: "the list-item counter is not proven".to_owned(),
+            },
+        )));
+        let root = sm::Node::Element(item);
+        let context = dependency_context(&root, &facts);
+        assert_eq!(
+            context.modeled_list_marker_unknown("item", &node),
+            Some("list marker geometry: the list-item counter is not proven".to_owned())
+        );
     }
 
     #[test]
