@@ -9722,7 +9722,11 @@ fn current_color_value(
             },
             Decision::Absent => {
                 let record = tree.element(index);
-                if record.tag == "a" && record.attrs.contains_key("href") {
+                let tag_lower = record.tag.to_ascii_lowercase();
+                if (tag_lower == "a" && record.attrs.contains_key("href"))
+                    || (tag_lower != "a"
+                        && user_agent_inherited_uncertainty(&tag_lower, sm::StyleProperty::Color))
+                {
                     return None;
                 }
                 at = record.parent;
@@ -17046,12 +17050,10 @@ fn inherited_context(
         } else {
             font_context.parent_font_size
         };
+        let ancestor_tag = tree.element(ancestor).tag.to_ascii_lowercase();
         let mut own_font_size = if is_html {
             font_context.root_font_size
-        } else if user_agent_inherited_uncertainty(
-            &tree.element(ancestor).tag.to_ascii_lowercase(),
-            sm::StyleProperty::FontSize,
-        ) {
+        } else if user_agent_inherited_uncertainty(&ancestor_tag, sm::StyleProperty::FontSize) {
             None
         } else {
             font_context.parent_font_size
@@ -17089,7 +17091,11 @@ fn inherited_context(
             );
             let mut cascade_proven = false;
             match decision {
-                Decision::Absent => {}
+                Decision::Absent => {
+                    if user_agent_inherited_uncertainty(&ancestor_tag, property) {
+                        context.remove(&property);
+                    }
+                }
                 Decision::Unresolved { .. } => {
                     context.remove(&property);
                     if property == sm::StyleProperty::FontSize {
@@ -17217,13 +17223,48 @@ fn user_agent_inherited_uncertainty(tag: &str, property: sm::StyleProperty) -> b
     match property {
         P::FontFamily => matches!(
             tag,
-            "button" | "code" | "input" | "kbd" | "pre" | "samp" | "select" | "textarea" | "tt"
+            "button"
+                | "code"
+                | "input"
+                | "kbd"
+                | "listing"
+                | "plaintext"
+                | "pre"
+                | "samp"
+                | "select"
+                | "textarea"
+                | "tt"
+                | "xmp"
         ),
         P::FontWeight => matches!(
             tag,
-            "b" | "strong" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "th"
+            "b" | "button"
+                | "h1"
+                | "h2"
+                | "h3"
+                | "h4"
+                | "h5"
+                | "h6"
+                | "input"
+                | "optgroup"
+                | "select"
+                | "strong"
+                | "textarea"
+                | "th"
         ),
-        P::FontStyle => matches!(tag, "address" | "cite" | "dfn" | "em" | "i" | "var"),
+        P::FontStyle => matches!(
+            tag,
+            "address"
+                | "button"
+                | "cite"
+                | "dfn"
+                | "em"
+                | "i"
+                | "input"
+                | "select"
+                | "textarea"
+                | "var"
+        ),
         P::FontSize => matches!(
             tag,
             "big"
@@ -17241,16 +17282,38 @@ fn user_agent_inherited_uncertainty(tag: &str, property: sm::StyleProperty) -> b
                 | "sup"
                 | "textarea"
         ),
-        P::Color => tag == "a",
-        P::LineHeight => matches!(tag, "optgroup" | "option"),
+        P::Color => matches!(
+            tag,
+            "a" | "button" | "dialog" | "hr" | "input" | "mark" | "select" | "textarea"
+        ),
+        P::LineHeight => matches!(
+            tag,
+            "button" | "input" | "optgroup" | "option" | "select" | "sub" | "sup" | "textarea"
+        ),
+        P::LetterSpacing => matches!(tag, "button" | "input" | "select" | "textarea"),
+        P::TextTransform => matches!(tag, "button" | "input" | "select" | "textarea"),
+        P::TextIndent => matches!(tag, "button" | "input" | "select" | "table" | "textarea"),
         P::WhiteSpace => matches!(
             tag,
-            "listing" | "optgroup" | "option" | "plaintext" | "pre" | "text" | "textarea" | "xmp"
+            "listing"
+                | "nobr"
+                | "optgroup"
+                | "option"
+                | "plaintext"
+                | "pre"
+                | "select"
+                | "text"
+                | "textarea"
+                | "xmp"
         ),
+        P::OverflowWrap => tag == "textarea",
         P::TextAlign => matches!(
             tag,
-            "button" | "center" | "input" | "select" | "textarea" | "th"
+            "button" | "caption" | "center" | "input" | "marquee" | "select" | "textarea" | "th"
         ),
+        P::BorderSpacing => tag == "table",
+        P::ListStyleType => matches!(tag, "ol" | "summary"),
+        P::ListStylePosition => tag == "summary",
         _ => false,
     }
 }
