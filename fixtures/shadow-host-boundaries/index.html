@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Shadow host boundary controls</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #f8fafc;
+        color: #172033;
+      }
+      main {
+        padding: 12px;
+        max-width: 680px;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 4px 0 10px;
+      }
+      .control {
+        display: block;
+        box-sizing: border-box;
+        min-height: 38px;
+        margin: 7px 0;
+        padding: 6px 8px;
+        border: 1px solid #748094;
+        border-radius: 6px;
+        background: white;
+      }
+      .light {
+        color: #0d5ea6;
+        font-weight: 650;
+      }
+      .named-light {
+        color: #7c3aed;
+      }
+      .control-label {
+        display: block;
+        font-size: 11px;
+        color: #5c6575;
+        margin: 2px 0 0;
+      }
+      .shadow-only-target {
+        color: rgb(1, 2, 3);
+      }
+    </style>
+    <script src="./site.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Shadow host boundary controls</h1>
+      <section id="exact" class="control">
+        <span class="light">Exact light child</span>
+        <span class="control-label">open root, one default slot</span>
+      </section>
+      <section id="named" class="control">
+        <span class="light">Unnamed light child</span>
+        <span class="named-light" slot="title">Named light child</span>
+        <span class="control-label">open root, named and unnamed slots</span>
+      </section>
+      <section id="nested" class="control">
+        <span class="light">Nested host carrier</span>
+        <span class="control-label">nested open shadow roots</span>
+      </section>
+      <section id="closed" class="control">
+        <span class="light">Closed host light child</span>
+        <span class="control-label">closed root stays unknown</span>
+      </section>
+      <section id="scoped" class="control">
+        <span class="light scoped">Scoped host light child</span>
+        <span class="control-label">scoped and adopted sheets</span>
+      </section>
+      <section id="live" class="control"></section>
+      <section id="none" class="control">
+        <span class="light">No shadow root light child</span>
+        <span class="control-label">host without a shadow root</span>
+      </section>
+    </main>
+  </body>
+</html>
