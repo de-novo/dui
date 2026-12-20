@@ -2760,6 +2760,9 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             raw_unresolved(raw, "Unsupported container-name value")
         };
     }
+    if css_property == "box-shadow" {
+        return box_shadow_typed_value(raw);
+    }
     let implicit_grid = matches!(
         css_property,
         "grid-auto-flow" | "grid-auto-columns" | "grid-auto-rows"
@@ -2890,6 +2893,48 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         return m::StyleValue::Keyword { value: raw.into() };
     }
     raw_unresolved(raw, "Cannot determine style value locally from built CSS")
+}
+
+/// Type a complete `box-shadow` list (CSS Backgrounds 3 §7.1) written in a built rule.
+///
+/// The model keeps `boxShadow` as the canonical serialized list documented in the source
+/// model: every layer is an optional `inset`, two to four pixel lengths and one explicit
+/// hex color, or the whole value is `none`. A layer outside that grammar keeps the whole
+/// declaration unresolved, because dropping it would change the painted shadow stack:
+/// an omitted color is `currentcolor` and font- or viewport-relative lengths depend on the
+/// element, so neither is decided without the element cascade.
+fn box_shadow_typed_value(raw: &str) -> m::StyleValue {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return m::StyleValue::Keyword {
+            value: keyword.into(),
+        };
+    }
+    let canonical = crate::evaluation::parse_box_shadow(raw, &std::collections::BTreeMap::new());
+    let Some(canonical) = canonical else {
+        return raw_unresolved(raw, "Unsupported box-shadow value");
+    };
+    if canonical == "none" {
+        return m::StyleValue::Keyword { value: canonical };
+    }
+    let local_layer = |layer: &str| {
+        let mut tokens = layer.split_ascii_whitespace().peekable();
+        tokens.next_if_eq(&"inset");
+        let tokens = tokens.collect::<Vec<_>>();
+        let Some((color, lengths)) = tokens.split_last() else {
+            return false;
+        };
+        color.starts_with('#')
+            && (2..=4).contains(&lengths.len())
+            && lengths.iter().all(|length| length.ends_with("px"))
+    };
+    if canonical.split(", ").all(local_layer) {
+        m::StyleValue::Keyword { value: canonical }
+    } else {
+        raw_unresolved(
+            raw,
+            "box-shadow layer needs pixel lengths and an explicit color to resolve locally",
+        )
+    }
 }
 
 fn longhand(css_property: &str, raw: &str) -> m::BuiltCssLonghand {
@@ -5278,6 +5323,97 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn keyword(value: &str) -> m::StyleValue {
+        m::StyleValue::Keyword {
+            value: value.into(),
+        }
+    }
+
+    #[test]
+    fn built_box_shadow_lists_resolve_to_the_canonical_model_keyword() {
+        // Values copied from a compiled Astro stylesheet (`.site-header`, `.card`,
+        // `.btn.ghost`) and common built-CSS spellings.
+        for (raw, expected) in [
+            ("0px 1px 3px 0px #0f172a1a", "0px 1px 3px #0f172a1a"),
+            (
+                "0px 10px 15px -3px #0f172a1f,0px 4px 6px -4px #0f172a1a",
+                "0px 10px 15px -3px #0f172a1f, 0px 4px 6px -4px #0f172a1a",
+            ),
+            (
+                "inset 0px 1px 2px 0px #0f172a14",
+                "inset 0px 1px 2px #0f172a14",
+            ),
+            (
+                "0 4px 12px rgba(15, 23, 42, 0.08)",
+                "0px 4px 12px #0f172a14",
+            ),
+            ("#336699 1px 2px", "1px 2px #336699"),
+            ("0 0 0 2px transparent", "0px 0px 0px 2px #00000000"),
+            ("none", "none"),
+            ("NONE", "none"),
+            ("inherit", "inherit"),
+        ] {
+            assert_eq!(typed_value("box-shadow", raw), keyword(expected), "{raw}");
+        }
+    }
+
+    #[test]
+    fn built_box_shadow_outside_the_local_grammar_stays_unresolved() {
+        for raw in [
+            // An omitted color is `currentcolor`, an element property.
+            "0 0 0 2px",
+            "1px 2px currentcolor",
+            // Font-relative lengths depend on the element.
+            "0 0.25rem 0.5rem #000",
+            // Negative blur and too many lengths are invalid.
+            "0 0 -1px #000",
+            "1px 2px 3px 4px 5px #000",
+            // One unsupported layer keeps the whole list unresolved.
+            "0 1px 2px #000, 0 0 1em #000",
+            "1px",
+            "",
+        ] {
+            assert!(
+                matches!(
+                    typed_value("box-shadow", raw),
+                    m::StyleValue::Unresolved { .. }
+                ),
+                "{raw}: {:?}",
+                typed_value("box-shadow", raw)
+            );
+        }
+    }
+
+    #[test]
+    fn compiled_stylesheet_box_shadow_rules_write_one_resolved_longhand() {
+        // Rules copied from the compiled Astro stylesheet of the desktop evidence fixture.
+        let css = ".site-header{height:64px;box-shadow:0px 1px 3px 0px #0f172a1a}\n\
+            .card{width:340px;box-shadow:0px 10px 15px -3px #0f172a1f,0px 4px 6px -4px #0f172a1a;overflow:hidden}\n\
+            .btn.ghost{background:#ffffff;box-shadow:inset 0px 1px 2px 0px #0f172a14}";
+        let file = crate::StylesheetFile::parse("dist/_astro/site.css", css.to_owned())
+            .expect("parse compiled stylesheet");
+        let table = parse_file(&file).model;
+        let shadows = table
+            .rules
+            .iter()
+            .flat_map(|rule| &rule.declarations)
+            .filter(|declaration| declaration.css_property == "box-shadow")
+            .map(|declaration| {
+                assert_eq!(declaration.longhands.len(), 1, "{declaration:#?}");
+                assert_eq!(declaration.longhands[0].css_property, "box-shadow");
+                declaration.longhands[0].value.clone()
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            shadows,
+            [
+                keyword("0px 1px 3px #0f172a1a"),
+                keyword("0px 10px 15px -3px #0f172a1f, 0px 4px 6px -4px #0f172a1a"),
+                keyword("inset 0px 1px 2px #0f172a14"),
+            ]
+        );
+    }
 
     #[test]
     fn empty_standard_declaration_value_keeps_declaration_text_as_unresolved() {
