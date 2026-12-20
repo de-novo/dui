@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { decodeOverview } from "../apps/canvas/src/data/overview.ts";
+import { decodeOverview } from "./lib/overview.ts";
 
 const root = resolve(import.meta.dirname, "..");
 const binary = process.env.DUI_BIN || join(root, "target/debug/dui");

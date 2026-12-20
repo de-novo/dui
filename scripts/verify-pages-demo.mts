@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { projects } from "./prepare-showcase.mts";
 import { checkCanvas } from "./showcase-canvas.mts";
 import { checkPack, measure } from "./showcase-pack.mts";
-import type { Comparison } from "../apps/canvas/src/data/comparison.ts";
+import type { Comparison } from "./lib/comparison.ts";
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
@@ -708,7 +708,7 @@ async function dogfoodAudit(port: number) {
         failures.push(`${key}: ${run.coverage.verified}/${run.coverage.attempted} cells verified`);
       const audit = await dui(
         binary,
-        ["audit", run.output, "--design", path.join(root, "apps/canvas/audit/dui.json")],
+        ["audit", run.output, "--design", path.join(root, "scripts/lib/audit/dui.json")],
         env,
       );
       if (audit.status === 5) {

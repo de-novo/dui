@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
 import { crc32, deflateSync } from "node:zlib";
-import type { Comparison, ComparisonFrame } from "../apps/canvas/src/data/comparison.ts";
+import type { Comparison, ComparisonFrame } from "./lib/comparison.ts";
 import type { ShowcaseProject } from "./prepare-showcase.mts";
 import { checkPack, installComparisons, match } from "./showcase-pack.mts";
 

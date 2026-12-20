@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { decodeOverview } from "../apps/canvas/src/data/overview.ts";
+import { decodeOverview } from "./lib/overview.ts";
 import { withChromiumPage } from "./chromium-page.mts";
 import { startDuiOpen } from "./dui-open.mts";
 import { viewerViewports } from "./verify-viewer-themes.mts";

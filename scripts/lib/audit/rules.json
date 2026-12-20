@@ -1,0 +1,18 @@
+{
+  "localPath": [
+    "^/(tmp|private|var|Users|home|runner)/",
+    "^[A-Za-z]:\\\\",
+    "DerivedData/",
+    "SourcePackages/checkouts/"
+  ],
+  "tapTarget": {
+    "maxViewportWidth": 430,
+    "minSize": 24
+  },
+  "keyboard": {
+    "focusVisible": true,
+    "reachable": true,
+    "escapeDismisses": true,
+    "focusReturns": true
+  }
+}
