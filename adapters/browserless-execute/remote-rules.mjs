@@ -2,6 +2,43 @@ export function mimeEssence(type) {
   return typeof type === 'string' ? type.split(';', 1)[0].trim().toLowerCase() : null;
 }
 
+export function stylesheetContentTypeRefused(contentType) {
+  const essence = mimeEssence(contentType);
+  return essence !== null
+    && essence !== ''
+    && essence !== 'text/css'
+    && essence !== 'application/x-unknown-content-type';
+}
+
+// HTML "process the linked resource" for a remote stylesheet. Every remote response is
+// cross-origin, so the quirks-mode exception never applies: only text/css is applied as
+// proven CSS, declared non-text/css types are refused, and untyped responses (absent or
+// empty Content-Type, or application/x-unknown-content-type) stay unknown because Chrome
+// still applies them.
+export function remoteStylesheetDecision(entry, href) {
+  if (entry?.status !== 'fetched') {
+    return { outcome: 'unavailable', reason: `remote stylesheet ${href} was not read: ${entry?.reason ?? 'no copy'}` };
+  }
+  const type = typeof entry.contentType === 'string' ? entry.contentType : null;
+  if (mimeEssence(type) === 'text/css') return { outcome: 'accepted', contentType: type };
+  const refused = typeof entry.stylesheetRefused === 'boolean'
+    ? entry.stylesheetRefused
+    : stylesheetContentTypeRefused(type);
+  if (!refused) {
+    const described = type === null ? 'no content type' : (type.trim() === '' ? 'empty content type' : type);
+    return {
+      outcome: 'unknown',
+      contentType: type ?? undefined,
+      reason: `remote stylesheet ${href} content type is not proven (${described}); a browser may still apply it as CSS`,
+    };
+  }
+  return {
+    outcome: 'refused',
+    contentType: type ?? undefined,
+    reason: `remote stylesheet ${href} is served as ${type ?? 'no content type'}, not text/css; a browser refuses a cross-origin stylesheet that is not text/css, so it contributes no rules and its link fires error`,
+  };
+}
+
 export function remoteBodyBytes(entry) {
   if (typeof entry?.bodyBase64 === 'string') return Buffer.from(entry.bodyBase64, 'base64');
   if (typeof entry?.body === 'string') return Buffer.from(entry.body, 'utf8');

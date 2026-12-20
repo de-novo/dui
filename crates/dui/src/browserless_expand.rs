@@ -6143,8 +6143,11 @@ const RUNTIME_IMPORT_DEPTH: usize = 4;
 
 /// Why the `@import` closure of a readable sheet is not represented exactly, if it is not.
 /// A remote import is resolved against the sheet's URL and read from the remote resources
-/// the shell passed to the executor (#935). A browser refuses a cross-origin response that is
-/// not `text/css`, so such an import contributes no rules. A fetched import whose rules could
+/// the shell passed to the executor (#935). A browser certainly refuses a cross-origin
+/// response with a declared non-`text/css` content type, so such an import contributes no
+/// rules; an untyped response (absent or empty `Content-Type`, or
+/// `application/x-unknown-content-type`) is not a proven refusal because Chrome still
+/// applies it, so it leaves its owning sheet unknown. A fetched import whose rules could
 /// change a cell is not placed in the runtime table yet, so the sheet stays unknown; any
 /// other import that was not read is unknown too.
 fn runtime_sheet_import_gap(
@@ -6182,13 +6185,25 @@ fn runtime_sheet_import_gap(
             return Some(format!("remote @import {url} was not read: {reason}"));
         }
         let content_type = entry.get("contentType").and_then(Value::as_str);
+        let refused = entry
+            .get("stylesheetRefused")
+            .and_then(Value::as_bool)
+            .unwrap_or_else(|| {
+                dui_built_css::remote::stylesheet_content_type_refused(content_type)
+            });
+        if refused {
+            // A browser certainly refuses a declared non-text/css response: no rules.
+            continue;
+        }
         if content_type
             .map(dui_built_css::remote::mime_essence)
             .as_deref()
             != Some("text/css")
         {
-            // A browser refuses it: no rules.
-            continue;
+            let described = dui_built_css::remote::describe_content_type(content_type);
+            return Some(format!(
+                "remote @import {url} content type is not proven ({described}); a browser may still apply it as CSS"
+            ));
         }
         let body = entry
             .get("body")
@@ -14749,6 +14764,18 @@ mod tests {
             "https://cdn.example.invalid/image.css": {
                 "status": "fetched", "contentType": "image/png", "body": ""
             },
+            "https://cdn.example.invalid/plain.css": {
+                "status": "fetched", "contentType": "text/plain", "body": "", "stylesheetRefused": true
+            },
+            "https://cdn.example.invalid/absent.css": {
+                "status": "fetched", "contentType": null, "body": "", "stylesheetRefused": false
+            },
+            "https://cdn.example.invalid/empty.css": {
+                "status": "fetched", "contentType": "", "body": "", "stylesheetRefused": false
+            },
+            "https://cdn.example.invalid/unknown.css": {
+                "status": "fetched", "contentType": "application/x-unknown-content-type", "body": "", "stylesheetRefused": false
+            },
             "https://cdn.example.invalid/offline.css": {
                 "status": "unavailable", "reason": "offline: the remote resource cache has no copy"
             }
@@ -14761,11 +14788,35 @@ mod tests {
             gap("@import \"https://fonts.example.invalid/fonts.css\";.x{color:red}"),
             None
         );
-        // A browser refuses a cross-origin non-CSS response: no rules.
+        // A browser refuses a declared cross-origin non-CSS response: no rules.
         assert_eq!(
             gap("@import url(https://cdn.example.invalid/image.css);"),
             None
         );
+        assert_eq!(
+            gap("@import url(https://cdn.example.invalid/plain.css);"),
+            None
+        );
+        // Untyped responses are not proven refusals because Chrome still applies them,
+        // so they leave the owning sheet unknown with their precise reason.
+        for (url, expected_label) in [
+            ("https://cdn.example.invalid/absent.css", "no content type"),
+            (
+                "https://cdn.example.invalid/empty.css",
+                "empty content type",
+            ),
+            (
+                "https://cdn.example.invalid/unknown.css",
+                "application/x-unknown-content-type",
+            ),
+        ] {
+            let reason = gap(&format!("@import url({url});"))
+                .unwrap_or_else(|| panic!("{url} must leave the owning sheet unknown"));
+            assert!(
+                reason.contains("content type is not proven") && reason.contains(expected_label),
+                "{url}: {reason}"
+            );
+        }
         assert!(
             gap("@import \"https://cdn.example.invalid/rules.css\";")
                 .is_some_and(|reason| reason.contains("does not place"))
