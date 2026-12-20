@@ -3802,6 +3802,253 @@ async function main(): Promise<void> {
     assert.equal(fluid.heightAttribute, null, JSON.stringify(fluid));
     await cdp.closePage(fluidPage.page);
 
+    // A non-fill fit may use only the natural dimensions proven in the model. Loaded bytes
+    // give Chrome the same fact, but render-web must not rely on that unrecorded knowledge.
+    const fitEvidenceImage = (id: string, proven: boolean): Json => ({
+      kind: "element",
+      id,
+      tag: "img",
+      props: {
+        assetSrc: { kind: "literal", value: lazyAsset },
+        alt: { kind: "literal", value: "" },
+        style: {
+          kind: "object",
+          properties: {
+            objectFit: { kind: "literal", value: "cover" },
+            objectPosition: { kind: "literal", value: "25% 75%" },
+          },
+        },
+        ...(proven
+          ? {
+              intrinsicWidth: { kind: "literal", value: 1 },
+              intrinsicHeight: { kind: "literal", value: 1 },
+            }
+          : {}),
+      },
+      style: [
+        declaration("width", { kind: "length", unit: "px", value: 40 }),
+        declaration("height", { kind: "length", unit: "px", value: 20 }),
+        declaration("replacedContentFit", { kind: "keyword", value: "cover" }),
+        declaration("replacedContentPosition", {
+          kind: "position",
+          x: { alignment: 0.25 },
+          y: { alignment: 0.75 },
+        }),
+      ],
+      children: [],
+      location,
+    });
+    const fitEvidenceCanvas = (id: string, props: Json = {}): Json => ({
+      kind: "element",
+      id,
+      tag: "canvas",
+      props,
+      style: [
+        declaration("width", { kind: "length", unit: "px", value: 40 }),
+        declaration("height", { kind: "length", unit: "px", value: 20 }),
+        declaration("replacedContentFit", { kind: "keyword", value: "cover" }),
+        declaration("replacedContentPosition", {
+          kind: "position",
+          x: { alignment: 0.25 },
+          y: { alignment: 0.75 },
+        }),
+      ],
+      children: [],
+      location,
+    });
+    const fitEvidenceModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "fit-evidence-root",
+            tag: "main",
+            children: [
+              fitEvidenceImage("fit-evidence-known", true),
+              fitEvidenceImage("fit-evidence-unknown", false),
+              fitEvidenceCanvas("fit-evidence-canvas", {
+                width: { kind: "literal", value: 40 },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-default-canvas"),
+              fitEvidenceCanvas("fit-evidence-invalid-canvas", {
+                width: { kind: "literal", value: "invalid" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-decimal-zero-canvas", {
+                width: { kind: "literal", value: "0.5" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-plus-canvas", {
+                width: { kind: "literal", value: " +42" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-trailing-canvas", {
+                width: { kind: "literal", value: "42junk" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-negative-canvas", {
+                width: { kind: "literal", value: "-1" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-negative-zero-canvas", {
+                width: { kind: "literal", value: "-0" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-max-canvas", {
+                width: { kind: "literal", value: "2147483647" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-too-large-canvas", {
+                width: { kind: "literal", value: "2147483648" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-negative-large-canvas", {
+                width: { kind: "literal", value: "-2147483648" },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-long-zero-canvas", {
+                width: {
+                  kind: "literal",
+                  value: "0000000000000000000000000000000000000000000000000000000000000000",
+                },
+                height: { kind: "literal", value: 20 },
+              }),
+              fitEvidenceCanvas("fit-evidence-zero-canvas", {
+                width: { kind: "literal", value: 0 },
+                height: { kind: "literal", value: 20 },
+              }),
+              {
+                kind: "element",
+                id: "fit-evidence-unresolved-fit",
+                tag: "img",
+                props: {
+                  assetSrc: { kind: "literal", value: lazyAsset },
+                  alt: { kind: "literal", value: "" },
+                  intrinsicWidth: { kind: "literal", value: 1 },
+                  intrinsicHeight: { kind: "literal", value: 1 },
+                },
+                style: [
+                  declaration("width", { kind: "length", unit: "px", value: 40 }),
+                  declaration("height", { kind: "length", unit: "px", value: 20 }),
+                  declaration("replacedContentFit", {
+                    kind: "unresolved",
+                    text: "var(--fit)",
+                    reason: "Cannot prove the winning built CSS cascade",
+                  }),
+                  declaration("replacedContentPosition", {
+                    kind: "position",
+                    x: { alignment: 0.25 },
+                    y: { alignment: 0.75 },
+                  }),
+                ],
+                children: [],
+                location,
+              },
+            ],
+            location,
+          },
+        },
+      ],
+    };
+    const fitEvidencePage = await openModel(cdp, scratch, "fit-evidence", fitEvidenceModel, {
+      component: "root",
+      unresolvedLabels: false,
+      assetBaseUrl: pathToFileURL(`${scratch}/`).href,
+    });
+    await cdp.evaluate(fitEvidencePage.page, "window.__duiRenderSettled", true);
+    const fitEvidence = (await cdp.evaluate(
+      fitEvidencePage.page,
+      `(() => {
+        const read = (id) => {
+          const image = document.querySelector('[data-dui-node="' + id + '"]');
+          return {
+            fit: image instanceof HTMLElement ? image.style.objectFit : 'missing',
+            position: image instanceof HTMLElement ? image.style.objectPosition : 'missing',
+            unresolved: image instanceof HTMLElement ? image.dataset.duiUnresolved ?? '' : 'missing',
+          };
+        };
+        return {
+          known: read('fit-evidence-known'),
+          unknown: read('fit-evidence-unknown'),
+          zeroCanvas: read('fit-evidence-zero-canvas'),
+          canvas: read('fit-evidence-canvas'),
+          defaultCanvas: read('fit-evidence-default-canvas'),
+          invalidCanvas: read('fit-evidence-invalid-canvas'),
+          decimalZeroCanvas: read('fit-evidence-decimal-zero-canvas'),
+          plusCanvas: read('fit-evidence-plus-canvas'),
+          trailingCanvas: read('fit-evidence-trailing-canvas'),
+          negativeCanvas: read('fit-evidence-negative-canvas'),
+          negativeZeroCanvas: read('fit-evidence-negative-zero-canvas'),
+          maxCanvas: read('fit-evidence-max-canvas'),
+          tooLargeCanvas: read('fit-evidence-too-large-canvas'),
+          negativeLargeCanvas: read('fit-evidence-negative-large-canvas'),
+          longZeroCanvas: read('fit-evidence-long-zero-canvas'),
+          unresolvedFit: read('fit-evidence-unresolved-fit'),
+        };
+      })()`,
+    )) as Json;
+    assert.deepEqual(
+      fitEvidence.known,
+      { fit: "cover", position: "25% 75%", unresolved: "" },
+      JSON.stringify(fitEvidence),
+    );
+    assert.equal(fitEvidence.unknown.fit, "", JSON.stringify(fitEvidence));
+    assert.equal(fitEvidence.unknown.position, "", JSON.stringify(fitEvidence));
+    assert.match(
+      String(fitEvidence.unknown.unresolved),
+      /replacedContentFit/,
+      JSON.stringify(fitEvidence),
+    );
+    const appliedFit = { fit: "cover", position: "25% 75%", unresolved: "" };
+    for (const provenCanvas of [
+      fitEvidence.canvas,
+      fitEvidence.defaultCanvas,
+      fitEvidence.invalidCanvas,
+      fitEvidence.plusCanvas,
+      fitEvidence.trailingCanvas,
+      fitEvidence.negativeCanvas,
+      fitEvidence.maxCanvas,
+      fitEvidence.negativeLargeCanvas,
+    ]) {
+      assert.deepEqual(provenCanvas, appliedFit, JSON.stringify(fitEvidence));
+    }
+    assert.equal(fitEvidence.tooLargeCanvas.fit, "", JSON.stringify(fitEvidence));
+    assert.equal(fitEvidence.tooLargeCanvas.position, "", JSON.stringify(fitEvidence));
+    assert.match(
+      String(fitEvidence.tooLargeCanvas.unresolved),
+      /replacedContentFit/,
+      JSON.stringify(fitEvidence),
+    );
+    for (const zeroCanvas of [
+      fitEvidence.decimalZeroCanvas,
+      fitEvidence.negativeZeroCanvas,
+      fitEvidence.longZeroCanvas,
+      fitEvidence.zeroCanvas,
+    ]) {
+      assert.equal(zeroCanvas.fit, "", JSON.stringify(fitEvidence));
+      assert.equal(zeroCanvas.position, "", JSON.stringify(fitEvidence));
+      assert.match(
+        String(zeroCanvas.unresolved),
+        /replacedContentFit/,
+        JSON.stringify(fitEvidence),
+      );
+    }
+    assert.equal(fitEvidence.unresolvedFit.fit, "", JSON.stringify(fitEvidence));
+    assert.equal(fitEvidence.unresolvedFit.position, "", JSON.stringify(fitEvidence));
+    assert.match(
+      String(fitEvidence.unresolvedFit.unresolved),
+      /replacedContentFit/,
+      JSON.stringify(fitEvidence),
+    );
+    await cdp.closePage(fitEvidencePage.page);
+
     // Font-face declarations are evidence, not permission to use a font. Only a face whose
     // owning sheet execution proved screen-applicable is installed; an unknown face marks text
     // that depends on it unresolved instead of letting a fallback measurement look intentional.
@@ -4020,6 +4267,25 @@ async function main(): Promise<void> {
     assert.equal(visCheck.tabSize, "4");
     await cdp.closePage(visPage.page);
 
+    const listMarkerFont = {
+      kind: "resolved",
+      family: { kind: "keyword", value: "serif" },
+      size: { kind: "length", value: 16, unit: "px" },
+      weight: { kind: "keyword", value: "normal" },
+      style: { kind: "keyword", value: "normal" },
+      letterSpacing: { kind: "keyword", value: "normal" },
+      lineHeight: { kind: "keyword", value: "normal" },
+      whiteSpace: { kind: "keyword", value: "pre" },
+      textTransform: { kind: "keyword", value: "none" },
+      variantNumeric: { kind: "keyword", value: "tabular-nums" },
+    };
+    const listMarker = (content: Json) => ({
+      position: { kind: "outside" },
+      content,
+      font: listMarkerFont,
+      location,
+    });
+    const squareMarker = listMarker({ kind: "text", text: "\u25aa ", counterStyle: "square" });
     const listStyleModel: Json = {
       schemaVersion: 1,
       extractor: { name: "render-web-test", version: "0" },
@@ -4039,6 +4305,7 @@ async function main(): Promise<void> {
                 kind: "element",
                 id: "list-inherited",
                 tag: "li",
+                marker: squareMarker,
                 children: [text("list-inherited-text", "inherited")],
                 location,
               },
@@ -4046,6 +4313,7 @@ async function main(): Promise<void> {
                 kind: "element",
                 id: "list-none",
                 tag: "li",
+                marker: listMarker({ kind: "none" }),
                 style: [declaration("listStyleType", { kind: "keyword", value: "none" })],
                 children: [text("list-none-text", "none")],
                 location,
@@ -4054,6 +4322,7 @@ async function main(): Promise<void> {
                 kind: "element",
                 id: "list-explicit-inherit",
                 tag: "li",
+                marker: squareMarker,
                 style: [declaration("listStyleType", { kind: "keyword", value: "inherit" })],
                 children: [text("list-explicit-inherit-text", "explicit")],
                 location,
@@ -4062,6 +4331,10 @@ async function main(): Promise<void> {
                 kind: "element",
                 id: "list-unresolved",
                 tag: "li",
+                marker: listMarker({
+                  kind: "unresolved",
+                  reason: "Cannot prove list-style-type",
+                }),
                 style: [
                   declaration("listStyleType", {
                     kind: "unresolved",
@@ -4094,6 +4367,7 @@ async function main(): Promise<void> {
           explicit: getComputedStyle(explicit).listStyleType,
           unresClass: unres.className,
           unresDataset: unres.dataset.duiUnresolved ?? '',
+          unresContent: unres.getAttribute('data-dui-marker-content'),
         };
       })()`,
     )) as Json;
@@ -4101,7 +4375,9 @@ async function main(): Promise<void> {
     assert.equal(listCheck.none, "none");
     assert.equal(listCheck.explicit, "square");
     assert.match(String(listCheck.unresClass), /dui-unresolved/);
-    assert.match(String(listCheck.unresDataset), /listStyleType/);
+    assert.match(String(listCheck.unresDataset), /listMarker/);
+    assert.doesNotMatch(String(listCheck.unresDataset), /listStyleType/);
+    assert.equal(listCheck.unresContent, null);
     await cdp.closePage(listPage.page);
 
     const relativeFontModel: Json = {

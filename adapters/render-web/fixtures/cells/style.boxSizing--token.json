@@ -312,7 +312,7 @@
                 "property": "boxSizing",
                 "value": {
                   "kind": "keyword",
-                  "value": "border-box"
+                  "value": "content-box"
                 },
                 "from": {
                   "syntax": "inline",

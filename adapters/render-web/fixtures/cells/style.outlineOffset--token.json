@@ -330,7 +330,7 @@
                 "property": "outlineOffset",
                 "value": {
                   "kind": "length",
-                  "value": 3,
+                  "value": 16,
                   "unit": "px"
                 },
                 "from": {

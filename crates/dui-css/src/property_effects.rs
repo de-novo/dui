@@ -496,14 +496,18 @@ mod tests {
         for property in [
             "clip-rule",
             "mask-type",
+            "fill",
             "fill-rule",
             "fill-opacity",
+            "stroke",
             "stroke-opacity",
+            "stroke-width",
             "paint-order",
             "color-interpolation",
             "stop-color",
             "stop-opacity",
             "forced-color-adjust",
+            "stroke-linejoin",
         ] {
             let effect = classify(property);
             assert!(effect.affects_paint && effect.degrades(), "{property}");
@@ -512,12 +516,7 @@ mod tests {
                 "{property}"
             );
         }
-        for property in [
-            "contain",
-            "transform-box",
-            "stroke-linejoin",
-            "unknown-geometry",
-        ] {
+        for property in ["contain", "transform-box", "unknown-geometry"] {
             assert!(classify(property).affects_layout, "{property}");
         }
     }
@@ -592,13 +591,18 @@ mod tests {
             filter.affects_paint && !filter.affects_layout && filter.degrades(),
             "filter is paint-only after layout in Filter Effects 1 §2"
         );
-        for property in ["mix-blend-mode", "unknown-future-prop"] {
+        for property in ["mix-blend-mode", "isolation"] {
             let effect = classify(property);
             assert!(
-                effect.affects_paint && effect.affects_layout && effect.degrades(),
-                "{property} must default conservatively to degrading paint and layout"
+                effect.affects_paint && !effect.affects_layout && effect.degrades(),
+                "{property} is paint-only in the spec-derived effects table"
             );
         }
+        let unknown = classify("unknown-future-prop");
+        assert!(
+            unknown.affects_paint && unknown.affects_layout && unknown.degrades(),
+            "unknown-future-prop must default conservatively to degrading paint and layout"
+        );
     }
 
     #[test]

@@ -274,7 +274,7 @@
                 "property": "background",
                 "value": {
                   "kind": "color",
-                  "value": "#3366cc"
+                  "value": "#ff00aa"
                 },
                 "from": {
                   "syntax": "inline",

@@ -330,7 +330,7 @@
                 "property": "outlineWidth",
                 "value": {
                   "kind": "length",
-                  "value": 4,
+                  "value": 17,
                   "unit": "px"
                 },
                 "from": {

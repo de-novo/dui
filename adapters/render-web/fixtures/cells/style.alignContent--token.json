@@ -183,7 +183,7 @@
                 "property": "alignContent",
                 "value": {
                   "kind": "keyword",
-                  "value": "spaceAround"
+                  "value": "start"
                 },
                 "from": {
                   "syntax": "inline",

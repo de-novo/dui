@@ -1102,13 +1102,13 @@ test("inherited document declarations stay inside the preview style element", ()
   const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page"));
   for (const output of [result.markup, result.html]) {
     assert.match(output, /direction:rtl/);
-    assert.match(output, /caption-side:bottom;list-style-type:none/);
+    assert.match(output, /caption-side:bottom/);
     assert.doesNotMatch(output, /escaped/);
   }
-  assert.equal(result.unresolved.length, 1);
+  assert.equal(result.unresolved.length, 0);
 });
 
-test("modeled flow, alignment and paint reach both documents without adding list markers", () => {
+test("modeled flow, alignment and paint reach both documents without raw list-style passthrough", () => {
   const keyword = (property: string, value: string) => ({
     property,
     value: { kind: "keyword" as const, value },
@@ -1162,7 +1162,6 @@ test("modeled flow, alignment and paint reach both documents without adding list
       output.match(new RegExp('data-model-node="' + id + '"[^>]*'))?.[0] ?? "";
     const list = declarations("navigation");
     for (const css of [
-      "list-style-type:none",
       "direction:rtl",
       "justify-items:end",
       "align-content:space-between",
@@ -1171,18 +1170,119 @@ test("modeled flow, alignment and paint reach both documents without adding list
       "aspect-ratio:2",
     ])
       assert.ok(list.includes(css), css);
-    for (const css of [
-      "float:right",
-      "clear:both",
-      "justify-self:start",
-      "align-self:center",
-      "list-style-type:square",
-    ])
+    for (const css of ["float:right", "clear:both", "justify-self:start", "align-self:center"])
       assert.ok(declarations("item").includes(css), css);
     assert.match(declarations("button"), /appearance:none/);
+    assert.doesNotMatch(declarations("item"), /list-style-type:/);
     assert.doesNotMatch(declarations("button"), /list-style-type:/);
   }
   assert.equal(result.unresolved.length, 1);
+  assert.ok(
+    result.unresolved.some((text) => text.includes("list marker evidence is missing")),
+    JSON.stringify(result.unresolved),
+  );
+});
+
+test("list markers draw from expanded marker evidence or report unsupported input", () => {
+  const keyword = (value: string) => ({ kind: "keyword" as const, value });
+  const length = (value: number) => ({ kind: "length" as const, value, unit: "px" as const });
+  const font = {
+    kind: "resolved" as const,
+    family: keyword("Arial, sans-serif"),
+    size: length(24),
+    weight: { kind: "number" as const, value: 700 },
+    style: keyword("normal"),
+    letterSpacing: keyword("normal"),
+    lineHeight: keyword("normal"),
+    whiteSpace: keyword("pre"),
+    textTransform: keyword("none"),
+    variantNumeric: keyword("tabular-nums"),
+  };
+  const marker = (content: Record<string, unknown>, overrides: Record<string, unknown> = {}) => ({
+    position: { kind: "outside" },
+    content,
+    font,
+    color: { kind: "color", value: "#ff0000" },
+    ...overrides,
+  });
+  const item = (id: string, extra: Record<string, unknown>) => ({
+    id,
+    kind: "element" as const,
+    tag: "li",
+    style: [
+      {
+        property: "listStyleType",
+        value: keyword("lower-alpha"),
+        from: { text: "list-style-type:lower-alpha" },
+      },
+    ],
+    ...extra,
+  });
+  const model = modelWithRoot({
+    id: "list",
+    kind: "element",
+    tag: "ol",
+    children: [
+      item("proven", {
+        marker: marker({ kind: "text", text: "a. ", counterStyle: "lower-alpha" }),
+      }),
+      item("symbolic", {
+        marker: marker({ kind: "text", text: "\u2022 ", counterStyle: "disc" }),
+      }),
+      item("unresolved-font", {
+        marker: marker(
+          { kind: "text", text: "b. ", counterStyle: "lower-alpha" },
+          { font: { kind: "unresolved", reason: "marker font test evidence is missing" } },
+        ),
+      }),
+      item("image", {
+        marker: marker({
+          kind: "image",
+          image: { kind: "image", paint: { kind: "solid", color: "#000000" } },
+        }),
+      }),
+      item("none", {
+        marker: marker({ kind: "none" }),
+      }),
+      item("legacy", {}),
+    ],
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page"));
+  for (const output of [result.markup, result.html]) {
+    assert.match(
+      output,
+      /\[data-dui-marker-content\]::marker\{content:attr\(data-dui-marker-content\)\}/,
+    );
+    const declarations = (id: string) =>
+      output.match(new RegExp('data-model-node="' + id + '"[^>]*'))?.[0] ?? "";
+    const proven = declarations("proven");
+    assert.match(proven, /data-dui-marker-content="a\. "/);
+    assert.match(proven, /data-dui-marker-font="resolved"/);
+    assert.match(proven, /list-style-type:none/);
+    assert.match(proven, /list-style-position:outside/);
+    assert.match(proven, /--dui-marker-font-family:Arial, sans-serif/);
+    assert.match(proven, /--dui-marker-font-size:24px/);
+    assert.match(proven, /--dui-marker-font-weight:700/);
+    assert.match(proven, /--dui-marker-color:#ff0000/);
+    assert.doesNotMatch(proven, /list-style-type:lower-alpha/);
+    const symbolic = declarations("symbolic");
+    assert.match(symbolic, /list-style-type:disc/);
+    assert.doesNotMatch(symbolic, /data-dui-marker-content/);
+    for (const id of ["unresolved-font", "image", "none", "legacy"])
+      assert.doesNotMatch(declarations(id), new RegExp("data-dui-marker-content"), id);
+  }
+  assert.ok(
+    result.unresolved.some((text) => text.includes("marker font test evidence is missing")),
+    JSON.stringify(result.unresolved),
+  );
+  assert.ok(
+    result.unresolved.some((text) => text.includes("list marker images are unsupported")),
+    JSON.stringify(result.unresolved),
+  );
+  assert.ok(
+    result.unresolved.some((text) => text.includes("list marker evidence is missing")),
+    JSON.stringify(result.unresolved),
+  );
 });
 
 test("word-break reaches both canvas documents without inventing an unresolved value", () => {
@@ -1597,5 +1697,145 @@ test("passive phrasing elements preserve text and direction without enabling mar
     assert.match(markup, /<bdi\b[^>]*dir="rtl"[^>]*>שלום<\/bdi>/);
     assert.match(markup, /<wbr\b/);
     assert.doesNotMatch(markup, /shouldNeverRun|onclick=/);
+  }
+});
+
+function paintRectModel(rect: Partial<ModelNode>): Model {
+  return modelWithRoot({
+    id: "frame",
+    kind: "element",
+    tag: "div",
+    children: [
+      {
+        id: "icon",
+        kind: "element",
+        tag: "svg",
+        props: { viewBox: { kind: "literal", value: "0 0 120 100" } },
+        children: [
+          {
+            id: "rect",
+            kind: "element",
+            tag: "rect",
+            props: {
+              x: { kind: "literal", value: "20" },
+              y: { kind: "literal", value: "20" },
+              width: { kind: "literal", value: "80" },
+              height: { kind: "literal", value: "60" },
+              fill: { kind: "literal", value: "#ff0000" },
+            },
+            ...rect,
+          } as ModelNode,
+        ],
+      },
+    ],
+  });
+}
+
+test("vector paint winners apply as inline css and suppress the raw presentation attribute", () => {
+  const model = paintRectModel({
+    style: [
+      {
+        property: "fillPaint",
+        value: { kind: "color", value: "#0080ff", css: "#0080ff" },
+        from: { text: "fill: #0080ff;" },
+      },
+    ],
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 1440 }));
+  for (const markup of [result.html, result.markup]) {
+    const rect = markup.match(/<rect\b[^>]*>/)?.[0] ?? "";
+    assert.ok(rect, "rect element renders");
+    assert.match(rect, /fill:\s*#0080ff/);
+    assert.doesNotMatch(rect, /fill="#ff0000"/);
+  }
+});
+
+test("vector paint dash pattern serializes as the stroke-dasharray list", () => {
+  const model = paintRectModel({
+    style: [
+      {
+        property: "strokePaint",
+        value: { kind: "color", value: "#0000ff", css: "#0000ff" },
+        from: { text: "stroke: #0000ff;" },
+      },
+      {
+        property: "strokeDashArray",
+        value: {
+          kind: "dashPattern",
+          dashes: [
+            { value: 12, unit: "px" },
+            { value: 6, unit: "px" },
+          ],
+        },
+        from: { text: "stroke-dasharray: 12 6;" },
+      },
+    ],
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 1440 }));
+  for (const markup of [result.html, result.markup]) {
+    const rect = markup.match(/<rect\b[^>]*>/)?.[0] ?? "";
+    assert.match(rect, /stroke-dasharray:\s*12px 6px/);
+    assert.match(rect, /stroke:\s*#0000ff/);
+  }
+});
+
+test("unresolved vector paint evidence suppresses the raw presentation attribute", () => {
+  const model = paintRectModel({
+    unresolvedStyle: [
+      {
+        cssProperty: "fill",
+        syntax: "inline",
+        text: "fill: url(#shade);",
+        reason: "SVG paint server references (url() to a gradient or pattern) are not modeled",
+      },
+    ],
+  } as Partial<ModelNode>);
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 1440 }));
+  for (const markup of [result.html, result.markup]) {
+    const rect = markup.match(/<rect\b[^>]*>/)?.[0] ?? "";
+    assert.ok(rect, "rect element renders");
+    assert.doesNotMatch(rect, /fill="#ff0000"/);
+  }
+});
+
+test("without model evidence the source-backed paint attribute copy survives", () => {
+  const model = paintRectModel({});
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 1440 }));
+  for (const markup of [result.html, result.markup]) {
+    const rect = markup.match(/<rect\b[^>]*>/)?.[0] ?? "";
+    assert.ok(rect, "rect element renders");
+    assert.match(rect, /fill="#ff0000"/);
+  }
+});
+
+test("paint evidence is per property: sibling attributes without evidence survive", () => {
+  const model = paintRectModel({
+    props: {
+      x: { kind: "literal", value: "20" },
+      y: { kind: "literal", value: "20" },
+      width: { kind: "literal", value: "80" },
+      height: { kind: "literal", value: "60" },
+      fill: { kind: "literal", value: "#ff0000" },
+      stroke: { kind: "literal", value: "#0000ff" },
+      strokeWidth: { kind: "literal", value: "8" },
+    },
+    style: [
+      {
+        property: "strokePaint",
+        value: { kind: "color", value: "#0080ff", css: "#0080ff" },
+        from: { text: "stroke: #0080ff;" },
+      },
+    ],
+  });
+  const result = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 1440 }));
+  for (const markup of [result.html, result.markup]) {
+    const rect = markup.match(/<rect\b[^>]*>/)?.[0] ?? "";
+    assert.ok(rect, "rect element renders");
+    // stroke has evidence: the attribute is suppressed and the winner paints instead.
+    assert.doesNotMatch(rect, /stroke="#0000ff"/);
+    assert.match(rect, /stroke:\s*#0080ff/);
+    // fill and stroke-width have no evidence: the source facts survive, camelCase included.
+    assert.match(rect, /fill="#ff0000"/);
+    assert.match(rect, /stroke-width="8"/);
   }
 });

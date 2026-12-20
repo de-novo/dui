@@ -201,7 +201,7 @@
                 "property": "textUnderlinePosition",
                 "value": {
                   "kind": "keyword",
-                  "value": "under"
+                  "value": "auto"
                 },
                 "from": {
                   "syntax": "inline",

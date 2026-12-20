@@ -274,7 +274,7 @@
                 "property": "minHeight",
                 "value": {
                   "kind": "length",
-                  "value": 28,
+                  "value": 41,
                   "unit": "px"
                 },
                 "from": {

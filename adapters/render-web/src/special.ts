@@ -10,6 +10,7 @@ import {
   decl,
   keyword,
   length,
+  listScene,
   overflowScene,
   prepareScene,
   sceneArtifacts,
@@ -90,8 +91,11 @@ function unresolvedCell(cell: Cell): { model: Json; spec: Json } {
     reason: cellValue?.reason ?? autoReason ?? "cell fixture",
     ...(cellValue?.refinement ? { refinement: cellValue.refinement } : {}),
   };
-  const scene =
-    cell.property === "textDecorationThickness"
+  const scene = ["listStyleType", "listStylePosition", "listStyleImage"].includes(
+    cell.property ?? "",
+  )
+    ? listScene()
+    : cell.property === "textDecorationThickness"
       ? textScene([decl("textDecorationLine", keyword("underline"))])
       : boxScene();
   const prepared = prepareScene(scene, decl(cell.property ?? "width", value));
@@ -338,6 +342,7 @@ function roleScene(role: string): SceneNode {
         decl("width", length(160)),
         decl("height", length(100)),
         decl("fontSize", length(20)),
+        decl("fontFamily", keyword("serif")),
       ],
       children: [
         {

@@ -274,7 +274,7 @@
                 "property": "maxHeight",
                 "value": {
                   "kind": "length",
-                  "value": 70,
+                  "value": 83,
                   "unit": "px"
                 },
                 "from": {

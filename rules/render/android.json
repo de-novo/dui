@@ -10470,6 +10470,206 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.inlineTruncation=clip",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=ellipsis",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "when.minWidth",
+      "status": "supported",
+      "mapping": "adapter-resolved conditional style plus Compose Modifier.background",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "when.maxWidth",
+      "status": "supported",
+      "mapping": "adapter-resolved conditional style plus Compose Modifier.background",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "when.interaction",
+      "status": "supported",
+      "mapping": "adapter-resolved conditional style plus Compose Modifier.background",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "when.colorScheme",
+      "status": "supported",
+      "mapping": "adapter-resolved conditional style plus Compose Modifier.background",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "when.expr",
+      "status": "supported",
+      "mapping": "adapter-resolved conditional style plus Compose Modifier.background",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "node.layer",
+      "status": "supported",
+      "mapping": "Compose Column/Box native layout with Modifier.padding and Modifier.background",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "role.container",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "role.text",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "role.image",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "role.button",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "role.textField",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "role.list",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "role.listItem",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "role.scroll",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "role.link",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "motion.trigger.state",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "motion.trigger.presence",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "motion.trigger.gesture",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "motion.trigger.scroll",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "motion.easing.linear",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "motion.easing.ease",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "motion.easing.ease-in",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "motion.easing.ease-out",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "motion.easing.ease-in-out",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "motion.easing.cubicBezier",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
       "cell": "style.outlineColor=color",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
@@ -11024,181 +11224,6 @@
     },
     {
       "cell": "style.outlineOffset=unresolved",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "when.minWidth",
-      "status": "supported",
-      "mapping": "adapter-resolved conditional style plus Compose Modifier.background",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "when.maxWidth",
-      "status": "supported",
-      "mapping": "adapter-resolved conditional style plus Compose Modifier.background",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "when.interaction",
-      "status": "supported",
-      "mapping": "adapter-resolved conditional style plus Compose Modifier.background",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "when.colorScheme",
-      "status": "supported",
-      "mapping": "adapter-resolved conditional style plus Compose Modifier.background",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "when.expr",
-      "status": "supported",
-      "mapping": "adapter-resolved conditional style plus Compose Modifier.background",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "node.layer",
-      "status": "supported",
-      "mapping": "Compose Column/Box native layout with Modifier.padding and Modifier.background",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "role.container",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "role.text",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "role.image",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "role.button",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "role.textField",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "role.list",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "role.listItem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "role.scroll",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "role.link",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "motion.trigger.state",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "motion.trigger.presence",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "motion.trigger.gesture",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "motion.trigger.scroll",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "motion.easing.linear",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "motion.easing.ease",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "motion.easing.ease-in",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "motion.easing.ease-out",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "motion.easing.ease-in-out",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "fixture": "adapters/render-android/fixtures/cells.json",
-      "check": "python3 adapters/render-android/tools/check.py"
-    },
-    {
-      "cell": "motion.easing.cubicBezier",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
       "fixture": "adapters/render-android/fixtures/cells.json",

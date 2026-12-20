@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "scripts/probe-list-marker-chrome.mts",
+  "browser": {
+    "executableVersion": "Google Chrome for Testing 159.0.8154.6",
+    "platform": "darwin arm64",
+    "deviceScaleFactor": 1
+  },
+  "viewport": {
+    "width": 320,
+    "height": 500
+  },
+  "fontFamily": "Arial",
+  "fontMetrics": [
+    {
+      "size": 16,
+      "ascent": 14,
+      "descent": 3,
+      "normalLineHeight": 18
+    },
+    {
+      "size": 32,
+      "ascent": 29,
+      "descent": 7,
+      "normalLineHeight": 37
+    }
+  ],
+  "textWidths": [
+    {
+      "text": "alpha",
+      "size": 16,
+      "width": 39.148438
+    },
+    {
+      "text": "• ",
+      "size": 16,
+      "width": 10.046875
+    },
+    {
+      "text": "▪ ",
+      "size": 16,
+      "width": 10.117188
+    },
+    {
+      "text": "1. ",
+      "size": 16,
+      "width": 17.789063
+    },
+    {
+      "text": "a. ",
+      "size": 16,
+      "width": 17.789063
+    },
+    {
+      "text": "alpha",
+      "size": 32,
+      "width": 78.296875
+    },
+    {
+      "text": "• ",
+      "size": 32,
+      "width": 20.09375
+    },
+    {
+      "text": "▪ ",
+      "size": 32,
+      "width": 20.234375
+    },
+    {
+      "text": "1. ",
+      "size": 32,
+      "width": 35.578125
+    },
+    {
+      "text": "a. ",
+      "size": 32,
+      "width": 35.578125
+    }
+  ],
+  "cases": [
+    {
+      "id": "ul-outside-disc",
+      "item": {
+        "x": 48,
+        "y": 0,
+        "width": 272,
+        "height": 18
+      },
+      "content": {
+        "x": 0,
+        "y": 0,
+        "width": 39.15625,
+        "height": 17
+      },
+      "firstLineBaseline": 14,
+      "marker": {
+        "x": -17,
+        "y": 0,
+        "width": 7,
+        "height": 18,
+        "text": "• "
+      }
+    },
+    {
+      "id": "ul-inside-disc",
+      "item": {
+        "x": 48,
+        "y": 18,
+        "width": 272,
+        "height": 18
+      },
+      "content": {
+        "x": 22,
+        "y": 0,
+        "width": 39.15625,
+        "height": 17
+      },
+      "firstLineBaseline": 14,
+      "marker": {
+        "x": -1,
+        "y": 0,
+        "width": 7,
+        "height": 17,
+        "text": "• "
+      }
+    },
+    {
+      "id": "ul-outside-square",
+      "item": {
+        "x": 48,
+        "y": 36,
+        "width": 272,
+        "height": 18
+      },
+      "content": {
+        "x": 0,
+        "y": 0,
+        "width": 39.15625,
+        "height": 17
+      },
+      "firstLineBaseline": 14,
+      "marker": {
+        "x": -17,
+        "y": 0,
+        "width": 7,
+        "height": 18,
+        "text": "■ "
+      }
+    },
+    {
+      "id": "ul-inside-square",
+      "item": {
+        "x": 48,
+        "y": 54,
+        "width": 272,
+        "height": 18
+      },
+      "content": {
+        "x": 22,
+        "y": 0,
+        "width": 39.15625,
+        "height": 17
+      },
+      "firstLineBaseline": 14,
+      "marker": {
+        "x": -1,
+        "y": 0,
+        "width": 7,
+        "height": 17,
+        "text": "■ "
+      }
+    },
+    {
+      "id": "ol-outside-decimal",
+      "item": {
+        "x": 48,
+        "y": 72,
+        "width": 272,
+        "height": 18
+      },
+      "content": {
+        "x": 0,
+        "y": 0,
+        "width": 39.15625,
+        "height": 17
+      },
+      "firstLineBaseline": 14,
+      "marker": {
+        "x": -17.796875,
+        "y": 0,
+        "width": 17.796875,
+        "height": 18,
+        "text": "1. "
+      }
+    },
+    {
+      "id": "ol-inside-decimal",
+      "item": {
+        "x": 48,
+        "y": 90,
+        "width": 272,
+        "height": 18
+      },
+      "content": {
+        "x": 17.796875,
+        "y": 0,
+        "width": 39.15625,
+        "height": 17
+      },
+      "firstLineBaseline": 14,
+      "marker": {
+        "x": 0,
+        "y": 0,
+        "width": 17.796875,
+        "height": 17,
+        "text": "1. "
+      }
+    },
+    {
+      "id": "ol-outside-lower-alpha",
+      "item": {
+        "x": 48,
+        "y": 108,
+        "width": 272,
+        "height": 18
+      },
+      "content": {
+        "x": 0,
+        "y": 0,
+        "width": 39.15625,
+        "height": 17
+      },
+      "firstLineBaseline": 14,
+      "marker": {
+        "x": -17.796875,
+        "y": 0,
+        "width": 17.796875,
+        "height": 18,
+        "text": "a. "
+      }
+    },
+    {
+      "id": "ol-inside-lower-alpha",
+      "item": {
+        "x": 48,
+        "y": 126,
+        "width": 272,
+        "height": 18
+      },
+      "content": {
+        "x": 17.796875,
+        "y": 0,
+        "width": 39.15625,
+        "height": 17
+      },
+      "firstLineBaseline": 14,
+      "marker": {
+        "x": 0,
+        "y": 0,
+        "width": 17.796875,
+        "height": 17,
+        "text": "a. "
+      }
+    },
+    {
+      "id": "large-marker",
+      "item": {
+        "x": 48,
+        "y": 144,
+        "width": 272,
+        "height": 33
+      },
+      "content": {
+        "x": 0,
+        "y": 15,
+        "width": 39.15625,
+        "height": 17
+      },
+      "firstLineBaseline": 29,
+      "marker": {
+        "x": -35.578125,
+        "y": 0,
+        "width": 35.578125,
+        "height": 37,
+        "text": "1. "
+      }
+    },
+    {
+      "id": "none",
+      "item": {
+        "x": 48,
+        "y": 177,
+        "width": 272,
+        "height": 18
+      },
+      "content": {
+        "x": 0,
+        "y": 0,
+        "width": 39.15625,
+        "height": 17
+      },
+      "firstLineBaseline": 14,
+      "marker": null
+    }
+  ]
+}

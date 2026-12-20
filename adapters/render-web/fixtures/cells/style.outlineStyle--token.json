@@ -312,7 +312,7 @@
                 "property": "outlineStyle",
                 "value": {
                   "kind": "keyword",
-                  "value": "dashed"
+                  "value": "none"
                 },
                 "from": {
                   "syntax": "inline",

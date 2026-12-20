@@ -176,6 +176,14 @@ type Value =
   | { kind: "fillLayers"; layers: FillLayer[] }
   | { kind: "transforms"; operations: TransformOperation[] }
   | { kind: "clipShape"; clips: ClipShapeClip[] }
+  | { kind: "dashPattern"; dashes: ModelLength[] }
+  | {
+      kind: "image";
+      paint: FillPaint;
+      intrinsicWidth?: number;
+      intrinsicHeight?: number;
+      intrinsicRatio?: number;
+    }
   | { kind: "token"; token: string; resolved?: Value }
   | { kind: "unresolved"; text: string; reason: string; refinement?: Value };
 type Condition = {
@@ -196,6 +204,36 @@ type Arm = {
   when: "otherwise" | { equals: Json } | { truthy: boolean };
   children?: Node[];
 };
+type ListMarkerPosition =
+  | { kind: "inside" }
+  | { kind: "outside" }
+  | { kind: "unresolved"; reason: string };
+type ListMarkerContent =
+  | { kind: "none" }
+  | { kind: "text"; text: string; counterStyle?: string }
+  | { kind: "image"; image: Value }
+  | { kind: "unresolved"; reason: string };
+type ListMarkerFont =
+  | {
+      kind: "resolved";
+      family: Value;
+      size: Value;
+      weight: Value;
+      style: Value;
+      letterSpacing: Value;
+      lineHeight: Value;
+      whiteSpace: Value;
+      textTransform: Value;
+      variantNumeric: Value;
+    }
+  | { kind: "unresolved"; reason: string };
+type ListMarker = {
+  position: ListMarkerPosition;
+  content: ListMarkerContent;
+  font: ListMarkerFont;
+  color?: Value;
+};
+
 type ShadowRootEvidence = {
   version: number;
   mode: "open" | "closed";
@@ -248,6 +286,7 @@ export type ModelNode = {
   style?: Declaration[];
   unresolvedStyle?: { cssProperty?: string; text: string; reason?: string }[];
   generatedText?: { before?: { text: string }; after?: { text: string } };
+  marker?: ListMarker;
   shadowRoot?: ShadowRootEvidence;
 };
 type Node = ModelNode;
@@ -482,8 +521,11 @@ const compositeProperties = new Set([
 ]);
 
 const baseCss = `
+[data-model-node]{list-style-type:none}
 [data-dui-before]::before{content:attr(data-dui-before)}
 [data-dui-after]::after{content:attr(data-dui-after)}
+[data-dui-marker-content]::marker{content:attr(data-dui-marker-content)}
+[data-dui-marker-font]::marker{font-family:var(--dui-marker-font-family);font-size:var(--dui-marker-font-size);font-weight:var(--dui-marker-font-weight);font-style:var(--dui-marker-font-style);letter-spacing:var(--dui-marker-letter-spacing);line-height:var(--dui-marker-line-height);white-space:var(--dui-marker-white-space);text-transform:var(--dui-marker-text-transform);font-variant-numeric:var(--dui-marker-variant-numeric);color:var(--dui-marker-color,currentColor)}
 :host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed var(--dui-placeholder-border,#737373);border-radius:3px;background-color:var(--dui-placeholder-fill,#f5f5f5);background-image:repeating-linear-gradient(135deg,transparent 0,transparent 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 6px);font:11px/1.4 ui-monospace,monospace;overflow:hidden;vertical-align:baseline;position:relative}.dui-placeholder-reason{visibility:hidden}.dui-placeholder-content{position:absolute;inset:1px 4px;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;overflow:hidden;color:var(--dui-placeholder-ink,#404040);white-space:nowrap;pointer-events:none}.dui-placeholder-glyph{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:12px;height:12px;border:1px dashed currentColor;border-radius:999px;font-size:9px;line-height:1;opacity:.82}.dui-placeholder-subject{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px}
 `;
 
@@ -595,6 +637,49 @@ function cssValue(v: Value, env: LengthEnvironment): string | undefined {
     return keywords[v.value] ?? v.value;
   }
 }
+
+// SVG 2 section 13 vector paint serializes back to the CSS properties it means. The
+// scalar properties go through the directCss mapping with CSS.supports validation; the
+// dash pattern is a composite the generic value path cannot express. The source
+// attributes the winners came from are cascade inputs and never reach the reconstructed
+// element through svgGeometry when the model carries family evidence for the element.
+function dashPatternValueCss(v: Value, env: LengthEnvironment): string | undefined {
+  const value = v.kind === "token" ? v.resolved : v.kind === "unresolved" ? v.refinement : v;
+  if (!value || value.kind !== "dashPattern") {
+    if (v.kind === "keyword" && v.value.toLowerCase() === "none") return "none";
+    return undefined;
+  }
+  if (!value.dashes.length) return undefined;
+  const parts = value.dashes.map((dash) => cssLength(dash, env));
+  if (parts.some((part) => part === undefined)) return undefined;
+  return parts.join(" ");
+}
+
+const vectorPaintAttributes = new Set([
+  "fill",
+  "fill-opacity",
+  "stroke",
+  "stroke-width",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "stroke-miterlimit",
+  "stroke-dasharray",
+  "stroke-dashoffset",
+  "stroke-opacity",
+]);
+
+const vectorPaintModelProperties = new Map([
+  ["fill", "fillPaint"],
+  ["fill-opacity", "fillOpacity"],
+  ["stroke", "strokePaint"],
+  ["stroke-width", "strokeWidth"],
+  ["stroke-linecap", "strokeLineCap"],
+  ["stroke-linejoin", "strokeLineJoin"],
+  ["stroke-miterlimit", "strokeMiterlimit"],
+  ["stroke-dasharray", "strokeDashArray"],
+  ["stroke-dashoffset", "strokeDashOffset"],
+  ["stroke-opacity", "strokeOpacity"],
+]);
 
 function transformCss(
   value: Extract<Value, { kind: "transforms" }>,
@@ -1448,6 +1533,39 @@ function typedValue(value: Value): Value {
   return value;
 }
 
+function concreteValue(value: Value, depth = 0): Value | undefined {
+  if (depth > 8) return undefined;
+  if (value.kind === "token")
+    return value.resolved ? concreteValue(value.resolved, depth + 1) : undefined;
+  if (value.kind === "unresolved") return undefined;
+  return value;
+}
+
+const markerFontProperties = [
+  ["family", "--dui-marker-font-family", "font-family"],
+  ["size", "--dui-marker-font-size", "font-size"],
+  ["weight", "--dui-marker-font-weight", "font-weight"],
+  ["style", "--dui-marker-font-style", "font-style"],
+  ["letterSpacing", "--dui-marker-letter-spacing", "letter-spacing"],
+  ["lineHeight", "--dui-marker-line-height", "line-height"],
+  ["whiteSpace", "--dui-marker-white-space", "white-space"],
+  ["textTransform", "--dui-marker-text-transform", "text-transform"],
+  ["variantNumeric", "--dui-marker-variant-numeric", "font-variant-numeric"],
+] as const;
+
+function markerValueCss(
+  value: Value,
+  env: LengthEnvironment,
+  property: string,
+): string | undefined {
+  const concrete = concreteValue(value);
+  if (!concrete) return undefined;
+  const css = cssValue(concrete, env);
+  return css && CSS.supports(property, css) ? css : undefined;
+}
+
+const listMarkerInputProperties = new Set(["listStyleType", "listStylePosition", "listStyleImage"]);
+
 function numericLengthPx(
   value: Value,
   fontBase: number,
@@ -1526,7 +1644,6 @@ function documentTypographyCss(
     "lineHeight",
     "letterSpacing",
     "captionSide",
-    "listStyleType",
     "writingDirection",
     "color",
     "background",
@@ -1860,6 +1977,89 @@ function prepareDrawing(
       return unknown ? "unknown" : "yes";
     }
 
+    function listMarkerCapableWithoutEvidence(n: Node, scope: Scope): boolean {
+      if (n.tag === "li") {
+        const displays = (n.style ?? []).filter(
+          (d) => d.property === "display" && conditionStatus(d.when, scope) === "yes",
+        );
+        const display = displays.at(-1)?.value;
+        if (!display) return true;
+        const concrete = concreteValue(display);
+        if (!concrete) return true;
+        if (concrete.kind === "keyword") return concrete.value.split(/\s+/).includes("list-item");
+      }
+      for (const declaration of [...(n.style ?? [])].reverse()) {
+        if (
+          declaration.property !== "display" ||
+          conditionStatus(declaration.when, scope) !== "yes"
+        )
+          continue;
+        const display = concreteValue(declaration.value);
+        if (!display) return true;
+        return display.kind === "keyword" && display.value.split(/\s+/).includes("list-item");
+      }
+      return false;
+    }
+
+    function applyListMarker(el: HTMLElement, n: Node) {
+      const marker = n.marker;
+      if (!marker) return;
+      // The model owns marker generation. Suppress the browser's inherited UA marker
+      // even when this renderer cannot draw the modeled replacement.
+      el.style.setProperty("list-style-type", "none");
+      const content = marker.content;
+      if (content.kind === "none") return;
+      if (content.kind === "unresolved") {
+        note(n, `list marker content: ${content.reason}`);
+        return;
+      }
+      if (content.kind === "image") {
+        note(n, "list marker images are unsupported by this renderer");
+        return;
+      }
+      if (!content.text) return;
+      if (marker.position.kind !== "inside" && marker.position.kind !== "outside") {
+        note(n, `list marker position: ${marker.position.reason}`);
+        return;
+      }
+      if (marker.font.kind !== "resolved") {
+        note(n, `list marker font: ${marker.font.reason}`);
+        return;
+      }
+      const variables: [string, string][] = [];
+      for (const [field, variable, property] of markerFontProperties) {
+        const css = markerValueCss(marker.font[field], env, property);
+        if (!css) {
+          note(n, `list marker ${property} is unsupported by this renderer`);
+          return;
+        }
+        variables.push([variable, css]);
+      }
+      const color = marker.color ? markerValueCss(marker.color, env, "color") : undefined;
+      if (marker.color && !color) {
+        note(n, "list marker color is unsupported by this renderer");
+        return;
+      }
+
+      el.style.setProperty("list-style-position", marker.position.kind);
+      el.setAttribute("data-dui-marker-font", "resolved");
+      for (const [variable, css] of variables) el.style.setProperty(variable, css);
+      if (color) el.style.setProperty("--dui-marker-color", color);
+
+      const symbolicTexts: Record<string, string> = {
+        disc: "\u2022 ",
+        circle: "\u25e6 ",
+        square: "\u25aa ",
+      };
+      if (content.counterStyle && symbolicTexts[content.counterStyle] === content.text) {
+        // Symbolic predefined styles have UA-chosen glyph geometry. Use the modeled
+        // identity, not the source declaration, to select that platform realization.
+        el.style.setProperty("list-style-type", content.counterStyle);
+      } else {
+        el.setAttribute("data-dui-marker-content", content.text);
+      }
+    }
+
     function applyStyles(el: HTMLElement, n: Node, scope: Scope) {
       const declarations = n.style ?? [];
       const positioningUnknown = new Map<string, string>();
@@ -1874,6 +2074,7 @@ function prepareDrawing(
       let transformOriginX: string | null | undefined;
       let transformOriginY: string | null | undefined;
       for (const d of declarations) {
+        if (listMarkerInputProperties.has(d.property)) continue;
         const applies = conditionStatus(d.when, scope);
         if (applies === "no") continue;
         if (applies === "unknown") {
@@ -1906,6 +2107,12 @@ function prepareDrawing(
           const value = typedValue(d.value);
           const css = value.kind === "clipShape" ? clipShapeCss(value, env) : undefined;
           if (css) el.style.clipPath = css;
+          else note(n, d.from.text);
+          continue;
+        }
+        if (d.property === "strokeDashArray") {
+          const css = dashPatternValueCss(d.value, env);
+          if (css) el.style.setProperty("stroke-dasharray", css);
           else note(n, d.from.text);
           continue;
         }
@@ -2010,6 +2217,13 @@ function prepareDrawing(
           el.style.display = "flex";
         el.style.setProperty(key, value);
       }
+      if (
+        !n.marker &&
+        declarations.some((d) => listMarkerInputProperties.has(d.property)) &&
+        listMarkerCapableWithoutEvidence(n, scope)
+      )
+        note(n, "list marker evidence is missing from the model");
+      applyListMarker(el, n);
       // A span fills only an unspecified side. An explicit line, including
       // auto, wins regardless of declaration order. Ignore inactive rules.
       if (columnSpan !== undefined || rowSpan !== undefined) {
@@ -2240,7 +2454,30 @@ function prepareDrawing(
     }
 
     function applySvgGeometry(el: SVGElement, node: Node, writes: readonly SvgPropWrite[]) {
-      const folded = foldSvgAttributes(writes.filter((write) => write.name !== "children"));
+      // A paint attribute is a specificity-zero cascade input, not a paint fact. When the
+      // model carries evidence for the attribute's own property — a typed winner or an
+      // unresolved winner — the attribute must not be copied raw: it could paint a
+      // cascade loser or a value the cascade deliberately left unresolved. Without
+      // evidence for that property the model is silent about it, the card is
+      // source-backed, and the validated literal copy is the honest approximation
+      // svgGeometry exists for.
+      const evidence = (cssProperty: string) => {
+        const property = vectorPaintModelProperties.get(cssProperty);
+        if (!property) return false;
+        return (
+          (node.style ?? []).some((d) => d.property === property) ||
+          (node.unresolvedStyle ?? []).some(
+            (entry) => String(entry.cssProperty ?? "").toLowerCase() === cssProperty,
+          )
+        );
+      };
+      const filtered = writes.filter((write) => {
+        const canonical = write.name
+          .replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+          .toLowerCase();
+        return !vectorPaintAttributes.has(canonical) || !evidence(canonical);
+      });
+      const folded = foldSvgAttributes(filtered.filter((write) => write.name !== "children"));
       for (const name of folded.unknown) note(node, name);
       for (const attr of folded.apply) el.setAttribute(attr.name, attr.value);
       for (const attr of folded.reuse) {

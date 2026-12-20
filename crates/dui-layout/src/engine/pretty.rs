@@ -42,7 +42,12 @@ pub(super) fn eligible(
         && simple_inline_content(items, tokens)
 }
 
-pub(super) fn finish(lines: &mut [InlineLine], tokens: &[InlineToken], floor: f64) {
+pub(super) fn finish(
+    lines: &mut [InlineLine],
+    tokens: &[InlineToken],
+    floor: f64,
+    strut: Option<InlineStrut>,
+) {
     let [.., previous, last] = lines else { return };
     // A hyphen or adjacent punctuation can produce more than one token
     // per word. Only move a whole word between two ordinary spaces.
@@ -85,7 +90,15 @@ pub(super) fn finish(lines: &mut [InlineLine], tokens: &[InlineToken], floor: f6
     previous.entries.truncate(previous.entries.len() - 2);
     previous.width = prior_width;
     last.width = next_width;
-    previous.line_height = inline_entries_line_height(&previous.entries, tokens, floor);
-    last.line_height = inline_entries_line_height(&last.entries, tokens, floor);
+    let metrics = inline_entries_line_metrics(&previous.entries, tokens, floor, strut);
+    previous.line_height = metrics.height;
+    previous.baseline =
+        (metrics.height - metrics.ascent - metrics.descent).max(0.0) / 2.0 + metrics.ascent;
+    previous.strut_line = metrics.strut_line;
+    let metrics = inline_entries_line_metrics(&last.entries, tokens, floor, strut);
+    last.line_height = metrics.height;
+    last.baseline =
+        (metrics.height - metrics.ascent - metrics.descent).max(0.0) / 2.0 + metrics.ascent;
+    last.strut_line = metrics.strut_line;
     last.y = previous.y + previous.line_height;
 }

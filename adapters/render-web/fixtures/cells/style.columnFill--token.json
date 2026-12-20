@@ -215,7 +215,7 @@
                     "property": "columnFill",
                     "value": {
                       "kind": "keyword",
-                      "value": "balance"
+                      "value": "auto"
                     },
                     "from": {
                       "syntax": "inline",

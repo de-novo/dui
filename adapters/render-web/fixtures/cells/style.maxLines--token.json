@@ -255,7 +255,7 @@
                 "property": "maxLines",
                 "value": {
                   "kind": "number",
-                  "value": 2
+                  "value": 4
                 },
                 "from": {
                   "syntax": "inline",

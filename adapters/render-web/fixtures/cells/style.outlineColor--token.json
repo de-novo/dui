@@ -330,7 +330,7 @@
                 "property": "outlineColor",
                 "value": {
                   "kind": "color",
-                  "value": "#ff0000"
+                  "value": "#ff00aa"
                 },
                 "from": {
                   "syntax": "inline",

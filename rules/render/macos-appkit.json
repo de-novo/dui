@@ -8357,6 +8357,156 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.inlineTruncation=clip",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=ellipsis",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "when.minWidth",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "when.maxWidth",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "when.interaction",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "when.colorScheme",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "when.expr",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "node.layer",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "role.container",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "role.text",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "role.image",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "role.button",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "role.textField",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "role.list",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "role.listItem",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "role.scroll",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "role.link",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "motion.trigger.state",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "motion.trigger.presence",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "motion.trigger.gesture",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "motion.trigger.scroll",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "motion.easing.linear",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "motion.easing.ease",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "motion.easing.ease-in",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "motion.easing.ease-out",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "motion.easing.ease-in-out",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "motion.easing.cubicBezier",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.outlineColor=color",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -8753,131 +8903,6 @@
     },
     {
       "cell": "style.outlineOffset=unresolved",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "when.minWidth",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "when.maxWidth",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "when.interaction",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "when.colorScheme",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "when.expr",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "node.layer",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "role.container",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "role.text",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "role.image",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "role.button",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "role.textField",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "role.list",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "role.listItem",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "role.scroll",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "role.link",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "motion.trigger.state",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "motion.trigger.presence",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "motion.trigger.gesture",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "motion.trigger.scroll",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "motion.easing.linear",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "motion.easing.ease",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "motion.easing.ease-in",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "motion.easing.ease-out",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "motion.easing.ease-in-out",
-      "status": "unsupported",
-      "reason": "not-implemented"
-    },
-    {
-      "cell": "motion.easing.cubicBezier",
       "status": "unsupported",
       "reason": "not-implemented"
     }

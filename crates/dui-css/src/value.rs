@@ -880,6 +880,86 @@ pub fn color(s: &str) -> Option<V> {
         css: None,
     })
 }
+fn border_spacing_dimension(length: &m::Length) -> Option<m::LengthExpressionNode> {
+    (length.value.is_finite() && length.value >= 0.0 && length.unit != m::LengthUnit::Percent)
+        .then_some(m::LengthExpressionNode::Dimension {
+            value: length.value,
+            unit: length.unit,
+        })
+}
+
+fn border_spacing_component(raw: &str) -> Option<m::LengthExpressionNode> {
+    let is_math = crate::math::math_function_value(raw.trim());
+    let value = length(raw)?;
+    let expression = match value {
+        V::Length { value, unit } => {
+            if is_math && value.is_finite() && value < 0.0 && unit != m::LengthUnit::Percent {
+                // CSS Values 4 §10.12: out-of-range results inside a math function
+                // clamp to the property range rather than invalidating the declaration.
+                m::LengthExpressionNode::Dimension {
+                    value: 0.0,
+                    unit: m::LengthUnit::Px,
+                }
+            } else {
+                border_spacing_dimension(&m::Length { value, unit })?
+            }
+        }
+        V::Clamp {
+            min,
+            preferred,
+            max,
+        } => m::LengthExpressionNode::Clamp {
+            min: Box::new(border_spacing_dimension(&min)?),
+            preferred: Box::new(border_spacing_dimension(&preferred)?),
+            max: Box::new(border_spacing_dimension(&max)?),
+        },
+        V::LengthExpression { expression } => {
+            if expression.contains_percentage() {
+                return None;
+            }
+            expression
+        }
+        V::Color { .. }
+        | V::Number { .. }
+        | V::Keyword { .. }
+        | V::Tracks { .. }
+        | V::Transforms { .. }
+        | V::FillLayers { .. }
+        | V::Image { .. }
+        | V::ClipShape { .. }
+        | V::BorderSpacing { .. }
+        | V::DashPattern { .. }
+        | V::Position { .. }
+        | V::Token { .. }
+        | V::Unresolved { .. } => return None,
+    };
+    Some(expression)
+}
+
+/// CSS 2.1 §17.6.1 `border-spacing`: one length supplies both axes; two lengths
+/// are horizontal then vertical. Percentages and negative lengths are not part of
+/// the property grammar, and CSS-wide keywords stay keywords for cascade expansion.
+pub fn border_spacing(raw: &str) -> Option<V> {
+    let trimmed = raw.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    if matches!(
+        lower.as_str(),
+        "initial" | "inherit" | "unset" | "revert" | "revert-layer"
+    ) {
+        return Some(V::Keyword { value: lower });
+    }
+    let parts = css_components(trimmed)?;
+    let (horizontal, vertical) = match parts.as_slice() {
+        [only] => (*only, *only),
+        [horizontal, vertical] => (*horizontal, *vertical),
+        _ => return None,
+    };
+    Some(V::BorderSpacing {
+        horizontal: border_spacing_component(horizontal)?,
+        vertical: border_spacing_component(vertical)?,
+    })
+}
+
 pub fn numeric_length(s: &str) -> Option<m::Length> {
     let s = s.trim();
     if s == "0" {
@@ -942,13 +1022,34 @@ fn clamp_length(s: &str) -> Option<V> {
 }
 
 pub fn length(s: &str) -> Option<V> {
-    if s.trim_start().starts_with("clamp(") {
-        return clamp_length(s);
+    let raw = s.trim();
+    if raw
+        .get(..6)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("clamp("))
+        && let Some(value) = clamp_length(raw)
+    {
+        return Some(value);
     }
-    numeric_length(s).map(|length| V::Length {
-        value: length.value,
-        unit: length.unit,
-    })
+    if let Some(length) = numeric_length(raw) {
+        return Some(V::Length {
+            value: length.value,
+            unit: length.unit,
+        });
+    }
+    if crate::math::math_function_value(raw) {
+        if let Some(length) =
+            crate::evaluation::calc_length(raw, &std::collections::BTreeMap::new())
+        {
+            return Some(V::Length {
+                value: length.value,
+                unit: length.unit,
+            });
+        }
+        return crate::math::length_expression(raw)
+            .ok()
+            .map(|expression| V::LengthExpression { expression });
+    }
+    None
 }
 
 fn viewport_unit(unit: m::LengthUnit) -> bool {
@@ -970,7 +1071,7 @@ fn viewport_unit(unit: m::LengthUnit) -> bool {
 fn needs_refinement(value: &V) -> bool {
     match value {
         V::Length { unit, .. } => viewport_unit(*unit),
-        V::Clamp { .. } => true,
+        V::Clamp { .. } | V::LengthExpression { .. } => true,
         V::Color { .. }
         | V::Number { .. }
         | V::Keyword { .. }
@@ -979,6 +1080,9 @@ fn needs_refinement(value: &V) -> bool {
         | V::FillLayers { .. }
         | V::Image { .. }
         | V::ClipShape { .. }
+        | V::DashPattern { .. }
+        | V::BorderSpacing { .. }
+        | V::Position { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => false,
     }
@@ -2073,7 +2177,8 @@ pub fn nonnegative_length(value: &V) -> bool {
             preferred,
             max,
         } => min.value >= 0. && preferred.value >= 0. && max.value >= 0.,
-        V::Color { .. }
+        V::LengthExpression { .. }
+        | V::Color { .. }
         | V::Number { .. }
         | V::Keyword { .. }
         | V::Tracks { .. }
@@ -2081,6 +2186,9 @@ pub fn nonnegative_length(value: &V) -> bool {
         | V::FillLayers { .. }
         | V::Image { .. }
         | V::ClipShape { .. }
+        | V::DashPattern { .. }
+        | V::BorderSpacing { .. }
+        | V::Position { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => false,
     }
@@ -2604,6 +2712,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn length_prefix_check_is_safe_on_multibyte_text() {
+        // A value whose sixth byte falls inside a multi-byte code point must not
+        // panic; it is simply not a length.
+        for raw in ["12\u{fe0e}\u{fe0e}", "ab\u{1f642}x", "\u{e9}\u{e9}\u{e9}"] {
+            assert!(length(raw).is_none(), "{raw:?}");
+        }
+    }
+
+    #[test]
     fn unequal_gap_decomposes_to_axis_longhands_without_scalar_gap() {
         let parts = gap_shorthand("gap", "4px 6px").expect("gap shorthand");
         assert_eq!(
@@ -2857,7 +2974,8 @@ mod tests {
         assert_eq!(length_value(&y), (100.0, m::LengthUnit::Percent));
         let (x, _) = origin_pair("calc(10px + 2px) bottom");
         assert_eq!(length_value(&x), (12.0, m::LengthUnit::Px));
-        assert!(transform_origin("calc(100% - 10px) bottom").is_none());
+        let (x, _) = origin_pair("calc(100% - 10px) bottom");
+        assert!(matches!(x, V::LengthExpression { .. }));
     }
 
     #[test]

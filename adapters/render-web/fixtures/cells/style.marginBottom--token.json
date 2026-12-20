@@ -292,7 +292,7 @@
                 "property": "marginBottom",
                 "value": {
                   "kind": "length",
-                  "value": 6,
+                  "value": 19,
                   "unit": "px"
                 },
                 "from": {

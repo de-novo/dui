@@ -274,7 +274,7 @@
                 "property": "containerType",
                 "value": {
                   "kind": "keyword",
-                  "value": "inline-size"
+                  "value": "normal"
                 },
                 "from": {
                   "syntax": "inline",

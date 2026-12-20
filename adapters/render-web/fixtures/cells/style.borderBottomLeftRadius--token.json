@@ -274,7 +274,7 @@
                 "property": "borderBottomLeftRadius",
                 "value": {
                   "kind": "length",
-                  "value": 10,
+                  "value": 23,
                   "unit": "px"
                 },
                 "from": {
