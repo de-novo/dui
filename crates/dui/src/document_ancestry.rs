@@ -353,24 +353,20 @@ fn inert_external_component(element: &sm::Element) -> bool {
 }
 
 fn document_xpaths(document: &HtmlDocument) -> BTreeMap<String, usize> {
-    fn walk(
-        document: &HtmlDocument,
-        index: usize,
-        path: String,
-        out: &mut BTreeMap<String, usize>,
-    ) {
-        out.insert(path.clone(), index);
+    fn child_paths(document: &HtmlDocument, index: usize, path: &str) -> Vec<(usize, String)> {
         let mut ordinals: BTreeMap<&str, usize> = BTreeMap::new();
+        let mut out = Vec::new();
         for child in &document.nodes[index].children {
             let Some(tag) = document.nodes[*child].tag() else {
                 continue;
             };
             let ordinal = ordinals.entry(tag).or_insert(0);
             *ordinal += 1;
-            let child_path = format!("{path}/{tag}[{ordinal}]");
-            walk(document, *child, child_path, out);
+            out.push((*child, format!("{path}/{tag}[{ordinal}]")));
         }
+        out
     }
+
     let mut out = BTreeMap::new();
     let Some((root, _)) = document
         .nodes
@@ -380,14 +376,11 @@ fn document_xpaths(document: &HtmlDocument) -> BTreeMap<String, usize> {
     else {
         return out;
     };
-    let mut ordinals: BTreeMap<&str, usize> = BTreeMap::new();
-    for child in &document.nodes[root].children {
-        let Some(tag) = document.nodes[*child].tag() else {
-            continue;
-        };
-        let ordinal = ordinals.entry(tag).or_insert(0);
-        *ordinal += 1;
-        walk(document, *child, format!("/{tag}[{ordinal}]"), &mut out);
+    let mut pending: Vec<(usize, String)> =
+        child_paths(document, root, "").into_iter().rev().collect();
+    while let Some((index, path)) = pending.pop() {
+        out.insert(path.clone(), index);
+        pending.extend(child_paths(document, index, &path).into_iter().rev());
     }
     out
 }

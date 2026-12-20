@@ -266,6 +266,34 @@ fn duplicate_endpoint_occurrences_keep_the_boundary_unverified() {
 }
 
 #[test]
+fn navigation_on_an_intermediate_boundary_cannot_be_omitted() {
+    let mut source = single_component_model();
+    source.edges.push(sm::Edge {
+        id: "edge-alpha".into(),
+        from: "alpha".into(),
+        kind: sm::EdgeKind::Link,
+        to: sm::EdgeTarget::Route {
+            route: "/other".into(),
+        },
+        origin: sm::Origin::Syntax,
+        location: sm::Location {
+            file: "src/test.tsx".into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 1,
+        },
+    });
+    let expanded = expand(&source, Some("default"), false);
+    assert_eq!(expanded.report.document_ancestry_proofs_applied, 0);
+    assert_eq!(
+        expanded.report.document_ancestry_proofs_rejected["effectful-external-boundary"], 1,
+        "navigation semantics on an intermediate boundary must stay conservative"
+    );
+    assert!(tags(&expanded.model).contains(&"Alpha"));
+}
+
+#[test]
 fn intrinsic_or_effectful_intervening_nodes_cannot_be_omitted() {
     for (effectful, reason) in [
         (false, "source-path-mismatch"),

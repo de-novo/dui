@@ -70,7 +70,7 @@ export default function Layout({children}) {
     .expect("other page");
     fs::write(
         project.join(".next/static/chunks/styles.css"),
-        "aside{position:fixed}",
+        "aside{position:fixed}body>div>#content{width:120px}",
     )
     .expect("built stylesheet");
     fs::write(project.join(".next/BUILD_ID"), "synthetic-build").expect("build id");
@@ -248,6 +248,15 @@ fn unresolved_positions(expanded: &Value) -> usize {
         .count()
 }
 
+fn length_style(element: &Value, property: &str) -> Option<f64> {
+    element["style"]
+        .as_array()?
+        .iter()
+        .find(|style| style["property"] == property)
+        .filter(|style| style["value"]["kind"] == "length")?["value"]["value"]
+        .as_f64()
+}
+
 fn main_box(boxes: &[Value]) -> Value {
     boxes
         .iter()
@@ -331,6 +340,15 @@ fn proven_edge_matches_the_control_main_geometry_at_mobile_and_desktop_widths() 
         }
         assert_eq!(unresolved_positions(&positive_expanded), 0);
         assert_eq!(unresolved_positions(&control_expanded), 0);
+        let positive_main = positive_elements
+            .iter()
+            .find(|element| element["tag"] == "main")
+            .expect("positive main element");
+        assert_eq!(
+            length_style(positive_main, "width"),
+            Some(120.0),
+            "the direct-document child-combinator selector must apply after proven omission"
+        );
         assert!(
             positive_expanded.get("documentAncestry").is_none(),
             "expanded output must not reuse route proof evidence"
@@ -498,6 +516,15 @@ fn real_wrapper_wrong_route_missing_and_stale_evidence_stay_conservative() {
         assert!(
             unresolved_positions(&expanded) >= minimum_unresolved,
             "{name}: unresolved positioning evidence must remain explicit"
+        );
+        let main = negative_elements
+            .iter()
+            .find(|element| element["tag"] == "main")
+            .expect("negative main element");
+        assert_ne!(
+            length_style(main, "width"),
+            Some(120.0),
+            "{name}: the direct-document cascade selector must remain unapplied"
         );
     }
 }

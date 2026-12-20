@@ -706,10 +706,9 @@ fn integrate_archive_model(
     report: &mut Value,
     project: &Path,
     out: &Path,
-    model: &sm::SourceModel,
+    mut model: sm::SourceModel,
     entries: &[PathBuf],
 ) -> Result<(), String> {
-    let mut model = model.clone();
     let mut inputs = crate::source_inputs::configured(project, &model)
         .map_err(|(_, error)| error.to_string())?;
     if let Some(inputs) = inputs.as_mut() {
@@ -1039,7 +1038,7 @@ impl SurfaceAdapter for NextJsWebSurface {
         match extract_inventory(project, &inventory.routes, &mut report["screenDiscovery"]) {
             Ok(Some((model, entries))) => {
                 if let Err(error) =
-                    integrate_archive_model(&mut report, project, out, &model, &entries)
+                    integrate_archive_model(&mut report, project, out, model, &entries)
                 {
                     report["sourceModelError"] = json!(error);
                 }
