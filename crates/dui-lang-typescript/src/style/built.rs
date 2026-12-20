@@ -2421,7 +2421,8 @@ impl<'a> Sheet<'a> {
             return None;
         }
         if rule.name == "box-shadow" && property == P::BoxShadow {
-            return parse_box_shadow(rule.value, vars).map(|value| V::Keyword { value });
+            let resolved = resolve_shadow_vars(rule.value, vars, 0)?;
+            return Some(dui_css::cascade::typed_value("box-shadow", &resolved));
         }
         let raw = rule.value;
         let raw = if raw.contains("var(") {
@@ -2574,7 +2575,20 @@ impl<'a> Sheet<'a> {
             return Some(if property == P::TileWidth { w } else { h });
         }
         if rule.name == "box-shadow" {
-            let parts: Vec<_> = raw.split_ascii_whitespace().collect();
+            // Read a single local layer back from the canonical keyword. Splitting the
+            // authored text on whitespace drops every layer once a color function or a
+            // comma appears, and it would accept `rem` / `currentcolor` that the model
+            // keeps unresolved. A multi-layer list stays on `boxShadow` alone.
+            let V::Keyword { value } = dui_css::cascade::typed_value("box-shadow", raw) else {
+                return None;
+            };
+            if value.contains(',') {
+                return None;
+            }
+            let parts: Vec<_> = value
+                .split_ascii_whitespace()
+                .filter(|token| *token != "inset")
+                .collect();
             let (color, lengths) = parts.split_last()?;
             let color = super::color(color)?;
             let (x, y, blur, spread) = match lengths {

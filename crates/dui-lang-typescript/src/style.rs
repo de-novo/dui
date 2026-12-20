@@ -265,6 +265,19 @@ fn inline(f: &File, pair: Ast<'_>, value_text: Option<&str>) -> Option<(Vec<P>, 
             });
         return Some((vec![P::LineHeight], value));
     }
+    // The model stores one canonical `boxShadow` list. `typed_value` is the same
+    // grammar as built CSS: `[inset ]Xpx Ypx [blur [spread]] #hex`, layers joined
+    // by `", "`. A missing color, `currentcolor`, or a font- or viewport-relative
+    // length stays unresolved instead of dropping a layer or keeping `rgb()`.
+    if css_name == "box-shadow" {
+        let Some(raw) = value_text else {
+            return None;
+        };
+        return Some((
+            vec![P::BoxShadow],
+            dui_css::cascade::typed_value("box-shadow", raw),
+        ));
+    }
     if let Some(properties) = dui_css::font_shaping_inline_properties(&css_name) {
         return Some((
             properties,
