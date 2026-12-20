@@ -189,9 +189,7 @@ fn extract(project: &Path) -> Result<Option<(SourceModel, Value)>, (u8, Value)> 
     Ok(Some((model, body["discovery"].clone())))
 }
 
-fn execution_object_mut<'a>(
-    inputs: &'a mut Value,
-) -> Option<&'a mut serde_json::Map<String, Value>> {
+fn execution_object_mut(inputs: &mut Value) -> Option<&mut serde_json::Map<String, Value>> {
     let default_state = inputs
         .get("defaultState")
         .and_then(Value::as_str)?

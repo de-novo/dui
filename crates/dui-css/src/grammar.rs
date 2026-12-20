@@ -1545,14 +1545,10 @@ fn unproven_alternative_matches(css_property: &str, tokens: &[Cv]) -> bool {
         "dominant-baseline" | "alignment-baseline" => &["text-before-edge", "text-after-edge"],
         _ => &[],
     };
-    if matches!(tokens, [Cv::Ident(keyword)]
+    matches!(tokens, [Cv::Ident(keyword)]
         if engine_legacy_keywords
             .iter()
             .any(|legacy| keyword.eq_ignore_ascii_case(legacy)))
-    {
-        return true;
-    }
-    false
 }
 
 /// Match a declaration value against a property's spec grammar. Custom properties and

@@ -664,12 +664,14 @@ fn parameter_binding(file: &File, node: Ast<'_>) -> Option<(String, bool, bool)>
     })
 }
 
+type ProjectFunctionParam = (String, bool, bool);
+
 /// The body of a single-expression project function. A statement body must contain exactly
 /// one return statement; this is a substitution boundary, not general control-flow evaluation.
 fn project_function_parts<'a>(
     file: &'a File,
     name: &str,
-) -> Option<(Vec<(String, bool, bool)>, Ast<'a>)> {
+) -> Option<(Vec<ProjectFunctionParam>, Ast<'a>)> {
     let function = file.declarations().into_iter().find_map(|declaration| {
         if file.name(declaration, "name") != Some(name) {
             return None;
@@ -817,7 +819,7 @@ fn extended_tailwind_merge(
     file: &File,
     local: &str,
 ) -> Option<(ClassHelperRule, String, BTreeMap<String, Vec<String>>)> {
-    if file.bindings.get(local).is_some() {
+    if file.bindings.contains_key(local) {
         return None;
     }
     let factory = find_declarator(file, file.tree.root_node(), local)
@@ -1650,7 +1652,7 @@ fn registry_cva_config(
     file: &File,
     local: &str,
 ) -> Option<(m::RegistryClassConfig, String, String)> {
-    if file.bindings.get(local).is_some() {
+    if file.bindings.contains_key(local) {
         return None;
     }
     let factory = find_declarator(file, file.tree.root_node(), local)
@@ -1758,17 +1760,16 @@ fn opaque_local_parameters(
     if matches!(
         node.kind(),
         "arrow_function" | "function_expression" | "function_declaration"
-    ) {
-        if let Some(parameters) = field(node, "parameters").or_else(|| field(node, "parameter")) {
-            let nodes = if parameters.kind() == "formal_parameters" {
-                children(parameters)
-            } else {
-                vec![parameters]
-            };
-            for parameter in nodes {
-                if let Some((name, _, _)) = parameter_binding(file, parameter) {
-                    out.insert(name);
-                }
+    ) && let Some(parameters) = field(node, "parameters").or_else(|| field(node, "parameter"))
+    {
+        let nodes = if parameters.kind() == "formal_parameters" {
+            children(parameters)
+        } else {
+            vec![parameters]
+        };
+        for parameter in nodes {
+            if let Some((name, _, _)) = parameter_binding(file, parameter) {
+                out.insert(name);
             }
         }
     }
@@ -2005,7 +2006,7 @@ impl Context<'_> {
         }
         let function = field(node, "function")?;
         if function.kind() != "identifier"
-            || self.file.bindings.get(self.file.text(function)).is_some()
+            || self.file.bindings.contains_key(self.file.text(function))
         {
             return None;
         }
@@ -2073,7 +2074,7 @@ impl Context<'_> {
         substitutions: Option<&BTreeMap<String, m::Expr>>,
         depth: usize,
     ) -> Option<m::Expr> {
-        if depth >= 5 || self.file.bindings.get(local).is_some() {
+        if depth >= 5 || self.file.bindings.contains_key(local) {
             return None;
         }
         let (parameters, body) = project_function_parts(self.file, local)?;
@@ -2135,7 +2136,7 @@ impl Context<'_> {
                 }),
             });
         }
-        if self.file.bindings.get(local).is_none()
+        if !self.file.bindings.contains_key(local)
             && let Some((config, module, export)) =
                 registry_cva_config(self.files, self.file, local)
             && let Some(registry) = self.registry
@@ -2565,13 +2566,10 @@ impl Context<'_> {
         segments.reverse();
         let mut expr = if self.class_render && n.kind() == "this" {
             if matches!(segments.first(), Some(Segment::Static(name, _)) if name == "state") {
-                let Some(slot) = self
+                let slot = self
                     .slots
                     .iter()
-                    .find(|slot| slot.name == "state" && slot.kind == m::SlotKind::Local)
-                else {
-                    return None;
-                };
+                    .find(|slot| slot.name == "state" && slot.kind == m::SlotKind::Local)?;
                 let Some(m::Expr::Literal { value }) = slot.initial.as_ref() else {
                     return None;
                 };
@@ -3822,8 +3820,7 @@ impl Context<'_> {
     fn default_render_element(
         &mut self,
         open: Ast<'_>,
-        id: String,
-        tag: String,
+        (id, tag): (String, String),
         prop_sources: Vec<m::Expr>,
         values: BTreeMap<String, m::Expr>,
         hook: &UseRenderProps<'_>,
@@ -3899,7 +3896,7 @@ impl Context<'_> {
     fn reapply_intrinsic_merge_styles(
         &mut self,
         source: Ast<'_>,
-        mut el: &mut m::Element,
+        el: &mut m::Element,
         hook: &UseRenderProps<'_>,
     ) {
         el.style.clear();
@@ -3913,7 +3910,7 @@ impl Context<'_> {
                 self.file.text(*value),
                 self.file.loc(*value),
                 self.stylesheet_needs_build,
-                &mut el,
+                el,
             );
         }
         for attribute in open.children_by_field_name("attribute", &mut open.walk()) {
@@ -3935,7 +3932,7 @@ impl Context<'_> {
                 self.file.text(*value),
                 self.file.loc(*value),
                 self.stylesheet_needs_build,
-                &mut el,
+                el,
             );
         }
         let class_text = if hook.open_class {
@@ -3951,7 +3948,7 @@ impl Context<'_> {
                 || ("useRender merged className".to_owned(), el.location.clone()),
                 |(value, _)| (self.file.text(*value).to_owned(), self.file.loc(*value)),
             );
-            self.ensure_unresolved_class(&mut el, &text, location);
+            self.ensure_unresolved_class(el, &text, location);
         }
         self.apply_sheet_classes(open, el, class_text.as_deref());
         if class_text.is_some() {
@@ -4127,8 +4124,7 @@ impl Context<'_> {
         let default_element = if let Some(default_tag) = default_tag {
             self.default_render_element(
                 n,
-                format!("{id}.default"),
-                default_tag,
+                (format!("{id}.default"), default_tag),
                 default_sources,
                 default_values,
                 &hook,
@@ -5177,10 +5173,10 @@ impl Context<'_> {
             if rule.module != module {
                 continue;
             }
-            let Some(role) = component_state_part(&rule, &el.tag) else {
+            let Some(role) = component_state_part(rule, &el.tag) else {
                 continue;
             };
-            if !registry.component_state_rule_applies(&self.file.path, &rule) {
+            if !registry.component_state_rule_applies(&self.file.path, rule) {
                 continue;
             }
             matched = Some((rule, role.to_owned()));
@@ -5193,8 +5189,8 @@ impl Context<'_> {
         if role == "root" {
             return Some(m::Node::Fragment(m::Fragment {
                 provides: Some(m::ProvidedValue {
-                    context: component_state_context(&rule),
-                    value: self.component_state_provided_expr(&rule, open),
+                    context: component_state_context(rule),
+                    value: self.component_state_provided_expr(rule, open),
                 }),
                 id: format!("{}.open-state", el.id),
                 children: self.transparent_children(el),
@@ -5203,7 +5199,7 @@ impl Context<'_> {
         }
         let branch = m::Node::Branch(m::Branch {
             id: format!("{}.open", el.id),
-            on: self.component_state_presence_expr(&rule, &role, open),
+            on: self.component_state_presence_expr(rule, &role, open),
             arms: vec![
                 m::Arm {
                     when: m::Match::Truthy(true),
@@ -5224,7 +5220,7 @@ impl Context<'_> {
         {
             return Some(m::Node::Fragment(m::Fragment {
                 provides: Some(m::ProvidedValue {
-                    context: component_state_force_mount_context(&rule),
+                    context: component_state_force_mount_context(rule),
                     value: self.component_state_prop_expr(open, force_mount_prop),
                 }),
                 id: format!("{}.force-mount-state", el.id),
@@ -5436,14 +5432,13 @@ impl Context<'_> {
                             };
                         } else if attribute.kind() == "jsx_attribute"
                             && first(attribute).is_some_and(|k| self.file.text(k) == "value")
+                            && let Some(node) = children(attribute).get(1).copied()
                         {
-                            if let Some(node) = children(attribute).get(1).copied() {
-                                value = self.expr(if node.kind() == "jsx_expression" {
-                                    first(node).unwrap_or(node)
-                                } else {
-                                    node
-                                });
-                            }
+                            value = self.expr(if node.kind() == "jsx_expression" {
+                                first(node).unwrap_or(node)
+                            } else {
+                                node
+                            });
                         }
                     }
                     m::ProvidedValue { context, value }
@@ -5904,7 +5899,7 @@ impl Context<'_> {
         } else {
             el.prop_sources = prop_sources;
             self.component_state_node(open, &el)
-                .unwrap_or_else(|| m::Node::Element(el))
+                .unwrap_or(m::Node::Element(el))
         }
     }
 }

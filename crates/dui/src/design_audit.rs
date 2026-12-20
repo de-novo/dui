@@ -12,8 +12,8 @@ pub fn command(args: &[OsString]) -> Reply {
     let (run, options) = args.split_first().ok_or_else(usage)?;
     let mut goal = None;
     let mut manifest = None;
-    let mut pairs = options.chunks_exact(2);
-    for pair in pairs.by_ref() {
+    let (pairs, remainder) = options.as_chunks::<2>();
+    for pair in pairs {
         match pair[0].to_str() {
             Some("--goal") if goal.is_none() => {
                 goal = Some(
@@ -27,7 +27,7 @@ pub fn command(args: &[OsString]) -> Reply {
             _ => return Err(usage()),
         }
     }
-    if !pairs.remainder().is_empty() {
+    if !remainder.is_empty() {
         return Err(usage());
     }
     let run = Path::new(run);
