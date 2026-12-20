@@ -15840,28 +15840,28 @@
     {
       "cell": "style.maxLines=number",
       "status": "supported",
-      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 \u00a7webkit-line-clamp) and clips block-axis overflow",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
       "fixture": "adapters/render-web/fixtures/cells/style.maxLines--number.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=number"
     },
     {
       "cell": "style.maxLines=none",
       "status": "supported",
-      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 \u00a7webkit-line-clamp) and clips block-axis overflow",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
       "fixture": "adapters/render-web/fixtures/cells/style.maxLines--none.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=none"
     },
     {
       "cell": "style.maxLines=inherit",
       "status": "supported",
-      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 \u00a7webkit-line-clamp) and clips block-axis overflow",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
       "fixture": "adapters/render-web/fixtures/cells/style.maxLines--inherit.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=inherit"
     },
     {
       "cell": "style.maxLines=token",
       "status": "supported",
-      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 \u00a7webkit-line-clamp) and clips block-axis overflow",
+      "mapping": "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
       "fixture": "adapters/render-web/fixtures/cells/style.maxLines--token.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxLines=token"
     },
@@ -16984,6 +16984,42 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationSkipInk=unresolved"
     },
     {
+      "cell": "style.inlineTruncation=clip",
+      "status": "supported",
+      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--clip.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=clip"
+    },
+    {
+      "cell": "style.inlineTruncation=ellipsis",
+      "status": "supported",
+      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--ellipsis.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=ellipsis"
+    },
+    {
+      "cell": "style.inlineTruncation=inherit",
+      "status": "supported",
+      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=inherit"
+    },
+    {
+      "cell": "style.inlineTruncation=token",
+      "status": "supported",
+      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=token"
+    },
+    {
+      "cell": "style.inlineTruncation=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=unresolved"
+    },
+    {
       "cell": "style.textDecorationThickness=auto",
       "status": "unsupported",
       "reason": "placeholder-only",
@@ -17019,42 +17055,6 @@
       "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
       "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--none.json",
       "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=none"
-    },
-    {
-      "cell": "style.inlineTruncation=clip",
-      "status": "supported",
-      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
-      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--clip.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=clip"
-    },
-    {
-      "cell": "style.inlineTruncation=ellipsis",
-      "status": "supported",
-      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
-      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--ellipsis.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=ellipsis"
-    },
-    {
-      "cell": "style.inlineTruncation=inherit",
-      "status": "supported",
-      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
-      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--inherit.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=inherit"
-    },
-    {
-      "cell": "style.inlineTruncation=token",
-      "status": "supported",
-      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
-      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--token.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=token"
-    },
-    {
-      "cell": "style.inlineTruncation=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "mapping": "adapter draws an explicit labelled unresolved placeholder",
-      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--unresolved.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=unresolved"
     },
     {
       "cell": "when.minWidth",
