@@ -10,6 +10,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # A new commit on the same pull request cancels the superseded run. Push, tag and manual runs
+  # get their own group (the run id), so they are never cancelled or queued behind another run.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   native-search:
     runs-on: macos-15
