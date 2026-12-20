@@ -813,6 +813,40 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             ),
             "clip-path" => (vec![P::ClipShape], crate::clip::clip_path_value(raw)),
             "clip" => (vec![P::ClipShape], crate::clip::legacy_clip_value(raw)),
+            "fill" => (vec![P::FillPaint], Some(crate::paint::paint_value(raw))),
+            "stroke" => (vec![P::StrokePaint], Some(crate::paint::paint_value(raw))),
+            "fill-opacity" => (
+                vec![P::FillOpacity],
+                Some(crate::paint::paint_opacity_value(raw)),
+            ),
+            "stroke-opacity" => (
+                vec![P::StrokeOpacity],
+                Some(crate::paint::paint_opacity_value(raw)),
+            ),
+            "stroke-width" => (
+                vec![P::StrokeWidth],
+                Some(crate::paint::stroke_width_or_offset_value(raw, true)),
+            ),
+            "stroke-dashoffset" => (
+                vec![P::StrokeDashOffset],
+                Some(crate::paint::stroke_width_or_offset_value(raw, false)),
+            ),
+            "stroke-linecap" => (
+                vec![P::StrokeLineCap],
+                Some(crate::paint::stroke_linecap_value(raw)),
+            ),
+            "stroke-linejoin" => (
+                vec![P::StrokeLineJoin],
+                Some(crate::paint::stroke_linejoin_value(raw)),
+            ),
+            "stroke-miterlimit" => (
+                vec![P::StrokeMiterlimit],
+                Some(crate::paint::stroke_miterlimit_value(raw)),
+            ),
+            "stroke-dasharray" => (
+                vec![P::StrokeDashArray],
+                Some(crate::paint::stroke_dasharray_value(raw)),
+            ),
             "letter-spacing" => (vec![P::LetterSpacing], crate::value::letter_spacing(raw)),
             "line-height" => (vec![P::LineHeight], crate::value::line_height(raw)),
             "gap" => (vec![P::Gap], crate::value::uniform_gap(raw)),
