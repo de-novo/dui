@@ -7067,6 +7067,36 @@ fn css_length_text(length: &sm::Length) -> String {
     )
 }
 
+fn position_axis_css_text(axis: &sm::FillAxisPosition) -> String {
+    let alignment = css_number(axis.alignment * 100.0);
+    let Some(offset) = &axis.offset else {
+        return format!("{alignment}%");
+    };
+    let offset_text = css_length_text(offset);
+    if axis.alignment == 0.0 {
+        return offset_text;
+    }
+    if axis.alignment == 1.0 && offset.value < 0.0 {
+        return format!(
+            "calc(100% - {})",
+            css_length_text(&sm::Length {
+                value: -offset.value,
+                unit: offset.unit,
+            })
+        );
+    }
+    if offset.value < 0.0 {
+        return format!(
+            "calc({alignment}% - {})",
+            css_length_text(&sm::Length {
+                value: -offset.value,
+                unit: offset.unit,
+            })
+        );
+    }
+    format!("calc({alignment}% + {offset_text})")
+}
+
 fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
     match value {
         sm::StyleValue::Length { value, unit } => Some(css_length_text(&sm::Length {
@@ -7096,6 +7126,11 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         )),
         sm::StyleValue::Number { value } => Some(css_number(*value)),
         sm::StyleValue::Keyword { value } => Some(value.clone()),
+        sm::StyleValue::Position { x, y } => Some(format!(
+            "{} {}",
+            position_axis_css_text(x),
+            position_axis_css_text(y)
+        )),
         sm::StyleValue::Unresolved { text, .. } => Some(text.clone()),
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
@@ -9078,6 +9113,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::ScrollbarWidth => "scrollbar-width",
         P::ScrollbarColor => "scrollbar-color",
         P::ScrollbarGutter => "scrollbar-gutter",
+        P::ReplacedContentFit => "object-fit",
+        P::ReplacedContentPosition => "object-position",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::ListStyleType => "list-style-type",
@@ -9215,6 +9252,8 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "list-style-position" => P::ListStylePosition,
         "transform" | "translate" | "rotate" | "scale" => P::Transform,
         "clip-path" | "clip" => P::ClipShape,
+        "object-fit" => P::ReplacedContentFit,
+        "object-position" => P::ReplacedContentPosition,
         _ => return None,
     })
 }
@@ -10013,6 +10052,7 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::Position { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -12220,6 +12260,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
                 sm::StyleValue::ScrollbarColor { .. } => "scrollbar color pair",
+                sm::StyleValue::Position { .. } => "position value",
                 sm::StyleValue::Unresolved { .. } => "unresolved value",
                 sm::StyleValue::Keyword { .. } | sm::StyleValue::Token { .. } => {
                     unreachable!("keyword and token rejection are classified above")
@@ -14825,6 +14866,7 @@ fn compute_font_size_inherited(
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. } => (value.clone(), None),
+        sm::StyleValue::Position { .. } => (value.clone(), None),
     }
 }
 
@@ -14959,6 +15001,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -15147,6 +15190,7 @@ fn compute_inherited_value(
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -15216,6 +15260,7 @@ fn value_compounds_on_inheritance(
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => false,
     }
 }
@@ -19333,6 +19378,111 @@ mod cascade_determinism_tests {
                 }),
                 "missing {property:?}: {:?}",
                 root.style
+            );
+        }
+    }
+
+    #[test]
+    fn object_fit_and_position_reach_the_expanded_style() {
+        let style = expanded_declaration_style(&[
+            ("object-fit", "cover", false),
+            ("object-position", "right 10px bottom 20px", false),
+        ]);
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == sm::StyleProperty::ReplacedContentFit
+                    && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "cover")
+            }),
+            "missing replacedContentFit: {style:?}"
+        );
+        let position = style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::ReplacedContentPosition)
+            .unwrap_or_else(|| panic!("missing replacedContentPosition: {style:?}"));
+        let sm::StyleValue::Position { x, y } = &position.value else {
+            panic!("replacedContentPosition must be typed: {position:?}")
+        };
+        assert_eq!(x.alignment, 1.0);
+        assert_eq!(
+            x.offset.as_ref().map(|length| (length.value, length.unit)),
+            Some((-10.0, sm::LengthUnit::Px))
+        );
+        assert_eq!(y.alignment, 1.0);
+        assert_eq!(
+            y.offset.as_ref().map(|length| (length.value, length.unit)),
+            Some((-20.0, sm::LengthUnit::Px))
+        );
+    }
+
+    #[test]
+    fn object_fit_and_position_use_the_consuming_grammar_after_substitution() {
+        let style = expanded_declaration_style(&[
+            ("--fit", "cover", false),
+            ("--position", "right 10px bottom 20px", false),
+            ("object-fit", "var(--fit)", false),
+            ("object-position", "var(--position)", false),
+        ]);
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == sm::StyleProperty::ReplacedContentFit
+                    && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "cover")
+            }),
+            "missing substituted replacedContentFit: {style:?}"
+        );
+        let position = style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::ReplacedContentPosition)
+            .unwrap_or_else(|| panic!("missing substituted replacedContentPosition: {style:?}"));
+        assert!(
+            matches!(
+                &position.value,
+                sm::StyleValue::Position { x, y }
+                    if x.alignment == 1.0
+                        && matches!(x.offset, Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -10.0)
+                        && y.alignment == 1.0
+                        && matches!(y.offset, Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -20.0)
+            ),
+            "substituted position: {position:?}"
+        );
+    }
+
+    #[test]
+    fn object_fit_css_wide_initial_uses_the_spec_initial_value() {
+        for keyword in ["initial", "unset"] {
+            let style = expanded_declaration_style(&[("object-fit", keyword, false)]);
+            let fit = style
+                .iter()
+                .find(|declaration| declaration.property == sm::StyleProperty::ReplacedContentFit)
+                .unwrap_or_else(|| panic!("missing replacedContentFit for {keyword}: {style:?}"));
+            assert!(
+                matches!(&fit.value, sm::StyleValue::Keyword { value } if value == "fill"),
+                "{keyword}: {fit:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn object_position_css_wide_initial_uses_the_spec_initial_value() {
+        for keyword in ["initial", "unset"] {
+            let style = expanded_declaration_style(&[("object-position", keyword, false)]);
+            let position = style
+                .iter()
+                .find(|declaration| {
+                    declaration.property == sm::StyleProperty::ReplacedContentPosition
+                })
+                .unwrap_or_else(|| {
+                    panic!("missing replacedContentPosition for {keyword}: {style:?}")
+                });
+            assert!(
+                matches!(
+                    &position.value,
+                    sm::StyleValue::Position { x, y }
+                        if x.alignment == 0.5
+                            && x.offset.is_none()
+                            && y.alignment == 0.5
+                            && y.offset.is_none()
+                ),
+                "{keyword}: {position:?}"
             );
         }
     }

@@ -118,6 +118,7 @@ fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
                     | V::Image { .. }
                     | V::ClipShape { .. }
                     | V::ScrollbarColor { .. }
+                    | V::Position { .. }
                     | V::Token { .. }
                     | V::Unresolved { .. } => None,
                 });

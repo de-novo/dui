@@ -2792,6 +2792,17 @@ pub enum StyleProperty {
     /// CSS Text Decoration text-decoration-skip-ink: whether underline and overline ink is
     /// interrupted where it would cross glyph ink. Decoration ink is paint-only.
     TextDecorationSkipInk,
+    /// Replaced-content fitting inside the element's content box: stretch to fill,
+    /// scale by aspect ratio to fit inside or cover, keep the natural size, or scale
+    /// down only when needed (CSS Images 3 §4.5). The same on-screen concept appears
+    /// in native image scale types, content modes and box-fit values. Fitting never
+    /// changes the element's layout box.
+    ReplacedContentFit,
+    /// Replaced-content alignment inside the element's content box after fitting
+    /// (CSS Images 3 §4.6). Percentages resolve against the free space on each axis,
+    /// so the same value covers native fit alignment and content-mode positions.
+    /// Positioning never changes the element's layout box.
+    ReplacedContentPosition,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -2882,6 +2893,13 @@ pub enum StyleValue {
         track: String,
         #[serde(default, rename = "trackCss", skip_serializing_if = "Option::is_none")]
         track_css: Option<String>,
+    },
+    /// A two-axis alignment point. `alignment` is the fraction of the positioning
+    /// area's free space (0 start, 0.5 center, 1 end), plus an optional signed length
+    /// offset. This is the `<position>` value reduced to axes.
+    Position {
+        x: FillAxisPosition,
+        y: FillAxisPosition,
     },
     /// A design token, with its value when the adapter resolved it.
     Token {
@@ -3528,6 +3546,8 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::TextUnderlineOffset),
             ReaderFeature::StyleProperty(StyleProperty::TextUnderlinePosition),
             ReaderFeature::StyleProperty(StyleProperty::TextDecorationSkipInk),
+            ReaderFeature::StyleProperty(StyleProperty::ReplacedContentFit),
+            ReaderFeature::StyleProperty(StyleProperty::ReplacedContentPosition),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

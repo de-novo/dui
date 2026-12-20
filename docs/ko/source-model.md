@@ -62,6 +62,7 @@
 > 또한 실행기가 각 애플리케이션 작업 뒤 완전한 microtask checkpoint를 관찰한 다음 virtual timer를 선택하는 event-loop 순서 규칙은 아직 동기화되지 않았습니다.
 > 또한 실행 시간 상태(`executedDocument.time`, `time:` provenance, 최대 8개 상태·settle 후 10000 ms 범위, zero-delay continuation 귀속, `--execute-time-ms`와 viewer `time` 선택) 규칙은 아직 동기화되지 않았습니다.
 > 또한 `clipShape` 클립 도형 union 스타일 개념(`clip-path` 기본 도형과 레거시 `clip`), 그 값 구조 설명과 플랫폼별 매핑 표는 아직 동기화되지 않았습니다 (#1566).
+> 또한 `replacedContentFit`/`replacedContentPosition` 대체 콘텐츠 맞춤·위치 union 스타일 개념(CSS `object-fit`/`object-position`), `position` 값 구조 설명과 플랫폼별 매핑 표는 아직 동기화되지 않았습니다 (#1581).
 > ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.
 > 또한 browserless worker의 V8 battery-saver 모드와 machine load 아래 대형 jsdom 애플리케이션의 CPU budget 소비 측정 정책 설명은 아직 동기화되지 않았습니다 (#975).
 > 2026-12-09: 영어판에 정적 원격 스타일시트 증거 설명(#969)이 추가되었다. 이 번역은 아직 반영하지 않았다.

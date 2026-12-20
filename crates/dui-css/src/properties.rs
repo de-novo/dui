@@ -20,6 +20,8 @@ pub const DIRECT: &[(&str, P)] = &[
     ("zoom", P::Zoom),
     ("clip-path", P::ClipShape),
     ("clip", P::ClipShape),
+    ("object-fit", P::ReplacedContentFit),
+    ("object-position", P::ReplacedContentPosition),
     ("translate", P::Transform),
     ("rotate", P::Transform),
     ("scale", P::Transform),

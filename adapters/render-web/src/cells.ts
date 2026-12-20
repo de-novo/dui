@@ -17,6 +17,7 @@ export type CellValue =
   | { kind: "fillLayers" }
   | { kind: "clipShape"; shape: string }
   | { kind: "scrollbarColor" }
+  | { kind: "position"; form: string }
   | { kind: "text" }
   | { kind: "inherit" }
   | { kind: "token" }
@@ -42,6 +43,7 @@ export type PropertyAcceptance = {
   fillLayers: boolean;
   clipShape: boolean;
   scrollbarColor: boolean;
+  position: boolean;
   unresolved: boolean;
   inherit: boolean;
 };
@@ -145,6 +147,11 @@ export function deriveAcceptance(): {
       thumb: "#112233",
       track: "#445566",
     });
+    push(property, "position", {
+      kind: "position",
+      x: { alignment: 0.5 },
+      y: { alignment: 0.5 },
+    });
     push(property, "unresolved", { kind: "unresolved", text: "probe", reason: "probe" });
     push(property, "inherit", { kind: "keyword", value: "inherit" });
     push(property, "freeText", { kind: "keyword", value: "zz-free-text-probe" });
@@ -167,6 +174,7 @@ export function deriveAcceptance(): {
       fillLayers: false,
       clipShape: false,
       scrollbarColor: false,
+      position: false,
       unresolved: false,
       inherit: false,
     });
@@ -184,6 +192,7 @@ export function deriveAcceptance(): {
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
     else if (key.probe === "scrollbarColor") entry.scrollbarColor = true;
+    else if (key.probe === "position") entry.position = true;
     else if (key.probe === "unresolved") entry.unresolved = true;
     else if (key.probe === "inherit") entry.inherit = true;
     else if (key.probe === "freeText") entry.freeText = true;
@@ -233,6 +242,12 @@ export function deriveCells(): {
       }
     }
     if (accepted.scrollbarColor) style(property, { kind: "scrollbarColor" }, "scrollbarColor");
+    if (accepted.position) {
+      style(property, { kind: "position", form: "keyword" }, "position");
+      for (const form of ["percentage", "length", "edge-offset"]) {
+        style(property, { kind: "position", form }, `position:${form}`);
+      }
+    }
     if (accepted.freeText) style(property, { kind: "text" }, "text");
     if (!accepted.freeText) {
       const keywords =

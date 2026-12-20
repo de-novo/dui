@@ -2067,6 +2067,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::Image { .. }
             | m::StyleValue::ClipShape { .. }
             | m::StyleValue::ScrollbarColor { .. }
+            | m::StyleValue::Position { .. }
             | m::StyleValue::Token { .. }
             | m::StyleValue::Unresolved { .. } => None,
         }
@@ -2605,6 +2606,8 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             | "text-underline-offset"
             | "text-underline-position"
             | "text-decoration-skip-ink"
+            | "object-fit"
+            | "object-position"
     ) && let Some((_, value)) = declaration(css_property, raw)
     {
         return value;
@@ -4752,6 +4755,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::ScrollbarWidth => "scrollbar-width",
         P::ScrollbarColor => "scrollbar-color",
         P::ScrollbarGutter => "scrollbar-gutter",
+        P::ReplacedContentFit => "object-fit",
+        P::ReplacedContentPosition => "object-position",
         P::ListStyleType => "list-style-type",
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",

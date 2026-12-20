@@ -7776,6 +7776,7 @@ mod tests {
             diagnostics: Vec::new(),
             mock_values: Vec::new(),
             viewport_values: Vec::new(),
+            document_ancestry: Vec::new(),
             environment: Some(sm::ExpansionEnvironment {
                 language: Some("en-US".to_owned()),
                 language_source: sm::LanguageSource::State,

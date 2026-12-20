@@ -980,6 +980,7 @@ fn needs_refinement(value: &V) -> bool {
         | V::Image { .. }
         | V::ClipShape { .. }
         | V::ScrollbarColor { .. }
+        | V::Position { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => false,
     }
@@ -2083,6 +2084,7 @@ pub fn nonnegative_length(value: &V) -> bool {
         | V::Image { .. }
         | V::ClipShape { .. }
         | V::ScrollbarColor { .. }
+        | V::Position { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => false,
     }
