@@ -16984,43 +16984,6 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationSkipInk=unresolved"
     },
     {
-      "cell": "style.textDecorationThickness=auto",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "mapping": "adapter draws an explicit labelled unresolved placeholder",
-      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=auto"
-    },
-    {
-      "cell": "style.textDecorationThickness=from-font",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "mapping": "adapter draws an explicit labelled unresolved placeholder",
-      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--from-font.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=from-font"
-    },
-    {
-      "cell": "input.text-decoration=full",
-      "status": "supported",
-      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
-      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--full.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=full"
-    },
-    {
-      "cell": "input.text-decoration=line-only",
-      "status": "supported",
-      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
-      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--line-only.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=line-only"
-    },
-    {
-      "cell": "input.text-decoration=none",
-      "status": "supported",
-      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
-      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--none.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=none"
-    },
-    {
       "cell": "style.tableLayout=auto",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tableLayout",
@@ -17084,6 +17047,43 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderSpacing--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderSpacing=unresolved"
+    },
+    {
+      "cell": "style.textDecorationThickness=auto",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=auto"
+    },
+    {
+      "cell": "style.textDecorationThickness=from-font",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--from-font.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=from-font"
+    },
+    {
+      "cell": "input.text-decoration=full",
+      "status": "supported",
+      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--full.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=full"
+    },
+    {
+      "cell": "input.text-decoration=line-only",
+      "status": "supported",
+      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--line-only.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=line-only"
+    },
+    {
+      "cell": "input.text-decoration=none",
+      "status": "supported",
+      "mapping": "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/input.text-decoration--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell input.text-decoration=none"
     },
     {
       "cell": "when.minWidth",
