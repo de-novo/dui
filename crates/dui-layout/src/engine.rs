@@ -7417,6 +7417,7 @@ impl<'a> Builder<'a> {
                     unresolved_style: Vec::new(),
                     unmodeled_style: Vec::new(),
                     generated_text: None,
+                    omitted_component_ancestors: Vec::new(),
                     children: layer.children.clone(),
                     location: layer.location.clone(),
                 };
@@ -12589,6 +12590,7 @@ fn inline_subtree_model(
             root: sm::Node::Element(element),
         }],
         document_style: None,
+        document_ancestry: Vec::new(),
         built_css_cascade: None,
         motion: Vec::new(),
         item_schemas: Vec::new(),
@@ -14177,6 +14179,7 @@ mod tests {
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            omitted_component_ancestors: Vec::new(),
             children,
             location: location(),
         }
@@ -14285,6 +14288,7 @@ mod tests {
                 root: sm::Node::Element(root),
             }],
             document_style: None,
+            document_ancestry: Vec::new(),
             built_css_cascade: None,
             motion: Vec::new(),
             item_schemas: Vec::new(),

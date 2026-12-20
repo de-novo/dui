@@ -869,6 +869,7 @@ impl Build<'_> {
             unresolved_style,
             unmodeled_style,
             generated_text: None,
+            omitted_component_ancestors: Vec::new(),
             children,
             location: node.location.clone(),
         }))
@@ -2361,6 +2362,7 @@ fn finish_documents(
         screens,
         components,
         document_style,
+        document_ancestry: Vec::new(),
         motion: vec![],
         item_schemas: vec![],
         session_reads: vec![],

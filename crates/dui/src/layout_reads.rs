@@ -6700,6 +6700,7 @@ mod tests {
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            omitted_component_ancestors: Vec::new(),
             children,
             location: location(),
         }
