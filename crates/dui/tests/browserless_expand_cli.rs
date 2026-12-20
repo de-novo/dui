@@ -23719,6 +23719,8 @@ if (overscan < visibleBottom + 10) {
 host.dataset.visibleBottom = String(visibleBottom);
 host.dataset.count = String(count);
 host.dataset.metrics = [scroller.scrollHeight, scroller.clientHeight, content.getBoundingClientRect().height].join('/');
+host.dataset.scrollPosition = [scroller.scrollLeft, scroller.scrollTop].join('/');
+host.dataset.overscan = String(overscan);
 "#;
     for (width, height) in [(1440.0, 920.0), (768.0, 1024.0), (390.0, 844.0)] {
         let directory = tempfile::tempdir().expect("fixture");
@@ -23740,12 +23742,28 @@ host.dataset.metrics = [scroller.scrollHeight, scroller.clientHeight, content.ge
         let report = report_json(&path);
         let document = report["html"].as_str().expect("document");
         assert!(
+            document.contains(r#"data-scroll-position="0/0""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-overscan="500""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-visible-bottom="416""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
             document.contains(r#"data-count="36""#),
             "{width}x{height}: {document}"
         );
         assert!(
             document.contains(r#"data-metrics="1330/420/1330""#),
             "{width}x{height}: {document}"
+        );
+        assert!(
+            response["execution"]["verification"].is_null(),
+            "{width}x{height}: {response}"
         );
         let reads = report["measurementReads"]["reads"]
             .as_array()
@@ -23765,6 +23783,10 @@ host.dataset.metrics = [scroller.scrollHeight, scroller.clientHeight, content.ge
             .expect("clientHeight read");
         assert_eq!(first_client_height["status"], "known", "{reads:?}");
         assert_eq!(first_client_height["answer"], 420, "{reads:?}");
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{width}x{height}: {reads:?}"
+        );
     }
 }
 
@@ -23853,10 +23875,13 @@ for (let i = 0; i < 10; i++) {
   row.className = 'controlRow';
   row.textContent = 'control ' + (i + 1);
 }
+host.dataset.visibleBottom = String(visibleBottom);
 host.dataset.count = String(count);
 host.dataset.innerMetrics = [inner.scrollHeight, inner.clientHeight].join('/');
 host.dataset.outerMetrics = [outer.scrollHeight, outer.clientHeight].join('/');
 host.dataset.controlMetrics = [control.scrollHeight, control.clientHeight, control.childElementCount].join('/');
+host.dataset.scrollPositions = [inner.scrollLeft, inner.scrollTop, outer.scrollLeft, outer.scrollTop].join('/');
+host.dataset.overscan = String(overscan);
 "#;
     for (width, height) in [(1440.0, 920.0), (768.0, 1024.0), (390.0, 844.0)] {
         let directory = tempfile::tempdir().expect("fixture");
@@ -23878,8 +23903,24 @@ host.dataset.controlMetrics = [control.scrollHeight, control.clientHeight, contr
         let report = report_json(&path);
         let document = report["html"].as_str().expect("document");
         assert!(
+            document.contains(r#"data-scroll-positions="0/0/0/0""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-overscan="500""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-visible-bottom="232""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
             document.contains(r#"data-count="12""#),
             "{width}x{height}: {document}"
+        );
+        assert!(
+            response["execution"]["verification"].is_null(),
+            "{width}x{height}: {response}"
         );
         assert!(
             document.contains(r#"data-inner-metrics="1588/260""#),
@@ -23916,6 +23957,10 @@ host.dataset.controlMetrics = [control.scrollHeight, control.clientHeight, contr
                 .iter()
                 .any(|read| read["answer"] == 200 && read["status"] == "known"),
             "{scroll_reads:?}"
+        );
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{width}x{height}: {reads:?}"
         );
     }
 }

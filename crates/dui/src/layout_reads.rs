@@ -1876,9 +1876,11 @@ pub(crate) fn measurement_elements_with_report<'a>(
     index
 }
 
-/// Whether a winning declaration is provably irrelevant to the vertical size of a
-/// non-atomic inline box. Horizontal advances remain untrusted; this proof only uses
-/// the fact that ordinary inline text cannot change line breaking in `white-space: pre`.
+/// Whether a winning declaration cannot make the vertical size of a non-atomic inline
+/// box depend on approximate horizontal advances. Some allowed typographic values still
+/// change the line-box height directly; the fragments carry those vertical metrics. The
+/// proof relies on ordinary inline text being unable to change line breaking in
+/// `white-space: pre`.
 fn plain_inline_height_neutral_declaration(declaration: &sm::StyleDeclaration) -> bool {
     use sm::StyleProperty as P;
     if declaration.when.is_some() || value_unresolved(&declaration.value) {
@@ -4709,7 +4711,7 @@ impl<'a> Context<'a> {
     /// declarations beyond vertical text metrics, it cannot alter line breaking or the
     /// parent block's vertical bounds when only horizontal advances are approximate.
     fn collect_plain_preformatted_inline_text(
-        &mut self,
+        &self,
         id: &str,
         element: &sm::Element,
         text_ids: &mut BTreeSet<String>,
@@ -4820,8 +4822,9 @@ impl<'a> Context<'a> {
     /// though its inline overflow width is not. Keep the proof deliberately narrower
     /// than the single-run replacement-image path below: every text-carrying fragment
     /// must be on explicit line zero, with no generated or atomic inline content. Hard
-    /// breaks may add empty lines because their count is independent of inline width.
-    fn plain_preformatted_text_height_bounded(&mut self, id: &str, node: &BoxNode) -> bool {
+    /// breaks may add empty lines because their count is independent of inline width,
+    /// but only when their height is independent of font metrics too.
+    fn plain_preformatted_text_height_bounded(&self, id: &str, node: &BoxNode) -> bool {
         use sm::StyleProperty as P;
         if self.display(id) != Some("block")
             || !horizontal_axis(&self.elements, id)
@@ -4907,10 +4910,10 @@ impl<'a> Context<'a> {
         if source_text_ids != fragment_text_ids {
             return false;
         }
-        if !source_text_ids.is_empty() {
-            return true;
+        if break_count > 0 && !empty_line_height {
+            return false;
         }
-        break_count > 0 && empty_line_height
+        !source_text_ids.is_empty() || break_count > 0
     }
 
     // A single preformatted line cannot gain a second line when glyph
