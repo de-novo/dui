@@ -32,6 +32,10 @@ fn element(id: &str, tag: &str, class: &str, children: Vec<Value>) -> Value {
     })
 }
 
+fn text(id: &str, value: &str) -> Value {
+    json!({"kind":"text","id":id,"parts":[{"kind":"literal","value":value}],"location":location()})
+}
+
 fn class(classes: &[&str]) -> Value {
     json!({"classes":classes})
 }
@@ -543,7 +547,7 @@ fn unsupported_alternates_stay_unresolved_with_refinement() {
             "root@0",
             "section",
             "shell",
-            vec![element("n@0", "span", "alt", vec![])],
+            vec![element("n@0", "span", "alt", vec![text("t@0", "012")])],
         ),
         vec![rule(
             "r1",
@@ -592,4 +596,208 @@ fn default_element_has_font_matching_and_optical_axes() {
         Some((16.0, sm::FontVariationAxisOrigin::OpticalSizing))
     );
     assert!(features(&target).is_none() || features(&target) == Some(vec![]));
+}
+
+fn has_declaration(element: &sm::Element, property: sm::StyleProperty) -> bool {
+    element
+        .style
+        .iter()
+        .any(|declaration| declaration.property == property)
+}
+
+fn unresolved_declaration_reason(
+    element: &sm::Element,
+    property: sm::StyleProperty,
+) -> Option<String> {
+    element
+        .style
+        .iter()
+        .find(|declaration| declaration.property == property)
+        .and_then(|declaration| match &declaration.value {
+            sm::StyleValue::Unresolved { reason, .. } => Some(reason.clone()),
+            _ => None,
+        })
+}
+
+/// A candidate rule whose winning longhand is unresolved, exactly what the real
+/// pipeline emits when a scalar depends on a custom property the built cascade
+/// cannot resolve.
+/// A style declaration whose value stayed unresolved in extraction — exactly what
+/// the real pipeline emits when a scalar depends on evidence the built cascade
+/// cannot prove (custom properties, undecided selectors or at-rules).
+fn unresolved_scalar_declaration(model_property: &str, css_property: &str) -> Value {
+    json!({
+        "property": model_property,
+        "value": {"kind":"unresolved","text":format!("{css_property}: var(--unproven)"),"reason":"Cannot prove the winning built CSS cascade"},
+        "from": {"syntax":"stylesheet","text":format!("{css_property}: var(--unproven)"),"location":location()},
+    })
+}
+
+fn scalar_element(
+    id: &str,
+    tag: &str,
+    class: &str,
+    style: Vec<Value>,
+    children: Vec<Value>,
+) -> Value {
+    json!({
+        "kind":"element","id":id,"tag":tag,
+        "props":{"className":{"kind":"literal","value":class}},
+        "style":style,"children":children,"location":location(),
+    })
+}
+
+/// Regression: an unresolved font-weight scalar must not fabricate a
+/// `fontVariationAxes` error. The weight axis is only a projection of the scalar,
+/// whose own declaration already records the unresolved state; doubling it on every
+/// inheriting element destroyed container layout evidence that shaping never input to.
+#[test]
+fn unresolved_font_weight_does_not_fabricate_axes_error() {
+    let root = element(
+        "root@0",
+        "section",
+        "shell",
+        vec![scalar_element(
+            "c@0",
+            "div",
+            "weightless",
+            vec![unresolved_scalar_declaration("fontWeight", "font-weight")],
+            vec![element("n@0", "span", "plain", vec![text("t@0", "abc")])],
+        )],
+    );
+    let source = model(root, vec![rule("r0", "unused", 1, &[("color", "red")])]);
+    let expanded = expand(&source);
+    let container = find_element(&expanded.model.components[0].root, "div")
+        .expect("container")
+        .clone();
+    let span = find_element(&expanded.model.components[0].root, "span")
+        .expect("span")
+        .clone();
+    for (tag, target) in [("div", &container), ("span", &span)] {
+        assert!(
+            unresolved_declaration_reason(target, sm::StyleProperty::FontVariationAxes).is_none(),
+            "{tag} must not carry a fabricated fontVariationAxes error: {:?}",
+            target.style
+        );
+    }
+    // The scalar channel keeps its own unresolved state, and the resolved axes map
+    // simply omits the unproven wght projection while keeping the opsz projection.
+    assert!(
+        unresolved_declaration_reason(&container, sm::StyleProperty::FontWeight).is_some(),
+        "the fontWeight declaration itself must keep the unresolved evidence: {:?}",
+        container.style
+    );
+    assert_eq!(axis(&span, "wght"), None, "no wght without a proven weight");
+    assert!(
+        axis(&span, "opsz").is_some(),
+        "opsz still composes from the proven font size"
+    );
+}
+
+/// Regression: an unresolved computed font size must not fabricate a
+/// `fontVariationAxes` error through the opsz projection either.
+#[test]
+fn unresolved_font_size_does_not_fabricate_axes_error() {
+    let root = element(
+        "root@0",
+        "section",
+        "shell",
+        vec![scalar_element(
+            "c@0",
+            "div",
+            "sizeless",
+            vec![unresolved_scalar_declaration("fontSize", "font-size")],
+            vec![element("n@0", "span", "plain", vec![text("t@0", "abc")])],
+        )],
+    );
+    let source = model(root, vec![rule("r0", "unused", 1, &[("color", "red")])]);
+    let expanded = expand(&source);
+    let span = find_element(&expanded.model.components[0].root, "span")
+        .expect("span")
+        .clone();
+    assert!(
+        unresolved_declaration_reason(&span, sm::StyleProperty::FontVariationAxes).is_none(),
+        "span must not carry a fabricated fontVariationAxes error: {:?}",
+        span.style
+    );
+    assert_eq!(
+        axis(&span, "opsz"),
+        None,
+        "no opsz without a proven font size"
+    );
+    assert!(
+        axis(&span, "wght").is_some(),
+        "wght still composes from the proven weight"
+    );
+}
+
+/// Regression: undecided feature evidence is genuine union-only information, so the
+/// unresolved `fontFeatures` declaration survives on text-bearing elements whose
+/// measurement it can change, but never on containers that shape no text themselves.
+#[test]
+fn undecided_feature_input_is_unresolved_only_where_text_is_shaped() {
+    let root = element(
+        "root@0",
+        "section",
+        "shell",
+        vec![element(
+            "c@0",
+            "div",
+            "feat",
+            vec![element("n@0", "span", "plain", vec![text("t@0", "abc")])],
+        )],
+    );
+    // `styleset()` cannot resolve without the @font-feature-values table, so the
+    // input reaches composition as genuinely undecided evidence.
+    let rules = vec![rule(
+        "r1",
+        "feat",
+        1,
+        &[("font-variant-alternates", "styleset(alt-g)")],
+    )];
+    let source = model(root, rules);
+    let expanded = expand(&source);
+    let container = find_element(&expanded.model.components[0].root, "div")
+        .expect("container")
+        .clone();
+    let span = find_element(&expanded.model.components[0].root, "span")
+        .expect("span")
+        .clone();
+    assert!(
+        !has_declaration(&container, sm::StyleProperty::FontFeatures),
+        "the container shapes no text itself and must not be poisoned: {:?}",
+        container.style
+    );
+    assert!(
+        unresolved_declaration_reason(&span, sm::StyleProperty::FontFeatures).is_some(),
+        "the text-bearing span keeps the honest unresolved union: {:?}",
+        span.style
+    );
+}
+
+/// Regression: an undecomposable `font` shorthand must not emit evidence for
+/// `font-language-override` or `font-size-adjust` at all. No part of the pipeline
+/// consumes those properties at any value, so the entries only degraded every
+/// element whose shorthand uses a custom property.
+#[test]
+fn opaque_font_shorthand_emits_no_unconsumable_longhands() {
+    let root = element(
+        "root@0",
+        "section",
+        "shell",
+        vec![element("n@0", "span", "sh", vec![text("t@0", "abc")])],
+    );
+    let rules = vec![rule("r1", "sh", 1, &[("font", "var(--missing-font)")])];
+    let source = model(root, rules);
+    let expanded = expand(&source);
+    let span = find_element(&expanded.model.components[0].root, "span")
+        .expect("span")
+        .clone();
+    let serialized = serde_json::to_string(&span).expect("span json");
+    for unconsumable in ["font-language-override", "font-size-adjust"] {
+        assert!(
+            !serialized.contains(unconsumable),
+            "{unconsumable} must not surface from an opaque font shorthand: {serialized}"
+        );
+    }
 }

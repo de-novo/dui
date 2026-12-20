@@ -18275,7 +18275,10 @@ fn insert_feature_settings(
 #[derive(Clone, Debug)]
 enum FontScalar<T> {
     Value(T, sm::StyleSource),
-    Unresolved(String, Option<sm::StyleSource>),
+    /// The scalar's own declaration already records why it is unresolved. Composition
+    /// only needs the fact: projections of an unproven scalar stay out of the union
+    /// maps instead of doubling the degradation on every inheriting element.
+    Unresolved,
 }
 
 /// Inherited scalar inputs of font shaping composition. The expand-time
@@ -18301,7 +18304,6 @@ struct FontScalarEnv {
 fn update_font_scalar<T: Clone>(
     element: &sm::Element,
     property: sm::StyleProperty,
-    css_property: &str,
     inherited: &FontScalar<T>,
     initial: &FontScalar<T>,
     environment: FontScalarEnv,
@@ -18315,13 +18317,8 @@ fn update_font_scalar<T: Clone>(
     ) {
         Ok(Some(declaration)) => declaration,
         Ok(None) => return inherited.clone(),
-        Err(reason) => {
-            return FontScalar::Unresolved(
-                format!(
-                    "{css_property} is conditional on unresolved environment evidence: {reason}"
-                ),
-                None,
-            );
+        Err(_) => {
+            return FontScalar::Unresolved;
         }
     };
     match &declaration.value {
@@ -18337,23 +18334,12 @@ fn update_font_scalar<T: Clone>(
             if value.eq_ignore_ascii_case("revert")
                 || value.eq_ignore_ascii_case("revert-layer") =>
         {
-            FontScalar::Unresolved(
-                format!(
-                    "{css_property} uses a rollback keyword, which font shaping composition does not prove"
-                ),
-                Some(declaration.from.clone()),
-            )
+            FontScalar::Unresolved
         }
-        sm::StyleValue::Unresolved { reason, .. } => FontScalar::Unresolved(
-            format!("{css_property} is unresolved: {reason}"),
-            Some(declaration.from.clone()),
-        ),
+        sm::StyleValue::Unresolved { .. } => FontScalar::Unresolved,
         _ => match parse(declaration) {
             Ok(value) => FontScalar::Value(value, declaration.from.clone()),
-            Err(reason) => FontScalar::Unresolved(
-                format!("{css_property}: {reason}"),
-                Some(declaration.from.clone()),
-            ),
+            Err(_) => FontScalar::Unresolved,
         },
     }
 }
@@ -18368,7 +18354,6 @@ fn font_scalar_inheritance_update(
         weight: update_font_scalar(
             element,
             sm::StyleProperty::FontWeight,
-            "font-weight",
             &inherited.weight,
             &initial.weight,
             environment,
@@ -18382,7 +18367,6 @@ fn font_scalar_inheritance_update(
         font_size_px: update_font_scalar(
             element,
             sm::StyleProperty::FontSize,
-            "font-size",
             &inherited.font_size_px,
             &initial.font_size_px,
             environment,
@@ -18411,7 +18395,6 @@ fn font_scalar_inheritance_update(
         italic: update_font_scalar(
             element,
             sm::StyleProperty::FontStyle,
-            "font-style",
             &inherited.italic,
             &initial.italic,
             environment,
@@ -18426,7 +18409,6 @@ fn font_scalar_inheritance_update(
         letter_spacing_nonzero: update_font_scalar(
             element,
             sm::StyleProperty::LetterSpacing,
-            "letter-spacing",
             &inherited.letter_spacing_nonzero,
             &initial.letter_spacing_nonzero,
             environment,
@@ -18547,13 +18529,10 @@ fn compose_font_features(
             );
         }
         FontScalar::Value(false, _) => {}
-        FontScalar::Unresolved(reason, from) => {
-            problem = Some(feature_input_problem(
-                "letter-spacing",
-                reason.clone(),
-                from.clone(),
-            ));
-        }
+        // Ligature disabling is a projection of the letter-spacing scalar. When the
+        // scalar is unresolved its own letterSpacing declaration already degrades
+        // measurement; no separate union error is fabricated.
+        FontScalar::Unresolved => {}
     }
 
     // CSS Fonts 4 §7.2 gives low-level font-feature-settings precedence over
@@ -18673,13 +18652,11 @@ fn compose_font_variation_axes(
             }],
             from,
         ),
-        FontScalar::Unresolved(reason, from) => {
-            problem = Some(axis_input_problem(
-                "font-weight",
-                reason.clone(),
-                from.clone(),
-            ));
-        }
+        // The unresolved font-weight scalar already degrades measurement through its
+        // own fontWeight declaration. The wght axis is only its projection, so the
+        // axis stays absent instead of double-poisoning the element and every
+        // descendant inheriting the scalar.
+        FontScalar::Unresolved => {}
     }
 
     if let Some(input) = state.get("font-width") {
@@ -18713,13 +18690,9 @@ fn compose_font_variation_axes(
             from,
         ),
         FontScalar::Value(false, _) => {}
-        FontScalar::Unresolved(reason, from) => {
-            problem = Some(axis_input_problem(
-                "font-style",
-                reason.clone(),
-                from.clone(),
-            ));
-        }
+        // Same projection rule as font-weight: the unresolved font-style scalar is
+        // already recorded through its own declaration.
+        FontScalar::Unresolved => {}
     }
 
     if let Some(input) = state.get("font-optical-sizing") {
@@ -18744,12 +18717,11 @@ fn compose_font_variation_axes(
                     }],
                     from,
                 ),
-                FontScalar::Unresolved(reason, _) => {
-                    problem = Some(axis_input_problem(
-                        "font-optical-sizing",
-                        format!("the computed font size is unresolved: {reason}"),
-                        Some(from.clone()),
-                    ));
+                // The opsz axis value is a projection of the computed font size.
+                // Its uncertainty already degrades measurement through the fontSize
+                // declaration itself, so no separate union error is fabricated.
+                FontScalar::Unresolved => {
+                    let _ = from;
                 }
             },
             FontInputState::Value { from, .. } => {
@@ -18912,6 +18884,23 @@ fn initial_font_scalars(tree: &ElementTree, initial_font_size: f64) -> FontScala
     }
 }
 
+/// Whether text is shaped directly under this element's own style: a literal text
+/// child, generated ::before/::after content, or loose text inside a transparent
+/// wrapper. Descendant elements recompose their own shaping unions, so their text
+/// never depends on this element's declarations. An unresolved union value on an
+/// element without such text cannot change any measurement, so emitting it would
+/// only degrade geometry evidence that font shaping never influenced.
+fn element_shapes_own_text(element: &sm::Element) -> bool {
+    fn loose_text(node: &sm::Node) -> bool {
+        match node {
+            sm::Node::Text(_) => true,
+            sm::Node::Element(_) => false,
+            other => other.children().into_iter().any(loose_text),
+        }
+    }
+    element.generated_text.is_some() || element.children.iter().any(loose_text)
+}
+
 fn apply_font_shaping_resolution_node(
     node: &mut sm::Node,
     states: &[BTreeMap<&'static str, FontInputState>],
@@ -18948,14 +18937,19 @@ fn apply_font_shaping_resolution_node(
             )
         });
         clean_font_shaping_extraction_evidence(element);
-        if let Some((value, from)) = features {
+        let text_shaped = element_shapes_own_text(element);
+        if let Some((value, from)) = features
+            && (text_shaped || !matches!(value, sm::StyleValue::Unresolved { .. }))
+        {
             element.style.push(font_style_declaration(
                 sm::StyleProperty::FontFeatures,
                 value,
                 from,
             ));
         }
-        if let Some((value, from)) = axes {
+        if let Some((value, from)) = axes
+            && (text_shaped || !matches!(value, sm::StyleValue::Unresolved { .. }))
+        {
             element.style.push(font_style_declaration(
                 sm::StyleProperty::FontVariationAxes,
                 value,

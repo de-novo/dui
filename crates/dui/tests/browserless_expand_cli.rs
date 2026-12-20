@@ -7508,6 +7508,154 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
     assert_eq!(probe["props"]["data-top"]["value"], "0", "{probe}");
 }
 
+/// Regression coverage for the M1 corpus gate: font-shaping unknowns must stay
+/// scoped to the text measurement they input to.
+///
+/// 1. `font-language-override` is not consumed anywhere in the pipeline, so at any
+///    value it must not block layout reads on non-text boxes at all.
+/// 2. Undecided `font-feature-settings` evidence composes into an unresolved
+///    `fontFeatures` union only on elements that themselves shape text; containers
+///    and probes that carry no loose text keep their geometry proven.
+/// 3. An unresolved font-weight or font-size scalar must not fabricate a
+///    `fontVariationAxes` error: the scalar declarations already carry their own
+///    unresolved state, so container and child boxes stay proven.
+///
+/// The undecided feature evidence uses `@media (dynamic-range: high)` — the
+/// execution viewport cannot decide the feature, so the winning declaration stays
+/// unproven exactly as undecided selector or at-rule evidence does in real captures.
+/// The unresolved scalar uses container-query units — the computed size cannot
+/// resolve without a proven container inline size, the shape real captures produce
+/// for fluid typography.
+#[test]
+fn font_shaping_unknowns_stay_scoped_to_text_measurement() {
+    let script = |cases: &str, with_control: bool| {
+        format!(
+            r#"
+const style = document.createElement('style');
+style.textContent = '.frame {{ position: relative; }} .probe {{ width: 20px; height: 6px; }} .control {{ position: absolute; top: 0; left: 40px; }} {cases}';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.className = 'frame';
+const wrap = document.createElement('div');
+wrap.className = 'wrap';
+const probe = document.createElement('div');
+probe.className = 'probe';
+if ({with_control}) {{
+  const control = document.createElement('span');
+  control.className = 'control';
+  control.textContent = 'label';
+  wrap.appendChild(control);
+}}
+wrap.appendChild(probe);
+root.appendChild(wrap);
+document.body.appendChild(root);
+const top = probe.getBoundingClientRect().top;
+if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
+"#
+        )
+    };
+    let run_case = |cases: &str, with_control: bool| -> (tempfile::TempDir, Value, Value) {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(directory.path(), &script(cases, with_control));
+        let out = directory.path().join("out.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(response["status"], "ok", "{stderr} {response}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        (directory, root, report_json(&report))
+    };
+    let assert_probe_proven = |label: &str, root: &Value, report: &Value| {
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{label}: {}",
+            report["measurementReads"]
+        );
+        let probe = find_element_by_class(root, "probe").expect("probe");
+        assert!(
+            probe["props"]["data-top"]["value"].is_string(),
+            "{label}: the non-text probe inside the wrapper must keep its proven layout read: {probe}"
+        );
+    };
+    fn declaration<'a>(element: &'a Value, property: &str) -> Option<&'a Value> {
+        element["style"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|entry| entry["property"].as_str() == Some(property))
+    }
+
+    // font-language-override blocks nothing on non-text boxes, at the initial value
+    // or an explicit one, declared on the wrapper or inherited into the probe.
+    let (_dir, root, report) = run_case(
+        ".wrap { font-language-override: \"ENG\"; } .probe { font-language-override: normal; }",
+        true,
+    );
+    assert_probe_proven("font-language-override", &root, &report);
+    let serialized = serde_json::to_string(&root).expect("root json");
+    assert!(
+        serialized.contains("font-language-override"),
+        "the scenario must materialize the unmodeled declaration evidence: {}",
+        &serialized[..serialized.len().min(2000)]
+    );
+
+    // Undecided font-feature-settings evidence composes into the honest unresolved
+    // union on the text-bearing control: the scenario genuinely materializes.
+    let ffs_css = "@media (dynamic-range: high) { .wrap { font-feature-settings: \"tnum\"; } }";
+    let (_dir, root, _report) = run_case(ffs_css, true);
+    let control = find_element_by_class(&root, "control").expect("control");
+    let features = declaration(&control, "fontFeatures");
+    assert!(
+        features.is_some_and(|entry| entry["value"]["kind"].as_str() == Some("unresolved")),
+        "the text-bearing control must keep the honest unresolved fontFeatures union: {control}"
+    );
+
+    // The same undecided evidence inherits into the probe, but the probe shapes no
+    // text itself, so nothing is emitted on it and its geometry stays proven. (The
+    // control is left out here: its genuinely unproven measurement is a layout
+    // unknown in its own right, independent of this regression.)
+    let (_dir, root, report) = run_case(ffs_css, false);
+    assert_probe_proven("undecided font-feature-settings", &root, &report);
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert!(
+        declaration(&probe, "fontFeatures").is_none(),
+        "the non-text probe must not be poisoned by the inherited undecided evidence: {probe}"
+    );
+    let wrap = find_element_by_class(&root, "wrap").expect("wrap");
+    assert!(
+        declaration(&wrap, "fontFeatures").is_none(),
+        "the non-text wrapper must not be poisoned by the undecided evidence either: {wrap}"
+    );
+
+    // A computed font size in container-query units stays unresolved at expansion
+    // time (no container inline size is proven), so the opsz projection cannot
+    // compose — exactly the corpus shape where the fabrication poisoned every
+    // container. The declaration itself is a proven typed length, so nothing else
+    // degrades the layout: the probe must keep its proven read, no fabricated
+    // fontVariationAxes error may appear anywhere, and the typed map simply omits
+    // the unproven opsz projection.
+    let (_dir, root, report) = run_case(".wrap { font-size: 5cqw; }", false);
+    assert_probe_proven("unresolved computed font size", &root, &report);
+    let serialized = serde_json::to_string(&root).expect("root json");
+    assert!(
+        !serialized.contains("could not be composed into font variation axes"),
+        "no fabricated fontVariationAxes error may appear anywhere in the tree: {}",
+        &serialized[..serialized.len().min(2000)]
+    );
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    let axes = declaration(&probe, "fontVariationAxes").expect("typed axes compose");
+    let tags: Vec<&str> = axes["value"]["axes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|axis| axis["tag"].as_str())
+        .collect();
+    assert!(
+        !tags.contains(&"opsz") && tags.contains(&"wght"),
+        "the unproven opsz projection stays out while proven axes compose: {tags:?}"
+    );
+}
+
 /// CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp is a block
 /// line-clamp container (`maxLines`). Chrome 158 offsetHeight for the nine cases:
 /// 20, 40, 20, 40, 20, 40, 20, 20, 20. The horizontal box, the block child, the

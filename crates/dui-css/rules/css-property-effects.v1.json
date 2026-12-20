@@ -826,6 +826,15 @@
       "category": "font-shaping",
       "spec": "CSS Fonts Module Level 4 (font-kerning): controls the use of the font's kerning information, which adjusts the spacing between glyphs; its layout effect is limited to the advances of the element's text."
     },
+    "font-language-override": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "layoutDependsOn": "font-shaping",
+      "initialValue": ["keyword", "normal"],
+      "inherited": true,
+      "category": "font-shaping",
+      "spec": "CSS Fonts Module Level 4 (font-language-override): initial value normal; inherited; overrides the font's language system used for glyph selection and substitution; its layout effect is limited to the advances of the element's text."
+    },
     "clip": {
       "affectsPaint": true,
       "affectsLayout": false,

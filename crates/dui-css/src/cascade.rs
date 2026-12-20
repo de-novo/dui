@@ -4082,9 +4082,17 @@ pub fn expand_declaration(
         }
     };
     if let Some(targets) = shorthand_targets(name) {
+        // `font` resets `font-size-adjust` and `font-language-override` per CSS Fonts 4
+        // §3.1, but no part of the pipeline can consume those properties at any value:
+        // emitting their undecomposed entries only falsely degraded every element whose
+        // font shorthand cannot be expanded locally. A direct author declaration still
+        // surfaces through the ordinary unmodeled-evidence path.
+        let consumable = |property: &str| {
+            name != "font" || !matches!(property, "font-size-adjust" | "font-language-override")
+        };
         let opaque = css_wide_keyword(value).is_none() && value.contains("var(");
         if let Some(keyword) = css_wide_keyword(value) {
-            for property in targets {
+            for property in targets.iter().copied().filter(|p| consumable(p)) {
                 longhands.push(longhand(property, keyword));
             }
             return m::BuiltCssDeclaration {
@@ -4103,7 +4111,7 @@ pub fn expand_declaration(
             } else {
                 "Cannot decompose CSS shorthand locally"
             };
-            for property in targets {
+            for property in targets.iter().copied().filter(|p| consumable(p)) {
                 longhands.push(m::BuiltCssLonghand {
                     css_property: property.into(),
                     value: raw_unresolved(value, reason),
@@ -4588,7 +4596,13 @@ pub fn expand_declaration(
                 let targets = shorthand_targets(name).unwrap_or_default();
                 push_shorthand_failure(
                     &mut longhands,
-                    &targets.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>(),
+                    &targets
+                        .iter()
+                        .filter(|property| {
+                            !matches!(**property, "font-size-adjust" | "font-language-override")
+                        })
+                        .map(|v| (*v).to_owned())
+                        .collect::<Vec<_>>(),
                 );
             }
         }
