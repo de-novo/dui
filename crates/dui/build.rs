@@ -413,60 +413,12 @@ fn main() {
 
     println!("cargo:rerun-if-env-changed=DUI_EMBED_GPUI_WASM");
     println!("cargo:rerun-if-env-changed=DUI_GPUI_WEB_DIR");
-    println!("cargo:rerun-if-env-changed=DUI_EMBED_CANVAS");
-    println!("cargo:rerun-if-env-changed=DUI_SKIP_CANVAS");
-
     let embed_gpui = env::var("DUI_EMBED_GPUI_WASM").as_deref() == Ok("1");
-    let embed_canvas_override = env::var("DUI_EMBED_CANVAS").as_deref() == Ok("1");
-    let skip_canvas = env::var("DUI_SKIP_CANVAS").as_deref() == Ok("1");
-    let canvas_dir = root.join("apps/canvas");
-    let embed_canvas = embed_canvas_override
-        || (!embed_gpui && !skip_canvas && canvas_dir.join("package.json").is_file());
 
-    // Build and embed the React + @de-novo/canvas viewer (`apps/canvas`) when enabled.
-    if embed_canvas {
-        for path in [
-            "apps/canvas/src",
-            "apps/canvas/index.html",
-            "apps/canvas/vite.config.ts",
-            "apps/canvas/package.json",
-            "apps/canvas/package-lock.json",
-        ] {
-            println!("cargo:rerun-if-changed={}", root.join(path).display());
-        }
-        let vite_bin = canvas_dir.join("node_modules/vite/bin/vite.js");
-        assert!(
-            vite_bin.is_file(),
-            "Install apps/canvas dependencies with npm ci --prefix apps/canvas"
-        );
-        let canvas_out = out_dir.join("canvas-dist");
-        let canvas_status = Command::new("node")
-            .arg(&vite_bin)
-            .current_dir(&canvas_dir)
-            .args(["build", "--emptyOutDir", "--outDir"])
-            .arg(&canvas_out)
-            .status()
-            .expect("could not run Vite to build apps/canvas");
-        assert!(canvas_status.success(), "apps/canvas Vite build failed");
-
-        // Apache-2.0 requires the license text to accompany the work, and the
-        // canvas package also carries a NOTICE file. Embed both exact files with
-        // the viewer assets so every binary built from this crate carries them.
-        let canvas_notices = canvas_out.join("licenses/de-novo-canvas");
-        fs::create_dir_all(&canvas_notices).expect("create canvas license directory");
-        for name in ["LICENSE", "NOTICE"] {
-            let source = canvas_dir.join("node_modules/@de-novo/canvas").join(name);
-            assert!(
-                source.is_file(),
-                "@de-novo/canvas must ship its {name} file"
-            );
-            fs::copy(&source, canvas_notices.join(name)).expect("copy canvas license notice");
-        }
-
-        write_assets(&out_dir.join("canvas_assets.rs"), Some(&canvas_out));
-    } else {
-        write_assets(&out_dir.join("canvas_assets.rs"), None);
-    }
+    // The React viewer (`apps/canvas`) has been removed; only the GPUI WebAssembly
+    // viewer can be embedded. Keep the empty canvas asset table so older call sites
+    // compile and report that the Canvas viewer is not embedded.
+    write_assets(&out_dir.join("canvas_assets.rs"), None);
 
     let gpui = embed_gpui.then(|| {
         let dir = env::var_os("DUI_GPUI_WEB_DIR")
@@ -495,10 +447,7 @@ fn main() {
         dir
     });
     write_assets(&out_dir.join("gpui_web_assets.rs"), gpui.as_deref());
-    println!(
-        "cargo:rustc-env=DUI_HAS_EMBEDDED_CANVAS={}",
-        if embed_canvas { "1" } else { "0" }
-    );
+    println!("cargo:rustc-env=DUI_HAS_EMBEDDED_CANVAS=0");
     println!(
         "cargo:rustc-env=DUI_HAS_EMBEDDED_GPUI={}",
         if gpui.is_some() { "1" } else { "0" }

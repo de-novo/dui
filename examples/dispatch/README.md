@@ -43,12 +43,13 @@ dui desktop --run "$(node -p 'require(process.argv[1]).snapshot.id' "$work/befor
 
 ## Run the automatic check
 
-From the repository root with Rust, Node.js 26 and Chromium installed:
+From the repository root with Rust, Node.js 26, Trunk 0.22.2 and Chromium installed:
 
 ```sh
 npm ci
-npm ci --prefix apps/canvas
+rustup target add wasm32-unknown-unknown
+(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
 npm run check:example
 ```
 
-CI follows the links and opens the dialog in Chromium at each captured width, then checks the archive, the Inspector selection and the before/after Diff. To exercise native rendering locally, build `apps/desktop/Cargo.toml` with Cargo and run `npm run check:example -- --desktop`. The video ends with overview and detail snapshots from macOS Metal.
+CI follows the links and opens the dialog in Chromium at each captured width, then checks the archive, the GPUI WebAssembly viewer and the before/after Diff. To exercise native rendering locally, build `apps/desktop/Cargo.toml` with Cargo and run `npm run check:example -- --desktop`. The video ends with overview and detail snapshots from macOS Metal.

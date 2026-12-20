@@ -29,7 +29,7 @@ dui는 Rust 바이너리 하나다. 상태를 찾고, 조합하고, 판정하는
 ```mermaid
 flowchart LR
   AI[AI agent] -->|CLI / MCP| CLI[dui-cli<br/>composition root]
-  H[Human] -->|views, comments| Canvas[apps/canvas]
+  H[Human] -->|views, comments| Canvas[GPUI viewer<br/>adapters/render-gpui, apps/desktop]
   Canvas -->|cell comments| CLI
   CLI --> App[dui-app<br/>imperative shell]
   App -->|values in, values out| Core[dui-core<br/>pure functional core]
@@ -258,7 +258,7 @@ dui/
 │   ├── ts-sidecar/            # Node sidecar on the project's own TS 7 (typed JSON over stdio)
 │   └── schemas/               # shared JSON Schemas (IR, results, sidecar protocol) for Rust and TS
 ├── apps/
-│   └── canvas/                # React + `@de-novo/canvas` canvas UI; built assets embedded in `dui`
+│   └── desktop/               # native GPUI viewer (`dui desktop`); the browser build is `adapters/render-gpui`
 ├── rules/
 │   ├── schema/rule-pack.v1.schema.json
 │   └── packs/                 # react.json, tanstack-query.json, zod.json, …
@@ -279,7 +279,7 @@ dui/
 | `dui-cli` | 유일한 바이너리 `dui`. 구체 어댑터를 연결(composition root), CLI(JSON 출력, 고정 종료 코드, 질문 없음), MCP 서버, 내장 캔버스 서버 | 위 전부 |
 | `xtask` | `stacks.toml`에서 세 언어 프레임워크 표와 CI 행렬을 생성. 의존 경계와 라이선스 허용 목록을 강제 | `dui`에 링크하지 않음 |
 | `packages/ts-sidecar` | 프로젝트의 공식 `typescript` 7로 타입 질의에 답한다 | `packages/schemas` |
-| `apps/canvas` | 사람이 보는 캔버스. 칸 코멘트는 MCP로 AI에게 돌아간다 | `packages/schemas` |
+| `adapters/render-gpui`, `apps/desktop` | 사람이 보는 GPUI 뷰어(WebAssembly와 네이티브). 모델만 읽으며 칸 코멘트는 MCP로 AI에게 돌아간다 | `dui-core`, `dui-layout` |
 
 새 스택도 같은 모양을 따른다: 새 언어는 `crates/adapters/dui-lang-<x>`, 새 dev 서버는 `dui-host-<x>`, 새 렌더러는 `dui-render-<x>`를 추가한다. 프레임워크·라이브러리 대부분은 `rules/packs/<x>.json` + 픽스처 하나 + `stacks.toml` 항목 하나만 추가한다.
 
@@ -333,7 +333,7 @@ flowchart BT
 5. **생성 파일이 최신**: `cargo xtask gen` 출력(세 언어 프레임워크 표, CI 행렬)이 커밋된 파일과 같아야 한다.
 6. **픽스처**: `stacks.toml`의 모든 항목에 픽스처와 검토된 스냅샷이 있다.
 7. **웹과 개발 도구 소스**: Oxlint로 TypeScript, React 훅, JSX 접근성을 검사하고 Oxfmt로 TypeScript와 CSS 서식을 검사한다. 로컬과 PR 모두 `npm run check:style`을 실행한다. 서식은 `npm run format`으로 적용한다.
-8. **Rust workspace 테스트**(`Rust workspace tests` 워크플로): Rust crate, 또는 빌드 스크립트·`include_str!`/`include_bytes!`·테스트가 읽는 저장소 입력(`Cargo.toml`, `Cargo.lock`, `crates/**`, `adapters/**`, `apps/canvas/**`, `fixtures/**`, `packages/**`, `rules/**`, `schemas/**`, `scripts/source-preview.mts`, `stacks.toml`, `package.json`, `package-lock.json`, 워크플로 자체)이 바뀌면 `ubuntu-latest` 잡이 Node.js와 루트·캔버스 npm 의존성(`npm ci`, `npm ci --prefix apps/canvas`)을 설치한 뒤 `cargo test --locked --workspace`를 실행한다. `dui`가 다른 workspace crate에 의존하므로, 이 전체 workspace 실행은 어느 workspace crate가 바뀌어도 `dui` crate의 모든 테스트 target을 포함한다. Rust 빌드 artifact는 `Swatinem/rust-cache`로 캐시하고 잡 제한 시간은 30분이다.
+8. **Rust workspace 테스트**(`Rust workspace tests` 워크플로): Rust crate, 또는 빌드 스크립트·`include_str!`/`include_bytes!`·테스트가 읽는 저장소 입력(`Cargo.toml`, `Cargo.lock`, `crates/**`, `adapters/**`, `fixtures/**`, `packages/**`, `rules/**`, `schemas/**`, `scripts/source-preview.mts`, `stacks.toml`, `package.json`, `package-lock.json`, 워크플로 자체)이 바뀌면 `ubuntu-latest` 잡이 Node.js와 루트·`fixtures/large-router` npm 의존성(`npm ci`, `npm ci --prefix fixtures/large-router`)을 설치한 뒤 `cargo test --locked --workspace`를 실행한다. `dui`가 다른 workspace crate에 의존하므로, 이 전체 workspace 실행은 어느 workspace crate가 바뀌어도 `dui` crate의 모든 테스트 target을 포함한다. Rust 빌드 artifact는 `Swatinem/rust-cache`로 캐시하고 잡 제한 시간은 30분이다.
 
 ### 6.3 프로젝트 디자인 검사
 

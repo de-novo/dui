@@ -32,6 +32,7 @@ const entries = [
   { source: "unsupported.swift", entry: "Unavailable" },
 ];
 const titles = ["Swift " + randomUUID(), "Compose <img src=x> " + randomUUID()];
+const legacyPreviewDom = ".react-flow__node, .mobile-deck-card";
 try {
   for (const [i, folder] of ["ios", "android"].entries()) {
     mkdirSync(join(project, folder));
@@ -201,8 +202,6 @@ type GpuiPage = {
   evaluate: <T>(expression: string) => Promise<T>;
   errors: string[];
 };
-
-const legacyPreviewDom = ".react-flow__node, .mobile-deck-card";
 
 async function servedViewer(url: string): Promise<ServedViewer> {
   const response = await fetch(url);

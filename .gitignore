@@ -10,8 +10,6 @@
 /fixtures/declared-entry/js/nav.js
 /fixtures/declared-entry/js/bundle.js
 /packages/*/node_modules/
-/apps/canvas/node_modules/
-/apps/canvas/dist/
 /apps/desktop/target/
 /site/demo/
 /site/install

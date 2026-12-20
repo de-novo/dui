@@ -27,9 +27,9 @@
 
 ## 1. 范围与入口
 
-**已发布运行时（2026-12-18 决定；2026-12-20 发布，[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。** 查看器是同一个 GPUI 应用：桌面端原生运行（`apps/desktop` 中的 `dui desktop`），浏览器中以单线程 WebAssembly 运行（`adapters/render-gpui`）。`dui.sh/demo/` 运行单线程 GPUI WebAssembly 查看器，静态落地页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`）展示真实 GPUI 截图。`dui open` 在可用时默认提供 GPUI WebAssembly；发行构建（`DUI_EMBED_GPUI_WASM=1`）仅嵌入 GPUI WebAssembly 查看器，跳过构建和嵌入 `apps/canvas`（`DUI_SKIP_CANVAS=1` 也会省略 Canvas）。`apps/canvas` 已弃用，在剩余引用退役前仅保留为显式选用的兼容回退。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪。
+**已发布运行时（2026-12-18 决定；2026-12-20 发布，[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。** 查看器是同一个 GPUI 应用：桌面端原生运行（`apps/desktop` 中的 `dui desktop`），浏览器中以单线程 WebAssembly 运行（`adapters/render-gpui`）。`dui.sh/demo/` 运行单线程 GPUI WebAssembly 查看器，静态落地页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`）展示真实 GPUI 截图。`dui open` 提供 GPUI WebAssembly，发行构建（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器。旧版 React 查看器 `apps/canvas` 已于 2026-12-21 从仓库中删除，任何构建都不再嵌入它。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪。
 
-**应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）。** 只有静态的 `dui.sh` 落地页和文档页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`、`site/architecture.html`、`site/cli.html`、`site/examples.html`）保持为静态 HTML。所有交互功能都运行在同一个 GPUI 应用上，桌面端原生运行，浏览器中以单线程 WebAssembly 运行，并按 `dui-layout` 几何位置直接绘制带版本的源模型：范围包括 `dui.sh/demo/` 展示、`dui open`、`dui desktop` 卡片（使用共享 `dui-layout` 多根几何和 GPUI 绘制器渲染 `expanded-model.json`）、2D 屏幕地图、状态、槽位和宽度切换、元素检查器、diff 与对比、评论和搜索。`apps/canvas` 中的旧 HTML 近似渲染器（`ApproximateModelFrame.tsx`、`directCss.ts`）以及默认的捕获 PNG 卡片（`CaptureCard.tsx`、早期 `dui desktop` 的 PNG `RenderImage` 卡片）已弃用并替换。`--capture` PNG 仅作为可选的像素验证证据保留。参见[路线图](roadmap.md#gpui-app-boundary)。
+**应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）。** 只有静态的 `dui.sh` 落地页和文档页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`、`site/architecture.html`、`site/cli.html`、`site/examples.html`）保持为静态 HTML。所有交互功能都运行在同一个 GPUI 应用上，桌面端原生运行，浏览器中以单线程 WebAssembly 运行，并按 `dui-layout` 几何位置直接绘制带版本的源模型：范围包括 `dui.sh/demo/` 展示、`dui open`、`dui desktop` 卡片（使用共享 `dui-layout` 多根几何和 GPUI 绘制器渲染 `expanded-model.json`）、2D 屏幕地图、状态、槽位和宽度切换、元素检查器、diff 与对比、评论和搜索。`apps/canvas` 中的旧 HTML 近似渲染器（`ApproximateModelFrame.tsx`、`directCss.ts`）以及默认的捕获 PNG 卡片（`CaptureCard.tsx`、早期 `dui desktop` 的 PNG `RenderImage` 卡片）已被替换，`apps/canvas` 已删除。`--capture` PNG 仅作为可选的像素验证证据保留。参见[路线图](roadmap.md#gpui-app-boundary)。
 
 <a id="github-pages-demo"></a>
 ### GitHub Pages 演示
@@ -43,7 +43,7 @@
 
 `dui open [RUN_DIR...]` 通过回环 HTTP 提供已保存的运行。省略路径时列出本地归档。使用 `--no-browser`（或 `--no-open`）或 `dui serve` 可只打印 URL 而不打开浏览器。服务器不启动任何渲染器，查看器在访问该 URL 的浏览器中运行。
 
-使用 `--viewer gpui`（默认）或 `--viewer canvas`。命令行参数优先于 `DUI_VIEWER`。选择 GPUI 时依次检查 `DUI_GPUI_WEB_DIR`、可执行文件旁的 `gpui-web`、检出目录 `target/<profile>` 下二进制对应的 `adapters/render-gpui/target/web`，以及内嵌的 GPUI 包。运行时包必须包含 `index.html` 和顶层 `.wasm` 文件。由于其中脚本可访问本地查看器 API，请只使用受信任的构建目录。服务器拒绝目录遍历及指向该目录外部的符号链接，并以 `Cache-Control: no-store` 提供 HTML、以 `application/wasm` 提供 WebAssembly。发行构建（`DUI_EMBED_GPUI_WASM=1`）仅嵌入 GPUI WebAssembly 查看器并跳过构建和嵌入 `apps/canvas`；`DUI_SKIP_CANVAS=1` 也在本地构建中省略 `apps/canvas`。仅在需要随 `DUI_EMBED_GPUI_WASM=1` 或 `DUI_SKIP_CANVAS=1` 显式保留已弃用的 `apps/canvas` 兼容回退时，才传入 `DUI_EMBED_CANVAS=1`。在仅含 GPUI 的二进制文件中，由于未嵌入 `apps/canvas`，`--viewer canvas` 会返回错误。在仍包含已弃用 `apps/canvas` 兼容回退的本地检出构建中，缺少 GPUI 包或显式指定 `--viewer canvas` 时会在剩余引用退役前暂时回退到 Canvas。参见[GPUI 构建说明](render-gpui.md#serve-a-saved-run)。
+使用 `--viewer gpui`（默认）或 `--viewer canvas`。命令行参数优先于 `DUI_VIEWER`。选择 GPUI 时依次检查 `DUI_GPUI_WEB_DIR`、可执行文件旁的 `gpui-web`、检出目录 `target/<profile>` 下二进制对应的 `adapters/render-gpui/target/web`，以及内嵌的 GPUI 包。运行时包必须包含 `index.html` 和顶层 `.wasm` 文件。由于其中脚本可访问本地查看器 API，请只使用受信任的构建目录。服务器拒绝目录遍历及指向该目录外部的符号链接，并以 `Cache-Control: no-store` 提供 HTML、以 `application/wasm` 提供 WebAssembly。发行构建（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器。`apps/canvas` 已删除，因此任何构建都不再嵌入 Canvas 查看器：`--viewer canvas` 会返回错误；没有内嵌或可发现的 GPUI 包的构建会报告没有可用的查看器资源，直到 `DUI_GPUI_WEB_DIR` 指向已构建的包。参见[GPUI 构建说明](render-gpui.md#serve-a-saved-run)。
 
 在桌面端，`dui desktop`（`apps/desktop`）使用共享 `dui-layout` 多根几何与 GPUI 绘制器渲染 `expanded-model.json`，缺少展开模型时回退到 `source-model.json`。捕获 PNG 仅作为可选验证证据保留。
 
@@ -51,7 +51,7 @@ GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的�
 
 对于已保存的项目，清单中的 `comments` 成员解析为 `<key>/comments.json`。当按时间戳保存的多份报告属于同一项目时，`diffWith` 指向前一份报告的键。服务器将这些相对评审成员重定向到 `/api/comments?run=<key>` 和 `/api/diff?before=<before>&after=<key>&pixels=0`。检查器将两者作为可选证据读取。静态 Pages 直接读取导出的文件，不需要回环 API。相同条目带有 `"writableComments": true`。仅对这些运行，GPUI 的 Comments 标签页提供原生评论框，并通过 `POST /api/comments` 支持解决和重新打开。标签页可见时，查看器轮询 `/archive/runs.json` 和当前运行的评论，运行列表变化时提供 `Archive updated · Reload`。`?compare=<beforeKey>` 会请求 `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0` 并打开 Diff 标签页（[约定](render-gpui.md#deep-links-and-live-comments)）。
 
-**商业分发。** 发行二进制（`DUI_EMBED_GPUI_WASM=1`）仅嵌入 GPUI WebAssembly 查看器，不包含 `apps/canvas` 或 `@de-novo/canvas`。仅当构建时显式嵌入已弃用的 `apps/canvas` 兼容回退时，旧版界面地图才使用 Apache-2.0 许可的 `@de-novo/canvas` 包；分发此类二进制时须附上实际使用版本的版权 NOTICE 和 Apache-2.0 许可证，并在更新锁文件时检查打包依赖。[Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
+**商业分发。** 发行二进制（`DUI_EMBED_GPUI_WASM=1`）仅嵌入 GPUI WebAssembly 查看器。`apps/canvas` 及其 `@de-novo/canvas` 依赖已删除，因此任何 dui 构建都不再包含 `@de-novo/canvas`。从仍嵌入 Canvas 查看器的旧标签构建的二进制，须附上实际使用版本的版权 NOTICE 和 Apache-2.0 许可证。[Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
 
 ### 共享屏幕地图
 
@@ -372,14 +372,7 @@ Web 截图会在 PNG 旁保存 `HASH-WIDTH.html`，并记录在 `observation.htm
 
 ### Canvas 验证
 
-`apps/canvas` 已弃用，在剩余引用退役前仅保留为显式选用的兼容回退；使用 `DUI_EMBED_GPUI_WASM=1` 的发行二进制和 `DUI_SKIP_CANVAS=1` 构建都不会构建或嵌入它。开发预览从已完成的运行中读取入口截图和发现的链接。在仓库根目录使用 Node 26 运行下列命令，打开输出的回环地址。将最后的路径替换为捕获结果的输出目录。
-
-```sh
-npm ci --prefix apps/canvas
-npm --prefix apps/canvas run preview:archive -- /path/to/run
-```
-
-查看器使用 [Vite](../../dependency-catalog.json) 和官方 Tailwind Vite 插件构建。`npm --prefix apps/canvas run build` 将浏览器资源写入 `apps/canvas/dist`。CSS 构建工具适用范围有限的[许可证例外](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)。
+`apps/canvas` 及其开发预览（`preview:archive`）和 Vite 构建已于 2026-12-21 删除（[#1611](https://github.com/de-novo/dui/issues/1611)）。请使用 [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml) 中的 GPUI WebAssembly 验证套件验证查看器；参见[GPUI 构建说明](render-gpui.md#serve-a-saved-run)。
 
 使用 npmgraph 归档确认了两个界面节点、一条附带来源与选择器依据的发现链接（标注未回放验证），以及 375 和 1280 像素的四张截图。Chrome 检查覆盖展开状态与宽度、从所选界面打开实时会话、在双控件夹具中编辑 `boolean` 与 `enum` 值并保存已验证修订、返回总览时保留所选界面、键盘焦点恢复、刷新和后退。已安装的 CLI 仍打开独立图库。
 
@@ -433,7 +426,7 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 
 查看器在首次绘制前应用已保存的主题。选择系统主题时，即使归档仍在加载，也会跟随设备的外观变化。
 
-[tokens.css](../../apps/canvas/src/styles/tokens.css) · [Button](../../apps/canvas/src/components/ui/button.tsx) · [Dialog](../../apps/canvas/src/components/ui/dialog.tsx) · [CaptureCard](../../apps/canvas/src/features/map/CaptureCard.tsx)
+[tokens.rs](../../apps/desktop/src/tokens.rs) 保存调色板。本节最初描述的 React 源文件（`apps/canvas` 中的 `tokens.css`、`Button`、`Dialog` 和 `CaptureCard`）已在 [#1611](https://github.com/de-novo/dui/issues/1611) 中删除。
 
 - **色彩与材质** — 两种主题的画布底色均使用不透明黑白表面。橙色 `--primary` (#EF803F) 用于 dui 标记和主要操作。侧栏与状态/详情面板均悬浮在地图上方，使用更通透的磨砂玻璃表面（浅色主题为半透明白，深色主题为半透明炭灰），与截图卡片共用 `--blur` (16 px)。
 - **字体与间距** — 控件使用系统无衬线字体，路径使用系统等宽字体。默认字号下，元信息、正文和面板标题分别为 12 / 14 / 20 px，间距使用 4 / 8 / 12 / 16 / 24 px。控件圆角为 6 px，面板为 12 px。
@@ -464,6 +457,8 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 卡片标识由项目、源文件和限定入口名决定。缺少源文件或遇到不支持的调用时，对应卡片会显示原因。从相应的本地项目打开归档时还会检查当前声明和源文件摘要。更改后再次运行 `dui map .`。源码预览的原生捕获尝试数和验证数均为零。通过 `dui map attach` 关联原生录制时须指定匹配的快照 ID 和屏幕 ID。所选宽度下没有截图的原生源码卡片会按录制本身的宽度显示该录制。仓库中的示例即是如此。**Source preview native captures** 工作流不加修改地用 SwiftUI 构建 `fixtures/source-preview/Settings.swift`，用 Jetpack Compose 构建 `Settings.kt`，并在 iPhone 模拟器和 Android 模拟器上截图。每张图片连同源文件、宿主与图片 SHA-256、设备、操作系统和工作流运行记录保存在 `fixtures/source-preview-native/recordings/`。Pages 演示会关联这些截图；若截图后源文件发生变化则构建失败。
 
 ## 2. 模块与依赖
+
+下面的目录树记录已删除的 React 查看器（`apps/canvas`，已在 [#1611](https://github.com/de-novo/dui/issues/1611) 中删除）。GPUI 查看器位于 `adapters/render-gpui`（WebAssembly）和 `apps/desktop`（原生）。
 
 ```text
 apps/canvas/src/

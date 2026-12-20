@@ -6,7 +6,7 @@ on:
       - "fixtures/source-preview/**"
       - "scripts/source-preview.mts"
       - "scripts/check-source-preview*.mts"
-      - "apps/canvas/**"
+      - "adapters/render-gpui/**"
       - "crates/dui/src/native_map*/**"
       - "crates/dui/src/native_map.rs"
       - "crates/dui/src/native_capture.rs"
@@ -27,13 +27,33 @@ concurrency:
 jobs:
   source-preview:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
+    env:
+      DUI_EMBED_GPUI_WASM: "1"
+      DUI_GPUI_WEB_DIR: ${{ github.workspace }}/adapters/render-gpui/target/web
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 26
-      - run: npm ci && npm ci --prefix apps/canvas && cargo build --locked --bin dui
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          cache-workspace-crates: true
+          workspaces: |
+            . -> target
+            adapters/render-gpui -> target
+      - name: Install GPUI WebAssembly toolchain
+        run: |
+          rustup target add wasm32-unknown-unknown
+          if [ "$(trunk --version 2>/dev/null || true)" != "trunk 0.22.2" ]; then
+            cargo install trunk --version '=0.22.2' --locked
+          fi
+      - name: Build GPUI WebAssembly bundle
+        working-directory: adapters/render-gpui
+        run: |
+          trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web
+      - run: npm ci && cargo build --locked --bin dui
       - name: Compile source and exercise offline browser previews
         run: |
           unset ANDROID_HOME ANDROID_SDK_ROOT

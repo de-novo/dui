@@ -128,7 +128,7 @@ flowchart LR
 | `area:adapters` | `crates/adapters/*`와 `packages/ts-sidecar`: 언어·호스트·렌더러 어댑터 |
 | `area:app` | `dui-app`과 `dui-cli`: 효과 실행기, 캐시, CLI, MCP 서버, 캔버스 서버 |
 | `area:rules` | `rules/` 팩과 스키마, `stacks.toml`, `fixtures/` |
-| `area:canvas` | `apps/canvas`와 `packages/schemas` |
+| `area:canvas` | GPUI 뷰어(`adapters/render-gpui`, `apps/desktop`)와 `packages/schemas` |
 | `area:docs` | `docs/`, README, `CONTRIBUTING.md`, `AGENTS.md` |
 | `area:tooling` | `xtask`, CI 워크플로, 라이선스·의존성 검사, Renovate 설정 |
 

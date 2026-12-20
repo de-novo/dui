@@ -43,12 +43,13 @@ dui desktop --run "$(node -p 'require(process.argv[1]).snapshot.id' "$work/befor
 
 ## 자동 검증
 
-Rust, Node.js 26, Chromium이 설치된 환경에서 저장소 루트에서 실행합니다.
+Rust, Node.js 26, Trunk 0.22.2, Chromium이 설치된 환경에서 저장소 루트에서 실행합니다.
 
 ```sh
 npm ci
-npm ci --prefix apps/canvas
+rustup target add wasm32-unknown-unknown
+(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
 npm run check:example
 ```
 
-CI는 캡처한 너비마다 Chromium으로 링크를 따라가고 대화상자를 연 뒤 아카이브, Inspector 선택 결과, 변경 전후 Diff를 검사합니다. 네이티브 렌더링까지 확인하려면 Cargo로 `apps/desktop/Cargo.toml`을 빌드한 뒤 `npm run check:example -- --desktop`을 실행합니다. 영상 마지막의 개요·상세 화면은 macOS Metal로 렌더링한 스냅샷입니다.
+CI는 캡처한 너비마다 Chromium으로 링크를 따라가고 대화상자를 연 뒤 아카이브, GPUI WebAssembly 뷰어, 변경 전후 Diff를 검사합니다. 네이티브 렌더링까지 확인하려면 Cargo로 `apps/desktop/Cargo.toml`을 빌드한 뒤 `npm run check:example -- --desktop`을 실행합니다. 영상 마지막의 개요·상세 화면은 macOS Metal로 렌더링한 스냅샷입니다.

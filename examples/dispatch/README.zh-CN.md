@@ -43,12 +43,13 @@ dui desktop --run "$(node -p 'require(process.argv[1]).snapshot.id' "$work/befor
 
 ## 自动验证
 
-安装 Rust、Node.js 26 和 Chromium 后，从仓库根目录运行以下命令。
+安装 Rust、Node.js 26、Trunk 0.22.2 和 Chromium 后，从仓库根目录运行以下命令。
 
 ```sh
 npm ci
-npm ci --prefix apps/canvas
+rustup target add wasm32-unknown-unknown
+(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
 npm run check:example
 ```
 
-CI 会在每个捕获宽度下用 Chromium 点击链接并打开对话框，然后检查归档、Inspector 的选择结果和前后两次捕获的 Diff。要在本地验证原生渲染，请用 Cargo 构建 `apps/desktop/Cargo.toml` 并运行 `npm run check:example -- --desktop`。视频结尾的概览与详情快照由 macOS Metal 渲染。
+CI 会在每个捕获宽度下用 Chromium 点击链接并打开对话框，然后检查归档、GPUI WebAssembly 查看器和前后两次捕获的 Diff。要在本地验证原生渲染，请用 Cargo 构建 `apps/desktop/Cargo.toml` 并运行 `npm run check:example -- --desktop`。视频结尾的概览与详情快照由 macOS Metal 渲染。
