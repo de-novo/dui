@@ -20,6 +20,8 @@ with tempfile.TemporaryDirectory(prefix="dui-versions-") as temp:
     env.pop("DUI_VERSION", None)
     env.pop("DUI_VIEWER", None)
     env.pop("DUI_EMBED_GPUI_WASM", None)
+    env.pop("DUI_EMBED_CANVAS", None)
+    env.pop("DUI_SKIP_CANVAS", None)
     supplied = env.pop("DUI_GPUI_WEB_DIR", None)
     if supplied:
         web = Path(supplied).resolve()
@@ -38,8 +40,7 @@ with tempfile.TemporaryDirectory(prefix="dui-versions-") as temp:
     run("git", "switch", "-qc", "version-test")
     run("git", "config", "user.name", "Version fixture")
     run("git", "config", "user.email", "version@example.invalid")
-    for modules in ["node_modules", "apps/canvas/node_modules"]:
-        (repo / modules).symlink_to(root / modules, target_is_directory=True)
+    (repo / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
 
     def check_viewer(cli):
         index = (web / "index.html").read_bytes()
@@ -58,6 +59,11 @@ with tempfile.TemporaryDirectory(prefix="dui-versions-") as temp:
                         print(f"GET {path} {response.status} {mime} ({len(expected)} bytes)")
             finally:
                 server.terminate()
+        canvas = subprocess.run([cli, "open", "--viewer", "canvas", "--no-open"], cwd=repo, env=env,
+                                capture_output=True, text=True)
+        assert canvas.returncode == 2, canvas
+        canvas_reply = json.loads(canvas.stdout)
+        assert "GPUI WebAssembly viewer" in canvas_reply["reason"], canvas_reply
 
     def check_build(version, tag, latest, update):
         subprocess.run(["cargo", "build", "--locked", "--quiet", "--bin", "dui"],

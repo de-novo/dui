@@ -58,7 +58,7 @@ fn web_file(root: &Path, name: &str) -> Option<PathBuf> {
 }
 
 impl ViewerAssets {
-    fn discover(preference: Preference) -> Self {
+    fn discover(preference: Preference) -> Result<Self, String> {
         let configured = std::env::var_os("DUI_GPUI_WEB_DIR")
             .filter(|p| !p.is_empty())
             .map(PathBuf::from);
@@ -76,32 +76,55 @@ impl ViewerAssets {
             preference,
             [configured, adjacent, dev].into_iter().flatten(),
             gpui_web_assets::asset("/index.html").is_some(),
+            canvas_assets::asset("/index.html").is_some(),
         )
     }
 
     fn select(
         preference: Preference,
         directories: impl Iterator<Item = PathBuf>,
-        embedded: bool,
-    ) -> Self {
-        if preference == Preference::Canvas {
-            return Self::Canvas;
-        }
-        for dir in directories.filter_map(|p| p.canonicalize().ok()) {
-            if web_file(&dir, "index.html").is_some()
-                && fs::read_dir(&dir).into_iter().flatten().flatten().any(|e| {
-                    let name = e.file_name();
-                    let name = name.to_string_lossy();
-                    name.ends_with(".wasm") && web_file(&dir, &name).is_some()
-                })
-            {
-                return Self::Directory(dir);
+        embedded_gpui: bool,
+        embedded_canvas: bool,
+    ) -> Result<Self, String> {
+        match preference {
+            Preference::Canvas => {
+                if embedded_canvas {
+                    Ok(Self::Canvas)
+                } else if embedded_gpui {
+                    Err(
+                        "Canvas viewer is not embedded in this build; this binary embeds only the GPUI WebAssembly viewer. Omit --viewer canvas (or use --viewer gpui), or rebuild with DUI_EMBED_CANVAS=1."
+                            .to_owned(),
+                    )
+                } else {
+                    Err(
+                        "Canvas viewer is not embedded in this build. Rebuild with DUI_EMBED_CANVAS=1, or point DUI_GPUI_WEB_DIR to a built GPUI WebAssembly bundle and use --viewer gpui."
+                            .to_owned(),
+                    )
+                }
             }
-        }
-        if embedded {
-            Self::EmbeddedGpui
-        } else {
-            Self::Canvas
+            Preference::Gpui => {
+                for dir in directories.filter_map(|p| p.canonicalize().ok()) {
+                    if web_file(&dir, "index.html").is_some()
+                        && fs::read_dir(&dir).into_iter().flatten().flatten().any(|e| {
+                            let name = e.file_name();
+                            let name = name.to_string_lossy();
+                            name.ends_with(".wasm") && web_file(&dir, &name).is_some()
+                        })
+                    {
+                        return Ok(Self::Directory(dir));
+                    }
+                }
+                if embedded_gpui {
+                    Ok(Self::EmbeddedGpui)
+                } else if embedded_canvas {
+                    Ok(Self::Canvas)
+                } else {
+                    Err(
+                        "No viewer assets are available in this build. Point DUI_GPUI_WEB_DIR to a built GPUI WebAssembly bundle, or rebuild with DUI_EMBED_GPUI_WASM=1."
+                            .to_owned(),
+                    )
+                }
+            }
         }
     }
 
@@ -1806,7 +1829,7 @@ pub fn serve(
     open_browser: bool,
     execution_enabled: bool,
 ) -> Reply {
-    let assets = ViewerAssets::discover(preference);
+    let assets = ViewerAssets::discover(preference).map_err(|reason| failure(2, &reason))?;
     let execution_assets = tempfile::tempdir()
         .map_err(|e| failure(3, &format!("failed to create execution asset cache: {e}")))?;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))
@@ -1904,7 +1927,8 @@ mod tests {
         let outside = dir.path().join("private.js");
         fs::write(&outside, "private").expect("outside");
         std::os::unix::fs::symlink(&outside, web.join("link.js")).expect("link");
-        let assets = ViewerAssets::select(Preference::Gpui, std::iter::once(web), false);
+        let assets = ViewerAssets::select(Preference::Gpui, std::iter::once(web), false, false)
+            .expect("select gpui dir");
         let state = state(vec![]);
         let index = get(&state, &assets, "/");
         assert!(index.contains("Cache-Control: no-store") && index.ends_with("GPUI"));
@@ -1932,22 +1956,70 @@ mod tests {
         let paths = || std::iter::once(dir.path().to_owned());
         fs::write(dir.path().join("index.html"), "incomplete").expect("index");
         assert_eq!(
-            ViewerAssets::select(Preference::Gpui, paths(), false),
-            ViewerAssets::Canvas
+            ViewerAssets::select(Preference::Gpui, paths(), false, true),
+            Ok(ViewerAssets::Canvas)
         );
         assert_eq!(
-            ViewerAssets::select(Preference::Gpui, std::iter::empty(), false),
-            ViewerAssets::Canvas
+            ViewerAssets::select(Preference::Gpui, std::iter::empty(), false, true),
+            Ok(ViewerAssets::Canvas)
         );
         assert_eq!(
-            ViewerAssets::select(Preference::Gpui, paths(), true),
-            ViewerAssets::EmbeddedGpui
+            ViewerAssets::select(Preference::Gpui, paths(), true, true),
+            Ok(ViewerAssets::EmbeddedGpui)
         );
+        assert_eq!(
+            ViewerAssets::select(Preference::Gpui, paths(), true, false),
+            Ok(ViewerAssets::EmbeddedGpui)
+        );
+        let missing_gpui = ViewerAssets::select(Preference::Gpui, paths(), false, false)
+            .expect_err("missing all viewer assets must error");
+        assert!(
+            missing_gpui.contains("DUI_GPUI_WEB_DIR")
+                && missing_gpui.contains("DUI_EMBED_GPUI_WASM=1"),
+            "{missing_gpui}"
+        );
+        let missing_all = ViewerAssets::select(Preference::Gpui, std::iter::empty(), false, false)
+            .expect_err("empty viewer assets must error");
+        assert!(
+            missing_all.contains("DUI_GPUI_WEB_DIR")
+                && missing_all.contains("DUI_EMBED_GPUI_WASM=1"),
+            "{missing_all}"
+        );
+
         fs::write(dir.path().join("app.wasm"), "module").expect("wasm");
-        let assets = ViewerAssets::select(Preference::Canvas, paths(), true);
+        let assets = ViewerAssets::select(Preference::Canvas, paths(), true, true)
+            .expect("canvas available when embedded");
         assert_eq!(assets, ViewerAssets::Canvas);
-        assert_eq!(assets.asset("/"), assets.asset("/history"));
-        assert!(assets.asset("/").is_some());
+        if canvas_assets::asset("/index.html").is_some() {
+            assert_eq!(assets.asset("/"), assets.asset("/history"));
+            assert!(assets.asset("/").is_some());
+        } else {
+            assert!(assets.asset("/").is_none());
+            assert!(assets.asset("/history").is_none());
+            assert!(ViewerAssets::discover(Preference::Canvas).is_err());
+        }
+
+        let gpui_only_canvas = ViewerAssets::select(Preference::Canvas, paths(), true, false)
+            .expect_err("canvas request on gpui-only build must error");
+        assert!(
+            gpui_only_canvas.contains("GPUI WebAssembly viewer")
+                && gpui_only_canvas.contains("DUI_EMBED_CANVAS=1"),
+            "{gpui_only_canvas}"
+        );
+        let no_assets_canvas =
+            ViewerAssets::select(Preference::Canvas, std::iter::empty(), false, false)
+                .expect_err("canvas request without embedded canvas must error");
+        assert!(
+            no_assets_canvas.contains("Canvas viewer is not embedded")
+                && no_assets_canvas.contains("DUI_EMBED_CANVAS=1"),
+            "{no_assets_canvas}"
+        );
+        assert_eq!(
+            ViewerAssets::select(Preference::Gpui, paths(), false, false),
+            Ok(ViewerAssets::Directory(
+                dir.path().canonicalize().expect("canonical web dir")
+            ))
+        );
     }
 
     #[test]

@@ -61,7 +61,10 @@ resolve_latest_tag() {
 
 prepare_viewer() {
     # Older release tags predate the GPUI web build.
-    [ -f adapters/render-gpui/Trunk.toml ] || return 0
+    if [ ! -f adapters/render-gpui/Trunk.toml ]; then
+        unset DUI_EMBED_GPUI_WASM
+        return 0
+    fi
     if [ -z "${DUI_GPUI_WEB_DIR:-}" ]; then
         wasm_lib=$(rustc --print target-libdir --target wasm32-unknown-unknown 2>/dev/null || true)
         set -- "$wasm_lib"/libstd-*.rlib
@@ -74,6 +77,21 @@ prepare_viewer() {
         export DUI_GPUI_WEB_DIR="$PWD/adapters/render-gpui/target/web"
     fi
     export DUI_EMBED_GPUI_WASM=1
+}
+
+needs_canvas_deps() {
+    [ -f apps/canvas/package.json ] || return 1
+    if [ "${DUI_EMBED_CANVAS:-0}" = 1 ]; then
+        return 0
+    fi
+    if [ "${DUI_EMBED_GPUI_WASM:-0}" = 1 ] || [ "${DUI_SKIP_CANVAS:-0}" = 1 ]; then
+        # Older release tags predate conditional Canvas embedding in build.rs.
+        if [ -f crates/dui/build.rs ] && ! grep -Fq 'DUI_SKIP_CANVAS' crates/dui/build.rs 2>/dev/null; then
+            return 0
+        fi
+        return 1
+    fi
+    return 0
 }
 
 append_path_line() {
@@ -190,8 +208,10 @@ main() {
     git clone --depth 1 --branch "$ref" "$repo_url" "$work/src"
     cd "$work/src"
     npm ci --include=dev
-    npm ci --prefix apps/canvas
     prepare_viewer
+    if needs_canvas_deps; then
+        npm ci --prefix apps/canvas
+    fi
     host=$(rustc -vV | sed -n 's/^host: //p')
     [ -n "$host" ] || fail "could not determine the Rust host target"
     set -- build --locked --release --bin dui --target "$host" --target-dir "$work/build"
