@@ -5,6 +5,28 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+type ServedViewer = "gpui" | "canvas";
+
+// `dui open` serves the GPUI WebAssembly bundle when one is configured or embedded,
+// and the legacy canvas shell otherwise. This check stays on the model API either way.
+async function servedViewer(url: string): Promise<ServedViewer> {
+  const response = await fetch(url);
+  assert.equal(response.status, 200, "GET /");
+  assert.match(response.headers.get("content-type") ?? "", /^text\/html/);
+  const html = await response.text();
+  const gpui =
+    html.includes("dui-render-gpui-web") ||
+    html.includes('id="tools"') ||
+    html.includes("id='tools'");
+  const canvas = html.includes('<div id="root"></div>') || html.includes("<div id='root'></div>");
+  if (gpui) {
+    assert.equal(canvas, false, 'GPUI WebAssembly document also contains <div id="root"></div>');
+    return "gpui";
+  }
+  assert.equal(canvas, true, 'legacy viewer document does not contain <div id="root"></div>');
+  return "canvas";
+}
+
 const root = mkdtempSync(join(tmpdir(), "dui-hot-"));
 const project = join(root, "project");
 const home = join(root, "home");
@@ -30,6 +52,7 @@ try {
     server?.on("exit", () => reject(Error("dui open exited")));
     setTimeout(() => reject(Error("dui open did not print a URL")), 5000);
   });
+  const shell = await servedViewer(url);
   const runs = (await (await fetch(`${url}/archive/runs.json`)).json()) as { key: string }[];
   const run = runs[0]?.key;
   assert.ok(run, "run key");
@@ -181,9 +204,17 @@ try {
   latencies.sort((a, b) => a - b);
   const percentile = (p: number) =>
     latencies[Math.min(latencies.length - 1, Math.ceil((p / 100) * latencies.length) - 1)];
+  // The patched model is already visible above. Reloading the viewer document must
+  // still return the same shell: GPUI WebAssembly, or the legacy canvas root.
+  assert.equal(
+    await servedViewer(url),
+    shell,
+    "GET / after the model update serves the same viewer",
+  );
   console.log(
     JSON.stringify({
       ok: true,
+      viewer: shell,
       timer:
         "completion of each controlled fixture file write until the changed in-memory model revision was visible from /api/source-model; excludes browser paint, app rebuild, and server startup",
       samplesMs: latencies.map((ms) => Math.round(ms * 10) / 10),
