@@ -1587,6 +1587,16 @@ pub fn validate_value(css_property: &str, value_text: &str) -> GrammarVerdict {
         };
         let ends = matcher.match_node(&grammar, 0);
         if ends.contains(&tokens.len()) && !matcher.over_budget() {
+            if !lenient
+                && matches!(
+                    lower.as_str(),
+                    "grid-template-areas" | "grid-template" | "grid"
+                )
+                && tokens.iter().any(|token| matches!(token, Cv::Str))
+                && crate::value::grid_template_areas_matrix_invalid(value_text)
+            {
+                return GrammarVerdict::Invalid;
+            }
             return if lenient {
                 GrammarVerdict::Unknown
             } else {

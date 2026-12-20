@@ -308,6 +308,8 @@ impl TextIndent {
             | sm::StyleValue::Number { .. }
             | sm::StyleValue::Keyword { .. }
             | sm::StyleValue::Tracks { .. }
+            | sm::StyleValue::GridAreas { .. }
+            | sm::StyleValue::GridLine { .. }
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
@@ -343,6 +345,8 @@ impl TextIndent {
             | sm::StyleValue::Number { .. }
             | sm::StyleValue::Keyword { .. }
             | sm::StyleValue::Tracks { .. }
+            | sm::StyleValue::GridAreas { .. }
+            | sm::StyleValue::GridLine { .. }
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
             | sm::StyleValue::Image { .. }
@@ -1502,6 +1506,8 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Number { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. } => false,
     }
@@ -1712,7 +1718,9 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::Keyword { .. }
-        | sm::StyleValue::Number { .. } => None,
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. } => None,
     }
 }
 
@@ -1849,6 +1857,8 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
@@ -1880,6 +1890,8 @@ fn value_has_percentage_length_expression(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
@@ -2880,11 +2892,103 @@ fn auto_fit_grid_tracks(
     }
 }
 
-fn grid_placement_value(value: Option<f64>) -> GridPlacement {
-    value
-        .filter(|line_number| *line_number != 0.0 && line_number.is_finite())
-        .map(|line_number| line(line_number.round().clamp(i16::MIN as f64, i16::MAX as f64) as i16))
-        .unwrap_or(GridPlacement::Auto)
+fn grid_template_areas_style(
+    value: Option<&sm::StyleValue>,
+) -> Option<taffy::GridTemplateAreas<String>> {
+    match value? {
+        sm::StyleValue::GridAreas { rows } => {
+            let rects = sm::grid_template_area_rects(rows).ok()?;
+            let areas = rects
+                .into_iter()
+                .map(|(name, bounds)| taffy::GridTemplateArea {
+                    name,
+                    row_start: bounds.row_start,
+                    row_end: bounds.row_end,
+                    column_start: bounds.column_start,
+                    column_end: bounds.column_end,
+                })
+                .collect();
+            Some(taffy::GridTemplateAreas {
+                areas,
+                row_count: rows.len() as u16,
+                column_count: rows.first().map_or(0, Vec::len) as u16,
+            })
+        }
+        sm::StyleValue::Token { resolved, .. } => grid_template_areas_style(resolved.as_deref()),
+        sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Length { .. }
+        | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridLine { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. }
+        | sm::StyleValue::Unresolved { .. } => None,
+    }
+}
+
+fn grid_placement_from_value(value: Option<&sm::StyleValue>) -> Option<GridPlacement<String>> {
+    match value? {
+        sm::StyleValue::Number { value } if *value != 0.0 && value.is_finite() => Some(line(
+            value.round().clamp(i16::MIN as f64, i16::MAX as f64) as i16,
+        )),
+        sm::StyleValue::Keyword { value } if value == "auto" => Some(GridPlacement::Auto),
+        sm::StyleValue::Keyword { value } => {
+            let count = value
+                .strip_prefix("span ")
+                .and_then(|rest| rest.trim().parse::<u16>().ok())
+                .filter(|count| *count >= 1)?;
+            Some(span(count))
+        }
+        sm::StyleValue::GridLine {
+            name,
+            index,
+            span: is_span,
+        } => {
+            if *is_span {
+                let count = index.unwrap_or(1).clamp(1, i32::from(u16::MAX)) as u16;
+                Some(GridPlacement::NamedSpan(name.clone(), count))
+            } else {
+                // Taffy 0.16.1 represents a bare `<custom-ident>` as `NamedLine(name, 0)`:
+                // it first resolves `<name>-start` / `<name>-end` from named grid areas,
+                // then falls back to the first named line (CSS Grid 1 §8.3).
+                let idx = index
+                    .unwrap_or(0)
+                    .clamp(i32::from(i16::MIN), i32::from(i16::MAX))
+                    as i16;
+                Some(GridPlacement::NamedLine(name.clone(), idx))
+            }
+        }
+        sm::StyleValue::Token { resolved, .. } => grid_placement_from_value(resolved.as_deref()),
+        sm::StyleValue::Length { .. }
+        | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. }
+        | sm::StyleValue::Unresolved { .. } => None,
+    }
 }
 
 fn grid_item_placement(
@@ -2892,27 +2996,47 @@ fn grid_item_placement(
     start: sm::StyleProperty,
     end: sm::StyleProperty,
     span_property: sm::StyleProperty,
-) -> Line<GridPlacement> {
-    let span_value = number(values, span_property)
-        .filter(|span| *span > 0.0 && span.is_finite())
-        .map(|span| span.round().clamp(1.0, u16::MAX as f64) as u16);
-    let start_line = number(values, start);
-    let end_line = number(values, end);
-    let start_side_span = span_value.is_some() && end_line.is_some() && start_line.is_none();
+) -> Line<GridPlacement<String>> {
+    let start_placement = grid_placement_from_value(values.get(&start));
+    let end_placement = grid_placement_from_value(values.get(&end));
+    let start_is_span = matches!(
+        start_placement,
+        Some(GridPlacement::Span(_) | GridPlacement::NamedSpan(_, _))
+    );
+    let end_is_span = matches!(
+        end_placement,
+        Some(GridPlacement::Span(_) | GridPlacement::NamedSpan(_, _))
+    );
+    let start_is_definite = matches!(
+        start_placement,
+        Some(GridPlacement::Line(_) | GridPlacement::NamedLine(_, _))
+    );
+    let end_is_definite = matches!(
+        end_placement,
+        Some(GridPlacement::Line(_) | GridPlacement::NamedLine(_, _))
+    );
+    let fallback_span = (!start_is_span && !end_is_span)
+        .then(|| {
+            number(values, span_property)
+                .filter(|span| *span > 0.0 && span.is_finite())
+                .map(|span| span.round().clamp(1.0, u16::MAX as f64) as u16)
+        })
+        .flatten();
+    let start_side_span = fallback_span.is_some() && end_is_definite && !start_is_definite;
     let end_side_span =
-        span_value.is_some() && !start_side_span && !(start_line.is_some() && end_line.is_some());
+        fallback_span.is_some() && !start_side_span && !(start_is_definite && end_is_definite);
     Line {
         start: if start_side_span {
-            span(span_value.unwrap_or(1))
+            span(fallback_span.unwrap_or(1))
         } else {
-            grid_placement_value(start_line)
+            start_placement.unwrap_or(GridPlacement::Auto)
         },
         end: if start_side_span {
-            grid_placement_value(end_line)
+            end_placement.unwrap_or(GridPlacement::Auto)
         } else if end_side_span {
-            span(span_value.unwrap_or(1))
+            span(fallback_span.unwrap_or(1))
         } else {
-            grid_placement_value(end_line)
+            end_placement.unwrap_or(GridPlacement::Auto)
         },
     }
 }
@@ -3421,6 +3545,10 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
                 out.grid_auto_rows = rows;
             }
         }
+        if matches!(display, "grid" | "inline-grid") {
+            out.grid_template_areas =
+                grid_template_areas_style(style.values.get(&sm::StyleProperty::GridTemplateAreas));
+        }
         if let Some(columns) = grid_tracks(
             style.values.get(&sm::StyleProperty::GridTemplateColumns),
             env,
@@ -3434,9 +3562,13 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
             )
         }) {
             out.grid_template_columns = columns;
-        } else if !implicit_grid && out.grid_template_columns.is_empty() {
+        } else if !implicit_grid
+            && out.grid_template_areas.is_none()
+            && out.grid_template_columns.is_empty()
+        {
             // Keep the legacy single-column approximation only when no auto properties
-            // were supplied. A synthetic explicit column would skip the first auto size.
+            // or grid-template-areas were supplied. A synthetic explicit column would skip
+            // the first auto size or override implicit area column tracks.
             out.grid_template_columns = vec![flex(1.0)];
         }
         if let Some(rows) = grid_tracks(
@@ -11022,6 +11154,7 @@ fn atomic_parent_context_unproven(record: &Record) -> bool {
                     | P::Gap
                     | P::GridTemplateRows
                     | P::GridTemplateColumns
+                    | P::GridTemplateAreas
                     | P::GridAutoRows
                     | P::GridAutoColumns
                     | P::GridAutoFlow
@@ -12672,6 +12805,8 @@ fn resolve_container_value(
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
@@ -13168,6 +13303,8 @@ fn style_value_length_expression(value: &sm::StyleValue) -> Option<&sm::LengthEx
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
@@ -24408,6 +24545,306 @@ mod tests {
         assert!((wide_box.width - 416.0).abs() < 0.01, "{wide_box:?}");
         assert!((narrow_box.width - 200.0).abs() < 0.01, "{narrow_box:?}");
         assert!((narrow_box.x - 432.0).abs() < 0.01, "{narrow_box:?}");
+    }
+
+    #[test]
+    fn grid_template_areas_places_coreui_scrollbar_in_auto_second_column() {
+        fn named_area(name: &str) -> Vec<sm::StyleDeclaration> {
+            let line = || sm::StyleValue::GridLine {
+                name: name.to_owned(),
+                index: None,
+                span: false,
+            };
+            vec![
+                declaration(sm::StyleProperty::GridRowStart, line()),
+                declaration(sm::StyleProperty::GridColumnStart, line()),
+                declaration(sm::StyleProperty::GridRowEnd, line()),
+                declaration(sm::StyleProperty::GridColumnEnd, line()),
+            ]
+        }
+
+        // Exact CoreUI scrollbar container pattern:
+        // grid-template: ". scrollbar-y" 1fr "scrollbar-x ." auto / 1fr auto;
+        for (viewport_w, viewport_h) in [(1440.0, 920.0), (390.0, 844.0)] {
+            let viewport = element("viewport", "div", Vec::new());
+            let mut scrollbar_y = element("scrollbar-y", "div", Vec::new());
+            scrollbar_y.style.extend(named_area("scrollbar-y"));
+            scrollbar_y
+                .style
+                .push(declaration(sm::StyleProperty::Width, px(14.0)));
+            let mut scrollbar_x = element("scrollbar-x", "div", Vec::new());
+            scrollbar_x.style.extend(named_area("scrollbar-x"));
+            scrollbar_x
+                .style
+                .push(declaration(sm::StyleProperty::Height, px(12.0)));
+
+            let mut grid = element(
+                "grid",
+                "div",
+                vec![
+                    sm::Node::Element(viewport),
+                    sm::Node::Element(scrollbar_y),
+                    sm::Node::Element(scrollbar_x),
+                ],
+            );
+            grid.style.extend([
+                declaration(sm::StyleProperty::Display, keyword("grid")),
+                declaration(sm::StyleProperty::Width, px(viewport_w)),
+                declaration(sm::StyleProperty::Height, px(viewport_h)),
+                declaration(
+                    sm::StyleProperty::GridTemplateAreas,
+                    sm::StyleValue::GridAreas {
+                        rows: vec![
+                            vec![None, Some("scrollbar-y".to_owned())],
+                            vec![Some("scrollbar-x".to_owned()), None],
+                        ],
+                    },
+                ),
+                declaration(
+                    sm::StyleProperty::GridTemplateRows,
+                    sm::StyleValue::Tracks {
+                        tracks: vec![
+                            sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 }),
+                            sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto),
+                        ],
+                    },
+                ),
+                declaration(
+                    sm::StyleProperty::GridTemplateColumns,
+                    sm::StyleValue::Tracks {
+                        tracks: vec![
+                            sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 }),
+                            sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto),
+                        ],
+                    },
+                ),
+            ]);
+
+            let model = test_model(grid);
+            let input = LayoutInput {
+                component: "component".to_owned(),
+                width: viewport_w,
+                height: viewport_h,
+                root_font_size: Some(16.0),
+                font_scale: None,
+                zoom: None,
+                color_scheme: None,
+            };
+            let mut measurer = DeterministicTextMeasurer::default();
+            let tree = layout_model(&model, &input, &mut measurer).expect("layout coreui grid");
+
+            let grid_box = box_by_id(&tree, "grid");
+            assert!(grid_box.unresolved.is_empty(), "{grid_box:?}");
+            let y_box = box_by_id(&tree, "scrollbar-y");
+            assert!(y_box.unresolved.is_empty(), "{y_box:?}");
+            assert!((y_box.x - (viewport_w - 14.0)).abs() < 0.01, "{y_box:?}");
+            assert!(y_box.y.abs() < 0.01, "{y_box:?}");
+            assert!((y_box.width - 14.0).abs() < 0.01, "{y_box:?}");
+            assert!(
+                (y_box.height - (viewport_h - 12.0)).abs() < 0.01,
+                "{y_box:?}"
+            );
+
+            let x_box = box_by_id(&tree, "scrollbar-x");
+            assert!(x_box.unresolved.is_empty(), "{x_box:?}");
+            assert!(x_box.x.abs() < 0.01, "{x_box:?}");
+            assert!((x_box.y - (viewport_h - 12.0)).abs() < 0.01, "{x_box:?}");
+            assert!(
+                (x_box.width - (viewport_w - 14.0)).abs() < 0.01,
+                "{x_box:?}"
+            );
+            assert!((x_box.height - 12.0).abs() < 0.01, "{x_box:?}");
+
+            let vp_box = box_by_id(&tree, "viewport");
+            assert!(vp_box.x.abs() < 0.01, "{vp_box:?}");
+            assert!(vp_box.y.abs() < 0.01, "{vp_box:?}");
+            assert!(
+                (vp_box.width - (viewport_w - 14.0)).abs() < 0.01,
+                "{vp_box:?}"
+            );
+            assert!(
+                (vp_box.height - (viewport_h - 12.0)).abs() < 0.01,
+                "{vp_box:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn grid_template_areas_places_multi_cell_spanning_areas_and_named_edge_lines() {
+        let line = |name: &str| sm::StyleValue::GridLine {
+            name: name.to_owned(),
+            index: None,
+            span: false,
+        };
+        let mut header = element("header", "div", Vec::new());
+        header.style.extend([
+            declaration(sm::StyleProperty::GridRowStart, line("header")),
+            declaration(sm::StyleProperty::GridColumnStart, line("header")),
+            declaration(sm::StyleProperty::GridRowEnd, line("header")),
+            declaration(sm::StyleProperty::GridColumnEnd, line("header")),
+        ]);
+        let mut nav = element("nav", "div", Vec::new());
+        nav.style.extend([
+            declaration(sm::StyleProperty::GridRowStart, line("nav")),
+            declaration(sm::StyleProperty::GridColumnStart, line("nav")),
+            declaration(sm::StyleProperty::GridRowEnd, line("nav")),
+            declaration(sm::StyleProperty::GridColumnEnd, line("nav")),
+        ]);
+        let mut main = element("main", "div", Vec::new());
+        main.style.extend([
+            declaration(sm::StyleProperty::GridColumnStart, line("main-start")),
+            declaration(sm::StyleProperty::GridColumnEnd, line("main-end")),
+            declaration(sm::StyleProperty::GridRowStart, line("main-start")),
+            declaration(sm::StyleProperty::GridRowEnd, line("main-end")),
+        ]);
+        let mut footer = element("footer", "div", Vec::new());
+        footer.style.extend([
+            declaration(sm::StyleProperty::GridColumnStart, line("footer")),
+            declaration(sm::StyleProperty::GridColumnEnd, line("aside-start")),
+            declaration(sm::StyleProperty::GridRowStart, line("footer")),
+            declaration(sm::StyleProperty::GridRowEnd, line("footer")),
+        ]);
+        let mut aside = element("aside", "div", Vec::new());
+        aside.style.extend([
+            declaration(sm::StyleProperty::GridColumnStart, line("aside")),
+            declaration(sm::StyleProperty::GridColumnEnd, line("aside")),
+            declaration(sm::StyleProperty::GridRowStart, line("aside")),
+            declaration(
+                sm::StyleProperty::GridRowEnd,
+                sm::StyleValue::GridLine {
+                    name: "aside-end".to_owned(),
+                    index: None,
+                    span: true,
+                },
+            ),
+        ]);
+
+        let mut grid = element(
+            "grid",
+            "div",
+            vec![
+                sm::Node::Element(header),
+                sm::Node::Element(nav),
+                sm::Node::Element(main),
+                sm::Node::Element(footer),
+                sm::Node::Element(aside),
+            ],
+        );
+        grid.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("grid")),
+            declaration(sm::StyleProperty::Width, px(300.0)),
+            declaration(sm::StyleProperty::Height, px(180.0)),
+            declaration(
+                sm::StyleProperty::GridTemplateAreas,
+                sm::StyleValue::GridAreas {
+                    rows: vec![
+                        vec![
+                            Some("header".to_owned()),
+                            Some("header".to_owned()),
+                            Some("header".to_owned()),
+                        ],
+                        vec![
+                            Some("nav".to_owned()),
+                            Some("main".to_owned()),
+                            Some("aside".to_owned()),
+                        ],
+                        vec![
+                            Some("nav".to_owned()),
+                            Some("footer".to_owned()),
+                            Some("aside".to_owned()),
+                        ],
+                    ],
+                },
+            ),
+            declaration(
+                sm::StyleProperty::GridTemplateColumns,
+                sm::StyleValue::Tracks {
+                    tracks: vec![
+                        sm::GridTrack::Length(sm::Length {
+                            value: 80.0,
+                            unit: sm::LengthUnit::Px,
+                        }),
+                        sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 }),
+                        sm::GridTrack::Length(sm::Length {
+                            value: 60.0,
+                            unit: sm::LengthUnit::Px,
+                        }),
+                    ],
+                },
+            ),
+            declaration(
+                sm::StyleProperty::GridTemplateRows,
+                sm::StyleValue::Tracks {
+                    tracks: vec![
+                        sm::GridTrack::Length(sm::Length {
+                            value: 40.0,
+                            unit: sm::LengthUnit::Px,
+                        }),
+                        sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 }),
+                        sm::GridTrack::Length(sm::Length {
+                            value: 30.0,
+                            unit: sm::LengthUnit::Px,
+                        }),
+                    ],
+                },
+            ),
+        ]);
+
+        let tree = layout_test_tree(grid);
+        for (id, x, y, w, h) in [
+            ("header", 0.0, 0.0, 300.0, 40.0),
+            ("nav", 0.0, 40.0, 80.0, 140.0),
+            ("main", 80.0, 40.0, 160.0, 110.0),
+            ("footer", 80.0, 150.0, 160.0, 30.0),
+            ("aside", 240.0, 40.0, 60.0, 140.0),
+        ] {
+            let item = box_by_id(&tree, id);
+            assert!(item.unresolved.is_empty(), "{id}: {item:?}");
+            assert!(
+                (item.x - x).abs() < 0.01
+                    && (item.y - y).abs() < 0.01
+                    && (item.width - w).abs() < 0.01
+                    && (item.height - h).abs() < 0.01,
+                "{id}: expected ({x}, {y}, {w}, {h}), got ({}, {}, {}, {})",
+                item.x,
+                item.y,
+                item.width,
+                item.height
+            );
+        }
+    }
+
+    #[test]
+    fn grid_template_areas_rejects_non_rectangular_and_keeps_unresolved_evidence() {
+        let mut grid = test_grid(&["a", "b"]);
+        grid.style.extend([
+            declaration(
+                sm::StyleProperty::GridTemplateAreas,
+                sm::StyleValue::GridAreas {
+                    rows: vec![
+                        vec![Some("a".to_owned()), Some("b".to_owned())],
+                        vec![Some("a".to_owned()), Some("b".to_owned())],
+                    ],
+                },
+            ),
+            // Non-rectangular L-shaped area must reject and clear the earlier valid value.
+            declaration(
+                sm::StyleProperty::GridTemplateAreas,
+                sm::StyleValue::GridAreas {
+                    rows: vec![
+                        vec![Some("a".to_owned()), Some("a".to_owned())],
+                        vec![Some("a".to_owned()), None],
+                    ],
+                },
+            ),
+        ]);
+        let tree = layout_test_tree(grid);
+        let grid_box = box_by_id(&tree, "grid");
+        assert!(
+            grid_box.unresolved.iter().any(|entry| entry
+                == "gridTemplateAreas: Non-rectangular named grid area in grid-template-areas"),
+            "{grid_box:?}"
+        );
     }
 
     #[test]

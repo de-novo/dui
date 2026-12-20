@@ -327,7 +327,7 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 对于 `grid-template-columns`，已确定类型的显式轨道列表（包括固定次数的 `repeat()`）只提供 `gridTemplateColumns`。支持的 `repeat(auto-fit, minmax(…, 1fr))` 在最小值为非负长度或百分比时只提供 `gridColumnMinimum`。编译后的规则、内联 CSS 和已解析的样式对象均遵循这一区分。两种形式按同一 CSS 属性比较优先级。内联值优先于普通作者规则，胜出的重要规则会替代落败的内联值。未知值仍保持未确定状态。
 
-如果网格以字面量明确指定了行轨道和列轨道，展开时可将胜出的 `grid-template-areas` 声明转换为从 1 开始的网格线编号。每个命名区域必须是矩形，矩阵的行数和列数必须分别与轨道数一致。未指定网格线的子项保持自动定位。其余直接网格项都必须有无条件胜出的 `grid-area` 声明，四条边指定的区域名称和大小写必须一致。原始声明保留在编译后的层叠中。如果存在无法读取的样式表、冲突的定位或不支持的矩阵，网格会保持未解析状态。区域字面量最多允许 4,096 个单元格和 65,536 字节。
+命名网格模板区域和命名网格定位是增量 v1 样式词表中的一等类型值（[#1019](https://github.com/de-novo/dui/issues/1019)）。`grid-template-areas` 映射到 `gridTemplateAreas`（`none`，或按 CSS Grid 1 §7.3 校验的矩形 `gridAreas` 矩阵——空单元格 `.` 为 `null`，命名单元格为合法 `<custom-ident>`，最多 4,096 个单元格和 65,536 字节）。非矩形命名区域、列数不一致的行、空字符串以及不支持的语法都保持未解析，绝不猜测矩阵。`grid-template` 和 `grid` 简写分解为 `grid-template-columns`、`grid-template-rows` 与 `grid-template-areas`（`grid` 还包含 `grid-auto-*`），包括区域行形式中省略的行轨道尺寸默认取 `auto`（CSS Grid 1 §7.4–§7.5）；显式方括号线名保持未解析。`grid-area`、`grid-row`、`grid-column` 和四个 `grid-*-start`/`end` 长写中的命名定位按 CSS Grid 1 §8.3 映射为类型化的 `gridLine` 值（`name`、可选非零整数 `index`、可选 `span: true`），以便布局直接相对 `gridTemplateAreas` 解析裸区域名、隐式 `<name>-start`/`<name>-end` 网格线和命名 span。分别需要 `StyleProperty(GridTemplateAreas)`、`GridAreasValue` 与 `GridLineValue` 读取器特性。
 
 **测量不确定时的网格预览。** 执行期间收到非有限测量值时，只有在最后一轮布局结束后，才可在未解析的 `gridTemplateColumns` 值的 `refinement` 中加入预览。原文、原因、来源和内联属性均保留。显式列列表中只有一个变量且替换后尺寸为非有限值时，预览可使用作者声明的单列回退值。若唯一含变量的 `calc()` 列无法解析，预览采用 `auto` 内在尺寸。每处近似都会记录 `unverified-grid-preview` 诊断。预览不参与应用测量，整个屏幕仍标记为 `layout-read-unknown` 并排除在比较之外。
 
@@ -678,6 +678,8 @@ v1 架构接受 `backgroundClip` 和最多 512 个字符的可选字符串 `unmo
 | `color` | `value`：小写 sRGB `#rrggbb` 或 `#rrggbbaa` |
 | `number` | `value` |
 | `keyword` | 属性列表中的 `value` |
+| `gridAreas` | 非空矩形单元格矩阵 `rows`（合法区域标识符字符串或表示 `.` 空单元格的 `null`）；每个命名区域必须占据单个实心矩形（CSS Grid 1 §7.3） |
+| `gridLine` | 命名网格线引用 `name`（排除 CSS 全局关键字、`auto`、`span` 与 `default` 的合法 `<custom-ident>`）、可选非零整数 `index` 以及可选 `span: true`（`span` 为 `true` 时若存在 `index` 必须为正整数）（CSS Grid 1 §8.3） |
 | `token` | `token` ID，解析后以 `resolved` 给出最终值 |
 | `unresolved` | 源码 `text` 和 `reason`，以及可选的类型化 `refinement`。所有属性都接受 |
 

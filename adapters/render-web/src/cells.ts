@@ -12,6 +12,8 @@ export type CellValue =
   | { kind: "color" }
   | { kind: "tracks" }
   | { kind: "track"; trackKind: string }
+  | { kind: "gridAreas" }
+  | { kind: "gridLine" }
   | { kind: "transforms" }
   | { kind: "transform"; operation: string }
   | { kind: "fillLayers" }
@@ -43,6 +45,8 @@ export type PropertyAcceptance = {
   number: boolean;
   color: boolean;
   tracks: boolean;
+  gridAreas: boolean;
+  gridLine: boolean;
   transforms: boolean;
   fillLayers: boolean;
   clipShape: boolean;
@@ -131,6 +135,14 @@ export function deriveAcceptance(): {
     push(property, "number", { kind: "number", value: 0.5 });
     push(property, "color", { kind: "color", value: "#112233" });
     push(property, "tracks", { kind: "tracks", tracks: [{ fr: 1 }] });
+    push(property, "gridAreas", {
+      kind: "gridAreas",
+      rows: [
+        [null, "aside"],
+        ["footer", null],
+      ],
+    });
+    push(property, "gridLine", { kind: "gridLine", name: "aside" });
     push(property, "transforms", { kind: "transforms", operations: [{ rotate: { degrees: 10 } }] });
     push(property, "fillLayers", {
       kind: "fillLayers",
@@ -206,6 +218,8 @@ export function deriveAcceptance(): {
       number: false,
       color: false,
       tracks: false,
+      gridAreas: false,
+      gridLine: false,
       transforms: false,
       fillLayers: false,
       clipShape: false,
@@ -228,6 +242,8 @@ export function deriveAcceptance(): {
     else if (key.probe === "number") entry.number = true;
     else if (key.probe === "color") entry.color = true;
     else if (key.probe === "tracks") entry.tracks = true;
+    else if (key.probe === "gridAreas") entry.gridAreas = true;
+    else if (key.probe === "gridLine") entry.gridLine = true;
     else if (key.probe === "transforms") entry.transforms = true;
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
@@ -272,6 +288,8 @@ export function deriveCells(): {
         style(property, { kind: "track", trackKind }, `tracks:${trackKind}`);
       }
     }
+    if (accepted.gridAreas) style(property, { kind: "gridAreas" }, "gridAreas");
+    if (accepted.gridLine) style(property, { kind: "gridLine" }, "gridLine");
     if (accepted.transforms) {
       style(property, { kind: "transforms" }, "transforms");
       for (const operation of ["translate", "scale", "rotate"]) {

@@ -325,7 +325,7 @@ CLI는 해당 문서에 빌드된 스타일과 공통 레이아웃 엔진을 적
 
 `grid-template-columns`에서 고정 횟수의 `repeat()`를 포함해 명시적 트랙 목록으로 확정된 값은 `gridTemplateColumns`만 제공한다. 지원하는 `repeat(auto-fit, minmax(…, 1fr))`에서 최솟값이 0 이상의 길이나 백분율이면 `gridColumnMinimum`만 제공한다. 컴파일된 규칙과 인라인 CSS, 해석된 스타일 객체에 같은 구분을 적용한다. 두 형식은 하나의 CSS 속성으로 우선순위를 비교한다. 인라인 값은 일반 작성자 규칙보다 우선하며, 중요 규칙이 이기면 해당 규칙의 값이 인라인 값을 대체한다. 미확정 값은 그대로 유지한다.
 
-열과 행의 트랙을 명시한 그리드에서는 확장 단계에서 최종 `grid-template-areas` 선언을 1부터 시작하는 선 번호로 변환할 수 있습니다. 각 영역은 직사각형이어야 하며 행과 열의 개수가 트랙 수와 각각 일치해야 합니다. 선 지정이 없는 자식의 자동 배치는 유지합니다. 나머지 직접 자식에는 네 변에 대소문자까지 같은 영역 이름을 지정한 무조건부 `grid-area` 선언이 적용되어야 합니다. 원래 선언은 컴파일된 캐스케이드에 남습니다. 읽을 수 없는 스타일시트, 충돌하는 배치 또는 지원하지 않는 행렬이 있으면 미확정으로 남깁니다. 영역 값은 리터럴만 허용하며 최대 4,096칸, 65,536바이트까지 처리합니다.
+이름이 있는 그리드 템플릿 영역과 이름 기반 그리드 배치는 추가 v1 스타일 어휘의 일급 타입 값이다([#1019](https://github.com/de-novo/dui/issues/1019)). `grid-template-areas`는 `gridTemplateAreas`(`none` 또는 CSS Grid 1 §7.3에 따라 검증된 직사각형 `gridAreas` 행렬——빈 셀 `.`은 `null`, 이름 셀은 유효한 `<custom-ident>`, 최대 4,096칸·65,536바이트)에 매핑된다. 직사각형이 아닌 영역, 열 개수가 다른 행, 빈 문자열, 지원하지 않는 문법은 행렬을 추측하지 않고 미해결로 남는다. `grid-template`과 `grid` 약칭은 `grid-template-columns`, `grid-template-rows`, `grid-template-areas`(`grid`는 `grid-auto-*` 포함)로 분해되며, 영역 행 형식에서 생략된 행 트랙 크기는 기본값 `auto`를 따른다(CSS Grid 1 §7.4–§7.5). 대괄호 명시적 줄 이름은 미해결로 남는다. `grid-area`, `grid-row`, `grid-column`과 네 `grid-*-start`/`end` 속성의 이름 배치는 CSS Grid 1 §8.3을 따르는 타입 값 `gridLine`(`name`, 선택적 0이 아닌 정수 `index`, 선택적 `span: true`)으로 매핑되어 레이아웃이 영역 이름, 암묵적 `<name>-start`/`<name>-end` 줄과 이름 span을 `gridTemplateAreas`에 직접 해석한다. 각각 `StyleProperty(GridTemplateAreas)`, `GridAreasValue`, `GridLineValue` 리더 기능이 필요하다.
 
 **측정이 불확실한 그리드 미리보기.** 실행 중 유한하지 않은 측정값을 받았다면 마지막 레이아웃 계산이 끝난 뒤에만 미확정 `gridTemplateColumns`의 `refinement`에 미리보기를 추가할 수 있습니다. 원문, 사유, 출처와 인라인 속성은 보존합니다. 명시된 열 목록에 변수가 하나 있고 치환된 길이가 유한하지 않으면 작성자가 선언한 단일 열 대체값을 표시합니다. 변수 때문에 계산할 수 없는 `calc()` 열 하나는 미리보기에서 `auto`로 배치합니다. 근사한 항목마다 `unverified-grid-preview` 진단을 남깁니다. 미리보기 값을 앱 측정에 사용하지 않으며 화면은 `layout-read-unknown`으로 유지해 비교에서 제외합니다.
 
@@ -676,10 +676,11 @@ v1 스키마는 `backgroundClip`과 최대 512자의 선택 문자열 `unmodeled
 | `boxSizing` | keyword: `content-box`, `border-box` | 너비·높이와 크기 한계를 내용 상자 또는 테두리 상자 기준으로 재는 방법 |
 | `aspectRatio` | 양수 또는 키워드 `auto` | 한 축이 자동 크기일 때 사용하는 기본 가로-세로 비율. `auto`는 대체 요소의 고유 비율을 따른다 |
 | `gridTemplateColumns`, `gridTemplateRows` | `tracks` | 열 또는 행 트랙의 순서 있는 목록 |
+| `gridTemplateAreas` | `gridAreas` 또는 키워드 `none` | 이름 있는 그리드 영역과 `null` 빈 셀의 직사각형 행렬(CSS Grid 1 §7.3). 모든 이름 영역은 하나의 채워진 직사각형이어야 한다 |
 | `gridAutoFlow` | `keyword` | `row` 또는 `column` 순서의 희소 배치 |
 | `gridAutoColumns`, `gridAutoRows` | `tracks` | 자동 생성된 열 또는 행에 반복 적용할 크기 |
-| `gridColumnStart`, `gridRowStart` | 1 이상의 정수 number 또는 keyword `auto` 또는 양의 정수 `N`을 쓴 `span N` | 자식이 놓이는 첫 그리드 줄 또는 그 가장자리가 제공하는 span 증거 |
-| `gridColumnEnd`, `gridRowEnd` | 0이 아닌 정수 number 또는 keyword `auto` 또는 양의 정수 `N`을 쓴 `span N` | 자식이 끝나는 그리드 줄. 음수는 명시적 그리드 끝 가장자리에서 거꾸로 센다. `span N`은 그 가장자리가 제공하는 span 증거다 |
+| `gridColumnStart`, `gridRowStart` | 0이 아닌 정수 number, `gridLine`, 또는 keyword `auto` 또는 양의 정수 `N`을 쓴 `span N` | 자식이 놓이는 시작 그리드 줄 또는 이름 영역·줄, 또는 그 가장자리가 제공하는 span 증거(CSS Grid 1 §8.3) |
+| `gridColumnEnd`, `gridRowEnd` | 0이 아닌 정수 number, `gridLine`, 또는 keyword `auto` 또는 양의 정수 `N`을 쓴 `span N` | 자식이 끝나는 그리드 줄 또는 이름 영역·줄. 음수는 명시적 그리드 끝 가장자리에서 거꾸로 센다. `span N` 또는 span `gridLine`은 그 가장자리가 제공하는 span 증거다(CSS Grid 1 §8.3) |
 | `gridColumnSpan`, `gridRowSpan` | 1 이상의 정수 number | 자식이 차지하는 그리드 트랙 수 |
 | `transform` | `transforms` | 순서 있는 페인트 시점 이동·크기·회전 연산. 레이아웃 상자는 움직이지 않는다 |
 | `transformOriginX`, `transformOriginY` | length 또는 clamp | transform의 기준점. 없으면 요소 가운데 |
@@ -701,6 +702,8 @@ v1 스키마는 `backgroundClip`과 최대 512자의 선택 문자열 `unmodeled
 | `number` | `value` |
 | `keyword` | 속성 목록에 있는 `value` |
 | `tracks` | 비어 있지 않은 순서 있는 `tracks`. 각 트랙은 length, `{fr: number}`, keyword `auto`·`min-content`·`max-content`, 또는 트랙 두 개의 `{min, max}` 쌍이다 |
+| `gridAreas` | 비어 있지 않은 직사각형 셀 행렬 `rows`(유효한 영역 식별자 문자열 또는 `.` 빈 셀을 뜻하는 `null`). 모든 이름 영역은 하나의 채워진 직사각형을 이뤄야 한다(CSS Grid 1 §7.3) |
+| `gridLine` | 이름 그리드 줄 참조 `name`(CSS 전역 키워드·`auto`·`span`·`default`를 제외한 유효한 `<custom-ident>`), 선택적 0이 아닌 정수 `index`, 선택적 `span: true`(`span`이 `true`일 때 `index`가 있으면 양의 정수여야 한다)(CSS Grid 1 §8.3) |
 | `transforms` | 비어 있지 않은 순서 있는 `operations`: `{translate: {x, y: length}}`, `{scale: {x, y: number}}`, `{rotate: {degrees: number}}` |
 | `token` | `token` ID, 해석했다면 최종 값 `resolved` |
 | `unresolved` | 소스 `text`와 `reason`, 그리고 선택적 타입화된 `refinement`. 모든 속성에 허용된다 |

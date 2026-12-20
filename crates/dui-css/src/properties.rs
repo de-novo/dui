@@ -100,6 +100,7 @@ pub const DIRECT: &[(&str, P)] = &[
     ("grid-template-columns", P::GridTemplateColumns),
     ("grid-template-columns", P::GridColumnMinimum),
     ("grid-template-rows", P::GridTemplateRows),
+    ("grid-template-areas", P::GridTemplateAreas),
     ("grid-auto-flow", P::GridAutoFlow),
     ("grid-auto-columns", P::GridAutoColumns),
     ("grid-auto-rows", P::GridAutoRows),
@@ -349,9 +350,18 @@ pub fn affected(name: &str) -> Vec<P> {
                 P::GridTemplateColumns,
                 P::GridColumnMinimum,
                 P::GridTemplateRows,
+                P::GridTemplateAreas,
                 P::GridAutoFlow,
                 P::GridAutoColumns,
                 P::GridAutoRows,
+            ];
+        }
+        "grid-template" => {
+            return vec![
+                P::GridTemplateColumns,
+                P::GridColumnMinimum,
+                P::GridTemplateRows,
+                P::GridTemplateAreas,
             ];
         }
         "grid-column" => return vec![P::GridColumnStart, P::GridColumnEnd],

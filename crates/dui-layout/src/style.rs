@@ -459,6 +459,8 @@ pub fn value_length_px(
         sm::StyleValue::Color { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
@@ -524,6 +526,25 @@ fn resolve_value(
         }
         sm::StyleValue::Keyword { value } if value == "inherit" => {
             Ok(parent.values.get(&property).cloned())
+        }
+        sm::StyleValue::GridAreas { rows } => {
+            sm::grid_template_area_rects(rows).map_err(str::to_owned)?;
+            Ok(Some(value.clone()))
+        }
+        sm::StyleValue::GridLine { name, index, span } => {
+            if !sm::is_valid_grid_line_name(name) {
+                return Err("must be a valid CSS grid <custom-ident>".to_owned());
+            }
+            if let Some(index) = *index {
+                if *span {
+                    if index < 1 {
+                        return Err("named grid span count must be a positive integer".to_owned());
+                    }
+                } else if index == 0 {
+                    return Err("named grid line index must be a non-zero integer".to_owned());
+                }
+            }
+            Ok(Some(value.clone()))
         }
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
@@ -592,9 +613,14 @@ pub fn compute_style(
                 if matches!(
                     declaration.property,
                     sm::StyleProperty::WordBreak
+                        | sm::StyleProperty::GridTemplateAreas
                         | sm::StyleProperty::GridAutoFlow
                         | sm::StyleProperty::GridAutoColumns
                         | sm::StyleProperty::GridAutoRows
+                        | sm::StyleProperty::GridColumnStart
+                        | sm::StyleProperty::GridColumnEnd
+                        | sm::StyleProperty::GridRowStart
+                        | sm::StyleProperty::GridRowEnd
                 ) {
                     values.remove(&declaration.property);
                 }
@@ -727,6 +753,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::BoxSizing => "boxSizing",
             sm::StyleProperty::GridTemplateColumns => "gridTemplateColumns",
             sm::StyleProperty::GridTemplateRows => "gridTemplateRows",
+            sm::StyleProperty::GridTemplateAreas => "gridTemplateAreas",
             sm::StyleProperty::GridAutoFlow => "gridAutoFlow",
             sm::StyleProperty::GridAutoColumns => "gridAutoColumns",
             sm::StyleProperty::GridAutoRows => "gridAutoRows",
@@ -944,6 +971,7 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::ContainerType
         | sm::StyleProperty::GridTemplateColumns
         | sm::StyleProperty::GridTemplateRows
+        | sm::StyleProperty::GridTemplateAreas
         | sm::StyleProperty::GridAutoFlow
         | sm::StyleProperty::GridAutoColumns
         | sm::StyleProperty::GridAutoRows

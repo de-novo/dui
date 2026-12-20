@@ -1,4 +1,5 @@
 # 共享布局引擎
+> 2026-12-21：英文版 §5 新增 CSS Grid 1 §7.3 与 §8.3 的 `gridTemplateAreas` 及命名 `gridLine` 定位规则：经校验的矩形 `gridAreas` 矩阵仅在 `grid`/`inline-grid` 容器上映射到 Taffy 的 `grid_template_areas`，命名区域、隐式 `<name>-start`/`<name>-end` 网格线与命名 span 直接按规范解析而无猜测回退；非矩形矩阵或无效线名会清除生效值并以精确原因记录在盒的未解析列表中（#1019）。本译文尚未同步。
 > 2026-12-21：英文版 §11 更新了 SVG 内部 `getBoundingClientRect()` 几何证明范围（组合 CTM 旋转/斜切变换、椭圆弧、嵌套 `<svg>` 视口与百分比长度、`ellipse` `auto` 半径、零尺寸非渲染图形、完整不可渲染元素集及未证明原因）（#980）。本译文尚未同步。
 > 2026-12-20：英文版新增多根（fragment、skip-link + `<header>` + `<main>` + `<footer>`、混合文本/元素根）布局规则：单元素根保持原行为，多个顶层项按文档顺序在常规流视口块容器中全部获得有限几何（#1611、#1494）。本译文尚未同步。
 > 也未同步 `inlineTruncation` 的行内溢出省略号布局规则与盒树新增的 `inlineEllipses` 输出（#1582）。

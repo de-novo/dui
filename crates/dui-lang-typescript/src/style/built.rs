@@ -2698,8 +2698,42 @@ impl<'a> Sheet<'a> {
                 y
             });
         }
+        if rule.name == "grid-template" {
+            let parts = dui_css::value::grid_template_shorthand(raw).ok()?;
+            return if property == P::GridTemplateColumns {
+                matches!(parts.columns, V::Tracks { .. }).then_some(parts.columns)
+            } else if property == P::GridTemplateRows {
+                matches!(parts.rows, V::Tracks { .. }).then_some(parts.rows)
+            } else if property == P::GridTemplateAreas {
+                matches!(parts.areas, V::GridAreas { .. } | V::Keyword { .. })
+                    .then_some(parts.areas)
+            } else {
+                None
+            };
+        }
         if rule.name == "grid" {
-            return None;
+            let parts = dui_css::value::grid_shorthand(raw).ok()?;
+            return if property == P::GridTemplateColumns {
+                matches!(parts.columns, V::Tracks { .. }).then_some(parts.columns)
+            } else if property == P::GridTemplateRows {
+                matches!(parts.rows, V::Tracks { .. }).then_some(parts.rows)
+            } else if property == P::GridTemplateAreas {
+                matches!(parts.areas, V::GridAreas { .. } | V::Keyword { .. })
+                    .then_some(parts.areas)
+            } else if property == P::GridAutoFlow {
+                matches!(parts.auto_flow, V::Keyword { .. }).then_some(parts.auto_flow)
+            } else if property == P::GridAutoColumns {
+                matches!(parts.auto_columns, V::Tracks { .. }).then_some(parts.auto_columns)
+            } else if property == P::GridAutoRows {
+                matches!(parts.auto_rows, V::Tracks { .. }).then_some(parts.auto_rows)
+            } else {
+                None
+            };
+        }
+        if property == P::GridTemplateAreas {
+            return (rule.name == "grid-template-areas")
+                .then(|| dui_css::declaration(rule.name, raw).map(|(_, value)| value))
+                .flatten();
         }
         if matches!(
             property,

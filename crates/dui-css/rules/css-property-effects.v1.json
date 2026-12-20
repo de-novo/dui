@@ -1270,6 +1270,31 @@
       "category": "text-layout",
       "spec": "CSS Text Module Level 3 §5.4 (word-wrap): legacy alias of overflow-wrap; controls emergency wrapping of otherwise unbreakable content."
     },
+    "grid-template-areas": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "initialValue": ["keyword", "none"],
+      "appliesToDisplay": ["grid", "inline-grid"],
+      "inherited": false,
+      "category": "grid",
+      "spec": "CSS Grid Layout Module Level 1 §7.3 (grid-template-areas): initial value none; applies to grid containers; defines named grid areas and contributes to explicit grid dimensions and item placement."
+    },
+    "grid-template": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "appliesToDisplay": ["grid", "inline-grid"],
+      "inherited": false,
+      "category": "grid",
+      "spec": "CSS Grid Layout Module Level 1 §7.4 (grid-template): shorthand for grid-template-rows, grid-template-columns, and grid-template-areas; applies to grid containers."
+    },
+    "grid": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "appliesToDisplay": ["grid", "inline-grid"],
+      "inherited": false,
+      "category": "grid",
+      "spec": "CSS Grid Layout Module Level 1 §7.5 (grid): shorthand for explicit and implicit grid template and auto-placement properties; applies to grid containers."
+    },
     "container-name": {
       "affectsPaint": false,
       "affectsLayout": false,

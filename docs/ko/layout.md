@@ -1,4 +1,5 @@
 # 공유 레이아웃 엔진
+> 2026-12-21: 영어판 §5에 CSS Grid 1 §7.3·§8.3 `gridTemplateAreas`와 이름 `gridLine` 배치 규칙이 추가되었다. 검증된 직사각형 `gridAreas` 행렬이 `grid`/`inline-grid` 컨테이너의 Taffy `grid_template_areas`로 전달되고 이름 영역·암묵적 `<name>-start`/`<name>-end` 줄·이름 span이 추측 없이 해석되며, 비직사각형 행렬이나 무효 줄 이름은 활성 값을 비우고 정확한 사유로 미해결 기록을 남긴다(#1019). 이 번역은 아직 반영하지 않았다.
 > 2026-12-21: 영어판 §11에 SVG 내부 `getBoundingClientRect()` 기하 증명 범위(단일 합성 CTM 회전·기울이기 변환, 타원 호, 중첩 `<svg>` 뷰포트 및 퍼센트 길이, `ellipse` `auto` 반지름, 0크기 비렌더링 도형, 비렌더링 요소 전체 및 미증명 사유)가 갱신되었다(#980). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 다중 루트(fragment, skip-link + `<header>` + `<main>` + `<footer>`, 혼합 텍스트/요소 루트) 레이아웃 규칙이 추가되었다. 단일 요소 루트는 기존 동작을 유지하고, 여러 최상위 항목은 문서 순서의 normal-flow 뷰포트 블록 컨테이너 안에서 모두 유한 기하를 받는다(#1611, #1494). 이 번역은 아직 반영하지 않았다.
 > 또한 `inlineTruncation`의 줄 안 overflow ellipsis 레이아웃 규칙과 박스 트리에 추가된 `inlineEllipses` 출력은 아직 동기화되지 않았습니다(#1582).

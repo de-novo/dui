@@ -483,6 +483,7 @@ fn grid_template_model_property(property: sm::StyleProperty) -> bool {
         sm::StyleProperty::GridColumnMinimum
             | sm::StyleProperty::GridTemplateColumns
             | sm::StyleProperty::GridTemplateRows
+            | sm::StyleProperty::GridTemplateAreas
     )
 }
 

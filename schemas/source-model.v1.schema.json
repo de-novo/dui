@@ -2389,6 +2389,7 @@
         "boxSizing",
         "gridTemplateColumns",
         "gridTemplateRows",
+        "gridTemplateAreas",
         "gridAutoFlow",
         "gridAutoColumns",
         "gridAutoRows",
@@ -3008,6 +3009,12 @@
         },
         {
           "$ref": "#/$defs/scrollbarColorValue"
+        },
+        {
+          "$ref": "#/$defs/gridAreasValue"
+        },
+        {
+          "$ref": "#/$defs/gridLineValue"
         }
       ]
     },
@@ -3242,6 +3249,12 @@
         },
         {
           "$ref": "#/$defs/scrollbarColorValue"
+        },
+        {
+          "$ref": "#/$defs/gridAreasValue"
+        },
+        {
+          "$ref": "#/$defs/gridLineValue"
         }
       ]
     },
@@ -6291,6 +6304,59 @@
               }
             }
           }
+        }
+      }
+    },
+    "gridAreasValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "rows"
+      ],
+      "properties": {
+        "kind": {
+          "const": "gridAreas"
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/text"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "gridLineValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "name"
+      ],
+      "properties": {
+        "kind": {
+          "const": "gridLine"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "index": {
+          "type": "integer"
+        },
+        "span": {
+          "type": "boolean"
         }
       }
     },

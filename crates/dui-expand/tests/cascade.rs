@@ -538,24 +538,30 @@ fn grid_area_spans_reach_row_and_column_model_properties() {
 }
 
 #[test]
-fn named_grid_lines_stay_unresolved_after_shorthand_expansion() {
+fn named_grid_lines_expand_to_typed_grid_lines_after_shorthand_expansion() {
     let target = grid_target("grid-column", "main / span 2");
-    assert!(matches!(
+    assert_eq!(
         grid_style_value(&target, sm::StyleProperty::GridColumnStart),
-        Some(sm::StyleValue::Unresolved { reason, .. })
-            if reason == "Named grid lines are not representable in the model"
-    ));
+        Some(&sm::StyleValue::GridLine {
+            name: "main".into(),
+            index: None,
+            span: false,
+        })
+    );
     assert_eq!(
         number(grid_style_value(&target, sm::StyleProperty::GridColumnSpan)),
         Some(2.0)
     );
 
     let plain_named_end = grid_target("grid-column", "2 / main");
-    assert!(matches!(
+    assert_eq!(
         grid_style_value(&plain_named_end, sm::StyleProperty::GridColumnEnd),
-        Some(sm::StyleValue::Unresolved { reason, .. })
-            if reason == "Named grid lines are not representable in the model"
-    ));
+        Some(&sm::StyleValue::GridLine {
+            name: "main".into(),
+            index: None,
+            span: false,
+        })
+    );
     assert!(grid_style_value(&plain_named_end, sm::StyleProperty::GridColumnSpan).is_none());
 }
 
@@ -12291,15 +12297,11 @@ fn animated_variable_keeps_legacy_unknown_and_direct_keyframe_effects() {
 }
 
 #[test]
-fn named_grid_areas_require_an_exact_rectangular_explicit_grid() {
+fn named_grid_areas_and_named_placements_model_valid_matrices_and_reject_invalid_ones() {
     use sm::StyleProperty as P;
-    let run = |raw: &str, area: &str, columns: &str, unknown: bool, extra_area: Option<&str>| {
+    let run = |raw: &str, area: &str, columns: &str, unknown: bool| {
         let child = element("target@0", "article", "card", vec![], vec![]);
-        let mut items = vec![child];
-        if extra_area.is_some() {
-            items.push(element("unplaced@0", "aside", "unplaced", vec![], vec![]));
-        }
-        let parent = element("root@0", "section", "shell", items, vec![]);
+        let parent = element("root@0", "section", "shell", vec![child], vec![]);
         let mut rules = vec![grid_rule("a", 1, "grid-area", area)];
         rules[0]["declarations"][0]["from"]["text"] = json!(format!("grid-area: {area};"));
         for (id, order, css, value) in [
@@ -12314,53 +12316,126 @@ fn named_grid_areas_require_an_exact_rectangular_explicit_grid() {
             rule["selectorAst"] = json!({"compounds":[class(&["shell"])]});
             rules.push(rule);
         }
-        if let Some(name) = extra_area.filter(|name| !name.is_empty()) {
-            let mut rule = grid_rule("u", 6, "grid-area", name);
-            rule["declarations"][0]["from"]["text"] = json!(format!("grid-area: {name};"));
-            rule["selector"] = json!(".unplaced");
-            rule["selectorAst"] = json!({"compounds":[class(&["unplaced"])]});
-            rules.push(rule);
-        }
         let mut source = model(parent, rules, vec![]);
         source.extractor.name = "dui-lang-html".into();
         if unknown {
             source = with_unknown_sheets(source, unbounded_unknown_sheet());
         }
-        target(&expand(&source, Some(800.)).model)
+        expand(&source, Some(800.)).model
     };
     let good = r#""nav body" "nav .""#;
-    let blocked = run(good, "nav", "30px 1fr", false, Some("missing"));
-    assert!(matches!(
-        style_value(&blocked, P::GridRowStart),
-        Some(sm::StyleValue::Unresolved { .. })
-    ));
-    let child = run(good, "nav", "30px 1fr", false, Some(""));
-    for (property, line) in [
-        (P::GridColumnStart, 1.),
-        (P::GridColumnEnd, 2.),
-        (P::GridRowStart, 1.),
-        (P::GridRowEnd, 3.),
+    let expanded = run(good, "nav", "30px 1fr", false);
+    let sm::Node::Element(shell) = &expanded.components[0].root else {
+        panic!("expected shell element");
+    };
+    assert_eq!(
+        style_value(shell, P::GridTemplateAreas),
+        Some(&sm::StyleValue::GridAreas {
+            rows: vec![
+                vec![Some("nav".into()), Some("body".into())],
+                vec![Some("nav".into()), None],
+            ],
+        })
+    );
+    assert!(
+        !shell
+            .unmodeled_style
+            .iter()
+            .any(|entry| entry.css_property == "grid-template-areas")
+    );
+    let child = target(&expanded);
+    for property in [
+        P::GridColumnStart,
+        P::GridColumnEnd,
+        P::GridRowStart,
+        P::GridRowEnd,
     ] {
         assert_eq!(
             style_value(&child, property),
-            Some(&sm::StyleValue::Number { value: line }),
+            Some(&sm::StyleValue::GridLine {
+                name: "nav".into(),
+                index: None,
+                span: false,
+            }),
             "{property:?}"
         );
     }
-    for (template, area, columns, unknown) in [
-        (good, "nav", "30px 1fr", true),
-        (good, "Nav", "30px 1fr", false),
-        (good, "nav", "30px 1fr 1fr", false),
-        (r#""nav nav" "nav .""#, "nav", "30px 1fr", false),
-        (r#""nav body" "nav""#, "nav", "30px 1fr", false),
-    ] {
-        let child = run(template, area, columns, unknown, None);
+
+    let unknown_expanded = run(good, "nav", "30px 1fr", true);
+    let sm::Node::Element(unknown_shell) = &unknown_expanded.components[0].root else {
+        panic!("expected shell element");
+    };
+    assert!(matches!(
+        style_value(unknown_shell, P::GridTemplateAreas),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+    let unknown_child = target(&unknown_expanded);
+    assert!(matches!(
+        style_value(&unknown_child, P::GridColumnStart),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+
+    for invalid_template in [r#""nav nav" "nav .""#, r#""nav body" "nav""#] {
+        let invalid_expanded = run(invalid_template, "nav", "30px 1fr", false);
+        let sm::Node::Element(invalid_shell) = &invalid_expanded.components[0].root else {
+            panic!("expected shell element");
+        };
         assert!(
-            !matches!(
-                style_value(&child, P::GridColumnStart),
-                Some(sm::StyleValue::Number { .. })
+            matches!(
+                style_value(invalid_shell, P::GridTemplateAreas),
+                Some(sm::StyleValue::Unresolved { .. })
             ),
-            "{template}"
+            "{invalid_template}"
+        );
+    }
+
+    let css = r#"
+      .panel {
+        display: grid;
+        grid-template: ". scrollbar-y" 1fr "scrollbar-x ." auto / 1fr auto;
+      }
+      .glyph {
+        grid-area: scrollbar-y;
+      }
+    "#;
+    let expanded_coreui = expand(&generated_source(css), Some(1440.)).model;
+    let sm::Node::Element(panel) = &expanded_coreui.components[0].root else {
+        panic!("expected panel element");
+    };
+    assert_eq!(
+        style_value(panel, P::GridTemplateAreas),
+        Some(&sm::StyleValue::GridAreas {
+            rows: vec![
+                vec![None, Some("scrollbar-y".into())],
+                vec![Some("scrollbar-x".into()), None],
+            ],
+        })
+    );
+    assert!(
+        !panel
+            .style
+            .iter()
+            .any(|d| d.property == P::GridColumnMinimum)
+    );
+    assert!(!panel.unmodeled_style.iter().any(|entry| matches!(
+        entry.css_property.as_str(),
+        "grid-template" | "grid-template-areas"
+    )));
+    let scrollbar_y = target(&expanded_coreui);
+    for property in [
+        P::GridRowStart,
+        P::GridColumnStart,
+        P::GridRowEnd,
+        P::GridColumnEnd,
+    ] {
+        assert_eq!(
+            style_value(&scrollbar_y, property),
+            Some(&sm::StyleValue::GridLine {
+                name: "scrollbar-y".into(),
+                index: None,
+                span: false,
+            }),
+            "{property:?}"
         );
     }
 }

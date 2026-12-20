@@ -20,9 +20,9 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 162
+- Model properties: 163
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 462
+- Measured Chrome CSS properties with no model mapping: 461
 - Model properties with zero supported renderer cells anywhere: 2
 - Native input converter registry entries: 0
 
@@ -34,11 +34,11 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `ios` | 3/1552 |
 | `macos-appkit` | 549/1552 |
 | `macos-swiftui` | 549/1552 |
-| `web` | 2467/2654 |
+| `web` | 2475/2663 |
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
-- Consumed by dui-layout: 105
+- Consumed by dui-layout: 106
 - Paint only: 4
 - Unsupported gpui style cells and no geometry consumption: 53
 - Recorded by neither source: 0
@@ -52,7 +52,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `display` | `all`, `display` | conservative | yes | no | 1/20 | 3/20 | 4/16 | 0/16 | 0/16 | 0/16 | 20/21 | layout 3/20 |
 | `float` | `all`, `float` | conservative | yes | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 0/8 |
 | `clear` | `all`, `clear` | conservative | yes | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | layout 0/9 |
-| `gridColumnMinimum` | `all`, `grid`, `grid-template`, `grid-template-columns` | conservative | yes | no | 0/22 | 0/28 | 0/22 | 0/22 | 0/22 | 0/22 | 33/34 | layout 0/28 |
+| `gridColumnMinimum` | `all`, `grid`, `grid-template`, `grid-template-columns` | conservative, grid | yes | no | 0/22 | 0/28 | 0/22 | 0/22 | 0/22 | 0/22 | 33/34 | layout 0/28 |
 | `order` | `all`, `order` | conservative | yes | no | 0/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 0/4 |
 | `overflowX` | `all`, `overflow`, `overflow-inline`, `overflow-x` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 0/8 |
 | `direction` | `all`, `flex-direction`, `flex-flow` | conservative | yes | no | 4/6 | 2/8 | 3/6 | 0/6 | 0/6 | 0/6 | 7/8 | layout 2/8 |
@@ -143,16 +143,17 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `overflowY` | `all`, `overflow`, `overflow-block`, `overflow-y` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 0/8 |
 | `writingDirection` | `direction` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
 | `boxSizing` | `all`, `box-sizing` | conservative | yes | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
-| `gridTemplateColumns` | `all`, `grid`, `grid-template`, `grid-template-columns` | conservative | yes | no | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 | 8/10 | layout 0/10 |
-| `gridTemplateRows` | `all`, `grid`, `grid-template`, `grid-template-rows` | conservative | yes | no | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 | 8/10 | layout 0/10 |
-| `gridAutoFlow` | `all`, `grid`, `grid-auto-flow` | conservative | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
-| `gridAutoColumns` | `all`, `grid`, `grid-auto-columns` | conservative | yes | no | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 8/10 | layout 0/10 |
-| `gridAutoRows` | `all`, `grid`, `grid-auto-rows` | conservative | yes | no | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 8/10 | layout 0/10 |
-| `gridColumnStart` | `all`, `grid-area`, `grid-column`, `grid-column-start` | conservative | yes | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
-| `gridColumnEnd` | `all`, `grid-area`, `grid-column`, `grid-column-end` | conservative | yes | no | 0/5 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
+| `gridTemplateColumns` | `all`, `grid`, `grid-template`, `grid-template-columns` | conservative, grid | yes | no | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 | 8/10 | layout 0/10 |
+| `gridTemplateRows` | `all`, `grid`, `grid-template`, `grid-template-rows` | conservative, grid | yes | no | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 | 8/10 | layout 0/10 |
+| `gridTemplateAreas` | `all`, `grid`, `grid-template`, `grid-template-areas` | conservative, grid | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout |
+| `gridAutoFlow` | `all`, `grid`, `grid-auto-flow` | conservative, grid | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
+| `gridAutoColumns` | `all`, `grid`, `grid-auto-columns` | conservative, grid | yes | no | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 8/10 | layout 0/10 |
+| `gridAutoRows` | `all`, `grid`, `grid-auto-rows` | conservative, grid | yes | no | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 8/10 | layout 0/10 |
+| `gridColumnStart` | `all`, `grid-area`, `grid-column`, `grid-column-start` | conservative | yes | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 5/6 | layout 0/5 |
+| `gridColumnEnd` | `all`, `grid-area`, `grid-column`, `grid-column-end` | conservative | yes | no | 0/5 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/5 |
 | `gridColumnSpan` | `grid-column-end` | conservative | yes | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 0/4 |
-| `gridRowStart` | `all`, `grid-area`, `grid-row`, `grid-row-start` | conservative | yes | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
-| `gridRowEnd` | `all`, `grid-area`, `grid-row`, `grid-row-end` | conservative | yes | no | 0/5 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
+| `gridRowStart` | `all`, `grid-area`, `grid-row`, `grid-row-start` | conservative | yes | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 5/6 | layout 0/5 |
+| `gridRowEnd` | `all`, `grid-area`, `grid-row`, `grid-row-end` | conservative | yes | no | 0/5 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/5 |
 | `gridRowSpan` | `grid-row-end` | conservative | yes | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 0/4 |
 | `transform` | `all`, `rotate`, `scale`, `transform`, `translate` | conservative, transform | yes | no | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 5/7 | layout 0/7 |
 | `transformOriginX` | `all`, `transform-origin` | conservative, transform | yes | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | layout 0/27 |
@@ -478,7 +479,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `font-synthesis-weight` | conservative |
 | `forced-color-adjust` | paint |
 | `frame-sizing` | conservative |
-| `grid-template-areas` | conservative |
 | `hyphenate-character` | conservative |
 | `hyphenate-limit-chars` | conservative |
 | `hyphens` | conservative |

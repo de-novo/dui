@@ -2004,3 +2004,122 @@ fn shadow_slot_and_stylesheet_references_stay_inside_their_trees() {
         );
     }
 }
+
+#[test]
+fn grid_template_areas_and_grid_line_round_trip_and_validate_rectangles() {
+    let mut document = reference();
+    let location = document["components"][0]["root"]["location"].clone();
+    document["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("style")
+        .extend([
+            json!({
+                "property": "gridTemplateAreas",
+                "value": {
+                    "kind": "gridAreas",
+                    "rows": [[null, "scrollbar-y"], ["scrollbar-x", null]]
+                },
+                "from": {"syntax": "stylesheet", "text": "grid-template-areas: \". scrollbar-y\" \"scrollbar-x .\"", "location": location}
+            }),
+            json!({
+                "property": "gridColumnStart",
+                "value": {"kind": "gridLine", "name": "scrollbar-y"},
+                "from": {"syntax": "stylesheet", "text": "grid-column-start: scrollbar-y", "location": location}
+            }),
+            json!({
+                "property": "gridColumnEnd",
+                "value": {"kind": "gridLine", "name": "scrollbar-y", "index": -1},
+                "from": {"syntax": "stylesheet", "text": "grid-column-end: -1 scrollbar-y", "location": location}
+            }),
+            json!({
+                "property": "gridRowStart",
+                "value": {"kind": "gridLine", "name": "scrollbar-y", "span": true, "index": 2},
+                "from": {"syntax": "stylesheet", "text": "grid-row-start: span 2 scrollbar-y", "location": location}
+            }),
+            json!({
+                "property": "gridRowEnd",
+                "value": {"kind": "gridLine", "name": "scrollbar-y", "span": true},
+                "from": {"syntax": "stylesheet", "text": "grid-row-end: span scrollbar-y", "location": location}
+            }),
+        ]);
+    let json_text = document.to_string();
+    let model = SourceModel::from_json(&json_text).expect("valid grid areas & lines");
+    let required = model.required_features();
+    assert!(required.contains(&ReaderFeature::StyleProperty(
+        StyleProperty::GridTemplateAreas
+    )));
+    assert!(required.contains(&ReaderFeature::GridAreasValue));
+    assert!(required.contains(&ReaderFeature::GridLineValue));
+    assert!(
+        SourceModel::from_json_with_capabilities(&json_text, &ReaderCapabilities::base()).is_err()
+    );
+    // An older reader supporting GridColumnStart but not GridLineValue must reject gridLine.
+    let mut named_only = reference();
+    named_only["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("style")
+        .push(json!({
+            "property": "gridColumnStart",
+            "value": {"kind": "gridLine", "name": "scrollbar-y"},
+            "from": {"syntax": "stylesheet", "text": "grid-column-start: scrollbar-y", "location": location}
+        }));
+    let named_json = named_only.to_string();
+    let without_grid_line = ReaderCapabilities::base()
+        .with_feature(ReaderFeature::StyleProperty(StyleProperty::GridColumnStart));
+    assert!(SourceModel::from_json_with_capabilities(&named_json, &without_grid_line).is_err());
+    let with_grid_line = without_grid_line.with_feature(ReaderFeature::GridLineValue);
+    assert!(SourceModel::from_json_with_capabilities(&named_json, &with_grid_line).is_ok());
+    let reparsed = SourceModel::from_json(&model.to_json().expect("serialize")).expect("reparse");
+    assert_eq!(reparsed, model);
+
+    for bad_areas in [
+        json!({"kind": "gridAreas", "rows": []}),
+        json!({"kind": "gridAreas", "rows": [[]]}),
+        json!({"kind": "gridAreas", "rows": [["a", "a"], ["a", null]]}),
+        json!({"kind": "gridAreas", "rows": [["a", null, "a"]]}),
+        json!({"kind": "gridAreas", "rows": [["a", "b"], ["a"]]}),
+        json!({"kind": "gridAreas", "rows": [["a b"]]}),
+        json!({"kind": "gridAreas", "rows": [["a.b"]]}),
+    ] {
+        let mut invalid = reference();
+        let location = invalid["components"][0]["root"]["location"].clone();
+        invalid["components"][0]["root"]["style"]
+            .as_array_mut()
+            .expect("style")
+            .push(json!({
+                "property": "gridTemplateAreas",
+                "value": bad_areas,
+                "from": {"syntax": "stylesheet", "text": "grid-template-areas: bad", "location": location}
+            }));
+        assert!(
+            !rust_errors(&invalid).is_empty(),
+            "invalid gridAreas {bad_areas} must be rejected"
+        );
+    }
+
+    for bad_line in [
+        json!({"kind": "gridLine", "name": "auto"}),
+        json!({"kind": "gridLine", "name": "span"}),
+        json!({"kind": "gridLine", "name": "default"}),
+        json!({"kind": "gridLine", "name": "123"}),
+        json!({"kind": "gridLine", "name": ""}),
+        json!({"kind": "gridLine", "name": "main", "index": 0}),
+        json!({"kind": "gridLine", "name": "main", "span": true, "index": 0}),
+        json!({"kind": "gridLine", "name": "main", "span": true, "index": -1}),
+    ] {
+        let mut invalid = reference();
+        let location = invalid["components"][0]["root"]["location"].clone();
+        invalid["components"][0]["root"]["style"]
+            .as_array_mut()
+            .expect("style")
+            .push(json!({
+                "property": "gridColumnStart",
+                "value": bad_line,
+                "from": {"syntax": "stylesheet", "text": "grid-column-start: bad", "location": location}
+            }));
+        assert!(
+            !rust_errors(&invalid).is_empty(),
+            "invalid gridLine {bad_line} must be rejected"
+        );
+    }
+}

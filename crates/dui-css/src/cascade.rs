@@ -2093,6 +2093,8 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::Number { .. }
             | m::StyleValue::Keyword { .. }
             | m::StyleValue::Tracks { .. }
+            | m::StyleValue::GridAreas { .. }
+            | m::StyleValue::GridLine { .. }
             | m::StyleValue::Transforms { .. }
             | m::StyleValue::FillLayers { .. }
             | m::StyleValue::Image { .. }
@@ -2652,7 +2654,8 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     }
     if matches!(
         css_property,
-        "text-indent"
+        "grid-template-areas"
+            | "text-indent"
             | "text-wrap-style"
             | "field-sizing"
             | "zoom"
@@ -4428,14 +4431,9 @@ pub fn expand_declaration(
                 from,
             };
         }
-        // The grid shorthand resets every implicit track, even when its text only
-        // describes an explicit template. Keep each competing longhand in the cascade.
-        if name == "grid" || (opaque && !fixed_shape_var_shorthand(name, value)) {
-            let reason = if opaque {
-                "CSS custom property substitution is required before shorthand decomposition"
-            } else {
-                "Cannot decompose CSS shorthand locally"
-            };
+        if opaque && !fixed_shape_var_shorthand(name, value) {
+            let reason =
+                "CSS custom property substitution is required before shorthand decomposition";
             for property in targets.iter().copied().filter(|p| consumable(p)) {
                 longhands.push(m::BuiltCssLonghand {
                     css_property: property.into(),
@@ -4502,6 +4500,66 @@ pub fn expand_declaration(
                 longhands.push(longhand(&property, token));
             }
         }
+        "grid-template" => match crate::value::grid_template_shorthand(value) {
+            Ok(parts) => {
+                longhands.push(m::BuiltCssLonghand {
+                    css_property: "grid-template-columns".into(),
+                    value: parts.columns,
+                });
+                longhands.push(m::BuiltCssLonghand {
+                    css_property: "grid-template-rows".into(),
+                    value: parts.rows,
+                });
+                longhands.push(m::BuiltCssLonghand {
+                    css_property: "grid-template-areas".into(),
+                    value: parts.areas,
+                });
+            }
+            Err(reason) => {
+                for property in [
+                    "grid-template-columns",
+                    "grid-template-rows",
+                    "grid-template-areas",
+                ] {
+                    longhands.push(m::BuiltCssLonghand {
+                        css_property: property.into(),
+                        value: raw_unresolved(value, reason),
+                    });
+                }
+            }
+        },
+        "grid" => match crate::value::grid_shorthand(value) {
+            Ok(parts) => {
+                for (property, typed) in [
+                    ("grid-template-columns", parts.columns),
+                    ("grid-template-rows", parts.rows),
+                    ("grid-template-areas", parts.areas),
+                    ("grid-auto-flow", parts.auto_flow),
+                    ("grid-auto-columns", parts.auto_columns),
+                    ("grid-auto-rows", parts.auto_rows),
+                ] {
+                    longhands.push(m::BuiltCssLonghand {
+                        css_property: property.into(),
+                        value: typed,
+                    });
+                }
+            }
+            Err(reason) => {
+                for property in [
+                    "grid-template-columns",
+                    "grid-template-rows",
+                    "grid-template-areas",
+                    "grid-auto-flow",
+                    "grid-auto-columns",
+                    "grid-auto-rows",
+                ] {
+                    longhands.push(m::BuiltCssLonghand {
+                        css_property: property.into(),
+                        value: raw_unresolved(value, reason),
+                    });
+                }
+            }
+        },
         "grid-column" | "grid-row" => {
             let (start_property, end_property) = if matches!(name, "grid-column") {
                 ("grid-column-start", "grid-column-end")
@@ -5255,6 +5313,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::MarginEnd => "margin-inline-end",
         P::GridColumnMinimum | P::GridTemplateColumns => "grid-template-columns",
         P::GridTemplateRows => "grid-template-rows",
+        P::GridTemplateAreas => "grid-template-areas",
         P::GridAutoFlow => "grid-auto-flow",
         P::GridAutoColumns => "grid-auto-columns",
         P::GridAutoRows => "grid-auto-rows",
@@ -6394,7 +6453,7 @@ mod tests {
     }
 
     #[test]
-    fn grid_area_expands_spans_and_keeps_named_lines_unresolved() {
+    fn grid_area_and_named_lines_expand_to_typed_grid_lines() {
         let declaration = expand_declaration(
             "grid-area",
             "span 2 / 1 / 2 / span 3",
@@ -6425,10 +6484,14 @@ mod tests {
             "grid-row-end",
             "grid-column-end",
         ] {
-            assert!(matches!(
+            assert_eq!(
                 value(&area_name, property),
-                m::StyleValue::Unresolved { text, .. } if text == "main"
-            ));
+                &m::StyleValue::GridLine {
+                    name: "main".into(),
+                    index: None,
+                    span: false,
+                }
+            );
         }
 
         let named = expand_declaration(
@@ -6437,16 +6500,170 @@ mod tests {
             false,
             source("grid-column: main / span 2;"),
         );
-        let start = &named
-            .longhands
-            .iter()
-            .find(|longhand| matches!(longhand.css_property.as_str(), "grid-column-start"))
-            .expect("grid-column-start")
-            .value;
+        assert_eq!(
+            value(&named, "grid-column-start"),
+            &m::StyleValue::GridLine {
+                name: "main".into(),
+                index: None,
+                span: false,
+            }
+        );
+        assert_eq!(
+            crate::value::numeric_grid_span(value(&named, "grid-column-end")),
+            Some(2.0)
+        );
+
+        let indexed = expand_declaration(
+            "grid-row",
+            "2 header / span 3 footer",
+            false,
+            source("grid-row: 2 header / span 3 footer;"),
+        );
+        assert_eq!(
+            value(&indexed, "grid-row-start"),
+            &m::StyleValue::GridLine {
+                name: "header".into(),
+                index: Some(2),
+                span: false,
+            }
+        );
+        assert_eq!(
+            value(&indexed, "grid-row-end"),
+            &m::StyleValue::GridLine {
+                name: "footer".into(),
+                index: Some(3),
+                span: true,
+            }
+        );
+
+        let bad_span = expand_declaration(
+            "grid-column",
+            "2 span main",
+            false,
+            source("grid-column: 2 span main;"),
+        );
         assert!(matches!(
-            start,
-            m::StyleValue::Unresolved { reason, .. }
-                if reason == "Named grid lines are not representable in the model"
+            value(&bad_span, "grid-column-start"),
+            m::StyleValue::Unresolved { .. }
+        ));
+    }
+
+    #[test]
+    fn grid_template_and_grid_shorthands_decompose_areas_and_reject_invalid_matrices() {
+        fn value<'a>(declaration: &'a m::BuiltCssDeclaration, property: &str) -> &'a m::StyleValue {
+            &declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .expect(property)
+                .value
+        }
+
+        let coreui = expand_declaration(
+            "grid-template",
+            r#"". scrollbar-y" 1fr "scrollbar-x ." auto / 1fr auto"#,
+            false,
+            source(r#"grid-template: ". scrollbar-y" 1fr "scrollbar-x ." auto / 1fr auto;"#),
+        );
+        assert_eq!(
+            value(&coreui, "grid-template-areas"),
+            &m::StyleValue::GridAreas {
+                rows: vec![
+                    vec![None, Some("scrollbar-y".into())],
+                    vec![Some("scrollbar-x".into()), None],
+                ],
+            }
+        );
+        assert_eq!(
+            value(&coreui, "grid-template-rows"),
+            &m::StyleValue::Tracks {
+                tracks: vec![
+                    m::GridTrack::Fraction(m::FractionTrack { fr: 1.0 }),
+                    m::GridTrack::Keyword(m::GridTrackKeyword::Auto),
+                ],
+            }
+        );
+        assert_eq!(
+            value(&coreui, "grid-template-columns"),
+            &m::StyleValue::Tracks {
+                tracks: vec![
+                    m::GridTrack::Fraction(m::FractionTrack { fr: 1.0 }),
+                    m::GridTrack::Keyword(m::GridTrackKeyword::Auto),
+                ],
+            }
+        );
+
+        let grid_areas_shorthand = expand_declaration(
+            "grid",
+            r#""rail banner" 30px "rail content" / 40px 1fr"#,
+            false,
+            source(r#"grid: "rail banner" 30px "rail content" / 40px 1fr;"#),
+        );
+        assert_eq!(
+            value(&grid_areas_shorthand, "grid-template-areas"),
+            &m::StyleValue::GridAreas {
+                rows: vec![
+                    vec![Some("rail".into()), Some("banner".into())],
+                    vec![Some("rail".into()), Some("content".into())],
+                ],
+            }
+        );
+        assert_eq!(
+            value(&grid_areas_shorthand, "grid-template-rows"),
+            &m::StyleValue::Tracks {
+                tracks: vec![
+                    m::GridTrack::Length(m::Length {
+                        value: 30.0,
+                        unit: m::LengthUnit::Px,
+                    }),
+                    m::GridTrack::Keyword(m::GridTrackKeyword::Auto),
+                ],
+            }
+        );
+        assert_eq!(
+            value(&grid_areas_shorthand, "grid-auto-flow"),
+            &m::StyleValue::Keyword {
+                value: "row".into()
+            }
+        );
+
+        let non_rect = expand_declaration(
+            "grid-template",
+            r#""a a" 1fr "a ." 1fr / 1fr 1fr"#,
+            false,
+            source(r#"grid-template: "a a" 1fr "a ." 1fr / 1fr 1fr;"#),
+        );
+        for property in [
+            "grid-template-columns",
+            "grid-template-rows",
+            "grid-template-areas",
+        ] {
+            assert!(matches!(
+                value(&non_rect, property),
+                m::StyleValue::Unresolved { reason, .. } if reason.contains("Non-rectangular")
+            ));
+        }
+
+        let ragged = expand_declaration(
+            "grid-template-areas",
+            r#""a b" "c""#,
+            false,
+            source(r#"grid-template-areas: "a b" "c";"#),
+        );
+        assert!(matches!(
+            value(&ragged, "grid-template-areas"),
+            m::StyleValue::Unresolved { reason, .. } if reason.contains("Mismatched column count")
+        ));
+
+        let bracketed = expand_declaration(
+            "grid-template",
+            r#"[top] "a b" 1fr / 1fr 1fr"#,
+            false,
+            source(r#"grid-template: [top] "a b" 1fr / 1fr 1fr;"#),
+        );
+        assert!(matches!(
+            value(&bracketed, "grid-template-areas"),
+            m::StyleValue::Unresolved { reason, .. } if reason.contains("bracketed")
         ));
     }
 

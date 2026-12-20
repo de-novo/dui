@@ -195,6 +195,28 @@ function sizeCss(value: Json | undefined, view: View): string | undefined {
   return scalarCss(value, view);
 }
 
+function gridAreasCss(value: Json | undefined): string | null {
+  if (!value) return null;
+  if (value.kind === "keyword" && value.value === "none") return "none";
+  if (value.kind !== "gridAreas" || !Array.isArray(value.rows) || !value.rows.length) return null;
+  return (value.rows as (string | null)[][])
+    .map((row) => `"${row.map((cell) => cell ?? ".").join(" ")}"`)
+    .join(" ");
+}
+
+function gridLineCss(value: Json | undefined): string | null {
+  if (!value) return null;
+  if (value.kind === "number") return String(value.value);
+  if (value.kind !== "gridLine" || typeof value.name !== "string") return null;
+  const index = typeof value.index === "number" ? value.index : undefined;
+  if (value.span) return index !== undefined ? `span ${index} ${value.name}` : `span ${value.name}`;
+  return index !== undefined ? `${index} ${value.name}` : value.name;
+}
+
+function isDefiniteGridLine(value: Json | undefined): boolean {
+  return value?.kind === "number" || (value?.kind === "gridLine" && !value.span);
+}
+
 function trackCss(track: Json | string, view: View): string {
   if (typeof track === "string") return track;
   if (track.fr !== undefined) return `${track.fr}fr`;
@@ -926,17 +948,24 @@ export function referenceCssFor(
       }
       break;
     }
+    case "gridTemplateAreas": {
+      const areas = gridAreasCss(value);
+      if (areas) push(css, "grid-template-areas", areas);
+      break;
+    }
     case "gridColumnStart":
     case "gridRowStart": {
       const name = property === "gridColumnStart" ? "grid-column-start" : "grid-row-start";
-      if (value.kind === "number") push(css, name, String(value.value));
+      const line = gridLineCss(value);
+      if (line) push(css, name, line);
       else pushKeyword(css, name, value);
       break;
     }
     case "gridColumnEnd":
     case "gridRowEnd": {
       const name = property === "gridColumnEnd" ? "grid-column-end" : "grid-row-end";
-      if (value.kind === "number") push(css, name, String(value.value));
+      const line = gridLineCss(value);
+      if (line) push(css, name, line);
       else pushKeyword(css, name, value);
       break;
     }
@@ -946,9 +975,9 @@ export function referenceCssFor(
       const start = column ? allValues.gridColumnStart : allValues.gridRowStart;
       const end = column ? allValues.gridColumnEnd : allValues.gridRowEnd;
       if (value.kind === "number") {
-        if (end?.kind === "number" && start?.kind !== "number" && start === undefined) {
+        if (isDefiniteGridLine(end) && !isDefiniteGridLine(start) && start === undefined) {
           push(css, column ? "grid-column-start" : "grid-row-start", `span ${value.value}`);
-        } else if (end?.kind !== "number" && end === undefined) {
+        } else if (!isDefiniteGridLine(end) && end === undefined) {
           push(css, column ? "grid-column-end" : "grid-row-end", `span ${value.value}`);
         }
       }
