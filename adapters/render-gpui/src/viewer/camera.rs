@@ -68,11 +68,13 @@ impl Camera {
     pub fn rect(&self, i: usize, viewport: Size<Pixels>) -> Rect {
         let w = viewport.width * self.zoom;
         let h = viewport.height * self.zoom;
+        // An unfitted camera has no columns yet; treat it as one column.
+        let columns = self.columns.max(1);
         Rect {
             origin: self.origin
                 + point(
-                    px(self.pitch) * (i % self.columns) as f32,
-                    (h * 1.06 + px(self.label_band)) * (i / self.columns) as f32,
+                    px(self.pitch) * (i % columns) as f32,
+                    (h * 1.06 + px(self.label_band)) * (i / columns) as f32,
                 ),
             size: size(w, h),
         }
@@ -91,6 +93,13 @@ impl Camera {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn unfitted_camera_places_cards_without_panicking() {
+        let camera = Camera::default();
+        let r = camera.rect(3, size(px(390.), px(844.)));
+        assert_eq!(r.origin.x, px(0.));
+    }
+
     #[test]
     fn all_cards_fit_and_zoom_preserves_anchor() {
         for (w, h) in [(390., 724.), (1440., 800.)] {

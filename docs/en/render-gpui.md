@@ -43,6 +43,70 @@ Replace `RUN_DIR` with the map result’s `output` directory. For a comparison, 
 
 To package the prebuilt directory in the binary, run `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`. The build reads `adapters/render-gpui/target/web` by default. Set `DUI_GPUI_WEB_DIR` to override it. Relative paths at build time start at the repository root and runtime paths start at the working directory. See [local viewer selection and archive URLs](web-viewer.md#local-viewer).
 
+### Deep links and live comments
+
+The web viewer reads these query parameters next to `?manifest=` and `?archive=`:
+
+| Parameter | Effect |
+|---|---|
+| `?run=<key>` or `?project=<key>` | Opens that project or run. `project` wins when both are present. |
+| `?view=compare` | Selects the first screen and opens the `Diff` tab. |
+| `?compare=<beforeKey>` | Same as `view=compare`. On `dui open` it also fetches `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0` and attaches that diff. |
+
+Keys must be letters, digits, `-`, `_` or `.` and at most 128 characters. Other values are ignored. A static host never receives the `/api/diff` request. It keeps the manifest's `diff.json`.
+
+`dui open` marks each saved run that has comments with `"writableComments": true` in `/archive/runs.json`. Static manifests never set this flag. For a writable run, the `Comments` tab shows a native comment box and, when the screen has comments, a resolve and reopen control. The comment box accepts Korean IME input. Enter commits a composition and sends nothing; the next Enter or `Add` sends `POST /api/comments` with `{"op":"add","target":{"kind":"screen","path":<route>}}`. Resolve and reopen send `{"op":"resolve"|"reopen","id":…}`. After each write the viewer reads `/api/comments?run=<key>` again and the inspector updates its count and list. While the tab is visible, it polls `/archive/runs.json` and the active run's comments every 4 seconds. When the list of runs changes, an `Archive updated · Reload` button appears and the status region announces it. Static hosts send no `/api` request, no comment write and no poll.
+
+### Viewer switch gates
+
+Run the gate check from the repository root after building the bundle and the CLI. It needs Chromium; set `DUI_CHROMIUM` if it is outside the default paths.
+
+```sh
+(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo build -p dui --locked
+node adapters/render-gpui/scripts/verify-gates.mjs
+```
+
+The [script](../../adapters/render-gpui/scripts/verify-gates.mjs) runs in a temporary `HOME`. It maps the [Workspace fixture](../../adapters/render-gpui/fixtures/workspace/App.tsx) three times and starts `dui open --no-browser`. It also serves the bundle statically with one exported run, shaped like Pages. Then it drives headless Chromium at 1440×920 and 390×844. Any HTTP status of 400 or more, console error or uncaught exception fails the run. It writes [`gates.json`](../../adapters/render-gpui/evidence/gates.json), [1440×920](../../adapters/render-gpui/evidence/gpui-gates-1440x920.png) and [390×844](../../adapters/render-gpui/evidence/gpui-gates-390x844.png) screenshots, and [a video](../../adapters/render-gpui/evidence/gpui-gates.mp4).
+
+Results recorded 2026-12-20 on arm64 macOS 26.5.2 with Chrome for Testing 161.0.8219.4 at device scale 1, Node 26.15.0 and Trunk 0.22.2. Every check below passed at both viewports.
+
+| Check | Result |
+|---|---|
+| Keyboard and focus | `/` focuses search. `Escape` clears the filter and returns focus to the map. `ArrowRight` and `ArrowLeft` move the selection. `1`, `3` and `2` switch to Inspect, Comments and Diff. `Tab` reaches search, viewport, theme, field, value and copy. |
+| Korean IME in search | CDP composition `ㅅ`, `서`, `서우`, `서울` filters the 40-card City Guide to 5 cards while composing. The field stays focused and keeps `서울`, and no `compositionend` fires before the commit. The commit keeps 5 cards. |
+| Korean IME in comments | `주문 확인` is composed and committed. No `POST` is sent during composition. One Enter sends exactly one `POST /api/comments`. |
+| Text selection and copy | The selection field shows the source location `App.tsx:66:5`. Copy selects the whole value, and the status region reports `Copied`. |
+| Accessibility | `#status` has `role=status` and `aria-live=polite`. No visible control lacks a name. The canvas and map text area have labels. |
+| Themes | Light → dark → light. `data-theme` on the root element follows each change. |
+| Deep link | On the static host, `?run=workspace&view=compare` opens `/orders` on the Diff tab. On `dui open`, `?compare=<oldest run>` sends the live `/api/diff` request and opens on Diff. |
+| Live comments | A comment is added on `/orders`, resolved, and still resolved after a page reload. The comment count goes 1 → 2 at 1440×920 and 2 → 3 at 390×844. |
+| Live reload signal | A new `dui map` run shows `Archive updated · Reload` within one poll, and the status region announces it. |
+| Static host | 17 requests, no `/api` request, no 404. |
+| Layout | Horizontal overflow 0. One canvas. All visible native controls are inside the viewport. |
+
+| Step 4 measurement (this build) | 1440×920 | 390×844 |
+|---|---:|---:|
+| First frame, 40-card City Guide | 316 ms | 278 ms |
+| JS heap used after paint | 1,843,184 | 2,174,128 |
+| WASM linear memory (bytes) | 34,471,936 | 31,064,064 |
+| WASM memories / shared | 1 / 0 | 1 / 0 |
+| `crossOriginIsolated` | false | false |
+
+First frame runs from navigation to the second animation frame after all 40 cards report painted. Each value is from a single run with a fresh profile.
+
+| Initial resources (this build) | Raw bytes | gzip level 9 bytes |
+|---|---:|---:|
+| WASM (`release-wasm`) | 13,550,970 | 5,457,305 |
+| Generated JavaScript | 163,879 | 23,864 |
+| DOM bridge | 10,825 | 3,342 |
+| HTML | 5,316 | 2,018 |
+| Local fallback font | 3,727,996 | 1,797,276 |
+| Total | 17,458,986 | 7,283,805 |
+| React viewer `apps/canvas`, all 17 built JS, CSS and HTML files | 1,191,967 | 352,727 |
+
+WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`. The React row is a size comparison only. React first-frame time and memory on the same 40-card map were not measured.
+
 ## Renderer environment
 
 | Item | Recorded value |
@@ -77,8 +141,9 @@ The current proof coverage is intentionally narrow. It covers exact length and c
 |---|---|
 | [`adapters/render-gpui/Cargo.toml`](../../adapters/render-gpui/Cargo.toml) | Standalone crate manifest. It has its own empty `[workspace]` table and lockfile. |
 | [`adapters/render-gpui/src/main.rs`](../../adapters/render-gpui/src/main.rs) | Experimental GPUI model viewer (`--input` single-frame capture mode and `--map` interactive multi-project screen map). |
-| [`adapters/render-gpui/src/bin/dui-render-gpui-web.rs`](../../adapters/render-gpui/src/bin/dui-render-gpui-web.rs) | Single-threaded GPUI WebAssembly viewer entry point supporting `?manifest=` (`projects.json` / `runs.json`), `?archive=` (`graph.json` / `overview.json` / `source-model.json`), and the built-in multi-project showcase. |
+| [`adapters/render-gpui/src/bin/dui-render-gpui-web.rs`](../../adapters/render-gpui/src/bin/dui-render-gpui-web.rs) | Single-threaded GPUI WebAssembly viewer entry point supporting `?manifest=` (`projects.json` / `runs.json`), `?archive=` (`graph.json` / `overview.json` / `source-model.json`), [deep links](#deep-links-and-live-comments) (`?run=`, `?project=`, `?view=compare`, `?compare=`), and the built-in multi-project showcase. |
 | [`adapters/render-gpui/src/viewer/`](../../adapters/render-gpui/src/viewer/) | Shared GPUI interactive viewer (desktop + WASM): multi-project switcher, declared state/slot/overlay switching, Inspector tabs (`Inspect` / `Diff` / `Comments`), camera/filter/search, and canvas painting from `dui-layout`. |
+| [`adapters/render-gpui/scripts/verify-gates.mjs`](../../adapters/render-gpui/scripts/verify-gates.mjs) | Explicit [viewer switch gate](#viewer-switch-gates) check: static and `dui open` hosts, both viewports, keyboard, Korean IME, selection, accessibility, themes, deep links, live comments and the reload signal. |
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + native interactive map viewer verification, showcase evidence, and measurements (WebGPU & WebGL2 at 1440×920 and 390×844). |
 | [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | Canonical fixture validator using `dui-core` parsing and validation. |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | Schema v1 smoke fixture used by the capture harness. |

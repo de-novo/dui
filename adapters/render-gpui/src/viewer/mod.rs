@@ -4,11 +4,13 @@ mod camera;
 pub mod evidence;
 #[path = "../../fixtures/map.rs"]
 mod fixture;
+mod launch;
 mod load;
 pub mod manifest;
 mod paint;
 mod ui;
 pub use fixture::demo;
+pub use launch::{LaunchOptions, is_safe_key};
 
 use crate::RenderEnv;
 pub use archive::{Archive, SourceInputs};
@@ -60,6 +62,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             source_inputs: None,
             diff: None,
             comments: None,
+            writable_comments: false,
         },
         archive: Archive::read(&demo()),
     };
@@ -96,6 +99,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             source_inputs: Some("showcase/workspace/source-inputs.json".into()),
             diff: Some("showcase/workspace/diff.json".into()),
             comments: Some("showcase/workspace/comments.json".into()),
+            writable_comments: false,
         },
         archive: workspace_archive,
     };
@@ -127,6 +131,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             source_inputs: None,
             diff: Some("showcase/dispatch/diff.json".into()),
             comments: Some("showcase/dispatch/comments.json".into()),
+            writable_comments: false,
         },
         archive: dispatch_archive,
     };
@@ -190,6 +195,7 @@ impl Viewer {
                 source_inputs: None,
                 diff: None,
                 comments: None,
+                writable_comments: false,
             },
             archive: input,
         };
@@ -214,6 +220,7 @@ impl Viewer {
                     source_inputs: None,
                     diff: None,
                     comments: None,
+                    writable_comments: false,
                 },
                 archive: Err("No projects in manifest".into()),
             });
@@ -253,6 +260,36 @@ impl Viewer {
         }
     }
 
+    /// Apply deep-link options after the first layout: compare mode selects the
+    /// first visible screen and opens the `Diff` tab.
+    pub fn apply_launch(
+        &mut self,
+        options: &LaunchOptions,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(tab) = options.initial_tab() {
+            self.action(Action::Tab(tab), window, cx);
+        }
+    }
+
+    /// Whether the active project accepts comment writes (`dui open` only).
+    pub fn writable_comments(&self) -> bool {
+        self.projects[self.active_project].entry.writable_comments
+    }
+
+    /// Replace the active project's comments with a freshly fetched list.
+    /// Returns whether anything changed.
+    pub fn replace_comments(&mut self, raw: &str) -> bool {
+        match CommentList::parse(raw) {
+            Ok(list) if list != self.archive.comments => {
+                self.archive.attach_comments(list);
+                true
+            }
+            Ok(_) | Err(_) => false,
+        }
+    }
+
     #[cfg(target_family = "wasm")]
     pub fn web_input(
         &mut self,
@@ -266,6 +303,11 @@ impl Viewer {
                 if self.filter != value {
                     self.filter = value;
                     self.apply_filter(window);
+                    cx.notify();
+                }
+            }
+            "comments" => {
+                if self.writable_comments() && self.replace_comments(&value) {
                     cx.notify();
                 }
             }
@@ -370,7 +412,16 @@ impl Viewer {
     }
 
     fn sheet_height(&self, window: &Window) -> Pixels {
-        (window.viewport_size().height * 0.42).min(px(360.))
+        let height = window.viewport_size().height;
+        // The native comment composer sits over the sheet; keep the list readable.
+        if cfg!(target_family = "wasm")
+            && self.tab == InspectorTab::Comments
+            && self.writable_comments()
+        {
+            (height * 0.62).min(px(540.))
+        } else {
+            (height * 0.42).min(px(360.))
+        }
     }
 
     fn fit(&mut self, window: &Window) {
@@ -423,6 +474,10 @@ impl Viewer {
     fn select(&mut self, i: usize, window: &Window) {
         if i >= self.archive.cards.len() {
             return;
+        }
+        // Deep links select before the first frame has fitted the map.
+        if self.camera.columns == 0 {
+            self.fit(window);
         }
         if self.selected.is_none() {
             self.overview = Some(self.camera);

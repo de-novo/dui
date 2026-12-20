@@ -1,4 +1,5 @@
 # Web 查看器架构
+> 2026-12-20 · 本译文尚未同步 `?view=compare` 深层链接，以及 `dui open` 的 `writableComments` 实时评论和归档更新提示。请参阅[英文原文](../en/web-viewer.md)。
 > 2026-12-20 · 本译文尚未同步 `dui open` 的 GPUI WebAssembly 包选择、Canvas 回退及本地归档加载说明。请参阅[英文原文](../en/web-viewer.md)。
 > 2026-12-20 · 本译文尚未同步 Pages 演示切换至 GPUI WebAssembly 及优先加载展开模型的说明。请参阅[英文原文](../en/web-viewer.md)。
 > 2026-12-20：英文版新增说明：保存的 `dui map` 归档会使用 `dui-expand` 在 `source-model.json` 旁附加经 schema-v1 校验的 `expanded-model.json`，并写入 `graph.expandedModel`、`report.expandedModel` 及屏幕节点引用（#1611、#1494）。本译文尚未同步。

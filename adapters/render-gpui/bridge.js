@@ -9,14 +9,34 @@ export function connect(dispatch) {
   const field = document.querySelector("#field");
   const value = document.querySelector("#value");
   const status = document.querySelector("#status");
+  const composer = document.querySelector("#composer");
+  const threads = document.querySelector("#threads");
+  const thread = document.querySelector("#thread");
+  const resolve = document.querySelector("#resolve");
+  const comment = document.querySelector("#comment");
+  const send = document.querySelector("#send");
+  const reload = document.querySelector("#reload");
   const map = document.querySelector("textarea");
   map.setAttribute("aria-label", "Screen map. Use arrows to select a screen, slash to search.");
   document.querySelector("canvas").setAttribute("aria-label", "Screen map");
 
   let composition;
+  let commentComposing = false;
   let selection;
+  let state = {};
+  let notice = "";
+  let noticeTimer;
   function filter(text) {
     dispatch("filter", text);
+  }
+  function announce(text) {
+    notice = text;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => {
+      notice = "";
+      sync();
+    }, 6000);
+    sync();
   }
   search.addEventListener("compositionstart", () => {
     composition = {
@@ -34,7 +54,12 @@ export function connect(dispatch) {
   search.addEventListener("input", () => filter(search.value));
   document.addEventListener("keydown", (event) => {
     if (event.isComposing || composition || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === "/" && event.target !== search) {
+    // Other native fields keep every key, including "/" and digits.
+    const editing = event.target !== search && event.target.matches?.("input, select");
+    if (editing) {
+      if (event.key !== "Escape" || commentComposing) return;
+      map.focus();
+    } else if (event.key === "/" && event.target !== search) {
       search.focus();
       search.select();
     } else if (event.target === search && ["Escape", "Enter"].includes(event.key)) {
@@ -73,8 +98,138 @@ export function connect(dispatch) {
     }
   };
 
+  // Live review comments exist only on `dui open`. The manifest marks those runs
+  // `writableComments`; static hosts never set it, so they send no API requests.
+  let commentsText;
+  let busy = false;
+  async function refreshComments(run) {
+    const response = await fetch("/api/comments?run=" + encodeURIComponent(run), {
+      cache: "no-store",
+    });
+    if (!response.ok) throw Error("HTTP " + response.status);
+    const text = await response.text();
+    if (run !== state.activeProject || text === commentsText) return;
+    commentsText = text;
+    dispatch("comments", text);
+  }
+  async function writeComment(body) {
+    const response = await fetch("/api/comments", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw Error("HTTP " + response.status);
+    await refreshComments(state.activeProject);
+  }
+  async function addComment() {
+    const text = comment.value.trim();
+    const route = state.selection?.route;
+    if (busy || commentComposing || !text || !route || !state.writableComments) return;
+    busy = true;
+    send.disabled = true;
+    try {
+      await writeComment({
+        op: "add",
+        run: state.activeProject,
+        author: "reviewer",
+        body: text,
+        target: { kind: "screen", path: route },
+      });
+      comment.value = "";
+      announce("Comment added on " + route);
+    } catch (error) {
+      announce("Comment not saved: " + error.message);
+    } finally {
+      busy = false;
+      send.disabled = false;
+    }
+  }
+  comment.addEventListener("compositionstart", () => (commentComposing = true));
+  comment.addEventListener("compositionend", () => (commentComposing = false));
+  comment.addEventListener("keydown", (event) => {
+    // Enter that commits a Hangul syllable must not also send the comment.
+    if (event.key !== "Enter" || event.isComposing || event.keyCode === 229 || commentComposing)
+      return;
+    event.preventDefault();
+    addComment();
+  });
+  send.onclick = addComment;
+  function currentThread() {
+    return state.screenThreads?.find((item) => item.id === thread.value);
+  }
+  function showThread() {
+    const item = currentThread();
+    resolve.textContent = item?.status === "resolved" ? "Reopen" : "Resolve";
+    resolve.setAttribute("aria-label", resolve.textContent + " selected comment");
+  }
+  thread.onchange = showThread;
+  resolve.onclick = async () => {
+    const item = currentThread();
+    if (busy || !item || !state.writableComments) return;
+    busy = true;
+    resolve.disabled = true;
+    const op = item.status === "resolved" ? "reopen" : "resolve";
+    try {
+      await writeComment({ op, id: item.id });
+      announce("Comment " + (op === "resolve" ? "resolved" : "reopened"));
+    } catch (error) {
+      announce("Comment not updated: " + error.message);
+    } finally {
+      busy = false;
+      resolve.disabled = false;
+    }
+  };
+  function showThreads() {
+    const items = state.screenThreads ?? [];
+    threads.hidden = !items.length;
+    const keep = thread.value;
+    const labels = items.map(
+      (item) => item.status + " · " + item.author + ": " + item.body.slice(0, 60),
+    );
+    const current = [...thread.options].map((option) => option.value + "\n" + option.text);
+    const next = items.map((item, i) => item.id + "\n" + labels[i]);
+    if (current.join("\0") !== next.join("\0")) {
+      thread.replaceChildren(
+        ...items.map((item, i) => new Option(labels[i], item.id, false, item.id === keep)),
+      );
+    }
+    showThread();
+  }
+
+  // `dui open` lists newly saved runs in runs.json. Poll it while the tab is
+  // visible and offer a reload; also pick up comments added from the CLI or MCP.
+  let pollTimer;
+  let runsSignature;
+  async function signature() {
+    const response = await fetch("/archive/runs.json", { cache: "no-store" });
+    if (!response.ok) throw Error("HTTP " + response.status);
+    const runs = await response.json();
+    const list = Array.isArray(runs) ? runs : (runs.runs ?? runs.projects ?? []);
+    return list.map((run) => [run.key ?? run.id, run.version, run.archive].join(":")).join("|");
+  }
+  async function poll() {
+    if (document.visibilityState !== "visible" || busy) return;
+    try {
+      const next = await signature();
+      runsSignature ??= next;
+      if (next !== runsSignature && reload.hidden) {
+        reload.hidden = false;
+        announce("Archive updated. Reload to open the new run.");
+      }
+      if (state.writableComments) await refreshComments(state.activeProject);
+    } catch {
+      // The server stopped; keep the last view.
+    }
+  }
+  function startLive() {
+    if (pollTimer) return;
+    signature().then((text) => (runsSignature ??= text), () => {});
+    pollTimer = setInterval(poll, 4000);
+  }
+  reload.onclick = () => location.reload();
+
   function sync() {
-    const state = JSON.parse(root.dataset.duiGpui);
+    state = JSON.parse(root.dataset.duiGpui);
     if (!state.ready) {
       status.textContent = state.error ?? "Loading map";
       return;
@@ -97,7 +252,19 @@ export function connect(dispatch) {
       field.value = next.text ? "text" : "source";
       showValue();
     }
+    if (state.writableComments) startLive();
+    const commenting = Boolean(state.writableComments && next?.route && state.tab === "comments");
+    if (composer.hidden === commenting) {
+      if (!commenting && composer.contains(document.activeElement)) map.focus();
+      composer.hidden = !commenting;
+    }
+    if (commenting) {
+      comment.setAttribute("aria-label", "New comment on " + (next.name || next.route));
+      showThreads();
+    }
     const message = [
+      notice,
+      reload.hidden || notice.startsWith("Archive updated") ? "" : "Archive updated",
       next?.name,
       next?.error,
       state.visible + " of " + state.cards + " screens",
@@ -107,6 +274,7 @@ export function connect(dispatch) {
       next?.state,
       next?.overlay,
       state.tab,
+      state.tab === "comments" && next ? state.screenComments + " comments on this screen" : "",
     ].filter(Boolean).join(", ");
     if (message !== status.textContent) status.textContent = message;
   }

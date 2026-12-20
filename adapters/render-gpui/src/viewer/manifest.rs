@@ -12,6 +12,9 @@ pub struct ProjectEntry {
     pub source_inputs: Option<String>,
     pub diff: Option<String>,
     pub comments: Option<String>,
+    /// `dui open` marks runs whose comments accept `POST /api/comments`.
+    /// Static hosts never set it, so the viewer stays read-only there.
+    pub writable_comments: bool,
 }
 
 /// Multi-project / multi-run manifest loaded from `projects.json`, `runs.json`, or built-in showcase.
@@ -134,6 +137,7 @@ impl ProjectManifest {
                 archive,
                 source_inputs,
                 diff,
+                writable_comments: comments.is_some() && item["writableComments"] == true,
                 comments,
             });
         }
@@ -196,6 +200,36 @@ mod tests {
             Some("diffs/dui-site-baseline__dui-site.json")
         );
         assert_eq!(runs.projects[1].diff, None);
+    }
+
+    #[test]
+    fn only_dui_open_runs_with_comments_are_writable() {
+        let runs = ProjectManifest::parse(
+            r#"[
+              {"key":"live","comments":"live/comments.json","writableComments":true},
+              {"key":"pages","comments":"pages/comments.json","liveAvailable":false},
+              {"key":"flag-only","writableComments":true},
+              {"key":"string","comments":"string/comments.json","writableComments":"true"}
+            ]"#,
+        )
+        .expect("runs manifest");
+        let writable: Vec<_> = runs
+            .projects
+            .iter()
+            .map(|p| (p.key.as_str(), p.writable_comments))
+            .collect();
+        assert_eq!(
+            writable,
+            [
+                ("live", true),
+                ("pages", false),
+                ("flag-only", false),
+                ("string", false)
+            ]
+        );
+        let committed = ProjectManifest::parse(include_str!("../../fixtures/showcase/runs.json"))
+            .expect("showcase runs.json");
+        assert!(committed.projects.iter().all(|p| !p.writable_comments));
     }
 
     #[test]

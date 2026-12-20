@@ -599,12 +599,13 @@ impl Viewer {
                         .font_weight(FontWeight::BOLD)
                         .child("No review comments"),
                 )
-                .child(
-                    div()
-                        .text_size(px(13.))
-                        .text_color(rgb(p.secondary))
-                        .child("This archive has no comments.json review threads."),
-                );
+                .child(div().text_size(px(13.)).text_color(rgb(p.secondary)).child(
+                    if self.writable_comments() {
+                        "Add the first comment for this screen with the comment box below."
+                    } else {
+                        "This archive has no comments.json review threads."
+                    },
+                ));
         }
 
         let open = self.archive.comments.open_count();
@@ -808,7 +809,9 @@ impl Viewer {
             .child(tabs)
             .child(body.flex_1())
             .when(cfg!(target_family = "wasm"), |s| {
-                s.child(div().flex_none().h(px(60.)))
+                // Leave room for the native DOM controls that sit over the panel.
+                let composer = self.tab == InspectorTab::Comments && self.writable_comments();
+                s.child(div().flex_none().h(px(if composer { 176. } else { 60. })))
             })
     }
 }
