@@ -764,10 +764,12 @@ fn resolve_asset_refs(
     }
 }
 
+type ResolvedAssetMap = (BTreeMap<String, Value>, BTreeMap<String, InputExactness>);
+
 fn resolve_asset_map(
     values: BTreeMap<String, Value>,
     assets: &BTreeMap<String, Value>,
-) -> Result<(BTreeMap<String, Value>, BTreeMap<String, InputExactness>), ExpandError> {
+) -> Result<ResolvedAssetMap, ExpandError> {
     let mut resolved = BTreeMap::new();
     let mut exact = BTreeMap::new();
     for (key, value) in values {
@@ -2590,6 +2592,13 @@ struct ComponentProps {
     values: BTreeMap<String, RuntimeValue>,
     unproven: BTreeMap<String, String>,
     class_values: BTreeMap<String, class_expr::ClassText>,
+}
+
+struct ComponentExpansionContext {
+    contexts: Option<Rc<BTreeMap<String, Eval>>>,
+    open_props: bool,
+    viewport: Option<Viewport>,
+    route_outlet: Option<Rc<RouteOutlet>>,
 }
 
 struct ElementInput<'a> {
@@ -5723,12 +5732,10 @@ impl<'a> Expander<'a> {
             .map(str::trim)
             .filter(|part| !part.is_empty())
         {
-            let Some(open) = part.find('(') else {
-                return None;
-            };
+            let open = part.find('(')?;
             let name = part[..open].trim();
             let args = part[open + 1..]
-                .split(|c| c == ',' || c == ' ')
+                .split([',', ' '])
                 .filter(|arg| !arg.is_empty())
                 .collect::<Vec<_>>();
             let px = |raw: &str| {
@@ -6655,10 +6662,12 @@ impl<'a> Expander<'a> {
                     class_values: BTreeMap::new(),
                 },
                 &[],
-                contexts,
-                false,
-                viewport,
-                None,
+                ComponentExpansionContext {
+                    contexts,
+                    open_props: false,
+                    viewport,
+                    route_outlet: None,
+                },
             );
         }
         let Some(outer_component) = self.components.get(outer.as_str()).copied() else {
@@ -6699,10 +6708,12 @@ impl<'a> Expander<'a> {
                 class_values: BTreeMap::new(),
             },
             &[],
-            contexts,
-            false,
-            viewport,
-            Some(route_outlet.clone()),
+            ComponentExpansionContext {
+                contexts,
+                open_props: false,
+                viewport,
+                route_outlet: Some(route_outlet.clone()),
+            },
         );
         if !route_outlet.consumed.get()
             && !route_outlet.skipped_by_branch.get()
@@ -6770,11 +6781,14 @@ impl<'a> Expander<'a> {
         id: &str,
         props: ComponentProps,
         stack: &[String],
-        contexts: Option<Rc<BTreeMap<String, Eval>>>,
-        open_props: bool,
-        viewport: Option<Viewport>,
-        route_outlet: Option<Rc<RouteOutlet>>,
+        context: ComponentExpansionContext,
     ) -> Vec<sm::Node> {
+        let ComponentExpansionContext {
+            contexts,
+            open_props,
+            viewport,
+            route_outlet,
+        } = context;
         let ComponentProps {
             values: props,
             unproven: prop_unproven,
@@ -7191,10 +7205,12 @@ impl<'a> Expander<'a> {
                 class_values,
             },
             stack,
-            scope.contexts.clone(),
-            open_props,
-            scope.viewport,
-            scope.route_outlet.clone(),
+            ComponentExpansionContext {
+                contexts: scope.contexts.clone(),
+                open_props,
+                viewport: scope.viewport,
+                route_outlet: scope.route_outlet.clone(),
+            },
         )
     }
 
@@ -7439,12 +7455,14 @@ impl<'a> Expander<'a> {
                 location,
             );
         }
-        let expanded_shadow_root = shadow_root.map(|root| sm::ShadowRoot {
-            children: root
-                .children
-                .as_ref()
-                .map(|children| self.expand_nodes(children, scope, stack)),
-            ..root.clone()
+        let expanded_shadow_root = shadow_root.map(|root| {
+            Box::new(sm::ShadowRoot {
+                children: root
+                    .children
+                    .as_ref()
+                    .map(|children| self.expand_nodes(children, scope, stack)),
+                ..root.clone()
+            })
         });
         vec![sm::Node::Element(sm::Element {
             prop_sources: vec![],
@@ -7523,7 +7541,7 @@ impl<'a> Expander<'a> {
                     unresolved_style: &element.unresolved_style,
                     unmodeled_style: &element.unmodeled_style,
                     children: &element.children,
-                    shadow_root: element.shadow_root.as_ref(),
+                    shadow_root: element.shadow_root.as_deref(),
                     location: &element.location,
                 },
                 scope,
@@ -7864,120 +7882,112 @@ fn assign_expanded_ids(
     dom_instance_source_ids: &BTreeMap<String, String>,
     raw_dom_attrs_closed: &BTreeMap<String, bool>,
 ) -> (BTreeMap<String, String>, BTreeMap<String, bool>) {
-    let mut counter = 0usize;
-    let mut used = BTreeSet::new();
-    let mut mapping = BTreeMap::new();
-    let mut dom_attrs_closed = BTreeMap::new();
-    fn visit(
-        node: &mut sm::Node,
-        component: &str,
-        counter: &mut usize,
-        used: &mut BTreeSet<String>,
-        mapping: &mut BTreeMap<String, String>,
-        dom_instance_source_ids: &BTreeMap<String, String>,
-        raw_dom_attrs_closed: &BTreeMap<String, bool>,
-        dom_attrs_closed: &mut BTreeMap<String, bool>,
-    ) {
-        let old = node.id().to_owned();
-        let mut candidate = format!("dui-expand/{component}/{}", *counter);
-        while used.contains(&candidate) {
-            *counter += 1;
-            candidate = format!("dui-expand/{component}/{}", *counter);
-        }
-        *counter += 1;
-        used.insert(candidate.clone());
-        let source_id = dom_instance_source_ids
-            .get(&old)
-            .map(String::as_str)
-            .unwrap_or(&old);
-        mapping
-            .entry(source_id.to_owned())
-            .or_insert_with(|| candidate.clone());
-        if let Some(&closed) = raw_dom_attrs_closed.get(&old) {
-            dom_attrs_closed.insert(candidate.clone(), closed);
-        }
-        let children: Vec<&mut sm::Node> = match node {
-            sm::Node::Element(node) => {
-                node.id = candidate;
-                let mut children: Vec<&mut sm::Node> = node.children.iter_mut().collect();
-                if let Some(shadow_root) = &mut node.shadow_root
-                    && let Some(shadow_children) = &mut shadow_root.children
-                {
-                    children.extend(shadow_children.iter_mut());
+    struct RenumberState<'a> {
+        component: &'a str,
+        counter: usize,
+        used: BTreeSet<String>,
+        mapping: BTreeMap<String, String>,
+        dom_instance_source_ids: &'a BTreeMap<String, String>,
+        raw_dom_attrs_closed: &'a BTreeMap<String, bool>,
+        dom_attrs_closed: BTreeMap<String, bool>,
+    }
+    impl RenumberState<'_> {
+        fn visit(&mut self, node: &mut sm::Node) {
+            let old = node.id().to_owned();
+            let mut candidate = format!("dui-expand/{}/{}", self.component, self.counter);
+            while self.used.contains(&candidate) {
+                self.counter += 1;
+                candidate = format!("dui-expand/{}/{}", self.component, self.counter);
+            }
+            self.counter += 1;
+            self.used.insert(candidate.clone());
+            let source_id = self
+                .dom_instance_source_ids
+                .get(&old)
+                .map(String::as_str)
+                .unwrap_or(&old);
+            self.mapping
+                .entry(source_id.to_owned())
+                .or_insert_with(|| candidate.clone());
+            if let Some(&closed) = self.raw_dom_attrs_closed.get(&old) {
+                self.dom_attrs_closed.insert(candidate.clone(), closed);
+            }
+            let children: Vec<&mut sm::Node> = match node {
+                sm::Node::Element(node) => {
+                    node.id = candidate;
+                    let mut children: Vec<&mut sm::Node> = node.children.iter_mut().collect();
+                    if let Some(shadow_root) = &mut node.shadow_root
+                        && let Some(shadow_children) = &mut shadow_root.children
+                    {
+                        children.extend(shadow_children.iter_mut());
+                    }
+                    children
                 }
-                children
+                sm::Node::Layer(node) => {
+                    node.id = candidate;
+                    node.children.iter_mut().collect()
+                }
+                sm::Node::Text(node) => {
+                    node.id = candidate;
+                    Vec::new()
+                }
+                sm::Node::Placeholder(node) => {
+                    node.id = candidate;
+                    Vec::new()
+                }
+                sm::Node::Fragment(node) => {
+                    node.id = candidate;
+                    node.children.iter_mut().collect()
+                }
+                sm::Node::Instance(node) => {
+                    node.id = candidate;
+                    node.children.iter_mut().collect()
+                }
+                sm::Node::Branch(node) => {
+                    node.id = candidate;
+                    node.arms
+                        .iter_mut()
+                        .flat_map(|arm| arm.children.iter_mut())
+                        .collect()
+                }
+                sm::Node::List(node) => {
+                    node.id = candidate;
+                    node.children.iter_mut().collect()
+                }
+                sm::Node::Outlet(node) => {
+                    node.id = candidate;
+                    Vec::new()
+                }
+                sm::Node::RenderFunction(node) => {
+                    node.id = candidate;
+                    node.children.iter_mut().collect()
+                }
+                sm::Node::Invoke(node) => {
+                    node.id = candidate;
+                    Vec::new()
+                }
+                sm::Node::CreateElement(node) => {
+                    node.id = candidate;
+                    node.children.iter_mut().collect()
+                }
+            };
+            for child in children {
+                self.visit(child);
             }
-            sm::Node::Layer(node) => {
-                node.id = candidate;
-                node.children.iter_mut().collect()
-            }
-            sm::Node::Text(node) => {
-                node.id = candidate;
-                Vec::new()
-            }
-            sm::Node::Placeholder(node) => {
-                node.id = candidate;
-                Vec::new()
-            }
-            sm::Node::Fragment(node) => {
-                node.id = candidate;
-                node.children.iter_mut().collect()
-            }
-            sm::Node::Instance(node) => {
-                node.id = candidate;
-                node.children.iter_mut().collect()
-            }
-            sm::Node::Branch(node) => {
-                node.id = candidate;
-                node.arms
-                    .iter_mut()
-                    .flat_map(|arm| arm.children.iter_mut())
-                    .collect()
-            }
-            sm::Node::List(node) => {
-                node.id = candidate;
-                node.children.iter_mut().collect()
-            }
-            sm::Node::Outlet(node) => {
-                node.id = candidate;
-                Vec::new()
-            }
-            sm::Node::RenderFunction(node) => {
-                node.id = candidate;
-                node.children.iter_mut().collect()
-            }
-            sm::Node::Invoke(node) => {
-                node.id = candidate;
-                Vec::new()
-            }
-            sm::Node::CreateElement(node) => {
-                node.id = candidate;
-                node.children.iter_mut().collect()
-            }
-        };
-        for child in children {
-            visit(
-                child,
-                component,
-                counter,
-                used,
-                mapping,
-                dom_instance_source_ids,
-                raw_dom_attrs_closed,
-                dom_attrs_closed,
-            );
         }
     }
-    visit(
-        root,
+    let mut state = RenumberState {
         component,
-        &mut counter,
-        &mut used,
-        &mut mapping,
+        counter: 0,
+        used: BTreeSet::new(),
+        mapping: BTreeMap::new(),
         dom_instance_source_ids,
         raw_dom_attrs_closed,
-        &mut dom_attrs_closed,
-    );
+        dom_attrs_closed: BTreeMap::new(),
+    };
+    state.visit(root);
+    let mapping = state.mapping;
+    let dom_attrs_closed = state.dom_attrs_closed;
 
     fn remap_shadow_references(node: &mut sm::Node, mapping: &BTreeMap<String, String>) {
         if let sm::Node::Element(element) = node
@@ -8201,13 +8211,13 @@ fn viewport_length_px(
                 .and_then(|viewport| viewport.height)
                 .map(|height| length.value * height / 100.0)
         }
-        sm::LengthUnit::Vmin => viewport.and_then(|viewport| {
+        sm::LengthUnit::Vmin => viewport.map(|viewport| {
             let height = viewport.height.unwrap_or(viewport.width);
-            Some(length.value * viewport.width.min(height) / 100.0)
+            length.value * viewport.width.min(height) / 100.0
         }),
-        sm::LengthUnit::Vmax => viewport.and_then(|viewport| {
+        sm::LengthUnit::Vmax => viewport.map(|viewport| {
             let height = viewport.height.unwrap_or(viewport.width);
-            Some(length.value * viewport.width.max(height) / 100.0)
+            length.value * viewport.width.max(height) / 100.0
         }),
         // Element font metrics and query-container geometry are only available in layout.
         // A document condition using one of these units cannot be proven during expansion.
@@ -8766,10 +8776,12 @@ fn expand_model_inner(
                 class_values: BTreeMap::new(),
             },
             &[],
-            None,
-            false,
-            options.viewport,
-            None,
+            ComponentExpansionContext {
+                contexts: None,
+                open_props: false,
+                viewport: options.viewport,
+                route_outlet: None,
+            },
         )
     } else {
         let mut distinct_chains: BTreeSet<&[String]> = BTreeSet::new();
@@ -8804,10 +8816,12 @@ fn expand_model_inner(
                     class_values: BTreeMap::new(),
                 },
                 &[],
-                None,
-                false,
-                options.viewport,
-                None,
+                ComponentExpansionContext {
+                    contexts: None,
+                    open_props: false,
+                    viewport: options.viewport,
+                    route_outlet: None,
+                },
             )
         }
     };
@@ -8864,16 +8878,18 @@ fn expand_model_inner(
     expander.report.built_css_cascade = cascade::decide_built_css_cascade(
         &mut root,
         model,
-        &options.component,
-        options.viewport,
-        base_initial_font_size,
-        proven_color_scheme,
-        &dom_attrs_closed,
-        options.settled_execution,
-        before_observer_delivery,
-        options.values.environment.font_minimums,
-        options.values.environment.scrollbar,
-        &options.proven_container_inline_sizes,
+        cascade::CascadeOptions {
+            component: &options.component,
+            viewport: options.viewport,
+            base_initial_font_size,
+            color_scheme: proven_color_scheme,
+            dom_attrs_closed: &dom_attrs_closed,
+            settled_execution: options.settled_execution,
+            before_observer_delivery,
+            font_minimums: options.values.environment.font_minimums,
+            scrollbar: options.values.environment.scrollbar,
+            proven_container_inline_sizes: &options.proven_container_inline_sizes,
+        },
     );
     simplify_proven_equality_conditions(&mut root);
     drop_empty_unresolved_values(&mut root);

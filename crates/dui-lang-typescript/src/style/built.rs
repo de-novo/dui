@@ -110,9 +110,7 @@ fn condition_state(
         }
     }
     let width_matches = |boundary: m::Length, maximum: bool| {
-        let Some(width) = width else {
-            return None;
-        };
+        let width = width?;
         if boundary.unit != m::LengthUnit::Px {
             return None;
         }
@@ -268,13 +266,11 @@ fn css_escape_len(text: &str, start: usize) -> usize {
         return 1 + first.len_utf8();
     }
     let mut len = 1;
-    let mut digits = 0;
-    for c in rest[1..].chars() {
+    for (digits, c) in rest[1..].chars().enumerate() {
         if digits == 6 || !c.is_ascii_hexdigit() {
             break;
         }
         len += c.len_utf8();
-        digits += 1;
     }
     let tail = &rest[len..];
     let mut chars = tail.chars();
@@ -593,6 +589,7 @@ fn sibling_fill_context(f: &File, declaration: Ast<'_>) -> Option<String> {
 }
 
 impl<'a> Sheet<'a> {
+    #[cfg(test)]
     pub(crate) fn new(
         f: &'a File,
         width: Option<u32>,
@@ -662,7 +659,7 @@ impl<'a> Sheet<'a> {
             display_classes: if require_bundle {
                 files
                     .iter()
-                    .flat_map(|file| crate::compiled_display::class_rules(*file))
+                    .flat_map(|file| crate::compiled_display::class_rules(file))
                     .collect()
             } else {
                 vec![]
@@ -1586,8 +1583,7 @@ impl<'a> Sheet<'a> {
         name: &str,
         classes: Option<&str>,
         el: &m::Element,
-        ancestors: &[StaticAncestor],
-        ancestors_complete: bool,
+        (ancestors, ancestors_complete): (&[StaticAncestor], bool),
         spread: bool,
         scheme: Option<m::ColorScheme>,
     ) -> CustomOutcome<'a> {
@@ -1923,7 +1919,7 @@ impl<'a> Sheet<'a> {
             let inherits = self
                 .registered_vars
                 .get(name)
-                .map_or(true, |registered| registered.inherits);
+                .is_none_or(|registered| registered.inherits);
             let mut forced_inherit = false;
             let mut assigned = None;
             for position in 0..=ancestors.len() {
@@ -1932,8 +1928,7 @@ impl<'a> Sheet<'a> {
                         name,
                         classes,
                         el,
-                        ancestors,
-                        ancestors_complete,
+                        (ancestors, ancestors_complete),
                         spread,
                         scheme,
                     )
@@ -1963,8 +1958,7 @@ impl<'a> Sheet<'a> {
                         name,
                         ancestor.classes.as_deref(),
                         &ancestor_element,
-                        &ancestors[position..],
-                        ancestors_complete,
+                        (&ancestors[position..], ancestors_complete),
                         false,
                         scheme,
                     )
@@ -2225,9 +2219,7 @@ impl<'a> Sheet<'a> {
         let best_unconditional = unconditional.into_iter().max_by_key(|(rank, _)| *rank);
         let challenge = possible.into_iter().max_by_key(|(rank, _)| *rank);
         if let Some((challenge_rank, _)) = challenge {
-            let Some((best_rank, _)) = best_unconditional else {
-                return None;
-            };
+            let (best_rank, _) = best_unconditional?;
             if challenge_rank > best_rank {
                 return None;
             }
@@ -2334,7 +2326,7 @@ impl<'a> Sheet<'a> {
             })
             .max_by_key(|(rank, _)| *rank);
         let (uncertain, rule) = match (best, challenge) {
-            (Some((best_rank, certain_rule)), Some((challenge_rank, possible_rule)))
+            (Some((best_rank, _)), Some((challenge_rank, possible_rule)))
                 if challenge_rank > best_rank =>
             {
                 (true, possible_rule)
@@ -2774,12 +2766,9 @@ impl<'a> Sheet<'a> {
             let end = matches!(property, P::GridColumnEnd | P::GridRowEnd);
             let token = if rule.name == "grid-area" {
                 super::grid_area_lines(raw)?[index]
-            } else if matches!(rule.name, "grid-column")
-                && matches!(property, P::GridColumnStart | P::GridColumnEnd)
-            {
-                super::grid_line_pair(raw)?[usize::from(end)]
-            } else if matches!(rule.name, "grid-row")
-                && matches!(property, P::GridRowStart | P::GridRowEnd)
+            } else if (rule.name == "grid-column"
+                && matches!(property, P::GridColumnStart | P::GridColumnEnd))
+                || (rule.name == "grid-row" && matches!(property, P::GridRowStart | P::GridRowEnd))
             {
                 super::grid_line_pair(raw)?[usize::from(end)]
             } else if matches!(
@@ -3067,14 +3056,8 @@ impl<'a> Sheet<'a> {
                 property,
                 classes,
                 el,
-                file,
-                open,
-                document_scope,
-                &scoped.vars,
-                &scoped.light_vars,
-                &scoped.dark_vars,
-                &scoped.ancestors,
-                scoped.ancestors_complete,
+                (file, open, document_scope),
+                &scoped,
             );
         }
         // Both projections participate in winner selection. Drop a missing
@@ -3156,12 +3139,10 @@ impl<'a> Sheet<'a> {
         &self,
         cascade_model: Option<&mut m::BuiltCssCascade>,
         property: P,
-        internal_rules: &[Rule<'_>],
-        candidate_indexes: &[usize],
+        (internal_rules, candidate_indexes): (&[Rule<'_>], &[usize]),
         classes: Option<&str>,
         el: &m::Element,
-        spread: bool,
-        ancestors_complete: bool,
+        (spread, ancestors_complete): (bool, bool),
     ) -> Option<m::BuiltCssCascadeReference> {
         let css_property = super::cascade::css_property(property)?;
         let cascade_model = cascade_model?;
@@ -3297,15 +3278,14 @@ impl<'a> Sheet<'a> {
         property: P,
         classes: Option<&str>,
         el: &mut m::Element,
-        file: &File,
-        open: Ast<'_>,
-        document_scope: bool,
-        scoped_vars: &BTreeMap<&'a str, Option<&'a str>>,
-        light_scoped_vars: &Option<BTreeMap<&'a str, Option<&'a str>>>,
-        dark_scoped_vars: &Option<BTreeMap<&'a str, Option<&'a str>>>,
-        ancestors: &[StaticAncestor],
-        ancestors_complete: bool,
+        (file, open, document_scope): (&File, Ast<'_>, bool),
+        scoped: &ScopedStyle<'a>,
     ) {
+        let scoped_vars = &scoped.vars;
+        let light_scoped_vars = &scoped.light_vars;
+        let dark_scoped_vars = &scoped.dark_vars;
+        let ancestors = &scoped.ancestors;
+        let ancestors_complete = scoped.ancestors_complete;
         // `color-scheme` is document evidence in v1. Extracting it on ordinary
         // elements would only repeat theme-cascade uncertainty on nodes that do
         // not control the document scheme.
@@ -3707,12 +3687,10 @@ impl<'a> Sheet<'a> {
             self.cascade_reference(
                 cascade_model,
                 property,
-                rules,
-                &additive_candidate_indexes,
+                (rules, &additive_candidate_indexes),
                 classes,
                 el,
-                spread,
-                ancestors_complete,
+                (spread, ancestors_complete),
             )
         })
         .flatten();
@@ -3752,7 +3730,7 @@ impl<'a> Sheet<'a> {
                 continue;
             };
             let Some(raw) = (!opaque_inline)
-                .then(|| self.value(property, themed_rule, &themed_vars))
+                .then(|| self.value(property, themed_rule, themed_vars))
                 .flatten()
             else {
                 if winner_theme == Some(scheme)
@@ -3814,9 +3792,7 @@ fn theme_rule_selector(selectors: &str, class: &str) -> bool {
 }
 
 fn theme_variant_class(selector: &str) -> Option<String> {
-    if selector_theme_scope(selector).is_none() {
-        return None;
-    }
+    selector_theme_scope(selector)?;
     let end = [":is(", ":where("]
         .into_iter()
         .filter_map(|needle| selector.find(needle))
@@ -5790,18 +5766,17 @@ mod tests {
             }),
             "expected unconditional root dark base color, got {colors:?}"
         );
-        for (scheme, hex) in [(dui_core::source_model::ColorScheme::Light, "#000000")] {
-            assert!(
-                colors.iter().any(|d| {
-                    d.when.as_ref().and_then(|when| when.color_scheme) == Some(scheme)
-                        && matches!(
-                            &d.value,
-                            dui_core::source_model::StyleValue::Color { value, .. } if value == hex
-                        )
-                }),
-                "expected {scheme:?} themed color {hex}, got {colors:?}"
-            );
-        }
+        let (scheme, hex) = (dui_core::source_model::ColorScheme::Light, "#000000");
+        assert!(
+            colors.iter().any(|d| {
+                d.when.as_ref().and_then(|when| when.color_scheme) == Some(scheme)
+                    && matches!(
+                        &d.value,
+                        dui_core::source_model::StyleValue::Color { value, .. } if value == hex
+                    )
+            }),
+            "expected {scheme:?} themed color {hex}, got {colors:?}"
+        );
     }
 
     fn length_declaration(

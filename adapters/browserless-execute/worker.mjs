@@ -3,7 +3,7 @@
 import { checkIntegrity, classicScriptUrl, executableClassicScript, recordedScripts } from './document-scripts.mjs';
 import { JSDOM, requestInterceptor } from 'jsdom';
 import parseDataUrl from 'data-urls';
-import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
+import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes, remoteStylesheetDecision } from './remote-rules.mjs';
 import { parseUrangeList } from './font-urange.mjs';
 import vm from 'node:vm';
 import { brotliDecompressSync, deflateSync, inflateSync } from 'node:zlib';
@@ -7222,20 +7222,6 @@ function remoteResourceEntry(urlText) {
   }
   return Object.prototype.hasOwnProperty.call(remoteResources, href) ? remoteResources[href] : undefined;
 }
-// HTML "process the linked resource" for a remote stylesheet. Every remote response is
-// cross-origin, so the quirks-mode exception never applies: only text/css is a stylesheet.
-function remoteStylesheetDecision(entry, href) {
-  if (entry?.status !== 'fetched') {
-    return { outcome: 'unavailable', reason: `remote stylesheet ${href} was not read: ${entry?.reason ?? 'no copy'}` };
-  }
-  const type = typeof entry.contentType === 'string' ? entry.contentType : null;
-  if (type !== null && mimeEssence(type) === 'text/css') return { outcome: 'accepted', contentType: type };
-  return {
-    outcome: 'refused',
-    contentType: type ?? undefined,
-    reason: `remote stylesheet ${href} is served as ${type ?? 'no content type'}, not text/css; a browser refuses a cross-origin stylesheet that is not text/css, so it contributes no rules and its link fires error`,
-  };
-}
 
 function documentBaseUrl() {
   return windowForResources?.document?.baseURI || baseUrl;
@@ -10046,7 +10032,11 @@ function linkedStylesheetEvidence(node, sheet) {
     if (decision.outcome === 'refused') {
       return { status: 'failed', source: 'remote-resource', contentType: decision.contentType, reason: decision.reason };
     }
-    return { status: 'unreadable', source: 'remote-resource', reason: decision.reason };
+    return {
+      status: 'unreadable', source: 'remote-resource',
+      ...(decision.contentType !== undefined ? { contentType: decision.contentType } : {}),
+      reason: decision.reason,
+    };
   }
   let remoteHref = false;
   try {

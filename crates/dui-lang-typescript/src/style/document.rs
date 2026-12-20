@@ -875,13 +875,8 @@ fn record_declaration(file: &File, node: Ast<'_>, frame: &Frame, out: &mut Colle
             node,
             frame,
             out,
-            placement.target,
-            property,
-            value.clone(),
-            important,
-            placement.specificity,
-            placement.uncertain || frame.uncertain,
-            placement.scheme.or(frame.scheme),
+            placement,
+            (property, value.clone(), important),
         );
     }
 }
@@ -914,25 +909,20 @@ fn push_decl(
     node: Ast<'_>,
     frame: &Frame,
     out: &mut Collected,
-    target: Target,
-    property: P,
-    raw: String,
-    important: bool,
-    specificity: u32,
-    uncertain: bool,
-    scheme: Option<m::ColorScheme>,
+    placement: Placement,
+    (property, raw, important): (P, String, bool),
 ) {
     out.order = out.order.saturating_add(1);
     out.decls.push(DeclFact {
-        target,
+        target: placement.target,
         property,
         raw,
         important,
         layer: frame.layer,
         order: out.order,
-        specificity,
-        uncertain,
-        scheme,
+        specificity: placement.specificity,
+        uncertain: placement.uncertain || frame.uncertain,
+        scheme: placement.scheme.or(frame.scheme),
         text: file
             .text(node)
             .trim()

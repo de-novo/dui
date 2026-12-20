@@ -1,6 +1,7 @@
 //! Operating-system language reading. This module is the shell boundary for issue #793:
 //! expansion itself stays pure and receives the result as an explicit input.
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 use std::process::Command;
 
 /// Returns the user's first preferred UI language as a canonical BCP 47 tag.
@@ -66,6 +67,7 @@ fn raw_preferred_language() -> Option<String> {
 }
 
 /// Parses the parenthesized comma list printed by `defaults read -g AppleLanguages`.
+#[cfg(any(target_os = "macos", test))]
 fn parse_apple_languages(output: &str) -> Option<String> {
     let start = output.find('(')?;
     let after = &output[start + 1..];

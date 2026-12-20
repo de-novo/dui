@@ -391,7 +391,7 @@ impl<'a> Expander<'a> {
 
     fn eval_clsx_input(&mut self, expr: &sm::Expr, scope: &Scope, budget: &mut usize) -> ClassText {
         match expr {
-            sm::Expr::Literal { value } => self.clsx_json(value, scope, budget),
+            sm::Expr::Literal { value } => Self::clsx_json(value),
             sm::Expr::Array { items } => {
                 let mut out = ClassText::empty();
                 for item in items {
@@ -423,12 +423,12 @@ impl<'a> Expander<'a> {
                 if !value.known {
                     return self.eval_class_text(expr, scope, true, budget);
                 }
-                self.clsx_runtime(&value.value, scope, budget)
+                Self::clsx_runtime(&value.value)
             }
         }
     }
 
-    fn clsx_json(&mut self, value: &Value, scope: &Scope, budget: &mut usize) -> ClassText {
+    fn clsx_json(value: &Value) -> ClassText {
         match value {
             Value::String(text) => {
                 if text.is_empty() {
@@ -447,7 +447,7 @@ impl<'a> Expander<'a> {
             Value::Array(items) => {
                 let mut out = ClassText::empty();
                 for item in items {
-                    out = out.join_classes(&self.clsx_json(item, scope, budget));
+                    out = out.join_classes(&Self::clsx_json(item));
                 }
                 out
             }
@@ -464,12 +464,7 @@ impl<'a> Expander<'a> {
         }
     }
 
-    fn clsx_runtime(
-        &mut self,
-        value: &RuntimeValue,
-        scope: &Scope,
-        budget: &mut usize,
-    ) -> ClassText {
+    fn clsx_runtime(value: &RuntimeValue) -> ClassText {
         match value {
             RuntimeValue::String(text) => {
                 if text.is_empty() {
@@ -488,14 +483,14 @@ impl<'a> Expander<'a> {
             RuntimeValue::Array(items) => {
                 let mut out = ClassText::empty();
                 for item in items.clone() {
-                    out = out.join_classes(&self.clsx_runtime(&item, scope, budget));
+                    out = out.join_classes(&Self::clsx_runtime(&item));
                 }
                 out
             }
             RuntimeValue::LocalArray(items) => {
                 let mut out = ClassText::empty();
                 for item in items.borrow().clone() {
-                    out = out.join_classes(&self.clsx_runtime(&item, scope, budget));
+                    out = out.join_classes(&Self::clsx_runtime(&item));
                 }
                 out
             }
@@ -617,7 +612,7 @@ impl<'a> Expander<'a> {
         } else {
             for key in ["class", "className"] {
                 if let Some(value) = object.fields.get(key) {
-                    out = out.join_classes(&self.clsx_runtime(value, scope, budget));
+                    out = out.join_classes(&Self::clsx_runtime(value));
                 }
             }
         }
@@ -832,10 +827,7 @@ impl<'a> Expander<'a> {
         // deliberately not modeled here.
         match expr {
             PExpr::Literal(Value::Null) => ClassText::empty(),
-            _ => {
-                let old = self.eval_parsed_class(expr, reads, scope, false, budget);
-                old
-            }
+            _ => self.eval_parsed_class(expr, reads, scope, false, budget),
         }
     }
 
@@ -1220,7 +1212,7 @@ fn utility_group(
         }
         return exact("background-color");
     }
-    if base.starts_with("text-") {
+    if let Some(suffix) = base.strip_prefix("text-") {
         if matches!(
             base,
             "text-left" | "text-center" | "text-right" | "text-justify" | "text-start" | "text-end"
@@ -1234,7 +1226,6 @@ fn utility_group(
             return exact("text-color");
         }
         if let Some(theme) = theme {
-            let suffix = &base[5..];
             if theme
                 .get("text")
                 .is_some_and(|keys| keys.iter().any(|key| key == suffix))
@@ -1711,10 +1702,7 @@ impl Parser {
             return None;
         }
         let mut left = self.unary(depth + 1)?;
-        loop {
-            let Some(Tok::Op(op)) = self.peek() else {
-                break;
-            };
+        while let Some(Tok::Op(op)) = self.peek() {
             let precedence = match *op {
                 "||" | "??" => 1,
                 "&&" => 2,
@@ -1729,7 +1717,7 @@ impl Parser {
             let op = (*op).to_owned();
             self.at += 1;
             let right = self.binary(precedence + 1, depth + 1)?;
-            left = PExpr::Binary(op.into(), Box::new(left), Box::new(right));
+            left = PExpr::Binary(op, Box::new(left), Box::new(right));
         }
         Some(left)
     }

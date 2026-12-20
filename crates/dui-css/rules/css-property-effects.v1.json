@@ -1294,6 +1294,20 @@
       "inherited": false,
       "category": "grid",
       "spec": "CSS Grid Layout Module Level 1 §7.5 (grid): shorthand for explicit and implicit grid template and auto-placement properties; applies to grid containers."
+    },
+    "container-name": {
+      "affectsPaint": false,
+      "affectsLayout": false,
+      "inherited": false,
+      "category": "container-query",
+      "spec": "CSS Containment Module Level 3 §4.1 (container-name): assigns query container names used to select containers in @container rules; it does not establish containment or affect element layout or paint on its own."
+    },
+    "quotes": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "inherited": true,
+      "category": "generated-content",
+      "spec": "CSS Generated Content Module Level 3 §3.2 (quotes): specifies quotation marks used by open-quote and close-quote content keywords; affects layout and paint only when quote-generating content occurs in the element or its inherited subtree, and never establishes a containing block."
     }
   }
 }

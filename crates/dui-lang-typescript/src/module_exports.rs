@@ -223,20 +223,21 @@ fn resolve_export_scan<'a>(
             continue;
         }
 
-        if is_default && name == DEFAULT_COMPONENT_NAME {
-            if let Some(value) = field(statement, "value").map(unwrap_expr) {
-                if value.kind() == "identifier" {
-                    return resolve_local_reference(
-                        files,
-                        file,
-                        file.text(value),
-                        depth,
-                        stack,
-                        Some(value),
-                    );
-                }
-                return Ok((file, DEFAULT_COMPONENT_NAME));
+        if is_default
+            && name == DEFAULT_COMPONENT_NAME
+            && let Some(value) = field(statement, "value").map(unwrap_expr)
+        {
+            if value.kind() == "identifier" {
+                return resolve_local_reference(
+                    files,
+                    file,
+                    file.text(value),
+                    depth,
+                    stack,
+                    Some(value),
+                );
             }
+            return Ok((file, DEFAULT_COMPONENT_NAME));
         }
     }
     if let Some(error) = star_failures.into_iter().next() {

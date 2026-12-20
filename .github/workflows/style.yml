@@ -52,7 +52,7 @@ jobs:
       - run: npm run check:deps
       - run: npm ci
       - run: npm run check:style
-      - run: node --test scripts/viewer-coverage.test.mts scripts/install-viewer.test.mts
+      - run: node --test scripts/viewer-coverage.test.mts scripts/install-viewer.test.mts scripts/pr-verification-policy.test.mts
       - run: node scripts/support-matrix.mts --check
       - name: Validate the versioned source model
         run: npm run check:source-model
@@ -86,7 +86,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 26
-      - name: Check Rust dependency licenses in every shipped Cargo workspace
+      - name: Check Rust and npm dependency licenses in every shipped workspace
         run: npm run check:licenses
   inspect:
     runs-on: ubuntu-latest

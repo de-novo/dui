@@ -362,6 +362,7 @@ pub fn read_document_resources(
             record(&resource, sm::RemoteResourceKind::Stylesheet),
         );
         let is_css = resource.mime_essence().as_deref() == Some("text/css");
+        let refused = resource.stylesheet_refused();
         let body = if is_css {
             let bytes = resource
                 .bytes
@@ -396,6 +397,7 @@ pub fn read_document_resources(
                 "contentType": resource.content_type,
                 "finalUrl": resource.final_url,
                 "sha256": resource.sha256,
+                "stylesheetRefused": refused,
             }),
         );
     }
@@ -1427,5 +1429,81 @@ mod tests {
             records_read_by_execution(&[primary_record, fallback_record], &execution, &[]);
         assert_eq!(records.len(), 1);
         assert_eq!(records[0].url, primary);
+    }
+
+    fn seed_remote_stylesheet(cache: &Path, url: &str, content_type: Option<&str>, body: &[u8]) {
+        use sha2::{Digest, Sha256};
+        let sha256 = format!("{:x}", Sha256::digest(body));
+        remote::store(
+            cache,
+            &remote::RemoteResource {
+                url: url.to_owned(),
+                final_url: url.to_owned(),
+                status: 200,
+                content_type: content_type.map(str::to_owned),
+                access_control_allow_origin: Some("*".to_owned()),
+                request_origin: None,
+                sha256,
+                bytes: body.to_vec(),
+                fetched_at: "2026-12-08T00:00:00Z".to_owned(),
+                replayed: false,
+            },
+        )
+        .expect("seed remote stylesheet");
+    }
+
+    #[test]
+    fn remote_stylesheets_distinguish_untyped_from_declared_non_css_refusal() {
+        let _lock = REMOTE_ENV_LOCK.lock().expect("remote env lock");
+        let dir = tempfile::tempdir().expect("tempdir");
+        let cache = dir.path().join("cache");
+        let artifact = dir.path().join("artifact");
+        fs::create_dir_all(&artifact).expect("artifact");
+        let cases = [
+            ("https://cdn.example.test/absent.css", None, false),
+            ("https://cdn.example.test/empty.css", Some(""), false),
+            (
+                "https://cdn.example.test/unknown.css",
+                Some("application/x-unknown-content-type"),
+                false,
+            ),
+            (
+                "https://cdn.example.test/plain.css",
+                Some("text/plain"),
+                true,
+            ),
+        ];
+        for (url, content_type, _) in cases {
+            seed_remote_stylesheet(&cache, url, content_type, b".target { font-size: 31px; }");
+        }
+        let links: String = cases
+            .iter()
+            .map(|(url, _, _)| format!(r#"<link rel="stylesheet" href="{url}">"#))
+            .collect();
+        let html = artifact.join("index.html");
+        fs::write(
+            &html,
+            format!("<!doctype html><html><head>{links}</head><body></body></html>"),
+        )
+        .expect("html");
+        let _env = RemoteEnv::set(&cache);
+        let intake = read_document_resources(&html, &artifact, "https://app.example.test/");
+        assert!(intake.unavailable.is_empty(), "{:?}", intake.unavailable);
+        assert_eq!(intake.records.len(), cases.len());
+        for (url, content_type, expected_refused) in cases {
+            let entry = &intake.worker[url];
+            assert_eq!(entry["status"], "fetched", "{url}: {entry}");
+            assert_eq!(entry["body"], "", "{url}: {entry}");
+            assert_eq!(
+                entry["stylesheetRefused"].as_bool(),
+                Some(expected_refused),
+                "{url}: {entry}"
+            );
+            assert_eq!(
+                entry["contentType"].as_str(),
+                content_type,
+                "{url}: {entry}"
+            );
+        }
     }
 }
