@@ -833,6 +833,7 @@ private class NativeRenderer(
     }
 
     private fun annotateUnrenderable(input: ResolvedStyle, tag: String): ResolvedStyle {
+        annotateDecorationDetailsUnsupported(input)
         fun add(property: String, text: String, reason: String) {
             if (input.issues.none { it.property == property && it.text == text && it.unrenderable }) input.issues.add(RenderIssue(property, text, reason, true))
         }

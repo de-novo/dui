@@ -1,9 +1,14 @@
 // Discover source declarations without loading the application's modules.
 import { Buffer } from "node:buffer";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { createRequire } from "node:module";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import {
+  createTypeScriptCompilerRequire,
+  discoverTypeScriptCompiler,
+  importTypeScriptApi,
+  typeScriptApiDisplayName,
+} from "../typescript-compiler-discovery.mjs";
 
 const extensions = [".tsx", ".ts", ".jsx", ".js", ".mts", ".mjs", ".cts", ".cjs"];
 const slash = (value) => value.split(sep).join("/");
@@ -46,10 +51,13 @@ function compare(a, b) {
 // The TypeScript 7 API reads ASTs from a program snapshot. Give it only the
 // collected sources and a private in-memory config so imports are never loaded.
 async function syntax(root, files) {
-  const req = createRequire(join(root, "package.json"));
-  const pkg = req("typescript/package.json");
-  if (pkg.name !== "typescript")
-    throw Error("The project's official typescript package is required");
+  const discovery = discoverTypeScriptCompiler(root, { allowTypeScript6: true });
+  const compiler = discovery.compiler;
+  if (!compiler) {
+    throw Error(discovery.reason ?? "The project's official typescript package is required");
+  }
+  const req = createTypeScriptCompilerRequire(compiler);
+  const pkg = compiler.manifest;
   if (pkg.version.startsWith("6.")) {
     const ts = req("typescript");
     return {
@@ -69,21 +77,14 @@ async function syntax(root, files) {
   }
   if (!pkg.version.startsWith("7."))
     throw Error("Unsupported TypeScript syntax API " + pkg.version);
-  const apiSpecifier = (part) => {
-    const exportsMap = pkg.exports;
-    if (!exportsMap || typeof exportsMap !== "object") return null;
-    if (Object.prototype.hasOwnProperty.call(exportsMap, `./${part}`)) return `typescript/${part}`;
-    if (Object.prototype.hasOwnProperty.call(exportsMap, `./unstable/${part}`)) {
-      return `typescript/unstable/${part}`;
+  const load = async (name) => {
+    const loaded = await importTypeScriptApi(compiler, name);
+    if (!loaded.module) {
+      throw Error(
+        `installed TypeScript does not expose ${typeScriptApiDisplayName(name, loaded.specifier)}`,
+      );
     }
-    return null;
-  };
-  const load = (name) => {
-    const specifier = apiSpecifier(name);
-    if (!specifier) {
-      throw Error(`installed TypeScript does not expose typescript/${name} or typescript/unstable/${name}`);
-    }
-    return import(pathToFileURL(req.resolve(specifier)).href);
+    return loaded.module;
   };
   const [{ API }, { SyntaxKind, NodeFlags }] = await Promise.all([load("sync"), load("ast")]);
   const virtual = "/__dui_native_inventory__";

@@ -176,7 +176,7 @@ private class SharedStyleIndex(
         when (node.kind) {
             "element" -> {
                 val resolved = resolver.resolvedStyle(displayClassDeclarations(node.props) + node.style, node.unresolvedStyle, parent)
-                val style = applyUserAgentDefaults(resolved, node.tag, node.role)
+                val style = annotateDecorationDetailsUnsupported(applyUserAgentDefaults(resolved, node.tag, node.role))
                 styles[node.id] = style
                 val fontSize = scalar(style, "fontSize", LengthAxis.Font, parentFontSize) ?: parentFontSize
                 fontSizes[node.id] = fontSize
@@ -184,7 +184,7 @@ private class SharedStyleIndex(
                 for (child in node.children) walk(child, childParent, fontSize)
             }
             "layer" -> {
-                val style = resolver.resolvedStyle(node.style, node.unresolvedStyle, parent)
+                val style = annotateDecorationDetailsUnsupported(resolver.resolvedStyle(node.style, node.unresolvedStyle, parent))
                 styles[node.id] = style
                 val fontSize = scalar(style, "fontSize", LengthAxis.Font, parentFontSize) ?: parentFontSize
                 fontSizes[node.id] = fontSize
@@ -538,7 +538,13 @@ private fun SharedBoxView(
                 insideSvg = isSvg,
             )
         }
-        if (unresolvedLabels && box.unresolved.isNotEmpty()) {
+        val decorationIssue = style.issues.any {
+            it.unrenderable && it.property in setOf(
+                "textDecorationColor", "textDecorationStyle", "textDecorationThickness",
+                "textUnderlineOffset", "textUnderlinePosition", "textDecorationSkipInk",
+            )
+        }
+        if (unresolvedLabels && (box.unresolved.isNotEmpty() || decorationIssue)) {
             SharedFillBox(width = box.width, height = box.height) {
                 Box(modifier = Modifier.fillMaxSize().duiDashedIssueOutline())
             }
