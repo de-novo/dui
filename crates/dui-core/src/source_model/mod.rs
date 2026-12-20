@@ -2539,6 +2539,24 @@ pub enum StyleProperty {
     /// concept covers native clipping inputs (rounded-rect bounds clipping, layer masks,
     /// clip shapes). Clipping never changes layout; hit testing is clipped with paint.
     ClipShape,
+    /// CSS Text Decoration text-decoration-color: the color of underline, overline and
+    /// line-through ink originating from this element. Decoration ink is paint-only.
+    TextDecorationColor,
+    /// CSS Text Decoration text-decoration-style: solid, double, dotted, dashed or wavy
+    /// decoration ink. The same on-screen concept covers native underline stroke patterns.
+    TextDecorationStyle,
+    /// CSS Text Decoration text-decoration-thickness: the stroke thickness of decoration
+    /// ink. Font-dependent automatic values stay unresolved until font metrics prove them.
+    TextDecorationThickness,
+    /// CSS Text Decoration text-underline-offset: the outward or inward offset of underline
+    /// ink from its zero position. Decoration ink is paint-only.
+    TextUnderlineOffset,
+    /// CSS Text Decoration text-underline-position: the zero position and horizontal side
+    /// selection for underline ink. Decoration ink is paint-only.
+    TextUnderlinePosition,
+    /// CSS Text Decoration text-decoration-skip-ink: whether underline and overline ink is
+    /// interrupted where it would cross glyph ink. Decoration ink is paint-only.
+    TextDecorationSkipInk,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -3254,6 +3272,12 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::StyleProperty(StyleProperty::Zoom),
             ReaderFeature::StyleProperty(StyleProperty::ClipShape),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationColor),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationStyle),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationThickness),
+            ReaderFeature::StyleProperty(StyleProperty::TextUnderlineOffset),
+            ReaderFeature::StyleProperty(StyleProperty::TextUnderlinePosition),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationSkipInk),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

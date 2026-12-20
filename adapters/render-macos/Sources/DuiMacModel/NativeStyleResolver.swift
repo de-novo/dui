@@ -76,6 +76,28 @@ public func nativeApplyUserAgentDefaults(style input: NativeResolvedStyle, tag: 
     return style
 }
 
+public func nativeAnnotateDecorationDetailsUnsupported(style input: NativeResolvedStyle) -> NativeResolvedStyle {
+    let lines = Set((input.optionalKeyword("textDecorationLine") ?? "").split(whereSeparator: { $0.isWhitespace }).map(String.init))
+    let anyLine = !lines.isDisjoint(with: ["underline", "overline", "line-through"])
+    let underline = lines.contains("underline")
+    let underlineOrOverline = underline || lines.contains("overline")
+    let reasons: [(String, Bool, String)] = [
+        ("textDecorationColor", anyLine, "the modeled decoration color mapping is not implemented in the macOS text renderer"),
+        ("textDecorationStyle", anyLine, "the modeled decoration stroke-pattern mapping is not implemented in the macOS text renderer"),
+        ("textDecorationThickness", anyLine, "the modeled decoration thickness mapping is not implemented in the macOS text renderer"),
+        ("textUnderlineOffset", underline, "the macOS text attribute model used by this renderer has no underline offset control"),
+        ("textUnderlinePosition", underline, "the macOS text attribute model used by this renderer has no underline position control"),
+        ("textDecorationSkipInk", underlineOrOverline, "the macOS text attribute model used by this renderer has no skip-ink control"),
+    ]
+    var style = input
+    for (property, relevant, reason) in reasons where relevant && style.has(property) {
+        if !style.issues.contains(where: { $0.property == property && $0.text == property && $0.unrenderable }) {
+            style.issues.append(NativeRenderIssue(property: property, text: property, reason: reason, unrenderable: true))
+        }
+    }
+    return style
+}
+
 public enum NativeLengthAxis {
     case horizontal
     case vertical
@@ -108,7 +130,8 @@ public struct NativeStyleResolver {
     public static let inheritedProperties: Set<String> = [
         "borderCollapse", "color", "fontFamily", "fontSize", "fontStyle", "fontWeight",
         "letterSpacing", "lineHeight", "lineSpacing", "textAlign", "textDecorationLine",
-        "textTransform", "whiteSpace", "writingDirection", "fontOpticalSize",
+        "textTransform", "textUnderlineOffset", "textUnderlinePosition", "textDecorationSkipInk",
+        "whiteSpace", "writingDirection", "fontOpticalSize",
     ]
 
     public func resolvedStyle(

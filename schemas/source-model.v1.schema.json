@@ -2022,7 +2022,13 @@
         "lineBreakStrategy",
         "fieldSizing",
         "zoom",
-        "clipShape"
+        "clipShape",
+        "textDecorationColor",
+        "textDecorationStyle",
+        "textDecorationThickness",
+        "textUnderlineOffset",
+        "textUnderlinePosition",
+        "textDecorationSkipInk"
       ]
     },
     "length": {
