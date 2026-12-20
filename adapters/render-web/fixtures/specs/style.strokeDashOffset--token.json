@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 3px; stroke-dashoffset: 3px; color: #111111; font-size: 20px\"></rect></svg></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 3px; color: #111111; font-size: 20px\"></rect></svg></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 16px; stroke-dashoffset: 3px; color: #111111; font-size: 20px\"></rect></svg></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 16px; color: #111111; font-size: 20px\"></rect></svg></div>",
       "actions": [],
       "assertions": [
         {
@@ -74,8 +74,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 3px; stroke-dashoffset: 3px; color: #111111; font-size: 20px\"></rect></svg></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 3px; color: #111111; font-size: 20px\"></rect></svg></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 16px; stroke-dashoffset: 3px; color: #111111; font-size: 20px\"></rect></svg></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 16px; color: #111111; font-size: 20px\"></rect></svg></div>",
       "actions": [],
       "assertions": [
         {

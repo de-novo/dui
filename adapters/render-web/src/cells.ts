@@ -17,6 +17,8 @@ export type CellValue =
   | { kind: "fillLayers" }
   | { kind: "clipShape"; shape: string }
   | { kind: "dashPattern" }
+  | { kind: "borderSpacing" }
+  | { kind: "position"; form: string }
   | { kind: "text" }
   | { kind: "inherit" }
   | { kind: "token" }
@@ -42,6 +44,8 @@ export type PropertyAcceptance = {
   fillLayers: boolean;
   clipShape: boolean;
   dashPattern: boolean;
+  borderSpacing: boolean;
+  position: boolean;
   unresolved: boolean;
   inherit: boolean;
 };
@@ -148,6 +152,16 @@ export function deriveAcceptance(): {
         },
       ],
     });
+    push(property, "borderSpacing", {
+      kind: "borderSpacing",
+      horizontal: { kind: "dimension", value: 10, unit: "px" },
+      vertical: { kind: "dimension", value: 10, unit: "px" },
+    });
+    push(property, "position", {
+      kind: "position",
+      x: { alignment: 0.5 },
+      y: { alignment: 0.5 },
+    });
     push(property, "unresolved", { kind: "unresolved", text: "probe", reason: "probe" });
     push(property, "inherit", { kind: "keyword", value: "inherit" });
     push(property, "freeText", { kind: "keyword", value: "zz-free-text-probe" });
@@ -170,6 +184,8 @@ export function deriveAcceptance(): {
       fillLayers: false,
       clipShape: false,
       dashPattern: false,
+      borderSpacing: false,
+      position: false,
       unresolved: false,
       inherit: false,
     });
@@ -187,6 +203,8 @@ export function deriveAcceptance(): {
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
     else if (key.probe === "dashPattern") entry.dashPattern = true;
+    else if (key.probe === "borderSpacing") entry.borderSpacing = true;
+    else if (key.probe === "position") entry.position = true;
     else if (key.probe === "unresolved") entry.unresolved = true;
     else if (key.probe === "inherit") entry.inherit = true;
     else if (key.probe === "freeText") entry.freeText = true;
@@ -236,6 +254,13 @@ export function deriveCells(): {
       }
     }
     if (accepted.dashPattern) style(property, { kind: "dashPattern" }, "dashPattern");
+    if (accepted.borderSpacing) style(property, { kind: "borderSpacing" }, "borderSpacing");
+    if (accepted.position) {
+      style(property, { kind: "position", form: "keyword" }, "position");
+      for (const form of ["percentage", "length", "edge-offset"]) {
+        style(property, { kind: "position", form }, `position:${form}`);
+      }
+    }
     if (accepted.freeText) style(property, { kind: "text" }, "text");
     if (!accepted.freeText) {
       const keywords =

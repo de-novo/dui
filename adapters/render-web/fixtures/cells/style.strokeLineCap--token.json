@@ -239,7 +239,7 @@
                     "property": "strokeLineCap",
                     "value": {
                       "kind": "keyword",
-                      "value": "round"
+                      "value": "butt"
                     },
                     "from": {
                       "syntax": "inline",

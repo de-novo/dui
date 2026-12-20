@@ -253,7 +253,7 @@
                     "property": "justifySelf",
                     "value": {
                       "kind": "keyword",
-                      "value": "end"
+                      "value": "auto"
                     },
                     "from": {
                       "syntax": "inline",

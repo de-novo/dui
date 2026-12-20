@@ -274,7 +274,7 @@
                 "property": "borderLeftStyle",
                 "value": {
                   "kind": "keyword",
-                  "value": "groove"
+                  "value": "none"
                 },
                 "from": {
                   "syntax": "inline",

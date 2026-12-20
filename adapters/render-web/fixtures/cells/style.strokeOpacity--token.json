@@ -251,7 +251,7 @@
                     "property": "strokeOpacity",
                     "value": {
                       "kind": "number",
-                      "value": 0.5
+                      "value": 1
                     },
                     "from": {
                       "syntax": "inline",

@@ -251,7 +251,7 @@
                     "property": "strokePaint",
                     "value": {
                       "kind": "color",
-                      "value": "#112233"
+                      "value": "#ff00aa"
                     },
                     "from": {
                       "syntax": "inline",

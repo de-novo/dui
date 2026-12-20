@@ -916,6 +916,94 @@ pub struct GeneratedText {
     pub after: Option<GeneratedString>,
 }
 
+/// Where a list item's marker box participates in inline layout (CSS Lists 3 §3.5).
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum ListMarkerPosition {
+    Inside,
+    Outside,
+    Unresolved { reason: String },
+}
+
+/// The contents of a list item's marker box (CSS Lists 3 §3.2). The text is the
+/// counter-style representation including its prefix and suffix. An image reuses the
+/// model's image style value, including whatever intrinsic-resource evidence expansion
+/// proved; missing dimensions are absent, never zeroes.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum ListMarkerContent {
+    None,
+    Text {
+        text: String,
+        /// Predefined Counter Styles 3 style that generated this text. Absent for
+        /// literal `content` strings, even when their text happens to be the same.
+        /// Symbolic counter identity is layout evidence because the UA may render those
+        /// styles with a UA-chosen image or font rather than the element's font.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        counter_style: Option<String>,
+    },
+    Image {
+        image: Box<StyleValue>,
+    },
+    Unresolved {
+        reason: String,
+    },
+}
+
+/// The text style of a list marker. Values are the marker pseudo-element's computed
+/// values after the user-agent `::marker` rules and applicable author `::marker` rules;
+/// they are not raw declarations for a renderer to cascade again.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum ListMarkerFont {
+    Resolved(Box<ListMarkerFontResolved>),
+    Unresolved { reason: String },
+}
+
+/// The resolved computed font values of a list marker pseudo-element. Boxing the
+/// values in `ListMarkerFont::Resolved` keeps the marker enum compact while the wire
+/// representation remains the same flat object.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ListMarkerFontResolved {
+    pub family: StyleValue,
+    pub size: StyleValue,
+    pub weight: StyleValue,
+    pub style: StyleValue,
+    pub letter_spacing: StyleValue,
+    pub line_height: StyleValue,
+    pub white_space: StyleValue,
+    pub text_transform: StyleValue,
+    pub variant_numeric: StyleValue,
+}
+
+/// A list item's generated marker box. This is element-level generated content, never
+/// a DOM child: inserting it into `children` would change sibling paths, `:empty`, and
+/// the source text inventory. All three facets are explicit so a renderer never falls
+/// back to raw list-style CSS. Old models simply lack this optional field.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ListMarker {
+    pub position: ListMarkerPosition,
+    pub content: ListMarkerContent,
+    pub font: ListMarkerFont,
+    /// The marker text color when expansion proved it; absent means the marker uses the
+    /// originating element's color. An unresolved color never becomes a guessed paint.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<StyleValue>,
+    pub location: Location,
+}
+
 /// Identity of an external component boundary omitted from a proven box-free document
 /// projection. The element is evidence about the source boundary, not a layout child.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -969,6 +1057,10 @@ pub struct Element {
     /// Expansion-only literal text from compiled ::before and ::after rules.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generated_text: Option<Box<GeneratedText>>,
+    /// Expansion-only marker box evidence for a list item (CSS Lists 3). Absent in
+    /// models written before marker modeling and on elements that are not list items.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marker: Option<Box<ListMarker>>,
     /// External component boundaries between this element and its proven document parent
     /// that expansion omitted because occurrence-specific document-ancestry evidence proved
     /// they produce no element in that initial document. Source extraction never writes it.
@@ -2787,6 +2879,29 @@ pub enum StyleProperty {
     /// SVG 2 §13.5.2 stroke-opacity: the alpha multiplier of the outline paint, clamped
     /// to [0, 1] at computed-value time.
     StrokeOpacity,
+    /// CSS 2.1 §17.5.2 table-layout: whether a table uses the automatic or fixed
+    /// table width algorithm.
+    TableLayout,
+    /// CSS 2.1 §17.6.1 border-spacing: horizontal and vertical spacing between
+    /// adjoining cell borders in the separated borders model.
+    BorderSpacing,
+    /// Replaced-content fitting inside the element's content box: stretch to fill,
+    /// scale by aspect ratio to fit inside or cover, keep the natural size, or scale
+    /// down only when needed (CSS Images 3 §4.5). The same on-screen concept appears
+    /// in native image scale types, content modes and box-fit values. Fitting never
+    /// changes the element's layout box.
+    ReplacedContentFit,
+    /// Replaced-content alignment inside the element's content box after fitting
+    /// (CSS Images 3 §4.6). Percentages resolve against the free space on each axis,
+    /// so the same value covers native fit alignment and content-mode positions.
+    /// Positioning never changes the element's layout box.
+    ReplacedContentPosition,
+    /// Inline overflow truncation at the end line-box edge of a block container. `clip`
+    /// clips the overflowing inline content; `ellipsis` hides end-edge grapheme clusters
+    /// and atomic inline-level boxes as needed and places the shared overflow ellipsis
+    /// beside the remaining content (CSS Overflow 3 §text-overflow). A custom string is
+    /// part of the same concept but remains unresolved unless font glyph coverage proves it.
+    InlineTruncation,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -2806,6 +2921,19 @@ pub enum StyleValue {
         min: Length,
         preferred: Length,
         max: Length,
+    },
+    /// A typed CSS math-function expression whose result is a length or a
+    /// length-resolving percentage. Subtraction and division are represented
+    /// with the specification's Negate and Invert operator nodes.
+    LengthExpression {
+        expression: LengthExpressionNode,
+    },
+    /// Horizontal and vertical border spacing in the separated table borders model
+    /// (CSS 2.1 §17.6.1). Literal lengths are dimension leaves so calculations keep
+    /// the same typed tree as other length math.
+    BorderSpacing {
+        horizontal: LengthExpressionNode,
+        vertical: LengthExpressionNode,
     },
     /// Lowercase sRGB hex, `#rrggbb` or `#rrggbbaa`. `css` is the exact CSS
     /// computed-value serialization when a color was computed in a non-sRGB
@@ -2874,6 +3002,13 @@ pub enum StyleValue {
     /// diagonal of the current SVG viewport.
     DashPattern {
         dashes: Vec<Length>,
+    },
+    /// A two-axis alignment point. `alignment` is the fraction of the positioning
+    /// area's free space (0 start, 0.5 center, 1 end), plus an optional signed length
+    /// offset. This is the `<position>` value reduced to axes.
+    Position {
+        x: FillAxisPosition,
+        y: FillAxisPosition,
     },
     /// A design token, with its value when the adapter resolved it.
     Token {
@@ -3420,6 +3555,91 @@ pub struct Length {
     pub unit: LengthUnit,
 }
 
+/// One node in a typed length calculation tree (CSS Values and Units 4 §10.10).
+/// Leaf dimensions keep their source unit so layout can resolve viewport,
+/// font-relative, container-query and percentage bases with element-specific
+/// evidence. `Number` leaves are the unitless operands required by products
+/// and inversions.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum LengthExpressionNode {
+    Dimension {
+        #[serde(serialize_with = "number")]
+        value: f64,
+        unit: LengthUnit,
+    },
+    Number {
+        #[serde(serialize_with = "number")]
+        value: f64,
+    },
+    Sum {
+        terms: Vec<LengthExpressionNode>,
+    },
+    Negate {
+        value: Box<LengthExpressionNode>,
+    },
+    Product {
+        factors: Vec<LengthExpressionNode>,
+    },
+    Invert {
+        value: Box<LengthExpressionNode>,
+    },
+    Min {
+        values: Vec<LengthExpressionNode>,
+    },
+    Max {
+        values: Vec<LengthExpressionNode>,
+    },
+    Clamp {
+        min: Box<LengthExpressionNode>,
+        preferred: Box<LengthExpressionNode>,
+        max: Box<LengthExpressionNode>,
+    },
+}
+
+impl LengthExpressionNode {
+    /// Calls `visit` with the value and unit of every dimension leaf in depth-first order.
+    pub fn dimensions(&self, visit: &mut impl FnMut(f64, LengthUnit)) {
+        match self {
+            Self::Dimension { value, unit } => visit(*value, *unit),
+            Self::Number { .. } => {}
+            Self::Sum { terms } => {
+                for term in terms {
+                    term.dimensions(visit);
+                }
+            }
+            Self::Negate { value } | Self::Invert { value } => value.dimensions(visit),
+            Self::Product { factors } => {
+                for factor in factors {
+                    factor.dimensions(visit);
+                }
+            }
+            Self::Min { values } | Self::Max { values } => {
+                for value in values {
+                    value.dimensions(visit);
+                }
+            }
+            Self::Clamp {
+                min,
+                preferred,
+                max,
+            } => {
+                min.dimensions(visit);
+                preferred.dimensions(visit);
+                max.dimensions(visit);
+            }
+        }
+    }
+
+    pub fn contains_percentage(&self) -> bool {
+        let mut found = false;
+        self.dimensions(&mut |_, unit| {
+            found |= unit == LengthUnit::Percent;
+        });
+        found
+    }
+}
+
 /// An additive schema-v1 feature a reader may or may not support. Base v1 documents use
 /// none of these features; existing strict readers reject documents that carry them.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -3444,6 +3664,8 @@ pub enum ReaderFeature {
     FontSizeEvidence,
     RedirectEdge,
     JustifyContentStretch,
+    LengthExpressionValue,
+    ListMarker,
     ShadowRoot,
     DocumentAncestry,
 }
@@ -3527,6 +3749,10 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::StrokeDashArray),
             ReaderFeature::StyleProperty(StyleProperty::StrokeDashOffset),
             ReaderFeature::StyleProperty(StyleProperty::StrokeOpacity),
+            ReaderFeature::StyleProperty(StyleProperty::TableLayout),
+            ReaderFeature::StyleProperty(StyleProperty::BorderSpacing),
+            ReaderFeature::StyleProperty(StyleProperty::ReplacedContentFit),
+            ReaderFeature::StyleProperty(StyleProperty::ReplacedContentPosition),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,
@@ -3546,6 +3772,8 @@ impl ReaderCapabilities {
             ReaderFeature::FontSizeEvidence,
             ReaderFeature::RedirectEdge,
             ReaderFeature::JustifyContentStretch,
+            ReaderFeature::LengthExpressionValue,
+            ReaderFeature::ListMarker,
             ReaderFeature::ShadowRoot,
             ReaderFeature::DocumentAncestry,
         ] {

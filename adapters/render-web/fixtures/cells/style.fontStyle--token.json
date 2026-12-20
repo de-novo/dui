@@ -183,7 +183,7 @@
                 "property": "fontStyle",
                 "value": {
                   "kind": "keyword",
-                  "value": "italic"
+                  "value": "normal"
                 },
                 "from": {
                   "syntax": "inline",

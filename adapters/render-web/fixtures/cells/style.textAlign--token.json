@@ -183,7 +183,7 @@
                 "property": "textAlign",
                 "value": {
                   "kind": "keyword",
-                  "value": "end"
+                  "value": "start"
                 },
                 "from": {
                   "syntax": "inline",

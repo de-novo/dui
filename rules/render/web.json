@@ -15717,21 +15717,21 @@
     {
       "cell": "style.listStyleType=text",
       "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for listStyleType",
+      "mapping": "adapter draws the expanded marker content and counter identity as a ::marker; cyclic symbolic identities use the browser's UA-chosen symbolic geometry rather than the source declaration",
       "fixture": "adapters/render-web/fixtures/cells/style.listStyleType--text.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleType=text"
     },
     {
       "cell": "style.listStyleType=inherit",
       "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for listStyleType",
+      "mapping": "adapter draws the expanded marker content and counter identity as a ::marker; cyclic symbolic identities use the browser's UA-chosen symbolic geometry rather than the source declaration",
       "fixture": "adapters/render-web/fixtures/cells/style.listStyleType--inherit.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleType=inherit"
     },
     {
       "cell": "style.listStyleType=token",
       "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for listStyleType",
+      "mapping": "adapter draws the expanded marker content and counter identity as a ::marker; cyclic symbolic identities use the browser's UA-chosen symbolic geometry rather than the source declaration",
       "fixture": "adapters/render-web/fixtures/cells/style.listStyleType--token.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.listStyleType=token"
     },
@@ -15768,23 +15768,31 @@
     },
     {
       "cell": "style.listStylePosition=inside",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter positions the expanded ::marker inside or outside from marker evidence rather than passing through the source declaration",
+      "fixture": "adapters/render-web/fixtures/cells/style.listStylePosition--inside.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStylePosition=inside"
     },
     {
       "cell": "style.listStylePosition=outside",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter positions the expanded ::marker inside or outside from marker evidence rather than passing through the source declaration",
+      "fixture": "adapters/render-web/fixtures/cells/style.listStylePosition--outside.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStylePosition=outside"
     },
     {
       "cell": "style.listStylePosition=inherit",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter positions the expanded ::marker inside or outside from marker evidence rather than passing through the source declaration",
+      "fixture": "adapters/render-web/fixtures/cells/style.listStylePosition--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStylePosition=inherit"
     },
     {
       "cell": "style.listStylePosition=token",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter positions the expanded ::marker inside or outside from marker evidence rather than passing through the source declaration",
+      "fixture": "adapters/render-web/fixtures/cells/style.listStylePosition--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.listStylePosition=token"
     },
     {
       "cell": "style.listStylePosition=unresolved",
@@ -16982,6 +16990,214 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.textDecorationSkipInk--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationSkipInk=unresolved"
+    },
+    {
+      "cell": "style.tableLayout=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tableLayout",
+      "fixture": "adapters/render-web/fixtures/cells/style.tableLayout--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tableLayout=auto"
+    },
+    {
+      "cell": "style.tableLayout=fixed",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tableLayout",
+      "fixture": "adapters/render-web/fixtures/cells/style.tableLayout--fixed.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tableLayout=fixed"
+    },
+    {
+      "cell": "style.tableLayout=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tableLayout",
+      "fixture": "adapters/render-web/fixtures/cells/style.tableLayout--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tableLayout=inherit"
+    },
+    {
+      "cell": "style.tableLayout=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for tableLayout",
+      "fixture": "adapters/render-web/fixtures/cells/style.tableLayout--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tableLayout=token"
+    },
+    {
+      "cell": "style.tableLayout=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.tableLayout--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.tableLayout=unresolved"
+    },
+    {
+      "cell": "style.borderSpacing=borderSpacing",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderSpacing",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderSpacing--borderSpacing.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderSpacing=borderSpacing"
+    },
+    {
+      "cell": "style.borderSpacing=inherit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderSpacing",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderSpacing--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderSpacing=inherit"
+    },
+    {
+      "cell": "style.borderSpacing=token",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderSpacing",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderSpacing--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderSpacing=token"
+    },
+    {
+      "cell": "style.borderSpacing=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderSpacing--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderSpacing=unresolved"
+    },
+    {
+      "cell": "style.replacedContentFit=fill",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--fill.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=fill"
+    },
+    {
+      "cell": "style.replacedContentFit=none",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--none.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=none"
+    },
+    {
+      "cell": "style.replacedContentFit=contain",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--contain.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=contain"
+    },
+    {
+      "cell": "style.replacedContentFit=cover",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--cover.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=cover"
+    },
+    {
+      "cell": "style.replacedContentFit=scale-down",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--scale-down.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=scale-down"
+    },
+    {
+      "cell": "style.replacedContentFit=inherit",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=inherit"
+    },
+    {
+      "cell": "style.replacedContentFit=token",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=token"
+    },
+    {
+      "cell": "style.replacedContentFit=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentFit--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentFit=unresolved"
+    },
+    {
+      "cell": "style.replacedContentPosition=position",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--position.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=position"
+    },
+    {
+      "cell": "style.replacedContentPosition=position:percentage",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--position@percentage.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=position:percentage"
+    },
+    {
+      "cell": "style.replacedContentPosition=position:length",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--position@length.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=position:length"
+    },
+    {
+      "cell": "style.replacedContentPosition=position:edge-offset",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--position@edge-offset.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=position:edge-offset"
+    },
+    {
+      "cell": "style.replacedContentPosition=inherit",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=inherit"
+    },
+    {
+      "cell": "style.replacedContentPosition=token",
+      "status": "supported",
+      "mapping": "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=token"
+    },
+    {
+      "cell": "style.replacedContentPosition=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.replacedContentPosition--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.replacedContentPosition=unresolved"
+    },
+    {
+      "cell": "style.inlineTruncation=clip",
+      "status": "supported",
+      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--clip.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=clip"
+    },
+    {
+      "cell": "style.inlineTruncation=ellipsis",
+      "status": "supported",
+      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--ellipsis.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=ellipsis"
+    },
+    {
+      "cell": "style.inlineTruncation=inherit",
+      "status": "supported",
+      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--inherit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=inherit"
+    },
+    {
+      "cell": "style.inlineTruncation=token",
+      "status": "supported",
+      "mapping": "adapter maps the neutral inline truncation mode to CSS text-overflow",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--token.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=token"
+    },
+    {
+      "cell": "style.inlineTruncation=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cells/style.inlineTruncation--unresolved.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.inlineTruncation=unresolved"
     },
     {
       "cell": "style.fillPaint=color",

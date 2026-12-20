@@ -183,7 +183,7 @@
                 "property": "fontWeight",
                 "value": {
                   "kind": "number",
-                  "value": 700
+                  "value": 701.25
                 },
                 "from": {
                   "syntax": "inline",

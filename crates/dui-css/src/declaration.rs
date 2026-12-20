@@ -748,6 +748,23 @@ fn text_underline_position_value(raw: &str) -> V {
     }
 }
 
+fn object_position_value(raw: &str) -> V {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return V::Keyword { value: keyword };
+    }
+    crate::fill::parse_position(raw).map_or_else(
+        || V::Unresolved {
+            text: raw.into(),
+            reason: "Unsupported object-position value".into(),
+            refinement: None,
+        },
+        |position| V::Position {
+            x: position.x,
+            y: position.y,
+        },
+    )
+}
+
 pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
     if let Some(mapped) = crate::value::flex_keyword(name, Some(raw), raw) {
         return Some(mapped);
@@ -999,6 +1016,23 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 keyword_value(raw, &[("fixed", "fixed"), ("content", "content")]),
             ),
             "zoom" => (vec![P::Zoom], Some(zoom_value(raw))),
+            "object-fit" => (
+                vec![P::ReplacedContentFit],
+                keyword_value(
+                    raw,
+                    &[
+                        ("fill", "fill"),
+                        ("contain", "contain"),
+                        ("cover", "cover"),
+                        ("none", "none"),
+                        ("scale-down", "scale-down"),
+                    ],
+                ),
+            ),
+            "object-position" => (
+                vec![P::ReplacedContentPosition],
+                Some(object_position_value(raw)),
+            ),
             "appearance" | "-webkit-appearance" => (
                 vec![P::Appearance],
                 matches!(raw, "none" | "auto" | "textfield" | "menulist" | "button")
@@ -1047,6 +1081,11 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 };
                 (vec![P::TabSize], parsed)
             }
+            "table-layout" => (
+                vec![P::TableLayout],
+                keyword_value(raw, &[("auto", "auto"), ("fixed", "fixed")]),
+            ),
+            "border-spacing" => (vec![P::BorderSpacing], crate::value::border_spacing(raw)),
             "opacity" => (
                 vec![P::Opacity],
                 raw.parse::<f64>()
@@ -1314,6 +1353,79 @@ mod tests {
                 matches!(value, V::Unresolved { .. }),
                 "{invalid}: {value:?}"
             );
+        }
+    }
+
+    #[test]
+    fn object_fit_parses_its_closed_keyword_set() {
+        for raw in ["fill", "contain", "cover", "none", "SCALE-DOWN"] {
+            let Some((props, V::Keyword { value })) = declaration("object-fit", raw) else {
+                panic!("object-fit must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::ReplacedContentFit]);
+            assert_eq!(value, raw.to_ascii_lowercase());
+        }
+        let Some((_, V::Keyword { value })) = declaration("object-fit", "inherit") else {
+            panic!("CSS-wide keyword must stay generic")
+        };
+        assert_eq!(value, "inherit");
+        for raw in ["scaleDown", "auto", "fill fill", "var(--fit)", ""] {
+            let Some((props, value)) = declaration("object-fit", raw) else {
+                panic!("object-fit must keep a declaration: {raw}")
+            };
+            assert_eq!(props, vec![P::ReplacedContentFit]);
+            assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
+        }
+    }
+
+    #[test]
+    fn object_position_parses_spec_position_forms() {
+        let cases = [
+            ("center", (0.5, None, 0.5, None)),
+            ("top", (0.5, None, 0.0, None)),
+            ("25% 75%", (0.25, None, 0.75, None)),
+            ("bottom right", (1.0, None, 1.0, None)),
+            ("10px 20px", (0.0, Some(10.0), 0.0, Some(20.0))),
+            (
+                "right 10px bottom 20px",
+                (1.0, Some(-10.0), 1.0, Some(-20.0)),
+            ),
+            (
+                "bottom 20px right 10px",
+                (1.0, Some(-10.0), 1.0, Some(-20.0)),
+            ),
+        ];
+        for (raw, (x_alignment, x_offset, y_alignment, y_offset)) in cases {
+            let Some((props, V::Position { x, y })) = declaration("object-position", raw) else {
+                panic!("object-position must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::ReplacedContentPosition]);
+            assert_eq!(x.alignment, x_alignment, "{raw}");
+            assert_eq!(
+                x.offset.as_ref().map(|length| length.value),
+                x_offset,
+                "{raw}"
+            );
+            assert_eq!(y.alignment, y_alignment, "{raw}");
+            assert_eq!(
+                y.offset.as_ref().map(|length| length.value),
+                y_offset,
+                "{raw}"
+            );
+        }
+        for raw in [
+            "top 20px",
+            "left 10px top",
+            "left 10px top 20px bottom",
+            "left 10px bottom 20px right",
+            "var(--position)",
+            "",
+        ] {
+            let Some((props, value)) = declaration("object-position", raw) else {
+                panic!("object-position must keep a declaration: {raw}")
+            };
+            assert_eq!(props, vec![P::ReplacedContentPosition]);
+            assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
         }
     }
 
@@ -1603,7 +1715,6 @@ mod tests {
             "hanging each-line 0",
             "2em 3em",
             "hanging",
-            "calc(1px + 1%)",
             "",
         ] {
             let Some((props, value)) = declaration("text-indent", raw) else {
@@ -1612,6 +1723,14 @@ mod tests {
             assert_eq!(props, vec![P::TextIndent]);
             assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
         }
+        let Some((props, value)) = declaration("text-indent", "calc(1px + 1%)") else {
+            panic!("text-indent must keep a percentage calculation");
+        };
+        assert_eq!(props, vec![P::TextIndent]);
+        assert!(
+            matches!(value, V::LengthExpression { .. }),
+            "calc(1px + 1%): {value:?}"
+        );
     }
 
     #[test]

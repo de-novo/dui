@@ -274,7 +274,7 @@
                 "property": "borderBottomStyle",
                 "value": {
                   "kind": "keyword",
-                  "value": "double"
+                  "value": "none"
                 },
                 "from": {
                   "syntax": "inline",

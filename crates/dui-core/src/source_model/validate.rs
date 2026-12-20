@@ -1118,6 +1118,56 @@ impl<'a> Check<'a> {
         }
     }
 
+    fn length_expression(&mut self, pointer: &str, expression: &super::LengthExpressionNode) {
+        use super::LengthExpressionNode as Node;
+        match expression {
+            Node::Dimension { value, .. } | Node::Number { value } => {
+                if !value.is_finite() {
+                    self.error(format!("{pointer}/value"), "must be a finite number");
+                }
+            }
+            Node::Sum { terms } => {
+                if terms.is_empty() {
+                    self.error(format!("{pointer}/terms"), "must list at least one term");
+                }
+                for (index, term) in terms.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/terms/{index}"), term);
+                }
+            }
+            Node::Negate { value } | Node::Invert { value } => {
+                self.length_expression(&format!("{pointer}/value"), value);
+            }
+            Node::Product { factors } => {
+                if factors.is_empty() {
+                    self.error(
+                        format!("{pointer}/factors"),
+                        "must list at least one factor",
+                    );
+                }
+                for (index, factor) in factors.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/factors/{index}"), factor);
+                }
+            }
+            Node::Min { values } | Node::Max { values } => {
+                if values.is_empty() {
+                    self.error(format!("{pointer}/values"), "must list at least one value");
+                }
+                for (index, value) in values.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/values/{index}"), value);
+                }
+            }
+            Node::Clamp {
+                min,
+                preferred,
+                max,
+            } => {
+                self.length_expression(&format!("{pointer}/min"), min);
+                self.length_expression(&format!("{pointer}/preferred"), preferred);
+                self.length_expression(&format!("{pointer}/max"), max);
+            }
+        }
+    }
+
     fn style_value(&mut self, pointer: &str, value: &StyleValue) {
         match value {
             StyleValue::Length { value, .. } | StyleValue::Number { value } => {
@@ -1133,6 +1183,24 @@ impl<'a> Check<'a> {
                 for (name, length) in [("min", min), ("preferred", preferred), ("max", max)] {
                     if !length.value.is_finite() {
                         self.error(format!("{pointer}/{name}/value"), "must be a finite number");
+                    }
+                }
+            }
+            StyleValue::LengthExpression { expression } => {
+                self.length_expression(&format!("{pointer}/expression"), expression);
+            }
+            StyleValue::BorderSpacing {
+                horizontal,
+                vertical,
+            } => {
+                self.length_expression(&format!("{pointer}/horizontal"), horizontal);
+                self.length_expression(&format!("{pointer}/vertical"), vertical);
+                for (axis, expression) in [("horizontal", horizontal), ("vertical", vertical)] {
+                    if expression.contains_percentage() {
+                        self.error(
+                            format!("{pointer}/{axis}"),
+                            "border-spacing lengths cannot be percentages",
+                        );
                     }
                 }
             }
@@ -1233,6 +1301,15 @@ impl<'a> Check<'a> {
                     self.clip_length(&format!("{pointer}/dashes/{index}"), dash, true);
                 }
             }
+            StyleValue::Position { x, y } => {
+                self.fill_position(
+                    &format!("{pointer}/position"),
+                    &super::FillPosition {
+                        x: x.clone(),
+                        y: y.clone(),
+                    },
+                );
+            }
             StyleValue::Token { resolved, .. } => {
                 if let Some(resolved) = resolved {
                     if let StyleValue::Token { .. } = resolved.as_ref() {
@@ -1263,6 +1340,71 @@ impl<'a> Check<'a> {
                 }
             }
         }
+    }
+
+    fn list_marker(&mut self, pointer: &str, marker: &super::ListMarker) {
+        match &marker.position {
+            super::ListMarkerPosition::Inside | super::ListMarkerPosition::Outside => {}
+            super::ListMarkerPosition::Unresolved { reason } => {
+                self.non_empty(format!("{pointer}/position/reason"), reason);
+            }
+        }
+        match &marker.content {
+            super::ListMarkerContent::None => {}
+            super::ListMarkerContent::Text {
+                text,
+                counter_style,
+            } => {
+                if text.len() > 512 || text.contains('\0') {
+                    self.error(format!("{pointer}/content/text"), "invalid marker text");
+                }
+                if counter_style
+                    .as_ref()
+                    .is_some_and(|style| style.is_empty() || style.len() > 64)
+                {
+                    self.error(
+                        format!("{pointer}/content/counterStyle"),
+                        "invalid counter style name",
+                    );
+                }
+            }
+            super::ListMarkerContent::Image { image } => {
+                if !matches!(image.as_ref(), StyleValue::Image { .. }) {
+                    self.error(
+                        format!("{pointer}/content/image"),
+                        "must be an image style value",
+                    );
+                }
+                self.style_value(&format!("{pointer}/content/image"), image);
+            }
+            super::ListMarkerContent::Unresolved { reason } => {
+                self.non_empty(format!("{pointer}/content/reason"), reason);
+            }
+        }
+        match &marker.font {
+            super::ListMarkerFont::Resolved(font) => {
+                for (name, value) in [
+                    ("family", &font.family),
+                    ("size", &font.size),
+                    ("weight", &font.weight),
+                    ("style", &font.style),
+                    ("letterSpacing", &font.letter_spacing),
+                    ("lineHeight", &font.line_height),
+                    ("whiteSpace", &font.white_space),
+                    ("textTransform", &font.text_transform),
+                    ("variantNumeric", &font.variant_numeric),
+                ] {
+                    self.style_value(&format!("{pointer}/font/{name}"), value);
+                }
+            }
+            super::ListMarkerFont::Unresolved { reason } => {
+                self.non_empty(format!("{pointer}/font/reason"), reason);
+            }
+        }
+        if let Some(color) = &marker.color {
+            self.style_value(&format!("{pointer}/color"), color);
+        }
+        self.location(&format!("{pointer}/location"), &marker.location);
     }
 
     fn fill_layer(&mut self, pointer: &str, layer: &super::FillLayer) {
@@ -2592,6 +2734,9 @@ impl<'a> Check<'a> {
                         }
                     }
                 }
+                if let Some(marker) = &element.marker {
+                    self.list_marker(&format!("{pointer}/marker"), marker);
+                }
                 for (index, omitted) in element.omitted_component_ancestors.iter().enumerate() {
                     let omitted_pointer = format!("{pointer}/omittedComponentAncestors/{index}");
                     self.non_empty(format!("{omitted_pointer}/id"), &omitted.id);
@@ -3424,6 +3569,8 @@ impl<'a> Check<'a> {
             }
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
+            | StyleValue::LengthExpression { .. }
+            | StyleValue::BorderSpacing { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
@@ -3433,6 +3580,7 @@ impl<'a> Check<'a> {
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
             | StyleValue::DashPattern { .. }
+            | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -3563,6 +3711,8 @@ impl<'a> Check<'a> {
             }
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
+            | StyleValue::LengthExpression { .. }
+            | StyleValue::BorderSpacing { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
@@ -3572,6 +3722,7 @@ impl<'a> Check<'a> {
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
             | StyleValue::DashPattern { .. }
+            | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -3674,6 +3825,8 @@ impl<'a> Check<'a> {
             }
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
+            | StyleValue::LengthExpression { .. }
+            | StyleValue::BorderSpacing { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
@@ -3683,6 +3836,7 @@ impl<'a> Check<'a> {
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
             | StyleValue::DashPattern { .. }
+            | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -3959,6 +4113,10 @@ impl FeatureScan {
                 | P::StrokeDashArray
                 | P::StrokeDashOffset
                 | P::StrokeOpacity
+                | P::TableLayout
+                | P::BorderSpacing
+                | P::ReplacedContentFit
+                | P::ReplacedContentPosition
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
@@ -4122,6 +4280,49 @@ impl FeatureScan {
         }
     }
 
+    fn length_expression(&mut self, pointer: &str, expression: &super::LengthExpressionNode) {
+        use super::LengthExpressionNode as Node;
+        match expression {
+            Node::Dimension { value, unit } => {
+                self.length(
+                    pointer,
+                    &super::Length {
+                        value: *value,
+                        unit: *unit,
+                    },
+                );
+            }
+            Node::Number { .. } => {}
+            Node::Sum { terms } => {
+                for (index, term) in terms.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/terms/{index}"), term);
+                }
+            }
+            Node::Negate { value } | Node::Invert { value } => {
+                self.length_expression(&format!("{pointer}/value"), value);
+            }
+            Node::Product { factors } => {
+                for (index, factor) in factors.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/factors/{index}"), factor);
+                }
+            }
+            Node::Min { values } | Node::Max { values } => {
+                for (index, value) in values.iter().enumerate() {
+                    self.length_expression(&format!("{pointer}/values/{index}"), value);
+                }
+            }
+            Node::Clamp {
+                min,
+                preferred,
+                max,
+            } => {
+                self.length_expression(&format!("{pointer}/min"), min);
+                self.length_expression(&format!("{pointer}/preferred"), preferred);
+                self.length_expression(&format!("{pointer}/max"), max);
+            }
+        }
+    }
+
     fn style_value(&mut self, pointer: &str, value: &StyleValue) {
         match value {
             StyleValue::Length { value, unit } => {
@@ -4141,6 +4342,17 @@ impl FeatureScan {
                 self.length(&format!("{pointer}/min"), min);
                 self.length(&format!("{pointer}/preferred"), preferred);
                 self.length(&format!("{pointer}/max"), max);
+            }
+            StyleValue::LengthExpression { expression } => {
+                self.mark(ReaderFeature::LengthExpressionValue, pointer);
+                self.length_expression(&format!("{pointer}/expression"), expression);
+            }
+            StyleValue::BorderSpacing {
+                horizontal,
+                vertical,
+            } => {
+                self.length_expression(&format!("{pointer}/horizontal"), horizontal);
+                self.length_expression(&format!("{pointer}/vertical"), vertical);
             }
             StyleValue::Color { .. } | StyleValue::Number { .. } | StyleValue::Keyword { .. } => {}
             StyleValue::Tracks { tracks } => {
@@ -4165,6 +4377,13 @@ impl FeatureScan {
             StyleValue::DashPattern { dashes } => {
                 for (index, dash) in dashes.iter().enumerate() {
                     self.length(&format!("{pointer}/dashes/{index}"), dash);
+                }
+            }
+            StyleValue::Position { x, y } => {
+                for (axis, value) in [("x", x), ("y", y)] {
+                    if let Some(offset) = &value.offset {
+                        self.length(&format!("{pointer}/{axis}/offset"), offset);
+                    }
                 }
             }
             StyleValue::Token { resolved, .. } => {
@@ -4368,6 +4587,30 @@ impl FeatureScan {
                 }
                 for (index, declaration) in element.style.iter().enumerate() {
                     self.declaration(&format!("{pointer}/style/{index}"), declaration);
+                }
+                if let Some(marker) = &element.marker {
+                    self.mark(ReaderFeature::ListMarker, &format!("{pointer}/marker"));
+                    if let super::ListMarkerContent::Image { image } = &marker.content {
+                        self.style_value(&format!("{pointer}/marker/content/image"), image);
+                    }
+                    if let super::ListMarkerFont::Resolved(font) = &marker.font {
+                        for (name, value) in [
+                            ("family", &font.family),
+                            ("size", &font.size),
+                            ("weight", &font.weight),
+                            ("style", &font.style),
+                            ("letterSpacing", &font.letter_spacing),
+                            ("lineHeight", &font.line_height),
+                            ("whiteSpace", &font.white_space),
+                            ("textTransform", &font.text_transform),
+                            ("variantNumeric", &font.variant_numeric),
+                        ] {
+                            self.style_value(&format!("{pointer}/marker/font/{name}"), value);
+                        }
+                    }
+                    if let Some(color) = &marker.color {
+                        self.style_value(&format!("{pointer}/marker/color"), color);
+                    }
                 }
                 self.nodes(&format!("{pointer}/children"), &element.children);
                 if let Some(shadow_root) = &element.shadow_root {
@@ -4680,6 +4923,21 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 _ => false,
             };
         }
+        P::BorderSpacing => {
+            return match value {
+                StyleValue::BorderSpacing { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "inherit",
+                _ => false,
+            };
+        }
+        P::ReplacedContentPosition => {
+            return match value {
+                StyleValue::Position { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "inherit",
+
+                _ => false,
+            };
+        }
         P::BackgroundClip => {
             return match value {
                 StyleValue::Keyword { value } => matches!(
@@ -4724,6 +4982,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Unresolved { .. } => true,
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
+                | StyleValue::LengthExpression { .. }
+                | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
@@ -4731,6 +4991,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
                 | StyleValue::DashPattern { .. }
+                | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -4745,6 +5006,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Unresolved { .. } => true,
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
+                | StyleValue::LengthExpression { .. }
+                | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
@@ -4752,6 +5015,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
                 | StyleValue::DashPattern { .. }
+                | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -4764,6 +5028,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Unresolved { .. } => true,
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
+                | StyleValue::LengthExpression { .. }
+                | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
@@ -4771,6 +5037,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
                 | StyleValue::DashPattern { .. }
+                | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -4825,6 +5092,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::LineBreakStrategy => (false, false, false, Some(&["greedy", "balance", "pretty"])),
         P::FieldSizing => (false, false, false, Some(&["fixed", "content"])),
         P::Zoom => (false, true, false, Some(&[])),
+        P::ReplacedContentFit => (
+            false,
+            false,
+            false,
+            Some(&["fill", "contain", "cover", "none", "scale-down"]),
+        ),
         // CSS Lists 3: counter-style names are open-ended custom idents, so the keyword
         // set cannot be closed; `none` is the layout-relevant absence of a marker.
         P::ListStyleType => (false, false, false, None),
@@ -5000,6 +5273,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::TextDecorationSkipInk => (false, false, false, Some(&["auto", "none", "all"])),
         P::BorderCollapse => (false, false, false, Some(&["collapse", "separate"])),
         P::CaptionSide => (false, false, false, Some(&["top", "bottom"])),
+        P::TableLayout => (false, false, false, Some(&["auto", "fixed"])),
         P::WordBreak => (
             false,
             false,
@@ -5129,6 +5403,9 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::StrokeLineCap => (false, false, false, Some(&["butt", "round", "square"])),
         P::StrokeLineJoin => (false, false, false, Some(&["miter", "round", "bevel"])),
         P::StrokeMiterlimit => (false, true, false, Some(&[])),
+        // CSS Overflow 3 §text-overflow. Strings and two-edge lists are valid input
+        // but need glyph coverage or an edge-pair representation, so they stay unresolved.
+        P::InlineTruncation => (false, false, false, Some(&["clip", "ellipsis"])),
         P::GridAutoRows
         | P::GridAutoColumns
         | P::GridTemplateColumns
@@ -5142,10 +5419,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::Transform
         | P::FillLayers
         | P::ClipShape
+        | P::BorderSpacing
+        | P::ReplacedContentPosition
         | P::BackgroundClip
         | P::StrokeDashArray => {
             unreachable!(
-                "grid, transform, fill and background-clip values return before the scalar table"
+                "grid, transform, fill, clip, position and background-clip values return before the scalar table"
             )
         }
     };
@@ -5175,6 +5454,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                         && preferred.unit != super::LengthUnit::Percent
                         && max.unit != super::LengthUnit::Percent))
         }
+        StyleValue::LengthExpression { expression } => {
+            length
+                && (!matches!(property, P::ColumnWidth | P::TabSize)
+                    || !expression.contains_percentage())
+        }
+        StyleValue::BorderSpacing { .. } => false,
         StyleValue::Number { value } => {
             number
                 && (!matches!(property, P::Order | P::ZIndex) || value.fract() == 0.0)
@@ -5199,6 +5484,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::Image { .. }
         | StyleValue::ClipShape { .. }
         | StyleValue::DashPattern { .. }
+        | StyleValue::Position { .. }
         | StyleValue::Token { .. } => false,
     }
 }

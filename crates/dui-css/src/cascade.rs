@@ -2005,6 +2005,38 @@ pub fn container_name_idents(raw: &str) -> Option<Vec<String>> {
     (!out.is_empty()).then_some(out)
 }
 
+/// The decoded names and container type in a `container` shorthand value
+/// (CSS Containment 3 §4.3). An empty name vector is the `none` name value.
+/// CSS-wide keywords are not shorthand component values here; callers handle
+/// them before using this decomposition.
+pub fn container_shorthand_parts(raw: &str) -> Option<(Vec<String>, String)> {
+    let (names, type_) = match raw.split_once('/') {
+        Some((left, right)) => (left.trim(), Some(right.trim())),
+        None => (raw.trim(), None),
+    };
+    let type_value = match type_ {
+        None => "normal",
+        Some(keyword) => {
+            let keyword = keyword.to_ascii_lowercase();
+            match keyword.as_str() {
+                "normal" => "normal",
+                "size" => "size",
+                "inline-size" => "inline-size",
+                _ => return None,
+            }
+        }
+    };
+    if names.is_empty() {
+        return None;
+    }
+    let names = if names.eq_ignore_ascii_case("none") {
+        Vec::new()
+    } else {
+        container_name_idents(names)?
+    };
+    Some((names, type_value.to_owned()))
+}
+
 /// Container facts for one `@container` prelude (CSS Containment 3 §4.4). Width and
 /// inline-size leaves are structured. Boolean combinations over those leaves keep a
 /// typed tree for tri-state evaluation; non-width and style features stay explicit
@@ -2058,6 +2090,7 @@ impl IntoLength for Option<m::StyleValue> {
         match self? {
             m::StyleValue::Length { value, unit } => Some(m::Length { value, unit }),
             m::StyleValue::Clamp { .. }
+            | m::StyleValue::LengthExpression { .. }
             | m::StyleValue::Color { .. }
             | m::StyleValue::Number { .. }
             | m::StyleValue::Keyword { .. }
@@ -2067,6 +2100,8 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::Image { .. }
             | m::StyleValue::ClipShape { .. }
             | m::StyleValue::DashPattern { .. }
+            | m::StyleValue::BorderSpacing { .. }
+            | m::StyleValue::Position { .. }
             | m::StyleValue::Token { .. }
             | m::StyleValue::Unresolved { .. } => None,
         }
@@ -2398,17 +2433,10 @@ pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<
     let mut pos = 0usize;
     let mut depth = 0usize;
     let mut quote = None;
-    let mut escaped = false;
     while pos < selector.len() {
         let c = selector[pos..].chars().next().unwrap_or('\0');
-        if escaped {
-            escaped = false;
-            pos += c.len_utf8();
-            continue;
-        }
         if c == '\\' {
-            escaped = true;
-            pos += 1;
+            pos = crate::syntax::consume_css_escape(selector, pos).unwrap_or(pos + 1);
             continue;
         }
         if let Some(mark) = quote {
@@ -2582,6 +2610,37 @@ fn raw_unresolved(text: &str, reason: &str) -> m::StyleValue {
     }
 }
 
+/// How a property's grammar consumes dimensionless numbers in math functions.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum MathNumberKind {
+    /// `<integer>` only: number-typed calculations are valid and round to the
+    /// nearest integer at the end of the conversion (CSS Values 4 §10.9).
+    Integer,
+    /// `<number>` only: number-typed calculations are valid as written.
+    Number,
+    /// The grammar accepts both a dimensionless number and a length or
+    /// percentage, so either math result type is valid.
+    NumberOrLength,
+}
+
+fn math_number_kind(css_property: &str) -> Option<MathNumberKind> {
+    Some(match css_property {
+        "z-index" | "order" | "orphans" | "widows" | "column-count" => MathNumberKind::Integer,
+        "opacity" | "flex-grow" | "flex-shrink" | "font-weight" | "font-size-adjust" => {
+            MathNumberKind::Number
+        }
+        "line-height" | "tab-size" => MathNumberKind::NumberOrLength,
+        _ => return None,
+    })
+}
+
+/// CSS Values and Units 4 §5.2: rounding to the nearest integer rounds in the
+/// direction of +∞ when the fractional portion is exactly 0.5.
+fn round_math_integer(value: f64) -> f64 {
+    let rounded = (value + 0.5).floor();
+    if rounded == 0.0 { 0.0 } else { rounded }
+}
+
 pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     let raw = raw.trim();
     if raw.contains("var(") {
@@ -2615,6 +2674,9 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             | "stroke-dasharray"
             | "stroke-dashoffset"
             | "stroke-opacity"
+            | "border-spacing"
+            | "object-fit"
+            | "object-position"
     ) && let Some((_, value)) = declaration(css_property, raw)
     {
         return value;
@@ -2628,6 +2690,34 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         } else {
             raw_unresolved(raw, "Unsupported word-break value")
         };
+    }
+    if css_property == "text-overflow" {
+        if let Some(keyword) = css_wide_keyword(raw) {
+            return m::StyleValue::Keyword {
+                value: keyword.into(),
+            };
+        }
+        let lower = raw.to_ascii_lowercase();
+        if matches!(lower.as_str(), "clip" | "ellipsis") {
+            return m::StyleValue::Keyword { value: lower };
+        }
+        let parts = crate::value::css_components(raw).unwrap_or_default();
+        if parts.len() > 1 {
+            return raw_unresolved(
+                raw,
+                "text-overflow two-edge values are not representable in the model",
+            );
+        }
+        if raw.starts_with('\'') || raw.starts_with('"') {
+            return raw_unresolved(
+                raw,
+                "text-overflow string requires proof that the fonts cover its glyphs",
+            );
+        }
+        if lower == "fade" || lower.starts_with("fade(") {
+            return raw_unresolved(raw, "text-overflow fade is not representable in the model");
+        }
+        return raw_unresolved(raw, "Unsupported text-overflow value");
     }
     if css_property == "container-type" {
         let value = raw.to_ascii_lowercase();
@@ -2665,44 +2755,83 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         css_property,
         "grid-column-start" | "grid-column-end" | "grid-row-start" | "grid-row-end"
     );
+    let whole_math_function = crate::math::complete_math_function_value(raw);
     if let Some((_, value)) = declaration(css_property, raw)
-        && (!matches!(value, m::StyleValue::Unresolved { .. })
+        && (!matches!(value, m::StyleValue::Unresolved { .. }) && !whole_math_function
             || grid_line_property
             || implicit_grid)
     {
         return value;
     }
-    if raw.contains("calc(")
-        || raw.contains("clamp(")
-        || raw.contains("min(")
-        || raw.contains("max(")
+    let lower = raw.to_ascii_lowercase();
+    if lower.contains("calc(")
+        || lower.contains("clamp(")
+        || lower.contains("min(")
+        || lower.contains("max(")
     {
-        if (raw.starts_with("calc(") || raw.starts_with("min(") || raw.starts_with("max("))
+        let number_kind = math_number_kind(css_property);
+        if (raw.starts_with("calc(")
+            || raw.starts_with("min(")
+            || raw.starts_with("max(")
+            || raw.starts_with("clamp("))
             && let Some(value) =
                 crate::evaluation::calc_value(raw, &std::collections::BTreeMap::new())
         {
             match value {
                 crate::evaluation::CalcValue::Length(length) => {
-                    return m::StyleValue::Length {
-                        value: length.value,
-                        unit: length.unit,
-                    };
+                    // A length-typed calculation is only valid where the property's
+                    // grammar accepts a length. On `<integer>`/`<number>`-only
+                    // properties fall through to the property-appropriate error.
+                    if !matches!(
+                        number_kind,
+                        Some(MathNumberKind::Integer | MathNumberKind::Number)
+                    ) {
+                        return m::StyleValue::Length {
+                            value: length.value,
+                            unit: length.unit,
+                        };
+                    }
                 }
-                crate::evaluation::CalcValue::Number(value)
-                    if matches!(
-                        css_property,
-                        "line-height" | "opacity" | "flex-grow" | "flex-shrink" | "order"
-                    ) =>
-                {
-                    return m::StyleValue::Number { value };
-                }
-                crate::evaluation::CalcValue::Number(_) => {}
+                crate::evaluation::CalcValue::Number(value) => match number_kind {
+                    Some(MathNumberKind::Integer) => {
+                        return m::StyleValue::Number {
+                            value: round_math_integer(value),
+                        };
+                    }
+                    Some(MathNumberKind::Number | MathNumberKind::NumberOrLength) => {
+                        return m::StyleValue::Number { value };
+                    }
+                    None => {}
+                },
             }
         }
-        if let Some(value) = crate::value::length(raw) {
+        // `<integer>`/`<number>`-only grammars reject length math outright; parsing
+        // the text as a length here would invent a value the property cannot take.
+        if !matches!(
+            number_kind,
+            Some(MathNumberKind::Integer | MathNumberKind::Number)
+        ) && let Some(value) = crate::value::length(raw)
+        {
             return value;
         }
-        return raw_unresolved(raw, m::PENDING_CSS_CALCULATION);
+        let reason = if whole_math_function {
+            let expectation = match number_kind {
+                Some(MathNumberKind::Integer | MathNumberKind::Number) => {
+                    crate::math::MathTypeExpectation::Number
+                }
+                Some(MathNumberKind::NumberOrLength) | None => {
+                    crate::math::MathTypeExpectation::LengthPercentage
+                }
+            };
+            crate::math::typed_expression(raw, expectation)
+                .err()
+                .map_or(m::PENDING_CSS_CALCULATION.into(), |error| {
+                    error.reason().to_owned()
+                })
+        } else {
+            m::PENDING_CSS_CALCULATION.into()
+        };
+        return raw_unresolved(raw, &reason);
     }
     if css_property == "backdrop-filter"
         && let Some(inner) = raw.strip_prefix("blur(").and_then(|v| v.strip_suffix(')'))
@@ -4425,37 +4554,15 @@ pub fn expand_declaration(
         // CSS Containment 3 §4.3: `<'container-name'> [ / <'container-type'> ]?` where the
         // omitted longhand resets to its initial value like every shorthand expansion.
         "container" => {
-            let decompose = || {
-                let (names, type_) = match value.split_once('/') {
-                    Some((left, right)) => (left.trim(), Some(right.trim())),
-                    None => (value.trim(), None),
-                };
-                let type_value = match type_ {
-                    None => "normal",
-                    Some(keyword) => {
-                        let keyword = keyword.to_ascii_lowercase();
-                        match keyword.as_str() {
-                            "normal" => "normal",
-                            "size" => "size",
-                            "inline-size" => "inline-size",
-                            _ => return None,
-                        }
-                    }
-                };
-                let names_value = if names.eq_ignore_ascii_case("none") || names.is_empty() {
-                    if names.is_empty() {
-                        return None;
-                    }
-                    "none".to_owned()
-                } else {
-                    container_name_idents(names)?.join(" ")
-                };
-                Some((names_value, type_value.to_owned()))
-            };
             if let Some(keyword) = css_wide_keyword(value) {
                 longhands.push(longhand("container-name", keyword));
                 longhands.push(longhand("container-type", keyword));
-            } else if let Some((names, type_)) = decompose() {
+            } else if let Some((names, type_)) = container_shorthand_parts(value) {
+                let names = if names.is_empty() {
+                    "none".to_owned()
+                } else {
+                    names.join(" ")
+                };
                 longhands.push(longhand("container-name", &names));
                 longhands.push(longhand("container-type", &type_));
             } else {
@@ -4642,6 +4749,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Order => "order",
         P::TextAlign => "text-align",
         P::BorderCollapse => "border-collapse",
+        P::TableLayout => "table-layout",
+        P::BorderSpacing => "border-spacing",
         P::CaptionSide => "caption-side",
         P::VerticalAlign => "vertical-align",
         P::TextTransform => "text-transform",
@@ -4769,6 +4878,9 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::StrokeDashArray => "stroke-dasharray",
         P::StrokeDashOffset => "stroke-dashoffset",
         P::StrokeOpacity => "stroke-opacity",
+        P::ReplacedContentFit => "object-fit",
+        P::ReplacedContentPosition => "object-position",
+        P::InlineTruncation => "text-overflow",
         P::ListStyleType => "list-style-type",
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",
@@ -5046,6 +5158,60 @@ mod tests {
             assert_eq!(ast.compounds[0].attributes[0].value.as_deref(), Some(value));
             assert_eq!(parse_file(&file).model.rules.len(), 2);
         }
+    }
+
+    #[test]
+    fn escaped_id_selectors_keep_rule_structure_and_clean_ast() {
+        for selector in [
+            r"#\# .probe",
+            r"#\31 23 .probe",
+            r":is(*,#\#) .probe",
+            r":where(#\#) .probe",
+            r":not(#\#) .probe",
+            r":has(#\#) .probe",
+        ] {
+            let css = format!("{selector}{{display:flex}}.after{{display:grid}}");
+            let file = crate::StylesheetFile::parse("bundle.css", css).expect("stylesheet");
+            assert!(
+                !crate::syntax::has_structural_error(&file.src, file.tree.root_node()),
+                "{selector}: {}",
+                file.tree.root_node().to_sexp()
+            );
+            let table = parse_file(&file).model;
+            assert_eq!(table.rules.len(), 2, "{selector}: {:#?}", table.rules);
+            assert_eq!(table.rules[0].selector, selector);
+            assert!(
+                !table.rules[0].selector_ast.parse_error,
+                "{selector}: {:?}",
+                table.rules[0].selector_ast
+            );
+            assert!(
+                !table.rules[0]
+                    .match_limits
+                    .iter()
+                    .any(|limit| limit == "css-parse-error"),
+                "{selector}: {:?}",
+                table.rules[0].match_limits
+            );
+            assert_eq!(table.rules[1].selector, ".after");
+        }
+    }
+
+    #[test]
+    fn escaped_hex_ids_stay_inside_their_selector_compound() {
+        let (ast, _, _) = parse_selector(r"#\31 23 .probe");
+        assert!(!ast.parse_error, "{ast:?}");
+        assert_eq!(ast.compounds.len(), 2, "{ast:?}");
+        assert_eq!(ast.combinators, vec![m::CssCombinator::Descendant]);
+        assert_eq!(ast.compounds[0].ids, vec!["123"]);
+        assert_eq!(ast.compounds[1].classes, vec!["probe"]);
+
+        let (ast, _, _) = parse_selector(r":is(#\31 23) .probe");
+        assert!(!ast.parse_error, "{ast:?}");
+        let nested = &ast.compounds[0].pseudo_classes[0].selectors[0];
+        assert_eq!(nested.compounds.len(), 1, "{nested:?}");
+        assert!(nested.combinators.is_empty(), "{nested:?}");
+        assert_eq!(nested.compounds[0].ids, vec!["123"]);
     }
 
     #[test]
@@ -5399,6 +5565,30 @@ mod tests {
             }),
             "the escape terminator is part of the first name, not a name separator: {escaped:#?}"
         );
+    }
+
+    #[test]
+    fn container_shorthand_parts_decode_names_type_and_none() {
+        assert_eq!(
+            container_shorthand_parts("Panel sidebar / INLINE-SIZE"),
+            Some((vec!["Panel".into(), "sidebar".into()], "inline-size".into()))
+        );
+        assert_eq!(
+            container_shorthand_parts("none / size"),
+            Some((Vec::new(), "size".into()))
+        );
+        assert_eq!(
+            container_shorthand_parts("panel"),
+            Some((vec!["panel".into()], "normal".into()))
+        );
+        for invalid in [
+            "",
+            "panel / layout",
+            "panel / inline-size / size",
+            "and / inline-size",
+        ] {
+            assert_eq!(container_shorthand_parts(invalid), None, "{invalid}");
+        }
     }
 
     #[test]
@@ -6569,6 +6759,33 @@ mod tests {
     }
 
     #[test]
+    fn text_overflow_accepts_end_modes_and_keeps_unproven_strings_unresolved() {
+        for (raw, expected) in [
+            ("clip", "clip"),
+            ("ELLIPSIS", "ellipsis"),
+            ("inherit", "inherit"),
+            ("unset", "unset"),
+        ] {
+            assert!(
+                matches!(typed_value("text-overflow", raw), m::StyleValue::Keyword { value } if value == expected),
+                "{raw}"
+            );
+        }
+        assert!(matches!(
+            typed_value("text-overflow", "\"..\""),
+            m::StyleValue::Unresolved { ref reason, .. } if reason.contains("glyph")
+        ));
+        assert!(matches!(
+            typed_value("text-overflow", "ellipsis clip"),
+            m::StyleValue::Unresolved { ref reason, .. } if reason.contains("two-edge")
+        ));
+        assert!(matches!(
+            typed_value("text-overflow", "fade"),
+            m::StyleValue::Unresolved { ref reason, .. } if reason.contains("fade")
+        ));
+    }
+
+    #[test]
     fn typed_calculation_and_backdrop_blur_parse_bounded_values() {
         assert_eq!(
             typed_value("line-height", "calc(1.5 / 1)"),
@@ -6581,6 +6798,110 @@ mod tests {
                 unit: m::LengthUnit::Px
             }
         );
+    }
+
+    #[test]
+    fn length_math_functions_become_typed_expressions_without_losing_eager_values() {
+        assert_eq!(
+            typed_value("width", "calc(10px + 2px)"),
+            m::StyleValue::Length {
+                value: 12.0,
+                unit: m::LengthUnit::Px
+            }
+        );
+        let mixed = typed_value("width", "min(16rem, calc((100vw - 100%) / 2 - 10px))");
+        let m::StyleValue::LengthExpression { expression } = mixed else {
+            panic!("mixed length math must stay typed: {mixed:?}");
+        };
+        assert!(matches!(expression, m::LengthExpressionNode::Min { .. }));
+
+        let margin = expand_declaration(
+            "margin",
+            "calc(100% - 10px) 0",
+            false,
+            source("margin:calc(100% - 10px) 0"),
+        );
+        assert!(margin.longhands.iter().any(|longhand| {
+            longhand.css_property == "margin-top"
+                && matches!(longhand.value, m::StyleValue::LengthExpression { .. })
+        }));
+
+        let invalid = typed_value("width", "calc(1px + 2)");
+        let m::StyleValue::Unresolved { reason, .. } = invalid else {
+            panic!("type-mismatched math must stay unresolved: {invalid:?}");
+        };
+        assert!(reason.contains("type mismatch"), "{reason}");
+        let attr = typed_value("width", "calc(attr(data-width type(<number>)) * 1px)");
+        let m::StyleValue::Unresolved { reason, .. } = attr else {
+            panic!("attr() math must stay unresolved: {attr:?}");
+        };
+        assert!(reason.contains("attr()"), "{reason}");
+    }
+
+    #[test]
+    fn table_layout_and_border_spacing_parse_typed_values() {
+        assert_eq!(
+            typed_value("table-layout", "fixed"),
+            m::StyleValue::Keyword {
+                value: "fixed".into()
+            }
+        );
+        let spacing = typed_value("border-spacing", "calc(.25rem * .5) 4px");
+        let m::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } = spacing
+        else {
+            panic!("border-spacing must be typed: {spacing:?}");
+        };
+        assert!(
+            matches!(
+                horizontal,
+                m::LengthExpressionNode::Dimension {
+                    value,
+                    unit: m::LengthUnit::Rem,
+                } if (value - 0.125).abs() < 0.000001
+            ),
+            "{horizontal:?}"
+        );
+        assert!(
+            matches!(
+                vertical,
+                m::LengthExpressionNode::Dimension {
+                    value: 4.0,
+                    unit: m::LengthUnit::Px,
+                }
+            ),
+            "{vertical:?}"
+        );
+        let clamped = typed_value("border-spacing", "calc(2px - 5px)");
+        assert!(
+            matches!(
+                clamped,
+                m::StyleValue::BorderSpacing {
+                    horizontal: m::LengthExpressionNode::Dimension {
+                        value: 0.0,
+                        unit: m::LengthUnit::Px,
+                    },
+                    ..
+                }
+            ),
+            "negative calculation must clamp to zero: {clamped:?}"
+        );
+        let mixed = typed_value("border-spacing", "calc(1em + 2px)");
+        assert!(
+            matches!(mixed, m::StyleValue::BorderSpacing { .. }),
+            "mixed font/absolute math must stay typed: {mixed:?}"
+        );
+        for invalid in ["10%", "-1px", "1px 2px 3px", "auto"] {
+            assert!(
+                matches!(
+                    typed_value("border-spacing", invalid),
+                    m::StyleValue::Unresolved { .. }
+                ),
+                "{invalid}"
+            );
+        }
     }
 
     #[test]

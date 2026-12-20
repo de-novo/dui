@@ -10470,6 +10470,31 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.inlineTruncation=clip",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=ellipsis",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.inlineTruncation=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "when.minWidth",
       "status": "supported",
       "mapping": "adapter-resolved conditional style plus Compose Modifier.background",

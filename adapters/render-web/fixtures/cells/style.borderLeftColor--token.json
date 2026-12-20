@@ -274,7 +274,7 @@
                 "property": "borderLeftColor",
                 "value": {
                   "kind": "color",
-                  "value": "#aa00aa"
+                  "value": "#ff00aa"
                 },
                 "from": {
                   "syntax": "inline",

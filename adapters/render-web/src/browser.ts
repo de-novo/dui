@@ -59,8 +59,11 @@ type MotionRecord = {
 };
 
 const RENDERER_CSS = `
+[data-dui-node]{list-style-type:none}
 [data-dui-before]::before{content:attr(data-dui-before)}
 [data-dui-after]::after{content:attr(data-dui-after)}
+[data-dui-marker-content]::marker{content:attr(data-dui-marker-content)}
+[data-dui-marker-font]::marker{font-family:var(--dui-marker-font-family);font-size:var(--dui-marker-font-size);font-weight:var(--dui-marker-font-weight);font-style:var(--dui-marker-font-style);letter-spacing:var(--dui-marker-letter-spacing);line-height:var(--dui-marker-line-height);white-space:var(--dui-marker-white-space);text-transform:var(--dui-marker-text-transform);font-variant-numeric:var(--dui-marker-variant-numeric);color:var(--dui-marker-color,currentColor)}
 .dui-overlay{display:grid}
 .dui-overlay>*{grid-area:1/1}
 .dui-placeholder{--dui-placeholder-badge-start:0px;--dui-placeholder-badge-end:0px;display:inline-block;min-width:20px;min-height:16px;max-width:100%;box-sizing:border-box;padding:1px 4px;border:1px dashed var(--dui-placeholder-border,#737373);border-radius:3px;background-color:var(--dui-placeholder-fill,#f5f5f5);background-image:repeating-linear-gradient(135deg,transparent 0,transparent 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 6px);font:11px/1.4 ui-monospace,monospace;overflow:hidden;vertical-align:baseline;position:relative}
@@ -222,6 +225,7 @@ function ensureRendererCss(): void {
 
 const INHERITED_PROPERTIES = new Set([
   "borderCollapse",
+  "borderSpacing",
   "color",
   "fontFamily",
   "fontSize",
@@ -230,7 +234,6 @@ const INHERITED_PROPERTIES = new Set([
   "letterSpacing",
   "lineHeight",
   "lineBreakStrategy",
-  "listStyleType",
   // CSS Overflow 4 §block-ellipsis: Inherited: yes.
   "blockEllipsis",
   "overflowWrap",
@@ -442,9 +445,69 @@ function clampCss(value: Json, input: Required<RenderInput>): string {
   return `clamp(${lengthCss(value.min, input)}, ${lengthCss(value.preferred, input)}, ${lengthCss(value.max, input)})`;
 }
 
+function lengthExpressionCss(
+  expression: Json | undefined,
+  input: Required<RenderInput>,
+): string | undefined {
+  if (!expression) return undefined;
+  switch (expression.kind) {
+    case "dimension":
+      return lengthCss(expression, input);
+    case "number":
+      return String(expression.value);
+    case "sum": {
+      const terms = (expression.terms ?? [])
+        .map((term: Json) => lengthExpressionCss(term, input))
+        .filter(Boolean);
+      return terms.length ? `calc(${terms.join(" + ")})` : undefined;
+    }
+    case "negate": {
+      const inner = lengthExpressionCss(expression.value, input);
+      return inner === undefined ? undefined : `calc(-1 * ${inner})`;
+    }
+    case "product": {
+      const factors = (expression.factors ?? [])
+        .map((factor: Json) => lengthExpressionCss(factor, input))
+        .filter(Boolean);
+      return factors.length ? `calc(${factors.join(" * ")})` : undefined;
+    }
+    case "invert": {
+      const inner = lengthExpressionCss(expression.value, input);
+      return inner === undefined ? undefined : `calc(1 / ${inner})`;
+    }
+    case "min":
+    case "max": {
+      const values = (expression.values ?? [])
+        .map((value: Json) => lengthExpressionCss(value, input))
+        .filter(Boolean);
+      return values.length ? `${expression.kind}(${values.join(", ")})` : undefined;
+    }
+    case "clamp": {
+      const min = lengthExpressionCss(expression.min, input);
+      const preferred = lengthExpressionCss(expression.preferred, input);
+      const max = lengthExpressionCss(expression.max, input);
+      return min && preferred && max ? `clamp(${min}, ${preferred}, ${max})` : undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+function borderSpacingCss(
+  value: Json | undefined,
+  input: Required<RenderInput>,
+): string | undefined {
+  if (!value || value.kind !== "borderSpacing") return undefined;
+  const horizontal = lengthExpressionCss(value.horizontal, input);
+  const vertical = lengthExpressionCss(value.vertical, input);
+  if (!horizontal || !vertical) return undefined;
+  return horizontal === vertical ? horizontal : `${horizontal} ${vertical}`;
+}
+
 function scalarCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
   if (!value) return undefined;
   if (value.kind === "length") return lengthCss(value, input);
+  if (value.kind === "lengthExpression") return lengthExpressionCss(value.expression, input);
   if (value.kind === "clamp") return clampCss(value, input);
   if (value.kind === "number") return String(value.value);
   if (value.kind === "color") return String(value.css ?? value.value);
@@ -835,6 +898,12 @@ function resolveStyleValue(
   return { value };
 }
 
+const MODELED_LIST_MARKER_PROPERTIES = new Set([
+  "listStyleType",
+  "listStylePosition",
+  "listStyleImage",
+]);
+
 function computeStyleValues(
   node: Json,
   element: HTMLElement,
@@ -860,6 +929,7 @@ function computeStyleValues(
   const unresolved: UnresolvedIssue[] = [];
   const positioningUnknown = new Map<string, UnresolvedIssue>();
   for (const declaration of node.style ?? []) {
+    if (MODELED_LIST_MARKER_PROPERTIES.has(String(declaration.property))) continue;
     if (!conditionActive(declaration.when, element, scope)) continue;
     const resolved = resolveStyleValue(
       declaration.value,
@@ -1841,6 +1911,120 @@ function unprovenReplacedSizeReason(
   return undefined;
 }
 
+type HtmlNonNegativeInteger =
+  | { kind: "value"; value: number }
+  | { kind: "invalid" }
+  | { kind: "unproven" };
+
+// HTML reflects canvas dimensions as `unsigned long`; reflection uses the inclusive
+// range 0..=2^31-1. Larger attribute integers are syntactically valid, but finite
+// canvas implementations do not prove that they use the mathematical value as the
+// bitmap dimension. They must not fall back to the default because they are not
+// parse errors; the dependent fit stays unproven instead.
+const MAX_PROVEN_CANVAS_DIMENSION = 2147483647;
+
+function htmlNonNegativeInteger(value: unknown): HtmlNonNegativeInteger {
+  const text = String(value);
+  let index = 0;
+  while (index < text.length && /[\t\n\f\r ]/.test(text[index])) index += 1;
+  let negative = false;
+  if (text[index] === "+") index += 1;
+  else if (text[index] === "-") {
+    negative = true;
+    index += 1;
+  }
+  const firstDigit = index;
+  while (index < text.length && text[index] >= "0" && text[index] <= "9") index += 1;
+  if (index === firstDigit) return { kind: "invalid" };
+  let parsed = 0;
+  let outsideProvenRange = false;
+  for (const digit of text.slice(firstDigit, index)) {
+    if (outsideProvenRange) continue;
+    const next = parsed * 10 + digit.charCodeAt(0) - 48;
+    if (next > MAX_PROVEN_CANVAS_DIMENSION) outsideProvenRange = true;
+    else parsed = next;
+  }
+  if (negative) {
+    return parsed === 0 && !outsideProvenRange ? { kind: "value", value: 0 } : { kind: "invalid" };
+  }
+  return outsideProvenRange ? { kind: "unproven" } : { kind: "value", value: parsed };
+}
+
+function canvasBitmapDimension(
+  node: Json,
+  scope: RenderScope,
+  property: "width" | "height",
+  fallback: number,
+): number | undefined {
+  const attribute = node.props?.[property] as Json | undefined;
+  if (attribute === undefined) return fallback;
+  const value = evaluateExpr(attribute, scope);
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "boolean") return fallback;
+  const parsed = htmlNonNegativeInteger(value);
+  if (parsed.kind === "invalid") return fallback;
+  return parsed.kind === "value" ? parsed.value : undefined;
+}
+
+function provenReplacedNaturalDimensions(
+  node: Json,
+  scope: RenderScope,
+): { width: number; height: number } | undefined {
+  const tag = String(node.tag ?? "").toLowerCase();
+  if (tag === "canvas") {
+    const width = canvasBitmapDimension(node, scope, "width", 300);
+    const height = canvasBitmapDimension(node, scope, "height", 150);
+    return width && height ? { width, height } : undefined;
+  }
+  if (tag !== "img" && tag !== "video") return undefined;
+  const width = positiveLengthValue(evaluateExpr(node.props?.intrinsicWidth as Json, scope));
+  const height = positiveLengthValue(evaluateExpr(node.props?.intrinsicHeight as Json, scope));
+  return width && height ? { width, height } : undefined;
+}
+
+// CSS Images 3 §4.3 sizes the concrete object before §4.5/§4.6 fit and position it.
+// `fill` always uses the element's own content box, but the other fits need natural-size
+// evidence. Never let the browser invent that evidence for the model: without it the fit
+// stays unresolved and neither half of the fitted placement is applied.
+function applyReplacedContentFit(
+  element: HTMLElement,
+  node: Json,
+  values: StyleValues,
+  input: Required<RenderInput>,
+  scope: RenderScope,
+  unresolved: UnresolvedIssue[],
+): void {
+  const tag = String(node.tag ?? "").toLowerCase();
+  if (!REPLACED_ELEMENT_TAGS.has(tag)) return;
+  const fitValue = values.replacedContentFit;
+  const positionValue = values.replacedContentPosition;
+  const fitDeclared = (node.style ?? []).some(
+    (declaration: Json) =>
+      declaration.property === "replacedContentFit" &&
+      conditionActive(declaration.when, element, scope),
+  );
+  const fit = keywordCss(fitValue);
+  if (!fitDeclared && !positionValue) return;
+  // Positioning depends on the concrete object size chosen by the fit. When a declared
+  // fit itself is unresolved or outside the closed vocabulary, do not fall back to the
+  // initial fill silently and paint half of the dependent placement.
+  if (fitDeclared && (!fit || !["fill", "contain", "cover", "none", "scale-down"].includes(fit)))
+    return;
+  const effectiveFit = fit ?? "fill";
+  if (effectiveFit !== "fill" && !provenReplacedNaturalDimensions(node, scope)) {
+    unresolved.push({
+      property: "replacedContentFit",
+      text: effectiveFit,
+      reason: `replaced content natural dimensions are unproven; ${effectiveFit} cannot resolve the concrete object size`,
+    });
+    return;
+  }
+  if (fit) element.style.objectFit = fit;
+  if (positionValue?.kind === "position") {
+    element.style.objectPosition = fillPositionCss(positionValue, input);
+  }
+}
+
 function neutralizeUnprovenReplacedSize(
   element: HTMLElement,
   node: Json,
@@ -2222,6 +2406,147 @@ function layoutMulticolContainers(root: ParentNode): void {
   }
 }
 
+const MARKER_FONT_PROPERTIES = [
+  ["family", "--dui-marker-font-family", "font-family"],
+  ["size", "--dui-marker-font-size", "font-size"],
+  ["weight", "--dui-marker-font-weight", "font-weight"],
+  ["style", "--dui-marker-font-style", "font-style"],
+  ["letterSpacing", "--dui-marker-letter-spacing", "letter-spacing"],
+  ["lineHeight", "--dui-marker-line-height", "line-height"],
+  ["whiteSpace", "--dui-marker-white-space", "white-space"],
+  ["textTransform", "--dui-marker-text-transform", "text-transform"],
+  ["variantNumeric", "--dui-marker-variant-numeric", "font-variant-numeric"],
+] as const;
+
+function listMarkerIssue(unresolved: UnresolvedIssue[], text: string, reason: string): void {
+  if (!unresolved.some((issue) => issue.property === "listMarker" && issue.reason === reason))
+    unresolved.push({ property: "listMarker", text, reason });
+}
+
+function listMarkerFontVariables(
+  font: Json | undefined,
+  input: Required<RenderInput>,
+): { variables?: [string, string][]; reason?: string } {
+  if (!font || typeof font !== "object") return { reason: "marker font evidence is missing" };
+  if (font.kind === "unresolved")
+    return { reason: String(font.reason ?? "marker font is unresolved") };
+  if (font.kind !== "resolved")
+    return { reason: `marker font kind ${String(font.kind)} is unsupported` };
+  const variables: [string, string][] = [];
+  for (const [field, variable, cssProperty] of MARKER_FONT_PROPERTIES) {
+    const value = font[field] as Json | undefined;
+    const css = scalarCss(value, input);
+    if (!css || !CSS.supports(cssProperty, css))
+      return { reason: `marker ${cssProperty} is unsupported by this renderer` };
+    variables.push([variable, css]);
+  }
+  return { variables };
+}
+
+function applyListMarker(
+  element: HTMLElement,
+  marker: Json | undefined,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  // The model owns marker generation. Suppress the browser's inherited UA marker even
+  // when this renderer cannot draw the modeled replacement.
+  element.style.setProperty("list-style-type", "none");
+  if (!marker || typeof marker !== "object") {
+    if (element.tagName.toLowerCase() === "li") {
+      listMarkerIssue(
+        unresolved,
+        "list marker evidence",
+        "list marker evidence is missing for a list item",
+      );
+    }
+    return;
+  }
+
+  const content = marker.content as Json | undefined;
+  if (!content || typeof content !== "object") {
+    listMarkerIssue(unresolved, "list marker content", "list marker content evidence is missing");
+    return;
+  }
+  if (content.kind === "none") return;
+  if (content.kind === "unresolved") {
+    listMarkerIssue(
+      unresolved,
+      "list marker content",
+      String(content.reason ?? "list marker content is unresolved"),
+    );
+    return;
+  }
+  if (content.kind === "image") {
+    listMarkerIssue(
+      unresolved,
+      "list marker image",
+      "list marker images are unsupported by this renderer",
+    );
+    return;
+  }
+  if (content.kind !== "text" || typeof content.text !== "string") {
+    listMarkerIssue(
+      unresolved,
+      "list marker content",
+      `list marker content kind ${String(content.kind)} is unsupported by this renderer`,
+    );
+    return;
+  }
+  if (!content.text) return;
+
+  const position = marker.position as Json | undefined;
+  const positionKeyword =
+    position?.kind === "inside" || position?.kind === "outside" ? String(position.kind) : undefined;
+  if (!positionKeyword) {
+    listMarkerIssue(
+      unresolved,
+      "list marker position",
+      String(position?.reason ?? "list marker position is not proven"),
+    );
+    return;
+  }
+  element.style.setProperty("list-style-position", positionKeyword);
+  const font = listMarkerFontVariables(marker.font as Json | undefined, input);
+  if (!font.variables) {
+    listMarkerIssue(
+      unresolved,
+      "list marker font",
+      font.reason ?? "list marker font is unresolved",
+    );
+    return;
+  }
+  const color = scalarCss(marker.color as Json | undefined, input);
+  if (marker.color && (!color || !CSS.supports("color", color))) {
+    listMarkerIssue(
+      unresolved,
+      "list marker color",
+      "list marker color is unsupported by this renderer",
+    );
+    return;
+  }
+
+  element.setAttribute("data-dui-marker-font", "resolved");
+  for (const [variable, css] of font.variables) element.style.setProperty(variable, css);
+  if (color) element.style.setProperty("--dui-marker-color", color);
+
+  const symbolicTexts: Record<string, string> = {
+    disc: "\u2022 ",
+    circle: "\u25e6 ",
+    square: "\u25aa ",
+  };
+  const counterStyle = typeof content.counterStyle === "string" ? content.counterStyle : undefined;
+  if (counterStyle && symbolicTexts[counterStyle] === content.text) {
+    // Symbolic predefined styles intentionally have UA-chosen glyph geometry. The
+    // expanded model supplies the identity; the browser supplies that UA geometry.
+    // Counter values cannot affect these cyclic styles, so this does not recalculate
+    // any evidence the model already owns.
+    element.style.setProperty("list-style-type", counterStyle);
+    return;
+  }
+  element.setAttribute("data-dui-marker-content", content.text);
+}
+
 // A childless package boundary is only a presence-unproven placeholder: the package may render no
 // host element at all, so it must never masquerade as solid UI. Proven geometry still applies —
 // it is the best available evidence for where the host would be — but every declaration that
@@ -2249,6 +2574,7 @@ function applyResolvedStyle(
   input: Required<RenderInput>,
   roleDefault?: string,
   unresolved: UnresolvedIssue[] = [],
+  marker?: Json,
 ): void {
   const style = element.style;
   style.cssText = "";
@@ -2381,7 +2707,6 @@ function applyResolvedStyle(
   if (values.tabSize?.kind === "number")
     style.setProperty("tab-size", String(values.tabSize.value));
   else setLength("tab-size", "tabSize");
-  setKeyword("list-style-type", "listStyleType");
 
   if (values.fontFamily?.kind === "keyword") style.fontFamily = String(values.fontFamily.value);
   setLength("font-size", "fontSize");
@@ -2414,9 +2739,13 @@ function applyResolvedStyle(
   setKeyword("text-underline-position", "textUnderlinePosition");
   setKeyword("text-decoration-skip-ink", "textDecorationSkipInk");
   setKeyword("border-collapse", "borderCollapse");
+  setKeyword("table-layout", "tableLayout");
+  const borderSpacing = borderSpacingCss(values.borderSpacing, input);
+  if (borderSpacing) style.setProperty("border-spacing", borderSpacing);
   setKeyword("vertical-align", "verticalAlign");
   setKeyword("text-transform", "textTransform");
   setKeyword("overflow-wrap", "overflowWrap");
+  setKeyword("text-overflow", "inlineTruncation");
   setKeyword("white-space", "whiteSpace");
   setKeyword("word-break", "wordBreak");
   setLength("text-indent", "textIndent");
@@ -2614,6 +2943,7 @@ function applyResolvedStyle(
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
   applyVectorPaint(style, values, input, unresolved);
   applyLineClamp(style, values, unresolved);
+  applyListMarker(element, marker, input, unresolved);
 }
 
 /**
@@ -2920,20 +3250,34 @@ function inlinePositioningOverrides(
   return { values, unknown };
 }
 
+const MODELED_LIST_MARKER_INLINE_PROPERTIES = new Set([
+  "listStyle",
+  "listStyleType",
+  "listStylePosition",
+  "listStyleImage",
+]);
+const MODEL_GATED_INLINE_STYLE_PROPERTIES = new Set(["object-fit", "object-position"]);
+
 function applyInlineStyleProp(element: HTMLElement, node: Json, scope: RenderScope): void {
   for (const [name, entry] of evaluatedInlineStyle(node, scope)) {
+    if (MODELED_LIST_MARKER_INLINE_PROPERTIES.has(name)) continue;
     const css = inlineStyleCss(name, entry);
+    const property = reactStylePropertyName(name);
     // The inline style object is input to the same cascade the model already decided;
     // copying a vector paint entry raw would paint over or under the proven winner when
     // the model carries evidence for the property, and is the only paint fact when it
     // does not.
     if (
       css !== undefined &&
-      VECTOR_PAINT_CSS_PROPERTIES.has(reactStylePropertyName(name).toLowerCase()) &&
-      vectorPaintEvidence(node, reactStylePropertyName(name).toLowerCase())
+      VECTOR_PAINT_CSS_PROPERTIES.has(property.toLowerCase()) &&
+      vectorPaintEvidence(node, property.toLowerCase())
     )
       continue;
-    if (css !== undefined) element.style.setProperty(reactStylePropertyName(name), css);
+    // The model renderer can withhold replaced-content fitting when the natural-size
+    // proof is missing. Never let the source style object reapply what the model gate
+    // deliberately withheld.
+    if (css !== undefined && !MODEL_GATED_INLINE_STYLE_PROPERTIES.has(property))
+      element.style.setProperty(property, css);
   }
 }
 
@@ -3539,6 +3883,15 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         input,
         entry.node.role,
         computed.unresolved,
+        entry.node.marker as Json | undefined,
+      );
+      applyReplacedContentFit(
+        entry.element,
+        entry.node,
+        computed.values,
+        input,
+        entry.scope,
+        computed.unresolved,
       );
       applyInlineStyleProp(entry.element, entry.node, entry.scope);
       clearUncertainPositionStyles(entry.element, computed.unresolved);
@@ -3834,7 +4187,15 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     }
     renderedEntry.presenceUnproven = childlessPackageBoundary;
     rendered.push(renderedEntry);
-    applyResolvedStyle(element, computed.values, input, node.role, computed.unresolved);
+    applyResolvedStyle(
+      element,
+      computed.values,
+      input,
+      node.role,
+      computed.unresolved,
+      node.marker as Json | undefined,
+    );
+    applyReplacedContentFit(element, node, computed.values, input, scope, computed.unresolved);
     applyInlineStyleProp(element, node, scope);
     clearUncertainPositionStyles(element, computed.unresolved);
     if (renderedEntry.presenceUnproven) {

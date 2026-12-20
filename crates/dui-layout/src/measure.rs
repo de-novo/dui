@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextFont {
     pub family: String,
@@ -8,9 +8,15 @@ pub struct TextFont {
     pub weight: f64,
     pub italic: bool,
     pub letter_spacing: f64,
+    /// OpenType numeric-figure selection when the caller proved it. Absent keeps the
+    /// font's default numeric figures. This is measurement input, not a guessed
+    /// rendering preference: platform measurers that cannot apply it must leave the
+    /// dependent measurement unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variant_numeric: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextStyle {
     pub font: TextFont,
@@ -307,6 +313,7 @@ mod tests {
                 weight: 400.0,
                 italic: false,
                 letter_spacing: 0.0,
+                variant_numeric: None,
             },
             line_height: Some(line_height),
             white_space: "normal".to_owned(),

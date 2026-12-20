@@ -271,7 +271,7 @@
                 "property": "flexBasis",
                 "value": {
                   "kind": "length",
-                  "value": 36,
+                  "value": 49,
                   "unit": "px"
                 },
                 "from": {

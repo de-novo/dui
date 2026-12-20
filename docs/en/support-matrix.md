@@ -19,21 +19,21 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 148
+- Model properties: 153
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 488
-- Model properties with zero supported renderer cells anywhere: 3
+- Measured Chrome CSS properties with no model mapping: 483
+- Model properties with zero supported renderer cells anywhere: 2
 - Native input converter registry entries: 0
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
-| `android` | 211/1521 |
-| `gpui` | 368/2142 |
-| `gtk` | 448/1504 |
-| `ios` | 3/1450 |
-| `macos-appkit` | 549/1450 |
-| `macos-swiftui` | 549/1450 |
-| `web` | 2342/2519 |
+| `android` | 211/1526 |
+| `gpui` | 368/2162 |
+| `gtk` | 448/1509 |
+| `ios` | 3/1455 |
+| `macos-appkit` | 549/1455 |
+| `macos-swiftui` | 549/1455 |
+| `web` | 2370/2548 |
 
 ## Table 1: model style properties
 
@@ -103,10 +103,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `bottom` | `all`, `bottom`, `inset`, `inset-block`, `inset-block-end` | conservative | yes | no | 0/22 | 0/28 | 0/22 | 0/22 | 17/22 | 17/22 | 33/34 | yes |
 | `left` | `all`, `inset`, `inset-inline`, `inset-inline-start`, `left` | conservative | yes | no | 0/22 | 0/28 | 0/22 | 0/22 | 18/22 | 18/22 | 33/34 | yes |
 | `zIndex` | `all`, `z-index` | conservative | no | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | yes |
-| `dotRadius` | `all`, `background`, `background-image` | conservative | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
-| `dotColor` | `all`, `background`, `background-image` | conservative | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | no |
-| `tileWidth` | `all`, `background`, `background-size` | conservative | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
-| `tileHeight` | `all`, `background`, `background-size` | conservative | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
+| `dotRadius` | `all`, `background`, `background-image` | conservative, paint | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
+| `dotColor` | `all`, `background`, `background-image` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | no |
+| `tileWidth` | `all`, `background`, `background-size` | conservative, paint | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
+| `tileHeight` | `all`, `background`, `background-size` | conservative, paint | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
 | `shadowX` | `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
 | `shadowY` | `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
 | `shadowBlur` | `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
@@ -149,7 +149,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `transform` | `all`, `rotate`, `scale`, `transform`, `translate` | conservative, transform | yes | no | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 5/7 | no |
 | `transformOriginX` | `all`, `transform-origin` | conservative, transform | yes | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
 | `transformOriginY` | `all`, `transform-origin` | conservative, transform | yes | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
-| `isolation` | `isolation` | conservative | no | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | yes |
+| `isolation` | `isolation` | paint | no | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | yes |
 | `fontOpticalSize` | — | — | yes | no | 0/22 | 0/28 | 0/22 | 0/22 | 0/22 | 0/22 | 33/34 | no |
 | `lineSpacing` | — | — | yes | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | no |
 | `colorScheme` | `all`, `color-scheme` | conservative | no | no | 0/6 | 0/6 | 0/6 | 0/0 | 0/0 | 0/0 | 0/6 | no |
@@ -157,14 +157,14 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `justifySelf` | `all`, `justify-self`, `place-self` | conservative | yes | no | 0/9 | 0/9 | 5/9 | 0/0 | 0/0 | 0/0 | 8/9 | yes |
 | `alignSelf` | `align-self`, `all`, `place-self` | conservative | yes | no | 0/9 | 0/9 | 5/9 | 0/0 | 0/0 | 0/0 | 8/9 | yes |
 | `alignContent` | `align-content`, `all`, `place-content` | conservative | yes | no | 0/11 | 0/11 | 7/11 | 0/0 | 0/0 | 0/0 | 10/11 | yes |
-| `fillLayers` | `all`, `background`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-repeat`, `background-size` | conservative | no | no | 0/4 | 0/4 | 0/3 | 0/0 | 0/0 | 0/0 | 2/4 | no |
-| `backgroundClip` | `all`, `background`, `background-clip` | conservative | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | no |
+| `fillLayers` | `all`, `background`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-repeat`, `background-size` | conservative, paint | no | no | 0/4 | 0/4 | 0/3 | 0/0 | 0/0 | 0/0 | 2/4 | no |
+| `backgroundClip` | `all`, `background`, `background-clip` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | no |
 | `appearance` | `-webkit-appearance`, `all`, `appearance` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/0 | 0/0 | 0/0 | 7/8 | yes |
 | `visibility` | `all`, `visibility` | conservative | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `tabSize` | `all`, `tab-size` | conservative | yes | yes | 0/0 | 0/27 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
-| `listStyleType` | `all`, `list-style`, `list-style-type` | conservative, list | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
+| `listStyleType` | `all`, `list-style`, `list-style-type` | conservative, list | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | no |
 | `listStyleImage` | `all`, `list-style`, `list-style-image` | conservative, list | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | no |
-| `listStylePosition` | `all`, `list-style`, `list-style-position` | conservative, list | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | no |
+| `listStylePosition` | `all`, `list-style`, `list-style-position` | conservative, list | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
 | `containerType` | `all`, `container`, `container-type` | conservative | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `maxLines` | — | — | yes | no | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
 | `blockEllipsis` | — | — | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 3/5 | no |
@@ -179,15 +179,20 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `textUnderlineOffset` | `all`, `text-underline-offset` | conservative, paint | no | yes | 0/34 | 0/34 | 0/34 | 0/34 | 0/34 | 0/34 | 33/34 | yes |
 | `textUnderlinePosition` | `all`, `text-underline-position` | conservative, paint | no | yes | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | yes |
 | `textDecorationSkipInk` | `all`, `text-decoration-skip-ink` | conservative, paint | no | yes | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | yes |
+| `tableLayout` | `all`, `table-layout` | conservative, table | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
+| `borderSpacing` | `all`, `border-spacing` | conservative, table | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | no |
+| `replacedContentFit` | `all`, `object-fit` | conservative, paint | no | no | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | no |
+| `replacedContentPosition` | `all`, `object-position` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | no |
+| `inlineTruncation` | `text-overflow` | paint | no | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | yes |
 | `fillPaint` | `all`, `fill` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `fillOpacity` | `all`, `fill-opacity` | conservative, paint | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
 | `strokePaint` | `all`, `stroke` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
 | `strokeWidth` | `all`, `stroke-width` | conservative, paint | no | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
-| `strokeLineCap` | `all`, `stroke-linecap` | conservative | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
-| `strokeLineJoin` | `all`, `stroke-linejoin` | conservative | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
-| `strokeMiterlimit` | `all`, `stroke-miterlimit` | conservative | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
-| `strokeDashArray` | `all`, `stroke-dasharray` | conservative | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
-| `strokeDashOffset` | `all`, `stroke-dashoffset` | conservative | no | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
+| `strokeLineCap` | `all`, `stroke-linecap` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
+| `strokeLineJoin` | `all`, `stroke-linejoin` | conservative, paint | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | yes |
+| `strokeMiterlimit` | `all`, `stroke-miterlimit` | conservative, paint | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
+| `strokeDashArray` | `all`, `stroke-dasharray` | conservative, paint | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | no |
+| `strokeDashOffset` | `all`, `stroke-dashoffset` | conservative, paint | no | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | yes |
 | `strokeOpacity` | `all`, `stroke-opacity` | conservative, paint | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | yes |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
@@ -366,10 +371,10 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `animation-trigger` | conservative |
 | `app-region` | conservative |
 | `backface-visibility` | conservative |
-| `background-attachment` | conservative |
+| `background-attachment` | paint |
 | `background-blend-mode` | paint |
-| `background-position-x` | conservative |
-| `background-position-y` | conservative |
+| `background-position-x` | paint |
+| `background-position-y` | paint |
 | `baseline-shift` | conservative |
 | `baseline-source` | conservative |
 | `border-image` | paint |
@@ -378,7 +383,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `border-image-slice` | paint |
 | `border-image-source` | paint |
 | `border-shape` | conservative |
-| `border-spacing` | table |
 | `box-decoration-break` | conservative |
 | `break-after` | conservative |
 | `break-before` | conservative |
@@ -502,9 +506,7 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `math-depth` | conservative |
 | `math-shift` | conservative |
 | `math-style` | conservative |
-| `mix-blend-mode` | conservative |
-| `object-fit` | paint |
-| `object-position` | paint |
+| `mix-blend-mode` | paint |
 | `object-view-box` | conservative |
 | `offset` | conservative |
 | `offset-anchor` | conservative |
@@ -623,7 +625,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `speak` | conservative |
 | `stop-color` | paint |
 | `stop-opacity` | paint |
-| `table-layout` | conservative |
 | `text-align-last` | conservative |
 | `text-anchor` | conservative |
 | `text-autospace` | conservative |
@@ -639,7 +640,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-fit` | conservative |
 | `text-justify` | conservative |
 | `text-orientation` | conservative |
-| `text-overflow` | paint |
 | `text-rendering` | conservative |
 | `text-shadow` | paint |
 | `text-size-adjust` | text-inflation |

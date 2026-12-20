@@ -243,7 +243,7 @@
                     "property": "strokeMiterlimit",
                     "value": {
                       "kind": "number",
-                      "value": 8
+                      "value": 9.25
                     },
                     "from": {
                       "syntax": "inline",
