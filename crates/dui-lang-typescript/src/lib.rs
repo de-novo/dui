@@ -4919,6 +4919,7 @@ fn extract_in_context_impl<'a>(
         screens: vec![],
         components: vec![],
         document_style: None,
+        document_ancestry: Vec::new(),
         built_css_cascade: built.map(|sheet| sheet.cascade_model()),
         motion: vec![],
         item_schemas: vec![],

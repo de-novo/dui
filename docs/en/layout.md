@@ -71,6 +71,8 @@ Coordinates are CSS pixels in viewport space. Sizes are border-box sizes. The ad
 
 Translation transforms are applied to the emitted visual rectangle because renderer verification compares painted geometry; they must not affect the layout of siblings.
 
+Document-ancestry projection is an expansion input decision, not a layout proof. When a retained proof applies, the inert external component boundaries are already absent from the expanded element tree and therefore have no box, selector ancestry or positioning dependency here. The child's additive `omittedComponentAncestors` entries preserve their source identity but must never be materialized as boxes. Without that proof, or when it is missing, stale, ambiguous, dynamic, scoped to another route/state, or settled-only, layout sees the ordinary conservative external-element boundary instead.
+
 ## 4. Cascade and unresolved values
 
 Layout consumes expanded declarations in order after evaluating viewport media and color-scheme conditions. Inherited text properties inherit through the element tree. The fallback for an unresolved declaration is the renderer-gate rule: cascade as if that declaration did not exist. The declaration is not guessed and the box is marked with the property and reason in `unresolved`.

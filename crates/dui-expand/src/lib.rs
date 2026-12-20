@@ -11,6 +11,7 @@ pub(crate) const NO_NEUTRAL_TYPED_REPRESENTATION: &str =
 
 mod cascade;
 mod class_expr;
+mod document_ancestry;
 mod environment;
 mod viewport;
 
@@ -381,6 +382,9 @@ pub struct InputValues {
     pub expressions: BTreeMap<String, Value>,
     pub slot_provenance: BTreeMap<String, String>,
     pub expression_provenance: BTreeMap<String, String>,
+    /// Effective source-input state selected by the shell. Static evidence that is scoped
+    /// to one initial state must not apply when this is absent or different.
+    pub state: Option<String>,
     /// JSON static assets keyed by lowercase sha256. The pure expander reads only these
     /// in-memory values; adapters decide how archive or project bytes enter the inputs.
     pub assets: BTreeMap<String, Value>,
@@ -590,8 +594,16 @@ pub struct ExpandReport {
     pub unresolved_style_entries_by_reason: BTreeMap<String, u64>,
     /// Per-instance built-CSS cascade decisions made for this expansion.
     pub built_css_cascade: cascade::BuiltCssCascadeReport,
+    #[serde(default, skip_serializing_if = "dui_expand_is_zero")]
+    pub document_ancestry_proofs_applied: u64,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub document_ancestry_proofs_rejected: BTreeMap<String, u64>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
+}
+
+fn dui_expand_is_zero(value: &u64) -> bool {
+    *value == 0
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1121,6 +1133,7 @@ pub fn input_values(
         expressions,
         slot_provenance,
         expression_provenance,
+        state: Some(selected),
         assets,
         environment,
         exact_slots,
@@ -6733,6 +6746,7 @@ impl<'a> Expander<'a> {
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            omitted_component_ancestors: Vec::new(),
             children,
             shadow_root: None,
             location: location.clone(),
@@ -7434,6 +7448,7 @@ impl<'a> Expander<'a> {
             unresolved_style,
             unmodeled_style,
             generated_text: None,
+            omitted_component_ancestors: Vec::new(),
             children: expanded_children,
             shadow_root: expanded_shadow_root,
             location: location.clone(),
@@ -8782,6 +8797,7 @@ fn expand_model_inner(
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            omitted_component_ancestors: Vec::new(),
             children: expanded,
             shadow_root: None,
             location: target_location,
@@ -8791,6 +8807,15 @@ fn expand_model_inner(
     };
     expander.report.synthetic_root = synthetic_root;
     let mut root = root;
+    let ancestry = document_ancestry::apply_document_ancestry_proofs(
+        &mut root,
+        model,
+        &options.component,
+        &options.values,
+        options.settled_execution,
+    );
+    expander.report.document_ancestry_proofs_applied = ancestry.applied;
+    expander.report.document_ancestry_proofs_rejected = ancestry.rejected;
     let (id_map, dom_attrs_closed) = assign_expanded_ids(
         &mut root,
         &options.component,
@@ -8816,6 +8841,7 @@ fn expand_model_inner(
     drop_empty_unresolved_values(&mut root);
     // Match against the full library above, then publish only the selected tree.
     let mut output = model.with_component_root(target, root);
+    output.document_ancestry.clear();
     for motion in &mut output.motion {
         if let Some(mapped) = id_map.get(&motion.target) {
             motion.target = mapped.clone();

@@ -1,4 +1,5 @@
 # 共享布局引擎
+> 2026-12-20：英文版新增 document ancestry projection 的布局输入规则：已证明的惰性外部组件边界不产生盒、选择器祖先或定位依赖；`omittedComponentAncestors` 只是来源证据，绝不能具体化为盒（#1035）。本译文尚未同步。
 > 2026-12-20：英文版新增文本装饰的 paint-only 几何规则（装饰墨迹不影响尺寸、位置、换行、baseline 或 scrollable overflow；propagation 不是普通继承）（#1580）。本译文尚未同步。
 
 > 2026-12-20：英文版 §5 新增滚动条空间规则：保留空间遵循经证明的环境事实（overlay/classic 及厚度），gutter 仅作用于 inline 边缘，依赖内容 overflow 的 presence 不作猜测而以精确原因保持 unknown（#1585）。本译文尚未同步。
