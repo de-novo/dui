@@ -14342,6 +14342,219 @@ fn container_name_does_not_block_compile_time_container_width_proof() {
 }
 
 #[test]
+fn hr_and_mark_use_html_user_agent_color_instead_of_inheriting_parent_color() {
+    let inline_declaration = |property: &str, value: Value, text: &str| {
+        json!({
+            "property": property,
+            "value": value,
+            "from": {"syntax": "inline", "text": text, "location": location()},
+        })
+    };
+    let parent_color = dui_css::value::color("rgb(0 0 0 / 0.87)").expect("rgb(0 0 0 / 0.87)");
+    assert!(
+        matches!(&parent_color, sm::StyleValue::Color { value, .. } if value == "#000000de"),
+        "fixture parent color must canonicalize to #000000de: {parent_color:?}"
+    );
+    let parent_color_json = serde_json::to_value(&parent_color).expect("color json");
+    let author_color_rule = rule(
+        "r-author-color",
+        ".authored",
+        json!({"compounds":[class(&["authored"])]}),
+        ([0, 1, 0], None, 1, false),
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#123456"}})],
+        json!(null),
+    );
+    let border_current_color_rule = rule(
+        "r-border-current",
+        ".current-border",
+        json!({"compounds":[class(&["current-border"])]}),
+        ([0, 1, 0], None, 2, false),
+        "border-top-color",
+        vec![
+            json!({"cssProperty":"border-top-color","value":{"kind":"keyword","value":"currentcolor"}}),
+        ],
+        json!(null),
+    );
+
+    let hr_default = element("hr-default@0", "hr", "current-border", vec![], vec![]);
+    let mark_child = element("mark-child@0", "span", "", vec![], vec![]);
+    let mark_default = element(
+        "mark-default@0",
+        "mark",
+        "current-border",
+        vec![mark_child],
+        vec![],
+    );
+    let hr_authored = element("hr-authored@0", "hr", "authored", vec![], vec![]);
+    let mark_authored = element("mark-authored@0", "mark", "authored", vec![], vec![]);
+    let hr_inherit = element(
+        "hr-inherit@0",
+        "hr",
+        "",
+        vec![],
+        vec![inline_declaration(
+            "color",
+            json!({"kind":"keyword","value":"inherit"}),
+            "color:inherit;",
+        )],
+    );
+    let mark_inherit = element(
+        "mark-inherit@0",
+        "mark",
+        "",
+        vec![],
+        vec![inline_declaration(
+            "color",
+            json!({"kind":"keyword","value":"inherit"}),
+            "color:inherit;",
+        )],
+    );
+    let mut dialog_open = element("dialog-open@0", "dialog", "", vec![], vec![]);
+    dialog_open["props"]["open"] = json!({"kind":"literal","value":""});
+    let root = element(
+        "root@0",
+        "div",
+        "",
+        vec![
+            hr_default,
+            mark_default,
+            hr_authored,
+            mark_authored,
+            hr_inherit,
+            mark_inherit,
+            dialog_open,
+        ],
+        vec![inline_declaration(
+            "color",
+            parent_color_json,
+            "color:rgb(0 0 0 / 0.87);",
+        )],
+    );
+
+    let mut source = model(
+        root,
+        vec![author_color_rule, border_current_color_rule],
+        vec![],
+    );
+    source.extractor.name = "dui-lang-html".into();
+
+    let expanded = expand_with_media(
+        &source,
+        Some(1440.0),
+        false,
+        MediaEnvironment {
+            prefers_color_scheme: Some(sm::ColorScheme::Light),
+            ..MediaEnvironment::default()
+        },
+    );
+    let hr = nested_target(&expanded.model, &[0]);
+    let mark = nested_target(&expanded.model, &[1]);
+    let mark_child = nested_target(&expanded.model, &[1, 0]);
+    let hr_authored = nested_target(&expanded.model, &[2]);
+    let mark_authored = nested_target(&expanded.model, &[3]);
+    let hr_inherit = nested_target(&expanded.model, &[4]);
+    let mark_inherit = nested_target(&expanded.model, &[5]);
+    let dialog_light = nested_target(&expanded.model, &[6]);
+
+    assert!(
+        matches!(
+            style_value(&hr, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#808080"
+        ),
+        "hr must resolve to HTML UA color gray (#808080), never parent #000000de: {hr:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&hr, sm::StyleProperty::BorderTopColor),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#808080"
+        ),
+        "hr currentcolor must resolve against UA gray (#808080): {hr:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&mark, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#000000"
+        ),
+        "mark must resolve to HTML UA color black (#000000), never parent #000000de: {mark:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&mark, sm::StyleProperty::Background),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#ffff00"
+        ),
+        "mark must resolve to HTML UA background yellow (#ffff00): {mark:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&mark, sm::StyleProperty::BorderTopColor),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#000000"
+        ),
+        "mark currentcolor must resolve against UA black (#000000): {mark:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&mark_child, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#000000"
+        ),
+        "mark descendants must inherit mark's UA color (#000000), never outer #000000de: {mark_child:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&hr_authored, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#123456"
+        ),
+        "explicit author color rule on hr must beat the UA rule: {hr_authored:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&mark_authored, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#123456"
+        ),
+        "explicit author color rule on mark must beat the UA rule: {mark_authored:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&hr_inherit, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#000000de"
+        ),
+        "explicit author color: inherit on hr must inherit parent #000000de: {hr_inherit:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&mark_inherit, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#000000de"
+        ),
+        "explicit author color: inherit on mark must inherit parent #000000de: {mark_inherit:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&dialog_light, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#000000"
+        ),
+        "dialog must resolve to CanvasText (#000000 in light), never parent #000000de: {dialog_light:#?}"
+    );
+
+    let expanded_dark = expand_with_media(
+        &source,
+        Some(1440.0),
+        false,
+        MediaEnvironment {
+            prefers_color_scheme: Some(sm::ColorScheme::Dark),
+            ..MediaEnvironment::default()
+        },
+    );
+    let dialog_dark = nested_target(&expanded_dark.model, &[6]);
+    assert!(
+        matches!(
+            style_value(&dialog_dark, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#ffffff"
+        ),
+        "dialog must resolve to CanvasText (#ffffff in dark): {dialog_dark:#?}"
+    );
+}
+
+#[test]
 fn quote_content_evidence_resolves_var_on_pseudo_elements_and_keeps_quote_values_blocking() {
     // Tailwind-style reset sets `--tw-content: ""` on `*, ::before, ::after` and uses
     // `content: var(--tw-content)` on pseudo-elements. When the winning value contains no
@@ -14492,5 +14705,200 @@ fn quote_content_evidence_resolves_var_on_pseudo_elements_and_keeps_quote_values
             .built_css_cascade
             .possible_quote_content_elements
             .contains(&glyph_id)
+    );
+}
+
+#[test]
+fn ua_inherited_uncertainty_blocks_false_color_inheritance_without_ua_sheet() {
+    let border_current_color_rule = rule(
+        "r-border-current",
+        ".current-border",
+        json!({"compounds":[class(&["current-border"])]}),
+        ([0, 1, 0], None, 1, false),
+        "border-top-color",
+        vec![
+            json!({"cssProperty":"border-top-color","value":{"kind":"keyword","value":"currentcolor"}}),
+        ],
+        json!(null),
+    );
+    let hr = element("hr@0", "hr", "current-border", vec![], vec![]);
+    let mark_child = element("mark-child@0", "span", "", vec![], vec![]);
+    let mark = element("mark@0", "mark", "current-border", vec![mark_child], vec![]);
+    let dialog = element("dialog@0", "dialog", "", vec![], vec![]);
+    let root = element(
+        "root@0",
+        "div",
+        "",
+        vec![hr, mark, dialog],
+        vec![direct_declaration(
+            "color",
+            json!({"kind":"color","value":"#000000de"}),
+            "color:rgb(0 0 0 / 0.87);",
+        )],
+    );
+
+    // Non-web test extractor skips merging html-user-agent.v1.css; uncertainty must still
+    // prevent hr, mark, mark descendants, and dialog from inheriting the parent color.
+    let expanded = expand(
+        &model(root, vec![border_current_color_rule], vec![]),
+        Some(1440.0),
+    );
+    let hr = nested_target(&expanded.model, &[0]);
+    let mark = nested_target(&expanded.model, &[1]);
+    let mark_child = nested_target(&expanded.model, &[1, 0]);
+    let dialog = nested_target(&expanded.model, &[2]);
+
+    for (label, target) in [
+        ("hr", &hr),
+        ("mark", &mark),
+        ("mark child", &mark_child),
+        ("dialog", &dialog),
+    ] {
+        assert!(
+            style_value(target, sm::StyleProperty::Color).is_none(),
+            "{label} must never inherit parent #000000de without a proven color: {target:#?}"
+        );
+    }
+    for (label, target) in [("hr", &hr), ("mark", &mark)] {
+        assert!(
+            matches!(
+                style_value(target, sm::StyleProperty::BorderTopColor),
+                Some(sm::StyleValue::Unresolved { .. })
+            ),
+            "{label} currentcolor must stay unresolved without a proven color: {target:#?}"
+        );
+    }
+}
+
+#[test]
+fn html_rendering_ua_inherited_resets_stop_parent_bleed_through() {
+    let table_cell = element("td@0", "td", "", vec![], vec![]);
+    let table_row = element("tr@0", "tr", "", vec![table_cell], vec![]);
+    let table = element("table@0", "table", "", vec![table_row], vec![]);
+    let button = element("button@0", "button", "", vec![], vec![]);
+    let mut submit = element("submit@0", "input", "", vec![], vec![]);
+    submit["props"]["type"] = json!({"kind":"literal","value":"submit"});
+    let listing = element("listing@0", "listing", "", vec![], vec![]);
+    let wbr = element("wbr@0", "wbr", "", vec![], vec![]);
+    let nobr = element("nobr@0", "nobr", "", vec![wbr], vec![]);
+    let marquee = element("marquee@0", "marquee", "", vec![], vec![]);
+    let summary = element("summary@0", "summary", "", vec![], vec![]);
+    let details = element("details@0", "details", "", vec![summary], vec![]);
+    let root = element(
+        "root@0",
+        "div",
+        "",
+        vec![table, button, submit, listing, nobr, marquee, details],
+        vec![
+            direct_declaration(
+                "textIndent",
+                json!({"kind":"length","value":24,"unit":"px"}),
+                "text-indent:24px;",
+            ),
+            direct_declaration(
+                "fontFamily",
+                json!({"kind":"keyword","value":"Georgia"}),
+                "font-family:Georgia;",
+            ),
+            direct_declaration(
+                "whiteSpace",
+                json!({"kind":"keyword","value":"pre-line"}),
+                "white-space:pre-line;",
+            ),
+            direct_declaration(
+                "textAlign",
+                json!({"kind":"keyword","value":"right"}),
+                "text-align:right;",
+            ),
+            direct_declaration(
+                "listStyleType",
+                json!({"kind":"keyword","value":"square"}),
+                "list-style-type:square;",
+            ),
+            direct_declaration(
+                "listStylePosition",
+                json!({"kind":"keyword","value":"inside"}),
+                "list-style-position:inside;",
+            ),
+        ],
+    );
+
+    let mut source = model(root, vec![unused_width_rule()], vec![]);
+    source.extractor.name = "dui-lang-html".into();
+    let expanded = expand(&source, Some(1440.0));
+
+    let table = nested_target(&expanded.model, &[0]);
+    let td = nested_target(&expanded.model, &[0, 0, 0]);
+    let button = nested_target(&expanded.model, &[1]);
+    let submit = nested_target(&expanded.model, &[2]);
+    let listing = nested_target(&expanded.model, &[3]);
+    let nobr = nested_target(&expanded.model, &[4]);
+    let wbr = nested_target(&expanded.model, &[4, 0]);
+    let marquee = nested_target(&expanded.model, &[5]);
+    let summary = nested_target(&expanded.model, &[6, 0]);
+
+    for (label, target) in [
+        ("table", &table),
+        ("td inside table", &td),
+        ("button", &button),
+        ("input[type=submit]", &submit),
+    ] {
+        assert!(
+            matches!(
+                style_value(target, sm::StyleProperty::TextIndent),
+                Some(sm::StyleValue::Length { value, unit: sm::LengthUnit::Px }) if *value == 0.0
+            ),
+            "{label} must reset text-indent to 0px instead of inheriting 24px: {target:#?}"
+        );
+    }
+    assert!(
+        matches!(
+            style_value(&submit, sm::StyleProperty::TextAlign),
+            Some(sm::StyleValue::Keyword { value }) if value == "center"
+        ),
+        "input[type=submit] must default to text-align: center: {submit:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&listing, sm::StyleProperty::FontFamily),
+            Some(sm::StyleValue::Keyword { value }) if value == "monospace"
+        ),
+        "listing must default to font-family: monospace: {listing:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&listing, sm::StyleProperty::WhiteSpace),
+            Some(sm::StyleValue::Keyword { value }) if value == "pre"
+        ),
+        "listing must default to white-space: pre: {listing:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&nobr, sm::StyleProperty::WhiteSpace),
+            Some(sm::StyleValue::Keyword { value }) if value == "nowrap"
+        ),
+        "nobr must default to white-space: nowrap: {nobr:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&wbr, sm::StyleProperty::WhiteSpace),
+            Some(sm::StyleValue::Keyword { value }) if value == "normal"
+        ),
+        "nobr wbr must reset to white-space: normal: {wbr:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&marquee, sm::StyleProperty::TextAlign),
+            Some(sm::StyleValue::Keyword { value }) if value == "start"
+        ),
+        "marquee must reset text-align to start: {marquee:#?}"
+    );
+    assert!(
+        style_value(&summary, sm::StyleProperty::ListStyleType).is_none(),
+        "summary must not falsely inherit parent list-style-type square: {summary:#?}"
+    );
+    assert!(
+        style_value(&summary, sm::StyleProperty::ListStylePosition).is_none(),
+        "summary must not falsely inherit parent list-style-position inside: {summary:#?}"
     );
 }

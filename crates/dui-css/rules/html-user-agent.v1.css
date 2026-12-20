@@ -22,9 +22,10 @@ body { margin: 8px; }
 
 /* HTML Standard 15.3.3: flow content */
 address, article, aside, blockquote, center, details, dialog, div, dl,
-fieldset, figcaption, figure, footer, form, header, hgroup, hr, main, menu,
-nav, ol, p, pre, section, summary, ul { display: block; }
+fieldset, figcaption, figure, footer, form, header, hgroup, hr, listing, main,
+menu, nav, ol, p, plaintext, pre, section, summary, ul, xmp { display: block; }
 dialog:not([open]) { display: none; }
+dialog { color: CanvasText; }
 [popover]:not(:popover-open):not(dialog[open]) { display: none; }
 dialog:popover-open { display: block; }
 [popover] {
@@ -47,7 +48,7 @@ dialog:popover-open { display: block; }
 }
 blockquote, figure { margin: 1em 40px; }
 p { margin: 1em 0; }
-pre { font-family: monospace; white-space: pre; margin: 1em 0; }
+listing, plaintext, pre, xmp { font-family: monospace; white-space: pre; margin: 1em 0; }
 
 /* HTML Standard 15.3.4: phrasing content */
 a[href] { text-decoration-line: underline; }
@@ -56,6 +57,9 @@ address, em, i, cite, dfn, var { font-style: italic; }
 code, kbd, samp, tt { font-family: monospace; }
 sub { vertical-align: sub; line-height: normal; font-size: smaller; }
 sup { vertical-align: super; line-height: normal; font-size: smaller; }
+mark { background-color: yellow; color: black; }
+nobr { white-space: nowrap; }
+nobr wbr { white-space: normal; }
 center { text-align: center; }
 
 /* HTML Standard 15.3.6: headings */
@@ -89,7 +93,7 @@ ul[type=circle i], li[type=circle i] { list-style-type: circle; }
 ul[type=square i], li[type=square i] { list-style-type: square; }
 
 /* HTML Standard 15.3.8: tables */
-table { display: table; box-sizing: border-box; border-collapse: separate; border-spacing: 2px; }
+table { display: table; box-sizing: border-box; border-collapse: separate; border-spacing: 2px; text-indent: 0px; }
 caption { display: table-caption; text-align: center; }
 thead { display: table-header-group; vertical-align: middle; }
 tbody { display: table-row-group; vertical-align: middle; }
@@ -108,6 +112,7 @@ button, input, select, textarea {
   line-height: normal;
   letter-spacing: normal;
   text-transform: none;
+  text-indent: 0px;
   vertical-align: baseline;
   appearance: auto;
   color: rgb(0,0,0);
@@ -124,7 +129,7 @@ textarea { padding: 2px; }
 input { border-width: 2px; border-style: inset; border-color: rgb(118,118,118); }
 input[type="checkbox"], input[type="radio"] { padding: 0; border-width: 0; border-style: none; }
 input[type="range"] { padding: 0; border-width: 0; border-style: none; color: rgb(16,16,16); }
-input[type="button"], input[type="submit"], input[type="reset"] { white-space: pre; }
+input[type="button"], input[type="submit"], input[type="reset"] { text-align: center; white-space: pre; }
 /* Observed Chromium defaults (Chrome 158 getComputedStyle; the HTML Standard leaves widget
    rendering to the engine): a file input has no padding or border and keeps white space, and a
    disabled control greys its border and text. Checkbox and radio borders keep currentColor. */
@@ -148,6 +153,9 @@ select { border-width: 1px; border-style: solid; border-color: rgb(118,118,118);
    (HTML Standard 15.5.16); the Chromium baseline scrolls it and aligns it to text-bottom. */
 select[multiple], select[size]:not([size="0"]):not([size="1"]) { overflow-x: hidden; overflow-y: scroll; vertical-align: text-bottom; white-space: nowrap; }
 
+/* HTML Standard 15.5.13: the marquee element */
+marquee { display: inline-block; text-align: start; }
+
 /* HTML Standard 15.5.16: the select element */
 optgroup, option { display: block; }
 optgroup { font-weight: bolder; }
@@ -157,7 +165,7 @@ option { padding: 0 2px 1px; }
 slot { display: contents; }
 
 /* HTML Standard 15.3.11: the hr element */
-hr { margin: 0.5em auto; border-width: 1px; border-style: inset; }
+hr { color: gray; margin: 0.5em auto; border-width: 1px; border-style: inset; }
 
 /* HTML Standard 15.3.12: the fieldset and legend elements */
 fieldset { margin-inline: 2px; padding: 0.35em 0.75em 0.625em; border-width: 2px; border-style: groove; }
