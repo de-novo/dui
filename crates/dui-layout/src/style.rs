@@ -113,6 +113,27 @@ pub struct ComputedStyle {
     /// Winning declarations that stayed unresolved. They are evidence for later layout-time
     /// resolution only; they are not part of `values`, so the cascade fallback is unchanged.
     pub unresolved_values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    /// Computed display keyword when proven for this element (explicit declaration or
+    /// element default display). Used only to resolve `display: inherit` on children
+    /// when this element has no explicit `StyleProperty::Display` declaration.
+    pub inherited_display: Option<String>,
+}
+
+pub(crate) fn record_element_display(style: &mut ComputedStyle, default_display: &str) {
+    let display_unresolved = style
+        .unresolved_values
+        .contains_key(&sm::StyleProperty::Display)
+        || style.unresolved.iter().any(|entry| {
+            crate::unresolved_entry_property(entry) == Some(sm::StyleProperty::Display)
+        });
+    style.inherited_display = if display_unresolved {
+        None
+    } else {
+        Some(match style.values.get(&sm::StyleProperty::Display) {
+            Some(sm::StyleValue::Keyword { value }) => value.clone(),
+            _ => default_display.to_owned(),
+        })
+    };
 }
 
 pub fn inherited(property: sm::StyleProperty) -> bool {
@@ -525,7 +546,32 @@ fn resolve_value(
             }
         }
         sm::StyleValue::Keyword { value } if value == "inherit" => {
-            Ok(parent.values.get(&property).cloned())
+            if matches!(
+                property,
+                sm::StyleProperty::Display | sm::StyleProperty::Zoom
+            ) && (parent.unresolved_values.contains_key(&property)
+                || parent
+                    .unresolved
+                    .iter()
+                    .any(|entry| crate::unresolved_entry_property(entry) == Some(property)))
+            {
+                return Ok(None);
+            }
+            if let Some(inherited) = parent.values.get(&property) {
+                return Ok(Some(inherited.clone()));
+            }
+            match property {
+                sm::StyleProperty::Display => {
+                    Ok(parent
+                        .inherited_display
+                        .as_ref()
+                        .map(|value| sm::StyleValue::Keyword {
+                            value: value.clone(),
+                        }))
+                }
+                sm::StyleProperty::Zoom => Ok(Some(sm::StyleValue::Number { value: 1.0 })),
+                _ => Ok(None),
+            }
         }
         sm::StyleValue::GridAreas { rows } => {
             sm::grid_template_area_rects(rows).map_err(str::to_owned)?;
@@ -638,6 +684,7 @@ pub fn compute_style(
         font_size_evidence,
         unresolved,
         unresolved_values,
+        inherited_display: None,
     }
 }
 

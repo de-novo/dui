@@ -2,8 +2,8 @@
 //! runtime evidence, image blobs, and coverage folds.
 
 use super::{
-    BlobId, CacheOutcome, CellId, CommitId, DomainError, EdgeId, EvidenceId, NonEmptyText,
-    ProjectId, RunId, ScreenId, StateId, Width, WorktreeId,
+    BlobId, CacheOutcome, CellId, CommitId, ContentHash, DomainError, EdgeId, EvidenceId,
+    NonEmptyText, ProjectId, RunId, ScreenId, StateId, Width, WorktreeId,
 };
 use crate::source_model::LanguageSource;
 use serde::{Deserialize, Serialize};
@@ -473,6 +473,93 @@ impl Cell {
     }
 }
 
+/// How a tracked runtime API request was handled during capture.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ApiResponseProvenance {
+    Mock,
+    LiveApi,
+    BlockedMutation,
+    SameOrigin,
+}
+
+/// Privacy-preserving digest and size of an observed response body.
+/// Raw response bytes are never persisted in evidence.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResponseBodyDigest {
+    pub sha256: ContentHash,
+    pub bytes: u64,
+}
+
+impl ResponseBodyDigest {
+    pub fn from_bytes(bytes: &[u8]) -> Self {
+        Self {
+            sha256: ContentHash::from_bytes(bytes),
+            bytes: bytes.len() as u64,
+        }
+    }
+}
+
+/// Runtime API evidence entry for one tracked request path.
+/// `sha256` and `bytes` are present only when exact response body bytes were observed.
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ApiResponseEvidence {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provenance: Option<ApiResponseProvenance>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<ContentHash>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bytes: Option<u64>,
+}
+
+impl ApiResponseEvidence {
+    pub fn new(
+        status: Option<u16>,
+        provenance: Option<ApiResponseProvenance>,
+        body: Option<ResponseBodyDigest>,
+    ) -> Self {
+        let (sha256, bytes) = match body {
+            Some(digest) => (Some(digest.sha256), Some(digest.bytes)),
+            None => (None, None),
+        };
+        Self {
+            status,
+            provenance,
+            sha256,
+            bytes,
+        }
+    }
+
+    pub fn from_observed_bytes(
+        status: Option<u16>,
+        provenance: Option<ApiResponseProvenance>,
+        body: Option<&[u8]>,
+    ) -> Self {
+        Self::new(status, provenance, body.map(ResponseBodyDigest::from_bytes))
+    }
+
+    pub fn parse_map(value: Option<&Value>) -> BTreeMap<String, Self> {
+        let Some(entries) = value.and_then(Value::as_object) else {
+            return BTreeMap::new();
+        };
+        entries
+            .iter()
+            .filter_map(|(path, entry)| {
+                let mut parsed: Self = serde_json::from_value(entry.clone()).ok()?;
+                if parsed.sha256.is_some() != parsed.bytes.is_some() {
+                    parsed.sha256 = None;
+                    parsed.bytes = None;
+                }
+                Some((path.clone(), parsed))
+            })
+            .collect()
+    }
+}
+
 /// Content-addressed immutable value object holding runtime observation evidence.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -489,6 +576,8 @@ pub struct Evidence {
     hits: BTreeSet<String>,
     links: BTreeSet<String>,
     responses: BTreeMap<String, u16>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    api_responses: BTreeMap<String, ApiResponseEvidence>,
     assertions: Vec<Value>,
     live_edits: Vec<Value>,
 }
@@ -536,6 +625,7 @@ impl Evidence {
             hits,
             links,
             responses,
+            api_responses: BTreeMap::new(),
             assertions,
             live_edits,
         }
@@ -553,8 +643,27 @@ impl Evidence {
         self
     }
 
+    pub fn with_api_responses(
+        mut self,
+        api_responses: BTreeMap<String, ApiResponseEvidence>,
+    ) -> Self {
+        if !api_responses.is_empty() {
+            self.api_responses = api_responses;
+            let mut payload = json!(&self);
+            if let Value::Object(fields) = &mut payload {
+                fields.remove("id");
+            }
+            self.id = EvidenceId::derive(&payload);
+        }
+        self
+    }
+
     pub fn screen_evidence(&self) -> Option<&Value> {
         self.screen_evidence.as_ref()
+    }
+
+    pub fn api_responses(&self) -> &BTreeMap<String, ApiResponseEvidence> {
+        &self.api_responses
     }
 
     pub fn id(&self) -> &EvidenceId {
@@ -1079,5 +1188,127 @@ mod tests {
             ),
             Err(DomainError::StateScreenMismatch)
         );
+    }
+
+    #[test]
+    fn api_response_evidence_hashes_exact_bytes_and_omits_unavailable_bodies() {
+        let fixture_body = br#"{"marker":"fixture-exact-response","rune":"live-rune"}"#;
+        let observed = ApiResponseEvidence::from_observed_bytes(
+            Some(200),
+            Some(ApiResponseProvenance::LiveApi),
+            Some(fixture_body),
+        );
+        assert_eq!(observed.status, Some(200));
+        assert_eq!(observed.provenance, Some(ApiResponseProvenance::LiveApi));
+        assert_eq!(
+            observed.sha256.as_ref().map(ContentHash::as_str),
+            Some("56ad503573a8c60ce794aaaba3975e63513784c595e1d2b4e796e2294b579d73")
+        );
+        assert_eq!(observed.bytes, Some(54));
+
+        // Empty body is still hashed with exact length 0, whereas unavailable bodies omit both.
+        let empty = ApiResponseEvidence::from_observed_bytes(
+            Some(200),
+            Some(ApiResponseProvenance::Mock),
+            Some(b""),
+        );
+        assert_eq!(
+            empty.sha256.as_ref().map(ContentHash::as_str),
+            Some("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+        );
+        assert_eq!(empty.bytes, Some(0));
+
+        // UTF-8 multi-byte and raw binary payloads record exact byte lengths.
+        let utf8_body = "{\"label\":\"한글\"}".as_bytes();
+        let utf8_digest = ResponseBodyDigest::from_bytes(utf8_body);
+        assert_eq!(utf8_digest.bytes, utf8_body.len() as u64);
+        assert_eq!(utf8_digest.sha256.as_str().len(), 64);
+
+        let binary_digest = ResponseBodyDigest::from_bytes(&[0x00, 0xff, 0x10, 0x80]);
+        assert_eq!(binary_digest.bytes, 4);
+
+        // Unavailable body cleanly omits sha256 and bytes in JSON.
+        let unavailable = ApiResponseEvidence::from_observed_bytes(
+            Some(302),
+            Some(ApiResponseProvenance::LiveApi),
+            None,
+        );
+        let serialized = json!(&unavailable);
+        assert_eq!(
+            serialized,
+            json!({ "status": 302, "provenance": "live-api" })
+        );
+        assert!(serialized.get("sha256").is_none());
+        assert!(serialized.get("bytes").is_none());
+
+        // Blocked mutation omits status, sha256, and bytes.
+        let blocked =
+            ApiResponseEvidence::new(None, Some(ApiResponseProvenance::BlockedMutation), None);
+        assert_eq!(json!(&blocked), json!({ "provenance": "blocked-mutation" }));
+
+        // parse_map strips half-paired digest fields and skips invalid hashes.
+        let parsed = ApiResponseEvidence::parse_map(Some(&json!({
+            "/api/ok": serialized,
+            "/api/half": {
+                "status": 200,
+                "provenance": "live-api",
+                "sha256": "56ad503573a8c60ce794aaaba3975e63513784c595e1d2b4e796e2294b579d73"
+            },
+            "/api/bad-hash": {
+                "status": 200,
+                "provenance": "live-api",
+                "sha256": "NOT-HEX",
+                "bytes": 10
+            },
+        })));
+        assert_eq!(parsed.get("/api/ok"), Some(&unavailable));
+        assert_eq!(
+            parsed.get("/api/half"),
+            Some(&ApiResponseEvidence::new(
+                Some(200),
+                Some(ApiResponseProvenance::LiveApi),
+                None,
+            ))
+        );
+        assert!(!parsed.contains_key("/api/bad-hash"));
+    }
+
+    #[test]
+    fn evidence_with_api_responses_changes_id_and_round_trips_json() {
+        let base = Evidence::new(
+            Some("/".into()),
+            Some(768),
+            Some(true),
+            Some(true),
+            BTreeMap::new(),
+            BTreeMap::new(),
+            BTreeSet::new(),
+            BTreeSet::new(),
+            BTreeMap::new(),
+            vec![],
+            vec![],
+        );
+        let mut api_responses = BTreeMap::new();
+        api_responses.insert(
+            "/api/live-shelf".into(),
+            ApiResponseEvidence::from_observed_bytes(
+                Some(200),
+                Some(ApiResponseProvenance::LiveApi),
+                Some(br#"{"marker":"fixture-exact-response","rune":"live-rune"}"#),
+            ),
+        );
+        let enriched = base.clone().with_api_responses(api_responses.clone());
+        assert_ne!(base.id(), enriched.id());
+        assert_eq!(enriched.api_responses(), &api_responses);
+
+        let raw = serde_json::to_value(&enriched).unwrap();
+        let decoded: Evidence = serde_json::from_value(raw).unwrap();
+        assert_eq!(decoded, enriched);
+
+        // Legacy Evidence JSON without apiResponses still deserializes cleanly.
+        let legacy_raw = serde_json::to_value(&base).unwrap();
+        assert!(legacy_raw.get("apiResponses").is_none());
+        let legacy_decoded: Evidence = serde_json::from_value(legacy_raw).unwrap();
+        assert!(legacy_decoded.api_responses().is_empty());
     }
 }

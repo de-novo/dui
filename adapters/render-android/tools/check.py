@@ -325,7 +325,20 @@ def resolve_fixture_length(unit: str, property_name: str, viewport_width: int, v
 def has_semantic_probe(cell: str) -> bool:
     if cell.startswith("style.width=") or cell.startswith("style.height="):
         return True
-    if cell.startswith("style.justifyContent=") or cell.startswith("style.alignItems=") or cell.startswith("style.columnGap=") or cell.startswith("style.rowGap=") or cell.startswith("style.gap=") or cell.startswith("style.wrap=") or cell.startswith("style.padding") or cell.startswith("style.margin"):
+    if (
+        cell.startswith("style.justifyContent=")
+        or cell.startswith("style.justifyItems=")
+        or cell.startswith("style.justifySelf=")
+        or cell.startswith("style.alignItems=")
+        or cell.startswith("style.alignSelf=")
+        or cell.startswith("style.alignContent=")
+        or cell.startswith("style.columnGap=")
+        or cell.startswith("style.rowGap=")
+        or cell.startswith("style.gap=")
+        or cell.startswith("style.wrap=")
+        or cell.startswith("style.padding")
+        or cell.startswith("style.margin")
+    ):
         return True
     if cell.startswith("style.display=") or cell.startswith("when."):
         return True
@@ -506,6 +519,80 @@ def semantic_assertion(item: dict, capture: dict, png: bytes) -> tuple[str, str]
             return check_points(((1, 57, blue), (33, 57, green), (1, 55, grey)))
         if value == "stretch":
             return "not-implemented", "the fixture children have explicit cross-axis sizes, so stretch is indistinguishable"
+        return "not-implemented", "no semantic probe is implemented for this value"
+
+    if cell.startswith("style.justifyItems="):
+        value = cell.split("=", 1)[1]
+        if value == "token":
+            value = "start"
+        if value == "baseline":
+            return "platform-lacks", "inline-axis baseline alignment is not supported by dui-layout or Compose"
+        if value == "start":
+            return check_points(((1, 1, blue), (80, 1, grey), (158, 1, grey)))
+        if value == "center":
+            return check_points(((1, 1, grey), (80, 1, blue), (158, 1, grey)))
+        if value == "end":
+            return check_points(((1, 1, grey), (80, 1, grey), (144, 1, blue)))
+        if value == "stretch":
+            return check_points(((1, 1, blue), (80, 1, blue), (158, 1, blue), (1, 25, grey)))
+        return "not-implemented", "no semantic probe is implemented for this value"
+
+    if cell.startswith("style.justifySelf="):
+        value = cell.split("=", 1)[1]
+        if value == "token":
+            value = "auto"
+        if value == "baseline":
+            return "platform-lacks", "inline-axis baseline alignment is not supported by dui-layout or Compose"
+        if value == "auto":
+            return check_points(((1, 1, grey), (80, 1, grey), (144, 1, blue)))
+        if value == "start":
+            return check_points(((1, 1, blue), (80, 1, grey), (144, 1, grey)))
+        if value == "center":
+            return check_points(((1, 1, grey), (80, 1, blue), (144, 1, grey)))
+        if value == "end":
+            return check_points(((1, 1, grey), (80, 1, grey), (144, 1, blue)))
+        if value == "stretch":
+            return check_points(((1, 1, blue), (80, 1, blue), (158, 1, blue), (1, 25, grey)))
+        return "not-implemented", "no semantic probe is implemented for this value"
+
+    if cell.startswith("style.alignSelf="):
+        value = cell.split("=", 1)[1]
+        if value == "token":
+            value = "auto"
+        if value == "baseline":
+            return "platform-lacks", "general cross-axis box baseline alignment is not supported by Compose"
+        if value == "auto":
+            return check_points(((1, 1, grey), (1, 40, grey), (1, 68, blue)))
+        if value == "start":
+            return check_points(((1, 1, blue), (1, 40, grey), (1, 68, grey)))
+        if value == "center":
+            return check_points(((1, 1, grey), (1, 40, blue), (1, 68, grey)))
+        if value == "end":
+            return check_points(((1, 1, grey), (1, 40, grey), (1, 68, blue)))
+        if value == "stretch":
+            return check_points(((1, 1, blue), (1, 40, blue), (1, 78, blue), (33, 1, grey)))
+        return "not-implemented", "no semantic probe is implemented for this value"
+
+    if cell.startswith("style.alignContent="):
+        value = cell.split("=", 1)[1]
+        if value == "token":
+            value = "start"
+        if value == "baseline":
+            return "platform-lacks", "baseline line distribution for alignContent is not supported by dui-layout or Compose"
+        if value == "start":
+            return check_points(((1, 12, blue), (1, 36, green), (1, 96, grey)))
+        if value == "center":
+            return check_points(((1, 12, grey), (1, 48, blue), (1, 72, green), (1, 108, grey)))
+        if value == "end":
+            return check_points(((1, 12, grey), (1, 84, blue), (1, 108, green)))
+        if value == "stretch":
+            return check_points(((1, 1, blue), (1, 58, blue), (1, 61, green), (1, 118, green), (101, 1, grey)))
+        if value == "spaceBetween":
+            return check_points(((1, 12, blue), (1, 60, grey), (1, 108, green)))
+        if value == "spaceAround":
+            return check_points(((1, 8, grey), (1, 30, blue), (1, 60, grey), (1, 90, green), (1, 112, grey)))
+        if value == "spaceEvenly":
+            return check_points(((1, 12, grey), (1, 36, blue), (1, 60, grey), (1, 84, green), (1, 108, grey)))
         return "not-implemented", "no semantic probe is implemented for this value"
 
     if cell.startswith("style.wrap="):
@@ -918,8 +1005,15 @@ def proof_check(root: Path, selected_cell: str | None) -> int:
                 "captures": capture_records,
             })
         else:
-            reason = "assertion-failed" if any(outcome == "assertion-failed" for outcome in outcomes) or any("error" in record for record in capture_records) else "not-implemented"
-            detail = "one or more capture assertions failed" if reason == "assertion-failed" else "no complete semantic probe is implemented"
+            if any(outcome == "assertion-failed" for outcome in outcomes) or any("error" in record for record in capture_records):
+                reason = "assertion-failed"
+                detail = "one or more capture assertions failed"
+            elif any(outcome == "platform-lacks" for outcome in outcomes):
+                reason = "platform-lacks"
+                detail = "platform or shared layout lacks this value"
+            else:
+                reason = "not-implemented"
+                detail = "no complete semantic probe is implemented"
             report.append({
                 "cell": item["cell"],
                 "status": "unsupported",

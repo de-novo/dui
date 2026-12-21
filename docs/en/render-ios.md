@@ -10,6 +10,7 @@ The adapter lives in `adapters/render-ios/`:
 - `tools/generate_fixtures.py` — derives the cell list and writes schema-valid source-model fixtures and deterministic assertions.
 - `tools/check.py` — broad exploratory capture harness for all fixtures.
 - `tools/prove.py` — strict repeatable proof for cells marked `supported`.
+- `tools/test_secondary_alignment.py` — simulator integration tests for all 21 supported secondary alignment values on both the shared `dui-layout` and native SwiftUI paths plus negative tests for `baseline`, unknown keywords, and `unresolved` markers.
 - `tools/generate_rules.py` and `tools/validate_rules.py` — generate and check the platform column.
 - `proof-report.json` — small committed proof report with pass/fail results and PNG SHA-256 digests. Large PNGs remain ignored build output.
 - `validator/` — Rust validation/derivation helper that delegates semantic validation to `dui-core`.
@@ -18,11 +19,11 @@ The renderer reads only the versioned model. It does not contain extractor or bu
 
 ## Coverage and current status
 
-The matrix contains all 1,382 shared schema-v1 cells in the same order as `rules/render/web.json`. The current truth table is deliberately conservative:
+The matrix in `rules/render/ios.json` currently contains **1,614** schema-v1 cells. The current truth table is deliberately conservative:
 
-- 3 cells are `supported` because they pass the locked strict proof.
-- 1,379 cells are `unsupported`.
-- Unsupported reasons are explicit: 950 `not-implemented`, 248 `partial`, 91 `assertion-failed`, and 90 `placeholder-only`.
+- **24** cells are `supported` because they pass the locked strict proof (`style.width=length:px`, `style.height=length:px`, `style.background=color`, plus the 21 secondary alignment cells: `justifyItems` `start`/`center`/`end`/`stretch`, `justifySelf` `auto`/`start`/`center`/`end`/`stretch`, `alignSelf` `auto`/`start`/`center`/`end`/`stretch`, and `alignContent` `start`/`center`/`end`/`stretch`/`spaceBetween`/`spaceAround`/`spaceEvenly`).
+- **1,590** cells are `unsupported`.
+- Unsupported reasons are explicit: 1,153 `not-implemented`, 248 `partial`, 94 `placeholder-only`, 91 `assertion-failed`, and 4 `platform-lacks` (inline/cross/line `baseline` alignment across `justifyItems`, `justifySelf`, `alignSelf`, and `alignContent`).
 
 Partial support is not support. Approximate, lossy, and failed exploratory cells are therefore `unsupported` in `rules/render/ios.json`.
 
@@ -36,13 +37,15 @@ Beyond the conservative cell matrix, the renderer consumes these additive schema
 
 ## Layout path
 
-The explicit expanded-model capture harness has two modes. A job without `layoutTree` keeps the legacy native-layout path: the adapter resolves schema units to numbers, then feeds those numbers into SwiftUI `.frame`, `.padding`, `HStack`/`VStack` spacing and alignment, `Grid`, `.offset`, and `.zIndex`. The three currently supported proof cells use `.frame(width:)`, `.frame(height:)`, `.background(Color)`, and `.offset` for absolute fixture placement. There is no custom adapter layout exception in a supported cell. Broad exploratory rendering also uses those native primitives; properties without a proven native mapping remain `unsupported`.
+The explicit expanded-model capture harness has two modes. A job without `layoutTree` keeps the legacy native-layout path: the adapter resolves schema units to numbers, then feeds those numbers into SwiftUI `.frame`, `.padding`, `HStack`/`VStack` spacing and alignment, `Grid`, `.offset`, and `.zIndex` (plus `DuiFlexLayout` for wrapping, proportional flex, `alignSelf`, and `alignContent`). The three native geometry/color proof cells use `.frame(width:)`, `.frame(height:)`, `.background(Color)`, and `.offset` for absolute fixture placement. Broad exploratory rendering also uses those native primitives; unsupported alignment keywords (`baseline` and unknown keywords), non-applicable native containers, and `unresolved` declarations emit explicit `RenderIssue` diagnostics and orange fallback outlines rather than silent approximations.
 
-A job with `layoutTree` is the shared-layout verification path. `dui layout-boxes` computes the tree outside the simulator with `adapters/render-macos/.build/debug/dui-coretext-measurer` as the JSON-lines measurer. The iOS host compiles the same Apple `CoreTextMeasure.swift` implementation and the same shared-layout schema types as the macOS verification renderer rather than forking them into a UIKit copy. It paints each supplied box and each `textLines` fragment at the supplied coordinates; it does not re-layout, re-wrap, or re-align CSS boxes or text fragments. CSS-styled controls are painted as CSS boxes. Native UIKit chrome is used only for controls proven unstyled with `appearance: auto` (or a platform-native appearance keyword). This remains explicit simulator verification, never the default `dui map` or `dui open` path.
+A job with `layoutTree` is the shared-layout verification path. `dui layout-boxes` computes the tree outside the simulator (with Taffy handling flex/grid geometry including the 21 supported `justifyItems`, `justifySelf`, `alignSelf`, and `alignContent` values, and `adapters/render-macos/.build/debug/dui-coretext-measurer` as the JSON-lines measurer where text measurement is needed). The 21 secondary alignment proof cells run on this path so `IOSSharedLayoutView` paints the precomputed boxes directly without re-laying out, while `baseline`, unknown keywords, and `unresolved` values remain explicitly diagnosed as `unrenderable` / `unresolved` issues. The iOS host compiles the same Apple `CoreTextMeasure.swift` implementation and the same shared-layout schema types as the macOS verification renderer rather than forking them into a UIKit copy. It paints each supplied box and each `textLines` fragment at the supplied coordinates; it does not re-layout, re-wrap, or re-align CSS boxes or text fragments. CSS-styled controls are painted as CSS boxes. Native UIKit chrome is used only for controls proven unstyled with `appearance: auto` (or a platform-native appearance keyword). This remains explicit simulator verification, never the default `dui map` or `dui open` path.
 
 iOS and macOS share Core Text font resolution and fallback, but not the exact font environment: the simulator uses UIKit system fonts while macOS uses AppKit system fonts, and platform font versions can differ. The shared implementation therefore does not claim cross-platform pixel equality. The glyph probe records the iOS measurements beside the macOS measurer output in the PR evidence instead of hiding that difference.
 
 `python3 adapters/render-ios/tools/test_glyph_coverage.py` is the simulator glyph-coverage proof. It measures and paints `한국어 中文 😀` with an intentionally missing first family and requires zero missing glyphs in both operations plus visible non-background glyph pixels.
+
+`python3 adapters/render-ios/tools/test_secondary_alignment.py` verifies all 21 supported secondary alignment values on both the shared `dui-layout` and native SwiftUI paths, the `place-items: center` grid card centering pattern, and 12 negative cases (`baseline`, unknown keywords, and `unresolved` declarations).
 
 ## Locked proof metric
 

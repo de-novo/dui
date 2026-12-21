@@ -268,18 +268,22 @@ def base_styles() -> list[dict[str, Any]]:
 
 
 def target_base_styles(property_name: str) -> list[dict[str, Any]]:
+    height_px = 120 if property_name == "alignContent" else 80
     styles = [
         declaration("width", length(160)),
-        declaration("height", length(80)),
+        declaration("height", length(height_px)),
         declaration("background", color("#e0e0e0")),
     ]
-    if property_name in ("display", "direction", "alignItems", "justifyContent", "wrap", "grow", "shrink", "flexBasis", "rowGap", "columnGap", "gap"):
+    if property_name in (
+        "display", "direction", "alignItems", "alignSelf", "alignContent",
+        "justifyContent", "wrap", "grow", "shrink", "flexBasis", "rowGap", "columnGap", "gap",
+    ):
         styles.insert(0, declaration("display", keyword("flex")))
         if property_name != "direction":
             styles.insert(1, declaration("direction", keyword("row")))
-        if property_name in ("rowGap", "gap"):
+        if property_name in ("rowGap", "gap", "alignContent"):
             styles.insert(2, declaration("wrap", keyword("wrap")))
-    if property_name.startswith("gridTemplate") or property_name.startswith("gridColumn") or property_name.startswith("gridRow"):
+    if property_name in ("justifyItems", "justifySelf") or property_name.startswith("gridTemplate") or property_name.startswith("gridColumn") or property_name.startswith("gridRow"):
         styles.insert(0, declaration("display", keyword("grid")))
     if property_name.startswith("border"):
         is_edge_width = property_name.endswith("Width") and property_name != "borderWidth"
@@ -299,6 +303,75 @@ def target_base_styles(property_name: str) -> list[dict[str, Any]]:
 
 
 def scenario_tree(prefix: str, property_name: str | None, value: dict[str, Any] | None) -> dict[str, Any]:
+    if property_name == "justifyItems":
+        is_stretch = value == keyword("stretch")
+        child_style = [declaration("height", length(24)), declaration("background", color("#2050a0"))]
+        if not is_stretch:
+            child_style.insert(0, declaration("width", length(32)))
+        target_styles = target_base_styles(property_name)
+        if value is not None:
+            target_styles.append(declaration(property_name, value))
+        child = element(f"{prefix}-child-a", child_style)
+        target = element(f"{prefix}-target", target_styles, [child], role="container")
+        return element(f"{prefix}-root", base_styles(), [target], role="container")
+
+    if property_name == "justifySelf":
+        is_stretch = value == keyword("stretch")
+        resolved_keyword = (
+            value.get("value")
+            if isinstance(value, dict) and value.get("kind") == "keyword"
+            else (value.get("resolved", {}).get("value") if isinstance(value, dict) and value.get("kind") == "token" else None)
+        )
+        container_justify = "end" if resolved_keyword in ("auto", "start") else "start"
+        target_styles = target_base_styles(property_name) + [
+            declaration("justifyItems", keyword(container_justify)),
+        ]
+        child_style = [declaration("height", length(24)), declaration("background", color("#2050a0"))]
+        if not is_stretch:
+            child_style.insert(0, declaration("width", length(32)))
+        if value is not None:
+            child_style.append(declaration(property_name, value))
+        child = element(f"{prefix}-child-a", child_style)
+        target = element(f"{prefix}-target", target_styles, [child], role="container")
+        return element(f"{prefix}-root", base_styles(), [target], role="container")
+
+    if property_name == "alignSelf":
+        is_stretch = value == keyword("stretch")
+        resolved_keyword = (
+            value.get("value")
+            if isinstance(value, dict) and value.get("kind") == "keyword"
+            else (value.get("resolved", {}).get("value") if isinstance(value, dict) and value.get("kind") == "token" else None)
+        )
+        container_align = "end" if resolved_keyword in ("auto", "start") else "start"
+        target_styles = target_base_styles(property_name) + [
+            declaration("alignItems", keyword(container_align)),
+        ]
+        child_style = [declaration("width", length(32)), declaration("background", color("#2050a0"))]
+        if not is_stretch:
+            child_style.insert(1, declaration("height", length(24)))
+        if value is not None:
+            child_style.append(declaration(property_name, value))
+        child = element(f"{prefix}-child-a", child_style)
+        target = element(f"{prefix}-target", target_styles, [child], role="container")
+        return element(f"{prefix}-root", base_styles(), [target], role="container")
+
+    if property_name == "alignContent":
+        is_stretch = value == keyword("stretch")
+        child_a_style = [declaration("width", length(100)), declaration("background", color("#2050a0"))]
+        child_b_style = [declaration("width", length(100)), declaration("background", color("#3c8c3c"))]
+        if not is_stretch:
+            child_a_style.insert(1, declaration("height", length(24)))
+            child_b_style.insert(1, declaration("height", length(24)))
+        target_styles = target_base_styles(property_name)
+        if value is not None:
+            target_styles.append(declaration(property_name, value))
+        children = [
+            element(f"{prefix}-child-a", child_a_style),
+            element(f"{prefix}-child-b", child_b_style),
+        ]
+        target = element(f"{prefix}-target", target_styles, children, role="container")
+        return element(f"{prefix}-root", base_styles(), [target], role="container")
+
     child_width = 100 if property_name == "wrap" else 32
     child_boxes = [
         element(f"{prefix}-child-a", [declaration("width", length(child_width)), declaration("height", length(24)), declaration("background", color("#2050a0"))]),

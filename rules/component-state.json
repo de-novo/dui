@@ -36,10 +36,22 @@
         "backdrop"
       ],
       "parts": {
-        "root": "Root",
-        "portal": "Portal",
-        "backdrop": "Overlay",
-        "popup": "Content"
+        "root": [
+          "Root",
+          "Dialog"
+        ],
+        "portal": [
+          "Portal",
+          "DialogPortal"
+        ],
+        "backdrop": [
+          "Overlay",
+          "DialogOverlay"
+        ],
+        "popup": [
+          "Content",
+          "DialogContent"
+        ]
       },
       "versions": {
         "minimum": "1.0.0",
@@ -64,16 +76,675 @@
         "backdrop"
       ],
       "parts": {
-        "root": "Root",
-        "portal": "Portal",
-        "backdrop": "Overlay",
-        "popup": "Content"
+        "root": [
+          "Root",
+          "Dialog"
+        ],
+        "portal": [
+          "Portal",
+          "DialogPortal"
+        ],
+        "backdrop": [
+          "Overlay",
+          "DialogOverlay"
+        ],
+        "popup": [
+          "Content",
+          "DialogContent"
+        ]
       },
       "versions": {
         "minimum": "1.0.0",
         "maximumMajor": 2
       },
       "documentation": "https://www.radix-ui.com/primitives/docs/components/dialog"
+    },
+    {
+      "id": "radix-alert-dialog-1",
+      "package": "@radix-ui/react-alert-dialog",
+      "module": "@radix-ui/react-alert-dialog",
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "backdrop",
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "AlertDialog"
+        ],
+        "portal": [
+          "Portal",
+          "AlertDialogPortal"
+        ],
+        "backdrop": [
+          "Overlay",
+          "AlertDialogOverlay"
+        ],
+        "popup": [
+          "Content",
+          "AlertDialogContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/alert-dialog"
+    },
+    {
+      "id": "radix-ui-umbrella-alert-dialog-1",
+      "package": "radix-ui",
+      "module": "radix-ui",
+      "symbol": "AlertDialog",
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "backdrop",
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "AlertDialog"
+        ],
+        "portal": [
+          "Portal",
+          "AlertDialogPortal"
+        ],
+        "backdrop": [
+          "Overlay",
+          "AlertDialogOverlay"
+        ],
+        "popup": [
+          "Content",
+          "AlertDialogContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/alert-dialog"
+    },
+    {
+      "id": "radix-dropdown-menu-2",
+      "package": "@radix-ui/react-dropdown-menu",
+      "module": "@radix-ui/react-dropdown-menu",
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "DropdownMenu"
+        ],
+        "subRoot": [
+          "Sub",
+          "DropdownMenuSub"
+        ],
+        "portal": [
+          "Portal",
+          "DropdownMenuPortal"
+        ],
+        "popup": [
+          "Content",
+          "DropdownMenuContent",
+          "SubContent",
+          "DropdownMenuSubContent"
+        ]
+      },
+      "versions": {
+        "minimum": "2.0.0",
+        "maximumMajor": 3
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/dropdown-menu"
+    },
+    {
+      "id": "radix-ui-umbrella-dropdown-menu-1",
+      "package": "radix-ui",
+      "module": "radix-ui",
+      "symbol": "DropdownMenu",
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "DropdownMenu"
+        ],
+        "subRoot": [
+          "Sub",
+          "DropdownMenuSub"
+        ],
+        "portal": [
+          "Portal",
+          "DropdownMenuPortal"
+        ],
+        "popup": [
+          "Content",
+          "DropdownMenuContent",
+          "SubContent",
+          "DropdownMenuSubContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/dropdown-menu"
+    },
+    {
+      "id": "radix-popover-1",
+      "package": "@radix-ui/react-popover",
+      "module": "@radix-ui/react-popover",
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "Popover"
+        ],
+        "portal": [
+          "Portal",
+          "PopoverPortal"
+        ],
+        "popup": [
+          "Content",
+          "PopoverContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/popover"
+    },
+    {
+      "id": "radix-ui-umbrella-popover-1",
+      "package": "radix-ui",
+      "module": "radix-ui",
+      "symbol": "Popover",
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "Popover"
+        ],
+        "portal": [
+          "Portal",
+          "PopoverPortal"
+        ],
+        "popup": [
+          "Content",
+          "PopoverContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/popover"
+    },
+    {
+      "id": "radix-tooltip-1",
+      "package": "@radix-ui/react-tooltip",
+      "module": "@radix-ui/react-tooltip",
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "Tooltip"
+        ],
+        "portal": [
+          "Portal",
+          "TooltipPortal"
+        ],
+        "popup": [
+          "Content",
+          "TooltipContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/tooltip"
+    },
+    {
+      "id": "radix-ui-umbrella-tooltip-1",
+      "package": "radix-ui",
+      "module": "radix-ui",
+      "symbol": "Tooltip",
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "Tooltip"
+        ],
+        "portal": [
+          "Portal",
+          "TooltipPortal"
+        ],
+        "popup": [
+          "Content",
+          "TooltipContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/tooltip"
+    },
+    {
+      "id": "radix-hover-card-1",
+      "package": "@radix-ui/react-hover-card",
+      "module": "@radix-ui/react-hover-card",
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "HoverCard"
+        ],
+        "portal": [
+          "Portal",
+          "HoverCardPortal"
+        ],
+        "popup": [
+          "Content",
+          "HoverCardContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/hover-card"
+    },
+    {
+      "id": "radix-ui-umbrella-hover-card-1",
+      "package": "radix-ui",
+      "module": "radix-ui",
+      "symbol": "HoverCard",
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "HoverCard"
+        ],
+        "portal": [
+          "Portal",
+          "HoverCardPortal"
+        ],
+        "popup": [
+          "Content",
+          "HoverCardContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/hover-card"
+    },
+    {
+      "id": "radix-context-menu-2",
+      "package": "@radix-ui/react-context-menu",
+      "module": "@radix-ui/react-context-menu",
+      "openProp": "open",
+      "subDefaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "ContextMenu"
+        ],
+        "subRoot": [
+          "Sub",
+          "ContextMenuSub"
+        ],
+        "portal": [
+          "Portal",
+          "ContextMenuPortal"
+        ],
+        "popup": [
+          "Content",
+          "ContextMenuContent",
+          "SubContent",
+          "ContextMenuSubContent"
+        ]
+      },
+      "versions": {
+        "minimum": "2.0.0",
+        "maximumMajor": 3
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/context-menu"
+    },
+    {
+      "id": "radix-ui-umbrella-context-menu-1",
+      "package": "radix-ui",
+      "module": "radix-ui",
+      "symbol": "ContextMenu",
+      "openProp": "open",
+      "subDefaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "ContextMenu"
+        ],
+        "subRoot": [
+          "Sub",
+          "ContextMenuSub"
+        ],
+        "portal": [
+          "Portal",
+          "ContextMenuPortal"
+        ],
+        "popup": [
+          "Content",
+          "ContextMenuContent",
+          "SubContent",
+          "ContextMenuSubContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/context-menu"
+    },
+    {
+      "id": "radix-menubar-1",
+      "package": "@radix-ui/react-menubar",
+      "module": "@radix-ui/react-menubar",
+      "valueProp": "value",
+      "defaultValueProp": "defaultValue",
+      "itemValueProp": "value",
+      "itemValueAutoGenerated": true,
+      "rootRendersElement": true,
+      "itemRendersElement": false,
+      "itemScopedRoles": [
+        "portal",
+        "popup"
+      ],
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "Menubar"
+        ],
+        "item": [
+          "Menu",
+          "MenubarMenu"
+        ],
+        "subRoot": [
+          "Sub",
+          "MenubarSub"
+        ],
+        "portal": [
+          "Portal",
+          "MenubarPortal"
+        ],
+        "popup": [
+          "Content",
+          "MenubarContent",
+          "SubContent",
+          "MenubarSubContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/menubar"
+    },
+    {
+      "id": "radix-ui-umbrella-menubar-1",
+      "package": "radix-ui",
+      "module": "radix-ui",
+      "symbol": "Menubar",
+      "valueProp": "value",
+      "defaultValueProp": "defaultValue",
+      "itemValueProp": "value",
+      "itemValueAutoGenerated": true,
+      "rootRendersElement": true,
+      "itemRendersElement": false,
+      "itemScopedRoles": [
+        "portal",
+        "popup"
+      ],
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "Menubar"
+        ],
+        "item": [
+          "Menu",
+          "MenubarMenu"
+        ],
+        "subRoot": [
+          "Sub",
+          "MenubarSub"
+        ],
+        "portal": [
+          "Portal",
+          "MenubarPortal"
+        ],
+        "popup": [
+          "Content",
+          "MenubarContent",
+          "SubContent",
+          "MenubarSubContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/menubar"
+    },
+    {
+      "id": "radix-navigation-menu-1",
+      "package": "@radix-ui/react-navigation-menu",
+      "module": "@radix-ui/react-navigation-menu",
+      "valueProp": "value",
+      "defaultValueProp": "defaultValue",
+      "itemValueProp": "value",
+      "itemValueAutoGenerated": true,
+      "rootRendersElement": true,
+      "itemRendersElement": true,
+      "itemScopedRoles": [
+        "popup"
+      ],
+      "forceMountProp": "forceMount",
+      "parts": {
+        "root": [
+          "Root",
+          "NavigationMenu",
+          "Sub",
+          "NavigationMenuSub"
+        ],
+        "item": [
+          "Item",
+          "NavigationMenuItem"
+        ],
+        "popup": [
+          "Content",
+          "NavigationMenuContent"
+        ],
+        "viewport": [
+          "Viewport",
+          "NavigationMenuViewport"
+        ],
+        "indicator": [
+          "Indicator",
+          "NavigationMenuIndicator"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/navigation-menu"
+    },
+    {
+      "id": "radix-ui-umbrella-navigation-menu-1",
+      "package": "radix-ui",
+      "module": "radix-ui",
+      "symbol": "NavigationMenu",
+      "valueProp": "value",
+      "defaultValueProp": "defaultValue",
+      "itemValueProp": "value",
+      "itemValueAutoGenerated": true,
+      "rootRendersElement": true,
+      "itemRendersElement": true,
+      "itemScopedRoles": [
+        "popup"
+      ],
+      "forceMountProp": "forceMount",
+      "parts": {
+        "root": [
+          "Root",
+          "NavigationMenu",
+          "Sub",
+          "NavigationMenuSub"
+        ],
+        "item": [
+          "Item",
+          "NavigationMenuItem"
+        ],
+        "popup": [
+          "Content",
+          "NavigationMenuContent"
+        ],
+        "viewport": [
+          "Viewport",
+          "NavigationMenuViewport"
+        ],
+        "indicator": [
+          "Indicator",
+          "NavigationMenuIndicator"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/navigation-menu"
+    },
+    {
+      "id": "radix-tabs-1",
+      "package": "@radix-ui/react-tabs",
+      "module": "@radix-ui/react-tabs",
+      "valueProp": "value",
+      "defaultValueProp": "defaultValue",
+      "itemValueProp": "value",
+      "rootRendersElement": true,
+      "itemScopedRoles": [
+        "popup"
+      ],
+      "forceMountProp": "forceMount",
+      "parts": {
+        "root": [
+          "Root",
+          "Tabs"
+        ],
+        "popup": [
+          "Content",
+          "TabsContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/tabs"
+    },
+    {
+      "id": "radix-ui-umbrella-tabs-1",
+      "package": "radix-ui",
+      "module": "radix-ui",
+      "symbol": "Tabs",
+      "valueProp": "value",
+      "defaultValueProp": "defaultValue",
+      "itemValueProp": "value",
+      "rootRendersElement": true,
+      "itemScopedRoles": [
+        "popup"
+      ],
+      "forceMountProp": "forceMount",
+      "parts": {
+        "root": [
+          "Root",
+          "Tabs"
+        ],
+        "popup": [
+          "Content",
+          "TabsContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.0.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/tabs"
     }
   ]
 }

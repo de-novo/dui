@@ -27,18 +27,27 @@ pub(crate) struct ComponentStateRule {
     pub(crate) package: String,
     pub(crate) module: String,
     pub(crate) symbol: Option<String>,
-    pub(crate) open_prop: String,
-    pub(crate) default_open_prop: String,
+    pub(crate) open_prop: Option<String>,
+    pub(crate) default_open_prop: Option<String>,
+    pub(crate) sub_default_open_prop: Option<String>,
+    pub(crate) value_prop: Option<String>,
+    pub(crate) default_value_prop: Option<String>,
+    pub(crate) item_value_prop: Option<String>,
+    pub(crate) item_value_auto_generated: bool,
+    pub(crate) root_renders_element: bool,
+    pub(crate) item_renders_element: bool,
+    pub(crate) item_scoped_roles: Vec<String>,
     pub(crate) force_mount_prop: Option<String>,
     /// Roles whose mounted-always override falls back to the enclosing portal part's own value
     /// when the part does not carry the prop itself.
     pub(crate) force_mount_inheriting_roles: Vec<String>,
     pub(crate) modal_prop: Option<String>,
     pub(crate) modal_parts: Vec<String>,
-    /// Presence role to the export name of the part that carries it. The `root` role provides the
-    /// open state to the other parts and renders no element of its own; every other role is mounted
-    /// only while that state holds.
-    pub(crate) parts: BTreeMap<String, String>,
+    /// Presence role to the export names of the parts that carry it. The `root` role provides the
+    /// open or selected-value state to the other parts and renders no element of its own unless
+    /// `root_renders_element` is true; `item` and `subRoot` provide scoped open state; every other
+    /// role is mounted only while that state holds.
+    pub(crate) parts: BTreeMap<String, Vec<String>>,
     pub(crate) minimum: [u64; 3],
     pub(crate) maximum_major: u64,
 }
@@ -47,6 +56,19 @@ pub(crate) fn component_state_rules() -> &'static [ComponentStateRule] {
     static RULES: std::sync::LazyLock<Vec<ComponentStateRule>> =
         std::sync::LazyLock::new(parse_component_state_rules);
     &RULES
+}
+
+fn string_list(rule: &Value, key: &str) -> Vec<String> {
+    rule.get(key)
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn parse_component_state_rules() -> Vec<ComponentStateRule> {
@@ -67,13 +89,40 @@ fn parse_component_state_rules() -> Vec<ComponentStateRule> {
                     .parse::<u64>()
                     .ok()
             };
-            let parts = rule
-                .get("parts")?
-                .as_object()?
-                .iter()
-                .filter_map(|(role, export)| Some((role.clone(), export.as_str()?.to_owned())))
-                .collect::<BTreeMap<_, _>>();
+            let mut parts = BTreeMap::new();
+            for (role, export) in rule.get("parts")?.as_object()? {
+                let exports = if let Some(name) = export.as_str() {
+                    if name.is_empty() {
+                        return None;
+                    }
+                    vec![name.to_owned()]
+                } else {
+                    let items = export.as_array()?;
+                    let names: Vec<String> = items
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .filter(|name| !name.is_empty())
+                        .map(str::to_owned)
+                        .collect();
+                    if names.len() != items.len() || names.is_empty() {
+                        return None;
+                    }
+                    names
+                };
+                parts.insert(role.clone(), exports);
+            }
             if parts.is_empty() {
+                return None;
+            }
+            let open_prop = rule
+                .get("openProp")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            let value_prop = rule
+                .get("valueProp")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            if open_prop.is_none() && value_prop.is_none() {
                 return None;
             }
             Some(ComponentStateRule {
@@ -84,38 +133,47 @@ fn parse_component_state_rules() -> Vec<ComponentStateRule> {
                     .get("symbol")
                     .and_then(Value::as_str)
                     .map(str::to_owned),
-                open_prop: rule.get("openProp")?.as_str()?.to_owned(),
-                default_open_prop: rule.get("defaultOpenProp")?.as_str()?.to_owned(),
+                open_prop,
+                default_open_prop: rule
+                    .get("defaultOpenProp")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                sub_default_open_prop: rule
+                    .get("subDefaultOpenProp")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                value_prop,
+                default_value_prop: rule
+                    .get("defaultValueProp")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                item_value_prop: rule
+                    .get("itemValueProp")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                item_value_auto_generated: rule
+                    .get("itemValueAutoGenerated")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                root_renders_element: rule
+                    .get("rootRendersElement")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                item_renders_element: rule
+                    .get("itemRendersElement")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                item_scoped_roles: string_list(rule, "itemScopedRoles"),
                 force_mount_prop: rule
                     .get("forceMountProp")
                     .and_then(Value::as_str)
                     .map(str::to_owned),
-                force_mount_inheriting_roles: rule
-                    .get("forceMountInheritingRoles")
-                    .and_then(Value::as_array)
-                    .map(|roles| {
-                        roles
-                            .iter()
-                            .filter_map(Value::as_str)
-                            .map(str::to_owned)
-                            .collect()
-                    })
-                    .unwrap_or_default(),
+                force_mount_inheriting_roles: string_list(rule, "forceMountInheritingRoles"),
                 modal_prop: rule
                     .get("modalProp")
                     .and_then(Value::as_str)
                     .map(str::to_owned),
-                modal_parts: rule
-                    .get("modalParts")
-                    .and_then(Value::as_array)
-                    .map(|parts| {
-                        parts
-                            .iter()
-                            .filter_map(Value::as_str)
-                            .map(str::to_owned)
-                            .collect()
-                    })
-                    .unwrap_or_default(),
+                modal_parts: string_list(rule, "modalParts"),
                 parts,
                 minimum: [version(0)?, version(1)?, version(2)?],
                 maximum_major: rule.get("versions")?.get("maximumMajor")?.as_u64()?,
@@ -427,5 +485,80 @@ impl RegistryPackages {
             }
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn component_state_pack_parses_every_rule_with_valid_roles() {
+        let pack: Value =
+            serde_json::from_str(COMPONENT_STATE_PACK).expect("valid component-state.json");
+        let raw_rules = pack
+            .get("componentStateRules")
+            .and_then(Value::as_array)
+            .expect("componentStateRules array");
+        let parsed = component_state_rules();
+        assert_eq!(
+            parsed.len(),
+            raw_rules.len(),
+            "every componentStateRules entry must parse cleanly without silent drops"
+        );
+        let mut ids = BTreeSet::new();
+        for rule in parsed {
+            assert!(ids.insert(rule.id.clone()), "duplicate rule id {}", rule.id);
+            assert!(
+                rule.parts.contains_key("root"),
+                "rule {} must declare a root role",
+                rule.id
+            );
+            assert!(
+                rule.parts
+                    .keys()
+                    .any(|role| !matches!(role.as_str(), "root" | "subRoot" | "item")),
+                "rule {} must declare at least one gated part",
+                rule.id
+            );
+            for role in &rule.force_mount_inheriting_roles {
+                assert!(
+                    rule.parts.contains_key(role),
+                    "rule {} forceMountInheritingRoles references unknown role {role}",
+                    rule.id
+                );
+            }
+            for role in &rule.modal_parts {
+                assert!(
+                    rule.parts.contains_key(role),
+                    "rule {} modalParts references unknown role {role}",
+                    rule.id
+                );
+            }
+            for role in &rule.item_scoped_roles {
+                assert!(
+                    rule.parts.contains_key(role),
+                    "rule {} itemScopedRoles references unknown role {role}",
+                    rule.id
+                );
+            }
+            if rule.parts.contains_key("subRoot") {
+                assert!(
+                    rule.open_prop.is_some(),
+                    "rule {} declares subRoot without openProp",
+                    rule.id
+                );
+            }
+            if rule.value_prop.is_some()
+                && (rule.parts.contains_key("item") || !rule.item_scoped_roles.is_empty())
+            {
+                assert!(
+                    rule.item_value_prop.is_some(),
+                    "rule {} uses item-scoped value gating without itemValueProp",
+                    rule.id
+                );
+            }
+        }
     }
 }

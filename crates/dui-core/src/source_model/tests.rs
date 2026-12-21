@@ -2123,3 +2123,52 @@ fn grid_template_areas_and_grid_line_round_trip_and_validate_rectangles() {
         );
     }
 }
+
+#[test]
+fn executed_document_determinism_validates_and_rejects_malformed_inputs() {
+    let mut valid = reference();
+    valid["executedDocument"] = json!({
+        "url": "https://app.example.test/",
+        "servedRoot": "file:///app/",
+        "determinism": {
+            "schemaVersion": 1,
+            "fixedNow": 1735689600000_i64,
+            "seed": 7743330_u32,
+            "locale": "en-US",
+            "timezone": "UTC",
+            "clockReads": 2,
+            "randomReads": 4
+        }
+    });
+    assert!(
+        rust_errors(&valid).is_empty(),
+        "valid executedDocument.determinism must pass: {:?}",
+        rust_errors(&valid)
+    );
+
+    for (label, bad_det) in [
+        (
+            "zero schemaVersion",
+            json!({"schemaVersion": 0, "fixedNow": 0, "seed": 1, "locale": "en-US", "timezone": "UTC"}),
+        ),
+        (
+            "empty locale",
+            json!({"schemaVersion": 1, "fixedNow": 0, "seed": 1, "locale": "", "timezone": "UTC"}),
+        ),
+        (
+            "empty timezone",
+            json!({"schemaVersion": 1, "fixedNow": 0, "seed": 1, "locale": "en-US", "timezone": ""}),
+        ),
+    ] {
+        let mut invalid = reference();
+        invalid["executedDocument"] = json!({
+            "url": "https://app.example.test/",
+            "servedRoot": "file:///app/",
+            "determinism": bad_det
+        });
+        assert!(
+            !rust_errors(&invalid).is_empty(),
+            "invalid executedDocument.determinism ({label}) must fail validation"
+        );
+    }
+}

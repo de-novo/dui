@@ -1,4 +1,5 @@
 # 웹 뷰어 아키텍처
+> 2026-12-21: 영어판의 Reference comparison provenance 절에 선택적 Chrome 레퍼런스 캡처의 결정적 환경 주입(`fixedNow`, `seed`, `locale`, `timezone`, `Accept-Language`, 브라우저 `uiLanguage`/`fontMinimums` 기록 및 `dui expand` 전달)과 레거시 미시드 레퍼런스의 시계·난수 의존 행 `unverified` (`legacy-unseeded-reference`) 분리 및 재캡처 명령이 추가되었다(#998). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 저장된 `dui map` 아카이브가 `source-model.json` 옆에 `dui-expand`로 생성한 추가적인 schema-v1 `expanded-model.json`과 `graph.expandedModel`/`report.expandedModel` 및 화면 노드 참조를 함께 기록한다는 설명이 추가되었다(#1611, #1494). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판의 정적 문서 shadow tree 동작이 갱신되었다. light DOM은 shadow content의 증거가 되지 않으며, 정확한 default-slot 또는 empty-live-region projection만 보수적으로 사용할 수 있다. represented/closed/truncated 같은 미지의 내용은 unverified로 남고 malformed execution evidence는 static fallback을 유지한다(#1350). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 프레임워크 라우트 인벤토리 실행이 프로젝트 루트 `tsconfig.json`의 official TypeScript program에서 선택된 TypeScript source files만 검사하고 component markup은 파싱하지 않으며, 누락되거나 사용할 수 없는 설정/설치를 `compiler-oracle-unavailable` diagnostic으로 기록한다는 설명이 추가되었다(#1562). 이 번역은 아직 반영하지 않았다.
@@ -388,7 +389,7 @@ npmgraph 기록에서 화면 노드 2개, 출처와 선택자 근거가 붙은 �
 
 **화면 찾기** 또는 `Cmd+K` / `Ctrl+K`로 캡처된 경로를 검색한다. 방향키로 결과를 이동하고 Enter로 선택한 화면을 연다. 네이티브 데스크톱 지도에서도 경로와 표시 이름으로 검색할 수 있다. Esc를 누르면 화면 찾기 버튼으로 키보드 포커스가 돌아간다. 데스크톱 지도에서는 미니맵을 켜고 끌 수 있다. `/`에서 정상 응답을 받은 문서가 마운트 중 동일 출처의 다른 경로로 이동하면 상세 패널에 요청 경로와 관측된 목적지가 표시된다.
 
-새 Chromium 캡처는 CLI·MCP의 `inspect`와 웹·데스크톱 검사기에 `screenEvidence`를 제공합니다. 캡처 상태는 캡처 검사의 결과입니다. 화면 검증에는 성공한 문서 응답, 요청 경로 도달(또는 허용된 시작 경로 리디렉션), 페이지 안정화, 프로젝트의 `readySelector`와 일치하는 보이는 요소가 필요합니다. 기본 준비 조건만 사용하면 화면은 미검증으로 남습니다. 같은 출처의 canonical 링크가 하나이면 선언한 주소와 실제 도착 경로를 자동 비교합니다. 검사기에서 실제 페이지 제목을 확인할 수 있습니다. 기존 아카이브는 당시 기록한 근거를 유지합니다.
+새 Chromium 캡처는 CLI·MCP의 `inspect`와 웹·데스크톱 검사기에 `screenEvidence`를 제공합니다. 캡처 상태는 캡처 검사의 결과입니다. 화면 검증에는 성공한 문서 응답, 요청 경로 도달(또는 허용된 시작 경로 리디렉션), 페이지 안정화, 프로젝트의 `readySelector`와 일치하는 보이는 요소가 필요합니다. 기본 준비 조건만 사용하면 화면은 미검증으로 남습니다. 같은 출처의 canonical 링크가 하나이면 선언한 주소와 실제 도착 경로를 자동 비교합니다. 검사기에서 실제 페이지 제목을 확인할 수 있습니다. `mock`, `hybrid`, `live` 모드에서 추적된 런타임 API 호출은 `observation.apiResponses`에 `status`, `provenance`와 함께 응답 본문을 관측할 수 있을 때만 선택적 `sha256`(정확한 응답 본문 바이트의 소문자 16진수 SHA-256)과 `bytes`(바이트 길이)를 기록합니다. 본문을 얻을 수 없으면 `sha256`과 `bytes`를 생략하며 원문 본문은 절대 저장하지 않습니다. 기존 아카이브는 당시 기록한 근거를 유지합니다.
 
 웹 뷰어의 **요소 인스펙터**에서 **요소 프레임**을 켜면 캡처에 기록된 요소의 경계가 보입니다. **정렬 가이드**를 켜면 선택한 요소의 가장자리나 두 컨트롤 사이의 정렬 차이를 볼 수 있습니다. 두 기능은 각각 켜고 끌 수 있으며 기본값은 꺼짐입니다. 뷰어는 같은 화면·시나리오·상태·언어에서 식별할 수 있는 형제 컨트롤을 가장 가까운 좁은 폭과 넓은 폭의 캡처와 비교합니다. 양쪽에서 가장자리나 중심선이 1 CSS 픽셀 이내로 맞았는데 선택한 폭에서 그 정렬이 모두 깨지면 해당 컨트롤 쌍, 차이, 비교한 폭을 표시합니다. 의도한 반응형 배치 변화도 표시될 수 있습니다. 비교 근거가 부족해도 기록된 요소 경계는 직접 확인할 수 있습니다. Chromium에서 긴 페이지를 촬영할 때는 세로 스크롤바가 차지하던 공간을 유지합니다. 이전 아카이브에는 브라우저가 촬영 시 배치를 바꾸기 전에 측정한 좌표가 있을 수 있습니다. PNG와 프레임이 일치하지 않으면 해당 페이지를 다시 캡처하세요.
 

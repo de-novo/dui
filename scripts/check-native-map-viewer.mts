@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { decodeOverview } from "./lib/overview.ts";
 import { withChromiumPage } from "./chromium-page.mts";
 import { startDuiOpen } from "./dui-open.mts";
-import { viewerViewports } from "./verify-viewer-themes.mts";
+import { gpuiViewports as viewerViewports } from "./verify-gpui-viewer.mts";
 
 export async function verifyNativeMapViewer(archiveDir: string) {
   const { screens, screenDiscovery } = decodeOverview(
