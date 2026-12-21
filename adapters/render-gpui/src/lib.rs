@@ -3646,7 +3646,19 @@ fn svg_attr_name(name: &str) -> Option<String> {
         "strokeMiterlimit" => "stroke-miterlimit".to_owned(),
         "fillRule" => "fill-rule".to_owned(),
         "clipRule" => "clip-rule".to_owned(),
-        "className" | "onClick" | "onPointerDown" | "onMouseDown" => return None,
+        "clipPath" => "clip-path".into(),
+        "stopColor" => "stop-color".into(),
+        "stopOpacity" => "stop-opacity".into(),
+        "fillOpacity" => "fill-opacity".into(),
+        "strokeOpacity" => "stroke-opacity".into(),
+        "strokeDasharray" => "stroke-dasharray".into(),
+        "strokeDashoffset" => "stroke-dashoffset".into(),
+        "textAnchor" => "text-anchor".into(),
+        "fontSize" => "font-size".into(),
+        "fontFamily" => "font-family".into(),
+        "xlinkHref" | "xlink:href" => "href".into(),
+        "style" | "xmlns" | "xmlns:xlink" | "className" | "onClick" | "onPointerDown"
+        | "onMouseDown" => return None,
         _ => name.to_owned(),
     })
 }
@@ -3684,12 +3696,22 @@ fn collect_svg_model_ids(node: &Value, out: &mut Vec<(String, String)>) {
     }
 }
 
-fn serialize_svg_node(node: &Value, out: &mut String, depth: usize) -> Result<(), String> {
+fn serialize_svg_node(
+    node: &Value,
+    out: &mut String,
+    depth: usize,
+    text_parent: bool,
+    color: Option<u32>,
+) -> Result<(), String> {
     if depth > 32 {
         return Err("inline SVG nesting is deeper than the renderer bound".to_owned());
     }
     if node.get("kind").and_then(Value::as_str) == Some("text") {
         let text = text_content(node).map_err(|error| error.to_owned())?;
+        if text_parent {
+            out.push_str(&xml_escape(&text));
+            return Ok(());
+        }
         if text.trim().is_empty() {
             return Ok(());
         }
@@ -3702,6 +3724,10 @@ fn serialize_svg_node(node: &Value, out: &mut String, depth: usize) -> Result<()
     if !matches!(
         tag,
         "svg"
+            | "text"
+            | "tspan"
+            | "title"
+            | "desc"
             | "circle"
             | "ellipse"
             | "line"
@@ -3729,6 +3755,7 @@ fn serialize_svg_node(node: &Value, out: &mut String, depth: usize) -> Result<()
     if depth == 0 {
         out.push_str(" xmlns=\"http://www.w3.org/2000/svg\"");
     }
+    let mut attrs = BTreeMap::new();
     if let Some(props) = node.get("props").and_then(Value::as_object) {
         for (name, expr) in props {
             let Some(attr) = svg_attr_name(name) else {
@@ -3748,12 +3775,81 @@ fn serialize_svg_node(node: &Value, out: &mut String, depth: usize) -> Result<()
                     return Err(format!("inline SVG attribute {name} is not scalar"));
                 }
             };
-            out.push(' ');
-            out.push_str(&attr);
-            out.push_str("=\"");
-            out.push_str(&xml_escape(&text));
-            out.push('"');
+            if !attr
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+                || (attr == "href" && !text.starts_with('#'))
+            {
+                return Err(format!("unsupported inline SVG attribute {name}"));
+            }
+            // SVG 2 href takes precedence over its legacy xlink alias.
+            if name == "href" || !attrs.contains_key(&attr) {
+                attrs.insert(attr, text);
+            }
         }
+    }
+    for declaration in node["style"].as_array().into_iter().flatten() {
+        let v = &declaration["value"];
+        let key = declaration["property"].as_str().unwrap_or_default();
+        let Some(raw) = v["value"].as_str() else {
+            if let Some(num) = v["value"].as_f64() {
+                let attr = match (key, v["kind"].as_str(), v["unit"].as_str()) {
+                    ("strokeWidth", Some("length"), Some("px")) => "stroke-width",
+                    ("fontSize", Some("length"), Some("px")) => "font-size",
+                    ("fillOpacity", Some("number"), _) => "fill-opacity",
+                    ("strokeOpacity", Some("number"), _) => "stroke-opacity",
+                    _ => continue,
+                };
+                attrs.insert(attr.into(), num.to_string());
+            }
+            continue;
+        };
+        let attr = match key {
+            "fillPaint" => "fill",
+            "strokePaint" => "stroke",
+            "color" => "color",
+            _ => continue,
+        };
+        if (v["kind"] == "color" && parse_color(raw).is_some())
+            || (attr != "color" && v["kind"] == "keyword" && raw == "none")
+        {
+            attrs.insert(attr.into(), raw.to_owned());
+        }
+    }
+    if depth == 0
+        && !attrs.contains_key("color")
+        && let Some(c) = color
+    {
+        attrs.insert(
+            "color".into(),
+            if c & 255 == 255 {
+                format!("#{:06x}", c >> 8)
+            } else {
+                format!("#{c:08x}")
+            },
+        );
+    }
+    for (attr, text) in attrs {
+        if matches!(
+            attr.as_str(),
+            "fill" | "stroke" | "clip-path" | "mask" | "filter"
+        ) && text.to_ascii_lowercase().contains("url(")
+            && !text
+                .trim()
+                .strip_prefix("url(")
+                .and_then(|s| s.strip_suffix(')'))
+                .is_some_and(|s| {
+                    let id = s.trim().trim_matches(['\'', '"']);
+                    id.starts_with('#') && !id.contains(['(', ')'])
+                })
+        {
+            return Err(format!("inline SVG {attr} requires a local fragment"));
+        }
+        out.push(' ');
+        out.push_str(&attr);
+        out.push_str("=\"");
+        out.push_str(&xml_escape(&text));
+        out.push('"');
     }
     if literal_prop(node, "id").is_none()
         && let Some(dom_id) = svg_dom_id(node)
@@ -3762,10 +3858,9 @@ fn serialize_svg_node(node: &Value, out: &mut String, depth: usize) -> Result<()
         out.push_str(&xml_escape(&dom_id));
         out.push('"');
     }
-    let children = node
-        .get("children")
-        .and_then(Value::as_array)
-        .cloned()
+    let children = node["children"]
+        .as_array()
+        .map(Vec::as_slice)
         .unwrap_or_default();
     if children.is_empty() {
         out.push_str("/>");
@@ -3773,7 +3868,13 @@ fn serialize_svg_node(node: &Value, out: &mut String, depth: usize) -> Result<()
     }
     out.push('>');
     for child in children {
-        serialize_svg_node(&child, out, depth + 1)?;
+        serialize_svg_node(
+            child,
+            out,
+            depth + 1,
+            matches!(tag, "text" | "tspan" | "title" | "desc"),
+            color,
+        )?;
     }
     out.push_str("</");
     out.push_str(tag);
@@ -3783,16 +3884,7 @@ fn serialize_svg_node(node: &Value, out: &mut String, depth: usize) -> Result<()
 
 fn serialized_inline_svg(node: &Value, color: Option<u32>) -> Result<String, String> {
     let mut out = String::new();
-    serialize_svg_node(node, &mut out, 0)?;
-    if out.contains("currentColor") {
-        let color = color.unwrap_or(0x000000ff);
-        let css = if color & 0xff == 0xff {
-            format!("#{:06x}", color >> 8)
-        } else {
-            format!("#{:08x}", color)
-        };
-        out = out.replacen("currentColor", &css, usize::MAX);
-    }
+    serialize_svg_node(node, &mut out, 0, false, color)?;
     Ok(out)
 }
 
@@ -3814,13 +3906,37 @@ fn svg_viewbox(node: &Value) -> Option<(f32, f32, f32, f32)> {
     }
 }
 
+fn svg_options(svg: &str) -> usvg::Options<'static> {
+    let mut options = usvg::Options {
+        image_href_resolver: usvg::ImageHrefResolver {
+            resolve_data: Box::new(|_, _, _| None),
+            resolve_string: Box::new(|_, _| None),
+        },
+        ..Default::default()
+    };
+    if svg.contains("<text") {
+        static FONTS: std::sync::OnceLock<std::sync::Arc<usvg::fontdb::Database>> =
+            std::sync::OnceLock::new();
+        options.fontdb = FONTS
+            .get_or_init(|| {
+                let mut db = usvg::fontdb::Database::new();
+                db.load_font_data(damascene_fonts_roboto::ROBOTO_REGULAR.to_vec());
+                db.set_sans_serif_family("Roboto");
+                std::sync::Arc::new(db)
+            })
+            .clone();
+        options.font_family = "Roboto".into();
+    }
+    options
+}
+
 fn record_svg_geometry(
     svg: &str,
     model: &Value,
     bounds: Bounds<Pixels>,
     recorder: &BoundsRecorder,
 ) {
-    let Ok(tree) = usvg::Tree::from_str(svg, &usvg::Options::default()) else {
+    let Ok(tree) = usvg::Tree::from_str(svg, &svg_options(svg)) else {
         return;
     };
     let mut ids = Vec::new();
@@ -5648,7 +5764,106 @@ mod tests {
         let serialized = serialized_inline_svg(&svg, Some(0xff0000ff)).expect("serializable svg");
         assert!(serialized.contains("xmlns=\"http://www.w3.org/2000/svg\""));
         assert!(serialized.contains("stroke-width=\"2.5\""));
-        assert!(serialized.contains("stroke=\"#ff0000\""));
+        assert!(serialized.contains("color=\"#ff0000\""));
+        assert!(serialized.contains("stroke=\"currentColor\""));
+    }
+
+    #[test]
+    fn inline_svg_rasterizes_clipped_gradient_local_use_and_mixed_text() {
+        let el = |tag: &str, attrs: &[(&str, &str)], children: Vec<Value>| {
+            let props = attrs
+                .iter()
+                .map(|(k, v)| (k.to_string(), json!({"kind":"literal","value":v})))
+                .collect::<serde_json::Map<_, _>>();
+            json!({"kind":"element","tag":tag,"props":props,"children":children})
+        };
+        let text = |s: &str| json!({"kind":"text","parts":[{"kind":"literal","value":s}]});
+        let defs = el(
+            "defs",
+            &[],
+            vec![
+                el(
+                    "linearGradient",
+                    &[("id", "shade")],
+                    vec![
+                        el("stop", &[("offset", "0"), ("stopColor", "#ff0000")], vec![]),
+                        el(
+                            "stop",
+                            &[("offset", "1"), ("stop-color", "#0000ff")],
+                            vec![],
+                        ),
+                    ],
+                ),
+                el(
+                    "clipPath",
+                    &[("id", "limit")],
+                    vec![el("rect", &[("width", "48"), ("height", "12")], vec![])],
+                ),
+                el(
+                    "path",
+                    &[
+                        ("id", "curve"),
+                        ("d", "M0 0H64V12H0Z"),
+                        ("fill", "url(#shade)"),
+                    ],
+                    vec![],
+                ),
+            ],
+        );
+        let mut label = el(
+            "text",
+            &[
+                ("x", "1"),
+                ("y", "30"),
+                ("fill", "red"),
+                ("style", "fill: blue"),
+            ],
+            vec![text("A&"), el("tspan", &[], vec![text("B")]), text("C")],
+        );
+        label["style"] =
+            json!([{"property":"fillPaint","value":{"kind":"color","value":"#00ff00"}}]);
+        let node = el(
+            "svg",
+            &[("viewBox", "0 0 64 32")],
+            vec![
+                defs,
+                el(
+                    "use",
+                    &[("xlink:href", "#curve"), ("clipPath", "url(#limit)")],
+                    vec![],
+                ),
+                label,
+            ],
+        );
+        let svg = serialized_inline_svg(&node, None).expect("serialize");
+        assert!(svg.contains("A&amp;<tspan>B</tspan>C"));
+        assert!(!svg.contains("fill: blue"));
+        let tree = usvg::Tree::from_str(&svg, &svg_options(&svg)).expect("valid svg");
+        let mut pixels = resvg::tiny_skia::Pixmap::new(64, 32).expect("pixmap");
+        resvg::render(
+            &tree,
+            resvg::tiny_skia::Transform::identity(),
+            &mut pixels.as_mut(),
+        );
+        let data = pixels.pixels();
+        assert!(data[4].red() > data[4].blue());
+        assert!(data[44].blue() > data[44].red());
+        assert_eq!(data[54].alpha(), 0);
+        assert!(
+            data[64 * 14..]
+                .iter()
+                .any(|p| p.green() > 0 && p.red() == 0 && p.blue() == 0)
+        );
+    }
+
+    #[test]
+    fn inline_svg_rejects_external_references() {
+        let path = json!({"kind":"element","tag":"path","props":{"fill":{"kind":"literal","value":"url(https://example.org/a.svg#shade)"}}});
+        assert!(serialized_inline_svg(&path, None).is_err());
+        for key in ["href", "xlink:href", "xlinkHref"] {
+            let n = json!({"kind":"element","tag":"use","props":{(key):{"kind":"literal","value":"file:///tmp/icon.svg#path"}}});
+            assert!(serialized_inline_svg(&n, None).is_err());
+        }
     }
 
     #[test]
