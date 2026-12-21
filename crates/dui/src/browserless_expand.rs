@@ -5488,10 +5488,10 @@ fn copy_static_document_evidence(
         .and_then(|props| props.get("data-dui-execution-xpath"))
         .and_then(html_attribute_string);
     let runtime_inline_style = node
-        .get_mut("props")
-        .and_then(Value::as_object_mut)
-        .and_then(|props| props.remove(RUNTIME_INLINE_STYLE_PROP))
-        .and_then(|value| html_attribute_string(&value));
+        .get("props")
+        .and_then(Value::as_object)
+        .and_then(|props| props.get(RUNTIME_INLINE_STYLE_PROP))
+        .and_then(html_attribute_string);
     if let Some(xpath) = xpath
         && let Some(shipped) = paths.get(xpath.as_str())
         && let Some(original) = evidence.get(*shipped)
