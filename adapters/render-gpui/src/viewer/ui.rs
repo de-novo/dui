@@ -1045,6 +1045,16 @@ impl Render for Viewer {
             .as_ref()
             .map(|e| format!("Archive unavailable · {e}"))
             .or_else(|| {
+                self.loading_project.map(|idx| {
+                    let name = self
+                        .projects
+                        .get(idx)
+                        .map(|p| p.entry.name.as_str())
+                        .unwrap_or("project");
+                    format!("Loading {name}…")
+                })
+            })
+            .or_else(|| {
                 self.visible.is_empty().then(|| {
                     if self.filter.is_empty() {
                         "No screens in archive".into()
