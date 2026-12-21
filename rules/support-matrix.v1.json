@@ -9960,7 +9960,7 @@
           "total": 8
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 8
         },
         "gtk": {
@@ -10036,7 +10036,7 @@
           "total": 9
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 9
         },
         "gtk": {
@@ -17627,7 +17627,7 @@
         "total": 1623
       },
       "gpui": {
-        "supported": 368,
+        "supported": 377,
         "total": 2259
       },
       "gtk": {

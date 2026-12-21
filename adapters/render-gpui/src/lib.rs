@@ -1277,7 +1277,7 @@ fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
     limits.max_alloc = Some(128 * 1024 * 1024);
     reader.limits(limits);
     let mut data = reader.decode().ok()?.into_rgba8();
-    for pixel in data.chunks_exact_mut(4) {
+    for pixel in data.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
     Some(Arc::new(gpui::RenderImage::new(
@@ -1798,8 +1798,8 @@ fn decoration_detail_relevant(property: &str, line_value: Option<&str>) -> bool 
     let any_line = lines
         .iter()
         .any(|line| matches!(*line, "underline" | "overline" | "line-through"));
-    let underline = lines.iter().any(|line| *line == "underline");
-    let underline_or_overline = underline || lines.iter().any(|line| *line == "overline");
+    let underline = lines.contains(&"underline");
+    let underline_or_overline = underline || lines.contains(&"overline");
     match property {
         "textDecorationColor" | "textDecorationStyle" | "textDecorationThickness" => any_line,
         "textUnderlineOffset" | "textUnderlinePosition" => underline,
@@ -1981,6 +1981,50 @@ fn apply_values(
                 "unknown justification keyword",
             ));
         }
+    }
+    if let Some(value) = values.get("justifyItems") {
+        used.insert("justifyItems");
+        let reason = match value {
+            RValue::Keyword(keyword) => match keyword.as_str() {
+                "start" | "center" | "end" | "stretch" => {
+                    "GPUI Style has no public justify_items field"
+                }
+                "baseline" => {
+                    "inline-axis baseline alignment is not supported by dui-layout or GPUI"
+                }
+                _ => "unknown inline-alignment keyword",
+            },
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => "unknown inline-alignment keyword",
+        };
+        issues.push(unsupported("justifyItems", reason));
+    }
+    if let Some(value) = values.get("justifySelf") {
+        used.insert("justifySelf");
+        let reason = match value {
+            RValue::Keyword(keyword) => match keyword.as_str() {
+                "auto" | "start" | "center" | "end" | "stretch" => {
+                    "GPUI Style has no public justify_self field"
+                }
+                "baseline" => {
+                    "inline-axis baseline alignment is not supported by dui-layout or GPUI"
+                }
+                _ => "unknown inline self-alignment keyword",
+            },
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => "unknown inline self-alignment keyword",
+        };
+        issues.push(unsupported("justifySelf", reason));
     }
     for (property, grow) in [("grow", true), ("shrink", false)] {
         if let Some(RValue::Number(number)) = values.get(property) {
@@ -6009,6 +6053,135 @@ mod tests {
             assert_eq!(
                 after_count, 0,
                 "{property} stayed a false positive after stamping CSS initials: {after:?}"
+            );
+        }
+    }
+
+    fn justify_model(container_value: Value, child_value: Option<Value>) -> Value {
+        let mut child_style = vec![
+            decl("width", json!({"kind": "length", "value": 40, "unit": "px"})),
+            decl("height", json!({"kind": "length", "value": 20, "unit": "px"})),
+        ];
+        if let Some(value) = child_value {
+            child_style.push(decl("justifySelf", value));
+        }
+        json!({
+            "schemaVersion": 1,
+            "documentStyle": {
+                "rootFontSize": {"value": 16, "unit": "px"}
+            },
+            "components": [{
+                "id": "comp:justify",
+                "name": "Justify",
+                "root": {
+                    "kind": "element",
+                    "id": "node:root",
+                    "tag": "div",
+                    "style": [
+                        decl("display", keyword_value("grid")),
+                        decl("width", json!({"kind": "length", "value": 240, "unit": "px"})),
+                        decl("height", json!({"kind": "length", "value": 100, "unit": "px"})),
+                        decl("justifyItems", container_value)
+                    ],
+                    "children": [{
+                        "kind": "element",
+                        "id": "node:child",
+                        "tag": "div",
+                        "style": child_style,
+                        "children": []
+                    }]
+                }
+            }]
+        })
+    }
+
+    #[test]
+    fn shared_mode_accepts_proven_justify_items_and_self_while_legacy_reports_fallback() {
+        for container_keyword in ["start", "center", "end", "stretch"] {
+            for child_keyword in ["auto", "start", "center", "end", "stretch"] {
+                let model = justify_model(
+                    keyword_value(container_keyword),
+                    Some(keyword_value(child_keyword)),
+                );
+                let shared_report = analyze_model(&model, &env());
+                assert!(
+                    shared_report.unrenderable.is_empty(),
+                    "shared mode unexpectedly rejected justifyItems:{container_keyword} justifySelf:{child_keyword}: {shared_report:?}"
+                );
+                assert!(
+                    shared_report.unresolved.is_empty(),
+                    "shared mode unexpectedly reported unresolved for justifyItems:{container_keyword} justifySelf:{child_keyword}: {shared_report:?}"
+                );
+
+                let legacy_report = analyze_for_layout(&model, &env(), false);
+                let justify_items = legacy_report
+                    .unrenderable
+                    .iter()
+                    .find(|item| item.property == "justifyItems")
+                    .expect("legacy mode must report justifyItems fallback marker");
+                assert!(
+                    justify_items.reason.contains("justify_items"),
+                    "{justify_items:?}"
+                );
+                let justify_self = legacy_report
+                    .unrenderable
+                    .iter()
+                    .find(|item| item.property == "justifySelf")
+                    .expect("legacy mode must report justifySelf fallback marker");
+                assert!(
+                    justify_self.reason.contains("justify_self"),
+                    "{justify_self:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn justify_items_and_self_baseline_unknown_and_unresolved_stay_explicitly_reported() {
+        let baseline_model =
+            justify_model(keyword_value("baseline"), Some(keyword_value("baseline")));
+        for shared in [true, false] {
+            let report = analyze_for_layout(&baseline_model, &env(), shared);
+            for property in ["justifyItems", "justifySelf"] {
+                let issue = report
+                    .unrenderable
+                    .iter()
+                    .find(|item| item.property == property)
+                    .unwrap_or_else(|| {
+                        panic!("shared={shared} must report {property}:baseline as unrenderable")
+                    });
+                assert!(
+                    issue.reason.contains("baseline"),
+                    "shared={shared} {property}: {issue:?}"
+                );
+            }
+        }
+
+        let unknown_model =
+            justify_model(keyword_value("left"), Some(keyword_value("self-end")));
+        let unknown_report = analyze_model(&unknown_model, &env());
+        for property in ["justifyItems", "justifySelf"] {
+            assert!(
+                unknown_report
+                    .unrenderable
+                    .iter()
+                    .any(|item| item.property == property),
+                "shared mode must report unknown {property} keyword: {unknown_report:?}"
+            );
+        }
+
+        let unresolved_model = justify_model(
+            json!({"kind": "unresolved", "raw": "safe center"}),
+            Some(json!({"kind": "unresolved", "raw": "legacy right"})),
+        );
+        let unresolved_report = analyze_model(&unresolved_model, &env());
+        for property in ["justifyItems", "justifySelf"] {
+            assert!(
+                unresolved_report
+                    .unresolved
+                    .iter()
+                    .any(|item| item.property == property),
+                "shared mode must preserve unresolved {property}: {unresolved_report:?}"
             );
         }
     }

@@ -1,5 +1,5 @@
 {
-  "count": 368,
+  "count": 377,
   "cells": [
     {
       "cell": "style.width=length:px",
@@ -2889,6 +2889,87 @@
         "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceEvenly.1440x920.assert.json"
       },
       "mapping": "shared dui-layout applies justifyContent:spaceEvenly and the renderer paints the resulting main-axis distribution"
+    },
+    {
+      "cell": "style.justifyItems=start",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyItems__start.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyItems__start.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyItems__start.1440x920.assert.json"
+      },
+      "mapping": "shared dui-layout applies justifyItems:start and the renderer paints the resulting precomputed inline-axis positions"
+    },
+    {
+      "cell": "style.justifyItems=center",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyItems__center.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyItems__center.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyItems__center.1440x920.assert.json"
+      },
+      "mapping": "shared dui-layout applies justifyItems:center and the renderer paints the resulting precomputed inline-axis positions"
+    },
+    {
+      "cell": "style.justifyItems=end",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyItems__end.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyItems__end.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyItems__end.1440x920.assert.json"
+      },
+      "mapping": "shared dui-layout applies justifyItems:end and the renderer paints the resulting precomputed inline-axis positions"
+    },
+    {
+      "cell": "style.justifyItems=stretch",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyItems__stretch.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyItems__stretch.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyItems__stretch.1440x920.assert.json"
+      },
+      "mapping": "shared dui-layout applies justifyItems:stretch and the renderer paints the resulting stretched inline-axis geometry"
+    },
+    {
+      "cell": "style.justifySelf=auto",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifySelf__auto.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifySelf__auto.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifySelf__auto.1440x920.assert.json"
+      },
+      "mapping": "shared dui-layout applies justifySelf:auto and the renderer paints the resulting precomputed inline-axis box"
+    },
+    {
+      "cell": "style.justifySelf=start",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifySelf__start.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifySelf__start.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifySelf__start.1440x920.assert.json"
+      },
+      "mapping": "shared dui-layout applies justifySelf:start and the renderer paints the resulting precomputed inline-axis box"
+    },
+    {
+      "cell": "style.justifySelf=center",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifySelf__center.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifySelf__center.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifySelf__center.1440x920.assert.json"
+      },
+      "mapping": "shared dui-layout applies justifySelf:center and the renderer paints the resulting precomputed inline-axis box"
+    },
+    {
+      "cell": "style.justifySelf=end",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifySelf__end.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifySelf__end.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifySelf__end.1440x920.assert.json"
+      },
+      "mapping": "shared dui-layout applies justifySelf:end and the renderer paints the resulting precomputed inline-axis box"
+    },
+    {
+      "cell": "style.justifySelf=stretch",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifySelf__stretch.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifySelf__stretch.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifySelf__stretch.1440x920.assert.json"
+      },
+      "mapping": "shared dui-layout applies justifySelf:stretch and the renderer paints the resulting stretched inline-axis box"
     },
     {
       "cell": "style.wrap=wrap",
