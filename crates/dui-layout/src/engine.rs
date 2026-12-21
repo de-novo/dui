@@ -1255,7 +1255,7 @@ pub fn resolved_text_style(
     let mut parent = ComputedStyle::default();
     let mut root_line_height = None;
     for (index, element) in ancestors.iter().enumerate() {
-        let mut style = compute_style(&element.style, &parent, env);
+        let mut style = compute_element_style(element, &parent, env);
         let element_env = apply_element_zoom(&mut style, env);
         let (next, line_height) = font_environment(
             &mut style,
@@ -2316,6 +2316,16 @@ fn container_fallback_line_height(style: &TextStyle, normal_line_height: Option<
     normal_line_height.unwrap_or_else(|| effective_line_height(style))
 }
 
+fn compute_element_style(
+    element: &sm::Element,
+    parent: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> ComputedStyle {
+    let mut style = compute_style(&element.style, parent, env);
+    crate::style::record_element_display(&mut style, default_display(&element.tag));
+    style
+}
+
 fn inherited_only(style: &ComputedStyle) -> ComputedStyle {
     ComputedStyle {
         values: style
@@ -2329,6 +2339,7 @@ fn inherited_only(style: &ComputedStyle) -> ComputedStyle {
         font_size_evidence: style.font_size_evidence,
         unresolved: style.unresolved.clone(),
         unresolved_values: BTreeMap::new(),
+        inherited_display: style.inherited_display.clone(),
     }
 }
 
@@ -4000,7 +4011,7 @@ fn element_inline_display(
     inherited: &ComputedStyle,
     env: LayoutEnvironment,
 ) -> (ComputedStyle, String) {
-    let style = compute_style(&element.style, inherited, env);
+    let style = compute_element_style(element, inherited, env);
     let display = keyword(&style.values, sm::StyleProperty::Display)
         .unwrap_or_else(|| default_display(&element.tag))
         .to_owned();
@@ -6327,7 +6338,7 @@ fn inline_content_for_parts(
                     }
                 }
                 sm::Node::Element(element) => {
-                    let mut style = compute_style(&element.style, inherited, env);
+                    let mut style = compute_element_style(element, inherited, env);
                     let element_env = apply_element_zoom(&mut style, env);
                     let position = keyword(&style.values, sm::StyleProperty::Position);
                     if containing_item.is_some() && matches!(position, Some("absolute" | "fixed")) {
@@ -6901,7 +6912,7 @@ fn inline_content_for_parts(
                         (element, subtree.inherited.clone(), subtree.env)
                     });
                     if let Some((element, inherited, subtree_env)) = probe_input {
-                        let computed = compute_style(&element.style, &inherited, subtree_env);
+                        let computed = compute_element_style(&element, &inherited, subtree_env);
                         match inline_atomic_subtree_probe(
                             AtomicInlineProbeInput {
                                 element: &element,
@@ -7284,7 +7295,7 @@ fn node_table_role(
     let sm::Node::Element(element) = node else {
         return None;
     };
-    let style = compute_style(&element.style, inherited, env);
+    let style = compute_element_style(element, inherited, env);
     table_role(element, &style)
 }
 
@@ -7445,7 +7456,7 @@ fn measure_table_columns(
             let sm::Node::Element(cell) = child else {
                 continue;
             };
-            let cell_style = compute_style(&cell.style, row_style, env);
+            let cell_style = compute_element_style(cell, row_style, env);
             if table_role(cell, &cell_style) == Some(TableRole::Cell) {
                 cells.push((cell, cell_style));
             }
@@ -7470,7 +7481,7 @@ fn measure_table_columns(
                 index += 1;
                 continue;
             };
-            let child_style = compute_style(&child.style, inherited, env);
+            let child_style = compute_element_style(child, inherited, env);
             match table_role(child, &child_style) {
                 Some(TableRole::Row) => {
                     rows.push(row_cells(child, &child_style, env));
@@ -7492,7 +7503,7 @@ fn measure_table_columns(
                         let sm::Node::Element(sibling) = sibling else {
                             break;
                         };
-                        let sibling_style = compute_style(&sibling.style, inherited, env);
+                        let sibling_style = compute_element_style(sibling, inherited, env);
                         if table_role(sibling, &sibling_style) != Some(TableRole::Cell) {
                             break;
                         }
@@ -7507,7 +7518,7 @@ fn measure_table_columns(
         }
     }
 
-    let table_style = compute_style(&table.style, inherited, env);
+    let table_style = compute_element_style(table, inherited, env);
     let mut rows = Vec::new();
     collect_rows(table, &table_style, env, &mut rows);
     let mut widths = Vec::<TableColumnMeasure>::new();
@@ -8104,7 +8115,7 @@ impl<'a> Builder<'a> {
             let sm::Node::Element(cell) = node else {
                 continue;
             };
-            let cell_style = compute_style(&cell.style, inherited, self.env);
+            let cell_style = compute_element_style(cell, inherited, self.env);
             if table_role(cell, &cell_style) != Some(TableRole::Cell) {
                 continue;
             }
@@ -8136,6 +8147,7 @@ impl<'a> Builder<'a> {
             font_size_evidence: inherited.font_size_evidence,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
+            inherited_display: None,
         };
         let taffy_style = taffy_style(&anonymous_style, self.env, "div", false);
         let mut children = Vec::new();
@@ -8720,7 +8732,7 @@ impl<'a> Builder<'a> {
         inherited: &ComputedStyle,
         parent: Option<NodeId>,
     ) -> Vec<NodeId> {
-        let mut style = compute_style(&element.style, inherited, self.env);
+        let mut style = compute_element_style(element, inherited, self.env);
         if element.shadow_tree_is_unresolved() {
             push_unresolved_once(&mut style.unresolved, SHADOW_ROOT_UNKNOWN);
         }
@@ -10983,7 +10995,7 @@ fn replay_inline_atomic_contexts(
 
         let mut results = Vec::new();
         for job in jobs {
-            let computed = compute_style(&job.element.style, &job.inherited, job.env);
+            let computed = compute_element_style(&job.element, &job.inherited, job.env);
             let outcome = inline_atomic_subtree_probe(
                 AtomicInlineProbeInput {
                     element: &job.element,
@@ -11397,7 +11409,7 @@ fn resolve_inline_atomic_percentage_heights(builder: &mut Builder<'_>) -> Result
             }
             let mut element = subtree.element.clone();
             apply_resolved_atomic_child_heights(&mut element, &record.inline_items);
-            let computed = compute_style(&element.style, &subtree.inherited, subtree.env);
+            let computed = compute_element_style(&element, &subtree.inherited, subtree.env);
             if !atomic_root_has_percentage_height_input(&computed) {
                 continue;
             }
@@ -15650,6 +15662,7 @@ fn layout_impl(
                 }));
         if let Some(root) = &document.root {
             let mut root_values = compute_style(&root.style, &document_values, env);
+            crate::style::record_element_display(&mut root_values, default_display("html"));
             if !component_has_root {
                 env = apply_element_zoom(&mut root_values, env);
             }
@@ -15657,6 +15670,7 @@ fn layout_impl(
         }
         if let Some(body) = &document.body {
             let mut body_values = compute_style(&body.style, &document_values, env);
+            crate::style::record_element_display(&mut body_values, default_display("body"));
             if !component_has_body {
                 env = apply_element_zoom(&mut body_values, env);
             }
@@ -17320,6 +17334,190 @@ mod tests {
         let canvas = box_by_id(&tree, "zoomed-canvas");
         assert!((canvas.width - 600.0).abs() < 0.001, "{canvas:?}");
         assert!((canvas.height - 300.0).abs() < 0.001, "{canvas:?}");
+    }
+
+    #[test]
+    fn display_and_zoom_inherit_follow_proven_parent_values_and_preserve_unknowns() {
+        let mut flex_child = element("flex-child", "span", Vec::new());
+        flex_child
+            .style
+            .push(declaration(sm::StyleProperty::Display, keyword("inherit")));
+        flex_child
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(40.0)));
+        flex_child
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(20.0)));
+        let mut flex_parent = element("flex-parent", "div", vec![sm::Node::Element(flex_child)]);
+        flex_parent
+            .style
+            .push(declaration(sm::StyleProperty::Display, keyword("flex")));
+
+        // Inheriting from an element with no explicit `display` uses the parent's default display:
+        // - `span` inside plain `div` inherits `block`
+        // - `div` inside plain `span` inherits `inline` and stays folded inside `span`
+        let mut block_from_div = element("block-from-div", "span", Vec::new());
+        block_from_div
+            .style
+            .push(declaration(sm::StyleProperty::Display, keyword("inherit")));
+        let default_block_parent = element(
+            "block-parent",
+            "div",
+            vec![sm::Node::Element(block_from_div)],
+        );
+
+        let mut inline_child =
+            element("inline-child", "div", vec![text("inline-child-text", "hi")]);
+        inline_child
+            .style
+            .push(declaration(sm::StyleProperty::Display, keyword("inherit")));
+        let default_inline_parent = element(
+            "inline-parent",
+            "span",
+            vec![sm::Node::Element(inline_child)],
+        );
+
+        // Inheriting `display` from an unresolved parent keeps the child unresolved.
+        let mut unknown_display_child = element("unknown-display-child", "div", Vec::new());
+        unknown_display_child
+            .style
+            .push(declaration(sm::StyleProperty::Display, keyword("inherit")));
+        let mut unknown_display_parent = element(
+            "unknown-display-parent",
+            "div",
+            vec![sm::Node::Element(unknown_display_child)],
+        );
+        unknown_display_parent.style.push(declaration(
+            sm::StyleProperty::Display,
+            sm::StyleValue::Unresolved {
+                text: "ruby".into(),
+                reason: "Unsupported display value".into(),
+                refinement: None,
+            },
+        ));
+
+        // `zoom: inherit` repeats the parent's local zoom (effective zoom = 2 * 2 = 4),
+        // while inheriting from an unzoomed parent resolves to initial `1`.
+        let mut zoomed_inherit_child = element("zoomed-inherit-child", "div", Vec::new());
+        zoomed_inherit_child
+            .style
+            .push(declaration(sm::StyleProperty::Zoom, keyword("inherit")));
+        zoomed_inherit_child
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(25.0)));
+        zoomed_inherit_child
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(10.0)));
+        let mut zoomed_parent = element(
+            "zoomed-parent",
+            "div",
+            vec![sm::Node::Element(zoomed_inherit_child)],
+        );
+        zoomed_parent.style.push(declaration(
+            sm::StyleProperty::Zoom,
+            sm::StyleValue::Number { value: 2.0 },
+        ));
+
+        let mut initial_zoom_child = element("initial-zoom-child", "div", Vec::new());
+        initial_zoom_child
+            .style
+            .push(declaration(sm::StyleProperty::Zoom, keyword("inherit")));
+        initial_zoom_child
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(30.0)));
+        initial_zoom_child
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(10.0)));
+        let unzoomed_parent = element(
+            "unzoomed-parent",
+            "div",
+            vec![sm::Node::Element(initial_zoom_child)],
+        );
+
+        let mut unknown_zoom_child = element("unknown-zoom-child", "div", Vec::new());
+        unknown_zoom_child
+            .style
+            .push(declaration(sm::StyleProperty::Zoom, keyword("inherit")));
+        let mut unknown_zoom_parent = element(
+            "unknown-zoom-parent",
+            "div",
+            vec![sm::Node::Element(unknown_zoom_child)],
+        );
+        unknown_zoom_parent.style.push(declaration(
+            sm::StyleProperty::Zoom,
+            sm::StyleValue::Unresolved {
+                text: "reset".into(),
+                reason: "Unsupported zoom value".into(),
+                refinement: None,
+            },
+        ));
+
+        let root = element(
+            "inherit-root",
+            "div",
+            vec![
+                sm::Node::Element(flex_parent),
+                sm::Node::Element(default_block_parent),
+                sm::Node::Element(default_inline_parent),
+                sm::Node::Element(unknown_display_parent),
+                sm::Node::Element(zoomed_parent),
+                sm::Node::Element(unzoomed_parent),
+                sm::Node::Element(unknown_zoom_parent),
+            ],
+        );
+        let model = test_model(root);
+        let (tree, facts) = zoom_layout(&model);
+        assert_eq!(
+            facts
+                .get("flex-child")
+                .and_then(|fact| fact.display.as_deref()),
+            Some("flex")
+        );
+        assert_eq!(
+            facts
+                .get("block-from-div")
+                .and_then(|fact| fact.display.as_deref()),
+            Some("block")
+        );
+        assert_eq!(
+            facts
+                .get("inline-parent")
+                .and_then(|fact| fact.display.as_deref()),
+            Some("inline"),
+            "div with display:inherit inside span must stay inline instead of splitting span"
+        );
+        let unknown_display_box = box_by_id(&tree, "unknown-display-child");
+        assert!(
+            unknown_display_box
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("display:")),
+            "{unknown_display_box:?}"
+        );
+        assert_eq!(
+            facts
+                .get("zoomed-inherit-child")
+                .and_then(|fact| fact.effective_zoom),
+            Some(4.0)
+        );
+        let zoomed_box = box_by_id(&tree, "zoomed-inherit-child");
+        assert!((zoomed_box.width - 100.0).abs() < 0.001, "{zoomed_box:?}");
+        assert_eq!(
+            facts
+                .get("initial-zoom-child")
+                .and_then(|fact| fact.effective_zoom),
+            Some(1.0)
+        );
+        let initial_box = box_by_id(&tree, "initial-zoom-child");
+        assert!((initial_box.width - 30.0).abs() < 0.001, "{initial_box:?}");
+        let unknown_zoom_box = box_by_id(&tree, "unknown-zoom-child");
+        assert!(
+            unknown_zoom_box
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("zoom:")),
+            "{unknown_zoom_box:?}"
+        );
     }
 
     #[test]
@@ -20906,6 +21104,7 @@ mod tests {
             font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
+            inherited_display: None,
         };
         let label = "abcdefghij";
         for rule in ["normal", "break-word", "anywhere"] {
@@ -20947,6 +21146,7 @@ mod tests {
             font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
+            inherited_display: None,
         };
         for rule in ["normal", "break-all"] {
             inherited
@@ -21254,6 +21454,7 @@ mod tests {
             font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
+            inherited_display: None,
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -21636,6 +21837,7 @@ mod tests {
             font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
+            inherited_display: None,
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -21845,6 +22047,7 @@ mod tests {
             font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
+            inherited_display: None,
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -21920,6 +22123,7 @@ mod tests {
             font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
+            inherited_display: None,
         };
         let inherited = compute_style(
             &[
@@ -22004,6 +22208,7 @@ mod tests {
             font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
+            inherited_display: None,
         };
         let inherited = compute_style(
             &[
@@ -22040,6 +22245,7 @@ mod tests {
             font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
+            inherited_display: None,
         };
         let inherited = compute_style(
             &[
@@ -22528,6 +22734,7 @@ mod tests {
             font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
+            inherited_display: None,
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -22810,6 +23017,7 @@ mod tests {
             font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
+            inherited_display: None,
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -23101,6 +23309,7 @@ mod tests {
             font_size_evidence: None,
             unresolved: Vec::new(),
             unresolved_values: BTreeMap::new(),
+            inherited_display: None,
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -28766,6 +28975,93 @@ mod tests {
             assert!(
                 (box_node.width - expected_width).abs() < 0.01,
                 "justifyItems:{container} justifySelf:{child_value} expected width={expected_width}, got {box_node:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn flex_align_self_inherits_auto_and_overrides_container_align_items() {
+        use sm::StyleProperty as P;
+        for (container, child_value, expected_y, expected_height, explicit_height) in [
+            ("end", "auto", 56.0, 24.0, Some(24.0)),
+            ("end", "start", 0.0, 24.0, Some(24.0)),
+            ("start", "center", 28.0, 24.0, Some(24.0)),
+            ("start", "end", 56.0, 24.0, Some(24.0)),
+            ("start", "stretch", 0.0, 80.0, None),
+        ] {
+            let mut child = element("child", "div", vec![]);
+            child.style = vec![
+                declaration(P::Width, px(32.0)),
+                declaration(P::AlignSelf, keyword(child_value)),
+            ];
+            if let Some(height) = explicit_height {
+                child.style.push(declaration(P::Height, px(height)));
+            }
+            let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+            root.style = vec![
+                declaration(P::Display, keyword("flex")),
+                declaration(P::Direction, keyword("row")),
+                declaration(P::Width, px(160.0)),
+                declaration(P::Height, px(80.0)),
+                declaration(P::AlignItems, keyword(container)),
+            ];
+            let tree = layout_test_tree(root);
+            let box_node = box_by_id(&tree, "child");
+            assert!(
+                (box_node.y - expected_y).abs() < 0.01,
+                "alignItems:{container} alignSelf:{child_value} expected y={expected_y}, got {box_node:?}"
+            );
+            assert!(
+                (box_node.height - expected_height).abs() < 0.01,
+                "alignItems:{container} alignSelf:{child_value} expected height={expected_height}, got {box_node:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn flex_align_content_distributes_wrapped_lines() {
+        use sm::StyleProperty as P;
+        for (value, expected_y0, expected_y1, explicit_height, expected_height) in [
+            ("start", 0.0, 24.0, Some(24.0), 24.0),
+            ("center", 36.0, 60.0, Some(24.0), 24.0),
+            ("end", 72.0, 96.0, Some(24.0), 24.0),
+            ("stretch", 0.0, 60.0, None, 60.0),
+            ("spaceBetween", 0.0, 96.0, Some(24.0), 24.0),
+            ("spaceAround", 18.0, 78.0, Some(24.0), 24.0),
+            ("spaceEvenly", 24.0, 72.0, Some(24.0), 24.0),
+        ] {
+            let mut child_a = element("a", "div", vec![]);
+            child_a.style = vec![declaration(P::Width, px(100.0))];
+            let mut child_b = element("b", "div", vec![]);
+            child_b.style = vec![declaration(P::Width, px(100.0))];
+            if let Some(height) = explicit_height {
+                child_a.style.push(declaration(P::Height, px(height)));
+                child_b.style.push(declaration(P::Height, px(height)));
+            }
+            let mut root = element(
+                "root",
+                "div",
+                vec![sm::Node::Element(child_a), sm::Node::Element(child_b)],
+            );
+            root.style = vec![
+                declaration(P::Display, keyword("flex")),
+                declaration(P::Direction, keyword("row")),
+                declaration(P::Wrap, keyword("wrap")),
+                declaration(P::Width, px(160.0)),
+                declaration(P::Height, px(120.0)),
+                declaration(P::AlignContent, keyword(value)),
+            ];
+            let tree = layout_test_tree(root);
+            let box_a = box_by_id(&tree, "a");
+            let box_b = box_by_id(&tree, "b");
+            assert!(
+                (box_a.y - expected_y0).abs() < 0.01 && (box_b.y - expected_y1).abs() < 0.01,
+                "alignContent:{value} expected y=({expected_y0}, {expected_y1}), got a={box_a:?} b={box_b:?}"
+            );
+            assert!(
+                (box_a.height - expected_height).abs() < 0.01
+                    && (box_b.height - expected_height).abs() < 0.01,
+                "alignContent:{value} expected height={expected_height}, got a={box_a:?} b={box_b:?}"
             );
         }
     }

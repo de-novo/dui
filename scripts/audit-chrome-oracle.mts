@@ -27,6 +27,11 @@ import {
   missingAuditProperties,
 } from "./oracle-missing.mts";
 import {
+  componentHasElementDeterminismMarkers,
+  inspectChromeReferenceDeterminism,
+  legacyRowDeterminismExclusion,
+} from "./chrome-reference-determinism.mts";
+import {
   comparisonProvenance,
   provenanceSummary,
   provenanceUsage,
@@ -1396,6 +1401,7 @@ function main(): void {
     unverifiedLayoutReadUnknown: 0,
     unverifiedNeverSettledTimeDependent: 0,
     unverifiedScriptAnimation: 0,
+    unverifiedLegacyUnseededReference: 0,
   };
   const targetScreens = new Set(
     (model.screens ?? [])
@@ -1815,6 +1821,8 @@ ${dom.computed.backgroundSize}`
   // Screen-level execution evidence (#922 layout reads, #1001 never-settled output) means no row
   // is a fact. Every row is excluded from the comparison counts (not match, wrong, unresolved,
   // missing or not-comparable) and counted once as unverified instead.
+  const referenceDeterminism = inspectChromeReferenceDeterminism(chrome);
+  const hasElementDeterminismMarkers = componentHasElementDeterminismMarkers(modelWithParents);
   const unverified = unverifiedExecutionScreen(model, component);
   if (unverified) {
     for (const row of rows) {
@@ -1837,9 +1845,44 @@ ${dom.computed.backgroundSize}`
     ] as const) {
       counts[key] = 0;
     }
+  } else if (referenceDeterminism.legacy) {
+    for (const row of rows) {
+      if (row.outcome === undefined || row.outcome === "unverified") continue;
+      const element =
+        typeof row.elementIndex === "number" ? modelWithParents[row.elementIndex] : undefined;
+      const exclusion = legacyRowDeterminismExclusion(
+        model,
+        element,
+        referenceDeterminism,
+        hasElementDeterminismMarkers,
+      );
+      if (!exclusion) continue;
+      if (row.outcome === "match") counts.match -= 1;
+      else if (row.outcome === "wrong") counts.wrong -= 1;
+      else if (row.outcome === "unresolved") {
+        counts.unresolved -= 1;
+        if (row.reason === "style evidence missing") counts.styleEvidenceMissing -= 1;
+      } else if (row.outcome === "not-comparable") counts.notComparable -= 1;
+      else if (row.outcome === "missing") counts.missing -= 1;
+      else if (row.outcome === "dropped") counts.dropped -= 1;
+      row.outcomeIfVerified = row.outcome;
+      row.outcome = "unverified";
+      row.reason = exclusion.detail;
+      row.exclusion = "legacy-unseeded-reference";
+      delete row.comparedValue;
+      counts.unverifiedLegacyUnseededReference += 1;
+    }
   }
   const report = {
     provenance: comparisonProvenance(model, options.component, chrome, options),
+    referenceDeterminism: {
+      status: referenceDeterminism.status,
+      legacy: referenceDeterminism.legacy,
+      unseeded: referenceDeterminism.unseeded,
+      ...(referenceDeterminism.determinism ? { recorded: referenceDeterminism.determinism } : {}),
+      ...(referenceDeterminism.missing.length ? { missing: referenceDeterminism.missing } : {}),
+      excludedRows: counts.unverifiedLegacyUnseededReference,
+    },
     model: options.model,
     chrome: options.chrome,
     component: options.component,
@@ -1873,7 +1916,7 @@ ${dom.computed.backgroundSize}`
   const output = JSON.stringify(report, null, 2);
   if (options.out) writeFileSync(options.out, `${output}\n`);
   console.log(
-    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; unverified (layout read unknown) ${counts.unverifiedLayoutReadUnknown}; unverified (never-settled time-dependent) ${counts.unverifiedNeverSettledTimeDependent}; unverified (script animation) ${counts.unverifiedScriptAnimation}; styleEvidenceMissing ${counts.styleEvidenceMissing}; styleEvidenceIncomplete ${counts.styleEvidenceIncomplete}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
+    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; unverified (layout read unknown) ${counts.unverifiedLayoutReadUnknown}; unverified (never-settled time-dependent) ${counts.unverifiedNeverSettledTimeDependent}; unverified (script animation) ${counts.unverifiedScriptAnimation}; unverified (legacy unseeded reference) ${counts.unverifiedLegacyUnseededReference}; styleEvidenceMissing ${counts.styleEvidenceMissing}; styleEvidenceIncomplete ${counts.styleEvidenceIncomplete}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
   );
   for (const row of report.wrong.slice(0, 80)) {
     console.log(

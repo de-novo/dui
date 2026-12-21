@@ -41,6 +41,9 @@ impl Control {
             "semantic":base["semantic"],"settled":base["settled"],"ready":base["ready"],"width":base["width"],
             "path":base["path"],"responseChecks":base["responseChecks"],"responses":base["responses"],
         });
+        if let Some(api_responses) = base.get("apiResponses") {
+            result["control"]["apiResponses"] = api_responses.clone();
+        }
         result["state"] = job.cell["state"].clone();
         result["widthId"] = json!(job.width);
         result

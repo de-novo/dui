@@ -2646,11 +2646,17 @@ fn round_math_integer(value: f64) -> f64 {
 
 pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     let raw = raw.trim();
-    if raw.contains("var(") {
+    if raw.to_ascii_lowercase().contains("var(") {
         return raw_unresolved(
             raw,
             "CSS custom property depends on the element cascade environment",
         );
+    }
+    if css_property == "display"
+        && let Some((_, value)) = crate::declaration::declaration(css_property, raw)
+        && !matches!(value, m::StyleValue::Unresolved { .. })
+    {
+        return value;
     }
     if matches!(
         css_property,

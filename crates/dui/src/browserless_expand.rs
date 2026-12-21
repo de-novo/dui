@@ -5488,10 +5488,10 @@ fn copy_static_document_evidence(
         .and_then(|props| props.get("data-dui-execution-xpath"))
         .and_then(html_attribute_string);
     let runtime_inline_style = node
-        .get_mut("props")
-        .and_then(Value::as_object_mut)
-        .and_then(|props| props.remove(RUNTIME_INLINE_STYLE_PROP))
-        .and_then(|value| html_attribute_string(&value));
+        .get("props")
+        .and_then(Value::as_object)
+        .and_then(|props| props.get(RUNTIME_INLINE_STYLE_PROP))
+        .and_then(html_attribute_string);
     if let Some(xpath) = xpath
         && let Some(shipped) = paths.get(xpath.as_str())
         && let Some(original) = evidence.get(*shipped)
@@ -8208,6 +8208,44 @@ fn executed_document(
         served_root: served_root.to_string(),
         remote_resources: Vec::new(),
         time: execution_time_evidence(execution),
+        determinism: execution_determinism_evidence(execution),
+    })
+}
+
+fn execution_determinism_evidence(execution: &Value) -> Option<sm::ExecutionDeterminismEvidence> {
+    let raw = execution.get("determinism")?.as_object()?;
+    let schema_version = raw
+        .get("schemaVersion")
+        .and_then(Value::as_u64)
+        .and_then(|value| u32::try_from(value).ok())
+        .filter(|value| *value > 0)?;
+    let fixed_now = raw.get("fixedNow").and_then(Value::as_i64)?;
+    let seed = raw
+        .get("seed")
+        .and_then(Value::as_u64)
+        .and_then(|value| u32::try_from(value).ok())?;
+    let locale = raw
+        .get("locale")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())?
+        .to_owned();
+    let timezone = raw
+        .get("timezone")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())?
+        .to_owned();
+    let clock_reads = raw.get("clockReads").and_then(Value::as_u64).unwrap_or(0);
+    let random_reads = raw.get("randomReads").and_then(Value::as_u64).unwrap_or(0);
+    Some(sm::ExecutionDeterminismEvidence {
+        schema_version,
+        fixed_now,
+        seed,
+        locale,
+        timezone,
+        clock_reads,
+        random_reads,
     })
 }
 
@@ -15503,5 +15541,36 @@ mod tests {
                 Some(&expected)
             );
         }
+    }
+
+    #[test]
+    fn executed_document_records_determinism_inputs_and_read_counts() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let execution = json!({
+            "settledUrl": "https://dui.local/orders",
+            "determinism": {
+                "schemaVersion": 1,
+                "fixedNow": 1735689600000_i64,
+                "seed": 7743330_u32,
+                "locale": "en-US",
+                "timezone": "UTC",
+                "clockReads": 3,
+                "randomReads": 7
+            }
+        });
+        let doc = executed_document(&execution, "https://dui.local/", directory.path())
+            .expect("executed document");
+        assert_eq!(
+            doc.determinism,
+            Some(sm::ExecutionDeterminismEvidence {
+                schema_version: 1,
+                fixed_now: 1735689600000,
+                seed: 7743330,
+                locale: "en-US".to_owned(),
+                timezone: "UTC".to_owned(),
+                clock_reads: 3,
+                random_reads: 7,
+            })
+        );
     }
 }
