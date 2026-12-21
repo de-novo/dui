@@ -751,6 +751,9 @@
       "package": "@radix-ui/react-select",
       "module": "@radix-ui/react-select",
       "openProp": "open",
+      "valueProp": "value",
+      "defaultValueProp": "defaultValue",
+      "itemValueProp": "value",
       "defaultOpenProp": "defaultOpen",
       "forceMountProp": "forceMount",
       "forceMountInheritingRoles": [
@@ -761,6 +764,9 @@
           "Root",
           "Select"
         ],
+        "selectionDisplay": ["Value", "SelectValue"],
+        "selectionItem": ["Item", "SelectItem"],
+        "selectionLabel": ["ItemText", "SelectItemText"],
         "forceMountProvider": [
           "Portal",
           "SelectPortal"
@@ -782,6 +788,9 @@
       "module": "radix-ui",
       "symbol": "Select",
       "openProp": "open",
+      "valueProp": "value",
+      "defaultValueProp": "defaultValue",
+      "itemValueProp": "value",
       "defaultOpenProp": "defaultOpen",
       "forceMountProp": "forceMount",
       "forceMountInheritingRoles": [
@@ -792,6 +801,9 @@
           "Root",
           "Select"
         ],
+        "selectionDisplay": ["Value", "SelectValue"],
+        "selectionItem": ["Item", "SelectItem"],
+        "selectionLabel": ["ItemText", "SelectItemText"],
         "forceMountProvider": [
           "Portal",
           "SelectPortal"
