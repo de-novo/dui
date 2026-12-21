@@ -504,11 +504,6 @@ fn main() {
     println!("cargo:rerun-if-env-changed=DUI_GPUI_WEB_DIR");
     let embed_gpui = env::var("DUI_EMBED_GPUI_WASM").as_deref() == Ok("1");
 
-    // The React viewer (`apps/canvas`) has been removed; only the GPUI WebAssembly
-    // viewer can be embedded. Keep the empty canvas asset table so older call sites
-    // compile and report that the Canvas viewer is not embedded.
-    write_assets(&out_dir.join("canvas_assets.rs"), None);
-
     let gpui = embed_gpui.then(|| {
         let dir = env::var_os("DUI_GPUI_WEB_DIR")
             .filter(|p| !p.is_empty())
@@ -536,7 +531,6 @@ fn main() {
         dir
     });
     write_assets(&out_dir.join("gpui_web_assets.rs"), gpui.as_deref());
-    println!("cargo:rustc-env=DUI_HAS_EMBEDDED_CANVAS=0");
     println!(
         "cargo:rustc-env=DUI_HAS_EMBEDDED_GPUI={}",
         if gpui.is_some() { "1" } else { "0" }

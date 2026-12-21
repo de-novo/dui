@@ -1,4 +1,4 @@
-// Verify embedded `apps/canvas` viewer (`dui open --no-open`), removal of legacy HTML galleries,
+// Verify embedded GPUI WebAssembly viewer (`dui open --no-open`), removal of legacy HTML galleries,
 // and the source installer PATH helper.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
@@ -6,10 +6,7 @@ import { cpSync, existsSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
-import { findChrome, withChromiumPage } from "./chromium-page.mts";
 import { gpuiFilterProbe, verifyGpuiViewer, viewerShell } from "./verify-gpui-viewer.mts";
-import { verifyMapControls } from "./verify-map-controls.mts";
-import { verifyViewerThemes, viewerViewports } from "./verify-viewer-themes.mts";
 
 const root = resolve(import.meta.dirname, "..");
 const fixture = join(root, "fixtures/toggle");
@@ -112,10 +109,7 @@ try {
     const htmlRes = await fetch(url);
     assert.equal(htmlRes.status, 200);
     const html = await htmlRes.text();
-    const shell = viewerShell(html);
-    if (shell === "canvas") {
-      assert(html.includes('<div id="root"></div>'), "expected embedded apps/canvas HTML shell");
-    }
+    assert.equal(viewerShell(html), "gpui", "dui open must serve the GPUI WebAssembly viewer");
 
     const runs = (await (await fetch(`${url}/archive/runs.json`)).json()) as { key: string }[];
     assert.equal(runs.length, 1);
@@ -144,61 +138,16 @@ try {
     const diff = (await diffRes.json()) as { summary: { totalChanged: number } };
     assert.equal(diff.summary.totalChanged, 0);
 
-    if (shell === "gpui") {
-      const gpui = await verifyGpuiViewer(url, html, gpuiFilterProbe(graph));
-      console.log(
-        JSON.stringify({
-          embeddedViewerUrl: url,
-          runsServed: runs.length,
-          cellsServed: graph.cells.length,
-          legacyHtmlRemoved: true,
-          ...gpui,
-        }),
-      );
-    } else {
-      // Render the embedded viewer in headless Chrome to verify the React + @de-novo/canvas bundle mounts.
-      const chrome = findChrome();
-      const dom = execFileSync(
-        chrome,
-        [
-          "--headless=new",
-          "--use-mock-keychain",
-          "--password-store=basic",
-          "--disable-gpu",
-          "--no-sandbox",
-          "--virtual-time-budget=3000",
-          "--dump-dom",
-          `${url}/?screen=route%3A%2F&uiLang=en`,
-        ],
-        { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 30_000 },
-      );
-      assert(dom.includes("Archive"), "expected embedded viewer React UI to mount in Chrome");
-
-      const viewerChecks = await withChromiumPage(async (page) => {
-        const results = [];
-        for (const { width, height, mobile, requireSelector } of viewerViewports) {
-          await page.call("Emulation.setDeviceMetricsOverride", {
-            width,
-            height,
-            mobile,
-            deviceScaleFactor: mobile ? 2 : 1,
-          });
-          results.push({ width, themes: await verifyViewerThemes(page, url, requireSelector) });
-        }
-        return { themes: results, mapControls: await verifyMapControls(page, url) };
-      });
-
-      console.log(
-        JSON.stringify({
-          embeddedViewerUrl: url,
-          runsServed: runs.length,
-          cellsServed: graph.cells.length,
-          legacyHtmlRemoved: true,
-          chromeRenderedEmbeddedViewer: true,
-          ...viewerChecks,
-        }),
-      );
-    }
+    const gpui = await verifyGpuiViewer(url, html, gpuiFilterProbe(graph));
+    console.log(
+      JSON.stringify({
+        embeddedViewerUrl: url,
+        runsServed: runs.length,
+        cellsServed: graph.cells.length,
+        legacyHtmlRemoved: true,
+        ...gpui,
+      }),
+    );
   } finally {
     viewer.kill();
   }

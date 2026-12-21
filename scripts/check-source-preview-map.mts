@@ -8,8 +8,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { inflateSync } from "node:zlib";
-import { findChrome, withChromiumPage } from "./chromium-page.mts";
-import { viewerViewports } from "./verify-viewer-themes.mts";
+import { findChrome } from "./chromium-page.mts";
+import { gpuiViewports } from "./verify-gpui-viewer.mts";
 
 const binary = resolve(process.env.DUI_BIN ?? "target/debug/dui");
 const root = mkdtempSync(join(tmpdir(), "dui-preview-map-"));
@@ -174,8 +174,6 @@ async function withViewer(output: string, check: (url: string) => Promise<void>,
   }
 }
 
-type ServedViewer = "gpui" | "canvas";
-
 type GpuiState = {
   ready?: boolean;
   error?: string | null;
@@ -203,7 +201,7 @@ type GpuiPage = {
   errors: string[];
 };
 
-async function servedViewer(url: string): Promise<ServedViewer> {
+async function assertGpuiViewer(url: string): Promise<void> {
   const response = await fetch(url);
   assert.equal(response.status, 200, "GET /");
   assert.match(response.headers.get("content-type") ?? "", /^text\/html/);
@@ -213,12 +211,8 @@ async function servedViewer(url: string): Promise<ServedViewer> {
     html.includes('id="tools"') ||
     html.includes("id='tools'");
   const canvas = html.includes('<div id="root"></div>') || html.includes("<div id='root'></div>");
-  if (gpui) {
-    assert.equal(canvas, false, 'GPUI WebAssembly document also contains <div id="root"></div>');
-    return "gpui";
-  }
-  assert.equal(canvas, true, 'legacy viewer document does not contain <div id="root"></div>');
-  return "canvas";
+  assert.equal(gpui, true, "dui open must serve the GPUI WebAssembly viewer");
+  assert.equal(canvas, false, 'GPUI WebAssembly document also contains <div id="root"></div>');
 }
 
 function dataByte(colorType: number): number {
@@ -541,7 +535,7 @@ async function exerciseMapOnGpui(url: string, nodes: Card[]): Promise<Buffer> {
   );
 
   let screenshot: Buffer | undefined;
-  for (const { width, height, mobile } of viewerViewports) {
+  for (const { width, height, mobile } of gpuiViewports) {
     const label = `${width}x${height}${mobile ? " mobile" : " desktop"}`;
     screenshot = await withGpuiPage({ width, height, mobile }, async (page) => {
       await page.call("Page.navigate", { url: new URL("/?uiLang=en", url).href });
@@ -619,82 +613,6 @@ async function exerciseMapOnGpui(url: string, nodes: Card[]): Promise<Buffer> {
 }
 
 async function exerciseMap(url: string, nodes: Card[]) {
-  if ((await servedViewer(url)) === "gpui") {
-    return await exerciseMapOnGpui(url, nodes);
-  }
-  return await withChromiumPage(async ({ call }) => {
-    for (const { width, height, mobile } of viewerViewports) {
-      await call("Emulation.setDeviceMetricsOverride", {
-        width,
-        height,
-        deviceScaleFactor: 1,
-        mobile,
-      });
-      for (const [i, node] of nodes.entries()) {
-        await call("Page.navigate", { url: url + "/?uiLang=en" });
-        const result = await call("Runtime.evaluate", {
-          expression: `(${exerciseCard.toString()})(${JSON.stringify({ mobile, id: node.id, title: titles[i], source: node.nativeSource.source, status: node.sourcePreview.status })})`,
-          awaitPromise: true,
-          returnByValue: true,
-        });
-        assert.ok(!result.exceptionDetails, JSON.stringify(result.exceptionDetails));
-      }
-    }
-    const { data } = await call("Page.captureScreenshot", { format: "png" });
-    return Buffer.from(String(data), "base64");
-  });
-}
-
-async function exerciseCard({
-  mobile,
-  id,
-  title,
-  source,
-  status,
-}: {
-  mobile: boolean;
-  id: string;
-  title?: string;
-  source: string;
-  status: string;
-}) {
-  async function until<T>(read: () => T | false | null | undefined): Promise<T> {
-    const end = performance.now() + 20000;
-    while (performance.now() < end) {
-      const v = read();
-      if (v) return v;
-      await new Promise((resolve) => setTimeout(resolve, 40));
-    }
-    throw Error("Missing preview UI for " + source + ": " + document.body.innerText.slice(-500));
-  }
-  const card = await until(() =>
-    Array.from(
-      document.querySelectorAll<HTMLElement>(mobile ? ".mobile-deck-card" : ".react-flow__node"),
-    ).find((el) => (el.dataset.screenId || el.dataset.id) === id),
-  );
-  // A portable preview is not a native screen; the card must not draw it.
-  if (card.querySelector(".preview-switch, input") || card.textContent?.includes(title + " off"))
-    throw Error("Card drew a portable preview for " + source);
-  (mobile ? card.querySelector("button")! : card).click();
-  const panel = await until(() => document.querySelector(".source-preview-panel"));
-  if (!document.querySelector(".inspector")?.textContent?.includes(source))
-    throw Error("Wrong source");
-  if (status === "ready") {
-    const controls = () => Array.from(panel.querySelectorAll<HTMLInputElement>('[role="switch"]'));
-    if (!panel.querySelector(".source-preview-note")?.textContent)
-      throw Error("Missing not-native disclaimer");
-    if (controls().length !== 2 || !panel.textContent?.includes(title + " off"))
-      throw Error("Wrong initial component");
-    controls()[0]!.click();
-    await until(() => panel.textContent?.includes(title + " on"));
-    if (!controls()[0]!.checked || !controls()[1]!.checked) throw Error("Wrong switch state");
-    controls()[1]!.click();
-    await until(() => !controls()[1]?.checked);
-    if (!controls()[0]!.checked) throw Error("Switches were coupled");
-    if (panel.querySelector("img,iframe,script,a"))
-      throw Error("Archive content created active markup");
-  } else if (panel.querySelector("input") || !panel.querySelector("p code")?.textContent)
-    throw Error("Missing per-card failure");
-  if (document.documentElement.scrollWidth > innerWidth) throw Error("Horizontal overflow");
-  return true;
+  await assertGpuiViewer(url);
+  return await exerciseMapOnGpui(url, nodes);
 }

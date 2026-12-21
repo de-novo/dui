@@ -1,5 +1,4 @@
 // Chromium checks for the GPUI WebAssembly viewer served by `dui open`.
-// Canvas fallback stays in check-viewer.mts and is selected from the served HTML.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
