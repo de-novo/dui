@@ -889,6 +889,9 @@ impl<'a, 'b> MountCollector<'a, 'b> {
                                     fn_roots.remove(name);
                                 }
                             }
+                            // An earlier exit in the caller also guards mounts collected
+                            // transitively. A helper without mounts has no effect on discovery.
+                            let before_call = self.mounts.len();
                             call_stack.push(fn_name.to_owned());
                             self.collect_block(
                                 body,
@@ -899,6 +902,10 @@ impl<'a, 'b> MountCollector<'a, 'b> {
                                 depth + 1,
                             );
                             call_stack.pop();
+                            if exit.is_some() && self.mounts.len() > before_call {
+                                self.saw_conditional_or_unproven = exit;
+                                return;
+                            }
                         }
                     }
                 }

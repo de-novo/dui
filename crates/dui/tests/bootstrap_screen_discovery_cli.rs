@@ -181,3 +181,42 @@ const el=document.getElementById('root')!;
         }
     }
 }
+
+#[test]
+fn bootstrap_exits_guard_only_mounts_reached_through_later_calls() {
+    for (body, expected) in [
+        ("return; mount();", 0),
+        ("if (!enabled) return; mount();", 0),
+        ("mount();", 1),
+        ("function unrelated() { return; } mount();", 1),
+        ("mount(); if (!enabled) return; unrelated();", 1),
+    ] {
+        let root = tempfile::tempdir().expect("project");
+        write(
+            root.path(),
+            "main.tsx",
+            &format!(
+                r#"import {{createRoot}} from 'react-dom/client';
+function App() {{ return <main>Hello</main> }}
+function mount() {{ createRoot(document.getElementById('root')!).render(<App/>) }}
+function unrelated() {{ return; }}
+function boot() {{ {body} }}
+boot();"#
+            ),
+        );
+        let (report, model) = run_map(root.path(), "main.tsx");
+        assert_eq!(report["screenDiscovery"]["declared"], expected, "{body}");
+        if expected == 0 {
+            assert!(
+                model["diagnostics"]
+                    .as_array()
+                    .expect("diagnostics")
+                    .iter()
+                    .any(|d| d["code"] == "unresolved-bootstrap-mount"),
+                "{body}"
+            );
+        } else {
+            assert_eq!(model["screens"][0]["name"], "App", "{body}");
+        }
+    }
+}
