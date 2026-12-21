@@ -33,6 +33,7 @@
 mod animation;
 mod controls;
 mod grid;
+mod invariance;
 mod scroll_flow;
 mod svg;
 mod viewport_scroll;
@@ -3957,9 +3958,7 @@ impl<'a> Context<'a> {
         {
             return true;
         }
-        if !matches!(x, "auto" | "scroll" | "hidden")
-            || !matches!(y, "auto" | "scroll" | "hidden")
-            || ![x, y].iter().any(|v| matches!(*v, "auto" | "scroll"))
+        if !matches!(x, "auto" | "scroll" | "hidden") || !matches!(y, "auto" | "scroll" | "hidden")
         {
             return false;
         }
@@ -5691,6 +5690,7 @@ pub(crate) fn proven_container_inline_sizes(
 
 /// Measurement boxes keyed by settled xpath for every element whose layout answers are
 /// proven (or proven hidden), plus the unproven elements with their reason.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn measurement_boxes(
     index: MeasurementElements<'_>,
     tree: &BoxTree,
@@ -5700,6 +5700,32 @@ pub(crate) fn measurement_boxes(
     cascade: Option<&sm::BuiltCssCascade>,
     read_targets: &std::collections::BTreeSet<&str>,
 ) -> (Map<String, Value>, Vec<Value>) {
+    let (boxes, unresolved, _) = measurement_boxes_with_invariance(
+        index,
+        tree,
+        facts,
+        visuals,
+        estimated_advances_only,
+        cascade,
+        false,
+        read_targets,
+    );
+    (boxes, unresolved)
+}
+
+/// Measurement boxes plus layout-equivalence invariance evidence for live observer
+/// snapshot reuse (#1203).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn measurement_boxes_with_invariance(
+    index: MeasurementElements<'_>,
+    tree: &BoxTree,
+    facts: &LayoutFacts,
+    visuals: &BTreeMap<String, Option<VisualRect>>,
+    estimated_advances_only: bool,
+    cascade: Option<&sm::BuiltCssCascade>,
+    empty_cascade_complete: bool,
+    read_targets: &std::collections::BTreeSet<&str>,
+) -> (Map<String, Value>, Vec<Value>, Value) {
     let mut ctx = measurement_context(index, tree, facts, estimated_advances_only, cascade);
     let flow_boxes = ctx.verify_scroll_flows();
     let ids = ctx
@@ -5709,6 +5735,7 @@ pub(crate) fn measurement_boxes(
         .collect::<Vec<_>>();
     let mut boxes = Map::new();
     let mut unresolved = Vec::new();
+    let mut contained_subtrees = BTreeSet::new();
     let mut trace_budget = 16_384usize;
     let mut id_bytes = 64 * 1024;
     for (id, xpath) in ids {
@@ -5749,6 +5776,12 @@ pub(crate) fn measurement_boxes(
                 let Some(node) = ctx.boxes.get(&id).copied() else {
                     continue;
                 };
+                if ctx.local_proof(&id).taints == Taint::ScrollContents
+                    && let Some(entry) = ctx.elements.get(&id)
+                    && ctx.fixed_scroll_viewport(&id, entry.element, node)
+                {
+                    contained_subtrees.insert(xpath.clone());
+                }
                 let visual = visuals.get(&id).copied().flatten();
                 let mut value = proven_box_json(&mut ctx, &id, node, visual);
                 if id == tree.root.id && xpath == "/html[1]" {
@@ -5789,7 +5822,14 @@ pub(crate) fn measurement_boxes(
             }
         }
     }
-    (boxes, unresolved)
+    let invariance = invariance::build_invariance(
+        contained_subtrees,
+        cascade,
+        empty_cascade_complete,
+        ctx.elements.values().map(|entry| entry.element),
+    )
+    .to_json();
+    (boxes, unresolved, invariance)
 }
 
 #[cfg(test)]

@@ -10504,10 +10504,19 @@ fn schedule_moved_intersections(paths: &mut BTreeSet<String>, lookups: &Value, b
     }
 }
 
+fn intersection_box_lost(entry: Option<&Value>) -> bool {
+    let Some(entry) = entry else {
+        return true;
+    };
+    entry["sizeOnly"] == true
+        || (entry["visualRectRequired"] == true && entry["visualStatus"] == "unresolved")
+}
+
 // A callback can invalidate the very geometry that caused its delivery
-// without moving the target in the DOM. If its known box disappeared,
-// request the current document at the next observation. Never carry a
-// rectangle from the earlier state across that transition.
+// without moving the target in the DOM. If its known box disappeared
+// (or degraded to size-only or an unresolved visual rect), request the
+// current document at the next observation. Never carry a rectangle from
+// the earlier state across that transition.
 fn schedule_lost_intersections(paths: &mut BTreeSet<String>, reads: &Value, boxes: &Value) {
     for read in reads["reads"].as_array().into_iter().flatten() {
         if paths.len() >= 127 {
@@ -10517,7 +10526,7 @@ fn schedule_lost_intersections(paths: &mut BTreeSet<String>, reads: &Value, boxe
             && read["status"] == "known"
             && let Some(path) = read["xpath"].as_str().filter(|s| s.len() <= 512)
             && read.get("settledXpath").is_none()
-            && boxes.get(path).is_none()
+            && intersection_box_lost(boxes.get(path))
         {
             paths.insert(path.to_owned());
         }
@@ -10813,6 +10822,7 @@ struct MeasurementViewport {
     width: f64,
     height: f64,
     root_font_size: Option<f64>,
+    empty_cascade_complete: bool,
 }
 
 fn measurement_feedback(
@@ -10827,6 +10837,7 @@ fn measurement_feedback(
         width,
         height,
         root_font_size,
+        empty_cascade_complete,
     } = viewport;
     let input = LayoutInput {
         component: component.to_owned(),
@@ -10919,20 +10930,22 @@ fn measurement_feedback(
             )
         })
         .collect();
-    let (boxes, mut unresolved) = crate::layout_reads::measurement_boxes(
-        index,
-        &tree,
-        &facts,
-        &visuals,
-        measurer.estimated_advances_only(),
-        model.built_css_cascade.as_ref(),
-        &reads["reads"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(unknown_read_target)
-            .collect(),
-    );
+    let (boxes, mut unresolved, invariance) =
+        crate::layout_reads::measurement_boxes_with_invariance(
+            index,
+            &tree,
+            &facts,
+            &visuals,
+            measurer.estimated_advances_only(),
+            model.built_css_cascade.as_ref(),
+            empty_cascade_complete,
+            &reads["reads"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(unknown_read_target)
+                .collect(),
+        );
     let mut canvas_sizes = std::collections::BTreeMap::new();
     collect_canvas_laid_out_sizes(&tree.root, &xpaths, &facts, &mut canvas_sizes);
     let size_only = boxes
@@ -10947,6 +10960,7 @@ fn measurement_feedback(
             "version": 2,
             "viewport": {"width": width, "height": height},
             "boxes": boxes,
+            "invariance": invariance,
             "fontAdvances": measurer.report(),
             "unresolved": unresolved,
             "counts": {"known": known, "sizeOnly": size_only, "unresolved": unresolved_count},
@@ -11100,6 +11114,14 @@ fn snapshot_feedback(
     if !reads["probeTexts"].is_array() {
         crate::expand_image_assets::annotate_intrinsic_dimensions(&mut expanded.model, fonts.path);
     }
+    let empty_cascade_complete = converted.built_css_cascade.is_none()
+        && snapshot["stylesheets"]
+            .as_array()
+            .is_some_and(Vec::is_empty)
+        && !converted
+            .diagnostics
+            .iter()
+            .any(|diag| diag.code.starts_with("runtime-stylesheet-"));
     let (feedback, _) = measurement_feedback(
         fonts,
         &mut reads,
@@ -11109,6 +11131,7 @@ fn snapshot_feedback(
             width,
             height,
             root_font_size: options.root_font_size,
+            empty_cascade_complete,
         },
         Some(&expanded.report.built_css_cascade),
     )
@@ -11119,6 +11142,7 @@ fn snapshot_feedback(
 // Only scheduled rectangle paths and verified scroll flows consume this reply. Unrelated
 // proven boxes must not exhaust the frame or the cross-round cache.
 fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> {
+    let invariance = boxes.as_object_mut()?.remove("_invariance");
     // Match pageScrollExtent before filtering the reply. A viewport-sized
     // root box can have descendants far below its own bottom edge.
     if paths.contains("/html[1]") {
@@ -11144,7 +11168,23 @@ fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> 
                     .iter()
                     .all(|key| entry[*key].is_number()))
     });
+    let attach_invariance = |boxes: &mut Value, invariance: Option<Value>| {
+        let Some(inv) = invariance else {
+            return;
+        };
+        if let Some(map) = boxes.as_object_mut() {
+            map.insert("_invariance".to_owned(), inv);
+        }
+        if serde_json::to_vec(boxes)
+            .ok()
+            .is_none_or(|bytes| bytes.len() > 262_144)
+            && let Some(map) = boxes.as_object_mut()
+        {
+            map.remove("_invariance");
+        }
+    };
     if serde_json::to_vec(&boxes).ok()?.len() <= 262_144 {
+        attach_invariance(&mut boxes, invariance);
         return Some(boxes);
     }
     // A later read may address another element in this exact snapshot.
@@ -11184,6 +11224,7 @@ fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> 
         }
     }
     if serde_json::to_vec(&boxes).ok()?.len() <= 262_144 {
+        attach_invariance(&mut boxes, invariance);
         return Some(boxes);
     }
     boxes
@@ -11198,6 +11239,7 @@ fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> 
             return None;
         }
     }
+    attach_invariance(&mut boxes, invariance);
     Some(boxes)
 }
 
@@ -11276,8 +11318,14 @@ fn snapshot_boxes(
             entry.as_object_mut()?.remove("resize");
         }
     }
-    let boxes = Value::Object(boxes);
+    let mut boxes = Value::Object(boxes);
     if snapshot["rectangle"] == true {
+        if let Some(invariance) = feedback.get_mut("invariance").map(Value::take)
+            && !invariance.is_null()
+            && let Some(map) = boxes.as_object_mut()
+        {
+            map.insert("_invariance".to_owned(), invariance);
+        }
         Some(boxes)
     } else {
         delivery_reply(boxes, &targets)
@@ -12903,6 +12951,7 @@ fn prepare_model_impl<'a>(
                     width: layout_width,
                     height: layout_height,
                     root_font_size: expand_options.root_font_size,
+                    empty_cascade_complete: false,
                 },
                 Some(&expanded.report.built_css_cascade),
             ) {
@@ -13610,14 +13659,27 @@ mod tests {
             &mut paths,
             &json!({"reads":[
                 {"api":"IntersectionObserver","xpath":"/lost","status":"known"},
+                {"api":"IntersectionObserver","xpath":"/size-only","status":"known"},
+                {"api":"IntersectionObserver","xpath":"/visual-lost","status":"known"},
                 {"api":"IntersectionObserver","xpath":"/removed","status":"known","settledXpath":null},
                 {"api":"IntersectionObserver","xpath":"/missing","status":"unknown"},
                 {"api":"IntersectionObserver:root","xpath":"/root","status":"known"},
                 {"api":"IntersectionObserver","xpath":"/retained","status":"known"}
             ]}),
-            &json!({"/retained":{"hidden":true}}),
+            &json!({
+                "/retained":{"hidden":true},
+                "/size-only":{"sizeOnly":true,"width":100,"height":40},
+                "/visual-lost":{"x":0,"y":0,"width":100,"height":40,"visualRectRequired":true,"visualStatus":"unresolved"}
+            }),
         );
-        assert_eq!(paths, BTreeSet::from(["/lost".to_owned()]));
+        assert_eq!(
+            paths,
+            BTreeSet::from([
+                "/lost".to_owned(),
+                "/size-only".to_owned(),
+                "/visual-lost".to_owned()
+            ])
+        );
     }
 
     #[test]

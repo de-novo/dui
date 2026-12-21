@@ -158,13 +158,42 @@ fn winner_value(entry: &sm::UnmodeledStyle) -> Option<String> {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, PartialOrd, Ord)]
-enum KeyframeClass {
+pub(super) enum KeyframeClass {
     Paint,
     Transform,
     Layout,
 }
 
-fn keyframe_property_class(property: &str) -> KeyframeClass {
+pub(super) fn is_animation_property(property: &str) -> bool {
+    matches!(
+        property,
+        "animation"
+            | "animation-name"
+            | "animation-duration"
+            | "animation-timing-function"
+            | "animation-delay"
+            | "animation-iteration-count"
+            | "animation-direction"
+            | "animation-fill-mode"
+            | "animation-play-state"
+            | "animation-composition"
+            | "animation-timeline"
+            | "animation-range"
+            | "animation-range-start"
+            | "animation-range-end"
+            | "-webkit-animation"
+            | "-webkit-animation-name"
+            | "-webkit-animation-duration"
+            | "-webkit-animation-timing-function"
+            | "-webkit-animation-delay"
+            | "-webkit-animation-iteration-count"
+            | "-webkit-animation-direction"
+            | "-webkit-animation-fill-mode"
+            | "-webkit-animation-play-state"
+    )
+}
+
+pub(super) fn keyframe_property_class(property: &str) -> KeyframeClass {
     if property == "all" || property.starts_with("--") {
         return KeyframeClass::Layout;
     }

@@ -519,6 +519,7 @@ function stylesheetOwner(node) {
 // CSSOM writes are recorded here; such a sheet's serialization is its only record.
 const cssomModifiedSheets = new WeakSet();
 let scrollStyleRevision = 0;
+let controlStateRevision = 0;
 function markCssomModified(sheet) {
   // A CSSOM write can start or change an animation without a mutation record,
   // so it advances the same clock document mutations do.
@@ -617,7 +618,10 @@ try {
       set(value) {
         const before = originalGet.call(this);
         originalSet.call(this, value);
-        if (!Object.is(originalGet.call(this), before)) lastMutationTime = virtualNow;
+        if (!Object.is(originalGet.call(this), before)) {
+          lastMutationTime = virtualNow;
+          controlStateRevision++;
+        }
       },
     });
   };
@@ -1236,6 +1240,7 @@ const popoverSupport = installPopoverSupport(window, {
   cancelTask: (id) => virtualTimers.delete(id),
   markVisibilityChanged: () => {
     lastMutationTime = virtualNow;
+    controlStateRevision++;
   },
   defineGlobal: define,
 });
@@ -2984,6 +2989,209 @@ function saveSweepLayout(doc, digest, limited) {
   sweepBatch = { observer, digest, limited, revision: scrollStyleRevision,
     url: window.location.href, x: viewportScroll.x, y: viewportScroll.y };
 }
+// Reuse a proven live IntersectionObserver layout across later checks when every
+// intervening DOM mutation is proven layout-equivalent for unaffected targets:
+// - non-empty-to-non-empty text mutations strictly inside a proven fixed
+//   `contain: content` subtree (no layout effect outside that subtree);
+// - non-presentational attribute or `class` mutations excluded from layout-affecting
+//   rules by a complete compiled CSS cascade (subtree-visual transforms/animations
+//   invalidate only the mutated element's own subtree).
+// Any structural DOM change, CSSOM/control/URL change, unproven scroll, or
+// potentially layout-affecting attribute/class invalidates the saved layout.
+let equivalentLayout;
+function clearEquivalentLayout() {
+  equivalentLayout?.observer.disconnect();
+  equivalentLayout = undefined;
+}
+function isSafeNonPresentationalAttribute(name) {
+  if (!name) return false;
+  if (name.startsWith('data-') || name.startsWith('aria-')) return true;
+  return name === 'no-intersect' || name === 'role' || name === 'title';
+}
+function indexDocumentElements(root, containedPaths) {
+  const elements = new WeakMap();
+  const containedRoots = new Set();
+  if (!root || root.nodeType !== 1) return { elements, containedRoots };
+  const visit = (el, path) => {
+    elements.set(el, path);
+    if (containedPaths.has(path)) containedRoots.add(el);
+    const counts = Object.create(null);
+    for (let child = el.firstElementChild; child; child = child.nextElementSibling) {
+      const tag = child.localName;
+      const index = (counts[tag] ?? 0) + 1;
+      counts[tag] = index;
+      visit(child, `${path}/${tag}[${index}]`);
+    }
+  };
+  visit(root, `/${root.localName}[1]`);
+  return { elements, containedRoots };
+}
+function containedAncestor(node, containedRoots) {
+  if (!containedRoots.size) return null;
+  let cur = node?.nodeType === 1 ? node : node?.parentElement;
+  while (cur) {
+    if (containedRoots.has(cur)) return cur;
+    cur = cur.parentElement;
+  }
+  return null;
+}
+function isNonEmptyText(text) {
+  return typeof text === 'string' && text.trim().length > 0;
+}
+function classTokens(value) {
+  if (!value) return new Set();
+  return new Set(String(value).split(/[\t\n\f\r ]+/).filter(Boolean));
+}
+function processEquivalentRecords(state, records) {
+  if (state.revision !== scrollStyleRevision ||
+      state.controlRevision !== controlStateRevision ||
+      state.url !== window.location.href) {
+    return false;
+  }
+  if (!records.length) return true;
+  const {
+    containedRoots, mutatedContainedRoots, invalidatedSubtrees,
+    attributesComplete, layoutAttributes, subtreeVisualAttributes,
+    layoutClasses, subtreeVisualClasses,
+  } = state;
+  for (const record of records) {
+    if (record.type === 'characterData') {
+      const ownerTag = record.target?.parentElement?.localName;
+      if (ownerTag === 'style' || ownerTag === 'script' || ownerTag === 'textarea' || ownerTag === 'title') {
+        return false;
+      }
+      const container = containedAncestor(record.target, containedRoots);
+      if (!container) return false;
+      if (!isNonEmptyText(record.oldValue) || !isNonEmptyText(record.target?.data)) return false;
+      mutatedContainedRoots.add(container);
+      continue;
+    }
+    if (record.type === 'childList') {
+      const ownerTag = record.target?.localName;
+      if (ownerTag === 'style' || ownerTag === 'script' || ownerTag === 'textarea' || ownerTag === 'title') {
+        return false;
+      }
+      const container = containedAncestor(record.target, containedRoots);
+      if (!container || record.target === container) return false;
+      const added = [...record.addedNodes];
+      const removed = [...record.removedNodes];
+      if (!added.length || !removed.length) return false;
+      if (!added.every(n => n.nodeType === 3) || !removed.every(n => n.nodeType === 3)) return false;
+      const oldText = removed.map(n => n.data ?? '').join('');
+      const newText = added.map(n => n.data ?? '').join('');
+      if (!isNonEmptyText(oldText) || !isNonEmptyText(newText)) return false;
+      mutatedContainedRoots.add(container);
+      continue;
+    }
+    if (record.type === 'attributes') {
+      if (!attributesComplete) return false;
+      const target = record.target;
+      if (!(target instanceof window.HTMLElement)) return false;
+      const attr = String(record.attributeName ?? '').toLowerCase();
+      if (record.attributeNamespace || layoutAttributes.has(attr)) return false;
+      if (subtreeVisualAttributes.has(attr)) invalidatedSubtrees.add(target);
+      if (attr === 'class') {
+        const oldTokens = classTokens(record.oldValue);
+        const newTokens = classTokens(target.getAttribute('class'));
+        let subtreeVisual = false;
+        for (const token of oldTokens) {
+          if (!newTokens.has(token)) {
+            if (layoutClasses.has(token)) return false;
+            if (subtreeVisualClasses.has(token)) subtreeVisual = true;
+          }
+        }
+        for (const token of newTokens) {
+          if (!oldTokens.has(token)) {
+            if (layoutClasses.has(token)) return false;
+            if (subtreeVisualClasses.has(token)) subtreeVisual = true;
+          }
+        }
+        if (subtreeVisual) invalidatedSubtrees.add(target);
+        continue;
+      }
+      if (!isSafeNonPresentationalAttribute(attr)) return false;
+      continue;
+    }
+    return false;
+  }
+  return true;
+}
+function validateEquivalentLayout() {
+  const state = equivalentLayout;
+  if (!state) return null;
+  if (!processEquivalentRecords(state, state.observer.takeRecords())) {
+    clearEquivalentLayout();
+    return null;
+  }
+  return state;
+}
+function isElementInvalidated(state, element) {
+  for (const bad of state.invalidatedSubtrees) {
+    if (bad === element || bad.contains(element)) return true;
+  }
+  for (const root of state.mutatedContainedRoots) {
+    if (element !== root && root.contains(element)) return true;
+  }
+  return false;
+}
+function saveEquivalentLayout(doc, digest, reply) {
+  const inv = reply?._invariance;
+  clearEquivalentLayout();
+  if (!inv || typeof inv !== 'object') return;
+  const containedPaths = new Set(Array.isArray(inv.containedSubtrees) ? inv.containedSubtrees : []);
+  const { elements, containedRoots } = indexDocumentElements(doc.documentElement, containedPaths);
+  const state = {
+    digest,
+    boxes: reply,
+    elements,
+    containedRoots,
+    mutatedContainedRoots: new Set(),
+    invalidatedSubtrees: new Set(),
+    attributesComplete: inv.attributesComplete === true,
+    layoutAttributes: new Set(Array.isArray(inv.layoutAttributes) ? inv.layoutAttributes : []),
+    subtreeVisualAttributes: new Set(Array.isArray(inv.subtreeVisualAttributes) ? inv.subtreeVisualAttributes : []),
+    layoutClasses: new Set(Array.isArray(inv.layoutClasses) ? inv.layoutClasses : []),
+    subtreeVisualClasses: new Set(Array.isArray(inv.subtreeVisualClasses) ? inv.subtreeVisualClasses : []),
+    revision: scrollStyleRevision,
+    controlRevision: controlStateRevision,
+    url: window.location.href,
+    observer: null,
+  };
+  state.observer = new window.MutationObserver((records) => {
+    if (equivalentLayout !== state) return;
+    if (!processEquivalentRecords(state, records)) clearEquivalentLayout();
+  });
+  state.observer.observe(doc, {
+    attributes: true,
+    attributeOldValue: true,
+    childList: true,
+    subtree: true,
+    characterData: true,
+    characterDataOldValue: true,
+  });
+  equivalentLayout = state;
+}
+function reuseEquivalentIntersectionBox(element, key) {
+  const state = validateEquivalentLayout();
+  if (!state) return undefined;
+  if (state.elements.get(element) !== key) return undefined;
+  if (isElementInvalidated(state, element)) return undefined;
+  if (hasElementScroll) {
+    for (let p = element.parentElement; p; p = p.parentElement) {
+      if (scrolledElements.has(p) && (p.scrollLeft || p.scrollTop) && !currentScrollEvidence(p)) {
+        return undefined;
+      }
+    }
+  }
+  if (!Object.prototype.hasOwnProperty.call(state.boxes, key)) {
+    // Scheduled intersection targets are always retained by rectangle_reply when proven.
+    // An absent key in an invariant snapshot means the target is still unproven — return
+    // null instead of spending another snapshot on the same unproven target.
+    return movedIntersections.has(key) ? null : undefined;
+  }
+  const box = state.boxes[key];
+  return finiteMeasurement(box) && !box.sizeOnly ? box : null;
+}
 // Synchronous sibling reads can share one live layout until the first
 // mutation, stylesheet change, navigation, scroll or microtask boundary.
 // A byte-identical replacement is still a different element.
@@ -3022,7 +3230,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
   const extentOnly = purpose === 'extent';
   const doc = window.document;
   if (!element.isConnected || element.ownerDocument !== doc || element.getRootNode() !== doc ||
-      (hasElementScroll && !flowRead) || (!observation && !siblings && (viewportScroll.x || viewportScroll.y)) || capturingReadTime) return null;
+      (hasElementScroll && !flowRead && !observation) || (!observation && !siblings && (viewportScroll.x || viewportScroll.y)) || capturingReadTime) return null;
   if (siblings && siblingBatch) {
     const batch = siblingBatch;
     if (batch.parent === element.parentElement && batch.elements.has(element) &&
@@ -3049,12 +3257,26 @@ function currentRectangle(element, key, purpose = 'rectangle') {
       return null;
     }
   }
+  if (observation && equivalentLayout) {
+    const reused = reuseEquivalentIntersectionBox(element, key);
+    if (reused !== undefined) {
+      liveIntersections.shared++;
+      return reused;
+    }
+  }
+  if (extentOnly && equivalentLayout) {
+    const state = validateEquivalentLayout();
+    if (state && !state.invalidatedSubtrees.size && state.elements.get(element) === key && !isElementInvalidated(state, element)) {
+      const extent = state.boxes[key]?.pageExtent;
+      if (Number.isFinite(extent)) return extent;
+    }
+  }
   if (++rectangleAttempts > 128) {
     if (observation) liveIntersections.attemptLimit++;
     return null;
   }
   if (observation) liveIntersections.snapshots++;
-  if (flowRead && hasElementScroll) {
+  if ((flowRead || observation) && hasElementScroll) {
     for (let p = element.parentElement; p; p = p.parentElement) {
       if (scrolledElements.has(p) && (p.scrollLeft || p.scrollTop) && !currentScrollEvidence(p)) return null;
     }
@@ -3119,6 +3341,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
     if (siblings) saveSiblingLayout(doc, element.parentElement, rectangleLayouts.get(digest));
     if (observation) saveSweepLayout(doc, digest, false);
     const reply = rectangleLayouts.get(digest);
+    if ((observation || extentOnly) && reply) saveEquivalentLayout(doc, digest, reply);
     const box = reply?.[key];
     if (retryRead && (!finiteMeasurement(box) || box.sizeOnly)) {
       if (reply) rectangleMisses.missingBox++;
@@ -4055,7 +4278,7 @@ function recordIntersectionCheck(element, result) {
 function intersectionEvidence() {
   if (!intersectionCounts.checks) return undefined;
   const evidence = { ...intersectionCounts, unknownByReason: { ...unknownByReason } };
-  if (liveIntersections.snapshots || liveIntersections.attemptLimit) evidence.liveLayout = { ...liveIntersections };
+  if (liveIntersections.snapshots || liveIntersections.shared || liveIntersections.attemptLimit) evidence.liveLayout = { ...liveIntersections };
   return evidence;
 }
 
@@ -6526,8 +6749,10 @@ function rememberScroll(element, found, left, top, bounds) {
   }
   // A live check proves movement at this instant. Only the snapshot
   // writer also requires the final bounds to match those at the call.
-  if ((!found.flowRead && layoutMeasurements.boxes[found.key] !== found.box) ||
-      (layoutMeasurements.lookups.length && !boxLookupsAligned)) {
+  // A live flow reply measures this element in the current document. A
+  // settled reply additionally needs an aligned replay occurrence.
+  if (!found.flowRead && (layoutMeasurements.boxes[found.key] !== found.box ||
+      (layoutMeasurements.lookups.length && !boxLookupsAligned))) {
     scrollEvidence.delete(element);
     return;
   }
