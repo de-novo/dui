@@ -1484,7 +1484,7 @@ fn paint_border(node: &BoxNode, values: &Values, opacity: f32, window: &mut Wind
 }
 
 fn rasterize_svg(svg: &str, target_width: f32) -> Option<Arc<gpui::RenderImage>> {
-    let tree = resvg::usvg::Tree::from_str(svg, &resvg::usvg::Options::default()).ok()?;
+    let tree = resvg::usvg::Tree::from_str(svg, &crate::svg_options(svg)).ok()?;
     let svg_width = tree.size().width();
     if svg_width <= 0.0 {
         return None;
