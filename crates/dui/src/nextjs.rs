@@ -553,7 +553,7 @@ fn merge_model_edges(graph_edges: &mut Vec<Value>, projected: Vec<Value>) {
             existing["source"] == edge["source"]
                 && existing["target"] == edge["target"]
                 && existing["kind"] == edge["kind"]
-                && existing.get("modelEdge").is_some() == edge.get("modelEdge").is_some()
+                && existing.get("modelEdge") == edge.get("modelEdge")
                 && existing.get("modelRedirect") == edge.get("modelRedirect")
         });
         if !duplicate {

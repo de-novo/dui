@@ -790,9 +790,7 @@ impl SqliteStore {
                 continue;
             };
             // SQLite stores one extracted relation per pair. The archive keeps each trigger.
-            if (!source_paths.is_empty() || !native_screens.is_empty())
-                && !seen_edges.insert((from_id.clone(), to_id.clone()))
-            {
+            if !seen_edges.insert((from_id.clone(), to_id.clone())) {
                 continue;
             }
             let mut observed_widths = BTreeSet::new();

@@ -31,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header>
           <Link href="/dashboard">Dashboard</Link>
           <Link href="/pricing">Pricing</Link>
+          <Link href="/pricing">Compare plans</Link>
         </header>
         {children}
       </body>
@@ -358,6 +359,21 @@ fn assert_discovered_archive(archive: &Path, app_prefix: &str) {
     assert!(links_from("route:/about").contains("route:/pricing"));
     assert!(links_from("route:/dashboard").contains("route:/pricing"));
     assert!(!links_from("route:/dashboard").contains("route:/about"));
+
+    let pricing_links: BTreeSet<_> = graph_edges
+        .iter()
+        .filter(|edge| {
+            edge["kind"] == "linksTo"
+                && edge["source"] == "route:/dashboard"
+                && edge["target"] == "route:/pricing"
+        })
+        .filter_map(|edge| edge["modelEdge"].as_str())
+        .collect();
+    assert_eq!(
+        pricing_links.len(),
+        2,
+        "preserve distinct links to the same route"
+    );
 
     // Dynamic link (`href={\`/orders/${orderId}\`}`) and unmatched concrete link (`/orders/42`)
     // remain explicitly unresolved rather than inventing a dynamic transition.
