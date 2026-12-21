@@ -5165,13 +5165,17 @@
     },
     {
       "cell": "style.justifyItems=center",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "shared dui-layout applies justifyItems:center and the renderer paints the resulting precomputed inline-axis positions",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyItems__center.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifyItems=center"
     },
     {
       "cell": "style.justifyItems=end",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "shared dui-layout applies justifyItems:end and the renderer paints the resulting precomputed inline-axis positions",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyItems__end.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifyItems=end"
     },
     {
       "cell": "style.justifyItems=inherit",
@@ -5180,13 +5184,17 @@
     },
     {
       "cell": "style.justifyItems=start",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "shared dui-layout applies justifyItems:start and the renderer paints the resulting precomputed inline-axis positions",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyItems__start.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifyItems=start"
     },
     {
       "cell": "style.justifyItems=stretch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "shared dui-layout applies justifyItems:stretch and the renderer paints the resulting stretched inline-axis geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyItems__stretch.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifyItems=stretch"
     },
     {
       "cell": "style.justifyItems=token",
@@ -5200,8 +5208,10 @@
     },
     {
       "cell": "style.justifySelf=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "shared dui-layout applies justifySelf:auto and the renderer paints the resulting precomputed inline-axis box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifySelf__auto.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifySelf=auto"
     },
     {
       "cell": "style.justifySelf=baseline",
@@ -5210,13 +5220,17 @@
     },
     {
       "cell": "style.justifySelf=center",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "shared dui-layout applies justifySelf:center and the renderer paints the resulting precomputed inline-axis box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifySelf__center.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifySelf=center"
     },
     {
       "cell": "style.justifySelf=end",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "shared dui-layout applies justifySelf:end and the renderer paints the resulting precomputed inline-axis box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifySelf__end.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifySelf=end"
     },
     {
       "cell": "style.justifySelf=inherit",
@@ -5225,13 +5239,17 @@
     },
     {
       "cell": "style.justifySelf=start",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "shared dui-layout applies justifySelf:start and the renderer paints the resulting precomputed inline-axis box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifySelf__start.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifySelf=start"
     },
     {
       "cell": "style.justifySelf=stretch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "shared dui-layout applies justifySelf:stretch and the renderer paints the resulting stretched inline-axis box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifySelf__stretch.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.justifySelf=stretch"
     },
     {
       "cell": "style.justifySelf=token",

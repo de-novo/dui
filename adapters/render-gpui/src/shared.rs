@@ -1198,6 +1198,14 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
             keyword(values, "textTransform"),
             Some("none" | "uppercase" | "lowercase" | "capitalize")
         ),
+        "justifyItems" => matches!(
+            keyword(values, "justifyItems"),
+            Some("start" | "center" | "end" | "stretch")
+        ),
+        "justifySelf" => matches!(
+            keyword(values, "justifySelf"),
+            Some("auto" | "start" | "center" | "end" | "stretch")
+        ),
         _ => false,
     }
 }
@@ -1416,7 +1424,7 @@ fn rasterize_svg(svg: &str, target_width: f32) -> Option<Arc<gpui::RenderImage>>
     )?;
     // tiny-skia pixmaps are premultiplied RGBA; convert to the straight-alpha BGRA byte
     // order the sprite atlas expects.
-    for pixel in buffer.chunks_exact_mut(4) {
+    for pixel in buffer.as_chunks_mut::<4>().0 {
         let alpha = pixel[3] as u32;
         if alpha > 0 && alpha < 255 {
             for channel in pixel.iter_mut().take(3) {
