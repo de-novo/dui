@@ -1085,6 +1085,29 @@ impl Render for Viewer {
             )
             .on_scroll(cx.listener(|this, e: &ScrollEvent, _, cx| {
                 let delta = e.delta.pixel_delta(px(20.));
+                let horizontal = if e.modifiers.shift && delta.x == px(0.) {
+                    delta.y
+                } else {
+                    delta.x
+                };
+                if horizontal != px(0.)
+                    && let Some(i) = this.selected
+                    && let Some(pos) = this.visible.iter().position(|id| *id == i)
+                    && let Ok(frame) = &this.archive.cards[i].frame
+                {
+                    let rect = this.camera.rect(pos, this.viewport());
+                    if frame.context.scroll_card(
+                        &frame.layout.tree.root,
+                        rect,
+                        this.camera.zoom,
+                        e.position,
+                        horizontal,
+                    ) {
+                        cx.stop_propagation();
+                        cx.notify();
+                        return;
+                    }
+                }
                 if e.modifiers.shift || delta.x != px(0.) || e.source == ScrollSource::Touch {
                     this.camera.origin += delta;
                     this.camera.fitted = false;

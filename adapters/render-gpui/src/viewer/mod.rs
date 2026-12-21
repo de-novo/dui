@@ -1017,7 +1017,10 @@ impl Viewer {
                 self.select(i, window);
             }
             if let Ok(frame) = &self.archive.cards[i].frame {
-                self.node = paint::hit(&frame.layout.tree.root, local).map(|n| n.id.clone());
+                self.node = frame
+                    .context
+                    .hit(&frame.context.scrolled_root(&frame.layout.tree.root), local)
+                    .map(|n| n.id.clone());
                 self.comment_source = None;
             }
         } else {
