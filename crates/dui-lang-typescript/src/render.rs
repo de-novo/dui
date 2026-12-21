@@ -5289,7 +5289,7 @@ impl Context<'_> {
     /// Conditional presence of rule-pack component parts. The rule data names the module, the
     /// state props and the part exports; the semantics here are generic: the root provides its
     /// open or selected-value state, optional `item` and `subRoot` parts provide scoped open
-    /// state, and every other part listed is mounted only while that state holds. Parts the rule
+    /// state. A forceMountProvider forwards its override without gating children. Parts the rule
     /// does not list fall through to ordinary external elements.
     fn component_state_node(
         &self,
@@ -5368,6 +5368,18 @@ impl Context<'_> {
                 }),
                 id: format!("{}.item-state", el.id),
                 children,
+                location,
+            }));
+        }
+        if role == "forceMountProvider" {
+            let prop = rule.force_mount_prop.as_deref()?;
+            return Some(m::Node::Fragment(m::Fragment {
+                provides: Some(m::ProvidedValue {
+                    context: component_state_force_mount_context(rule),
+                    value: self.component_state_prop_expr(open, prop),
+                }),
+                id: format!("{}.force-mount-state", el.id),
+                children: self.transparent_children(el),
                 location,
             }));
         }

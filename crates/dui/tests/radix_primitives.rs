@@ -285,7 +285,7 @@ export function PortalForced() {
 }
 
 #[test]
-fn boolean_popup_families_cover_dropdown_popover_tooltip_and_hover_card() {
+fn boolean_popup_families_gate_content_on_open_state() {
     struct Family {
         package: &'static str,
         valid_version: &'static str,
@@ -294,6 +294,13 @@ fn boolean_popup_families_cover_dropdown_popover_tooltip_and_hover_card() {
         has_sub: bool,
     }
     let families = [
+        Family {
+            package: "@radix-ui/react-select",
+            valid_version: "2.4.1",
+            excluded_versions: &[None, Some("2.4.0"), Some("3.0.0")],
+            alias_prefix: "Select",
+            has_sub: false,
+        },
         Family {
             package: "@radix-ui/react-dropdown-menu",
             valid_version: "2.1.16",
@@ -1211,4 +1218,56 @@ export function Wrapped() {
     assert!(toggled_text.contains("Wrapped popover"));
     assert!(!toggled_text.contains("First wrapped tab"));
     assert!(toggled_text.contains("Second wrapped tab"));
+}
+
+#[test]
+fn select_wrapper_forwards_open_independently_of_selected_value() {
+    let source = r#"
+import { Select as Picker } from 'radix-ui';
+import { Panel } from 'unknown-package';
+function Field({...props}: any) { return <Picker.Root {...props} />; }
+function Options({...props}: any) {
+  return <Picker.Portal><Picker.Content {...props} /></Picker.Portal>;
+}
+export function Example({open}: any) {
+  return <Panel>
+    <Field value="a" defaultOpen open={open}>
+      <Picker.Trigger>Choose item</Picker.Trigger>
+      <Options><Picker.Item value="a">First option</Picker.Item></Options>
+    </Field>
+    <Picker.Root>
+      <Picker.Portal>
+        <span>Portal sibling</span>
+        <Picker.Content forceMount>Explicitly mounted</Picker.Content>
+      </Picker.Portal>
+    </Picker.Root>
+    <span>Sibling</span>
+  </Panel>;
+}
+"#;
+    let dir = fixture_with_packages(&[("radix-ui", "1.8.1")], source);
+    let model = extract_model(dir.path());
+    for open in [None, Some(false), Some(true)] {
+        let mut values = InputValues::default();
+        if let Some(value) = open {
+            values
+                .slots
+                .insert(slot_id(&model, "Example", "open"), Value::Bool(value));
+        }
+        let expanded = expand(&model, "Example", values);
+        let text = expanded_text(&expanded);
+        assert!(text.contains("Choose item") && text.contains("Sibling"));
+        assert!(text.contains("Portal sibling") && text.contains("Explicitly mounted"));
+        assert_eq!(text.contains("First option"), open == Some(true));
+        if open.is_none() {
+            assert!(expanded.report.placeholders > 0);
+        }
+    }
+    for version in [None, Some("1.8.0"), Some("2.0.0")] {
+        let packages: Vec<_> = version.into_iter().map(|v| ("radix-ui", v)).collect();
+        let dir = fixture_with_packages(&packages, source);
+        let model = extract_model(dir.path());
+        let expanded = expand(&model, "Example", InputValues::default());
+        assert!(expanded_text(&expanded).contains("First option"));
+    }
 }

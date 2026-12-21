@@ -745,6 +745,67 @@
         "maximumMajor": 2
       },
       "documentation": "https://www.radix-ui.com/primitives/docs/components/tabs"
+    },
+    {
+      "id": "radix-select-2",
+      "package": "@radix-ui/react-select",
+      "module": "@radix-ui/react-select",
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "Select"
+        ],
+        "forceMountProvider": [
+          "Portal",
+          "SelectPortal"
+        ],
+        "popup": [
+          "Content",
+          "SelectContent"
+        ]
+      },
+      "versions": {
+        "minimum": "2.4.1",
+        "maximumMajor": 3
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/select"
+    },
+    {
+      "id": "radix-ui-umbrella-select-1",
+      "package": "radix-ui",
+      "module": "radix-ui",
+      "symbol": "Select",
+      "openProp": "open",
+      "defaultOpenProp": "defaultOpen",
+      "forceMountProp": "forceMount",
+      "forceMountInheritingRoles": [
+        "popup"
+      ],
+      "parts": {
+        "root": [
+          "Root",
+          "Select"
+        ],
+        "forceMountProvider": [
+          "Portal",
+          "SelectPortal"
+        ],
+        "popup": [
+          "Content",
+          "SelectContent"
+        ]
+      },
+      "versions": {
+        "minimum": "1.8.1",
+        "maximumMajor": 2
+      },
+      "documentation": "https://www.radix-ui.com/primitives/docs/components/select"
     }
   ]
 }
