@@ -317,7 +317,7 @@ fn failed_execution_summary(reason: &str, evidence: Option<&Value>, fallback: &s
 
 fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     if tail.first().is_some_and(|arg| arg == "--all-screens") {
-        let [_, input, w, width, h, height, out, output] = tail else {
+        let [_, input, w, width, h, height, out, output, flags @ ..] = tail else {
             return Err(failure(
                 2,
                 "expected expand --all-screens MODEL --width PX --height PX --out FILE",
@@ -329,6 +329,17 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
                 "expected --width PX --height PX --out FILE distinct from input",
             ));
         }
+        let scrollbar = match flags {
+            [] => None,
+            [flag, mode] if flag == "--scrollbar" && mode == "overlay" => {
+                Some(dui_core::source_model::ScrollbarEnvironment {
+                    kind: dui_core::source_model::ScrollbarType::Overlay,
+                    auto_thickness: None,
+                    thin_thickness: None,
+                })
+            }
+            _ => return Err(failure(2, "expected optional --scrollbar overlay")),
+        };
         let dimension = |raw: &std::ffi::OsString| {
             raw.to_str()
                 .and_then(|s| s.parse::<u32>().ok())
@@ -366,10 +377,14 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
             inputs.as_ref(),
         );
         let fonts = archive_text::FontSession::executing(path);
-        let expanded =
-            expanded_archive::build_for_viewport(&model, inputs.as_ref(), Some((viewport, fonts)))
-                .map_err(|e| failure(3, &e))?
-                .ok_or_else(|| failure(3, "no screen components"))?;
+        let expanded = expanded_archive::build_for_viewport(
+            &model,
+            inputs.as_ref(),
+            Some((viewport, fonts)),
+            scrollbar,
+        )
+        .map_err(|e| failure(3, &e))?
+        .ok_or_else(|| failure(3, "no screen components"))?;
         let mut writer = std::io::BufWriter::new(
             fs::File::create(output).map_err(|e| failure(3, &e.to_string()))?,
         );
@@ -1137,7 +1152,7 @@ dui — real UI state capture, screen map, and diff
   dui recheck RUN [PROJECT [MANIFEST]]    Re-render unsuccessful cells with current project conditions
   dui message-source PROJECT MODEL NODE --locale LOCALE [--preview TEXT]  Trace a mapped JSX message without writing
   dui model PROJECT ENTRY.tsx [--built-css FILE [--viewport-width PX] [--root-attribute NAME=VALUE]]  Print the TSX source model as JSON
-  dui expand --all-screens MODEL --width PX --height PX --out FILE  Expand static screens for one viewport
+  dui expand --all-screens MODEL --width PX --height PX --out FILE [--scrollbar overlay]  Expand static screens for one viewport
   dui show FILE | RUN_DIR FILE            Print a stored JSON artifact in human-readable form
   dui scan [PROJECT] [MANIFEST]           Print compiler facts, controls, and auto-mocks (no browser)
   dui transitions PROJECT MANIFEST [RUN]  Replay actions and verify screen transitions

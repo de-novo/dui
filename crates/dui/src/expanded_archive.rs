@@ -185,13 +185,14 @@ pub(crate) fn build(
     model: &sm::SourceModel,
     source_inputs: Option<&Value>,
 ) -> Result<Option<sm::SourceModel>, String> {
-    build_for_viewport(model, source_inputs, None)
+    build_for_viewport(model, source_inputs, None, None)
 }
 
 pub(crate) fn build_for_viewport(
     model: &sm::SourceModel,
     source_inputs: Option<&Value>,
     mut viewport: Option<(dui_expand::Viewport, crate::archive_text::FontSession<'_>)>,
+    scrollbar: Option<sm::ScrollbarEnvironment>,
 ) -> Result<Option<sm::SourceModel>, String> {
     let target_components: Vec<String> = if model.screens.is_empty() {
         model
@@ -212,9 +213,12 @@ pub(crate) fn build_for_viewport(
         return Ok(None);
     }
 
-    let base_values =
+    let mut base_values =
         crate::source_inputs::selected_values(source_inputs, None).unwrap_or_default();
 
+    if let Some(scrollbar) = scrollbar {
+        base_values.environment.scrollbar = Some(scrollbar);
+    }
     let mut files_by_path: BTreeMap<String, sm::SourceFile> = model
         .files
         .iter()
