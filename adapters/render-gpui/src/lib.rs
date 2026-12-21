@@ -3800,6 +3800,13 @@ fn serialize_svg_node(
                 let attr = match (key, v["kind"].as_str(), v["unit"].as_str()) {
                     ("strokeWidth", Some("length"), Some("px")) => "stroke-width",
                     ("fontSize", Some("length"), Some("px")) => "font-size",
+                    ("fontSize", Some("length"), Some("rem")) => {
+                        attrs.insert(
+                            "font-size".into(),
+                            (num * f64::from(env.root_font_size)).to_string(),
+                        );
+                        continue;
+                    }
                     ("fillOpacity", Some("number"), _) => "fill-opacity",
                     ("strokeOpacity", Some("number"), _) => "stroke-opacity",
                     _ => continue,

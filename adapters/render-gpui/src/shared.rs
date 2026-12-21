@@ -2295,6 +2295,10 @@ fn shadow_corners(r: EllipticalRadii) -> Corners<Pixels> {
     }
 }
 
+fn empty_paint_leaf(node: &BoxNode) -> bool {
+    node.width <= 0.0 && node.height <= 0.0 && node.children.is_empty()
+}
+
 struct SharedPainter<'a> {
     scale: f32,
     context: &'a SharedPaintContext,
@@ -2328,7 +2332,9 @@ impl<'a> SharedPainter<'a> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        if node.width <= 0.0 && node.height <= 0.0 {
+        // A zero-sized wrapper may have sized descendants outside its box.
+        // Keep traversal under the normal opacity and overflow clips.
+        if empty_paint_leaf(node) {
             return;
         }
         let empty = BTreeMap::new();
@@ -2400,7 +2406,8 @@ impl<'a> SharedPainter<'a> {
             paint_image_node(self, node, entry, values, opacity, window);
         }
         let mut children: Vec<_> = node.children.iter().collect();
-        if model_node.is_some_and(select_is_closed) {
+        // The SVG image already includes its entire subtree, including text runs.
+        if tag == "svg" || model_node.is_some_and(select_is_closed) {
             children.clear();
         }
         children.sort_by_key(|child| {
@@ -2817,6 +2824,28 @@ mod tests {
         );
         context.insert_image_asset("asset-poster".into(), Arc::from(&b"invalid"[..]));
         assert!(context.image(&node, &env, 1.).is_none());
+    }
+
+    #[test]
+    fn zero_sized_wrapper_keeps_descendants_subject_to_overflow() {
+        let mut node: BoxNode = serde_json::from_value(json!({
+            "id":"wrapper","kind":"element","x":0,"y":0,"width":0,"height":0,
+            "children":[{"id":"child","kind":"element","x":0,"y":0,"width":30,"height":20}]
+        }))
+        .expect("layout");
+        assert!(!empty_paint_leaf(&node));
+        let parent = rect(400., 300.);
+        let mut values = BTreeMap::new();
+        assert!(overflow_clip(&node, &values, parent).is_none());
+        values.insert("overflow".into(), Keyword("hidden".into()));
+        assert!(
+            overflow_clip(&node, &values, parent)
+                .expect("clip")
+                .0
+                .is_empty()
+        );
+        node.children.clear();
+        assert!(empty_paint_leaf(&node));
     }
 
     #[test]
