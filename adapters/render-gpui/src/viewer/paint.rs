@@ -151,8 +151,9 @@ impl Viewer {
     pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {
         let colors = Palette::new(self.dark());
         let mut rects = vec![None; self.archive.cards.len()];
+        let rect_at = self.card_rects();
         for (pos, &id) in self.visible.iter().enumerate() {
-            rects[id] = Some(self.camera.rect(pos, self.viewport()));
+            rects[id] = Some(rect_at(pos));
         }
         let mut painted = 0;
         let mut unresolved = 0;
@@ -449,6 +450,7 @@ impl Viewer {
             "zoom": self.camera.zoom,
             "pan": [f32::from(self.camera.origin.x), f32::from(self.camera.origin.y)],
             "selected": self.selected,
+            "selectedBounds": self.selected.and_then(|i| rects[i]).map(|r| [f32::from(r.origin.x), f32::from(r.origin.y), f32::from(r.size.width), f32::from(r.size.height)]),
             "node": self.node,
             "filter": self.filter,
             "slots": selected_card.map(|c| c.choices.iter().map(|s| &s.current).collect::<Vec<_>>()),

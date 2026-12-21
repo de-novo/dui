@@ -105,6 +105,24 @@ impl Camera {
         }
     }
 
+    /// Grow only the focused card and move later rows below its extra content.
+    pub fn focused_rect(
+        &self,
+        pos: usize,
+        viewport: Size<Pixels>,
+        selected: usize,
+        height: Pixels,
+    ) -> Rect {
+        let mut rect = self.rect(pos, viewport);
+        let extra = (height - viewport.height).max(px(0.)) * self.zoom;
+        if pos == selected {
+            rect.size.height += extra;
+        } else if pos / self.columns.max(1) > selected / self.columns.max(1) {
+            rect.origin.y += extra;
+        }
+        rect
+    }
+
     /// The card shell and its label share the same bounds for paint and picking.
     pub fn frame(&self, rect: Rect) -> Rect {
         let pad = ((self.pitch - f32::from(rect.size.width)) * 0.18)
@@ -173,6 +191,23 @@ mod tests {
             let frame = after.frame(after.rect(i, viewport));
             assert!(new.contains(&frame.origin) && new.contains(&frame.bottom_right()));
         }
+    }
+
+    #[test]
+    fn tall_focus_keeps_its_top_and_moves_the_next_row_below_the_caption() {
+        let camera = Camera {
+            columns: 2,
+            zoom: 0.8,
+            pitch: 420.,
+            label_band: 32.,
+            ..Camera::default()
+        };
+        let viewport = size(px(390.), px(844.));
+        let rect = |i| camera.focused_rect(i, viewport, 2, px(2220.));
+        assert_eq!(rect(2).origin, camera.rect(2, viewport).origin);
+        assert_eq!(rect(2).size.height, px(1776.));
+        assert_eq!(rect(3), camera.rect(3, viewport));
+        assert!(camera.frame(rect(2)).bottom() < camera.frame(rect(4)).top());
     }
 
     #[test]

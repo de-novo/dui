@@ -1069,6 +1069,20 @@ impl Viewer {
         window.prevent_default();
     }
 
+    fn card_rects(&self) -> impl Fn(usize) -> Rect + use<> {
+        let camera = self.camera;
+        let viewport = self.viewport();
+        let focus = self.selected.filter(|_| !camera.fitted).and_then(|i| {
+            let frame = self.archive.cards[i].frame.as_ref().ok()?;
+            let pos = self.visible.iter().position(|id| *id == i)?;
+            Some((pos, paint::bounds(&frame.layout.tree.root).bottom()))
+        });
+        move |pos| match focus {
+            Some((selected, height)) => camera.focused_rect(pos, viewport, selected, height),
+            None => camera.rect(pos, viewport),
+        }
+    }
+
     fn mouse_up(&mut self, event: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {
         let Some((start, _)) = self.drag.take() else {
             return;
@@ -1076,8 +1090,9 @@ impl Viewer {
         if (event.position - start).magnitude() > 4. {
             return;
         }
+        let rect_at = self.card_rects();
         let hit = self.visible.iter().enumerate().find_map(|(pos, i)| {
-            let rect = self.camera.rect(pos, self.viewport());
+            let rect = rect_at(pos);
             self.camera
                 .frame(rect)
                 .contains(&event.position)
