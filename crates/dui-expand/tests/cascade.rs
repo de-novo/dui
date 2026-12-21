@@ -14982,6 +14982,18 @@ fn html_rendering_ua_inherited_resets_stop_parent_bleed_through() {
 fn named_container_uses_evaluated_spread_evidence() {
     for (spread, closed) in [
         (json!({"kind":"literal","value":{"title":"example"}}), true),
+        (
+            json!({"kind":"literal","value":{"style":{"--gap":"2px"}}}),
+            true,
+        ),
+        (
+            json!({"kind":"literal","value":{"style":{"writingMode":"vertical-rl"}}}),
+            false,
+        ),
+        (
+            json!({"kind":"object","properties":{"style":{"kind":"object","properties":{"direction":{"kind":"opaque","text":"unknown"}}}}}),
+            false,
+        ),
         (json!({"kind":"opaque","text":"unknown"}), false),
         (
             json!({"kind":"literal","value":{"style":{"containerType":"normal"}}}),
@@ -15019,6 +15031,38 @@ fn named_container_uses_evaluated_spread_evidence() {
                     "{display:?}"
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn unknown_ancestor_animation_cannot_change_container_writing_axes() {
+    for (axis, proven) in [("", true), ("writing-mode: vertical-rl;", false)] {
+        let mut source = generated_source(&format!(
+            "
+            body {{ animation: var(--effect); {axis} }}
+            .panel {{ container-type: inline-size; container-name: outer; }}
+            @container outer (width >= 540px) {{ .glyph {{ display: block; }} }}
+        "
+        ));
+        close_static_document(&mut source);
+        let expanded = expand_with_container_sizes(
+            &source,
+            Some(900.),
+            BTreeMap::from([("dui-expand/root/0".into(), 540.)]),
+        );
+        let glyph = target(&expanded.model);
+        let display = style_value(&glyph, sm::StyleProperty::Display);
+        if proven {
+            assert!(
+                matches!(display, Some(sm::StyleValue::Keyword {value}) if value == "block"),
+                "{display:?}"
+            );
+        } else {
+            assert!(
+                matches!(display, Some(sm::StyleValue::Unresolved { .. })),
+                "{display:?}"
+            );
         }
     }
 }

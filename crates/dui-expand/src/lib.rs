@@ -2619,6 +2619,12 @@ struct ElementInput<'a> {
     location: &'a sm::Location,
 }
 
+#[derive(Clone, Copy, Default)]
+pub(crate) struct DomEvidence {
+    attrs_closed: bool,
+    style_complete: bool,
+}
+
 struct Expander<'a> {
     executed_document: bool,
     components: BTreeMap<String, &'a sm::Component>,
@@ -2629,7 +2635,7 @@ struct Expander<'a> {
     values: &'a InputValues,
     report: ExpandReport,
     viewport_values: Vec<sm::MockValue>,
-    dom_attrs_closed: BTreeMap<String, bool>,
+    dom_evidence: BTreeMap<String, crate::DomEvidence>,
     dom_instance_source_ids: BTreeMap<String, String>,
     next_dom_instance: usize,
     runtime_elements: usize,
@@ -3779,7 +3785,7 @@ impl<'a> Expander<'a> {
             edge_target_values: BTreeMap::new(),
             values: &options.values,
             viewport_values: Vec::new(),
-            dom_attrs_closed: BTreeMap::new(),
+            dom_evidence: BTreeMap::new(),
             dom_instance_source_ids: BTreeMap::new(),
             executed_document: model.executed_document.is_some(),
             next_dom_instance: 0,
@@ -5793,6 +5799,19 @@ impl<'a> Expander<'a> {
         (!operations.is_empty()).then_some(sm::StyleValue::Transforms { operations })
     }
 
+    fn complete_scalar_style(object: &RuntimeObject) -> bool {
+        object.closed
+            && object.fields.values().all(|value| {
+                matches!(
+                    value,
+                    RuntimeValue::Undefined
+                        | RuntimeValue::Null
+                        | RuntimeValue::String(_)
+                        | RuntimeValue::Number(_)
+                )
+            })
+    }
+
     fn apply_runtime_style_object(
         &self,
         style: &mut Vec<sm::StyleDeclaration>,
@@ -5805,16 +5824,7 @@ impl<'a> Expander<'a> {
         let mut background_values = background_input
             .as_ref()
             .map(|input| dui_css::cascade::compose_background(input));
-        let complete_scalar_object = object.closed
-            && object.fields.values().all(|value| {
-                matches!(
-                    value,
-                    RuntimeValue::Undefined
-                        | RuntimeValue::Null
-                        | RuntimeValue::String(_)
-                        | RuntimeValue::Number(_)
-                )
-            });
+        let complete_scalar_object = Self::complete_scalar_style(object);
         if complete_scalar_object {
             unresolved.retain(|item| item.syntax != sm::StyleSyntax::Inline);
         }
@@ -6125,7 +6135,8 @@ impl<'a> Expander<'a> {
         match node {
             sm::Node::Element(mut element) => {
                 if !delegated_attrs_closed {
-                    self.dom_attrs_closed.insert(element.id.clone(), false);
+                    self.dom_evidence
+                        .insert(element.id.clone(), DomEvidence::default());
                 }
                 let render_class = element.props.get("className").and_then(Self::expr_runtime);
                 if let Some(internal_class) = delegated.get("className") {
@@ -7395,8 +7406,18 @@ impl<'a> Expander<'a> {
         let (mut resolved, attrs_closed) = self.evaluate_element_props(props, prop_sources, scope);
         let instance_id = format!("__dui-dom-instance/{}#{id}", self.next_dom_instance);
         self.next_dom_instance += 1;
-        self.dom_attrs_closed
-            .insert(instance_id.clone(), attrs_closed);
+        self.dom_evidence.insert(
+            instance_id.clone(),
+            DomEvidence {
+                attrs_closed,
+                style_complete: attrs_closed
+                    && match resolved.get("style") {
+                        None => true,
+                        Some(RuntimeValue::Object(object)) => Self::complete_scalar_style(object),
+                        _ => false,
+                    },
+            },
+        );
         self.dom_instance_source_ids
             .insert(instance_id.clone(), id.to_owned());
         let class_text = self.eval_ordered_element_class_text(props, prop_sources, scope);
@@ -7464,18 +7485,6 @@ impl<'a> Expander<'a> {
                 ..root.clone()
             })
         });
-        // A partially known style object may not serialize as a literal. Its
-        // absence from the serialized props must not prove the absence of style.
-        let has_style = resolved.contains_key("style");
-        let mut props = Self::props_model(resolved);
-        if has_style {
-            props
-                .entry("style".into())
-                .or_insert_with(|| sm::Expr::Opaque {
-                    text: "unproven runtime value".into(),
-                    reads: vec![],
-                });
-        }
         vec![sm::Node::Element(sm::Element {
             prop_sources: vec![],
             id: instance_id,
@@ -7484,7 +7493,7 @@ impl<'a> Expander<'a> {
             role_provenance: role_provenance.cloned(),
             module,
             package,
-            props,
+            props: Self::props_model(resolved),
             class_evidence,
             style: resolved_style,
             unresolved_style,
@@ -7892,16 +7901,19 @@ fn assign_expanded_ids(
     root: &mut sm::Node,
     component: &str,
     dom_instance_source_ids: &BTreeMap<String, String>,
-    raw_dom_attrs_closed: &BTreeMap<String, bool>,
-) -> (BTreeMap<String, String>, BTreeMap<String, bool>) {
+    raw_dom_evidence: &BTreeMap<String, crate::DomEvidence>,
+) -> (
+    BTreeMap<String, String>,
+    BTreeMap<String, crate::DomEvidence>,
+) {
     struct RenumberState<'a> {
         component: &'a str,
         counter: usize,
         used: BTreeSet<String>,
         mapping: BTreeMap<String, String>,
         dom_instance_source_ids: &'a BTreeMap<String, String>,
-        raw_dom_attrs_closed: &'a BTreeMap<String, bool>,
-        dom_attrs_closed: BTreeMap<String, bool>,
+        raw_dom_evidence: &'a BTreeMap<String, crate::DomEvidence>,
+        dom_evidence: BTreeMap<String, crate::DomEvidence>,
     }
     impl RenumberState<'_> {
         fn visit(&mut self, node: &mut sm::Node) {
@@ -7921,8 +7933,8 @@ fn assign_expanded_ids(
             self.mapping
                 .entry(source_id.to_owned())
                 .or_insert_with(|| candidate.clone());
-            if let Some(&closed) = self.raw_dom_attrs_closed.get(&old) {
-                self.dom_attrs_closed.insert(candidate.clone(), closed);
+            if let Some(&closed) = self.raw_dom_evidence.get(&old) {
+                self.dom_evidence.insert(candidate.clone(), closed);
             }
             let children: Vec<&mut sm::Node> = match node {
                 sm::Node::Element(node) => {
@@ -7994,12 +8006,12 @@ fn assign_expanded_ids(
         used: BTreeSet::new(),
         mapping: BTreeMap::new(),
         dom_instance_source_ids,
-        raw_dom_attrs_closed,
-        dom_attrs_closed: BTreeMap::new(),
+        raw_dom_evidence,
+        dom_evidence: BTreeMap::new(),
     };
     state.visit(root);
     let mapping = state.mapping;
-    let dom_attrs_closed = state.dom_attrs_closed;
+    let dom_evidence = state.dom_evidence;
 
     fn remap_shadow_references(node: &mut sm::Node, mapping: &BTreeMap<String, String>) {
         if let sm::Node::Element(element) = node
@@ -8039,7 +8051,7 @@ fn assign_expanded_ids(
         }
     }
     remap_shadow_references(root, &mapping);
-    (mapping, dom_attrs_closed)
+    (mapping, dom_evidence)
 }
 
 fn count_style_value_refinements(value: &sm::StyleValue) -> u64 {
@@ -8904,11 +8916,11 @@ fn expand_model_inner(
     );
     expander.report.document_ancestry_proofs_applied = ancestry.applied;
     expander.report.document_ancestry_proofs_rejected = ancestry.rejected;
-    let (id_map, dom_attrs_closed) = assign_expanded_ids(
+    let (id_map, dom_evidence) = assign_expanded_ids(
         &mut root,
         &options.component,
         &expander.dom_instance_source_ids,
-        &expander.dom_attrs_closed,
+        &expander.dom_evidence,
     );
     drop_empty_unresolved_values(&mut root);
     expander.report.built_css_cascade = cascade::decide_built_css_cascade(
@@ -8919,7 +8931,7 @@ fn expand_model_inner(
             viewport: options.viewport,
             base_initial_font_size,
             color_scheme: proven_color_scheme,
-            dom_attrs_closed: &dom_attrs_closed,
+            dom_evidence: &dom_evidence,
             settled_execution: options.settled_execution,
             before_observer_delivery,
             font_minimums: options.values.environment.font_minimums,

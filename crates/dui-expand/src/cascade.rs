@@ -1569,7 +1569,7 @@ fn build_tree(
     root: &sm::Node,
     source_index: &BTreeMap<SourceElementKey, &sm::Node>,
     color_scheme: Option<sm::ColorScheme>,
-    dom_attrs_closed: &BTreeMap<String, bool>,
+    dom_evidence: &BTreeMap<String, crate::DomEvidence>,
     mount_ancestors: &[sm::DocumentElementFacts],
     font_minimums: Option<sm::FontSizeMinimums>,
     scrollbar: Option<sm::ScrollbarEnvironment>,
@@ -1663,12 +1663,13 @@ fn build_tree(
         by_id: &mut BTreeMap<String, usize>,
         source_index: &BTreeMap<SourceElementKey, &sm::Node>,
         uncertain_children: &mut BTreeMap<usize, bool>,
-        dom_attrs_closed: &BTreeMap<String, bool>,
+        dom_evidence: &BTreeMap<String, crate::DomEvidence>,
     ) {
         match node {
             sm::Node::Element(element) => {
                 let source = source_index.get(&source_element_key(element)).copied();
-                let instance_attrs_closed = dom_attrs_closed.get(&element.id).copied();
+                let instance = dom_evidence.get(&element.id);
+                let instance_attrs_closed = instance.map(|facts| facts.attrs_closed);
                 let (mut classes, attrs, unknown_attrs, mut attrs_open) =
                     element_facts(element, source, instance_attrs_closed);
                 if let Some(closed) = instance_attrs_closed {
@@ -1696,12 +1697,10 @@ fn build_tree(
                         classes = ClassEvidence::Closed(known.clone());
                     }
                 }
-                // A closed instance without a style prop has ruled out inline
-                // overrides from source spreads. Keep source evidence for open
-                // instances and for styles that were only partly evaluated.
-                let style_source = source.filter(|_| {
-                    instance_attrs_closed != Some(true) || element.props.contains_key("style")
-                });
+                // A fully evaluated style supersedes source spreads. Serialized
+                // props alone cannot prove this because unknown fields are omitted.
+                let style_source =
+                    source.filter(|_| !instance.is_some_and(|facts| facts.style_complete));
                 let index = elements.len();
                 let empty = if element.children.is_empty() {
                     Tri::Yes
@@ -1759,7 +1758,7 @@ fn build_tree(
                         by_id,
                         source_index,
                         uncertain_children,
-                        dom_attrs_closed,
+                        dom_evidence,
                     );
                 }
             }
@@ -1773,7 +1772,7 @@ fn build_tree(
                         by_id,
                         source_index,
                         uncertain_children,
-                        dom_attrs_closed,
+                        dom_evidence,
                     );
                 }
             }
@@ -1786,7 +1785,7 @@ fn build_tree(
                         by_id,
                         source_index,
                         uncertain_children,
-                        dom_attrs_closed,
+                        dom_evidence,
                     );
                 }
             }
@@ -1803,7 +1802,7 @@ fn build_tree(
                         by_id,
                         source_index,
                         uncertain_children,
-                        dom_attrs_closed,
+                        dom_evidence,
                     );
                 }
             }
@@ -1818,7 +1817,7 @@ fn build_tree(
                             by_id,
                             source_index,
                             uncertain_children,
-                            dom_attrs_closed,
+                            dom_evidence,
                         );
                     }
                 }
@@ -1833,7 +1832,7 @@ fn build_tree(
                         by_id,
                         source_index,
                         uncertain_children,
-                        dom_attrs_closed,
+                        dom_evidence,
                     );
                 }
             }
@@ -1847,7 +1846,7 @@ fn build_tree(
                         by_id,
                         source_index,
                         uncertain_children,
-                        dom_attrs_closed,
+                        dom_evidence,
                     );
                 }
             }
@@ -1861,7 +1860,7 @@ fn build_tree(
                         by_id,
                         source_index,
                         uncertain_children,
-                        dom_attrs_closed,
+                        dom_evidence,
                     );
                 }
             }
@@ -1952,7 +1951,7 @@ fn build_tree(
                         &mut by_id,
                         source_index,
                         &mut uncertain_children,
-                        dom_attrs_closed,
+                        dom_evidence,
                     );
                 }
             } else {
@@ -1963,7 +1962,7 @@ fn build_tree(
                     &mut by_id,
                     source_index,
                     &mut uncertain_children,
-                    dom_attrs_closed,
+                    dom_evidence,
                 );
             }
         }
@@ -2003,7 +2002,7 @@ fn build_tree(
                 &mut by_id,
                 source_index,
                 &mut uncertain_children,
-                dom_attrs_closed,
+                dom_evidence,
             );
         }
     } else {
@@ -2014,7 +2013,7 @@ fn build_tree(
             &mut by_id,
             source_index,
             &mut uncertain_children,
-            dom_attrs_closed,
+            dom_evidence,
         );
     }
     for (parent, uncertain) in uncertain_children {
@@ -6783,6 +6782,9 @@ fn inherited_keyword_container_proof(
     let mut current = element;
     for _ in 0..tree.elements.len() {
         let record = tree.element(current);
+        // CSS Writing Modes 3 §§2.1, 3.2: direction and writing-mode are
+        // non-animatable, even when the active keyframes are unknown.
+        debug_assert!(matches!(property, "direction" | "writing-mode"));
         if record.inline_axis_possible
             || record.attrs_open
             || (property == "writing-mode"
@@ -6792,24 +6794,6 @@ fn inherited_keyword_container_proof(
                     current,
                     "-webkit-writing-mode",
                 ))
-            || css_animation_may_override(
-                table,
-                tree,
-                current,
-                viewport,
-                color_scheme,
-                false,
-                property,
-            )
-            || css_animation_may_override(
-                table,
-                tree,
-                current,
-                viewport,
-                color_scheme,
-                false,
-                "all",
-            )
         {
             return InheritedKeyword::Unknown;
         }
@@ -21735,7 +21719,7 @@ struct MergedTableCascadeOptions<'a> {
     viewport: Option<Viewport>,
     base_initial_font_size: f64,
     color_scheme: Option<sm::ColorScheme>,
-    dom_attrs_closed: &'a BTreeMap<String, bool>,
+    dom_evidence: &'a BTreeMap<String, crate::DomEvidence>,
     settled_execution: bool,
     font_minimums: Option<sm::FontSizeMinimums>,
     scrollbar: Option<sm::ScrollbarEnvironment>,
@@ -21753,7 +21737,7 @@ fn decide_with_merged_table(
         viewport,
         base_initial_font_size,
         color_scheme,
-        dom_attrs_closed,
+        dom_evidence,
         settled_execution,
         font_minimums,
         scrollbar,
@@ -21781,7 +21765,7 @@ fn decide_with_merged_table(
         root,
         &source_index,
         color_scheme,
-        dom_attrs_closed,
+        dom_evidence,
         mount_ancestors,
         font_minimums,
         scrollbar,
@@ -22572,7 +22556,7 @@ pub(crate) struct CascadeOptions<'a> {
     pub(crate) viewport: Option<Viewport>,
     pub(crate) base_initial_font_size: f64,
     pub(crate) color_scheme: Option<sm::ColorScheme>,
-    pub(crate) dom_attrs_closed: &'a BTreeMap<String, bool>,
+    pub(crate) dom_evidence: &'a BTreeMap<String, crate::DomEvidence>,
     pub(crate) settled_execution: bool,
     pub(crate) before_observer_delivery: bool,
     pub(crate) font_minimums: Option<sm::FontSizeMinimums>,
@@ -22590,7 +22574,7 @@ pub(crate) fn decide_built_css_cascade(
         viewport,
         base_initial_font_size,
         color_scheme,
-        dom_attrs_closed,
+        dom_evidence,
         settled_execution,
         before_observer_delivery,
         font_minimums,
@@ -22640,7 +22624,7 @@ pub(crate) fn decide_built_css_cascade(
             viewport,
             base_initial_font_size,
             color_scheme,
-            dom_attrs_closed,
+            dom_evidence,
             settled_execution: settled_execution && !before_observer_delivery,
             font_minimums,
             scrollbar,
