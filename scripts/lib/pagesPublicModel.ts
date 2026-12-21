@@ -37,11 +37,11 @@ const publicFields = new Set([
 ]);
 
 export function assertPublicModel(value: unknown, privateRoots: string[] = []) {
-  function check(item: unknown, path: string, codeToken = false) {
+  function check(item: unknown, path: string, context?: "codeText" | "codePart" | "token") {
     if (typeof item === "string") {
       if (
         /(?:file:\/\/\/|^\/(?:private|tmp|var\/folders)\/)/i.test(item) ||
-        (!codeToken && /<script\b/i.test(item)) ||
+        (context !== "token" && /<script\b/i.test(item)) ||
         privateRoots.some((root) => root.length > 1 && item.includes(root))
       )
         throw Error("Private path or script in Pages model at " + path);
@@ -49,7 +49,8 @@ export function assertPublicModel(value: unknown, privateRoots: string[] = []) {
     }
     if (!item || typeof item !== "object") return;
     if (Array.isArray(item)) {
-      for (const child of item) check(child, path + "[]");
+      for (const child of item)
+        check(child, path + "[]", Array.isArray(child) ? undefined : context);
       return;
     }
     const node = item as Record<string, unknown>;
@@ -71,13 +72,29 @@ export function assertPublicModel(value: unknown, privateRoots: string[] = []) {
         ].includes(key)
       )
         throw Error("Execution payload in Pages model at " + path + "." + key);
-      // Captured code examples may display a literal opening tag as inert text.
-      const literalTag =
+      // The whole code example must be a single inert opening tag. Never
+      // carry permission into attributes, siblings, or another text part.
+      let next: typeof context;
+      if (Array.isArray(child) && child.length === 1) {
+        if (
+          key === "children" &&
+          node.kind === "element" &&
+          node.tag === "code" &&
+          /^\$\.components\[\]\.root(?:\.children\[\])*$/.test(path)
+        )
+          next = "codeText";
+        if (key === "parts" && context === "codeText" && node.kind === "text") next = "codePart";
+      }
+      if (
         child === "<script>" &&
-        key === "text" &&
-        node.tag === "code" &&
-        path === "$.cells[].renderTree[]";
-      check(child, path + "." + (publicFields.has(key) ? key : "*"), literalTag);
+        ((key === "text" && node.tag === "code" && path === "$.cells[].renderTree[]") ||
+          (key === "value" &&
+            node.kind === "literal" &&
+            context === "codePart" &&
+            path.endsWith(".parts[]")))
+      )
+        next = "token";
+      check(child, path + "." + (publicFields.has(key) ? key : "*"), next);
     }
   }
   check(value, "$");
