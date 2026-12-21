@@ -838,6 +838,19 @@ impl<'a, 's> ArchiveText<'a, 's> {
         }
     }
 
+    /// Recheck the whole run with archived advances, without the estimated
+    /// fallback. A line fragment alone cannot establish the wrap decision.
+    pub(crate) fn proves_wrapped_text(&mut self, text: &str, node: &dui_layout::BoxNode) -> bool {
+        let Some(first) = node.text_lines.first() else {
+            return false;
+        };
+        first.style.line_height.is_some()
+            && node.text_lines.iter().all(|line| line.style == first.style)
+            && self
+                .local(text, &first.style, Some(node.width))
+                .is_ok_and(|m| (m.height - node.height).abs() <= 1e-3)
+    }
+
     pub(crate) fn estimated_advances_only(&self) -> bool {
         self.shaped == 0
     }
