@@ -498,12 +498,12 @@ fn zoom_value(raw: &str) -> V {
             refinement: None,
         };
     }
-    let factor = if trimmed.starts_with("calc(")
-        || trimmed.starts_with("min(")
-        || trimmed.starts_with("max(")
-        || trimmed.starts_with("clamp(")
+    let factor = if lower.starts_with("calc(")
+        || lower.starts_with("min(")
+        || lower.starts_with("max(")
+        || lower.starts_with("clamp(")
     {
-        match crate::evaluation::calc_value(trimmed, &std::collections::BTreeMap::new()) {
+        match crate::evaluation::calc_value(&lower, &std::collections::BTreeMap::new()) {
             Some(crate::evaluation::CalcValue::Number(value)) => Some(value),
             Some(crate::evaluation::CalcValue::Length(length))
                 if length.unit == m::LengthUnit::Percent =>
@@ -2688,6 +2688,10 @@ mod tests {
             ("50%", 0.5),
             ("150%", 1.5),
             ("calc(1 - 0.5)", 0.5),
+            ("CALC(1 - 0.5)", 0.5),
+            ("Min(200%, 150%)", 1.5),
+            ("MAX(1, 1.5)", 1.5),
+            ("Clamp(0.5, 1.25, 2)", 1.25),
             ("calc(100% - 50%)", 0.5),
             ("calc(50% * 2)", 1.0),
             ("normal", 1.0),
@@ -2712,8 +2716,11 @@ mod tests {
     fn zoom_leaves_reset_negative_and_non_numeric_values_unresolved() {
         for (raw, reason) in [
             ("reset", "standardized"),
+            ("RESET", "standardized"),
             ("-1", "Negative"),
+            ("CALC(-1)", "Negative"),
             ("calc(1px)", "Unsupported"),
+            ("CALC(1px)", "Unsupported"),
             ("auto", "Unsupported"),
             ("", "Unsupported"),
         ] {

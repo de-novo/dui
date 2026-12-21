@@ -9,7 +9,7 @@ small JSON report is committed.
 import argparse, hashlib, json, os, shutil, subprocess, sys, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
-import check, png
+import check, png, test_secondary_alignment
 
 ROOT=check.ROOT
 ADAPTER=check.ADAPTER
@@ -27,6 +27,12 @@ PROOFS={
    "rects":[{"rect":[41,111,78,58],"rgb":[0,0,255]}],
    "absent":[{"rect":[120,111,4,58],"rgb":[0,0,255]},{"rect":[41,170,78,4],"rgb":[0,0,255]}]},
 }
+for _cell, _spec in test_secondary_alignment.secondary_alignment_specs().items():
+    PROOFS[_cell] = {
+        "rects": _spec["rects"],
+        "absent": _spec["absent"],
+        "sharedLayout": True,
+    }
 
 def close(a,b): return all(abs(int(x)-int(y))<=2 for x,y in zip(a,b))
 def evaluate_image(path,spec):
@@ -52,10 +58,16 @@ def evaluate_image(path,spec):
 
 def run_cell(docs,udid,cell):
     fixture=ADAPTER/"fixtures"/(cell+".json")
+    spec=PROOFS[cell]
     rows=[]
     for view in VIEWPORTS:
         nonce=int(time.time()*1000000)
-        control={"cell":cell,"fixture":fixture.name,"nonce":nonce,"environment":view}
+        control={"cell":cell,"fixture":fixture.name,"nonce":nonce,"environment":view,"unresolvedLabels":False}
+        if spec.get("sharedLayout"):
+            layout_name=f"{cell}--{view['viewportWidth']}x{view['viewportHeight']}.layout.json".replace("=","--").replace(":","@")
+            layout_path=docs/"fixtures"/layout_name
+            test_secondary_alignment.compute_layout_tree(fixture, layout_path, view["viewportWidth"], view["viewportHeight"])
+            control["layoutTree"]=layout_name
         check.write_atomic(docs/"control.json",json.dumps(control).encode())
         deadline=time.time()+8
         ready=None
@@ -71,7 +83,9 @@ def run_cell(docs,udid,cell):
         tag=f"{cell}--{view['viewportWidth']}x{view['viewportHeight']}.png".replace("=","--").replace(":","@")
         path=OUT/tag
         subprocess.run(["xcrun","simctl","io",udid,"screenshot",str(path)],check=True,stdout=subprocess.DEVNULL)
-        result=evaluate_image(path,PROOFS[cell])
+        result=evaluate_image(path,spec)
+        if spec.get("sharedLayout") and (ready.get("issues") or {}):
+            result["errors"].append(f"unexpected diagnostic issues: {ready.get('issues')}")
         rows.append({
           "viewport":f"{view['viewportWidth']}x{view['viewportHeight']}",
           "png":str(path.relative_to(ROOT)),
