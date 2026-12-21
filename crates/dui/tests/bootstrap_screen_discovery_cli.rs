@@ -119,3 +119,65 @@ createRoot(document.getElementById("root")!).render(pickRoot());
         "diagnostics: {diagnostics:?}"
     );
 }
+
+#[test]
+fn early_exits_and_opaque_wrappers_do_not_promote_app() {
+    for (mount, expected) in [
+        (
+            "function boot(){return;createRoot(el).render(<App/>);} boot();",
+            None,
+        ),
+        (
+            "function boot(){if(!enabled)return;createRoot(el).render(<App/>);} boot();",
+            None,
+        ),
+        (
+            "createRoot(el).render(<Shell><App/></Shell>);",
+            Some("Shell"),
+        ),
+        (
+            "createRoot(el).render(React.createElement(Shell,null,React.createElement(App)));",
+            Some("Shell"),
+        ),
+    ] {
+        let root = tempfile::tempdir().expect("project");
+        write(
+            root.path(),
+            "App.tsx",
+            "export default function App(){return <main>App</main>}",
+        );
+        write(
+            root.path(),
+            "Shell.tsx",
+            "export default function Shell(){return <main>Shell only</main>}",
+        );
+        write(
+            root.path(),
+            "main.tsx",
+            &format!(
+                r#"import React from "react";
+import {{createRoot}} from "react-dom/client";
+import App from "./App";
+import Shell from "./Shell";
+const el=document.getElementById('root')!;
+{mount}"#
+            ),
+        );
+        let (report, model) = run_map(root.path(), "main.tsx");
+        assert_eq!(
+            report["screenDiscovery"]["declared"],
+            usize::from(expected.is_some()),
+            "{mount}"
+        );
+        assert_eq!(model["screens"][0]["name"].as_str(), expected, "{mount}");
+        if expected.is_none() {
+            assert!(
+                model["diagnostics"]
+                    .as_array()
+                    .expect("diagnostics")
+                    .iter()
+                    .any(|d| d["code"] == "unresolved-bootstrap-mount")
+            );
+        }
+    }
+}

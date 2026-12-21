@@ -777,7 +777,17 @@ impl<'a, 'b> MountCollector<'a, 'b> {
         let mut root_vars = parent_roots.clone();
         let mutated = reassigned_names(self.file, block);
 
+        let mut exit = None;
         for stmt in children(block) {
+            if exit.is_some()
+                && subtree_has_mount_call(self.file, stmt, self.bindings, &shadowed, &root_vars)
+            {
+                self.saw_conditional_or_unproven = exit;
+                return;
+            }
+            if crate::contains_return(stmt) || stmt.kind() == "throw_statement" {
+                exit = Some(self.file.loc(stmt));
+            }
             match stmt.kind() {
                 "lexical_declaration" | "variable_declaration" => {
                     let is_const = is_const_declaration(self.file, stmt);
@@ -1127,6 +1137,62 @@ fn is_react_create_element(file: &File, call: Ast<'_>, shadowed: &BTreeSet<Strin
     }
 }
 
+// Only unwrap a local component when its returned markup forwards the input unchanged.
+fn forwards_children(files: &Files, id: &str) -> bool {
+    let Some((path, name)) = id.rsplit_once('#') else {
+        return false;
+    };
+    let Some(file) = files.get(path) else {
+        return false;
+    };
+    let Some(&function) = top_level_local_functions(file).get(name) else {
+        return false;
+    };
+    let Some(pattern) = field(function, "parameters")
+        .and_then(first)
+        .and_then(|p| field(p, "pattern"))
+        .or_else(|| field(function, "parameter"))
+    else {
+        return false;
+    };
+    let mut value = match crate::returned(function) {
+        Some(node) => node,
+        None => return false,
+    };
+    while value.kind() == "jsx_element" {
+        if field(jsx_open_tag(value), "name").is_some_and(|tag| !is_intrinsic_tag(file, tag)) {
+            return false;
+        }
+        let kids = jsx_meaningful_children(file, value);
+        let [child] = kids.as_slice() else {
+            return false;
+        };
+        value = *child;
+    }
+    if value.kind() == "jsx_expression" {
+        let Some(expr) = first(value) else {
+            return false;
+        };
+        value = unwrap_expr(expr);
+    }
+    match pattern.kind() {
+        "object_pattern" => {
+            value.kind() == "identifier"
+                && file.text(value) == "children"
+                && children(pattern).iter().any(|p| {
+                    p.kind() == "shorthand_property_identifier_pattern"
+                        && file.text(*p) == "children"
+                })
+        }
+        "identifier" => {
+            value.kind() == "member_expression"
+                && file.name(value, "object") == Some(file.text(pattern))
+                && file.name(value, "property") == Some("children")
+        }
+        _ => false,
+    }
+}
+
 fn jsx_meaningful_children<'a>(file: &File, node: Ast<'a>) -> Vec<Ast<'a>> {
     let mut out = Vec::new();
     for child in children(node) {
@@ -1309,6 +1375,11 @@ impl<'a, 'b> ResolveCtx<'a, 'b> {
                     &self.dynamic,
                     name_node,
                 );
+                if let Some(id) = &self_component
+                    && !forwards_children(self.files, id)
+                {
+                    return ResolvedTarget::Component(id.clone());
+                }
                 match kids.as_slice() {
                     [] => match self_component {
                         Some(id) => ResolvedTarget::Component(id),
@@ -1358,6 +1429,11 @@ impl<'a, 'b> ResolveCtx<'a, 'b> {
                 } else {
                     None
                 };
+                if let Some(id) = &self_component
+                    && !forwards_children(self.files, id)
+                {
+                    return ResolvedTarget::Component(id.clone());
+                }
                 match child_args {
                     [] => match self_component {
                         Some(id) => ResolvedTarget::Component(id),
