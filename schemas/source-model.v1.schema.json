@@ -981,7 +981,11 @@
               "const": "unary"
             },
             "operator": {
-              "const": "!"
+              "enum": [
+                "!",
+                "-",
+                "typeof"
+              ]
             },
             "value": {
               "$ref": "#/$defs/expr"
@@ -1003,6 +1007,10 @@
               "type": "string",
               "enum": [
                 "+",
+                "-",
+                "*",
+                "/",
+                "%",
                 "&&",
                 "||",
                 "??",
@@ -1247,6 +1255,8 @@
                 "number.isFinite",
                 "array.isArray",
                 "includes",
+                "indexOf",
+                "split",
                 "at",
                 "join",
                 "json.stringify",
