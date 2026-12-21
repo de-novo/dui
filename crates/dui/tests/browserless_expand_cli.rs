@@ -27320,3 +27320,44 @@ main.dataset.rects = [d.width, z.width].join('/');
         "{neg_report}"
     );
 }
+
+#[test]
+fn observer_pretty_inline_runs_distinguish_paint_and_metric_uncertainty() {
+    for (tag, declaration, known) in [
+        ("code", "outline:auto", true),
+        ("em", "outline:auto", true),
+        ("em", "font-size:28px", false),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        // An unsupported pseudo-class makes the declaration winner uncertain.
+        let script = format!(
+            r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.head.appendChild(document.createElement('style')).textContent=
+  'p {{text-wrap:pretty;line-height:1.5}} {tag}:-moz-focusring {{{declaration}}}';
+host.innerHTML='<section><p>First words <{tag}>middle words</{tag}> last words</p></section>';
+new IntersectionObserver(entries=>{{
+  host.dataset.delivered=entries.map(e=>e.target.localName).join(',');
+}}).observe(host.querySelector('section'));
+"#
+        );
+        write_fixture(root, &script);
+        let path = root.join("report.json");
+        let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let report = report_json(&path);
+        let checks = &report["measurementReads"]["intersections"];
+        assert_eq!(checks["targets"], 1, "{tag} {declaration}: {checks}");
+        assert_eq!(checks["unknownChecks"], u64::from(!known), "{checks}");
+        assert_eq!(
+            report["html"]
+                .as_str()
+                .expect("document")
+                .contains(r#"data-delivered="section""#),
+            known,
+            "{tag} {declaration}: {checks}"
+        );
+    }
+}
