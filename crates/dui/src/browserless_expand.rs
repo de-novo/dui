@@ -10923,7 +10923,10 @@ fn measurement_feedback(
         execution_time,
     );
     let animation_translations =
-        index.transform_animation_elements(model.built_css_cascade.as_ref());
+        index.transform_animation_elements(model.built_css_cascade.as_ref(), None);
+    let initial_translations = reads["initialRem"]
+        .as_f64()
+        .map(|rem| index.transform_animation_elements(model.built_css_cascade.as_ref(), Some(rem)));
     let (tree, facts) = layout_model_with_inline_containment(
         model,
         &input,
@@ -10970,7 +10973,7 @@ fn measurement_feedback(
             )
         })
         .collect();
-    let (boxes, mut unresolved, invariance) =
+    let (mut boxes, mut unresolved, invariance) =
         crate::layout_reads::measurement_boxes_with_invariance(
             index,
             &tree,
@@ -10987,6 +10990,35 @@ fn measurement_feedback(
                 .collect(),
             |text, node, slack| measurer.proves_wrapped_text(text, node, slack),
         );
+    // Compose a second visual matrix only for the exact clock origin.
+    // Preserve ordinary boxes for later reads of this same DOM digest.
+    if let Some(initial) = initial_translations.filter(|t| t != &animation_translations) {
+        let mut sampled = std::collections::BTreeMap::new();
+        collect_visual_rects(
+            &tree.root,
+            None,
+            &elements,
+            &facts,
+            &initial,
+            width,
+            height,
+            root_font_size.unwrap_or(16.0),
+            &mut sampled,
+        );
+        for (id, rect) in sampled {
+            if let Some(rect) = rect
+                && let Some(path) = xpaths.get(&id)
+                && let Some(entry) = boxes.get_mut(path)
+                && entry["visualStatus"] == "unresolved"
+                && entry["sizeOnly"] != true
+                && [rect.x, rect.y, rect.width, rect.height]
+                    .iter()
+                    .all(|v| v.is_finite())
+            {
+                entry["initialVisual"] = json!([rect.x, rect.y, rect.width, rect.height]);
+            }
+        }
+    }
     let mut canvas_sizes = std::collections::BTreeMap::new();
     collect_canvas_laid_out_sizes(&tree.root, &xpaths, &facts, &mut canvas_sizes);
     let size_only = boxes
@@ -11126,6 +11158,81 @@ fn rectangle_request(
     Some(request)
 }
 
+// The renderer's fallback is not evidence for a rem translation. Use the
+// viewport initial size only when no compiled font-size write can reach html.
+fn initial_intersection_rem(
+    snapshot: &Value,
+    model: &SourceModel,
+    options: &dui_expand::ExpandOptions,
+) -> Option<f64> {
+    if let Some(size) = options.root_font_size {
+        return Some(size);
+    }
+    let root = &snapshot["tree"];
+    let attrs = root["attributes"].as_object()?;
+    let table = model.built_css_cascade.as_ref()?;
+    if root["tag"] != "html"
+        || attrs.contains_key("style")
+        || !table.unknown_sheets.is_empty()
+        || table.keyframes.iter().any(|frame| {
+            frame.properties_unknown
+                || frame
+                    .properties
+                    .iter()
+                    .any(|p| matches!(p.as_str(), "font-size" | "font" | "all"))
+        })
+    {
+        return None;
+    }
+    let classes = attrs
+        .get("class")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    for rule in &table.rules {
+        if !rule.declarations.iter().any(|d| {
+            matches!(d.css_property.as_str(), "font" | "font-size" | "all")
+                || d.longhands
+                    .iter()
+                    .chain(&d.omitted_longhand_resets)
+                    .any(|lh| lh.css_property == "font-size")
+        }) {
+            continue;
+        }
+        let ast = &rule.selector_ast;
+        if ast.parse_error || ast.relative_combinator.is_some() {
+            return None;
+        }
+        if rule.when.iter().any(|condition| {
+            dui_expand::media_query_match(condition, options.viewport, None)
+                == dui_expand::MediaQueryMatch::DoesNotMatch
+        }) {
+            continue;
+        }
+        // A document root has neither an ancestor nor a preceding sibling.
+        if !ast.combinators.is_empty() {
+            continue;
+        }
+        let [compound] = ast.compounds.as_slice() else {
+            return None;
+        };
+        if compound
+            .tag
+            .as_ref()
+            .is_some_and(|tag| !tag.eq_ignore_ascii_case("html"))
+            || compound.pseudo_classes.iter().any(|pseudo| pseudo.element)
+            || compound.classes.iter().any(|class| {
+                !classes
+                    .split_ascii_whitespace()
+                    .any(|c| c.eq_ignore_ascii_case(class))
+            })
+        {
+            continue;
+        }
+        return None;
+    }
+    Some(options.viewport?.initial_font_size)
+}
+
 fn snapshot_feedback(
     snapshot: &Value,
     mut reads: Value,
@@ -11163,6 +11270,9 @@ fn snapshot_feedback(
             .diagnostics
             .iter()
             .any(|diag| diag.code.starts_with("runtime-stylesheet-"));
+    if reads["initialIntersection"] == true {
+        reads["initialRem"] = json!(initial_intersection_rem(snapshot, &expanded.model, options));
+    }
     let (feedback, _) = measurement_feedback(
         fonts,
         &mut reads,
@@ -11335,7 +11445,7 @@ fn snapshot_boxes(
     }
     let mut feedback = snapshot_feedback(
         snapshot,
-        json!({"reads":reads,"probeTexts":snapshot.get("probeTexts")}),
+        json!({"reads":reads,"probeTexts":snapshot.get("probeTexts"), "initialIntersection": snapshot["rectangle"] == true && snapshot["initialIntersection"] == true}),
         context,
         model,
         component,

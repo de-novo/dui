@@ -5613,6 +5613,15 @@
         }
       }
     },
+    "keyframeStartLength": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "enum": ["px", "rem"] }
+      }
+    },
     "keyframePixels": {
       "type": "object",
       "additionalProperties": false,
@@ -5647,6 +5656,15 @@
         },
         "propertiesUnknown": {
           "type": "boolean"
+        },
+        "unconditionalStartTranslation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y"],
+          "properties": {
+            "x": { "$ref": "#/$defs/keyframeStartLength" },
+            "y": { "$ref": "#/$defs/keyframeStartLength" }
+          }
         },
         "unconditionalEndTranslation": {
           "type": "object",

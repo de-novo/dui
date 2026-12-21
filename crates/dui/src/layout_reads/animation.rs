@@ -614,9 +614,10 @@ fn apply_lane_word(timing: &mut SingleAnimationTiming, lane: &str, word: &str) -
 
 /// At zero duration and zero delay, even the first document-clock
 /// sample is in the after phase. Never use a later settle time here.
-pub(super) fn retained_translation(
+pub(super) fn sampled_translation(
     element: &sm::Element,
     table: &sm::BuiltCssCascade,
+    initial_rem: Option<f64>,
 ) -> Option<(f64, f64)> {
     if !table.unknown_sheets.is_empty()
         || element
@@ -644,8 +645,13 @@ pub(super) fn retained_translation(
     if shorthand.syntax != sm::StyleSyntax::Stylesheet {
         return None;
     }
-    let timing = dui_css::animation::retained_translation_timing(&winner_value(shorthand)?)?;
+    let value = winner_value(shorthand)?;
+    let timing = dui_css::animation::retained_translation_timing(&value)?;
+    let initial = entries.len() == 1 && timing.duration_ms > 0.0;
     match entries.len() {
+        1 if initial
+            && initial_rem.is_some()
+            && !value.to_ascii_lowercase().contains("step-start") => {}
         1 if timing.duration_ms == 0.0 => {}
         2 if inline_animation_evidence_valid(element, &entries) => {
             // Inline normal beats a normal stylesheet shorthand only.
@@ -680,6 +686,23 @@ pub(super) fn retained_translation(
             .any(|p| !matches!(p.as_str(), "transform" | "opacity"))
     {
         return None;
+    }
+    if initial {
+        // Only the document-clock origin proves zero progress. A step-start
+        // easing jumps immediately and cannot use the explicit first frame.
+        let start = frame.unconditional_start_translation.as_ref()?;
+        let rem = initial_rem.filter(|r| r.is_finite() && *r > 0.0)?;
+        let resolve = |axis: &sm::Length| {
+            let value = if axis.unit == sm::LengthUnit::Px {
+                axis.value
+            } else if axis.unit == sm::LengthUnit::Rem {
+                axis.value * rem
+            } else {
+                return None;
+            };
+            value.is_finite().then_some(value)
+        };
+        return Some((resolve(&start.x)?, resolve(&start.y)?));
     }
     let end = frame.unconditional_end_translation.as_ref()?;
     [&end.x, &end.y]

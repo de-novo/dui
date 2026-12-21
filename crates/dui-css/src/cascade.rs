@@ -1037,6 +1037,9 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
         && !node.has_error()
         && file.text(node).starts_with("@keyframes ");
     let mut endpoint = None;
+    let mut start = None;
+    let mut start_complete = true;
+    let mut seen_start = false;
     let mut seen_end = false;
     if let Some(list) = parts
         .iter()
@@ -1052,6 +1055,10 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
             let selector = file.text(frame).split_once('{').map(|(s, _)| s.trim());
             let end = matches!(selector, Some("to" | "100%"));
             complete &= matches!(selector, Some("from" | "0%")) || (end && !seen_end);
+            if !end {
+                start_complete &= !seen_start;
+                seen_start = true;
+            }
             seen_end |= end;
             let mut frame_cursor = frame.walk();
             for part in frame.children(&mut frame_cursor) {
@@ -1060,6 +1067,22 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
                         let (declarations, block_error) = collect_declarations(file, part, state);
                         properties_unknown |= block_error;
                         for (_, declaration) in declarations {
+                            if !end && declaration.css_property == "transform" {
+                                start_complete &= start.is_none() && !declaration.important;
+                                if let [lh] = declaration.longhands.as_slice()
+                                    && let m::StyleValue::Transforms { operations } = &lh.value
+                                    && let [m::TransformOperation::Translate(op)] =
+                                        operations.as_slice()
+                                    && [&op.translate.x, &op.translate.y].iter().all(|axis| {
+                                        matches!(axis.unit, m::LengthUnit::Px | m::LengthUnit::Rem)
+                                            && axis.value.is_finite()
+                                    })
+                                {
+                                    start = Some(op.translate.clone());
+                                } else {
+                                    start_complete = false;
+                                }
+                            }
                             if end && declaration.css_property == "transform" {
                                 complete &= endpoint.is_none() && !declaration.important;
                                 if let [lh] = declaration.longhands.as_slice()
@@ -1124,6 +1147,15 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
     state.out.model.keyframes.push(m::BuiltCssKeyframes {
         name: keyframes_name_text(file.text(*name_node)),
         source_order: state.order,
+        unconditional_start_translation: start.filter(|_| {
+            complete
+                && start_complete
+                && !properties_unknown
+                && endpoint.is_some()
+                && properties
+                    .iter()
+                    .all(|p| matches!(p.as_str(), "opacity" | "transform"))
+        }),
         unconditional_end_translation: endpoint.filter(|_| {
             complete
                 && !properties_unknown
@@ -8242,6 +8274,30 @@ mod tests {
                 "accent-color"
             ],
             "{rule:#?}"
+        );
+    }
+
+    #[test]
+    fn initial_translation_requires_one_explicit_unconditional_start() {
+        let file = crate::parse_stylesheet("bundle.css", r#"
+            @keyframes a { 0% { transform:translateY(.75rem) } to { transform:translateY(0) } }
+            @keyframes b { from { transform:translateX(5%) } to { transform:translateX(0) } }
+            @keyframes c { from { transform:translateY(1px) } 0% { transform:translateY(2px) } to { transform:translateY(0) } }
+            @media print { @keyframes d { from { transform:translateY(2px) } to { transform:translateY(0) } } }
+            @keyframes e { from { transform:rotate(1deg) } to { transform:translateY(0) } }
+        "#.into(), &mut tree_sitter::Parser::new()).expect("parse");
+        let frames = parse_file(&file).model.keyframes;
+        assert_eq!(frames.len(), 5);
+        let start = frames[0]
+            .unconditional_start_translation
+            .as_ref()
+            .expect("explicit start");
+        assert_eq!(start.y.unit, dui_core::source_model::LengthUnit::Rem);
+        assert_eq!(start.y.value, 0.75);
+        assert!(
+            frames[1..]
+                .iter()
+                .all(|frame| frame.unconditional_start_translation.is_none())
         );
     }
 

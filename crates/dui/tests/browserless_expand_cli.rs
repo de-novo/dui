@@ -27471,3 +27471,89 @@ observer.observe(host.querySelector('#sibling'));
         }
     }
 }
+
+#[test]
+fn observer_samples_only_the_proven_initial_translation_at_virtual_time_zero() {
+    let template = r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.head.appendChild(document.createElement('style')).textContent=`
+  ROOT_RULE
+  @keyframes slide { from { transform:translateY(.75rem) } to { transform:translateY(0) } }
+  @media (width >= 48rem) { .panel:not([disabled]) { animation:slide 500ms both EASING } }
+  .panel { height:40px }
+  a {display:block;width:80px;height:20px}
+`;
+host.innerHTML='<section class="panel"><a>A</a><a>B</a></section><a>C</a>';
+function observeLinks(){
+// Removing delivered links forces the bridge to recover the live snapshot.
+const obs=new IntersectionObserver(entries=>{
+  for(const e of entries) if(e.target.closest('.panel')) e.target.remove();
+});
+for(const a of host.querySelectorAll('a')) obs.observe(a);
+new IntersectionObserver((entries,self)=>{
+  self.disconnect();
+  host.querySelector('.panel').setAttribute('disabled','');
+}).observe(host.lastElementChild);
+}
+START_OBSERVER
+"#;
+    for (width, easing, root_rule, later, top) in [
+        (1440, "ease", "html { font-size:24px }", false, None),
+        (1440, "ease", "", true, None),
+        (390, "ease", "", false, Some(8)),
+        (1440, "ease", "", false, Some(20)),
+        (1440, "step-start", "", false, None),
+        (1440, "1s", "", false, None),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_fixture(
+            root,
+            &template
+                .replace("EASING", easing)
+                .replace("ROOT_RULE", root_rule)
+                .replace(
+                    "START_OBSERVER",
+                    if later {
+                        "setTimeout(observeLinks, 10);"
+                    } else {
+                        "observeLinks();"
+                    },
+                ),
+        );
+        let path = root.join("report.json");
+        let (response, stderr) = run_expand_with_size(
+            root,
+            &root.join("expanded.json"),
+            width,
+            920,
+            &[
+                "--execute",
+                "--execute-virtual-clock",
+                "--execution-report",
+                path.to_str().expect("path"),
+            ],
+        );
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let report = report_json(&path);
+        let reads = &report["measurementReads"]["reads"];
+        if let Some(y) = top {
+            assert_eq!(reads[0]["readTime"], true, "{reads}");
+            assert_eq!(
+                reads[0]["answer"]["top"].as_f64(),
+                Some(f64::from(y)),
+                "{reads}"
+            );
+            assert_eq!(
+                reads[1]["answer"]["top"].as_f64(),
+                Some(f64::from(y + 20)),
+                "{reads}"
+            );
+        } else {
+            assert_eq!(reads[0]["status"], "unknown", "{reads}");
+            assert_eq!(reads[1]["status"], "unknown", "{reads}");
+        }
+        assert_eq!(reads[2]["answer"]["top"].as_f64(), Some(48.0), "{reads}");
+    }
+}

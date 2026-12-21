@@ -3315,7 +3315,12 @@ function currentRectangle(element, key, purpose = 'rectangle') {
       // a repeated read of this document cannot spend a second layout.
       const dependent = layoutMeasurements.followRectangleReads &&
         rectanglePaths.has(key) && !layoutMeasurements.rectanglePaths?.includes(key);
-      const request = dependent ? rectangleBytes({ ...snapshot, rectanglePath: key }) : bytes;
+      // Timing is reply metadata only. It never earns another layout for a digest.
+      const initialIntersection = observation && state.virtualClock === true && virtualNow === 0;
+      const request = dependent || initialIntersection ? rectangleBytes({
+        ...snapshot, ...(dependent ? { rectanglePath: key } : {}),
+        ...(initialIntersection ? { initialIntersection: true } : {}),
+      }) : bytes;
       rectangleLayouts.set(digest, requestLayoutSnapshot(request));
     }
     if (siblings) saveSiblingLayout(doc, element.parentElement, rectangleLayouts.get(digest));
@@ -4154,7 +4159,14 @@ function intersectionRectFor(element, api) {
     // A moved observer must not borrow a settled sibling's coordinates.
     // A fixed or sticky ancestor can break the document-to-viewport offset.
     const current = currentRectangle(element, found.key, 'intersection');
-    const box = (viewportScroll.x || viewportScroll.y) && current?.viewportAnchored ? null : current;
+    let box = (viewportScroll.x || viewportScroll.y) && current?.viewportAnchored ? null : current;
+    // Never promote a clock-origin sample into the shared rectangle cache.
+    if (box?.initialVisual && state.virtualClock === true && virtualNow === 0 &&
+        box.initialVisual.length === 4 && box.initialVisual.every(Number.isFinite)) {
+      const [visualX, visualY, visualWidth, visualHeight] = box.initialVisual;
+      box = { ...box, visualStatus: 'known', visualRectRequired: true,
+        visualX, visualY, visualWidth, visualHeight };
+    }
     found = { ...found, box, readTime: box ? true : undefined };
     if (lookup) lookup.metricAtRead = [api, null];
   }

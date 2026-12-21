@@ -120,13 +120,18 @@ impl MeasurementElements<'_> {
     pub(crate) fn transform_animation_elements(
         &self,
         cascade: Option<&sm::BuiltCssCascade>,
+        initial_rem: Option<f64>,
     ) -> BTreeMap<String, Option<(f64, f64)>> {
         self.animation_effects
             .iter()
             .filter(|(_, effect)| **effect == animation::AnimationLayoutEffect::Transform)
             .map(|(id, _)| {
                 let translation = cascade.and_then(|table| {
-                    animation::retained_translation(self.elements.get(id)?.element, table)
+                    animation::sampled_translation(
+                        self.elements.get(id)?.element,
+                        table,
+                        initial_rem,
+                    )
                 });
                 (id.clone(), translation)
             })
@@ -9549,6 +9554,7 @@ mod tests {
                     name: name.to_owned(),
                     properties: properties.iter().map(|p| (*p).to_owned()).collect(),
                     properties_unknown,
+                    unconditional_start_translation: None,
                     unconditional_end_translation: None,
                     source_order,
                     location: location(),
