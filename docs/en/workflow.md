@@ -156,6 +156,8 @@ One milestone = one version. Names are `vX.Y.Z` only. The description gives the 
 
 The website and source installer use the highest published stable tag, or `main` when there are no stable tags. An exact release tag must match the Cargo workspace version. An untagged checkout reports `X.Y.Z-dev+<commit>` and a null `tag`; a source archive reports `X.Y.Z-dev`. Update checks compare against stable tags and offer the matching stable version for a development build. Keep pending notes under `## [Unreleased] — vX.Y.Z` in all three changelogs. When the approved tag is published, move those notes to its dated release heading and update the Unreleased comparison link.
 
+Prebuilt binary packaging is automated by `.github/workflows/release.yml`. It builds the GPUI WebAssembly viewer once (`DUI_EMBED_GPUI_WASM=1`), runs `scripts/package-release.mts` for `aarch64-apple-darwin`, `x86_64-apple-darwin` (both with `--with-desktop` for `dui-desktop`), and `x86_64-unknown-linux-gnu`, verifies `.sha256` checksums, and renders a deterministic `Formula/dui.rb` artifact via `scripts/generate-homebrew-formula.mts`. Maintainers can test packaging before tagging via `workflow_dispatch` with `dry_run: true`. Pushing an approved `v*` tag uploads the `.tar.gz`, `.sha256`, and `install.sh` assets to the GitHub Release and, when `HOMEBREW_TAP_TOKEN` is configured on a stable tag, updates `Formula/dui.rb` in the Homebrew tap repository.
+
 ## 6. Projects board
 
 One board for the repo. Progress state lives only in its `Status` field.
