@@ -197,7 +197,11 @@ struct DuiFlexLayout: Layout {
         let mainGap = gap(cw: cw, ch: ch)
         let lineGap = crossGap(cw: cw, ch: ch)
         let availableMain = horizontal ? width : height
-        let availableCross = horizontal ? height : width
+        // A parent proposal is only a measurement limit. Auto-sized flex
+        // containers have no spare line space until their cross size is definite.
+        let crossIsDefinite = scalar(style.values, horizontal ? "height" : "width",
+                                     axis: horizontal ? .vertical : .horizontal, cw: cw, ch: ch) != nil
+        let availableCross = crossIsDefinite ? (horizontal ? height : width) : nil
         let lines = distribute(lines: packLines(items, availableMain: availableMain, gap: mainGap), availableMain: availableMain, gap: mainGap)
         let justify = style.keyword("justifyContent", default: "start")
         let align = style.keyword("alignItems", default: "stretch")
@@ -306,8 +310,7 @@ struct DuiFlexLayout: Layout {
         let contentMain = max(farthestMain, lines.map(\.main).max() ?? 0)
         let inline = style.keyword("display", default: "flex") == "inline-flex"
         let mainSize = (!inline ? availableMain : nil) ?? contentMain
-        let crossIsDefinite = horizontal ? style.has("height") : style.has("width")
-        let crossSize = ((crossIsDefinite || align == "stretch") ? availableCross : nil) ?? max(0, crossCursor)
+        let crossSize = availableCross ?? max(0, crossCursor)
         return LayoutPlan(
             size: horizontal ? CGSize(width: max(0, mainSize), height: max(0, crossSize)) : CGSize(width: max(0, crossSize), height: max(0, mainSize)),
             children: planned

@@ -427,6 +427,7 @@ public struct SwiftUINativeModelView: View {
             fontSize: fontSize,
             placement: tag.lowercased() == "svg" ? PlacementContext(suppressMargins: placement.suppressMargins, suppressPositionOffsets: placement.suppressPositionOffsets) : placement,
             intrinsicContentWidth: isSelect && !style.has("width") ? selectIntrinsicContentWidth(children: children, style: style, parentFontSize: fontSize) : nil,
+            stackDirection: custom || isSelect || tag.lowercased() == "svg" ? nil : direction,
             formControlBorderBox: isSelect,
             defaultInlineLevel: isInlineLevelTag(tag)
         )
@@ -735,7 +736,7 @@ public struct SwiftUINativeModelView: View {
         )
     }
 
-    private func applySizing(_ input: AnyView, style: SwiftUIResolvedStyle, visual: SwiftUIBoxVisual, padding: EdgeInsets, border: EdgeInsets, fontSize: Double, placement: PlacementContext, intrinsicContentWidth: Double? = nil, formControlBorderBox: Bool = false, defaultInlineLevel: Bool = false) -> AnyView {
+    private func applySizing(_ input: AnyView, style: SwiftUIResolvedStyle, visual: SwiftUIBoxVisual, padding: EdgeInsets, border: EdgeInsets, fontSize: Double, placement: PlacementContext, intrinsicContentWidth: Double? = nil, stackDirection: String?, formControlBorderBox: Bool = false, defaultInlineLevel: Bool = false) -> AnyView {
         var view = input
         let borderBox = style.has("boxSizing") ? style.keyword("boxSizing", default: "content-box") == "border-box" : formControlBorderBox
         func outerWidth(_ value: Double) -> Double {
@@ -774,7 +775,7 @@ public struct SwiftUINativeModelView: View {
         // Stack alignment positions siblings within their intrinsic bounds.
         // Position the stack itself in the remaining cross-axis space too.
         var frameAlignment = Alignment.topLeading
-        switch (layoutDirection(style), style.keyword("alignItems", default: "stretch")) {
+        switch (stackDirection, style.keyword("alignItems", default: "stretch")) {
         case ("row", "center"): frameAlignment = .leading
         case ("row", "end"): frameAlignment = .bottomLeading
         case ("column", "center"): frameAlignment = .top

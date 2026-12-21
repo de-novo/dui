@@ -644,6 +644,21 @@ final class SwiftUIRendererTests: XCTestCase {
             .replacingOccurrences(of: #"{"property":"alignSelf","value":{"kind":"keyword","value":"auto"}},"#, with: "")
         let reference = try renderWithDiagnostics(rootJSON: plain)
         XCTAssertEqual(autoCenter.frames, reference.frames)
+
+        // Grow selects DuiFlexLayout. A proposed viewport height must not
+        // become the line height of an auto-sized row.
+        let growing = plain.replacingOccurrences(
+            of: #"{"property":"width","value":{"kind":"length","value":60"#,
+            with: #"{"property":"grow","value":{"kind":"number","value":1}},{"property":"width","value":{"kind":"length","value":60"#
+        )
+        let fixedRow = try renderWithDiagnostics(rootJSON: growing)
+        XCTAssertEqual(try XCTUnwrap(fixedRow.frames["target"]).y, 40, accuracy: 1)
+        let intrinsicRow = try renderWithDiagnostics(rootJSON: growing.replacingOccurrences(
+            of: #"{"property":"height","value":{"kind":"length","value":120,"unit":"px"}},"#, with: ""
+        ))
+        XCTAssertEqual(try XCTUnwrap(intrinsicRow.frames["root"]).height, 40, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(intrinsicRow.frames["target"]).y, 0, accuracy: 1)
+
         let nowrap = plain.replacingOccurrences(
             of: #"{"property":"alignItems""#,
             with: #"{"property":"alignContent","value":{"kind":"keyword","value":"end"}},{"property":"alignItems""#
