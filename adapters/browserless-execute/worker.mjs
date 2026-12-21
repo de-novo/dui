@@ -9,7 +9,16 @@ import vm from 'node:vm';
 import { brotliDecompressSync, deflateSync, inflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { CanvasFrame, observeCanvasCalls, observePaths } from './canvas-frame.mjs';
-import { defaultNow, fixedDate } from './clock.mjs';
+import {
+  createDeterministicCrypto,
+  createSeededPrng,
+  defaultLocale,
+  defaultNow,
+  defaultSeed,
+  defaultTimezone,
+  determinismSchemaVersion,
+  fixedDate,
+} from './determinism.mjs';
 import { createMemoryCheckpoint } from './memory-checkpoint.mjs';
 import { installPopoverSupport } from './popover.mjs';
 import { promiseHooks, setFlagsFromString } from 'node:v8';
@@ -91,7 +100,7 @@ const baseUrl = opt('--base-url') ?? 'https://dui.local/';
 const width = num('--width', 1440);
 const height = num('--height', 920);
 const fixedNow = Number(opt('--fixed-now') ?? defaultNow);
-const seed = Number(opt('--seed') ?? 0x762762);
+const seed = Number(opt('--seed') ?? defaultSeed);
 const statePath = opt('--state-json');
 const entryOverride = opt('--module');
 const bootstrapPath = opt('--bootstrap-js');
@@ -781,86 +790,29 @@ function installMissingAccessorProbes() {
 
 // Deterministic clock and randomness inside the vm context.
 let virtualNow = 0;
-define('Date', fixedDate(window.Date, state.virtualClock === true ? () => fixedNow + virtualNow : fixedNow));
-let randomState = seed >>> 0;
-function seededUint32() {
-  randomState = (randomState + 0x6D2B79F5) >>> 0;
-  let z = randomState;
-  z = Math.imul(z ^ (z >>> 15), z | 1);
-  z ^= z + Math.imul(z ^ (z >>> 7), z | 61);
-  return (z ^ (z >>> 14)) >>> 0;
-}
-function seededRandom() {
-  return seededUint32() / 4294967296;
-}
+let clockReads = 0;
+let randomReads = 0;
+const readClockInstant = () => {
+  clockReads += 1;
+  return state.virtualClock === true ? fixedNow + virtualNow : fixedNow;
+};
+define('Date', fixedDate(window.Date, readClockInstant));
+const onRandomRead = () => {
+  randomReads += 1;
+};
+const { nextUint32: seededUint32, random: seededRandom } = createSeededPrng(seed, {
+  onRandom: onRandomRead,
+});
 const deterministicMath = Object.create(Math);
 deterministicMath.random = seededRandom;
 define('Math', deterministicMath);
 
 const baseCrypto = globalThis.crypto ?? window.crypto ?? null;
-const HEX_BYTES = Array.from({ length: 256 }, (_, index) => index.toString(16).padStart(2, '0'));
-const INTEGER_TYPED_ARRAY_TAGS = new Set([
-  '[object Int8Array]',
-  '[object Uint8Array]',
-  '[object Uint8ClampedArray]',
-  '[object Int16Array]',
-  '[object Uint16Array]',
-  '[object Int32Array]',
-  '[object Uint32Array]',
-  '[object BigInt64Array]',
-  '[object BigUint64Array]',
-]);
-function deterministicGetRandomValues(typedArray) {
-  if (!ArrayBuffer.isView(typedArray)) {
-    throw new window.TypeError("Failed to execute 'getRandomValues' on 'Crypto': parameter 1 is not of type 'ArrayBufferView'.");
-  }
-  const tag = Object.prototype.toString.call(typedArray);
-  if (!INTEGER_TYPED_ARRAY_TAGS.has(tag)) {
-    throw new window.DOMException(
-      "Failed to execute 'getRandomValues' on 'Crypto': The provided ArrayBufferView is not an integer array type.",
-      'TypeMismatchError',
-    );
-  }
-  if (typedArray.byteLength > 65536) {
-    throw new window.DOMException(
-      `Failed to execute 'getRandomValues' on 'Crypto': The ArrayBufferView's byte length (${typedArray.byteLength}) exceeds the number of bytes of entropy available via this API (65536).`,
-      'QuotaExceededError',
-    );
-  }
-  const bytes = new Uint8Array(typedArray.buffer, typedArray.byteOffset, typedArray.byteLength);
-  let index = 0;
-  while (index < bytes.length) {
-    let word = seededUint32();
-    for (let shift = 0; shift < 4 && index < bytes.length; shift += 1) {
-      bytes[index] = word & 0xff;
-      word >>>= 8;
-      index += 1;
-    }
-  }
-  return typedArray;
-}
-function deterministicRandomUUID() {
-  const bytes = deterministicGetRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  return (
-    HEX_BYTES[bytes[0]] + HEX_BYTES[bytes[1]] + HEX_BYTES[bytes[2]] + HEX_BYTES[bytes[3]] + '-' +
-    HEX_BYTES[bytes[4]] + HEX_BYTES[bytes[5]] + '-' +
-    HEX_BYTES[bytes[6]] + HEX_BYTES[bytes[7]] + '-' +
-    HEX_BYTES[bytes[8]] + HEX_BYTES[bytes[9]] + '-' +
-    HEX_BYTES[bytes[10]] + HEX_BYTES[bytes[11]] + HEX_BYTES[bytes[12]] + HEX_BYTES[bytes[13]] + HEX_BYTES[bytes[14]] + HEX_BYTES[bytes[15]]
-  );
-}
-const deterministicCrypto = {
-  get [Symbol.toStringTag]() {
-    return 'Crypto';
-  },
-  get subtle() {
-    return baseCrypto?.subtle;
-  },
-  getRandomValues: deterministicGetRandomValues,
-  randomUUID: deterministicRandomUUID,
-};
+const deterministicCrypto = createDeterministicCrypto(baseCrypto, seededUint32, {
+  TypeErrorCtor: window.TypeError,
+  DOMExceptionCtor: window.DOMException,
+  onRandom: onRandomRead,
+});
 define('crypto', deterministicCrypto);
 
 // Virtual timers inside the application context. The host event loop stays real;
@@ -11973,6 +11925,18 @@ const result = {
     ...(state.virtualClock === true ? { virtualClock: true } : {}),
     ...(state.canvasFrame === true ? { canvasFrame: true } : {}),
     measurementRound: layoutMeasurements.round },
+  determinism: {
+    schemaVersion: determinismSchemaVersion,
+    fixedNow,
+    seed: seed >>> 0,
+    locale:
+      (typeof state.environment?.language === 'string' && state.environment.language.trim())
+        ? state.environment.language.trim()
+        : (Intl.DateTimeFormat().resolvedOptions().locale || defaultLocale),
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || defaultTimezone,
+    clockReads,
+    randomReads,
+  },
   settledUrl: outputSettledUrl,
   location: outputLocation,
   routing: selectedSnapshot?.routing ?? documentRouting(outputLocation),
