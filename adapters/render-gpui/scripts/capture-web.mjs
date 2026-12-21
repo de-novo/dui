@@ -221,7 +221,7 @@ async function prepareRun(binary) {
 async function exerciseMap(call, initial) {
   const passed = [];
   const center = width / 2;
-  const toolbar = height - 32;
+  const toolbar = initial.railWidth + 39;
   async function check(name, condition) {
     const deadline = Date.now() + 8000;
     let current;
@@ -250,7 +250,7 @@ async function exerciseMap(call, initial) {
     });
     await call("Input.dispatchKeyEvent", { type: "keyUp", key, code });
   }
-  await click(center + 80, toolbar);
+  await click(toolbar, height - 163);
   const zoomed = await check("zoom button", (s) => s.zoom > initial.zoom);
   await pointer("mousePressed", center, 240, 1);
   await pointer("mouseMoved", center + 60, 280, 1);
@@ -260,7 +260,7 @@ async function exerciseMap(call, initial) {
     type: "mouseWheel", x: center, y: 280, deltaX: 0, deltaY: -160,
   });
   await check("wheel", (s) => s.zoom > zoomed.zoom);
-  await click(center + 132, toolbar);
+  await click(toolbar, height - 91);
   await check("fit", (s) => s.zoom === initial.zoom);
   await click(initial.pan[0] + initial.zoom * 195, initial.pan[1] + initial.zoom * 330);
   await check("inspect node", (s) => s.selected === 0 && s.node);
@@ -321,6 +321,7 @@ async function exerciseMap(call, initial) {
   const selected = await evaluate(call, "JSON.parse(document.documentElement.dataset.duiGpui)");
   await click(selected.pan[0] + 195 * selected.zoom, selected.pan[1] + 120 * selected.zoom);
   await check("selected text", (s) => s.selection?.text === "서울");
+  if (width < 760) await key("i", "KeyI");
   await call("Browser.grantPermissions", {
     origin: new URL(server.url).origin, permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"],
   });
@@ -513,8 +514,14 @@ try {
     fs.writeFileSync(overview, fs.readFileSync(overview, "utf8").replaceAll('"source-model.json"', '"orders.json"'));
     fs.cpSync(workspace, path.join(fixtureDir, "second"), { recursive: true });
     fs.mkdirSync(path.join(fixtureDir, "archive"), { recursive: true });
+    fs.cpSync(workspace, path.join(fixtureDir, "archive/workspace"), { recursive: true });
+    fs.cpSync(path.join(fixtureDir, "showcase/dispatch"), path.join(fixtureDir, "archive/dispatch"), { recursive: true });
     fs.writeFileSync(path.join(fixtureDir, "archive/runs.json"), JSON.stringify({
-      projects: [{ id: "guide", name: "City Guide", builtin: "demo" }],
+      projects: [
+        { id: "guide", name: "City Guide", builtin: "demo" },
+        { id: "workspace", name: "Workspace · TSX", archive: "workspace/overview.json" },
+        { id: "dispatch", name: "Dispatch · HTML", archive: "dispatch/graph.json" },
+      ],
     }));
   }
   server = await startStaticServer(fixtureDir ?? dist);
@@ -644,27 +651,42 @@ try {
       await call("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       await delay(450);
     };
-    const select = () => tap(initial.pan[0] + initial.zoom * 195, initial.pan[1] + initial.zoom * 330);
     const initial = state;
-    await select();
+    const select = async () => {
+      const focused = await tap(initial.pan[0] + initial.zoom * 195, initial.pan[1] + initial.zoom * 330);
+      assert.equal(focused.selected, 0);
+      await frame("focus");
+      if (!mobile) return focused;
+      assert.equal(focused.inspectorOpen, false);
+      assert(focused.zoom > 0.75);
+      return tap(155, 28);
+    };
+    await frame("map");
+    const inspected = await select();
+    assert.equal(inspected.inspectorOpen, true);
+    const overview = await key("m");
+    assert.equal(overview.selected, inspected.selected);
+    assert.equal(overview.inspectorOpen, true);
+    assert(overview.zoom < inspected.zoom);
+    assert.equal((await key("m")).zoom, inspected.zoom);
     await frame(0);
     const requests = await evaluate(call, "performance.getEntriesByType('resource').length");
-    const opened = await tap(mobile ? 89 : 1189, mobile ? 669 : 311);
+    const opened = await tap(mobile ? 99 : 1179, mobile ? 667 : 303);
     assert.equal(opened.slots[1], true);
     await frame(1);
-    const pass = await tap(mobile ? 135 : 1235, mobile ? 608 : 248, !mobile);
+    const pass = await tap(mobile ? 145 : 1225, mobile ? 610 : 240, !mobile);
     assert.equal(pass.slots[0], "Weekend pass");
     await scroll();
     await frame(2);
     for (const [index, count] of ["0", "1", "many"].entries()) {
-      const changed = await tap((mobile ? 278 : 1322) + index * 36, mobile ? 616 : 380);
+      const changed = await tap((mobile ? 268 : 1312) + index * 36, mobile ? 620 : 372);
       assert.equal(changed.lists[0].count, count);
       await frame(3 + index);
     }
-    const saved = await tap(mobile ? 344 : 1385, mobile ? 654 : 420);
+    const saved = await tap(mobile ? 334 : 1375, mobile ? 658 : 412);
     assert.equal(saved.activeValueSet, "set-1");
     await frame(6);
-    await tap(mobile ? 278 : 1322, mobile ? 616 : 380);
+    await tap(mobile ? 268 : 1312, mobile ? 620 : 372);
     await frame(7);
     assert.equal(await evaluate(call, "performance.getEntriesByType('resource').length"), requests);
     await call("Page.reload");
@@ -678,14 +700,14 @@ try {
     assert.equal(reloaded.savedValueSets[0].id, "set-1");
     const beforeApply = await evaluate(call, "performance.getEntriesByType('resource').length");
     await scroll();
-    const restored = await tap(mobile ? 160 : 1240, mobile ? 692 : 460);
+    const restored = await tap(mobile ? 160 : 1230, mobile ? 696 : 452);
     assert.equal(restored.activeValueSet, "set-1");
     assert.equal(restored.lists[0].itemCount, 3);
     assert.equal(restored.slotDetails.find((slot) => slot.name === "isOpen").current, true);
     assert.equal(await evaluate(call, "performance.getEntriesByType('resource').length"), beforeApply);
     await frame(8);
     state.valueSetVerification = restored;
-    const deleted = await tap(mobile ? 365 : 1411, mobile ? 692 : 460);
+    const deleted = await tap(mobile ? 355 : 1401, mobile ? 696 : 452);
     assert.equal(deleted.savedValueSets.length, 0);
     await frame(9);
     await key("Escape");

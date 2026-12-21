@@ -23,8 +23,8 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 pub use value_sets::{ListCount, SavedValueSet, ValueSetStore};
 
-const BAR: f32 = 64.;
-const PROJECT_BAR: f32 = 40.;
+const TOP: f32 = 56.;
+const INSET: f32 = 10.;
 const PANEL: f32 = 340.;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -149,6 +149,10 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
 
 #[derive(Clone)]
 enum Action {
+    ToggleRail,
+    ToggleInspector,
+    ToggleOverview,
+    ActualSize,
     Zoom(f32),
     Fit,
     Viewport,
@@ -178,6 +182,8 @@ struct InspectorFocus {
 }
 
 pub struct Viewer {
+    rail_compact: Option<bool>,
+    inspector_open: bool,
     inspector_focus: std::cell::RefCell<InspectorFocus>,
     projects: Vec<ProjectBundle>,
     active_project: usize,
@@ -274,6 +280,8 @@ impl Viewer {
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
         Self {
+            rail_compact: None,
+            inspector_open: false,
             visible: (0..archive.cards.len()).collect(),
             projects,
             active_project,
@@ -512,8 +520,16 @@ impl Viewer {
         self.projects.len() > 1
     }
 
-    fn top_inset(&self) -> f32 {
-        BAR + if self.has_projects() { PROJECT_BAR } else { 0. }
+    fn compact(&self, window: &Window) -> bool {
+        self.rail_compact.unwrap_or_else(|| self.small(window))
+    }
+
+    fn rail_width(&self, window: &Window) -> f32 {
+        if self.compact(window) { 48. } else { 196. }
+    }
+
+    fn inspecting(&self) -> bool {
+        self.selected.is_some() && self.inspector_open
     }
 
     fn viewport(&self) -> Size<Pixels> {
@@ -525,20 +541,38 @@ impl Viewer {
     }
 
     fn map_area(&self, window: &Window) -> Rect {
-        let mut space = window.viewport_size();
-        let top = self.top_inset();
-        space.height -= px(top + BAR);
-        if self.selected.is_some() {
-            if self.small(window) {
-                space.height -= self.sheet_height(window)
+        let small = self.small(window);
+        let focus = self.selected.is_some();
+        let left = if small && focus {
+            0.
+        } else if small {
+            114.
+        } else {
+            self.rail_width(window) + 70.
+        };
+        let right = if small && focus {
+            0.
+        } else if !small && self.inspecting() {
+            PANEL + 18.
+        } else {
+            8.
+        };
+        let bottom = if small && focus {
+            60. + if self.inspecting() {
+                f32::from(self.sheet_height(window))
             } else {
-                space.width -= px(PANEL)
+                0.
             }
-        }
-        space.height = space.height.max(px(1.));
+        } else {
+            INSET
+        };
+        let screen = window.viewport_size();
         Rect {
-            origin: point(px(0.), px(top)),
-            size: space,
+            origin: point(px(left), px(TOP)),
+            size: size(
+                (screen.width - px(left + right)).max(px(1.)),
+                (screen.height - px(TOP + bottom)).max(px(1.)),
+            ),
         }
     }
 
@@ -678,16 +712,20 @@ impl Viewer {
         }
         if self.selected.is_none() {
             self.overview = Some(self.camera);
+            self.inspector_open = !self.small(window);
         }
         self.selected = Some(i);
         self.node = None;
         self.comment_source = None;
         self.searching = false;
+        self.focus_card(i, window);
+    }
+
+    fn focus_card(&mut self, i: usize, window: &Window) {
         self.area = self.map_area(window);
-        let target = Camera::fit(self.area, self.viewport(), 1, &[]);
-        self.camera.zoom = target.zoom;
-        self.camera.pitch = self.env.width * target.zoom * 1.32;
-        self.camera.label_band = target.label_band;
+        self.camera.zoom = Camera::focus_zoom(self.area, self.viewport());
+        self.camera.pitch = self.env.width * self.camera.zoom * 1.32;
+        self.camera.label_band = 32.;
         self.camera.fitted = false;
         if let Some(pos) = self.visible.iter().position(|id| *id == i) {
             let rect = self.camera.rect(pos, self.viewport());
@@ -737,6 +775,24 @@ impl Viewer {
             window.focus(&self.focus, cx);
         }
         match action {
+            Action::ToggleRail => {
+                self.rail_compact = Some(!self.compact(window));
+            }
+            Action::ToggleInspector => {
+                self.inspector_open = !self.inspector_open;
+            }
+            Action::ToggleOverview => {
+                if let Some(index) = self.selected {
+                    if self.camera.fitted {
+                        self.focus_card(index, window);
+                    } else {
+                        self.fit(window);
+                    }
+                }
+            }
+            Action::ActualSize => self
+                .camera
+                .zoom_at(self.area.center(), 1. / self.camera.zoom),
             Action::Zoom(f) => self.camera.zoom_at(self.area.center(), f),
             Action::Fit => {
                 self.close(window);
@@ -848,7 +904,12 @@ impl Viewer {
                     self.archive.layout(&self.env, window, Some(i));
                 }
             }
-            Action::Project(index) => self.switch_project(index, window, cx),
+            Action::Project(index) => {
+                self.switch_project(index, window, cx);
+                if self.small(window) {
+                    self.rail_compact = Some(true);
+                }
+            }
             Action::Tab(tab) => {
                 self.tab = tab;
                 self.comment_source = None;
@@ -857,6 +918,7 @@ impl Viewer {
                 {
                     self.select(first, window);
                 }
+                self.inspector_open = true;
             }
             Action::SelectScreen(index) => {
                 if !self.visible.contains(&index) {
@@ -890,7 +952,11 @@ impl Viewer {
             return;
         }
         let key = stroke.key.as_str();
-        if !self.searching && self.selected.is_some() && self.tab == InspectorTab::Inspect {
+        if !self.searching && self.selected.is_some() && !self.inspector_open && key == "tab" {
+            self.action(Action::Tab(InspectorTab::Inspect), window, cx);
+            return;
+        }
+        if !self.searching && self.inspecting() && self.tab == InspectorTab::Inspect {
             let nav = self.inspector_focus.borrow();
             let controls = &nav.controls[..nav.visible];
             let current = controls
@@ -950,6 +1016,9 @@ impl Viewer {
                 "+" | "=" => Action::Zoom(1.25),
                 "-" => Action::Zoom(0.8),
                 "0" => Action::Fit,
+                "b" => Action::ToggleRail,
+                "m" if self.selected.is_some() => Action::ToggleOverview,
+                "i" if self.selected.is_some() => Action::ToggleInspector,
                 "tab" if stroke.modifiers.shift => Action::Step(-1),
                 "right" | "tab" | "enter" => Action::Step(1),
                 "left" => Action::Step(-1),
@@ -1000,6 +1069,20 @@ impl Viewer {
         window.prevent_default();
     }
 
+    fn card_rects(&self) -> impl Fn(usize) -> Rect + use<> {
+        let camera = self.camera;
+        let viewport = self.viewport();
+        let focus = self.selected.filter(|_| !camera.fitted).and_then(|i| {
+            let frame = self.archive.cards[i].frame.as_ref().ok()?;
+            let pos = self.visible.iter().position(|id| *id == i)?;
+            Some((pos, paint::bounds(&frame.layout.tree.root).bottom()))
+        });
+        move |pos| match focus {
+            Some((selected, height)) => camera.focused_rect(pos, viewport, selected, height),
+            None => camera.rect(pos, viewport),
+        }
+    }
+
     fn mouse_up(&mut self, event: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {
         let Some((start, _)) = self.drag.take() else {
             return;
@@ -1007,13 +1090,17 @@ impl Viewer {
         if (event.position - start).magnitude() > 4. {
             return;
         }
+        let rect_at = self.card_rects();
         let hit = self.visible.iter().enumerate().find_map(|(pos, i)| {
-            let rect = self.camera.rect(pos, self.viewport());
-            rect.contains(&event.position).then_some((*i, rect))
+            let rect = rect_at(pos);
+            self.camera
+                .frame(rect)
+                .contains(&event.position)
+                .then_some((*i, rect))
         });
         if let Some((i, rect)) = hit {
             let local = (event.position - rect.origin) * (1. / self.camera.zoom);
-            if self.selected != Some(i) {
+            if self.selected != Some(i) || self.camera.fitted {
                 self.select(i, window);
             }
             if let Ok(frame) = &self.archive.cards[i].frame {

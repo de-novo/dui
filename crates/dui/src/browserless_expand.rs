@@ -10957,7 +10957,7 @@ fn measurement_feedback(
             )
         })
         .collect();
-    let (boxes, mut unresolved) = crate::layout_reads::measurement_boxes(
+    let (boxes, mut unresolved) = crate::layout_reads::measurement_boxes_with_text(
         index,
         &tree,
         &facts,
@@ -10970,6 +10970,7 @@ fn measurement_feedback(
             .flatten()
             .filter_map(unknown_read_target)
             .collect(),
+        |text, node, slack| measurer.proves_wrapped_text(text, node, slack),
     );
     let mut canvas_sizes = std::collections::BTreeMap::new();
     collect_canvas_laid_out_sizes(&tree.root, &xpaths, &facts, &mut canvas_sizes);

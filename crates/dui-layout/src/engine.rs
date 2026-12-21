@@ -12553,6 +12553,47 @@ fn container_flex_basis_override(
     }
 }
 
+/// Flexbox §§4.5, 9.4: a single line takes the definite cross size of its
+/// container. Stretch fills that line minus fixed margins, clamped by the
+/// item's limits. The content-based automatic minimum applies only on the
+/// main axis. Never use the measured line itself to prove its input.
+fn column_item_stretches_inline(
+    record: &Record,
+    style: &Style,
+    parent: &Record,
+    flex: &Style,
+) -> bool {
+    use taffy::style::{AlignItemsKeyword, ExpandedLengthPercentageAuto as Auto};
+    matches!(
+        flex.flex_direction,
+        FlexDirection::Column | FlexDirection::ColumnReverse
+    ) && flex.flex_wrap == FlexWrap::NoWrap
+        && matches!(
+            style.align_self.unwrap_or(flex.align_items).keyword(),
+            AlignItemsKeyword::Stretch | AlignItemsKeyword::Normal
+        )
+        && [style.margin.left, style.margin.right]
+            .into_iter()
+            .all(|v| matches!(v.expand(), Auto::Length(_)))
+        && [style.min_size.width, style.max_size.width]
+            .into_iter()
+            .all(|v| matches!(v.expand(), Auto::Auto | Auto::Length(_)))
+        // With no ratio or inline gutter feedback, the item's block limits
+        // cannot change the single line's definite cross size (Flexbox §9.4).
+        // The caller has already rejected inline scrollbar risk.
+        && !record.unresolved.iter().any(|entry| {
+            use sm::StyleProperty as P;
+            match crate::unresolved_entry_property(entry) {
+                Some(P::Height | P::MinHeight | P::MaxHeight) if style.aspect_ratio.is_none() => false,
+                property => property.is_none_or(crate::property_affects_geometry),
+            }
+        })
+        && !record_geometry_unproven(parent)
+        && !atomic_parent_context_unproven(parent)
+        && parent.display.as_deref() == Some("flex")
+        && flex.aspect_ratio.is_none()
+}
+
 fn container_axis_input_independent(
     builder: &Builder<'_>,
     indices: &BTreeMap<u64, usize>,
@@ -12633,7 +12674,8 @@ fn container_axis_input_independent(
             // CSS2 §10.3.3: an in-flow block-level box with inline size auto fills the
             // containing block. That used width does not intrinsically depend on the
             // box's own contents. The same is not true for floats, atomic inlines,
-            // out-of-flow boxes, tables, or flex/grid items.
+            // out-of-flow boxes, tables, or grid items. Column flex items have
+            // a separate stretch proof below.
             let mut multicol_ancestor = false;
             let mut ancestor = record.parent;
             while let Some(taffy) = ancestor {
@@ -12653,7 +12695,6 @@ fn container_axis_input_independent(
                 || multicol_ancestor
                 || style.aspect_ratio.is_some()
                 || !container_fill_margins_absolute_or_auto(style)
-                || !container_definite_input_proven(builder, record, style, axis)
                 || (record.parent.is_some()
                     && builder
                         .records
@@ -12671,7 +12712,7 @@ fn container_axis_input_independent(
                 return false;
             }
             let Some(parent) = record.parent else {
-                return true;
+                return container_definite_input_proven(builder, record, style, axis);
             };
             let Some(&parent_index) = indices.get(&u64::from(parent)) else {
                 return false;
@@ -12679,7 +12720,17 @@ fn container_axis_input_independent(
             let Ok(parent_style) = builder.tree.style(parent) else {
                 return false;
             };
-            if matches!(parent_style.display, Display::Flex | Display::Grid)
+            if parent_style.display == Display::Flex {
+                if !column_item_stretches_inline(
+                    record,
+                    style,
+                    &builder.records[parent_index],
+                    parent_style,
+                ) {
+                    return false;
+                }
+            } else if !container_definite_input_proven(builder, record, style, axis)
+                || parent_style.display == Display::Grid
                 || matches!(
                     builder.records[parent_index].display.as_deref(),
                     Some("inline")
@@ -18555,6 +18606,99 @@ mod tests {
             "{:?}",
             mixed_facts["scroller"]
         );
+    }
+
+    #[test]
+    fn column_stretch_requires_a_definite_single_line_cross_size() {
+        use sm::StyleProperty as P;
+        let case = |parent_rules: Vec<_>, item_rules: Vec<_>| {
+            let mut content = element("wide", "div", vec![]);
+            content.style.push(declaration(P::Width, px(900.)));
+            let mut item = element("item", "div", vec![sm::Node::Element(content)]);
+            item.style
+                .push(declaration(P::ContainerType, keyword("inline-size")));
+            item.style.extend(item_rules);
+            let mut parent = element("column", "div", vec![sm::Node::Element(item)]);
+            parent.style.extend([
+                declaration(P::Display, keyword("flex")),
+                declaration(P::Direction, keyword("column")),
+                declaration(P::Width, px(300.)),
+            ]);
+            parent.style.extend(parent_rules);
+            let root = element("root", "div", vec![sm::Node::Element(parent)]);
+            let (tree, facts) = layout_test_tree_facts(root);
+            (
+                facts["item"].inline_size_input_proven,
+                box_by_id(&tree, "item").width,
+            )
+        };
+        assert_eq!(case(vec![], vec![]), (true, 300.));
+        assert_eq!(
+            case(
+                vec![declaration(P::AlignItems, keyword("center"))],
+                vec![
+                    declaration(P::AlignSelf, keyword("stretch")),
+                    declaration(P::MarginStart, px(10.)),
+                    declaration(P::MaxWidth, px(275.))
+                ]
+            ),
+            (true, 275.)
+        );
+        for property in [P::Height, P::MinHeight, P::MaxHeight] {
+            let unknown = || declaration(property, unproven_test_length("unknown"));
+            assert_eq!(case(vec![], vec![unknown()]), (true, 300.));
+            assert!(
+                !case(
+                    vec![],
+                    vec![unknown(), declaration(P::OverflowY, keyword("scroll"))]
+                )
+                .0
+            );
+        }
+        for property in [P::Width, P::Direction, P::AlignItems, P::Wrap] {
+            assert!(
+                !case(
+                    vec![declaration(property, unproven_test_length("unknown"))],
+                    vec![]
+                )
+                .0,
+                "{property:?}"
+            );
+        }
+        assert!(
+            !case(
+                vec![
+                    declaration(P::Width, keyword("auto")),
+                    declaration(P::Display, keyword("inline-flex"))
+                ],
+                vec![]
+            )
+            .0
+        );
+        for (property, value) in [
+            (P::Direction, "row"),
+            (P::Wrap, "wrap"),
+            (P::AlignItems, "center"),
+            (P::OverflowY, "scroll"),
+        ] {
+            assert!(
+                !case(vec![declaration(property, keyword(value))], vec![]).0,
+                "{property:?}"
+            );
+        }
+        for (property, value) in [
+            (P::AlignSelf, keyword("center")),
+            (P::MarginStart, keyword("auto")),
+            (P::Position, keyword("absolute")),
+            (P::MinWidth, length(10., sm::LengthUnit::Percent)),
+            (P::PaddingStart, length(5., sm::LengthUnit::Percent)),
+            (P::OverflowY, keyword("scroll")),
+        ] {
+            assert!(
+                !case(vec![], vec![declaration(property, value)]).0,
+                "{property:?}"
+            );
+        }
     }
 
     #[test]

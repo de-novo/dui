@@ -1505,7 +1505,12 @@ pub enum BindingPattern {
         defaults: BTreeMap<String, Value>,
         /// Properties whose default initializer is outside the closed literal subset. When
         /// such a property is absent or `undefined`, its binding stays unknown.
-        #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+        #[serde(
+            rename = "unsupportedDefaults",
+            alias = "unsupported_defaults",
+            default,
+            skip_serializing_if = "BTreeSet::is_empty"
+        )]
         unsupported_defaults: BTreeSet<String>,
     },
     /// One-level array destructuring. Missing elements bind `undefined`; `rest` receives

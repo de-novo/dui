@@ -1422,8 +1422,17 @@ impl Card {
     }
 }
 
+type ViewportSize = (u32, u32);
+
+struct ViewportCard {
+    metadata: Rc<Value>,
+    component: Value,
+}
+
 #[derive(Default)]
 pub struct Archive {
+    active_viewport: Option<ViewportSize>,
+    other_viewports: BTreeMap<ViewportSize, Vec<ViewportCard>>,
     pub cards: Vec<Card>,
     pub edges: Vec<(usize, usize)>,
     pub present_edges: Vec<(usize, usize)>,
@@ -1542,6 +1551,8 @@ impl Archive {
             diff: None,
             comments: CommentList::default(),
             source_inputs_truncation: None,
+            active_viewport: None,
+            other_viewports: BTreeMap::new(),
         };
         archive.link_declared_overlays();
         Ok(archive)
@@ -1822,6 +1833,8 @@ impl Archive {
                 .and_then(|v| CommentList::from_value(v).ok())
                 .unwrap_or_default(),
             source_inputs_truncation: None,
+            active_viewport: None,
+            other_viewports: BTreeMap::new(),
         };
         archive.link_declared_overlays();
         if let Some(inline_inputs) = index.get("sourceInputs").filter(|v| v.is_object())
@@ -1832,7 +1845,72 @@ impl Archive {
         Ok(archive)
     }
 
+    pub(super) fn add_viewport(
+        &mut self,
+        size: ViewportSize,
+        variant: Option<Self>,
+    ) -> Result<(), String> {
+        let Some(variant) = variant else {
+            if self.active_viewport.replace(size).is_some() {
+                return Err("Duplicate primary viewport".into());
+            }
+            return Ok(());
+        };
+        let mut by_id: BTreeMap<_, _> = variant
+            .cards
+            .into_iter()
+            .map(|card| (card.id.clone(), card))
+            .collect();
+        let mut models = Vec::with_capacity(self.cards.len());
+        for card in &self.cards {
+            let other = by_id
+                .remove(&card.id)
+                .ok_or_else(|| format!("Missing viewport screen {}", card.id))?;
+            if other.component["id"] != card.component["id"] || other.slot_ids != card.slot_ids {
+                return Err(format!("Viewport component mismatch for {}", card.id));
+            }
+            models.push(ViewportCard {
+                metadata: other.metadata,
+                component: other.component,
+            });
+        }
+        self.other_viewports.insert(size, models);
+        Ok(())
+    }
+
+    pub(super) fn select_viewport(&mut self, env: &RenderEnv) -> Result<(), String> {
+        let Some(active) = self.active_viewport else {
+            return Ok(());
+        };
+        let size = (env.width as u32, env.height as u32);
+        if size.0 as f32 != env.width || size.1 as f32 != env.height {
+            return Err("No expansion for fractional viewport".into());
+        }
+        if size == active {
+            return Ok(());
+        }
+        let mut next = self
+            .other_viewports
+            .remove(&size)
+            .ok_or_else(|| format!("No expansion for {}×{}", size.0, size.1))?;
+        for (card, model) in self.cards.iter_mut().zip(&mut next) {
+            std::mem::swap(&mut card.metadata, &mut model.metadata);
+            std::mem::swap(&mut card.component, &mut model.component);
+            card.overlays.clear();
+        }
+        self.link_declared_overlays();
+        self.other_viewports.insert(active, next);
+        self.active_viewport = Some(size);
+        Ok(())
+    }
+
     pub fn layout(&mut self, env: &RenderEnv, window: &Window, only: Option<usize>) {
+        if let Err(reason) = self.select_viewport(env) {
+            for card in &mut self.cards {
+                card.frame = Err(format!("Unrenderable · {reason}"));
+            }
+            return;
+        }
         for (i, card) in self.cards.iter_mut().enumerate() {
             if !card.component.is_null() && only.is_none_or(|n| n == i) {
                 card.frame = card

@@ -1698,6 +1698,10 @@ fn build_tree(
                         classes = ClassEvidence::Closed(known.clone());
                     }
                 }
+                // A fully evaluated style supersedes source spreads. Serialized
+                // props alone cannot prove this because unknown fields are omitted.
+                let style_source =
+                    source.filter(|_| !facts.is_some_and(|facts| facts.style_complete));
                 let index = elements.len();
                 let empty = if element.children.is_empty() {
                     Tri::Yes
@@ -1725,15 +1729,15 @@ fn build_tree(
                     children_unknown: false,
                     rendered: Tri::Maybe,
                     inline_style_possible: inline_style_possible(element)
-                        || matches!(source, Some(sm::Node::Element(source)) if inline_style_possible(source)),
+                        || matches!(style_source, Some(sm::Node::Element(source)) if inline_style_possible(source)),
                     inline_axis_possible: inline_axis_override_possible(element)
-                        || matches!(source, Some(sm::Node::Element(source)) if inline_axis_override_possible(source)),
+                        || matches!(style_source, Some(sm::Node::Element(source)) if inline_axis_override_possible(source)),
                     inline_logical_size_possible: inline_logical_size_override_possible(element)
-                        || matches!(source, Some(sm::Node::Element(source)) if inline_logical_size_override_possible(source)),
+                        || matches!(style_source, Some(sm::Node::Element(source)) if inline_logical_size_override_possible(source)),
                     inline_container_type_possible: inline_container_property_possible(element, true)
-                        || matches!(source, Some(sm::Node::Element(source)) if inline_container_property_possible(source, true)),
+                        || matches!(style_source, Some(sm::Node::Element(source)) if inline_container_property_possible(source, true)),
                     inline_container_name_possible: inline_container_property_possible(element, false)
-                        || matches!(source, Some(sm::Node::Element(source)) if inline_container_property_possible(source, false)),
+                        || matches!(style_source, Some(sm::Node::Element(source)) if inline_container_property_possible(source, false)),
                     inline_display: element.style.iter().any(|declaration| {
                         declaration.property == sm::StyleProperty::Display
                             && declaration.from.syntax != sm::StyleSyntax::Stylesheet
@@ -6251,6 +6255,41 @@ struct ElementCascadeCtx<'a> {
     color_scheme: Option<sm::ColorScheme>,
 }
 
+// A conditional shorthand can leave the computed side unchanged. Only compare
+// a whole-value substitution with a single known border style. Multiple tokens
+// can assign different sides, and CSS-wide keywords require cascade processing.
+fn same_substituted_border_style(
+    ctx: ElementCascadeCtx<'_>,
+    candidate: &Contribution<'_>,
+    exact: &sm::StyleValue,
+) -> bool {
+    if candidate.declaration_css_property != "border-style" {
+        return false;
+    }
+    let (sm::StyleValue::Unresolved { text, reason, .. }, sm::StyleValue::Keyword { value }) =
+        (candidate.value.as_ref(), exact)
+    else {
+        return false;
+    };
+    if reason != "CSS custom property substitution is required before shorthand decomposition" {
+        return false;
+    }
+    matches!(
+        value.as_str(),
+        "none"
+            | "hidden"
+            | "dotted"
+            | "dashed"
+            | "solid"
+            | "double"
+            | "groove"
+            | "ridge"
+            | "inset"
+            | "outset"
+    ) && matches!(substitute_vars(text, ctx, &mut BTreeSet::new(), 0),
+            Substitution::Value { text, standalone: true, .. } if text.trim_matches([' ', '\t', '\r', '\n', '\x0c']).eq_ignore_ascii_case(value))
+}
+
 fn decide_simple_uncached(
     ctx: ElementCascadeCtx<'_>,
     candidate_rule_ids: &[String],
@@ -6408,10 +6447,14 @@ fn decide_simple_uncached(
                 winner_from: None,
             };
         }
-        if challenging
-            .iter()
-            .all(|candidate| candidate.contribution.value == first.contribution.value)
-        {
+        if challenging.iter().all(|candidate| {
+            candidate.contribution.value == first.contribution.value
+                || same_substituted_border_style(
+                    ctx,
+                    &candidate.contribution,
+                    &first.contribution.value,
+                )
+        }) {
             return Decision::Winner {
                 value: first.contribution.value.as_ref().clone(),
                 from: first.contribution.from.clone(),
@@ -6779,6 +6822,9 @@ fn inherited_keyword_container_proof(
     let mut current = element;
     for _ in 0..tree.elements.len() {
         let record = tree.element(current);
+        // CSS Writing Modes 3 §§2.1, 3.2: direction and writing-mode are
+        // non-animatable, even when the active keyframes are unknown.
+        debug_assert!(matches!(property, "direction" | "writing-mode"));
         if record.inline_axis_possible
             || record.attrs_open
             || (property == "writing-mode"
@@ -6788,24 +6834,6 @@ fn inherited_keyword_container_proof(
                     current,
                     "-webkit-writing-mode",
                 ))
-            || css_animation_may_override(
-                table,
-                tree,
-                current,
-                viewport,
-                color_scheme,
-                false,
-                property,
-            )
-            || css_animation_may_override(
-                table,
-                tree,
-                current,
-                viewport,
-                color_scheme,
-                false,
-                "all",
-            )
         {
             return InheritedKeyword::Unknown;
         }
@@ -19688,10 +19716,10 @@ fn compose_grid_placement_node(node: &mut sm::Node) {
     }
 }
 
-fn inline_text_value(css: &str, raw: &str) -> Option<sm::StyleValue> {
+fn inline_font_or_color_value(css: &str, raw: &str) -> Option<sm::StyleValue> {
     let text = raw.trim();
     match css {
-        "color" => dui_css::value::color(text),
+        "color" | "background-color" => dui_css::value::color(text),
         "font-family" => {
             normalize_font_family_list(text).map(|value| sm::StyleValue::Keyword { value })
         }
@@ -21419,6 +21447,69 @@ struct InlineCascadeCompetitionCtx<'a> {
     settled_execution: bool,
 }
 
+/// Resolve only the SVG presentation attribute itself, after selector matching
+/// has captured its source spelling. A competing or undecided declaration must
+/// never turn the losing attribute into evidence for a computed stop color.
+fn resolve_stop_color(element: &mut sm::Element, ctx: ElementCascadeCtx<'_>, settled: bool) {
+    let record = ctx.tree.element(ctx.element);
+    if !record.svg_namespace
+        || record.tag != "stop"
+        || record.opaque_component
+        || !element.prop_sources.is_empty()
+        || element.props.contains_key("style")
+        || element
+            .props
+            .contains_key("data-dui-execution-inline-style")
+        || !element.unmodeled_style.is_empty()
+        || !element.unresolved_style.is_empty()
+    {
+        return;
+    }
+    let mut attrs = element
+        .props
+        .iter_mut()
+        .filter(|(name, _)| svg_presentation_attribute_name(name) == Some("stop-color"));
+    let Some((
+        _,
+        sm::Expr::Literal {
+            value: serde_json::Value::String(raw),
+        },
+    )) = attrs.next()
+    else {
+        return;
+    };
+    if attrs.next().is_some() || !raw.to_ascii_lowercase().contains("var(") {
+        return;
+    }
+    let rules = unmodeled_candidate_rule_ids(ctx.table, ctx.tree.table_identity, "stop-color");
+    let decision = decide_simple(
+        ctx,
+        &rules,
+        &singleton_cached("stop-color"),
+        None,
+        None,
+        Some(rules.identity),
+    );
+    if !matches!(decision, Decision::Winner { rule_id, .. } if rule_id == "svg:presentation-attributes")
+        || css_animation_may_override(
+            ctx.table,
+            ctx.tree,
+            ctx.element,
+            ctx.viewport,
+            ctx.color_scheme,
+            settled,
+            "stop-color",
+        )
+    {
+        return;
+    }
+    if let Substitution::Value { text, .. } = substitute_vars(raw, ctx, &mut BTreeSet::new(), 0)
+        && let Some(sm::StyleValue::Color { value, css: None }) = dui_css::value::color(&text)
+    {
+        *raw = value;
+    }
+}
+
 fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeCompetitionCtx<'_>) {
     let InlineCascadeCompetitionCtx {
         table,
@@ -21434,6 +21525,19 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
     if let sm::Node::Element(element) = node
         && let Some(element_index) = tree.by_id.get(&element.id).copied()
     {
+        if element.tag == "stop" {
+            resolve_stop_color(
+                element,
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element: element_index,
+                    viewport,
+                    color_scheme,
+                },
+                settled_execution,
+            );
+        }
         // The inline declaration uses the same inherited custom-property
         // environment as a stylesheet winner. Resolve supported values
         // before the existing !important competition and unknown-sheet checks.
@@ -21456,9 +21560,17 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
                 continue;
             };
             let inset = matches!(css, "top" | "bottom" | "left" | "right");
-            let text_property = matches!(css, "font-weight" | "font-family" | "color");
+            // A background shorthand also projects onto Background. Its other
+            // layers and resets require the full shorthand grammar.
+            let font_or_color = matches!(css, "font-weight" | "font-family" | "color")
+                || (css == "background-color"
+                    && declaration
+                        .from
+                        .text
+                        .split_once(':')
+                        .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case(css)));
             if !inset
-                && !text_property
+                && !font_or_color
                 && !matches!(
                     css,
                     "height" | "width" | "min-height" | "max-height" | "min-width" | "max-width"
@@ -21494,8 +21606,8 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
             else {
                 continue;
             };
-            if text_property {
-                if standalone && let Some(value) = inline_text_value(css, &text) {
+            if font_or_color {
+                if standalone && let Some(value) = inline_font_or_color_value(css, &text) {
                     declaration.value = value;
                 }
             } else if let Some(length) = dui_css::value::numeric_length(&text)

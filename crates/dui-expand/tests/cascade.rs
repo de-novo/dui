@@ -14977,3 +14977,216 @@ fn html_rendering_ua_inherited_resets_stop_parent_bleed_through() {
         "summary must not falsely inherit parent list-style-position inside: {summary:#?}"
     );
 }
+
+#[test]
+fn named_container_uses_evaluated_spread_evidence() {
+    for (spread, closed) in [
+        (json!({"kind":"literal","value":{"title":"example"}}), true),
+        (
+            json!({"kind":"literal","value":{"style":{"--gap":"2px"}}}),
+            true,
+        ),
+        (
+            json!({"kind":"literal","value":{"style":{"writingMode":"vertical-rl"}}}),
+            false,
+        ),
+        (
+            json!({"kind":"object","properties":{"style":{"kind":"object","properties":{"direction":{"kind":"opaque","text":"unknown"}}}}}),
+            false,
+        ),
+        (json!({"kind":"opaque","text":"unknown"}), false),
+        (
+            json!({"kind":"literal","value":{"style":{"containerType":"normal"}}}),
+            false,
+        ),
+    ] {
+        let mut source = generated_source(
+            "
+            .panel { container-type: inline-size; container-name: outer; }
+            .glyph { display: none; }
+            @container outer (width >= 540px) { .glyph { display: block; } }
+        ",
+        );
+        close_static_document(&mut source);
+        let sm::Node::Element(panel) = &mut source.components[0].root else {
+            panic!("panel")
+        };
+        panel.prop_sources = vec![serde_json::from_value(spread).expect("spread")];
+        for (size, expected) in [(539., "none"), (540., "block")] {
+            let expanded = expand_with_container_sizes(
+                &source,
+                Some(900.),
+                BTreeMap::from([("dui-expand/root/0".into(), size)]),
+            );
+            let glyph = target(&expanded.model);
+            let display = style_value(&glyph, sm::StyleProperty::Display);
+            if closed {
+                assert!(
+                    matches!(display, Some(sm::StyleValue::Keyword { value }) if value == expected),
+                    "{display:?}"
+                );
+            } else {
+                assert!(
+                    matches!(display, Some(sm::StyleValue::Unresolved { .. })),
+                    "{display:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn unknown_ancestor_animation_cannot_change_container_writing_axes() {
+    for (axis, proven) in [("", true), ("writing-mode: vertical-rl;", false)] {
+        let mut source = generated_source(&format!(
+            "
+            body {{ animation: var(--effect); {axis} }}
+            .panel {{ container-type: inline-size; container-name: outer; }}
+            @container outer (width >= 540px) {{ .glyph {{ display: block; }} }}
+        "
+        ));
+        close_static_document(&mut source);
+        let expanded = expand_with_container_sizes(
+            &source,
+            Some(900.),
+            BTreeMap::from([("dui-expand/root/0".into(), 540.)]),
+        );
+        let glyph = target(&expanded.model);
+        let display = style_value(&glyph, sm::StyleProperty::Display);
+        if proven {
+            assert!(
+                matches!(display, Some(sm::StyleValue::Keyword {value}) if value == "block"),
+                "{display:?}"
+            );
+        } else {
+            assert!(
+                matches!(display, Some(sm::StyleValue::Unresolved { .. })),
+                "{display:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn conditional_border_style_requires_proven_equal_substitution() {
+    for (initial, equal) in [
+        (Some("solid"), true),
+        (Some("dashed"), false),
+        (Some("solid dashed"), false),
+        (None, false),
+    ] {
+        let mut conditional = parsed_css_rule("r2", 2, "border-style", "var(--edge)");
+        conditional["matchLimits"] = json!(["@supports"]);
+        let (_, target) = custom_width_case_with_registrations(
+            vec![parsed_css_rule("r1", 1, "border", "0 solid"), conditional],
+            initial
+                .map(|value| registered_property("--edge", "*", false, Some(value)))
+                .into_iter()
+                .collect(),
+        );
+        let style = style_value(&target, sm::StyleProperty::BorderStyle);
+        if equal {
+            assert!(
+                matches!(style, Some(sm::StyleValue::Keyword { value }) if value=="solid"),
+                "{initial:?}: {style:?}"
+            );
+        } else {
+            assert!(
+                matches!(style, Some(sm::StyleValue::Unresolved { .. })),
+                "{initial:?}: {style:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn svg_stop_color_substitutes_only_a_proven_presentation_winner() {
+    for (attr, extra, expected) in [
+        ("stop-color", "", "#123456"),
+        ("stopColor", "stop { --ink: #abcdef }", "#abcdef"),
+        ("stop-color", "stop { stop-color: #ffffff }", "var(--ink)"),
+        (
+            "stop-color",
+            "@supports (unknown: value) { stop { stop-color: #ffffff } }",
+            "var(--ink)",
+        ),
+        ("stop-color", "stop { --ink: var(--missing) }", "var(--ink)"),
+        ("stop-color", "stop { --ink: 2px }", "var(--ink)"),
+        ("stop-color", "stop { --ink: var(--ink) }", "var(--ink)"),
+    ] {
+        let mut stop = element("stop@0", "stop", "sample", vec![], vec![]);
+        stop["props"][attr] = json!({"kind":"literal","value":"var(--ink)"});
+        let gradient = element("gradient@0", "linearGradient", "ramp", vec![stop], vec![]);
+        let svg = element("svg@0", "svg", "art", vec![gradient], vec![]);
+        let root = element("root@0", "div", "scope", vec![svg], vec![]);
+        let mut source = model(root, vec![], vec![]);
+        let sheet = dui_css::StylesheetFile::parse(
+            "styles/app.css",
+            format!(".scope {{ --base:#123456 }} .art {{ --ink:var(--base) }} {extra}"),
+        )
+        .expect("sheet");
+        source.files.push(sm::SourceFile {
+            path: "styles/app.css".into(),
+            language: sm::Language::Css,
+            sha256: "0".repeat(64),
+            imports: vec![],
+        });
+        source.files.sort_by(|a, b| a.path.cmp(&b.path));
+        source.built_css_cascade = Some(dui_css::parse_file(&sheet).model);
+        let result = expand_with_execution(&source, Some(390.), true);
+        let output = nested_target(&result.model, &[0, 0, 0]);
+        assert!(
+            matches!(&output.props[attr],sm::Expr::Literal{value} if value==expected),
+            "{extra}: {:?}",
+            output.props[attr]
+        );
+        assert!(
+            matches!(&nested_target(&source,&[0,0,0]).props[attr],sm::Expr::Literal{value} if value=="var(--ink)")
+        );
+    }
+}
+
+#[test]
+fn inline_background_color_requires_a_proven_variable_and_winning_longhand() {
+    for (name, rules, expected) in [
+        (
+            "background-color",
+            ".card{background-color:#ffffff}",
+            Some("#123456"),
+        ),
+        (
+            "background-color",
+            ".card{background-color:#abcdef!important}",
+            Some("#abcdef"),
+        ),
+        ("background-color", ".card{--ink:2px}", None),
+        ("background-color", ".card{--ink:var(--missing)}", None),
+        ("background-color", ".card{--ink:var(--ink)}", None),
+        ("background-color", ".card{animation:change 1s}", None),
+        (
+            "background-color",
+            "@supports (unknown:value){.card{background-color:#abcdef!important}}",
+            None,
+        ),
+        ("background", "", None),
+    ] {
+        let css = format!(
+            "@keyframes change{{to{{background-color:#ffffff}}}}.root{{--base:#123456}}.panel{{--ink:var(--base)}}{rules}"
+        );
+        let inline = json!({"property":"background","value":{"kind":"unresolved","text":"var(--ink)","reason":"CSS custom property depends on the element cascade environment"},
+            "from":{"syntax":"inline","text":format!("{name}: var(--ink);"),"location":location()}});
+        let card = compiled_variable_case(&css, false, vec![inline]);
+        let winner = card
+            .style
+            .iter()
+            .rfind(|d| d.property == sm::StyleProperty::Background && d.when.is_none())
+            .expect("background");
+        match &winner.value {
+            sm::StyleValue::Color { value, .. } => {
+                assert_eq!(Some(value.as_str()), expected, "{name} {rules}")
+            }
+            sm::StyleValue::Unresolved { .. } => assert_eq!(expected, None, "{name} {rules}"),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+}

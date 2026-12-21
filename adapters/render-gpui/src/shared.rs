@@ -1484,7 +1484,7 @@ fn paint_border(node: &BoxNode, values: &Values, opacity: f32, window: &mut Wind
 }
 
 fn rasterize_svg(svg: &str, target_width: f32) -> Option<Arc<gpui::RenderImage>> {
-    let tree = resvg::usvg::Tree::from_str(svg, &resvg::usvg::Options::default()).ok()?;
+    let tree = resvg::usvg::Tree::from_str(svg, &crate::svg_options(svg)).ok()?;
     let svg_width = tree.size().width();
     if svg_width <= 0.0 {
         return None;
@@ -1692,7 +1692,14 @@ impl SharedPaintContext {
         loaded
     }
 
-    fn svg(&self, node: &Value, width: f32, color: Option<u32>, opacity: f32) -> Option<Image> {
+    fn svg(
+        &self,
+        node: &Value,
+        env: &RenderEnv,
+        width: f32,
+        color: Option<u32>,
+        opacity: f32,
+    ) -> Option<Image> {
         let mut images = self.images.borrow_mut();
         let id = node.get("id")?.as_str()?;
         if let Some((w, a, image)) = images.svg.get(id)
@@ -1700,7 +1707,7 @@ impl SharedPaintContext {
         {
             return image.clone();
         }
-        let loaded = serialized_inline_svg(node, color)
+        let loaded = serialized_inline_svg(node, color, env)
             .ok()
             .and_then(|svg| rasterize_svg(&svg, width))
             .and_then(|image| crate::image_with_opacity(image, opacity));
@@ -1802,6 +1809,7 @@ fn paint_image_node(
     let (image, draw) = if model_node.get("tag").and_then(Value::as_str) == Some("svg") {
         let Some(image) = painter.context.svg(
             model_node,
+            painter.env,
             area.size.width.into(),
             color_value(values, "color"),
             opacity,
@@ -2419,6 +2427,10 @@ fn shadow_corners(r: EllipticalRadii) -> Corners<Pixels> {
     }
 }
 
+fn empty_paint_leaf(node: &BoxNode) -> bool {
+    node.width <= 0.0 && node.height <= 0.0 && node.children.is_empty()
+}
+
 struct SharedPainter<'a> {
     scale: f32,
     context: &'a SharedPaintContext,
@@ -2452,7 +2464,9 @@ impl<'a> SharedPainter<'a> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        if node.width <= 0.0 && node.height <= 0.0 {
+        // A zero-sized wrapper may have sized descendants outside its box.
+        // Keep traversal under the normal opacity and overflow clips.
+        if empty_paint_leaf(node) {
             return;
         }
         let empty = BTreeMap::new();
@@ -2524,7 +2538,8 @@ impl<'a> SharedPainter<'a> {
             paint_image_node(self, node, entry, values, opacity, window);
         }
         let mut children: Vec<_> = node.children.iter().collect();
-        if model_node.is_some_and(select_is_closed) {
+        // The SVG image already includes its entire subtree, including text runs.
+        if tag == "svg" || model_node.is_some_and(select_is_closed) {
             children.clear();
         }
         children.sort_by_key(|child| {
@@ -2941,6 +2956,28 @@ mod tests {
         );
         context.insert_image_asset("asset-poster".into(), Arc::from(&b"invalid"[..]));
         assert!(context.image(&node, &env, 1.).is_none());
+    }
+
+    #[test]
+    fn zero_sized_wrapper_keeps_descendants_subject_to_overflow() {
+        let mut node: BoxNode = serde_json::from_value(json!({
+            "id":"wrapper","kind":"element","x":0,"y":0,"width":0,"height":0,
+            "children":[{"id":"child","kind":"element","x":0,"y":0,"width":30,"height":20}]
+        }))
+        .expect("layout");
+        assert!(!empty_paint_leaf(&node));
+        let parent = rect(400., 300.);
+        let mut values = BTreeMap::new();
+        assert!(overflow_clip(&node, &values, parent).is_none());
+        values.insert("overflow".into(), Keyword("hidden".into()));
+        assert!(
+            overflow_clip(&node, &values, parent)
+                .expect("clip")
+                .0
+                .is_empty()
+        );
+        node.children.clear();
+        assert!(empty_paint_leaf(&node));
     }
 
     #[test]
