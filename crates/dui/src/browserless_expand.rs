@@ -10184,7 +10184,7 @@ fn collect_visual_rects(
     parent: Option<(&BoxNode, Option<Affine>)>,
     elements: &std::collections::BTreeMap<String, &sm::Element>,
     facts: &LayoutFacts,
-    animation_visual_unknown: &std::collections::BTreeSet<String>,
+    animation_translations: &std::collections::BTreeMap<String, Option<(f64, f64)>>,
     viewport_width: f64,
     viewport_height: f64,
     root_font_size: f64,
@@ -10212,8 +10212,9 @@ fn collect_visual_rects(
     };
     let base = parent_world.map(|world| world.multiply(Affine::translate(relative_x, relative_y)));
     let local = base.and_then(|_| {
-        if animation_visual_unknown.contains(&node.id) {
-            None
+        if let Some(translation) = animation_translations.get(&node.id) {
+            // Absolute translations commute with transform-origin offsets.
+            translation.map(|(x, y)| Affine::translate(x * zoom, y * zoom))
         } else {
             element_transform_matrix(
                 element,
@@ -10269,7 +10270,7 @@ fn collect_visual_rects(
             Some((node, world)),
             elements,
             facts,
-            animation_visual_unknown,
+            animation_translations,
             viewport_width,
             viewport_height,
             root_font_size,
@@ -10542,10 +10543,19 @@ fn schedule_moved_intersections(paths: &mut BTreeSet<String>, lookups: &Value, b
     }
 }
 
+fn intersection_box_lost(entry: Option<&Value>) -> bool {
+    let Some(entry) = entry else {
+        return true;
+    };
+    entry["sizeOnly"] == true
+        || (entry["visualRectRequired"] == true && entry["visualStatus"] == "unresolved")
+}
+
 // A callback can invalidate the very geometry that caused its delivery
-// without moving the target in the DOM. If its known box disappeared,
-// request the current document at the next observation. Never carry a
-// rectangle from the earlier state across that transition.
+// without moving the target in the DOM. If its known box disappeared
+// (or degraded to size-only or an unresolved visual rect), request the
+// current document at the next observation. Never carry a rectangle from
+// the earlier state across that transition.
 fn schedule_lost_intersections(paths: &mut BTreeSet<String>, reads: &Value, boxes: &Value) {
     for read in reads["reads"].as_array().into_iter().flatten() {
         if paths.len() >= 127 {
@@ -10555,7 +10565,7 @@ fn schedule_lost_intersections(paths: &mut BTreeSet<String>, reads: &Value, boxe
             && read["status"] == "known"
             && let Some(path) = read["xpath"].as_str().filter(|s| s.len() <= 512)
             && read.get("settledXpath").is_none()
-            && boxes.get(path).is_none()
+            && intersection_box_lost(boxes.get(path))
         {
             paths.insert(path.to_owned());
         }
@@ -10851,6 +10861,7 @@ struct MeasurementViewport {
     width: f64,
     height: f64,
     root_font_size: Option<f64>,
+    empty_cascade_complete: bool,
 }
 
 fn measurement_feedback(
@@ -10865,6 +10876,7 @@ fn measurement_feedback(
         width,
         height,
         root_font_size,
+        empty_cascade_complete,
     } = viewport;
     let input = LayoutInput {
         component: component.to_owned(),
@@ -10910,7 +10922,11 @@ fn measurement_feedback(
         cascade_report,
         execution_time,
     );
-    let animation_visual_unknown = index.transform_animation_elements();
+    let animation_translations =
+        index.transform_animation_elements(model.built_css_cascade.as_ref(), None);
+    let initial_translations = reads["initialRem"]
+        .as_f64()
+        .map(|rem| index.transform_animation_elements(model.built_css_cascade.as_ref(), Some(rem)));
     let (tree, facts) = layout_model_with_inline_containment(
         model,
         &input,
@@ -10929,7 +10945,7 @@ fn measurement_feedback(
         None,
         &elements,
         &facts,
-        &animation_visual_unknown,
+        &animation_translations,
         width,
         height,
         root_font_size.unwrap_or(16.0),
@@ -10957,21 +10973,52 @@ fn measurement_feedback(
             )
         })
         .collect();
-    let (boxes, mut unresolved) = crate::layout_reads::measurement_boxes_with_text(
-        index,
-        &tree,
-        &facts,
-        &visuals,
-        measurer.estimated_advances_only(),
-        model.built_css_cascade.as_ref(),
-        &reads["reads"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(unknown_read_target)
-            .collect(),
-        |text, node, slack| measurer.proves_wrapped_text(text, node, slack),
-    );
+    let (mut boxes, mut unresolved, invariance) =
+        crate::layout_reads::measurement_boxes_with_invariance(
+            index,
+            &tree,
+            &facts,
+            &visuals,
+            measurer.estimated_advances_only(),
+            model.built_css_cascade.as_ref(),
+            empty_cascade_complete,
+            &reads["reads"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(unknown_read_target)
+                .collect(),
+            |text, node, slack| measurer.proves_wrapped_text(text, node, slack),
+        );
+    // Compose a second visual matrix only for the exact clock origin.
+    // Preserve ordinary boxes for later reads of this same DOM digest.
+    if let Some(initial) = initial_translations.filter(|t| t != &animation_translations) {
+        let mut sampled = std::collections::BTreeMap::new();
+        collect_visual_rects(
+            &tree.root,
+            None,
+            &elements,
+            &facts,
+            &initial,
+            width,
+            height,
+            root_font_size.unwrap_or(16.0),
+            &mut sampled,
+        );
+        for (id, rect) in sampled {
+            if let Some(rect) = rect
+                && let Some(path) = xpaths.get(&id)
+                && let Some(entry) = boxes.get_mut(path)
+                && entry["visualStatus"] == "unresolved"
+                && entry["sizeOnly"] != true
+                && [rect.x, rect.y, rect.width, rect.height]
+                    .iter()
+                    .all(|v| v.is_finite())
+            {
+                entry["initialVisual"] = json!([rect.x, rect.y, rect.width, rect.height]);
+            }
+        }
+    }
     let mut canvas_sizes = std::collections::BTreeMap::new();
     collect_canvas_laid_out_sizes(&tree.root, &xpaths, &facts, &mut canvas_sizes);
     let size_only = boxes
@@ -10986,6 +11033,7 @@ fn measurement_feedback(
             "version": 2,
             "viewport": {"width": width, "height": height},
             "boxes": boxes,
+            "invariance": invariance,
             "fontAdvances": measurer.report(),
             "unresolved": unresolved,
             "counts": {"known": known, "sizeOnly": size_only, "unresolved": unresolved_count},
@@ -11110,6 +11158,81 @@ fn rectangle_request(
     Some(request)
 }
 
+// The renderer's fallback is not evidence for a rem translation. Use the
+// viewport initial size only when no compiled font-size write can reach html.
+fn initial_intersection_rem(
+    snapshot: &Value,
+    model: &SourceModel,
+    options: &dui_expand::ExpandOptions,
+) -> Option<f64> {
+    if let Some(size) = options.root_font_size {
+        return Some(size);
+    }
+    let root = &snapshot["tree"];
+    let attrs = root["attributes"].as_object()?;
+    let table = model.built_css_cascade.as_ref()?;
+    if root["tag"] != "html"
+        || attrs.contains_key("style")
+        || !table.unknown_sheets.is_empty()
+        || table.keyframes.iter().any(|frame| {
+            frame.properties_unknown
+                || frame
+                    .properties
+                    .iter()
+                    .any(|p| matches!(p.as_str(), "font-size" | "font" | "all"))
+        })
+    {
+        return None;
+    }
+    let classes = attrs
+        .get("class")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    for rule in &table.rules {
+        if !rule.declarations.iter().any(|d| {
+            matches!(d.css_property.as_str(), "font" | "font-size" | "all")
+                || d.longhands
+                    .iter()
+                    .chain(&d.omitted_longhand_resets)
+                    .any(|lh| lh.css_property == "font-size")
+        }) {
+            continue;
+        }
+        let ast = &rule.selector_ast;
+        if ast.parse_error || ast.relative_combinator.is_some() {
+            return None;
+        }
+        if rule.when.iter().any(|condition| {
+            dui_expand::media_query_match(condition, options.viewport, None)
+                == dui_expand::MediaQueryMatch::DoesNotMatch
+        }) {
+            continue;
+        }
+        // A document root has neither an ancestor nor a preceding sibling.
+        if !ast.combinators.is_empty() {
+            continue;
+        }
+        let [compound] = ast.compounds.as_slice() else {
+            return None;
+        };
+        if compound
+            .tag
+            .as_ref()
+            .is_some_and(|tag| !tag.eq_ignore_ascii_case("html"))
+            || compound.pseudo_classes.iter().any(|pseudo| pseudo.element)
+            || compound.classes.iter().any(|class| {
+                !classes
+                    .split_ascii_whitespace()
+                    .any(|c| c.eq_ignore_ascii_case(class))
+            })
+        {
+            continue;
+        }
+        return None;
+    }
+    Some(options.viewport?.initial_font_size)
+}
+
 fn snapshot_feedback(
     snapshot: &Value,
     mut reads: Value,
@@ -11139,6 +11262,17 @@ fn snapshot_feedback(
     if !reads["probeTexts"].is_array() {
         crate::expand_image_assets::annotate_intrinsic_dimensions(&mut expanded.model, fonts.path);
     }
+    let empty_cascade_complete = converted.built_css_cascade.is_none()
+        && snapshot["stylesheets"]
+            .as_array()
+            .is_some_and(Vec::is_empty)
+        && !converted
+            .diagnostics
+            .iter()
+            .any(|diag| diag.code.starts_with("runtime-stylesheet-"));
+    if reads["initialIntersection"] == true {
+        reads["initialRem"] = json!(initial_intersection_rem(snapshot, &expanded.model, options));
+    }
     let (feedback, _) = measurement_feedback(
         fonts,
         &mut reads,
@@ -11148,6 +11282,7 @@ fn snapshot_feedback(
             width,
             height,
             root_font_size: options.root_font_size,
+            empty_cascade_complete,
         },
         Some(&expanded.report.built_css_cascade),
     )
@@ -11158,6 +11293,7 @@ fn snapshot_feedback(
 // Only scheduled rectangle paths and verified scroll flows consume this reply. Unrelated
 // proven boxes must not exhaust the frame or the cross-round cache.
 fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> {
+    let invariance = boxes.as_object_mut()?.remove("_invariance");
     // Match pageScrollExtent before filtering the reply. A viewport-sized
     // root box can have descendants far below its own bottom edge.
     if paths.contains("/html[1]") {
@@ -11183,7 +11319,23 @@ fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> 
                     .iter()
                     .all(|key| entry[*key].is_number()))
     });
+    let attach_invariance = |boxes: &mut Value, invariance: Option<Value>| {
+        let Some(inv) = invariance else {
+            return;
+        };
+        if let Some(map) = boxes.as_object_mut() {
+            map.insert("_invariance".to_owned(), inv);
+        }
+        if serde_json::to_vec(boxes)
+            .ok()
+            .is_none_or(|bytes| bytes.len() > 262_144)
+            && let Some(map) = boxes.as_object_mut()
+        {
+            map.remove("_invariance");
+        }
+    };
     if serde_json::to_vec(&boxes).ok()?.len() <= 262_144 {
+        attach_invariance(&mut boxes, invariance);
         return Some(boxes);
     }
     // A later read may address another element in this exact snapshot.
@@ -11223,6 +11375,7 @@ fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> 
         }
     }
     if serde_json::to_vec(&boxes).ok()?.len() <= 262_144 {
+        attach_invariance(&mut boxes, invariance);
         return Some(boxes);
     }
     boxes
@@ -11237,6 +11390,7 @@ fn rectangle_reply(mut boxes: Value, paths: &BTreeSet<String>) -> Option<Value> 
             return None;
         }
     }
+    attach_invariance(&mut boxes, invariance);
     Some(boxes)
 }
 
@@ -11291,7 +11445,7 @@ fn snapshot_boxes(
     }
     let mut feedback = snapshot_feedback(
         snapshot,
-        json!({"reads":reads,"probeTexts":snapshot.get("probeTexts")}),
+        json!({"reads":reads,"probeTexts":snapshot.get("probeTexts"), "initialIntersection": snapshot["rectangle"] == true && snapshot["initialIntersection"] == true}),
         context,
         model,
         component,
@@ -11315,8 +11469,14 @@ fn snapshot_boxes(
             entry.as_object_mut()?.remove("resize");
         }
     }
-    let boxes = Value::Object(boxes);
+    let mut boxes = Value::Object(boxes);
     if snapshot["rectangle"] == true {
+        if let Some(invariance) = feedback.get_mut("invariance").map(Value::take)
+            && !invariance.is_null()
+            && let Some(map) = boxes.as_object_mut()
+        {
+            map.insert("_invariance".to_owned(), invariance);
+        }
         Some(boxes)
     } else {
         delivery_reply(boxes, &targets)
@@ -12942,6 +13102,7 @@ fn prepare_model_impl<'a>(
                     width: layout_width,
                     height: layout_height,
                     root_font_size: expand_options.root_font_size,
+                    empty_cascade_complete: false,
                 },
                 Some(&expanded.report.built_css_cascade),
             ) {
@@ -13649,14 +13810,27 @@ mod tests {
             &mut paths,
             &json!({"reads":[
                 {"api":"IntersectionObserver","xpath":"/lost","status":"known"},
+                {"api":"IntersectionObserver","xpath":"/size-only","status":"known"},
+                {"api":"IntersectionObserver","xpath":"/visual-lost","status":"known"},
                 {"api":"IntersectionObserver","xpath":"/removed","status":"known","settledXpath":null},
                 {"api":"IntersectionObserver","xpath":"/missing","status":"unknown"},
                 {"api":"IntersectionObserver:root","xpath":"/root","status":"known"},
                 {"api":"IntersectionObserver","xpath":"/retained","status":"known"}
             ]}),
-            &json!({"/retained":{"hidden":true}}),
+            &json!({
+                "/retained":{"hidden":true},
+                "/size-only":{"sizeOnly":true,"width":100,"height":40},
+                "/visual-lost":{"x":0,"y":0,"width":100,"height":40,"visualRectRequired":true,"visualStatus":"unresolved"}
+            }),
         );
-        assert_eq!(paths, BTreeSet::from(["/lost".to_owned()]));
+        assert_eq!(
+            paths,
+            BTreeSet::from([
+                "/lost".to_owned(),
+                "/size-only".to_owned(),
+                "/visual-lost".to_owned()
+            ])
+        );
     }
 
     #[test]

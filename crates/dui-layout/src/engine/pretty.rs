@@ -8,7 +8,12 @@ fn simple_inline_content(items: &[InlineItem], tokens: &[InlineToken]) -> bool {
     items.iter().all(|item| {
         !item.atomic
             && item.display == "inline"
-            && item.unresolved.is_empty()
+            // Paint uncertainty stays on the inline box but cannot change
+            // legal breaks or advances. Unknown reasons still block proof.
+            && item.unresolved.iter().all(|entry| {
+                crate::unresolved_entry_property(entry)
+                    .is_some_and(|property| !crate::property_affects_geometry(property))
+            })
             && item.replaced.is_none()
             && item.position.as_deref().is_none_or(|p| p == "static")
             && item

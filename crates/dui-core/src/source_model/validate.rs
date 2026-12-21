@@ -1871,6 +1871,31 @@ impl<'a> Check<'a> {
             let pointer = format!("/builtCssCascade/keyframes/{index}");
             self.non_empty(format!("{pointer}/name"), &keyframes.name);
             self.location(&format!("{pointer}/location"), &keyframes.location);
+            if let Some(start) = &keyframes.unconditional_start_translation
+                && (keyframes.properties_unknown
+                    || !keyframes.properties.iter().any(|p| p == "transform")
+                    || [&start.x, &start.y].iter().any(|axis| {
+                        !matches!(axis.unit, super::LengthUnit::Px | super::LengthUnit::Rem)
+                            || !axis.value.is_finite()
+                    }))
+            {
+                self.error(
+                    &format!("{pointer}/unconditionalStartTranslation"),
+                    "a start translation requires known transform writes and finite px or rem axes",
+                );
+            }
+            if let Some(end) = &keyframes.unconditional_end_translation
+                && (keyframes.properties_unknown
+                    || !keyframes.properties.iter().any(|p| p == "transform")
+                    || [&end.x, &end.y]
+                        .iter()
+                        .any(|axis| axis.unit != super::LengthUnit::Px || !axis.value.is_finite()))
+            {
+                self.error(
+                    &format!("{pointer}/unconditionalEndTranslation"),
+                    "an endpoint requires known transform writes and finite px axes",
+                );
+            }
             for (at, property) in keyframes.properties.iter().enumerate() {
                 let property_pointer = format!("{pointer}/properties/{at}");
                 self.non_empty(&property_pointer, property);

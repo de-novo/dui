@@ -708,6 +708,9 @@ fn dom_attr_name(name: &str) -> Option<String> {
     let name = match name {
         "className" | "class" => "class",
         "htmlFor" => "for",
+        // Execution retains the exact DOM attribute separately from the
+        // parsed style object. Only the former is evidence for selectors.
+        "data-dui-execution-inline-style" => "style",
         other => other,
     };
     Some(name.to_ascii_lowercase())
