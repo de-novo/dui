@@ -379,22 +379,205 @@ async function captureOssProject(
   }
 }
 
+type ModelScreen = { id: string; route?: string; component: string; layoutChain?: string[] };
+type ModelComponent = { id: string; root?: unknown };
+type ModelEdge = { id: string; from: string; to?: { kind?: string; screen?: string } };
+type ModelMotion = { id: string; target: string };
+type ModelStyleEvidence = { screen?: string; [key: string]: unknown };
+type ModelDocumentStyle = { styleEvidence?: ModelStyleEvidence[]; [key: string]: unknown };
+type SourceModelDoc = {
+  screens?: ModelScreen[];
+  components?: ModelComponent[];
+  edges?: ModelEdge[];
+  motion?: ModelMotion[];
+  documentStyle?: ModelDocumentStyle;
+  [key: string]: unknown;
+};
+
+function normalizeRoutePath(route?: string): string | null {
+  if (!route) return null;
+  const trimmed = route.trim();
+  if (!trimmed) return null;
+  if (trimmed === "/") return "/";
+  return trimmed.replace(/\/+$/, "") || "/";
+}
+
+function collectNodeIdsAndInstances(
+  value: unknown,
+  nodeIds: Set<string>,
+  instanceComponents: Set<string>,
+) {
+  if (!value || typeof value !== "object") return;
+  if (Array.isArray(value)) {
+    for (const item of value) collectNodeIdsAndInstances(item, nodeIds, instanceComponents);
+    return;
+  }
+  const obj = value as Record<string, unknown>;
+  if (typeof obj.kind === "string" && typeof obj.id === "string") {
+    nodeIds.add(obj.id);
+    if (obj.kind === "instance" && typeof obj.component === "string") {
+      instanceComponents.add(obj.component);
+    }
+  }
+  for (const child of Object.values(obj)) {
+    if (child && typeof child === "object") {
+      collectNodeIdsAndInstances(child, nodeIds, instanceComponents);
+    }
+  }
+}
+
+function selectKeepScreenIds(
+  screens: ModelScreen[],
+  maxScreens: number,
+  preferredRoutes: Set<string>,
+): Set<string> {
+  const chosen: string[] = [];
+  const chosenSet = new Set<string>();
+  const add = (screen: ModelScreen) => {
+    if (chosen.length >= maxScreens || chosenSet.has(screen.id)) return;
+    chosenSet.add(screen.id);
+    chosen.push(screen.id);
+  };
+  for (const screen of screens) {
+    const norm = normalizeRoutePath(screen.route);
+    if (norm && preferredRoutes.has(norm)) add(screen);
+  }
+  for (const screen of screens) {
+    add(screen);
+  }
+  return chosenSet;
+}
+
+function pruneSourceModelDoc(doc: SourceModelDoc, keepScreenIds: Set<string>): SourceModelDoc {
+  const screens = (doc.screens ?? []).filter((s) => keepScreenIds.has(s.id));
+  const componentsById = new Map((doc.components ?? []).map((c) => [c.id, c]));
+  const keepComponentIds = new Set<string>();
+  const queue: string[] = [];
+  const enqueue = (id: string) => {
+    if (keepComponentIds.has(id) || !componentsById.has(id)) return;
+    keepComponentIds.add(id);
+    queue.push(id);
+  };
+  for (const screen of screens) {
+    enqueue(screen.component);
+    for (const layoutId of screen.layoutChain ?? []) enqueue(layoutId);
+  }
+  const keepNodeIds = new Set<string>();
+  while (queue.length > 0) {
+    const id = queue.shift()!;
+    const component = componentsById.get(id);
+    if (!component) continue;
+    const refs = new Set<string>();
+    collectNodeIdsAndInstances(component.root, keepNodeIds, refs);
+    for (const ref of refs) enqueue(ref);
+  }
+  const components = (doc.components ?? []).filter((c) => keepComponentIds.has(c.id));
+  const edges = (doc.edges ?? []).filter(
+    (edge) =>
+      keepNodeIds.has(edge.from) &&
+      (edge.to?.kind !== "screen" || (edge.to.screen ? keepScreenIds.has(edge.to.screen) : false)),
+  );
+  const motion = (doc.motion ?? []).filter((m) => keepNodeIds.has(m.target));
+  const documentStyle = doc.documentStyle
+    ? {
+        ...doc.documentStyle,
+        ...(Array.isArray(doc.documentStyle.styleEvidence)
+          ? {
+              styleEvidence: doc.documentStyle.styleEvidence.filter(
+                (entry) => !entry.screen || keepScreenIds.has(entry.screen),
+              ),
+            }
+          : {}),
+      }
+    : undefined;
+  return {
+    ...doc,
+    screens,
+    components,
+    ...(documentStyle ? { documentStyle } : {}),
+    ...(doc.edges ? { edges } : {}),
+    ...(doc.motion ? { motion } : {}),
+  };
+}
+
+function pruneGraphToScreens(
+  graph: Record<string, unknown>,
+  screens: ModelScreen[],
+): Record<string, unknown> {
+  const keepScreenIds = new Set(screens.map((s) => s.id));
+  const keepRoutes = new Set(
+    screens
+      .map((s) => normalizeRoutePath(s.route))
+      .filter((route): route is string => Boolean(route)),
+  );
+  const nodes = Array.isArray(graph.nodes)
+    ? (graph.nodes as Array<{ id?: string; kind?: string; path?: string; screenId?: string }>)
+    : [];
+  const keptNodes = nodes.filter((node) => {
+    if (node.kind && node.kind !== "screen") return true;
+    if (node.screenId && keepScreenIds.has(node.screenId)) return true;
+    if (
+      node.id &&
+      (keepScreenIds.has(node.id) || keepScreenIds.has(node.id.replace(/^screen:/, "")))
+    )
+      return true;
+    const norm = normalizeRoutePath(node.path);
+    return Boolean(norm && keepRoutes.has(norm));
+  });
+  const keepGraphIds = new Set(
+    keptNodes.map((n) => n.id).filter((id): id is string => Boolean(id)),
+  );
+  const edges = Array.isArray(graph.edges)
+    ? (graph.edges as Array<{ source?: string; target?: string }>).filter(
+        (e) =>
+          Boolean(e.source && keepGraphIds.has(e.source)) &&
+          Boolean(e.target && keepGraphIds.has(e.target)),
+      )
+    : [];
+  return {
+    ...graph,
+    nodes: keptNodes,
+    edges,
+  };
+}
+
 // Capture runs can contain only browser evidence. Map the same sources separately
 // so the GPUI graph always names real model screens and their relationships.
-function exportModel(key: string, args: string[], archiveDir: string, home: string) {
+async function exportModel(
+  key: string,
+  args: string[],
+  archiveDir: string,
+  home: string,
+  options?: { maxScreens?: number; startPath?: string },
+) {
   const adapter = path.join(root, "adapters/render-gpui");
-  const report = JSON.parse(
-    execFileSync(binary, ["map", ...args], {
-      env: { ...process.env, HOME: home },
-      encoding: "utf8",
-    }),
-  );
+  const res = await runCommandAsync(binary, ["map", ...args], {
+    env: { ...process.env, HOME: home },
+    timeoutMs: 300_000,
+  });
+  if (!res.stdout.trim()) {
+    throw new Error(`dui map produced no report for ${key}: ${res.stderr}`);
+  }
+  const report = JSON.parse(res.stdout) as { output?: string; sourceModelError?: string };
+  if (!report.output || report.sourceModelError) {
+    throw new Error(
+      `dui map failed for ${key}: ${report.sourceModelError ?? (res.stderr || res.stdout)}`,
+    );
+  }
   const dest = path.join(archiveDir, key);
   fs.mkdirSync(dest, { recursive: true });
-  const graph = JSON.parse(fs.readFileSync(path.join(report.output, "graph.json"), "utf8"));
+  let graph = JSON.parse(fs.readFileSync(path.join(report.output, "graph.json"), "utf8")) as Record<
+    string,
+    unknown
+  >;
   for (const file of ["source-model.json", "expanded-model.json", "source-inputs.json"]) {
     const source = path.join(report.output, file);
     if (fs.existsSync(source)) fs.copyFileSync(source, path.join(dest, file));
+  }
+  const sourceModelPath = path.join(dest, "source-model.json");
+  const expandedModelPath = path.join(dest, "expanded-model.json");
+  if (!fs.existsSync(sourceModelPath) || !fs.existsSync(expandedModelPath)) {
+    throw new Error(`dui map did not emit source-model.json and expanded-model.json for ${key}`);
   }
   if (key === "workspace" || key === "dispatch") {
     for (const field of ["diff", "comments"]) {
@@ -402,33 +585,72 @@ function exportModel(key: string, args: string[], archiveDir: string, home: stri
       fs.copyFileSync(path.join(adapter, "fixtures/showcase", key, file), path.join(dest, file));
       graph[field] = file;
     }
-  } else {
+  } else if (fs.existsSync(path.join(dest, "graph.json"))) {
     // Browser captures have their own IDs and can include runtime-only screens.
     fs.renameSync(path.join(dest, "graph.json"), path.join(dest, "capture.json"));
   }
+  const expandedDoc = JSON.parse(fs.readFileSync(expandedModelPath, "utf8")) as SourceModelDoc;
+  const totalScreens = expandedDoc.screens?.length ?? 0;
+  if (totalScreens === 0 || (expandedDoc.components?.length ?? 0) === 0) {
+    throw new Error(`Empty expanded-model.json for ${key}`);
+  }
+  let keptScreens = totalScreens;
+  if (options?.maxScreens && totalScreens > options.maxScreens) {
+    const preferredRoutes = new Set<string>(["/"]);
+    const startNorm = normalizeRoutePath(options.startPath);
+    if (startNorm) preferredRoutes.add(startNorm);
+    const capturePath = path.join(dest, "capture.json");
+    if (fs.existsSync(capturePath)) {
+      const captureGraph = JSON.parse(fs.readFileSync(capturePath, "utf8")) as {
+        cells?: Array<{ path?: string }>;
+      };
+      for (const cell of captureGraph.cells ?? []) {
+        const norm = normalizeRoutePath(cell.path);
+        if (norm) preferredRoutes.add(norm);
+      }
+    }
+    const keepScreenIds = selectKeepScreenIds(
+      expandedDoc.screens ?? [],
+      options.maxScreens,
+      preferredRoutes,
+    );
+    const prunedExpanded = pruneSourceModelDoc(expandedDoc, keepScreenIds);
+    const sourceDoc = JSON.parse(fs.readFileSync(sourceModelPath, "utf8")) as SourceModelDoc;
+    const prunedSource = pruneSourceModelDoc(sourceDoc, keepScreenIds);
+    fs.writeFileSync(expandedModelPath, JSON.stringify(prunedExpanded));
+    fs.writeFileSync(sourceModelPath, JSON.stringify(prunedSource));
+    graph = pruneGraphToScreens(graph, prunedExpanded.screens ?? []);
+    keptScreens = prunedExpanded.screens?.length ?? 0;
+  }
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(graph));
   fs.writeFileSync(path.join(dest, "overview.json"), JSON.stringify(decodeOverview(graph)));
+  console.log(`[pages-demo] exported model for ${key}: ${keptScreens}/${totalScreens} screens`);
 }
 
 async function main() {
   fs.copyFileSync(path.join(root, "scripts/install"), path.join(root, "site/install"));
   const demoDir = path.join(root, "site", "demo");
   const archiveDir = path.join(demoDir, "archive");
-  execFileSync(
-    "trunk",
-    [
-      "build",
-      "--release",
-      "--locked",
-      "--cargo-profile",
-      "release-wasm",
-      "--public-url",
-      "./",
-      "--dist",
-      demoDir,
-    ],
-    { cwd: path.join(root, "adapters/render-gpui"), stdio: "inherit" },
-  );
+  if (
+    process.env.DUI_SKIP_TRUNK_BUILD !== "1" ||
+    !fs.existsSync(path.join(demoDir, "index.html"))
+  ) {
+    execFileSync(
+      "trunk",
+      [
+        "build",
+        "--release",
+        "--locked",
+        "--cargo-profile",
+        "release-wasm",
+        "--public-url",
+        "./",
+        "--dist",
+        demoDir,
+      ],
+      { cwd: path.join(root, "adapters/render-gpui"), stdio: "inherit" },
+    );
+  }
   fs.mkdirSync(archiveDir, { recursive: true });
 
   const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "dui-pages-demo-"));
@@ -438,13 +660,13 @@ async function main() {
   const runs: Array<Record<string, unknown>> = [];
 
   try {
-    exportModel(
+    await exportModel(
       "workspace",
       ["adapters/render-gpui/fixtures/workspace", "--entry", "App.tsx"],
       archiveDir,
       tmpHome,
     );
-    exportModel("dispatch", ["examples/dispatch"], archiveDir, tmpHome);
+    await exportModel("dispatch", ["examples/dispatch"], archiveDir, tmpHome);
     runs.push(
       { key: "workspace", project: "Workspace · TSX" },
       { key: "dispatch", project: "Dispatch · HTML + CSS" },
@@ -480,6 +702,16 @@ async function main() {
             subHome,
             repoDir,
           );
+          if (
+            spec.archive.kind === "next-dev" &&
+            !fs.existsSync(path.join(repoDir, spec.staticSubdir, "BUILD_ID"))
+          ) {
+            buildProject(spec, repoDir);
+          }
+          await exportModel(spec.key, [repoDir], archiveDir, subHome, {
+            maxScreens: spec.archive.maxRoutes ?? 10,
+            startPath: spec.archive.startPath || spec.route || "/",
+          });
           console.log(
             `[pages-demo] exported ${spec.key}: ${stats.cells} cells (${stats.verified} verified)`,
           );
@@ -512,6 +744,7 @@ async function main() {
         version: spec.commit.slice(0, 8),
         diffWith: [],
         liveAvailable: false,
+        captureOnly: true,
       });
     }
     installComparisons(archiveDir, runs, filterSet);
@@ -593,7 +826,7 @@ async function main() {
         root,
       );
       fs.rmSync(path.join(currentSiteDir, "dui.json"));
-      exportModel("dui-site", [currentSiteDir], archiveDir, siteHome);
+      await exportModel("dui-site", [currentSiteDir], archiveDir, siteHome);
       if (stats.verified !== stats.cells || stats.cells < 2 * (1 + scenarios.length))
         throw new Error("Incomplete site capture " + JSON.stringify(stats));
       console.log(
@@ -635,7 +868,7 @@ async function main() {
           root,
         );
         fs.rmSync(path.join(baselineSiteDir, "dui.json"));
-        exportModel("dui-site-baseline", [baselineSiteDir], archiveDir, baseHome);
+        await exportModel("dui-site-baseline", [baselineSiteDir], archiveDir, baseHome);
         if (baseStats.verified !== baseStats.cells || baseStats.cells < 2 * (1 + scenarios.length))
           throw new Error("Incomplete baseline capture " + JSON.stringify(baseStats));
         console.log(
@@ -773,6 +1006,7 @@ async function main() {
         version: "iPhone simulator + Android emulator",
         diffWith: [],
         liveAvailable: false,
+        captureOnly: true,
       });
     }
 
@@ -806,6 +1040,7 @@ async function main() {
         version: "Index store map + simulator capture",
         diffWith: [],
         liveAvailable: false,
+        captureOnly: true,
       });
     }
 

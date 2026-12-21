@@ -209,6 +209,15 @@ fn fallback_text_runs(
         return Vec::new();
     }
     let families = shared_text_families(family);
+    let available_families: Vec<String> = families
+        .iter()
+        .filter(|candidate| family_is_available(text_system, candidate))
+        .cloned()
+        .collect();
+    let default_family = available_families
+        .first()
+        .cloned()
+        .unwrap_or_else(|| PLATFORM_SANS_FAMILY.to_owned());
     let mut pieces: Vec<(String, String)> = Vec::new();
     let mut current_family: Option<String> = None;
     let mut current_text = String::new();
@@ -216,7 +225,7 @@ fn fallback_text_runs(
         let selected = if joins_neighboring_glyphs(character) && current_family.is_some() {
             current_family.clone()
         } else {
-            families
+            available_families
                 .iter()
                 .find(|family| font_supports_char(text_system, family, weight, italic, character))
                 .cloned()
@@ -225,7 +234,7 @@ fn fallback_text_runs(
             pieces.push((
                 current_family
                     .clone()
-                    .unwrap_or_else(|| families[0].clone()),
+                    .unwrap_or_else(|| default_family.clone()),
                 std::mem::take(&mut current_text),
             ));
         }
@@ -234,14 +243,20 @@ fn fallback_text_runs(
     }
     if !current_text.is_empty() {
         pieces.push((
-            current_family.unwrap_or_else(|| families[0].clone()),
+            current_family.unwrap_or_else(|| default_family.clone()),
             current_text,
         ));
     }
     pieces
         .into_iter()
         .map(|(family, piece)| {
-            let font = cascading_gpui_font(&family, weight, italic, &families, variant_numeric);
+            let font = cascading_gpui_font(
+                &family,
+                weight,
+                italic,
+                &available_families,
+                variant_numeric,
+            );
             text_run(font, piece.len())
         })
         .collect()
