@@ -169,6 +169,7 @@ struct ElementRecord {
     inline_container_type_possible: bool,
     inline_container_name_possible: bool,
     inline_custom_properties: BTreeMap<String, String>,
+    inline_animation_declarations: Vec<(String, String, bool)>,
     empty: Tri,
     svg_namespace: bool,
     location: Option<sm::Location>,
@@ -304,6 +305,7 @@ struct ElementCascadeFingerprint<'a> {
     inline_container_type_possible: bool,
     inline_container_name_possible: bool,
     inline_custom_properties: &'a BTreeMap<String, String>,
+    inline_animation_declarations: &'a [(String, String, bool)],
     empty: Tri,
     svg_namespace: bool,
 }
@@ -349,6 +351,7 @@ fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String
             inline_container_type_possible: element.inline_container_type_possible,
             inline_container_name_possible: element.inline_container_name_possible,
             inline_custom_properties: &element.inline_custom_properties,
+            inline_animation_declarations: &element.inline_animation_declarations,
             empty: element.empty,
             svg_namespace: element.svg_namespace,
         })
@@ -550,6 +553,70 @@ fn inline_container_property_possible(element: &sm::Element, container_type: boo
         } else {
             properties.contains("containername")
         }
+}
+
+fn inline_animation_declarations(element: &sm::Element) -> Vec<(String, String, bool)> {
+    let mut out = Vec::new();
+    if let Some(sm::Expr::Literal {
+        value: Value::String(raw),
+    }) = element.props.get("data-dui-execution-inline-style")
+    {
+        if raw.contains("/*") || raw.contains('\\') {
+            return Vec::new();
+        }
+        for part in dui_css::split_declarations(raw) {
+            let Some((key, value)) = part.split_once(':') else {
+                return Vec::new();
+            };
+            let key = key.trim().to_ascii_lowercase();
+            if key == "all" {
+                return Vec::new();
+            }
+            let canonical = canonical_animation_property(&key);
+            if canonical == "animation" || canonical.starts_with("animation-") {
+                let trimmed = value.trim();
+                let stripped = declaration_value_without_importance(trimmed);
+                let important = stripped.len() < trimmed.len();
+                out.push((key, stripped.to_owned(), important));
+            }
+        }
+        return out;
+    }
+    if !element.prop_sources.is_empty()
+        || element
+            .unresolved_style
+            .iter()
+            .any(|style| style.syntax == sm::StyleSyntax::Inline)
+        || element
+            .props
+            .get("style")
+            .is_some_and(|expr| !matches!(expr, sm::Expr::Literal { .. }))
+    {
+        return Vec::new();
+    }
+    for style in &element.unmodeled_style {
+        if style.syntax != sm::StyleSyntax::Inline {
+            continue;
+        }
+        if style.css_property.eq_ignore_ascii_case("all") {
+            return Vec::new();
+        }
+        let canonical = canonical_animation_property(&style.css_property);
+        if canonical == "animation" || canonical.starts_with("animation-") {
+            let Some(raw) = custom_declaration_raw_text(&style.text) else {
+                return Vec::new();
+            };
+            let trimmed = raw.trim();
+            let stripped = declaration_value_without_importance(trimmed);
+            let important = stripped.len() < trimmed.len();
+            out.push((
+                style.css_property.to_ascii_lowercase(),
+                stripped.to_owned(),
+                important,
+            ));
+        }
+    }
+    out
 }
 
 fn inline_custom_properties(element: &sm::Element) -> BTreeMap<String, String> {
@@ -1407,6 +1474,7 @@ fn add_synthetic(
         inline_container_type_possible: true,
         inline_container_name_possible: true,
         inline_custom_properties: BTreeMap::new(),
+        inline_animation_declarations: Vec::new(),
         empty: Tri::No,
         svg_namespace: false,
         location: None,
@@ -1485,6 +1553,7 @@ fn add_static_synthetic(
         inline_container_type_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_container_name_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_custom_properties: BTreeMap::new(),
+        inline_animation_declarations: Vec::new(),
         empty: Tri::Yes,
         svg_namespace: false,
         location: Some(fact.location.clone()),
@@ -1668,6 +1737,7 @@ fn build_tree(
                             && declaration.from.syntax != sm::StyleSyntax::Stylesheet
                     }),
                     inline_custom_properties: inline_custom_properties(element),
+                    inline_animation_declarations: inline_animation_declarations(element),
                     empty,
                     svg_namespace: false,
                     location: Some(element.location.clone()),
@@ -1814,6 +1884,7 @@ fn build_tree(
                 && declaration.from.syntax != sm::StyleSyntax::Stylesheet
         });
         elements[html].inline_custom_properties = inline_custom_properties(root_element);
+        elements[html].inline_animation_declarations = inline_animation_declarations(root_element);
         elements[html].empty = if root_element.children.is_empty() {
             Tri::Yes
         } else {
@@ -1854,6 +1925,8 @@ fn build_tree(
                         && declaration.from.syntax != sm::StyleSyntax::Stylesheet
                 });
                 elements[body].inline_custom_properties = inline_custom_properties(body_element);
+                elements[body].inline_animation_declarations =
+                    inline_animation_declarations(body_element);
                 elements[body].empty = if body_element.children.is_empty() {
                     Tri::Yes
                 } else {
@@ -1905,6 +1978,7 @@ fn build_tree(
                 && declaration.from.syntax != sm::StyleSyntax::Stylesheet
         });
         elements[body].inline_custom_properties = inline_custom_properties(root_element);
+        elements[body].inline_animation_declarations = inline_animation_declarations(root_element);
         elements[body].empty = if root_element.children.is_empty() {
             Tri::Yes
         } else {
@@ -5562,6 +5636,7 @@ struct ElementCascadeSignature {
     direction_proof: Option<WritingProof>,
     inline_style_possible: bool,
     inline_custom_properties: BTreeMap<String, String>,
+    inline_animation_declarations: Vec<(String, String, bool)>,
     presentation_attributes: BTreeMap<String, Option<String>>,
 }
 
@@ -5602,6 +5677,17 @@ fn signature_fingerprint(signature: &ElementCascadeSignature) -> u64 {
         hash_bytes(&mut hash, name.as_bytes());
         hash_bytes(&mut hash, &(value.len() as u64).to_le_bytes());
         hash_bytes(&mut hash, value.as_bytes());
+    }
+    hash_bytes(
+        &mut hash,
+        &(signature.inline_animation_declarations.len() as u64).to_le_bytes(),
+    );
+    for (name, value, important) in &signature.inline_animation_declarations {
+        hash_bytes(&mut hash, &(name.len() as u64).to_le_bytes());
+        hash_bytes(&mut hash, name.as_bytes());
+        hash_bytes(&mut hash, &(value.len() as u64).to_le_bytes());
+        hash_bytes(&mut hash, value.as_bytes());
+        hash_bytes(&mut hash, &[*important as u8]);
     }
     hash_bytes(
         &mut hash,
@@ -5874,6 +5960,10 @@ fn element_context_id(
             inline_style_possible: tree.element(index).inline_style_possible
                 || tree.element(index).attrs_open,
             inline_custom_properties: tree.element(index).inline_custom_properties.clone(),
+            inline_animation_declarations: tree
+                .element(index)
+                .inline_animation_declarations
+                .clone(),
             presentation_attributes: presentation_attribute_signature(tree.element(index)),
         };
         let (identity, states) = intern_element_signature(signature);
@@ -7979,6 +8069,12 @@ fn validate_registered_length(
     }
 }
 
+fn find_var_call(text: &str) -> Option<usize> {
+    text.as_bytes()
+        .windows(4)
+        .position(|window| window.eq_ignore_ascii_case(b"var("))
+}
+
 fn substitute_vars(
     text: &str,
     ctx: ElementCascadeCtx<'_>,
@@ -8001,7 +8097,7 @@ fn substitute_vars(
     let mut exact_typed = None;
     let mut first_replacement: Option<(String, String)> = None;
     let mut standalone = true;
-    while let Some(start) = rest.find("var(") {
+    while let Some(start) = find_var_call(rest) {
         out.push_str(&rest[..start]);
         let content_start = start + 4;
         let mut depth_count = 1usize;
@@ -9069,7 +9165,7 @@ fn resolve_custom_properties(
             declaration_css_property,
         };
     };
-    if !text.contains("var(") {
+    if !text.to_ascii_lowercase().contains("var(") {
         return Decision::Winner {
             value,
             from,
@@ -9158,7 +9254,9 @@ fn resolve_custom_properties(
                 )
             } else if matches!(
                 declaration_css_property.as_str(),
-                "grid-auto-flow"
+                "display"
+                    | "zoom"
+                    | "grid-auto-flow"
                     | "grid-auto-columns"
                     | "grid-auto-rows"
                     | "color"
@@ -9170,8 +9268,10 @@ fn resolve_custom_properties(
                     | "border-left-color"
             ) {
                 // A custom property's scalar value must still match the consuming grammar.
-                // A single length becomes a one-track implicit pattern and a bare
-                // identifier can name a color without being one in other contexts.
+                // A single length becomes a one-track implicit pattern, a bare identifier
+                // can name a color without being one in other contexts, and display/zoom
+                // preserve canonicalization and unsupported-value errors rather than
+                // dropping the declaration.
                 Some(dui_css::cascade::typed_value(
                     &declaration_css_property,
                     &text,
@@ -9234,13 +9334,35 @@ fn resolve_custom_properties(
                         | sm::StyleProperty::TileWidth
                         | sm::StyleProperty::TileHeight
                 ) && matches!(typed, sm::StyleValue::FillLayers { .. });
+                let display_or_zoom_passthrough = matches!(
+                    property,
+                    sm::StyleProperty::Display | sm::StyleProperty::Zoom
+                ) && (css_wide_keyword_name(&typed).is_some()
+                    || matches!(typed, sm::StyleValue::Unresolved { .. }));
                 if accepts_style_value(property, &typed)
                     || border_width_keyword_value(property, &typed)
                     || outline_width_keyword_value(property, &typed)
                     || fill_scalar_context
+                    || display_or_zoom_passthrough
                 {
                     Decision::Winner {
                         value: typed,
+                        from,
+                        rule_id,
+                        declaration_css_property,
+                    }
+                } else if matches!(
+                    property,
+                    sm::StyleProperty::Display | sm::StyleProperty::Zoom
+                ) {
+                    Decision::Winner {
+                        value: sm::StyleValue::Unresolved {
+                            text,
+                            reason: format!(
+                                "Unsupported {declaration_css_property} value after custom-property substitution"
+                            ),
+                            refinement: None,
+                        },
                         from,
                         rule_id,
                         declaration_css_property,
@@ -11991,27 +12113,132 @@ fn animation_value_text(value: &sm::StyleValue) -> Option<&str> {
     }
 }
 
-fn animation_rule_values(rule: &sm::BuiltCssRule) -> Vec<(String, Option<String>)> {
+type FullRank = (Rank, usize);
+
+fn declaration_full_rank(
+    table: &sm::BuiltCssCascade,
+    rule: &sm::BuiltCssRule,
+    important: bool,
+    declaration_index: usize,
+) -> FullRank {
+    let user_agent = rule_is_user_agent(rule);
+    let origin_importance = match (user_agent, important) {
+        (true, false) => 0,
+        (false, false) => 1,
+        (false, true) => 2,
+        (true, true) => 3,
+    };
+    (
+        (
+            origin_importance,
+            layer_rank(table, rule.layer.as_deref(), important),
+            rule.specificity,
+            rule.source_order,
+        ),
+        declaration_index,
+    )
+}
+
+fn inline_animation_full_rank(important: bool, declaration_index: usize) -> FullRank {
+    let origin_importance = if important { 2 } else { 1 };
+    (
+        (
+            origin_importance,
+            i64::MAX,
+            [u32::MAX, u32::MAX, u32::MAX],
+            u32::MAX,
+        ),
+        declaration_index,
+    )
+}
+
+fn canonical_animation_property(css_property: &str) -> &str {
+    css_property
+        .strip_prefix("-webkit-")
+        .unwrap_or(css_property)
+}
+
+/// CSS Animations 1 §4.9 & CSS Animations 2: the longhands reset by the `animation`
+/// shorthand (`animation-composition` and `animation-range*` are intentionally excluded).
+fn animation_shorthand_reset_longhand(canonical: &str) -> bool {
+    matches!(
+        canonical,
+        "animation-name"
+            | "animation-duration"
+            | "animation-timing-function"
+            | "animation-delay"
+            | "animation-iteration-count"
+            | "animation-direction"
+            | "animation-fill-mode"
+            | "animation-play-state"
+            | "animation-timeline"
+    )
+}
+
+fn animation_rule_ranked_values(
+    table: &sm::BuiltCssCascade,
+    rule: &sm::BuiltCssRule,
+) -> Vec<(String, Option<String>, FullRank)> {
     let mut out = Vec::new();
-    for declaration in &rule.declarations {
+    for (declaration_index, declaration) in rule.declarations.iter().enumerate() {
+        let full_rank =
+            declaration_full_rank(table, rule, declaration.important, declaration_index);
         for longhand in declaration
             .longhands
             .iter()
             .chain(declaration.omitted_longhand_resets.iter())
         {
-            let property = longhand
-                .css_property
-                .strip_prefix("-webkit-")
-                .unwrap_or(&longhand.css_property);
+            let property = canonical_animation_property(&longhand.css_property);
             if property == "animation" || property.starts_with("animation-") {
                 out.push((
                     longhand.css_property.clone(),
                     animation_value_text(&longhand.value).map(str::to_owned),
+                    full_rank,
                 ));
             }
         }
     }
     out
+}
+
+fn animation_winner_full_rank(
+    table: &sm::BuiltCssCascade,
+    table_id: usize,
+    rule_id: &str,
+    css_property: &str,
+) -> Option<FullRank> {
+    let rule = rule_by_id(table, table_id, rule_id)?;
+    let mut best: Option<FullRank> = None;
+    for (declaration_index, declaration) in rule.declarations.iter().enumerate() {
+        if declaration.from.syntax == sm::StyleSyntax::UserAgent {
+            continue;
+        }
+        let matches = declaration
+            .longhands
+            .iter()
+            .chain(declaration.omitted_longhand_resets.iter())
+            .any(|longhand| longhand.css_property == css_property);
+        if matches {
+            let candidate =
+                declaration_full_rank(table, rule, declaration.important, declaration_index);
+            if best.is_none_or(|current| candidate > current) {
+                best = Some(candidate);
+            }
+        }
+    }
+    best
+}
+
+fn animation_entry_names_are_none(
+    css_property: &str,
+    from_text: &str,
+    substituted_value: Option<&str>,
+) -> bool {
+    let raw = substituted_value.or_else(|| custom_declaration_raw_text(from_text));
+    raw.is_some_and(|value| {
+        dui_css::animation::animation_names(css_property, value)
+            == dui_css::animation::AnimationNames::None
+    })
 }
 
 fn merge_animation_names(
@@ -12348,8 +12575,9 @@ fn animation_override_evidence_uncached(
         (table, tree)
     };
 
-    let mut merged = dui_css::animation::AnimationNames::None;
-    let mut timing_values = Vec::new();
+    let mut ranked_entries: Vec<(bool, String, Option<String>, FullRank)> = Vec::new();
+    let mut best_yes_name_rank: Option<FullRank> = None;
+    let mut best_yes_lane_rank: BTreeMap<String, FullRank> = BTreeMap::new();
     for rule_id in rule_ids.iter() {
         let Some(rule_index) = rule_index_by_id(table, tree.table_identity, rule_id) else {
             return AnimationOverrideEvidence::All;
@@ -12358,11 +12586,11 @@ fn animation_override_evidence_uncached(
         if dui_css::rule_targets_pseudo_element(rule) {
             continue;
         }
-        let values = animation_rule_values(rule);
+        let values = animation_rule_ranked_values(evaluation_table, rule);
         if values.is_empty() {
             continue;
         }
-        if rule_state_uncached(
+        let state = rule_state_uncached(
             rule,
             rule_index,
             evaluation_table,
@@ -12371,46 +12599,107 @@ fn animation_override_evidence_uncached(
             viewport,
             color_scheme,
         )
-        .0 == Tri::No
-        {
+        .0;
+        if state == Tri::No {
             continue;
         }
-        timing_values.extend(values.iter().cloned());
-        for (property, raw) in values {
-            if !animation_declaration_property(&property) {
-                continue;
+        let definitely_matches = state == Tri::Yes;
+        for (property, raw, full_rank) in values {
+            if definitely_matches {
+                let canonical = canonical_animation_property(&property);
+                if matches!(canonical, "animation" | "animation-name")
+                    && best_yes_name_rank.is_none_or(|best| full_rank > best)
+                {
+                    best_yes_name_rank = Some(full_rank);
+                }
+                let entry = best_yes_lane_rank
+                    .entry(canonical.to_owned())
+                    .or_insert(full_rank);
+                if full_rank > *entry {
+                    *entry = full_rank;
+                }
             }
-            let parsed = raw.map_or(dui_css::animation::AnimationNames::Unknown, |raw| {
-                let substituted = if raw.to_ascii_lowercase().contains("var(") {
-                    if matches!(lookup, AnimationLookup::CustomProperty) {
+            ranked_entries.push((definitely_matches, property, raw, full_rank));
+        }
+    }
+    for (index, (property, value, important)) in tree
+        .element(element)
+        .inline_animation_declarations
+        .iter()
+        .enumerate()
+    {
+        let full_rank = inline_animation_full_rank(*important, index);
+        let canonical = canonical_animation_property(property);
+        if matches!(canonical, "animation" | "animation-name")
+            && best_yes_name_rank.is_none_or(|best| full_rank > best)
+        {
+            best_yes_name_rank = Some(full_rank);
+        }
+        let entry = best_yes_lane_rank
+            .entry(canonical.to_owned())
+            .or_insert(full_rank);
+        if full_rank > *entry {
+            *entry = full_rank;
+        }
+        ranked_entries.push((true, property.clone(), Some(value.clone()), full_rank));
+    }
+
+    let best_yes_shorthand_rank = best_yes_lane_rank.get("animation").copied();
+    let mut merged = dui_css::animation::AnimationNames::None;
+    let mut timing_values = Vec::new();
+    for (_, property, raw, full_rank) in ranked_entries {
+        let canonical = canonical_animation_property(&property);
+        // CSS Cascade 5 + CSS Animations 1 §4.9: a declaration strictly outranked by a
+        // proven matching (`Tri::Yes`) rule on the same property (or by a higher-ranked
+        // `animation` shorthand that resets its longhand) cannot win. `Tri::Maybe` rules
+        // at or above the winning rank remain in the conservative union.
+        let superseded_name = matches!(canonical, "animation" | "animation-name")
+            && best_yes_name_rank.is_some_and(|best| full_rank < best);
+        let lane_floor = best_yes_lane_rank.get(canonical).copied();
+        let shorthand_floor = animation_shorthand_reset_longhand(canonical)
+            .then_some(best_yes_shorthand_rank)
+            .flatten();
+        let effective_floor = match (lane_floor, shorthand_floor) {
+            (Some(a), Some(b)) => Some(a.max(b)),
+            (a, b) => a.or(b),
+        };
+        let superseded_lane = effective_floor.is_some_and(|best| full_rank < best);
+        if !superseded_lane {
+            timing_values.push((property.clone(), raw.clone()));
+        }
+        if !animation_declaration_property(&property) || superseded_name {
+            continue;
+        }
+        let parsed = raw.map_or(dui_css::animation::AnimationNames::Unknown, |raw| {
+            let substituted = if raw.to_ascii_lowercase().contains("var(") {
+                if matches!(lookup, AnimationLookup::CustomProperty) {
+                    return dui_css::animation::AnimationNames::Unknown;
+                }
+                match substitute_vars(
+                    &raw,
+                    ElementCascadeCtx {
+                        table: evaluation_table,
+                        tree: evaluation_tree,
+                        element,
+                        viewport,
+                        color_scheme,
+                    },
+                    &mut BTreeSet::new(),
+                    0,
+                ) {
+                    Substitution::Value { text, .. } => text,
+                    Substitution::Invalid | Substitution::Unknown => {
                         return dui_css::animation::AnimationNames::Unknown;
                     }
-                    match substitute_vars(
-                        &raw,
-                        ElementCascadeCtx {
-                            table: evaluation_table,
-                            tree: evaluation_tree,
-                            element,
-                            viewport,
-                            color_scheme,
-                        },
-                        &mut BTreeSet::new(),
-                        0,
-                    ) {
-                        Substitution::Value { text, .. } => text,
-                        Substitution::Invalid | Substitution::Unknown => {
-                            return dui_css::animation::AnimationNames::Unknown;
-                        }
-                    }
-                } else {
-                    raw
-                };
-                dui_css::animation::animation_names(&property, &substituted)
-            });
-            merged = merge_animation_names(merged, parsed);
-            if merged == dui_css::animation::AnimationNames::Unknown {
-                return AnimationOverrideEvidence::All;
-            }
+                }
+            } else {
+                raw
+            };
+            dui_css::animation::animation_names(&property, &substituted)
+        });
+        merged = merge_animation_names(merged, parsed);
+        if merged == dui_css::animation::AnimationNames::Unknown {
+            return AnimationOverrideEvidence::All;
         }
     }
     if animations_finished_without_effect(
@@ -13956,6 +14245,8 @@ fn collect_unmodeled_decisions(
         && let Some(element_index) = tree.by_id.get(&element.id).copied()
     {
         let mut winners = Vec::new();
+        let mut animation_winners: Vec<(sm::UnmodeledStyle, Option<FullRank>)> = Vec::new();
+        let mut unresolved_animation_lanes: BTreeSet<String> = BTreeSet::new();
         let mut unresolved = Vec::new();
         for (css_property, rule_ids, properties) in unmodeled_properties {
             let decision = decide_simple(
@@ -13972,14 +14263,13 @@ fn collect_unmodeled_decisions(
                 None,
                 Some(rule_ids.identity),
             );
+            let canonical_anim = canonical_animation_property(css_property);
+            let is_animation_prop =
+                canonical_anim == "animation" || canonical_anim.starts_with("animation-");
             match decision {
-                Decision::Winner { from, .. } if from.syntax != sm::StyleSyntax::UserAgent => {
-                    if animation_declaration_property(css_property)
-                        && custom_declaration_raw_text(&from.text)
-                            .is_some_and(|raw| raw.trim().eq_ignore_ascii_case("none"))
-                    {
-                        continue;
-                    }
+                Decision::Winner { from, rule_id, .. }
+                    if from.syntax != sm::StyleSyntax::UserAgent =>
+                {
                     let effect = dui_css::property_effects::classify(css_property);
                     let substituted_value = if animation_timing_declaration_property(css_property) {
                         substituted_animation_value(
@@ -13993,7 +14283,7 @@ fn collect_unmodeled_decisions(
                     } else {
                         None
                     };
-                    winners.push(sm::UnmodeledStyle {
+                    let style = sm::UnmodeledStyle {
                         substituted_value,
                         css_property: css_property.clone(),
                         syntax: from.syntax,
@@ -14001,13 +14291,27 @@ fn collect_unmodeled_decisions(
                         affects_paint: effect.affects_paint,
                         affects_layout: effect.affects_layout,
                         location: from.location,
-                    });
+                    };
+                    if is_animation_prop {
+                        let full_rank = animation_winner_full_rank(
+                            table,
+                            tree.table_identity,
+                            &rule_id,
+                            css_property,
+                        );
+                        animation_winners.push((style, full_rank));
+                    } else {
+                        winners.push(style);
+                    }
                 }
                 Decision::Unresolved {
                     reason,
                     winner_from,
                     ..
                 } => {
+                    if is_animation_prop {
+                        unresolved_animation_lanes.insert(canonical_anim.to_owned());
+                    }
                     let (syntax, text, location) = winner_from
                         .map(|from| (from.syntax, from.text, from.location))
                         .unwrap_or_else(|| {
@@ -14026,6 +14330,133 @@ fn collect_unmodeled_decisions(
                     });
                 }
                 _ => {}
+            }
+        }
+        // Resolve CSS Cascade 5 + WHATWG Compat §3.4 + CSS Animations 1 §4.9 dominance
+        // among stylesheet animation winners so superseded rules (e.g. beaten by a higher
+        // `animation: none`, `animation-name: none`, `animation` shorthand, or later
+        // unprefixed alias) do not leak stale layout blockers.
+        if !animation_winners.is_empty() {
+            let mut best_by_lane: BTreeMap<String, FullRank> = BTreeMap::new();
+            for (style, full_rank) in &animation_winners {
+                let canonical = canonical_animation_property(&style.css_property);
+                if let Some(full_rank) = *full_rank
+                    && !unresolved_animation_lanes.contains(canonical)
+                {
+                    let slot = best_by_lane
+                        .entry(canonical.to_owned())
+                        .or_insert(full_rank);
+                    if full_rank > *slot {
+                        *slot = full_rank;
+                    }
+                }
+            }
+            let inline_animation = &tree.element(element_index).inline_animation_declarations;
+            for (index, (property, _, important)) in inline_animation.iter().enumerate() {
+                let canonical = canonical_animation_property(property);
+                if !unresolved_animation_lanes.contains(canonical) {
+                    let full_rank = inline_animation_full_rank(*important, index);
+                    let slot = best_by_lane
+                        .entry(canonical.to_owned())
+                        .or_insert(full_rank);
+                    if full_rank > *slot {
+                        *slot = full_rank;
+                    }
+                }
+            }
+            let best_shorthand_rank = (!unresolved_animation_lanes.contains("animation"))
+                .then(|| best_by_lane.get("animation").copied())
+                .flatten();
+            let best_name_none_rank = (!unresolved_animation_lanes.contains("animation-name"))
+                .then(|| {
+                    let stylesheet_none = animation_winners
+                        .iter()
+                        .filter_map(|(style, full_rank)| {
+                            let canonical = canonical_animation_property(&style.css_property);
+                            let full_rank = (*full_rank)?;
+                            (canonical == "animation-name"
+                                && Some(full_rank) == best_by_lane.get("animation-name").copied()
+                                && animation_entry_names_are_none(
+                                    &style.css_property,
+                                    &style.text,
+                                    style.substituted_value.as_deref(),
+                                ))
+                            .then_some(full_rank)
+                        })
+                        .max();
+                    let inline_none = inline_animation
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(index, (property, value, important))| {
+                            let canonical = canonical_animation_property(property);
+                            let full_rank = inline_animation_full_rank(*important, index);
+                            (canonical == "animation-name"
+                                && Some(full_rank) == best_by_lane.get("animation-name").copied()
+                                && animation_entry_names_are_none(
+                                    property,
+                                    &format!("{property}: {value}"),
+                                    None,
+                                ))
+                            .then_some(full_rank)
+                        })
+                        .max();
+                    match (stylesheet_none, inline_none) {
+                        (Some(a), Some(b)) => Some(a.max(b)),
+                        (a, b) => a.or(b),
+                    }
+                })
+                .flatten();
+            let active_name_above_shorthand = best_shorthand_rank.is_some_and(|sh_rank| {
+                unresolved_animation_lanes.contains("animation-name")
+                    || animation_winners.iter().any(|(style, full_rank)| {
+                        canonical_animation_property(&style.css_property) == "animation-name"
+                            && full_rank.is_none_or(|rank| rank > sh_rank)
+                            && !animation_entry_names_are_none(
+                                &style.css_property,
+                                &style.text,
+                                style.substituted_value.as_deref(),
+                            )
+                    })
+            });
+            let inline_possible = tree.element(element_index).inline_style_possible;
+            for (style, full_rank) in animation_winners {
+                let canonical = canonical_animation_property(&style.css_property);
+                if let Some(full_rank) = full_rank {
+                    if !unresolved_animation_lanes.contains(canonical)
+                        && best_by_lane
+                            .get(canonical)
+                            .is_some_and(|best| full_rank < *best)
+                    {
+                        continue;
+                    }
+                    if animation_shorthand_reset_longhand(canonical)
+                        && !unresolved_animation_lanes.contains(canonical)
+                        && best_shorthand_rank.is_some_and(|best| full_rank < best)
+                    {
+                        continue;
+                    }
+                    if canonical == "animation"
+                        && !unresolved_animation_lanes.contains("animation")
+                        && best_name_none_rank.is_some_and(|best| full_rank < best)
+                    {
+                        continue;
+                    }
+                }
+                if animation_declaration_property(&style.css_property) {
+                    let literal_none = custom_declaration_raw_text(&style.text)
+                        .is_some_and(|raw| raw.trim().eq_ignore_ascii_case("none"));
+                    let proven_none = literal_none
+                        || (animation_entry_names_are_none(
+                            &style.css_property,
+                            &style.text,
+                            style.substituted_value.as_deref(),
+                        ) && (canonical == "animation-name"
+                            || (!active_name_above_shorthand && !inline_possible)));
+                    if proven_none {
+                        continue;
+                    }
+                }
+                winners.push(style);
             }
         }
         if !winners.is_empty() {
@@ -14600,6 +15031,7 @@ mod tests {
             inline_container_type_possible: true,
             inline_container_name_possible: true,
             inline_custom_properties: std::collections::BTreeMap::new(),
+            inline_animation_declarations: Vec::new(),
             empty: Tri::Yes,
             svg_namespace: false,
             location: None,
@@ -19854,7 +20286,7 @@ fn resolve_font_input_custom_properties(
             declaration_css_property,
         };
     };
-    if !text.contains("var(") {
+    if !text.to_ascii_lowercase().contains("var(") {
         return Decision::Winner {
             value,
             from,
@@ -22514,6 +22946,7 @@ mod cascade_determinism_tests {
                 inline_container_type_possible: true,
                 inline_container_name_possible: true,
                 inline_custom_properties: BTreeMap::new(),
+                inline_animation_declarations: Vec::new(),
                 empty: Tri::Yes,
                 svg_namespace: false,
                 location: None,
@@ -25067,5 +25500,252 @@ mod inherited_font_relative_tests {
         assert_font(find_by_id(&expanded, "small-chain"), 10.0, 10.0, false);
         assert_font(find_by_id(&expanded, "sup-chain"), 7.5, 7.5, false);
         assert_font(find_by_id(&expanded, "badge-chain"), 4.875, 6.0, false);
+    }
+
+    fn expand_tree_with_css(root: serde_json::Value, css: &str) -> sm::Node {
+        let file = dui_css::StylesheetFile::parse("test.css", css.to_owned()).expect("CSS");
+        let table = dui_css::parse_file(&file).model;
+        let mut source: sm::SourceModel = serde_json::from_value(json!({
+            "schemaVersion": 1,
+            "extractor": {"name": "dui-lang-html", "version": "0"},
+            "files": [
+                {"path": "src/test.html", "language": "html", "sha256": "0000000000000000000000000000000000000000000000000000000000000000"},
+                {"path": "test.css", "language": "css", "sha256": "0000000000000000000000000000000000000000000000000000000000000000"}
+            ],
+            "components": [{
+                "id": "root",
+                "name": "root",
+                "location": test_location(),
+                "root": root
+            }]
+        }))
+        .expect("source model");
+        source.built_css_cascade = Some(table);
+        let expanded = crate::expand_model(
+            &source,
+            &crate::ExpandOptions {
+                component: "root".into(),
+                values: crate::InputValues::default(),
+                viewport: Some(Viewport {
+                    width: 1440.0,
+                    height: Some(900.0),
+                    initial_font_size: 16.0,
+                    color_scheme: None,
+                    media: crate::MediaEnvironment::default(),
+                }),
+                root_font_size: None,
+                settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
+            },
+        )
+        .expect("expansion");
+        expanded
+            .model
+            .components
+            .into_iter()
+            .find(|component| component.id == "root")
+            .expect("root component")
+            .root
+    }
+
+    fn class_elem(id: &str, class_name: &str) -> serde_json::Value {
+        let mut value = elem(id, "div", vec![], vec![]);
+        value["props"]["className"] = json!({"kind": "literal", "value": class_name});
+        value
+    }
+
+    #[test]
+    fn custom_property_substitution_canonicalizes_display_and_zoom_and_preserves_unknowns() {
+        let css = r#"
+            .host { display: flex; zoom: 2; }
+            .d-flex { --d: inline flex; display: var(--d); }
+            .d-webkit { --d: -webkit-flex; display: VAR(--d); }
+            .d-inherit { display: var(--missing, inherit); }
+            .d-ruby { --d: ruby; display: var(--d); }
+            .z-pct { --z: 150%; zoom: var(--z); }
+            .z-calc { --z: CALC(1 + 0.5); zoom: VAR(--z); }
+            .z-inherit { zoom: var(--missing, inherit); }
+            .z-neg { --z: -1; zoom: var(--z); }
+            .z-reset { --z: reset; zoom: var(--z); }
+        "#;
+        let mut root = elem(
+            "root",
+            "div",
+            vec![],
+            vec![
+                class_elem("d-flex", "d-flex"),
+                class_elem("d-webkit", "d-webkit"),
+                class_elem("d-inherit", "d-inherit"),
+                class_elem("d-ruby", "d-ruby"),
+                class_elem("z-pct", "z-pct"),
+                class_elem("z-calc", "z-calc"),
+                class_elem("z-inherit", "z-inherit"),
+                class_elem("z-neg", "z-neg"),
+                class_elem("z-reset", "z-reset"),
+            ],
+        );
+        root["props"]["className"] = json!({"kind": "literal", "value": "host"});
+        let node = expand_tree_with_css(root, css);
+
+        let style_of = |id: &str, prop: sm::StyleProperty| {
+            find_by_id(&node, id)
+                .style
+                .iter()
+                .find(|d| d.property == prop)
+                .map(|d| d.value.clone())
+        };
+        assert_eq!(
+            style_of("d-flex", sm::StyleProperty::Display),
+            Some(sm::StyleValue::Keyword {
+                value: "inline-flex".into()
+            })
+        );
+        assert_eq!(
+            style_of("d-webkit", sm::StyleProperty::Display),
+            Some(sm::StyleValue::Keyword {
+                value: "flex".into()
+            })
+        );
+        assert_eq!(
+            style_of("d-inherit", sm::StyleProperty::Display),
+            Some(sm::StyleValue::Keyword {
+                value: "flex".into()
+            })
+        );
+        assert!(
+            matches!(
+                style_of("d-ruby", sm::StyleProperty::Display),
+                Some(sm::StyleValue::Unresolved { .. })
+            ),
+            "{:?}",
+            style_of("d-ruby", sm::StyleProperty::Display)
+        );
+        assert_eq!(
+            style_of("z-pct", sm::StyleProperty::Zoom),
+            Some(sm::StyleValue::Number { value: 1.5 })
+        );
+        assert_eq!(
+            style_of("z-calc", sm::StyleProperty::Zoom),
+            Some(sm::StyleValue::Number { value: 1.5 })
+        );
+        assert_eq!(
+            style_of("z-inherit", sm::StyleProperty::Zoom),
+            Some(sm::StyleValue::Number { value: 2.0 })
+        );
+        assert!(
+            matches!(
+                style_of("z-neg", sm::StyleProperty::Zoom),
+                Some(sm::StyleValue::Unresolved { .. })
+            ),
+            "{:?}",
+            style_of("z-neg", sm::StyleProperty::Zoom)
+        );
+        assert!(
+            matches!(
+                style_of("z-reset", sm::StyleProperty::Zoom),
+                Some(sm::StyleValue::Unresolved { .. })
+            ),
+            "{:?}",
+            style_of("z-reset", sm::StyleProperty::Zoom)
+        );
+    }
+
+    #[test]
+    fn animation_cascade_dominance_drops_superseded_rules_and_keeps_active_ones() {
+        let css = r#"
+            @keyframes grow { from { width: 10px; } to { width: 50px; } }
+            @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+            .a { animation: grow 1s; width: 100px; }
+            .a.off { animation-name: none; }
+            .b { animation-name: grow; width: 100px; }
+            .b.off { animation: none; }
+            .c { -webkit-animation: grow 1s; animation: fade 1s; width: 100px; }
+            .d { animation: grow 1s; animation-duration: 2s; }
+            .d.reset { animation: fade 200ms; }
+            .e { animation-name: none; }
+            .e.on { animation: grow 1s; }
+            .f { animation: 1s ease; }
+            .f.on { animation-name: grow; }
+            .g { animation: grow 1s !important; }
+            .g.off { animation: none; }
+        "#;
+        let root = elem(
+            "root",
+            "div",
+            vec![],
+            vec![
+                class_elem("a-off", "a off"),
+                class_elem("b-off", "b off"),
+                class_elem("c-unprefixed", "c"),
+                class_elem("d-reset", "d reset"),
+                class_elem("e-on", "e on"),
+                class_elem("f-on", "f on"),
+                class_elem("g-important", "g off"),
+            ],
+        );
+        let node = expand_tree_with_css(root, css);
+
+        let anim_props = |id: &str| -> Vec<(String, String)> {
+            find_by_id(&node, id)
+                .unmodeled_style
+                .iter()
+                .map(|u| (u.css_property.clone(), u.text.clone()))
+                .collect()
+        };
+        let width_is_known = |id: &str| {
+            find_by_id(&node, id).style.iter().any(|d| {
+                d.property == sm::StyleProperty::Width
+                    && matches!(d.value, sm::StyleValue::Length { value, .. } if (value - 100.0).abs() < 0.01)
+            })
+        };
+
+        assert!(anim_props("a-off").is_empty(), "{:?}", anim_props("a-off"));
+        assert!(
+            width_is_known("a-off"),
+            "superseded grow must not override width"
+        );
+        assert!(anim_props("b-off").is_empty(), "{:?}", anim_props("b-off"));
+        assert!(
+            width_is_known("b-off"),
+            "superseded grow must not override width"
+        );
+        assert_eq!(
+            anim_props("c-unprefixed")
+                .iter()
+                .map(|(p, _)| p.as_str())
+                .collect::<Vec<_>>(),
+            vec!["animation"]
+        );
+        assert!(
+            width_is_known("c-unprefixed"),
+            "later fade supersedes -webkit-animation: grow"
+        );
+        assert_eq!(
+            anim_props("d-reset")
+                .iter()
+                .map(|(p, _)| p.as_str())
+                .collect::<Vec<_>>(),
+            vec!["animation"]
+        );
+        assert_eq!(
+            anim_props("e-on")
+                .iter()
+                .map(|(p, _)| p.as_str())
+                .collect::<Vec<_>>(),
+            vec!["animation"]
+        );
+        let f_props: Vec<String> = anim_props("f-on").into_iter().map(|(p, _)| p).collect();
+        assert!(
+            f_props.contains(&"animation".to_owned())
+                && f_props.contains(&"animation-name".to_owned()),
+            "lower-ranked shorthand timing must be preserved for higher-ranked animation-name: {f_props:?}"
+        );
+        assert_eq!(
+            anim_props("g-important")
+                .iter()
+                .map(|(p, _)| p.as_str())
+                .collect::<Vec<_>>(),
+            vec!["animation"]
+        );
     }
 }

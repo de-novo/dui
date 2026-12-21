@@ -34,6 +34,15 @@ Compose 渲染器直接消费新增的 schema-v1 绘制字段：
 
 Compose 没有适用于任意 shader paint 的精确通用重复或 space/round tile 模式，没有 cover/contain 尺寸所需的固有渐变比例，展开模型渲染器中也没有项目或 URL 图像引用的离线图像字节。这些输入不会被近似：图层保持不渲染，所属元素保留虚线未解析属性轮廓和计数徽标。
 
+## 次级对齐（Secondary alignment）
+
+`adapters/render-android` 在两种渲染模式下实现了 `justifyItems`、`justifySelf`、`alignSelf` 与 `alignContent`，且不伪造未支持的关键字：
+
+- **Shared-layout 模式（`SharedLayout.kt`）**：直接按 `dui-layout` 预计算几何绘制 `justifyItems`（`start`、`center`、`end`、`stretch`）、`justifySelf`（`auto`、`start`、`center`、`end`、`stretch`）、`alignSelf`（`auto`、`start`、`center`、`end`、`stretch`）与 `alignContent`（`start`、`center`、`end`、`stretch`、`spaceBetween`、`spaceAround`、`spaceEvenly`）。
+- **原生 Compose 模式（`Native.kt`、`SecondaryAlignment.kt`）**：将 `justifyItems` 与 `justifySelf` 映射到 `GridContent` 单元格 `Box` 对齐（以及 `block` `Column` 水平对齐），将 `alignSelf` 映射到 `RowScope`/`ColumnScope` `Modifier.align` 与 `DuiFlexLayout`/`GridContent` 逐子节点放置，将 `alignContent` 映射到 `DuiFlexLayout` 交叉轴多行分布（`start`、`center`、`end`、`stretch`、`spaceBetween`、`spaceAround`、`spaceEvenly`）。
+- **显式不支持 / 回退标记**：四个属性的 `baseline`（`style.justifyItems=baseline`、`style.justifySelf=baseline`、`style.alignSelf=baseline`、`style.alignContent=baseline`）、未知关键字、非关键字值、原生非 flex 容器（如 `grid`）上的 `alignContent` 以及原生 `overlay` 容器上的 `justifyItems` 都会报告 `unrenderable` 问题（`rules/render/android.json` 中 `baseline` 记录为 `platform-lacks`）；`unresolved` 声明保持为 `unresolved`。
+- **证明状态**：`fixtures/cells.json` 中的 fixture 与 `tools/check.py` 中的像素断言覆盖了每个已实现的次级对齐值；在 Android 模拟器捕获完成证明之前，这些单元在 `rules/render/android.json` 中保持 `no-official-renderer-proof`。
+
 ## 命令
 
 ```sh

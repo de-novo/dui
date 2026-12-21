@@ -409,6 +409,24 @@ For an opt-in Chrome geometry dump, build the web renderer and import `settleSty
 
 Both reports retain the mode and counts in `provenance.chrome.styleAnimations`. Check that `failed` and `running` are both zero. A held loop has no settled end state. A zero-scale frame can have no visible box, so compare denominators as well as error counts. Older dumps lack this evidence. Animation timing does not change the provenance verdict, exclusions or scoring rules.
 
+Opt-in Chrome oracle references captured for comparison must share the browserless executor's deterministic environment (`adapters/browserless-execute/determinism.mjs` via `applyChromeDeterminism` in `scripts/chrome-reference-determinism.mts` or `scripts/capture-chrome-reference.mts --capture`, [#998](https://github.com/de-novo/dui/issues/998)). Before navigation, the capture helper sets `Accept-Language`, `Emulation.setLocaleOverride`, `Emulation.setTimezoneOverride` (`UTC` by default), and `Page.addScriptToEvaluateOnNewDocument` injecting the executor's `Date` (`fixedNow`, default `1735689600000`), `performance.now()`/`timeOrigin`, seeded `Math.random()`, `crypto.getRandomValues()`/`crypto.randomUUID()` (`seed`, default `0x762762`), and `navigator.language`/`languages`. Reference JSON files record those inputs in `determinism` (`schemaVersion`, `fixedNow`, `seed`, `locale`, `timezone`, `acceptLanguage`, plus the capture browser's `uiLanguage` and effective `fontMinimums`). When expanding a model against a reference, derive `dui expand` language and `fontMinimums` from `determinism.uiLanguage` / `determinism.fontMinimums` (`referenceExpandEnvironment`) rather than the document's `lang` attribute.
+
+`scripts/oracle-provenance.mts`, `scripts/audit-chrome-oracle.mts` and `scripts/compare-geometry.mts` validate `determinism` inputs across model and reference:
+
+- A reference with matching `fixedNow`, `seed`, `locale` and `timezone` reports `provenance.determinism.status: "matched"` and compares every row normally.
+- Conflicting recorded values mark `provenance.determinism.status: "mismatched"` and `provenance.status: "inconsistent"` (`exploratory: true`).
+- A legacy reference without valid `determinism` metadata is marked explicitly as `legacy-unseeded` (`referenceDeterminism.legacy: true`). Rows backed by observed clock or randomness dependency (`executedDocument.determinism.clockReads` / `randomReads` or explicit per-element determinism markers) are excluded from `wrong` and `match` as `unverified` with `exclusion: "legacy-unseeded-reference"`, preserving `outcomeIfVerified` and counting them explicitly in `unverifiedLegacyUnseededReference` rather than faking them as passing.
+
+To re-capture an opt-in Chrome reference (including external/private reference suites outside this repository) with the executor's fixed clock, seed, locale and browser UI font profile:
+
+```sh
+node scripts/capture-chrome-reference.mts --capture \
+  --url "http://127.0.0.1:PORT/route" \
+  --width 1440 --height 920 \
+  --locale en-US --timezone UTC \
+  --out reference.json
+```
+
 ### Viewer design system
 
 The preview uses Tailwind CSS 4.3.5 and the shadcn/ui Base UI preset (`base-nova`). The shared button and dialog were generated with shadcn CLI 4.23.0 and run on `@base-ui/react` 1.9.0. Tailwind reads the same theme tokens as the map.

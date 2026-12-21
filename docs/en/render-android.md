@@ -37,6 +37,15 @@ The Compose renderer consumes the additive schema-v1 painting fields directly:
 
 Compose has no exact general repeating or space/round tile mode for arbitrary shader paints, no intrinsic gradient ratio for cover/contain sizing, and no offline image bytes for project or URL image references in the expanded-model renderer. Those inputs are not approximated: the layer stays unrendered and the owning element keeps the dashed unresolved-property outline and count badge.
 
+## Secondary alignment
+
+`adapters/render-android` implements `justifyItems`, `justifySelf`, `alignSelf` and `alignContent` across both rendering modes without faking unsupported keywords:
+
+- **Shared-layout mode (`SharedLayout.kt`)** paints precomputed `dui-layout` geometry directly for `justifyItems` (`start`, `center`, `end`, `stretch`), `justifySelf` (`auto`, `start`, `center`, `end`, `stretch`), `alignSelf` (`auto`, `start`, `center`, `end`, `stretch`) and `alignContent` (`start`, `center`, `end`, `stretch`, `spaceBetween`, `spaceAround`, `spaceEvenly`).
+- **Native Compose mode (`Native.kt`, `SecondaryAlignment.kt`)** maps `justifyItems` and `justifySelf` to `GridContent` cell `Box` alignment (and `block` `Column` horizontal alignment), `alignSelf` to `RowScope`/`ColumnScope` `Modifier.align` and `DuiFlexLayout`/`GridContent` per-child placement, and `alignContent` to `DuiFlexLayout` cross-axis line distribution (`start`, `center`, `end`, `stretch`, `spaceBetween`, `spaceAround`, `spaceEvenly`).
+- **Explicit unsupported / fallback markers**: `baseline` on all four properties (`style.justifyItems=baseline`, `style.justifySelf=baseline`, `style.alignSelf=baseline`, `style.alignContent=baseline`), unknown keywords, non-keyword values, native `alignContent` on non-flex containers (such as `grid`) and native `justifyItems` on `overlay` containers emit `unrenderable` issues (`platform-lacks` in `rules/render/android.json` for `baseline`). `unresolved` declarations stay `unresolved`.
+- **Proof status**: fixture scenarios in `fixtures/cells.json` and pixel assertions in `tools/check.py` isolate every implemented secondary-alignment value, while those cells remain `no-official-renderer-proof` in `rules/render/android.json` until proven on an Android emulator capture.
+
 
 ## Shared-layout measurement and painting
 
