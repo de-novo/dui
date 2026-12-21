@@ -12541,7 +12541,16 @@ fn column_item_stretches_inline(
         && [style.min_size.width, style.max_size.width]
             .into_iter()
             .all(|v| matches!(v.expand(), Auto::Auto | Auto::Length(_)))
-        && !record_geometry_unproven(record)
+        // With no ratio or inline gutter feedback, the item's block limits
+        // cannot change the single line's definite cross size (Flexbox §9.4).
+        // The caller has already rejected inline scrollbar risk.
+        && !record.unresolved.iter().any(|entry| {
+            use sm::StyleProperty as P;
+            match crate::unresolved_entry_property(entry) {
+                Some(P::Height | P::MinHeight | P::MaxHeight) if style.aspect_ratio.is_none() => false,
+                property => property.is_none_or(crate::property_affects_geometry),
+            }
+        })
         && !record_geometry_unproven(parent)
         && !atomic_parent_context_unproven(parent)
         && parent.display.as_deref() == Some("flex")
@@ -18598,6 +18607,17 @@ mod tests {
             ),
             (true, 275.)
         );
+        for property in [P::Height, P::MinHeight, P::MaxHeight] {
+            let unknown = || declaration(property, unproven_test_length("unknown"));
+            assert_eq!(case(vec![], vec![unknown()]), (true, 300.));
+            assert!(
+                !case(
+                    vec![],
+                    vec![unknown(), declaration(P::OverflowY, keyword("scroll"))]
+                )
+                .0
+            );
+        }
         for property in [P::Width, P::Direction, P::AlignItems, P::Wrap] {
             assert!(
                 !case(

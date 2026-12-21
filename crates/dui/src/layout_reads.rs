@@ -3407,11 +3407,36 @@ impl<'a> Context<'a> {
         // content-box inline size this proof is about; an inline-edge (vertical)
         // indicator unknown is already ruled out because every caller requires the
         // engine's axis-aware `inline_size_input_proven` fact first.
+        // Only the engine's independent auto-width column stretch proof
+        // permits unresolved block limits here. A detached grid or a ratio
+        // can couple the axes, and general geometry reads still need height.
+        use sm::StyleProperty as P;
+        let independent_stretch = self.container_width_input_proven(id)
+            && self
+                .fact(id)
+                .is_some_and(|fact| !fact.inline_size_contained)
+            && keyword_is_auto(style_value(&element, P::Width))
+            && style_value(&element, P::AspectRatio).is_none()
+            && self
+                .elements
+                .get(id)
+                .and_then(|item| item.parent.as_deref())
+                .and_then(|parent| self.elements.get(parent))
+                .is_some_and(|parent| {
+                    matches!(
+                        keyword_or_initial(parent.element, P::Display, ""),
+                        Some("flex")
+                    ) && matches!(
+                        keyword_or_initial(parent.element, P::Direction, "row"),
+                        Some("column" | "column-reverse")
+                    ) && keyword_or_initial(parent.element, P::Wrap, "nowrap") == Some("nowrap")
+                });
         unknowns.iter().all(|(property, _)| {
             matches!(
                 property,
                 Some(sm::StyleProperty::ScrollbarWidth | sm::StyleProperty::ScrollbarGutter)
-            )
+            ) || (independent_stretch
+                && matches!(property, Some(P::Height | P::MinHeight | P::MaxHeight)))
         })
     }
 
@@ -6993,11 +7018,14 @@ mod tests {
             DeterministicTextMeasurer, LayoutInput, layout_model_with_inline_containment,
         };
         let node = |id, tag, children| sm::Node::Element(element(id, tag, children));
-        let panel = node(
+        let mut panel = node(
             "panel",
             "section",
             vec![node("long", "b", vec![]), node("short", "i", vec![])],
         );
+        if let sm::Node::Element(panel) = &mut panel {
+            unresolved_style(panel, sm::StyleProperty::Height, "height", "unknown");
+        }
         let sibling = node("sibling", "aside", vec![node("unknown", "input", vec![])]);
         let root = node(
             "html",
@@ -7080,6 +7108,15 @@ mod tests {
                     &index.inline_containment,
                 )
                 .expect("layout");
+                let panel = index
+                    .elements
+                    .values()
+                    .find(|entry| entry.element.tag == "section")
+                    .expect("panel");
+                assert!(matches!(
+                    style_value(panel.element, sm::StyleProperty::Height),
+                    Some(sm::StyleValue::Unresolved { .. })
+                ));
                 for (tag, display) in ["b", "i"].into_iter().zip(expected) {
                     let caption = index
                         .elements
