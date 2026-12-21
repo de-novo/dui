@@ -11,6 +11,7 @@ publish = false
 gpui = { version = "=0.3.0", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.10.9"
 usvg = "0.45.0"
 image = "0.25.1"
 data-url = "0.3.2"
@@ -28,7 +29,7 @@ features = ["font-kit"]
 gpui_platform = { version = "=0.3.0", default-features = false }
 wasm-bindgen = "=0.2.130"
 wasm-bindgen-futures = "=0.4.80"
-web-sys = { version = "=0.3.107", features = ["Window", "Document", "Element", "console", "Location", "UrlSearchParams", "Response", "Url"] }
+web-sys = { version = "=0.3.107", features = ["Window", "Document", "Element", "console", "Location", "UrlSearchParams", "Response", "Url", "Storage"] }
 damascene-fonts-roboto = "=0.1.0"
 
 [profile.dev]

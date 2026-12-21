@@ -331,7 +331,60 @@ impl Viewer {
                 })
             })
             .collect();
-        (self.status)(json!({
+        let slot_details = selected_card.map(|c| {
+            c.choices
+                .iter()
+                .map(|choice| {
+                    json!({
+                        "id": choice.id,
+                        "name": choice.name,
+                        "kind": choice.kind.as_str(),
+                        "current": choice.current,
+                        "values": choice.values(),
+                    })
+                })
+                .collect::<Vec<_>>()
+        });
+        let list_details = selected_card.map(|c| {
+            c.lists
+                .iter()
+                .map(|list| {
+                    json!({
+                        "id": list.id,
+                        "name": list.name,
+                        "count": list.count.label(),
+                        "itemCount": list.item_count(c.states.get(c.active_state)),
+                        "userOverride": list.user_override,
+                        "schemaKnown": list.schema_known,
+                    })
+                })
+                .collect::<Vec<_>>()
+        });
+        let saved_value_sets = self.selected.map(|i| {
+            let card = &self.archive.cards[i];
+            self.screen_value_sets(i)
+                .iter()
+                .map(|set| {
+                    json!({
+                        "id": set.id,
+                        "name": set.name,
+                        "active": card.matches_value_set(set),
+                        "state": set.state,
+                        "overlay": set.overlay,
+                        "slots": set.slots,
+                        "listCounts": set.list_counts,
+                    })
+                })
+                .collect::<Vec<_>>()
+        });
+        let active_value_set = self.selected.and_then(|i| {
+            let card = &self.archive.cards[i];
+            self.screen_value_sets(i)
+                .iter()
+                .find(|set| card.matches_value_set(set))
+                .map(|set| set.id.clone())
+        });
+        let mut status = json!({
             "selection": self.selection(),
             "probeMissing": probe.map(|p| p.probe_missing),
             "missingByProbe": probe.map(|p| &p.missing_by_probe),
@@ -378,6 +431,13 @@ impl Viewer {
             "screenComments": screen_comments,
             "screenThreads": screen_threads,
             "writableComments": self.writable_comments(),
-        }));
+        });
+        if let Some(obj) = status.as_object_mut() {
+            obj.insert("slotDetails".into(), json!(slot_details));
+            obj.insert("lists".into(), json!(list_details));
+            obj.insert("savedValueSets".into(), json!(saved_value_sets));
+            obj.insert("activeValueSet".into(), json!(active_value_set));
+        }
+        (self.status)(status);
     }
 }

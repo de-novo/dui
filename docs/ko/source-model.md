@@ -1,4 +1,7 @@
 # dui 소스 모델
+> 2026-12-21: 영어판에 모든 재정의 속성이 없거나 거짓임이 확인된 경우에만 적용하는 정적 CSS의 `defaultHost` 규칙이 추가되었다.
+> 2026-12-21: 영어판에 선택한 항목의 텍스트와 빈 선택의 자리표시자를 구분하는 정적 모델의 `selectionDisplay` 규칙이 추가되었다.
+> 2026-12-21: 영어판에 자식을 조건 없이 유지하고 마운트 설정을 전달하는 투명한 `forceMountProvider` 역할이 추가되었다.
 > 2026-12-21: 영어판에 SvelteKit/Angular 프레임워크 라우트 인벤토리의 정적 내비게이션 추출 규칙(`<a href="/...">`, 정적 `routerLink`/`[routerLink]`, `templateUrl`, 선언된 리디렉션은 schema-v1 `edges`로, 동적/매개변수/상대/`goto(...)`/`router.navigate(...)` 호출은 `opaque`로 유지), `SourceModel::screen_edges()`의 `layoutChain` 포함, 그리고 명시적 `--url`/`--build-dir`/`--capture`/`dui.json` 실행 시 라우트 인벤토리 재사용 규칙이 추가되었다(#877). 이 번역은 아직 반영하지 않았다.
 > 2026-12-21: 영어판에 브라우저 없는 Next.js App Router 소스 탐색 규칙이 추가되었다: 프로젝트 루트 `dui map PROJECT` 및 `--entry app/layout.{tsx,ts,jsx,js}` / `src/app/layout.{tsx,ts,jsx,js}` 실행 시 서버나 브라우저 없이 `page.{tsx,ts,jsx,js}`와 중첩 `layout.{tsx,ts,jsx,js}`를 결정적으로 탐색하며, `(group)` 라우트 그룹은 URL에서 제거하되 `layoutChain` 출처에 유지하고, 동적 세그먼트(`[id]`/`[...slug]`/`[[...slug]]`)는 값을 추정하지 않고 매개변수화된 `routeTemplate`으로 유지하며, `_private`·`@slot`·인터셉트 세그먼트는 제외하고, `next/navigation` `redirect()`/`permanentRedirect()` 전용 페이지는 `redirectEdges`(`redirectsTo`)로 기록하며, `next/link` `<Link href="/...">`·`<a href="/...">`·리터럴 `redirect("/...")`는 소유 컴포넌트 및 공유 레이아웃이 감싼 화면에 투영하고 동적 링크는 opaque/unresolved로 유지한다(#436). 이 번역은 아직 반영하지 않았다.
 > 2026-12-21: 영어판에 `executedDocument.determinism` 추가 증거(`schemaVersion`, `fixedNow`, `seed`, `locale`, `timezone`, `clockReads`, `randomReads`)가 추가되어 선택적 Chrome 레퍼런스 비교에서 결정적 입력 일치 검증과 레거시 미시드 레퍼런스의 시계·난수 의존 행 분리를 지원한다(#998). 이 번역은 아직 반영하지 않았다.
@@ -147,6 +150,8 @@
 `dui model PROJECT ENTRY.tsx`는 TSX 진입 파일과 상대 경로로 가져온 파일을 읽어 스키마 v1 JSON을 출력한다. 예제는 `dui model fixtures/source-model src/App.tsx`로 실행한다. 이름 있는 함수·화살표 컴포넌트, 구조 분해한 props, 로컬 상태, 선언된 호출 반환 타입, JSX 분기·목록 템플릿, React Router 경로·링크, 인라인 스타일, class 증거를 읽는다. 웹 스타일 값은 compiled 또는 built CSS에서만 증명하며, 스타일링 라이브러리 소스를 빌드된 시트로 파싱하지 않는다. 런타임 class 목록과 다른 runtime-computed 값은 #762에 따라 앱의 빌드된 client JS를 실행해 얻는다. CSS Modules, 지원하지 않는 클래스, 동적 표현식은 원문을 보존한다. 프로젝트 의존성 설치, 타입 검사기, 브라우저 없이 실행할 수 있다.
 
 `dui expand --out FILE`에 `--omit-expansion-report`를 추가하면 표준 출력에서 상세 `report` 필드만 생략합니다. 뷰어는 재생할 때 이 옵션을 사용해 큰 캐스케이드 보고서가 출력 버퍼에 쌓이지 않도록 합니다. 확장 모델과 실행 상태, 대체 표시 사유, `--execution-report` 또는 `--cascade-report`로 요청한 파일은 그대로 유지합니다.
+
+선언된 라우트가 없을 때 TypeScript 어댑터는 `stacks.toml`의 `[stack.bootstrap]`에 선언된 호출된 클라이언트 부트스트랩 마운트(`createRoot(...).render(...)`, `hydrateRoot(...)`, `ReactDOM.render(...)`와 바인딩된 루트 핸들, 컨테이너 null 가드, 최상위에서 직접 호출된 진입 헬퍼 포함)에서 루트 화면을 열거한다. 선형 래퍼·프로바이더 체인(`<StrictMode>`나 프로젝트 프로바이더 등)을 풀고 로컬 import, re-export 체인, 투명 컴포넌트 래퍼(`memo`, `forwardRef`, `observer`)를 마운트된 프로젝트 컴포넌트로 해석하거나, 감싼 컴포넌트 없이 인라인 내장 JSX 루트를 마운트한 경우(정적 `aria-label`, `title` 또는 태그 이름 사용) 그 루트를 기록한다. 정적으로는 화면 열거만 수행하며, 비동기 `.then` 체인, IIFE, 호출되지 않은 헬퍼, 조건부·다중 마운트, 동적이거나 증명되지 않은 마운트 대상은 알 수 없음(`unresolved-bootstrap-mount` 진단, 화면 추측 없음)으로 남기고 실제 마운트된 요소 트리는 빌드된 클라이언트 JS 실행으로 얻는다.
 
 리터럴 URL 쿼리 선택도 소스 증거이다. 엄격한 `URLSearchParams` 동등 비교가 하나의 컴포넌트로 해석되는 분기를 제어하면 어댑터는 `/` 또는 `/?name=value` 화면을 기록한다. 그 컴포넌트를 선택하는 리터럴 동적 import도 소스로 읽는다. `?name=value` 또는 `?` 같은 쿼리 전용 링크는 링크가 있는 화면이 루트 쿼리 화면이고 대상이 있을 때만 해석한다. 런타임 조건과 `history` 쓰기는 불투명하거나 미해결로 남는다.
 

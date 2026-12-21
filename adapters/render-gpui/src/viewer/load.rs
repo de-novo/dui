@@ -156,6 +156,11 @@ impl Archive {
 
     #[cfg(not(target_family = "wasm"))]
     pub fn open(path: &std::path::Path) -> Result<Self, String> {
+        Self::open_scoped(path).map(|(archive, _)| archive)
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    pub fn open_scoped(path: &std::path::Path) -> Result<(Self, String), String> {
         let path = if path.is_dir() {
             [
                 "graph.json",
@@ -170,6 +175,9 @@ impl Archive {
         } else {
             path.to_owned()
         };
+        let canonical = path.canonicalize().map_err(|e| e.to_string())?;
+        let scope =
+            super::value_sets::archive_scope("native", canonical.as_os_str().as_encoded_bytes());
         let file = path
             .file_name()
             .and_then(|f| f.to_str())
@@ -177,6 +185,7 @@ impl Archive {
         gpui::block_on(Self::load(file, async |name| {
             std::fs::read_to_string(path.with_file_name(name)).map_err(|e| e.to_string())
         }))
+        .map(|archive| (archive, scope))
     }
 }
 
@@ -194,6 +203,33 @@ mod tests {
     use serde_json::json;
 
     const BASIC: &str = include_str!("../../fixtures/basic.json");
+
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
+    fn standalone_presets_follow_the_canonical_archive_and_not_just_the_route() {
+        use crate::viewer::ValueSetStore;
+        let root = std::env::temp_dir().join(format!("dui-scope-{}", std::process::id()));
+        for name in ["first", "second"] {
+            let dir = root.join(name);
+            std::fs::create_dir_all(&dir).expect("fixture directory");
+            std::fs::write(dir.join("source-model.json"), crate::viewer::demo()).expect("model");
+        }
+        let (a, first) = Archive::open_scoped(&root.join("first")).expect("first");
+        let (b, second) = Archive::open_scoped(&root.join("second")).expect("second");
+        let route = &a.cards[0].route;
+        assert_eq!(route, &b.cards[0].route);
+        let mut store = ValueSetStore::default();
+        let id = store.save(&first, route, a.cards[0].capture_value_set(None, 1));
+        let path = root.join("store.json");
+        store.save_to_path(&path).expect("save");
+        let mut loaded = ValueSetStore::load_from_path(&path).expect("reload");
+        assert!(loaded.get(&second, route, &id).is_none());
+        assert!(!loaded.delete(&second, route, &id));
+        let (_, reopened) =
+            Archive::open_scoped(&root.join("first/./source-model.json")).expect("reopen");
+        assert!(loaded.get(&reopened, route, &id).is_some());
+        std::fs::remove_dir_all(root).expect("cleanup fixture");
+    }
 
     #[test]
     fn switches_exact_viewports_without_reading_again() {

@@ -1,3 +1,4 @@
+#![cfg_attr(test, recursion_limit = "256")]
 //! Schema-v1 expanded-model rendering for the GPUI fixture harness.
 //!
 //! The renderer consumes the artifact produced by `dui expand`: instances, branches,
@@ -26,7 +27,7 @@ mod shared;
 pub mod viewer;
 pub use shared::{
     GlyphCoverage, SharedLayout, SharedPaintContext, flatten_boxes, flatten_layout_evidence,
-    layout_shared, render_shared_tree, shared_paint_context,
+    layout_shared, render_shared_tree, shared_component_paint_context, shared_paint_context,
 };
 
 #[derive(Clone, Debug)]

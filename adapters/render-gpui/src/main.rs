@@ -6,7 +6,7 @@
 use dui_render_gpui::{
     BoundsRecorder, RenderEnv, SharedLayout, analyze_for_layout, canvas_background,
     flatten_layout_evidence, layout_shared, render_env_for_model, render_model_with_bounds,
-    render_shared_tree, resolve_document_color_scheme, shared_paint_context,
+    render_shared_tree, resolve_document_color_scheme, shared_component_paint_context,
 };
 use gpui::prelude::*;
 use gpui::{
@@ -57,7 +57,7 @@ fn open_map(input: Option<PathBuf>) {
         let opening = cx.open_window(WindowOptions::default(), move |window, cx| {
             cx.new(|cx| match input {
                 Some(file) => dui_render_gpui::viewer::Viewer::new(
-                    dui_render_gpui::viewer::Archive::open(&file),
+                    dui_render_gpui::viewer::Archive::open_scoped(&file),
                     |_| {},
                     window,
                     cx,
@@ -192,7 +192,11 @@ fn main() {
                             outcome_write.borrow_mut().missing = layout.coverage.missing.get();
                             outcome_write.borrow_mut().total = layout.coverage.total.get();
                             outcome_write.borrow_mut().probe_missing = layout.probe_missing;
-                            if let Some(context) = shared_paint_context(&model, &effective_env) {
+                            if let Some(context) = shared_component_paint_context(
+                                &model,
+                                &effective_env,
+                                Some(&layout.tree.component),
+                            ) {
                                 if let Some(path) = bounds_out.as_ref() {
                                     let boxes =
                                         flatten_layout_evidence(&layout.tree, Some(&context));
