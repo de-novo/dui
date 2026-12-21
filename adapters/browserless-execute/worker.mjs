@@ -3088,6 +3088,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
 // same XPath and different glyphs. Previous runs schedule strings only.
 // Each group starts with the live document, including the current CSS.
 const probeTexts = new Set();
+const probeWords = new Set();
 const seenProbePaths = new Set();
 const repeatedProbePaths = new Set();
 const scheduledProbePaths = new Set(layoutMeasurements.probePaths ?? []);
@@ -3098,6 +3099,29 @@ function probeText(element) {
       (element.firstChild && element.firstChild.nodeType !== 3) || element.style?.position !== 'absolute' ||
       element.style.whiteSpace !== 'pre' || !element.style.left || !element.style.top) return null;
   return element.firstChild?.data ?? '';
+}
+// At capacity the previous pass can contain phrases that are no longer
+// read after reflow. Keep the current pass's observed runs first, then
+// separators and candidate words, then the rest of the prior dictionary.
+// Only a measured box from this snapshot can answer the read.
+function liveProbeRuns(text, scheduled) {
+  if (scheduled.length !== 256) return scheduled;
+  const runs = new Set([text]);
+  function add(values) {
+    for (const value of values) {
+      if (runs.size >= 256) break;
+      runs.add(value);
+    }
+  }
+  add(probeTexts);
+  add([' ', '\u00a0']);
+  add(probeWords);
+  for (const phrase of scheduled) {
+    if (runs.size >= 256) break;
+    if (/[ \t\n\r]/.test(phrase)) add(phrase.split(/[ \t\n\r]+/).filter(Boolean));
+  }
+  add(scheduled);
+  return [...runs];
 }
 // The bridge proves absolute document coordinates for this direct body
 // child. measuredRectFrom subtracts the live viewport scroll exactly once.
@@ -3123,7 +3147,8 @@ function textRectangle(element, key, text) {
     try {
       capturingReadTime = true;
       if (snapshotLimit(doc)) return null;
-      const bytes = JSON.stringify({ rectangle: true, targets: [key], probeTexts: layoutMeasurements.probeTexts,
+      const runs = liveProbeRuns(text, layoutMeasurements.probeTexts);
+      const bytes = JSON.stringify({ rectangle: true, targets: [key], probeTexts: runs,
         ...liveDocumentSnapshot(doc) });
       if (Buffer.byteLength(bytes) > snapshotDecodedLimit) return null;
       const digest = createHash('sha256').update(bytes).digest('hex');
@@ -3170,7 +3195,7 @@ function rectangleLookup(element, api) {
       // A later pass may measure words individually after line breaking.
       // These are only glyph runs to shape, never extra application reads.
       for (const word of text.split(/[ \t\n\r]+/)) {
-        if (word && probeTexts.size < 256) probeTexts.add(word);
+        if (word && probeWords.size < 256) probeWords.add(word);
       }
     }
   }
@@ -3179,7 +3204,9 @@ function rectangleLookup(element, api) {
     // Convergence must include the string ordinal and its measured geometry.
     // Keep the temporary string dictionary out of the published read records.
     if (boxLookups[found.lookupIndex]) {
-      boxLookups[found.lookupIndex].textRun = [layoutMeasurements.probeTexts?.indexOf(text),
+      const ordinal = layoutMeasurements.probeTexts?.indexOf(text);
+      const identity = ordinal === -1 && box ? createHash('sha256').update(text).digest('hex') : ordinal;
+      boxLookups[found.lookupIndex].textRun = [identity,
         box ? box.x - viewportScroll.x : null, box ? box.y - viewportScroll.y : null, box?.width, box?.height];
     }
     return { ...found, box, repeatable: false, readTime: box ? true : undefined };
@@ -11687,10 +11714,12 @@ const outputReads = (selectedSnapshot?.measurementReads ?? measurementReads).map
 });
 // A line breaker can measure a separator only after obtaining word
 // widths. Shape both runs independently in the same live font batch.
-// Observed strings take priority under the existing dictionary cap.
+// Keep observed strings first. Schedule shared separators before speculative
+// word runs so a long list of phrases cannot crowd out every word gap.
 if (repeatedProbePaths.size && probeTexts.size) {
-  for (const separator of [' ', '\u00a0']) {
-    if (probeTexts.size < 256) probeTexts.add(separator);
+  for (const run of [' ', '\u00a0', ...probeWords]) {
+    if (probeTexts.size >= 256) break;
+    probeTexts.add(run);
   }
 }
 const result = {

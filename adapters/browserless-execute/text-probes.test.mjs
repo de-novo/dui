@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const worker = path.join(here, 'worker.mjs');
+
+function runWorker(script, feedback) {
+  const temp = mkdtempSync(path.join(tmpdir(), 'dui-text-probe-'));
+  const root = path.join(temp, 'root');
+  mkdirSync(root, { recursive: true });
+  const htmlPath = path.join(root, 'index.html');
+  writeFileSync(htmlPath, `<!doctype html><html><head><meta charset="utf-8"></head><body><script type="module">${script}</script></body></html>`);
+  const out = path.join(temp, 'result.json');
+  const args = [
+    '--experimental-vm-modules',
+    '--battery-saver-mode',
+    worker,
+    '--html', htmlPath,
+    '--base-url', 'https://generated.example/',
+    '--root', root,
+    '--out', out,
+    '--width', '1024',
+    '--height', '768',
+    '--fixed-now', '1700000000000',
+    '--seed', '7',
+  ];
+  let input;
+  if (feedback) {
+    const measurements = path.join(temp, 'measurements.json');
+    writeFileSync(measurements, JSON.stringify(feedback.measurements));
+    args.push('--measurements', measurements, '--resize-measurement');
+    const reply = Buffer.from(JSON.stringify(feedback.reply));
+    input = Buffer.alloc(reply.length + 4);
+    input.writeUInt32BE(reply.length);
+    reply.copy(input, 4);
+  }
+  try {
+    const run = spawnSync(process.execPath, args, { input, timeout: 30_000 });
+    assert.equal(run.status, 0, `worker failed\nstdout:\n${run.stdout}\nstderr:\n${run.stderr}`);
+    if (feedback) feedback.request = JSON.parse(run.stdout.subarray(4, 4 + run.stdout.readUInt32BE()).toString());
+    return JSON.parse(readFileSync(out, 'utf8'));
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+function measurePhrases(count) {
+  return runWorker(`
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;white-space:pre;left:0px;top:-1000px';
+    document.body.appendChild(probe);
+    for (let i = 0; i < ${count}; i++) {
+      probe.textContent = 'a' + i + ' b' + i;
+      probe.getBoundingClientRect();
+    }
+  `);
+}
+
+test('shared separators precede speculative words under the glyph run cap', () => {
+  const output = measurePhrases(120);
+  const runs = output.textProbes.texts;
+  assert.equal(runs.length, 256);
+  assert.equal(new Set(runs).size, runs.length);
+  for (let i = 0; i < 120; i++) assert.ok(runs.includes(`a${i} b${i}`));
+  for (const run of [' ', '\u00a0', 'a0', 'b0']) assert.ok(runs.includes(run));
+  assert.equal(output.measurementReads.count, 120);
+});
+
+test('observed runs retain priority even when they fill the entire dictionary', () => {
+  const { texts } = measurePhrases(256).textProbes;
+  assert.deepEqual(texts, Array.from({ length: 256 }, (_, i) => `a${i} b${i}`));
+});
+
+test('a single read does not schedule a repeated text probe', () => {
+  assert.equal(measurePhrases(1).textProbes, undefined);
+});
+
+test('a saturated replay batch asks layout for the live string and shared separators', () => {
+  const feedback = {
+    measurements: { round: 1, probePaths: ['/html[1]/body[1]/span[1]'],
+      probeTexts: Array.from({ length: 256 }, (_, i) => i === 255 ? "late phrase" : String(i)) },
+    reply: { 'new phrase': { x: 0, y: -100, width: 55, height: 14 },
+      '\u00a0': { x: 0, y: -100, width: 3.5, height: 14 } },
+  };
+  const output = runWorker(`
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;white-space:pre;left:0px;top:-100px';
+    document.body.appendChild(probe);
+    for (const text of ['new phrase', '\u00a0', 'unmeasured']) {
+      probe.textContent = text;
+      probe.getBoundingClientRect();
+    }
+  `, feedback);
+  const runs = feedback.request.probeTexts;
+  assert.equal(runs.length, 256);
+  for (const run of ['new phrase', ' ', '\u00a0', 'late']) assert.ok(runs.includes(run));
+  assert.deepEqual(output.measurementReads.reads.map(read => read.answer?.width), [55, 3.5, undefined]);
+});
