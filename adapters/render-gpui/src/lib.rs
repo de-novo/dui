@@ -3751,6 +3751,25 @@ fn serialize_svg_node(
             "inline SVG element {tag} is not supported by the exact serializer"
         ));
     }
+    // usvg would turn an unresolved custom property into a black stop. Leave
+    // this paint server unavailable, preserving the reference and other shapes.
+    if matches!(tag, "linearGradient" | "radialGradient")
+        && node["children"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|child| {
+                child["tag"] == "stop"
+                    && ["stop-color", "stopColor"].iter().any(|key| {
+                        literal_prop(child, key).is_some_and(|v| {
+                            v.as_str()
+                                .is_some_and(|s| s.to_ascii_lowercase().contains("var("))
+                        })
+                    })
+            })
+    {
+        return Ok(());
+    }
     out.push('<');
     out.push_str(tag);
     if depth == 0 {
@@ -5870,6 +5889,27 @@ mod tests {
                 .iter()
                 .any(|p| p.green() > 0 && p.red() == 0 && p.blue() == 0)
         );
+    }
+
+    #[test]
+    fn inline_svg_unresolved_stop_does_not_become_a_black_gradient() {
+        let node = json!({"kind":"element","tag":"svg","props":{"viewBox":{"kind":"literal","value":"0 0 8 8"}},"children":[
+            {"kind":"element","tag":"linearGradient","props":{"id":{"kind":"literal","value":"paint"}},"children":[
+                {"kind":"element","tag":"stop","props":{"stop-color":{"kind":"literal","value":"var(--unknown)"}}}
+            ]},
+            {"kind":"element","tag":"path","props":{"d":{"kind":"literal","value":"M0 0H8V8H0Z"},"fill":{"kind":"literal","value":"url(#paint)"}}}
+        ]});
+        let svg = serialized_inline_svg(&node, None, &env()).expect("local reference");
+        assert!(svg.contains("url(#paint)"));
+        assert!(!svg.contains("linearGradient"));
+        let tree = usvg::Tree::from_str(&svg, &svg_options(&svg)).expect("valid svg");
+        let mut pixels = resvg::tiny_skia::Pixmap::new(8, 8).expect("pixmap");
+        resvg::render(
+            &tree,
+            resvg::tiny_skia::Transform::identity(),
+            &mut pixels.as_mut(),
+        );
+        assert!(pixels.pixels().iter().all(|p| p.alpha() == 0));
     }
 
     #[test]
