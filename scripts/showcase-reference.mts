@@ -6,6 +6,10 @@ import { createServer } from "node:net";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
+import {
+  applyChromeDeterminism,
+  type ChromeReferenceDeterminism,
+} from "./chrome-reference-determinism.mts";
 import { withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
 import {
   comparisonProjects as projects,
@@ -247,7 +251,19 @@ async function capture(
       mobile: false,
       deviceScaleFactor: 1,
     });
-    await call("Emulation.setLocaleOverride", { locale: "en-US" });
+    const preOverrideLanguage = (
+      (await call("Runtime.evaluate", {
+        returnByValue: true,
+        expression: "navigator.language",
+      })) as { result?: { value?: unknown } }
+    ).result?.value;
+    const determinism: ChromeReferenceDeterminism = await applyChromeDeterminism(
+      { call },
+      {
+        locale: "en-US",
+        uiLanguage: typeof preOverrideLanguage === "string" ? preOverrideLanguage : undefined,
+      },
+    );
     await call("Emulation.setEmulatedMedia", {
       features: [
         { name: "prefers-color-scheme", value: "light" },
@@ -285,7 +301,7 @@ async function capture(
       if (png.readUInt32BE(16) !== width || png.readUInt32BE(20) !== height)
         throw new Error("Viewport mismatch");
       if (JSON.stringify(await measure()) !== sample) continue;
-      return { png, nodes: m.nodes, visible: m.visible };
+      return { png, nodes: m.nodes, visible: m.visible, determinism };
     }
     throw new Error("Original viewport empty or unsettled");
   });
@@ -338,9 +354,23 @@ for (const key of selected) {
     fs.rmSync(file, { force: true });
     let result;
     try {
-      const { png, nodes, visible } = await capture(project, build, url, html, width, height);
+      const { png, nodes, visible, determinism } = await capture(
+        project,
+        build,
+        url,
+        html,
+        width,
+        height,
+      );
       fs.writeFileSync(file, png);
-      result = { ...base, status: "captured", nodes, visible, imageSha256: digest(png) };
+      result = {
+        ...base,
+        determinism,
+        status: "captured",
+        nodes,
+        visible,
+        imageSha256: digest(png),
+      };
     } catch (error) {
       const reason = error instanceof Error ? error.message : "Capture failed";
       console.error(key, width, reason);
