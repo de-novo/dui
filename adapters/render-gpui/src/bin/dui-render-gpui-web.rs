@@ -159,7 +159,7 @@ async fn load_archive_url(
 
 #[cfg(target_family = "wasm")]
 enum LaunchInput {
-    Single(Result<Archive, String>),
+    Single(Result<(Archive, String), String>),
     Workspace {
         bundles: Vec<ProjectBundle>,
         active: usize,
@@ -335,7 +335,14 @@ async fn load_launch(options: &LaunchOptions) -> LaunchInput {
                 url.pathname().trim_end_matches('/')
             ));
         }
-        return LaunchInput::Single(load_archive_url(&url, None, None, None).await);
+        url.set_hash("");
+        let scope =
+            dui_render_gpui::viewer::value_sets::archive_scope("web", url.href().as_bytes());
+        return LaunchInput::Single(
+            load_archive_url(&url, None, None, None)
+                .await
+                .map(|archive| (archive, scope)),
+        );
     }
 
     LaunchInput::Single(Err("Missing archive".into()))

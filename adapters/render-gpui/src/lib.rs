@@ -1,3 +1,4 @@
+#![cfg_attr(test, recursion_limit = "256")]
 //! Schema-v1 expanded-model rendering for the GPUI fixture harness.
 //!
 //! The renderer consumes the artifact produced by `dui expand`: instances, branches,

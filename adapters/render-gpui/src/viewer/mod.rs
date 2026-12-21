@@ -9,17 +9,19 @@ mod load;
 pub mod manifest;
 mod paint;
 mod ui;
+pub mod value_sets;
 pub use fixture::demo;
 pub use launch::{LaunchOptions, is_safe_key};
 
 use crate::RenderEnv;
-pub use archive::{Archive, SourceInputs};
+pub use archive::{Archive, ChoiceKind, ListControl, SourceInputs};
 use camera::{Camera, Pos, Rect};
 pub use evidence::{CommentList, DiffReport};
 use gpui::{prelude::*, *};
 pub use manifest::{ProjectEntry, ProjectManifest, validate_relative_path};
 use serde_json::Value;
 use std::collections::BTreeMap;
+pub use value_sets::{ListCount, SavedValueSet, ValueSetStore};
 
 const BAR: f32 = 64.;
 const PROJECT_BAR: f32 = 40.;
@@ -154,6 +156,11 @@ enum Action {
     Filter,
     Close,
     Slot(usize),
+    SlotValue(usize, usize),
+    ListCount(usize, ListCount),
+    SaveValueSet(Option<String>),
+    ApplyValueSet(String),
+    DeleteValueSet(String),
     Step(isize),
     Project(usize),
     Tab(InspectorTab),
@@ -163,12 +170,23 @@ enum Action {
     CopyLocation(String),
 }
 
+#[derive(Default)]
+struct InspectorFocus {
+    controls: Vec<(FocusHandle, std::rc::Rc<std::cell::Cell<Pixels>>)>,
+    visible: usize,
+    scroll: ScrollHandle,
+}
+
 pub struct Viewer {
+    inspector_focus: std::cell::RefCell<InspectorFocus>,
     projects: Vec<ProjectBundle>,
     active_project: usize,
     loading_project: Option<usize>,
     project_loader: Option<ProjectLoader>,
     archive: Archive,
+    value_sets: ValueSetStore,
+    single_archive: bool,
+    storage_error: bool,
     error: Option<String>,
     env: RenderEnv,
     focus: FocusHandle,
@@ -188,14 +206,18 @@ pub struct Viewer {
 
 impl Viewer {
     pub fn new(
-        input: Result<Archive, String>,
+        input: Result<(Archive, String), String>,
         status: fn(Value),
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let (input, scope) = match input {
+            Ok((archive, scope)) => (Ok(archive), scope),
+            Err(error) => (Err(error), "unavailable".into()),
+        };
         let single = ProjectBundle {
             entry: ProjectEntry {
-                key: "default".into(),
+                key: scope,
                 name: "Archive".into(),
                 branch: None,
                 version: None,
@@ -208,7 +230,9 @@ impl Viewer {
             archive: input,
             loaded: true,
         };
-        Self::new_workspace(vec![single], 0, status, window, cx)
+        let mut viewer = Self::new_workspace(vec![single], 0, status, window, cx);
+        viewer.single_archive = true;
+        viewer
     }
 
     pub fn new_workspace(
@@ -246,6 +270,7 @@ impl Viewer {
         };
         let env = RenderEnv::default();
         archive.layout(&env, window, None);
+        let value_sets = ValueSetStore::load_default();
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
         Self {
@@ -255,9 +280,13 @@ impl Viewer {
             loading_project: None,
             project_loader: None,
             archive,
+            single_archive: false,
+            storage_error: value_sets.is_err(),
+            value_sets: value_sets.unwrap_or_default(),
             error,
             env,
             focus,
+            inspector_focus: Default::default(),
             camera: Camera::default(),
             overview: None,
             area: Rect::default(),
@@ -385,8 +414,98 @@ impl Viewer {
                     self.action(Action::SelectScreen(idx), window, cx);
                 }
             }
+            "slot" => {
+                if let Some(i) = self.selected {
+                    if let Some((slot_key, raw_val)) = value.split_once('=') {
+                        let key = slot_key.trim();
+                        let target = self.archive.cards[i]
+                            .choices
+                            .iter()
+                            .position(|c| c.id == key || c.name == key)
+                            .or_else(|| key.parse::<usize>().ok());
+                        if let Some(slot_idx) = target
+                            && self.archive.cards[i].choices[slot_idx].set_str(raw_val)
+                        {
+                            self.archive.layout(&self.env, window, Some(i));
+                            cx.notify();
+                        }
+                    } else {
+                        let key = value.trim();
+                        let target = self.archive.cards[i]
+                            .choices
+                            .iter()
+                            .position(|c| c.id == key || c.name == key)
+                            .or_else(|| key.parse::<usize>().ok());
+                        if let Some(slot_idx) = target {
+                            self.action(Action::Slot(slot_idx), window, cx);
+                        }
+                    }
+                }
+            }
+            "list" => {
+                if let Some(i) = self.selected
+                    && let Some((list_key, raw_count)) = value.split_once('=')
+                    && let Some(count) = ListCount::parse(raw_count)
+                {
+                    let key = list_key.trim();
+                    let target = self.archive.cards[i]
+                        .lists
+                        .iter()
+                        .position(|l| l.id == key || l.name == key)
+                        .or_else(|| key.parse::<usize>().ok());
+                    if let Some(list_idx) = target {
+                        self.action(Action::ListCount(list_idx, count), window, cx);
+                    }
+                }
+            }
+            "saveSet" => {
+                let name = (!value.trim().is_empty()).then_some(value);
+                self.action(Action::SaveValueSet(name), window, cx);
+            }
+            "applySet" => {
+                if !value.trim().is_empty() {
+                    self.action(Action::ApplyValueSet(value), window, cx);
+                }
+            }
+            "deleteSet" => {
+                if !value.trim().is_empty() {
+                    self.action(Action::DeleteValueSet(value), window, cx);
+                }
+            }
+            "reloadSets" => {
+                self.reload_sets();
+                cx.notify();
+            }
             _ => {}
         }
+    }
+
+    fn reload_sets(&mut self) -> bool {
+        let result = ValueSetStore::load_default();
+        self.storage_error = result.is_err();
+        self.value_sets = result.unwrap_or_default();
+        !self.storage_error
+    }
+
+    fn persist_sets(&mut self) {
+        if self.value_sets.persist_default().is_err() {
+            self.reload_sets();
+            self.storage_error = true;
+        }
+    }
+
+    fn active_project_key(&self) -> String {
+        let kind = if self.single_archive {
+            "archive"
+        } else {
+            "manifest"
+        };
+        format!("{kind}:{}", self.projects[self.active_project].entry.key)
+    }
+
+    pub(super) fn screen_value_sets(&self, i: usize) -> &[SavedValueSet] {
+        self.value_sets
+            .for_screen(&self.active_project_key(), &self.archive.cards[i].route)
     }
 
     fn has_projects(&self) -> bool {
@@ -606,7 +725,17 @@ impl Viewer {
     }
 
     fn action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
-        window.focus(&self.focus, cx);
+        if !matches!(
+            action,
+            Action::SlotValue(..)
+                | Action::ListCount(..)
+                | Action::SaveValueSet(_)
+                | Action::ApplyValueSet(_)
+                | Action::State(_)
+                | Action::Overlay(_)
+        ) {
+            window.focus(&self.focus, cx);
+        }
         match action {
             Action::Zoom(f) => self.camera.zoom_at(self.area.center(), f),
             Action::Fit => {
@@ -650,6 +779,61 @@ impl Viewer {
                 {
                     choice.cycle();
                     self.archive.layout(&self.env, window, Some(i));
+                }
+            }
+            Action::SlotValue(slot_index, value_index) => {
+                if let Some(i) = self.selected
+                    && let Some(choice) = self.archive.cards[i].choices.get_mut(slot_index)
+                {
+                    choice.set_index(value_index);
+                    self.archive.layout(&self.env, window, Some(i));
+                }
+            }
+            Action::ListCount(list_index, count) => {
+                if let Some(i) = self.selected
+                    && self.archive.cards[i].set_list_count(list_index, count)
+                {
+                    self.archive.layout(&self.env, window, Some(i));
+                }
+            }
+            Action::SaveValueSet(name) => {
+                if let Some(i) = self.selected
+                    && self.reload_sets()
+                {
+                    let project = self.active_project_key();
+                    let route = self.archive.cards[i].route.clone();
+                    let mut next_index = 1;
+                    while self
+                        .value_sets
+                        .get(&project, &route, &format!("set-{next_index}"))
+                        .is_some()
+                    {
+                        next_index += 1;
+                    }
+                    let set = self.archive.cards[i].capture_value_set(name.as_deref(), next_index);
+                    self.value_sets.save(&project, &route, set);
+                    self.persist_sets();
+                }
+            }
+            Action::ApplyValueSet(id_or_name) => {
+                if let Some(i) = self.selected {
+                    let project = self.active_project_key();
+                    let route = &self.archive.cards[i].route;
+                    if let Some(set) = self.value_sets.get(&project, route, &id_or_name).cloned() {
+                        self.archive.cards[i].apply_value_set(&set);
+                        self.archive.layout(&self.env, window, Some(i));
+                    }
+                }
+            }
+            Action::DeleteValueSet(id_or_name) => {
+                if let Some(i) = self.selected
+                    && self.reload_sets()
+                {
+                    let project = self.active_project_key();
+                    let route = self.archive.cards[i].route.clone();
+                    if self.value_sets.delete(&project, &route, &id_or_name) {
+                        self.persist_sets();
+                    }
                 }
             }
             Action::State(index) => {
@@ -706,6 +890,38 @@ impl Viewer {
             return;
         }
         let key = stroke.key.as_str();
+        if !self.searching && self.selected.is_some() && self.tab == InspectorTab::Inspect {
+            let nav = self.inspector_focus.borrow();
+            let controls = &nav.controls[..nav.visible];
+            let current = controls
+                .iter()
+                .position(|(handle, _)| handle.is_focused(window));
+            if key == "tab" && !controls.is_empty() {
+                let n = controls.len();
+                let index = if stroke.modifiers.shift {
+                    (current.unwrap_or(0) + n - 1) % n
+                } else {
+                    current.map_or(0, |i| (i + 1) % n)
+                };
+                let (handle, center) = &controls[index];
+                let bounds = nav.scroll.bounds();
+                let y = center.get();
+                let top = bounds.top() + px(40.);
+                let bottom = bounds.bottom() - px(26.);
+                if top < bottom {
+                    let mut offset = nav.scroll.offset();
+                    offset.y += y.clamp(top, bottom) - y;
+                    nav.scroll.set_offset(offset);
+                }
+                window.focus(handle, cx);
+                cx.notify();
+                return;
+            }
+            // GPUI dispatches the focused pill's click on key release.
+            if current.is_some() && matches!(key, "enter" | "space") {
+                return;
+            }
+        }
         if self.searching {
             match key {
                 "escape" => {
