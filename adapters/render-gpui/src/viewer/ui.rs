@@ -1,8 +1,9 @@
 use super::{
     Action, BAR, InspectorTab, PANEL, PROJECT_BAR, Viewer,
-    archive::location,
+    archive::{Choice, location},
     evidence::{CommentStatus, DiffKind},
     paint::find,
+    value_sets::ListCount,
 };
 use crate::{LengthValue, RValue};
 use gpui::{prelude::*, *};
@@ -119,8 +120,39 @@ impl Viewer {
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let p = Palette::new(self.dark());
-        div()
+        let mut button = div();
+        let inspector = matches!(
+            action,
+            Action::SlotValue(..)
+                | Action::ListCount(..)
+                | Action::SaveValueSet(_)
+                | Action::ApplyValueSet(_)
+                | Action::DeleteValueSet(_)
+                | Action::State(_)
+                | Action::Overlay(_)
+        );
+        if inspector {
+            let mut nav = self.inspector_focus.borrow_mut();
+            let index = nav.visible;
+            nav.visible += 1;
+            if nav.controls.len() == index {
+                nav.controls.push((cx.focus_handle(), Default::default()));
+            }
+            let center = nav.controls[index].1.clone();
+            button = button.on_children_prepainted(move |children, _, _| {
+                if let Some(label) = children.first() {
+                    center.set(label.center().y);
+                }
+            });
+        }
+        button
             .id(id)
+            .when(inspector, |button| {
+                let nav = self.inspector_focus.borrow();
+                button
+                    .track_focus(&nav.controls[nav.visible - 1].0)
+                    .focus(|style| style.border_2().border_color(rgb(p.text)))
+            })
             .cursor_pointer()
             .flex()
             .items_center()
@@ -235,9 +267,10 @@ impl Viewer {
         let card = &self.archive.cards[i];
         let mut body = div()
             .id(("details", i))
+            .track_scroll(&self.inspector_focus.borrow().scroll)
             .flex()
             .flex_col()
-            .gap(px(if self.small(window) { 8. } else { 10. }))
+            .gap(px(if self.small(window) { 6. } else { 10. }))
             .p(px(14.))
             .overflow_y_scroll();
 
@@ -338,20 +371,168 @@ impl Viewer {
                 .child(pills);
         }
 
-        for (index, choice) in card.choices.iter().enumerate() {
-            let label = choice.current.as_ref().map_or_else(
-                || "Unknown".into(),
-                |v| v.as_str().map_or_else(|| v.to_string(), str::to_owned),
-            );
+        if !card.choices.is_empty() {
             body = body.child(
-                self.button(
-                    ("slot", index),
-                    format!("{}   /   {label}   ›", choice.name),
-                    Action::Slot(index),
-                    cx,
-                )
-                .flex_none(),
+                div()
+                    .text_size(px(12.))
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(rgb(p.secondary))
+                    .child("Slots & state"),
             );
+            for (index, choice) in card.choices.iter().enumerate() {
+                let mut pills = div().flex().flex_wrap().gap(px(6.));
+                for (val_idx, value) in choice.values().iter().enumerate() {
+                    let active = choice.current.as_ref() == Some(value);
+                    pills = pills.child(self.pill(
+                        ("slot-val", index * 100 + val_idx),
+                        Choice::display_value(value),
+                        active,
+                        Action::SlotValue(index, val_idx),
+                        cx,
+                    ));
+                }
+                let kind_badge = if choice.current.is_none() {
+                    "unproven"
+                } else {
+                    choice.kind.as_str()
+                };
+                body = body.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(4.))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .gap(px(8.))
+                                .child(
+                                    div()
+                                        .text_size(px(12.))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .child(choice.name.clone()),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(11.))
+                                        .text_color(rgb(p.secondary))
+                                        .child(kind_badge),
+                                ),
+                        )
+                        .child(pills),
+                );
+            }
+        }
+
+        if !card.lists.is_empty() {
+            body = body.child(
+                div()
+                    .text_size(px(12.))
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(rgb(p.secondary))
+                    .child("List counts"),
+            );
+            for (index, list) in card.lists.iter().enumerate() {
+                let mut counts = div().flex().gap(px(6.));
+                for (ci, count) in ListCount::ALL.iter().copied().enumerate() {
+                    counts = counts.child(self.pill(
+                        ("list-count", index * 4 + ci),
+                        count.label(),
+                        list.count == count,
+                        Action::ListCount(index, count),
+                        cx,
+                    ));
+                }
+                let label = if list.schema_known {
+                    list.name.clone()
+                } else {
+                    format!("{} · placeholder", list.name)
+                };
+                body = body.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(8.))
+                        .child(
+                            div()
+                                .text_size(px(12.))
+                                .font_weight(FontWeight::MEDIUM)
+                                .child(label),
+                        )
+                        .child(counts),
+                );
+            }
+        }
+
+        if card.has_interactive_controls() {
+            let saved_sets = self.screen_value_sets(i);
+            body = body.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(8.))
+                    .child(
+                        div()
+                            .text_size(px(12.))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(rgb(p.secondary))
+                            .child("Saved value sets"),
+                    )
+                    .child(self.pill(
+                        "save-value-set",
+                        "+ Save set",
+                        false,
+                        Action::SaveValueSet(None),
+                        cx,
+                    )),
+            );
+            if self.storage_error {
+                body = body.child(
+                    div()
+                        .text_size(px(12.))
+                        .child("Preset storage unavailable. Changes could not be saved."),
+                );
+            } else if saved_sets.is_empty() {
+                body = body.child(
+                    div()
+                        .text_size(px(11.))
+                        .text_color(rgb(p.secondary))
+                        .child("Save toggles as reusable sets (local only)"),
+                );
+            } else {
+                let mut set_list = div().flex().flex_col().gap(px(6.));
+                for (set_idx, set) in saved_sets.iter().enumerate() {
+                    let active = card.matches_value_set(set);
+                    set_list = set_list.child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(6.))
+                            .child(
+                                self.pill(
+                                    ("value-set", set_idx),
+                                    set.name.clone(),
+                                    active,
+                                    Action::ApplyValueSet(set.id.clone()),
+                                    cx,
+                                )
+                                .flex_1()
+                                .min_w_0(),
+                            )
+                            .child(self.pill(
+                                ("value-set-del", set_idx),
+                                "×",
+                                false,
+                                Action::DeleteValueSet(set.id.clone()),
+                                cx,
+                            )),
+                    );
+                }
+                body = body.child(set_list);
+            }
         }
 
         if !card.has_controls() {
@@ -362,7 +543,7 @@ impl Viewer {
                     .p(px(8.))
                     .rounded(px(6.))
                     .bg(rgb(p.muted))
-                    .child("No declared states or overlays"),
+                    .child("No declared states, slots, lists, or overlays"),
             );
         }
 
@@ -860,6 +1041,7 @@ impl Viewer {
 
 impl Render for Viewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.inspector_focus.get_mut().visible = 0;
         let small = self.small(window);
         let p = Palette::new(self.dark());
         if self.area != self.map_area(window) {
@@ -1044,6 +1226,16 @@ impl Render for Viewer {
             .error
             .as_ref()
             .map(|e| format!("Archive unavailable · {e}"))
+            .or_else(|| {
+                self.loading_project.map(|idx| {
+                    let name = self
+                        .projects
+                        .get(idx)
+                        .map(|p| p.entry.name.as_str())
+                        .unwrap_or("project");
+                    format!("Loading {name}…")
+                })
+            })
             .or_else(|| {
                 self.visible.is_empty().then(|| {
                     if self.filter.is_empty() {

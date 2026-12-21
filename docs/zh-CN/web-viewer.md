@@ -1,4 +1,6 @@
 # Web 查看器架构
+> 2026-12-21：英文版新增 GPUI 查看器交互式画布切换说明（声明状态、槽位值、列表数量 `0`/`1`/`many` 及基于 schema 的确定性 mock 项生成、未证明类型保留占位符）与已保存值集合（Web 端 `localStorage`、桌面端本地 JSON 持久化及 `data-dui-gpui` 状态暴露，#359）。本译文尚未同步。
+> 2026-12-21：英文版新增 SvelteKit/Angular 框架路由清单与显式 `--capture`/`--url`/`--build-dir`/`dui.json` Web 配置集成说明（`screenDiscovery.mode: "route-inventory+links"`）：复用具体路由而非仅从根页爬取链接，将可证明的静态导航（`<a href="/...">`、静态 `routerLink`/`[routerLink]`、声明重定向）提取为带源位置证据的 `linksTo`/`redirectsTo` 边（包含 `layoutChain`），并将动态、参数化或仅脚本导航（`goto(...)`、`router.navigate(...)` 等）明确保留在 `unresolvedRelations` 中（#877）。本译文尚未同步。
 > 2026-12-21：英文版 Reference comparison provenance 小节新增可选 Chrome 参考捕获的确定性环境注入（`fixedNow`、`seed`、`locale`、`timezone`、`Accept-Language` 以及浏览器 `uiLanguage`/`fontMinimums` 记录并传递给 `dui expand`）、旧版未播种参考中时钟或随机数依赖行的 `unverified`（`legacy-unseeded-reference`）排除计数与重新捕获命令（#998）。本译文尚未同步。
 > 2026-12-20：英文版新增说明：保存的 `dui map` 归档会使用 `dui-expand` 在 `source-model.json` 旁附加经 schema-v1 校验的 `expanded-model.json`，并写入 `graph.expandedModel`、`report.expandedModel` 及屏幕节点引用（#1611、#1494）。本译文尚未同步。
 > 2026-12-20：英文版更新静态文档 shadow tree 行为：light DOM 永不充当 shadow 内容证据；只有精确 default-slot 或 empty-live-region projection 可保守使用，represented/closed/truncated 等未知内容保持 unverified，malformed execution evidence 保留 static fallback（#1350）。本译文尚未同步。
@@ -37,7 +39,7 @@
 
 静态落地页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`）展示真实 GPUI 截图，并通过 `./demo/` 链接到 [GPUI 演示](https://dui.sh/demo/)。演示运行单线程 GPUI WebAssembly 查看器（`adapters/render-gpui`），读取 `./archive/runs.json` 并默认打开 Workspace。可用 `?project=dispatch` 或既有的 `?run=dispatch` 链接按键选择项目。加上 `?view=compare`（例如 `?run=workspace&view=compare`）会在 Diff 标签页打开第一个界面。演示为只读模式，不发送任何 `/api` 请求，也不会轮询（[深层链接](render-gpui.md#deep-links-and-live-comments)）。项目列表较长时，项目栏会切换为 Previous 和 Next。按 `P` 切换项目，按 `/` 搜索，用方向键选择界面，按 `1`、`2` 或 `3` 查看界面、diff 或评论。
 
-[Pages 构建](../../scripts/build-pages-demo.mts)映射 TSX Workspace、HTML Dispatch 以及站点源码，并同时导出两份模型文件和图数据。Workspace 还包含已声明的输入。两个示例使用经审查的 diff 与评论夹具。站点捕获与基线拥有独立的捕获 ID，因此浏览器证据保存在 `capture.json`，模型图保存在 `graph.json`。站点 diff 根据捕获结果计算。项目列表会跳过仅供对比的包。没有匹配模型的界面会显示 `unverified · not-rendered`。捕获 PNG 永不用于填充 GPUI 卡片。参见[归档选择与构建命令](render-gpui.md#pages-and-local-archives)。
+[Pages 构建](../../scripts/build-pages-demo.mts)映射 TSX Workspace、HTML Dispatch、固定的 Web 展示仓库以及站点源码，并同时导出两份模型文件（`source-model.json` 和 `expanded-model.json`）与图数据。Workspace 还包含已声明的输入。两个示例使用经审查的 diff 与评论夹具。同时捕获浏览器证据的运行将其独立捕获 ID 保存在 `capture.json`，模型图保存在 `graph.json`。站点 diff 根据捕获结果计算。仅供对比的包（`comparisonOnly: true`）以及缺少 v1 源模型的仅捕获归档（`captureOnly: true`）会保留供静态画廊使用的归档文件，但会在 GPUI 项目切换器中跳过。非活动清单项目在选中时按需加载。没有匹配模型的界面会显示 `unverified · not-rendered`。捕获 PNG 永不用于填充 GPUI 卡片。参见[归档选择与构建命令](render-gpui.md#pages-and-local-archives)。
 
 <a id="local-viewer"></a>
 ### 本地查看器

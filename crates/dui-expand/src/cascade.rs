@@ -1569,7 +1569,7 @@ fn build_tree(
     root: &sm::Node,
     source_index: &BTreeMap<SourceElementKey, &sm::Node>,
     color_scheme: Option<sm::ColorScheme>,
-    dom_evidence: &BTreeMap<String, crate::DomEvidence>,
+    dom_facts: &BTreeMap<String, super::DomFacts>,
     mount_ancestors: &[sm::DocumentElementFacts],
     font_minimums: Option<sm::FontSizeMinimums>,
     scrollbar: Option<sm::ScrollbarEnvironment>,
@@ -1663,13 +1663,14 @@ fn build_tree(
         by_id: &mut BTreeMap<String, usize>,
         source_index: &BTreeMap<SourceElementKey, &sm::Node>,
         uncertain_children: &mut BTreeMap<usize, bool>,
-        dom_evidence: &BTreeMap<String, crate::DomEvidence>,
+        dom_facts: &BTreeMap<String, super::DomFacts>,
     ) {
         match node {
             sm::Node::Element(element) => {
                 let source = source_index.get(&source_element_key(element)).copied();
-                let instance = dom_evidence.get(&element.id);
-                let instance_attrs_closed = instance.map(|facts| facts.attrs_closed);
+                let facts = dom_facts.get(&element.id);
+                let instance_attrs_closed = facts.map(|facts| facts.attrs_closed);
+                let host = facts.and_then(|facts| facts.host.as_deref());
                 let (mut classes, attrs, unknown_attrs, mut attrs_open) =
                     element_facts(element, source, instance_attrs_closed);
                 if let Some(closed) = instance_attrs_closed {
@@ -1700,7 +1701,7 @@ fn build_tree(
                 // A fully evaluated style supersedes source spreads. Serialized
                 // props alone cannot prove this because unknown fields are omitted.
                 let style_source =
-                    source.filter(|_| !instance.is_some_and(|facts| facts.style_complete));
+                    source.filter(|_| !facts.is_some_and(|facts| facts.style_complete));
                 let index = elements.len();
                 let empty = if element.children.is_empty() {
                     Tri::Yes
@@ -1714,9 +1715,9 @@ fn build_tree(
                     Tri::No
                 };
                 elements.push(ElementRecord {
-                    tag: element.tag.to_ascii_lowercase(),
-                    opaque_component: element.module.is_some()
-                        || element.tag.chars().next().is_some_and(char::is_uppercase),
+                    tag: host.unwrap_or(&element.tag).to_ascii_lowercase(),
+                    opaque_component: host.is_none() && (element.module.is_some()
+                        || element.tag.chars().next().is_some_and(char::is_uppercase)),
                     classes,
                     attrs,
                     unknown_attrs,
@@ -1758,7 +1759,7 @@ fn build_tree(
                         by_id,
                         source_index,
                         uncertain_children,
-                        dom_evidence,
+                        dom_facts,
                     );
                 }
             }
@@ -1772,7 +1773,7 @@ fn build_tree(
                         by_id,
                         source_index,
                         uncertain_children,
-                        dom_evidence,
+                        dom_facts,
                     );
                 }
             }
@@ -1785,7 +1786,7 @@ fn build_tree(
                         by_id,
                         source_index,
                         uncertain_children,
-                        dom_evidence,
+                        dom_facts,
                     );
                 }
             }
@@ -1802,7 +1803,7 @@ fn build_tree(
                         by_id,
                         source_index,
                         uncertain_children,
-                        dom_evidence,
+                        dom_facts,
                     );
                 }
             }
@@ -1817,7 +1818,7 @@ fn build_tree(
                             by_id,
                             source_index,
                             uncertain_children,
-                            dom_evidence,
+                            dom_facts,
                         );
                     }
                 }
@@ -1832,7 +1833,7 @@ fn build_tree(
                         by_id,
                         source_index,
                         uncertain_children,
-                        dom_evidence,
+                        dom_facts,
                     );
                 }
             }
@@ -1846,7 +1847,7 @@ fn build_tree(
                         by_id,
                         source_index,
                         uncertain_children,
-                        dom_evidence,
+                        dom_facts,
                     );
                 }
             }
@@ -1860,7 +1861,7 @@ fn build_tree(
                         by_id,
                         source_index,
                         uncertain_children,
-                        dom_evidence,
+                        dom_facts,
                     );
                 }
             }
@@ -1951,7 +1952,7 @@ fn build_tree(
                         &mut by_id,
                         source_index,
                         &mut uncertain_children,
-                        dom_evidence,
+                        dom_facts,
                     );
                 }
             } else {
@@ -1962,7 +1963,7 @@ fn build_tree(
                     &mut by_id,
                     source_index,
                     &mut uncertain_children,
-                    dom_evidence,
+                    dom_facts,
                 );
             }
         }
@@ -2002,7 +2003,7 @@ fn build_tree(
                 &mut by_id,
                 source_index,
                 &mut uncertain_children,
-                dom_evidence,
+                dom_facts,
             );
         }
     } else {
@@ -2013,7 +2014,7 @@ fn build_tree(
             &mut by_id,
             source_index,
             &mut uncertain_children,
-            dom_evidence,
+            dom_facts,
         );
     }
     for (parent, uncertain) in uncertain_children {
@@ -21719,7 +21720,7 @@ struct MergedTableCascadeOptions<'a> {
     viewport: Option<Viewport>,
     base_initial_font_size: f64,
     color_scheme: Option<sm::ColorScheme>,
-    dom_evidence: &'a BTreeMap<String, crate::DomEvidence>,
+    dom_facts: &'a BTreeMap<String, super::DomFacts>,
     settled_execution: bool,
     font_minimums: Option<sm::FontSizeMinimums>,
     scrollbar: Option<sm::ScrollbarEnvironment>,
@@ -21737,7 +21738,7 @@ fn decide_with_merged_table(
         viewport,
         base_initial_font_size,
         color_scheme,
-        dom_evidence,
+        dom_facts,
         settled_execution,
         font_minimums,
         scrollbar,
@@ -21765,7 +21766,7 @@ fn decide_with_merged_table(
         root,
         &source_index,
         color_scheme,
-        dom_evidence,
+        dom_facts,
         mount_ancestors,
         font_minimums,
         scrollbar,
@@ -22556,7 +22557,7 @@ pub(crate) struct CascadeOptions<'a> {
     pub(crate) viewport: Option<Viewport>,
     pub(crate) base_initial_font_size: f64,
     pub(crate) color_scheme: Option<sm::ColorScheme>,
-    pub(crate) dom_evidence: &'a BTreeMap<String, crate::DomEvidence>,
+    pub(crate) dom_facts: &'a BTreeMap<String, super::DomFacts>,
     pub(crate) settled_execution: bool,
     pub(crate) before_observer_delivery: bool,
     pub(crate) font_minimums: Option<sm::FontSizeMinimums>,
@@ -22574,7 +22575,7 @@ pub(crate) fn decide_built_css_cascade(
         viewport,
         base_initial_font_size,
         color_scheme,
-        dom_evidence,
+        dom_facts,
         settled_execution,
         before_observer_delivery,
         font_minimums,
@@ -22624,7 +22625,7 @@ pub(crate) fn decide_built_css_cascade(
             viewport,
             base_initial_font_size,
             color_scheme,
-            dom_evidence,
+            dom_facts,
             settled_execution: settled_execution && !before_observer_delivery,
             font_minimums,
             scrollbar,

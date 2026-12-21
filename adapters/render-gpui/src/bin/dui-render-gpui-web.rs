@@ -159,8 +159,50 @@ async fn load_archive_url(
 
 #[cfg(target_family = "wasm")]
 enum LaunchInput {
-    Single(Result<Archive, String>),
-    Workspace(Vec<ProjectBundle>, usize),
+    Single(Result<(Archive, String), String>),
+    Workspace {
+        bundles: Vec<ProjectBundle>,
+        active: usize,
+        manifest_url: Option<web_sys::Url>,
+    },
+}
+
+#[cfg(target_family = "wasm")]
+async fn load_project_entry(
+    manifest_url: &web_sys::Url,
+    entry: &dui_render_gpui::viewer::ProjectEntry,
+) -> Result<Archive, String> {
+    if entry.archive == "builtin:demo" {
+        return Archive::read(&demo());
+    }
+    let archive_url = resolve_member_url(manifest_url, &entry.archive)?;
+    if !archive_url.pathname().ends_with(".json")
+        && matches!(archive_url.protocol().as_str(), "http:" | "https:")
+    {
+        archive_url.set_pathname(&format!(
+            "{}/graph.json",
+            archive_url.pathname().trim_end_matches('/')
+        ));
+    }
+    let inputs_url = entry
+        .source_inputs
+        .as_deref()
+        .and_then(|p| resolve_member_url(manifest_url, p).ok());
+    let diff_url = entry
+        .diff
+        .as_deref()
+        .and_then(|p| resolve_member_url(manifest_url, p).ok());
+    let comments_url = entry
+        .comments
+        .as_deref()
+        .and_then(|p| resolve_member_url(manifest_url, p).ok());
+    load_archive_url(
+        &archive_url,
+        inputs_url.as_ref(),
+        diff_url.as_ref(),
+        comments_url.as_ref(),
+    )
+    .await
 }
 
 #[cfg(target_family = "wasm")]
@@ -248,53 +290,32 @@ async fn load_launch(options: &LaunchOptions) -> LaunchInput {
             Ok(m) => m,
             Err(e) => return LaunchInput::Single(Err(e)),
         };
+        let active = project
+            .as_deref()
+            .and_then(|key| manifest.projects.iter().position(|e| e.key == key))
+            .unwrap_or(0);
         let mut bundles = Vec::with_capacity(manifest.projects.len());
-        for entry in manifest.projects {
-            let archive = if entry.archive == "builtin:demo" {
-                Archive::read(&demo())
+        for (idx, entry) in manifest.projects.into_iter().enumerate() {
+            if idx == active {
+                let archive = load_project_entry(&manifest_url, &entry).await;
+                bundles.push(ProjectBundle {
+                    entry,
+                    archive,
+                    loaded: true,
+                });
             } else {
-                match resolve_member_url(&manifest_url, &entry.archive) {
-                    Ok(archive_url) => {
-                        if !archive_url.pathname().ends_with(".json")
-                            && matches!(archive_url.protocol().as_str(), "http:" | "https:")
-                        {
-                            archive_url.set_pathname(&format!(
-                                "{}/graph.json",
-                                archive_url.pathname().trim_end_matches('/')
-                            ));
-                        }
-                        let inputs_url = entry
-                            .source_inputs
-                            .as_deref()
-                            .and_then(|p| resolve_member_url(&manifest_url, p).ok());
-                        let diff_url = entry
-                            .diff
-                            .as_deref()
-                            .and_then(|p| resolve_member_url(&manifest_url, p).ok());
-                        let comments_url = entry
-                            .comments
-                            .as_deref()
-                            .and_then(|p| resolve_member_url(&manifest_url, p).ok());
-                        load_archive_url(
-                            &archive_url,
-                            inputs_url.as_ref(),
-                            diff_url.as_ref(),
-                            comments_url.as_ref(),
-                        )
-                        .await
-                    }
-                    Err(e) => Err(e),
-                }
-            };
-            bundles.push(ProjectBundle { entry, archive });
-        }
-        let launch = workspace(bundles, project);
-        return match launch {
-            LaunchInput::Workspace(mut bundles, active) => {
-                attach_live_diff(&mut bundles, active, options, &page).await;
-                LaunchInput::Workspace(bundles, active)
+                bundles.push(ProjectBundle {
+                    entry,
+                    archive: Ok(Archive::default()),
+                    loaded: false,
+                });
             }
-            single @ LaunchInput::Single(_) => single,
+        }
+        attach_live_diff(&mut bundles, active, options, &page).await;
+        return LaunchInput::Workspace {
+            bundles,
+            active,
+            manifest_url: Some(manifest_url),
         };
     }
 
@@ -314,7 +335,14 @@ async fn load_launch(options: &LaunchOptions) -> LaunchInput {
                 url.pathname().trim_end_matches('/')
             ));
         }
-        return LaunchInput::Single(load_archive_url(&url, None, None, None).await);
+        url.set_hash("");
+        let scope =
+            dui_render_gpui::viewer::value_sets::archive_scope("web", url.href().as_bytes());
+        return LaunchInput::Single(
+            load_archive_url(&url, None, None, None)
+                .await
+                .map(|archive| (archive, scope)),
+        );
     }
 
     LaunchInput::Single(Err("Missing archive".into()))
@@ -325,7 +353,11 @@ fn workspace(bundles: Vec<ProjectBundle>, project: Option<String>) -> LaunchInpu
     let initial = project
         .and_then(|key| bundles.iter().position(|b| b.entry.key == key))
         .unwrap_or(0);
-    LaunchInput::Workspace(bundles, initial)
+    LaunchInput::Workspace {
+        bundles,
+        active: initial,
+        manifest_url: None,
+    }
 }
 
 #[cfg(target_family = "wasm")]
@@ -363,8 +395,26 @@ pub async fn start() {
                 cx.new(|cx| {
                     let mut viewer = match launch {
                         LaunchInput::Single(input) => Viewer::new(input, write_state, window, cx),
-                        LaunchInput::Workspace(bundles, active) => {
-                            Viewer::new_workspace(bundles, active, write_state, window, cx)
+                        LaunchInput::Workspace {
+                            bundles,
+                            active,
+                            manifest_url,
+                        } => {
+                            let mut viewer =
+                                Viewer::new_workspace(bundles, active, write_state, window, cx);
+                            if let Some(base_url) = manifest_url {
+                                viewer.set_project_loader(move |index, entry, window, cx| {
+                                    let base = base_url.clone();
+                                    cx.spawn_in(window, async move |this, cx| {
+                                        let archive = load_project_entry(&base, &entry).await;
+                                        let _ = this.update_in(cx, |viewer, window, cx| {
+                                            viewer.finish_project_load(index, archive, window, cx);
+                                        });
+                                    })
+                                    .detach();
+                                });
+                            }
+                            viewer
                         }
                     };
                     viewer.apply_launch(&options, window, cx);

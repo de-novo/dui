@@ -13,6 +13,7 @@ mod cascade;
 mod class_expr;
 mod document_ancestry;
 mod environment;
+mod selection;
 mod viewport;
 
 pub use cascade::{BuiltCssCascadeReport, BuiltCssUndecidedContainerRule};
@@ -2619,13 +2620,16 @@ struct ElementInput<'a> {
     location: &'a sm::Location,
 }
 
-#[derive(Clone, Copy, Default)]
-pub(crate) struct DomEvidence {
+#[derive(Clone, Default)]
+pub(crate) struct DomFacts {
     attrs_closed: bool,
     style_complete: bool,
+    host: Option<String>,
 }
 
 struct Expander<'a> {
+    static_expansion: bool,
+    selection: Option<selection::Selection>,
     executed_document: bool,
     components: BTreeMap<String, &'a sm::Component>,
     slot_declarations: BTreeMap<String, &'a sm::Slot>,
@@ -2635,7 +2639,7 @@ struct Expander<'a> {
     values: &'a InputValues,
     report: ExpandReport,
     viewport_values: Vec<sm::MockValue>,
-    dom_evidence: BTreeMap<String, crate::DomEvidence>,
+    dom_facts: BTreeMap<String, DomFacts>,
     dom_instance_source_ids: BTreeMap<String, String>,
     next_dom_instance: usize,
     runtime_elements: usize,
@@ -3785,10 +3789,12 @@ impl<'a> Expander<'a> {
             edge_target_values: BTreeMap::new(),
             values: &options.values,
             viewport_values: Vec::new(),
-            dom_evidence: BTreeMap::new(),
+            dom_facts: BTreeMap::new(),
             dom_instance_source_ids: BTreeMap::new(),
             executed_document: model.executed_document.is_some(),
             next_dom_instance: 0,
+            static_expansion: !options.settled_execution && model.executed_document.is_none(),
+            selection: None,
             runtime_elements: 0,
             report: ExpandReport {
                 component: options.component.clone(),
@@ -6134,9 +6140,13 @@ impl<'a> Expander<'a> {
     ) -> sm::Node {
         match node {
             sm::Node::Element(mut element) => {
+                // A later delegation may change even a previously proven host.
+                if let Some(facts) = self.dom_facts.get_mut(&element.id) {
+                    facts.host = None;
+                }
                 if !delegated_attrs_closed {
-                    self.dom_evidence
-                        .insert(element.id.clone(), DomEvidence::default());
+                    self.dom_facts
+                        .insert(element.id.clone(), DomFacts::default());
                 }
                 let render_class = element.props.get("className").and_then(Self::expr_runtime);
                 if let Some(internal_class) = delegated.get("className") {
@@ -7406,9 +7416,9 @@ impl<'a> Expander<'a> {
         let (mut resolved, attrs_closed) = self.evaluate_element_props(props, prop_sources, scope);
         let instance_id = format!("__dui-dom-instance/{}#{id}", self.next_dom_instance);
         self.next_dom_instance += 1;
-        self.dom_evidence.insert(
+        self.dom_facts.insert(
             instance_id.clone(),
-            DomEvidence {
+            DomFacts {
                 attrs_closed,
                 style_complete: attrs_closed
                     && match resolved.get("style") {
@@ -7416,6 +7426,7 @@ impl<'a> Expander<'a> {
                         Some(RuntimeValue::Object(object)) => Self::complete_scalar_style(object),
                         _ => false,
                     },
+                host: None,
             },
         );
         self.dom_instance_source_ids
@@ -7535,6 +7546,41 @@ impl<'a> Expander<'a> {
             sm::Node::Fragment(fragment) => {
                 let mut inner = scope.clone();
                 if let Some(provides) = &fragment.provides {
+                    if self.static_expansion
+                        && let Some((host, _)) = provides
+                            .context
+                            .strip_prefix("default-host:")
+                            .and_then(|s| s.split_once(':'))
+                        && let sm::Expr::Object { properties } = &provides.value
+                        && let [sm::Node::Element(source)] = fragment.children.as_slice()
+                        && source.module.is_some()
+                    {
+                        let nodes = self.expand_nodes(&fragment.children, scope, stack);
+                        if let [sm::Node::Element(element)] = nodes.as_slice()
+                            && !properties.is_empty()
+                            && properties.values().all(|expr| {
+                                let value = self.eval_expr(expr, scope, None, &mut 262_144);
+                                value.known
+                                    && matches!(
+                                        value.value,
+                                        RuntimeValue::Undefined | RuntimeValue::Bool(false)
+                                    )
+                            })
+                            && let Some(facts) = self.dom_facts.get_mut(&element.id)
+                            && facts.attrs_closed
+                        {
+                            facts.host = Some(host.to_owned());
+                        }
+                        return nodes;
+                    }
+                    if self.static_expansion
+                        && let Some((part, rule)) = provides
+                            .context
+                            .strip_prefix("selection:")
+                            .and_then(|name| name.split_once(':'))
+                    {
+                        return self.expand_selection(part, rule, fragment, scope, stack);
+                    }
                     let mut budget = 262_144;
                     let value = self.eval_expr(&provides.value, scope, None, &mut budget);
                     let mut contexts = scope
@@ -7901,19 +7947,16 @@ fn assign_expanded_ids(
     root: &mut sm::Node,
     component: &str,
     dom_instance_source_ids: &BTreeMap<String, String>,
-    raw_dom_evidence: &BTreeMap<String, crate::DomEvidence>,
-) -> (
-    BTreeMap<String, String>,
-    BTreeMap<String, crate::DomEvidence>,
-) {
+    raw_dom_facts: &BTreeMap<String, DomFacts>,
+) -> (BTreeMap<String, String>, BTreeMap<String, DomFacts>) {
     struct RenumberState<'a> {
         component: &'a str,
         counter: usize,
         used: BTreeSet<String>,
         mapping: BTreeMap<String, String>,
         dom_instance_source_ids: &'a BTreeMap<String, String>,
-        raw_dom_evidence: &'a BTreeMap<String, crate::DomEvidence>,
-        dom_evidence: BTreeMap<String, crate::DomEvidence>,
+        raw_dom_facts: &'a BTreeMap<String, DomFacts>,
+        dom_facts: BTreeMap<String, DomFacts>,
     }
     impl RenumberState<'_> {
         fn visit(&mut self, node: &mut sm::Node) {
@@ -7933,8 +7976,8 @@ fn assign_expanded_ids(
             self.mapping
                 .entry(source_id.to_owned())
                 .or_insert_with(|| candidate.clone());
-            if let Some(&closed) = self.raw_dom_evidence.get(&old) {
-                self.dom_evidence.insert(candidate.clone(), closed);
+            if let Some(facts) = self.raw_dom_facts.get(&old) {
+                self.dom_facts.insert(candidate.clone(), facts.clone());
             }
             let children: Vec<&mut sm::Node> = match node {
                 sm::Node::Element(node) => {
@@ -8006,12 +8049,12 @@ fn assign_expanded_ids(
         used: BTreeSet::new(),
         mapping: BTreeMap::new(),
         dom_instance_source_ids,
-        raw_dom_evidence,
-        dom_evidence: BTreeMap::new(),
+        raw_dom_facts,
+        dom_facts: BTreeMap::new(),
     };
     state.visit(root);
     let mapping = state.mapping;
-    let dom_evidence = state.dom_evidence;
+    let dom_facts = state.dom_facts;
 
     fn remap_shadow_references(node: &mut sm::Node, mapping: &BTreeMap<String, String>) {
         if let sm::Node::Element(element) = node
@@ -8051,7 +8094,7 @@ fn assign_expanded_ids(
         }
     }
     remap_shadow_references(root, &mapping);
-    (mapping, dom_evidence)
+    (mapping, dom_facts)
 }
 
 fn count_style_value_refinements(value: &sm::StyleValue) -> u64 {
@@ -8916,11 +8959,11 @@ fn expand_model_inner(
     );
     expander.report.document_ancestry_proofs_applied = ancestry.applied;
     expander.report.document_ancestry_proofs_rejected = ancestry.rejected;
-    let (id_map, dom_evidence) = assign_expanded_ids(
+    let (id_map, dom_facts) = assign_expanded_ids(
         &mut root,
         &options.component,
         &expander.dom_instance_source_ids,
-        &expander.dom_evidence,
+        &expander.dom_facts,
     );
     drop_empty_unresolved_values(&mut root);
     expander.report.built_css_cascade = cascade::decide_built_css_cascade(
@@ -8931,7 +8974,7 @@ fn expand_model_inner(
             viewport: options.viewport,
             base_initial_font_size,
             color_scheme: proven_color_scheme,
-            dom_evidence: &dom_evidence,
+            dom_facts: &dom_facts,
             settled_execution: options.settled_execution,
             before_observer_delivery,
             font_minimums: options.values.environment.font_minimums,

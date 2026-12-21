@@ -9,7 +9,7 @@ use crate::{
     ComputedStyle, LayoutBox, RenderEnv, apply_ua_defaults, compute_style, hsla, literal_prop,
     paint_fill_layers, resolve_style_value, selected_option_text, serialized_inline_svg,
 };
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{self as sm, SourceModel};
 use dui_layout::{
     BoxNode, BoxTree, EdgeSizes, LayoutInput, TextLineFragment, TextMeasure, TextMeasurer,
     TextStyle, layout_model,
@@ -209,6 +209,15 @@ fn fallback_text_runs(
         return Vec::new();
     }
     let families = shared_text_families(family);
+    let available_families: Vec<String> = families
+        .iter()
+        .filter(|candidate| family_is_available(text_system, candidate))
+        .cloned()
+        .collect();
+    let default_family = available_families
+        .first()
+        .cloned()
+        .unwrap_or_else(|| PLATFORM_SANS_FAMILY.to_owned());
     let mut pieces: Vec<(String, String)> = Vec::new();
     let mut current_family: Option<String> = None;
     let mut current_text = String::new();
@@ -216,7 +225,7 @@ fn fallback_text_runs(
         let selected = if joins_neighboring_glyphs(character) && current_family.is_some() {
             current_family.clone()
         } else {
-            families
+            available_families
                 .iter()
                 .find(|family| font_supports_char(text_system, family, weight, italic, character))
                 .cloned()
@@ -225,7 +234,7 @@ fn fallback_text_runs(
             pieces.push((
                 current_family
                     .clone()
-                    .unwrap_or_else(|| families[0].clone()),
+                    .unwrap_or_else(|| default_family.clone()),
                 std::mem::take(&mut current_text),
             ));
         }
@@ -234,14 +243,20 @@ fn fallback_text_runs(
     }
     if !current_text.is_empty() {
         pieces.push((
-            current_family.unwrap_or_else(|| families[0].clone()),
+            current_family.unwrap_or_else(|| default_family.clone()),
             current_text,
         ));
     }
     pieces
         .into_iter()
         .map(|(family, piece)| {
-            let font = cascading_gpui_font(&family, weight, italic, &families, variant_numeric);
+            let font = cascading_gpui_font(
+                &family,
+                weight,
+                italic,
+                &available_families,
+                variant_numeric,
+            );
             text_run(font, piece.len())
         })
         .collect()
@@ -652,11 +667,28 @@ pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Ve
 pub struct SharedPaintContext {
     images: Rc<RefCell<Images>>,
     // Inline fragment owners can be absent from the layout box hierarchy.
+    clips: BTreeMap<String, Vec<sm::ClipShapeClip>>,
     opacities: BTreeMap<String, f32>,
     pub(crate) styles: BTreeMap<String, BTreeMap<String, crate::RValue>>,
     pub(crate) nodes: BTreeMap<String, Value>,
     pub(crate) marker_color_overrides: BTreeMap<String, u32>,
     pub(crate) unresolved_marker_colors: BTreeSet<String>,
+}
+
+// Most boxes only need the tag for painting and the location for inspection.
+// Cloning every ancestor's children here retains overlapping copies of the tree.
+fn paint_node(node: &Value) -> Value {
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    if is_control_tag(tag) || matches!(tag, "svg" | "img") {
+        // Controls read option/descendant text and SVG painting walks its children.
+        return node.clone();
+    }
+    Value::Object(
+        ["tag", "location"]
+            .into_iter()
+            .filter_map(|key| node.get(key).map(|value| (key.to_owned(), value.clone())))
+            .collect(),
+    )
 }
 
 fn collect_shared_styles(
@@ -672,16 +704,50 @@ fn collect_shared_styles(
         "element" | "layer" => {
             let mut computed: ComputedStyle = compute_style(node, parent_values, tokens, env);
             apply_ua_defaults(node, &mut computed);
-            let opacity = parent_opacity
-                * number(&computed.values, "opacity")
-                    .unwrap_or(1.)
-                    .clamp(0., 1.) as f32;
+            if !computed.values.contains_key("visibility")
+                && let Some(visibility) = parent_values.get("visibility")
+            {
+                computed
+                    .values
+                    .insert("visibility".into(), visibility.clone());
+            }
+            let clips = node
+                .get("style")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .rev()
+                .find(|d| {
+                    d.get("property").and_then(Value::as_str) == Some("clipShape")
+                        && crate::condition_applies(d.get("when"), env)
+                })
+                .and_then(|d| {
+                    serde_json::from_value::<sm::StyleValue>(d.get("value")?.clone()).ok()
+                })
+                .and_then(|v| {
+                    if let sm::StyleValue::ClipShape { clips } = v {
+                        Some(clips)
+                    } else {
+                        None
+                    }
+                })
+                .unwrap_or_default();
+            let opacity = if clips.iter().any(always_empty) {
+                0.
+            } else {
+                parent_opacity
+            } * number(&computed.values, "opacity")
+                .unwrap_or(1.)
+                .clamp(0., 1.) as f32;
             if let Some(id) = node.get("id").and_then(Value::as_str) {
+                if !clips.is_empty() {
+                    context.clips.insert(id.into(), clips);
+                }
                 context.opacities.insert(id.into(), opacity);
                 context
                     .styles
                     .insert(id.to_owned(), computed.values.clone());
-                context.nodes.insert(id.to_owned(), node.clone());
+                context.nodes.insert(id.to_owned(), paint_node(node));
                 if let Some(color) = node.get("marker").and_then(|marker| marker.get("color")) {
                     match resolve_style_value(
                         color,
@@ -717,7 +783,7 @@ fn collect_shared_styles(
             if let Some(id) = node.get("id").and_then(Value::as_str) {
                 context.opacities.insert(id.into(), parent_opacity);
                 context.styles.insert(id.to_owned(), parent_values.clone());
-                context.nodes.insert(id.to_owned(), node.clone());
+                context.nodes.insert(id.to_owned(), paint_node(node));
             }
         }
         "fragment" => {
@@ -735,12 +801,24 @@ fn collect_shared_styles(
 }
 
 pub fn shared_paint_context(model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
+    shared_component_paint_context(model, env, None)
+}
+
+pub fn shared_component_paint_context(
+    model: &Value,
+    env: &RenderEnv,
+    component: Option<&str>,
+) -> Option<SharedPaintContext> {
     let tokens = crate::collect_tokens(model);
     let inherited = crate::document_inherited_values(model, &tokens, env);
     let root = model
         .get("components")
         .and_then(Value::as_array)
-        .and_then(|components| components.first())
+        .and_then(|components| {
+            components
+                .iter()
+                .find(|entry| component.is_none_or(|id| entry["id"] == id))
+        })
         .and_then(|component| component.get("root"))?;
     let mut context = SharedPaintContext::default();
     collect_shared_styles(root, 1., &inherited, &tokens, env, &mut context);
@@ -1089,15 +1167,19 @@ fn control_is_styled(node: &Value) -> bool {
         })
 }
 
+fn is_control_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "button" | "input" | "select" | "textarea" | "meter" | "progress"
+    )
+}
+
 /// Whether a form control keeps native-looking chrome: it must be a control element with
 /// no author box styling and an `appearance` that is absent, `auto` or a native keyword.
 /// Everything else is painted as a plain CSS box.
 fn control_native_chrome(node: &Value, values: &BTreeMap<String, crate::RValue>) -> bool {
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
-    if !matches!(
-        tag,
-        "button" | "input" | "select" | "textarea" | "meter" | "progress"
-    ) {
+    if !is_control_tag(tag) {
         return false;
     }
     if control_is_styled(node) {
@@ -1705,6 +1787,9 @@ fn paint_fragment(
     let owner_id = fragment.node_id.as_deref().unwrap_or(&node.id);
     let opacity = context.opacities.get(owner_id).copied().unwrap_or(opacity);
     let owner = context.styles.get(owner_id).unwrap_or(&empty);
+    if opacity <= 0. || matches!(keyword(owner, "visibility"), Some("hidden" | "collapse")) {
+        return;
+    }
     let fallback = context.styles.get(&node.id).unwrap_or(&empty);
     if fragment.list_marker && context.unresolved_marker_colors.contains(owner_id) {
         return;
@@ -2007,6 +2092,108 @@ pub(crate) fn paint_card(
     .paint_box(&root, 1., window, cx);
 }
 
+// A flattened inline owner may have no independent box. Only propagate a clip
+// through those owners when it is empty for every possible reference size.
+fn always_empty(clip: &sm::ClipShapeClip) -> bool {
+    use sm::{ClipShape, ClipShapeRectEdge::Length};
+    match &clip.shape {
+        ClipShape::Inset(shape) => {
+            let closed = |a: &sm::Length, b: &sm::Length| {
+                a.unit == sm::LengthUnit::Percent
+                    && b.unit == sm::LengthUnit::Percent
+                    && a.value + b.value >= 100.0
+            };
+            let i = &shape.inset;
+            closed(&i.left, &i.right) || closed(&i.top, &i.bottom)
+        }
+        ClipShape::Rect(shape) => {
+            let closed = |a: &sm::ClipShapeRectEdge, b: &sm::ClipShapeRectEdge| matches!((a,b), (Length(start),Length(end)) if start.unit == end.unit && start.value >= end.value);
+            let r = &shape.rect;
+            closed(&r.left, &r.right) || closed(&r.top, &r.bottom)
+        }
+        ClipShape::Xywh(shape) => shape.xywh.width.value == 0. || shape.xywh.height.value == 0.,
+        ClipShape::Box(_)
+        | ClipShape::Circle(_)
+        | ClipShape::Ellipse(_)
+        | ClipShape::Polygon(_) => false,
+    }
+}
+
+fn rectangular_clip(clip: &sm::ClipShapeClip, node: &BoxNode, scale: f32) -> Option<Rect> {
+    use sm::{ClipShape, ClipShapeRectEdge, ClipShapeReferenceBox as Reference};
+    let mut area = frame(node);
+    match clip.reference_box.unwrap_or(Reference::BorderBox) {
+        Reference::BorderBox => {}
+        Reference::PaddingBox | Reference::ContentBox => {
+            area = inset(area, Default::default(), edges(node.border)).0;
+            if clip.reference_box == Some(Reference::ContentBox) {
+                area = inset(area, Default::default(), edges(node.padding)).0;
+            }
+        }
+        Reference::MarginBox | Reference::FillBox | Reference::StrokeBox | Reference::ViewBox => {
+            return None;
+        }
+    }
+    let w = f32::from(area.size.width);
+    let h = f32::from(area.size.height);
+    let length = |l: &sm::Length, basis: f32| {
+        if l.unit == sm::LengthUnit::Percent {
+            Some(l.value as f32 * basis / 100.)
+        } else if l.unit == sm::LengthUnit::Px {
+            Some(l.value as f32 * scale)
+        } else {
+            None
+        }
+    };
+    let edge = |e: &ClipShapeRectEdge, basis, auto| match e {
+        ClipShapeRectEdge::Auto(_) => Some(auto),
+        ClipShapeRectEdge::Length(l) => length(l, basis),
+    };
+    let (x, y, right, bottom) = match &clip.shape {
+        ClipShape::Inset(shape) => {
+            let i = &shape.inset;
+            if i.round.is_some() {
+                return None;
+            }
+            (
+                length(&i.left, w)?,
+                length(&i.top, h)?,
+                w - length(&i.right, w)?,
+                h - length(&i.bottom, h)?,
+            )
+        }
+        ClipShape::Rect(shape) => {
+            let r = &shape.rect;
+            if r.round.is_some() {
+                return None;
+            }
+            (
+                edge(&r.left, w, 0.)?,
+                edge(&r.top, h, 0.)?,
+                edge(&r.right, w, w)?,
+                edge(&r.bottom, h, h)?,
+            )
+        }
+        ClipShape::Xywh(shape) => {
+            let r = &shape.xywh;
+            if r.round.is_some() {
+                return None;
+            }
+            let x = length(&r.x, w)?;
+            let y = length(&r.y, h)?;
+            (x, y, x + length(&r.width, w)?, y + length(&r.height, h)?)
+        }
+        ClipShape::Box(_)
+        | ClipShape::Circle(_)
+        | ClipShape::Ellipse(_)
+        | ClipShape::Polygon(_) => return None,
+    };
+    Some(Bounds {
+        origin: area.origin + point(px(x), px(y)),
+        size: size(px((right - x).max(0.)), px((bottom - y).max(0.))),
+    })
+}
+
 fn overflow_clip(node: &BoxNode, values: &Values, parent: Rect) -> Option<(Rect, EllipticalRadii)> {
     let clips = |axis| {
         matches!(
@@ -2109,6 +2296,30 @@ struct SharedPainter<'a> {
 
 impl<'a> SharedPainter<'a> {
     fn paint_box(&self, node: &BoxNode, parent_opacity: f32, window: &mut Window, cx: &mut App) {
+        if let Some(area) = self
+            .context
+            .clips
+            .get(&node.id)
+            .into_iter()
+            .flatten()
+            .filter_map(|clip| rectangular_clip(clip, node, self.scale))
+            .reduce(|a, b| a.intersect(&b))
+        {
+            with_clip(window, area, Default::default(), |window| {
+                self.paint_clipped_box(node, parent_opacity, window, cx)
+            });
+        } else {
+            self.paint_clipped_box(node, parent_opacity, window, cx);
+        }
+    }
+
+    fn paint_clipped_box(
+        &self,
+        node: &BoxNode,
+        parent_opacity: f32,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         if node.width <= 0.0 && node.height <= 0.0 {
             return;
         }
@@ -2627,6 +2838,87 @@ mod tests {
         assert_eq!(area.origin, contour_point(11., 0.));
         assert_eq!(area.size, size(px(97.), px(300.)));
         assert_eq!(r, EllipticalRadii::default());
+    }
+
+    #[test]
+    fn selected_component_clips_flattened_text_only_for_proven_empty_insets() {
+        let inset = |percent| {
+            let edge = json!({"value":percent,"unit":"percent"});
+            json!({"kind":"clipShape","clips":[{"shape":{"inset":{"left":edge,"right":edge,"top":edge,"bottom":edge}}}]})
+        };
+        for (value, expected) in [
+            (inset(50), 0.),
+            (inset(49), 1.),
+            (
+                json!({"kind":"unresolved","text":"inset(50%)","reason":"unknown winner"}),
+                1.,
+            ),
+        ] {
+            let model = json!({"components":[{"id":"other","root":{"kind":"element","id":"other"}},
+                {"id":"selected","root":{"kind":"element","id":"parent","children":[
+                    {"kind":"element","id":"inline","style":[{"property":"clipShape","value":value}],
+                    "children":[{"kind":"text","id":"leaf"}]},
+                    {"kind":"text","id":"sibling"}]}}]});
+            let context =
+                shared_component_paint_context(&model, &RenderEnv::default(), Some("selected"))
+                    .expect("selected");
+            assert_eq!(context.opacities["leaf"], expected);
+            assert_eq!(context.opacities["sibling"], 1.);
+            assert!(!context.nodes.contains_key("other"));
+        }
+    }
+
+    #[test]
+    fn clip_edges_use_their_own_axis_and_legacy_rect_offsets() {
+        let node:BoxNode = serde_json::from_value(json!({"id":"a","kind":"element","x":10,"y":20,"width":100,"height":50,
+            "border":{"left":1,"right":2,"top":3,"bottom":4},"padding":{"left":5,"right":5,"top":5,"bottom":5}})).expect("box");
+        let percent = json!({"value":10,"unit":"percent"});
+        let clip:sm::ClipShapeClip=serde_json::from_value(json!({"shape":{"inset":{"left":percent,"right":percent,"top":percent,"bottom":percent}}})).expect("inset");
+        let area = rectangular_clip(&clip, &node, 1.).expect("area");
+        assert_eq!(area.origin, point(px(20.), px(25.)));
+        assert_eq!(area.size, size(px(80.), px(40.)));
+        let zero = json!({"value":0,"unit":"px"});
+        let clip: sm::ClipShapeClip = serde_json::from_value(
+            json!({"shape":{"rect":{"left":zero,"right":zero,"top":"auto","bottom":"auto"}}}),
+        )
+        .expect("rect");
+        assert!(always_empty(&clip));
+        assert!(rectangular_clip(&clip, &node, 1.).expect("area").is_empty());
+    }
+
+    #[test]
+    fn text_visibility_inherits_but_descendants_can_restore_it() {
+        let style = |v| json!([{"property":"visibility","value":{"kind":"keyword","value":v}}]);
+        let model = json!({"components":[{"root":{"kind":"element","id":"parent","style":style("hidden"),"children":[
+            {"kind":"element","id":"span","children":[{"kind":"text","id":"hidden"}]},
+            {"kind":"element","id":"override","style":style("visible"),"children":[{"kind":"text","id":"shown"}]}]}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        assert_eq!(
+            keyword(&context.styles["hidden"], "visibility"),
+            Some("hidden")
+        );
+        assert_eq!(
+            keyword(&context.styles["shown"], "visibility"),
+            Some("visible")
+        );
+    }
+
+    #[test]
+    fn paint_cache_preserves_inspection_and_control_content_without_copying_ancestors() {
+        let location = json!({"file":"app.tsx","line":7,"column":3});
+        let leaf = json!({"kind":"text","id":"leaf","location":location});
+        let select = json!({"kind":"element","id":"control","tag":"select","children":[leaf]});
+        let svg = json!({"kind":"element","id":"icon","tag":"svg","children":[]});
+        let model = json!({"components":[{"root":{"kind":"element","id":"parent","tag":"div",
+            "location":location,"children":[select,svg]}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        assert_eq!(
+            context.nodes["parent"],
+            json!({"tag":"div","location":location})
+        );
+        assert_eq!(context.nodes["leaf"]["location"], location);
+        assert_eq!(context.nodes["control"], select);
+        assert_eq!(context.nodes["icon"], svg);
     }
 
     #[test]

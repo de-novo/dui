@@ -1047,6 +1047,7 @@ dependencies = [
  "resvg 0.45.1",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "smallvec",
  "usvg 0.45.1",
  "wasm-bindgen",
