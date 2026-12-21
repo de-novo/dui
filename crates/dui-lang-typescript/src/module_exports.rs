@@ -343,7 +343,11 @@ pub(crate) fn next_navigation_redirect_name<'a>(file: &'a File, call: Ast<'a>) -
     let callee = field(call, "function").map(unwrap_expr)?;
     match callee.kind() {
         "identifier" => {
-            let (module, exported) = file.bindings.get(file.text(callee))?;
+            let name = file.text(callee);
+            let (module, exported) = file.bindings.get(name)?;
+            if crate::initial_media_query::import_is_shadowed(file, call, name) {
+                return None;
+            }
             (module == "next/navigation"
                 && matches!(exported.as_str(), "redirect" | "permanentRedirect"))
             .then_some(exported.as_str())
@@ -353,7 +357,11 @@ pub(crate) fn next_navigation_redirect_name<'a>(file: &'a File, call: Ast<'a>) -
             if object.kind() != "identifier" {
                 return None;
             }
-            let (module, exported) = file.bindings.get(file.text(object))?;
+            let name = file.text(object);
+            let (module, exported) = file.bindings.get(name)?;
+            if crate::initial_media_query::import_is_shadowed(file, call, name) {
+                return None;
+            }
             if module != "next/navigation" || exported != "*" {
                 return None;
             }

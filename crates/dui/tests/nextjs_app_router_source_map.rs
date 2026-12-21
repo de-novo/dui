@@ -165,8 +165,17 @@ export default function PricingPage({ orderId }: { orderId: string }) {
 }
 
 fn run_map(project: &Path, home: &Path, entry: Option<&str>) -> (Value, PathBuf) {
+    run_map_with_args(project, home, entry, &[])
+}
+
+fn run_map_with_args(
+    project: &Path,
+    home: &Path,
+    entry: Option<&str>,
+    args: &[&str],
+) -> (Value, PathBuf) {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_dui"));
-    cmd.arg("map").arg(project);
+    cmd.arg("map").arg(project).args(args);
     if let Some(entry) = entry {
         cmd.arg("--entry").arg(entry);
     }
@@ -411,5 +420,95 @@ fn discovers_src_app_and_app_entries_plus_project_root_deterministically_without
         fs::read_to_string(app_entry_archive.join("source-model.json")).expect("entry model"),
         fs::read_to_string(app_root_archive.join("source-model.json")).expect("root model"),
         "--entry app/layout.tsx and project-root invocation must produce identical source models"
+    );
+}
+
+#[test]
+fn redirects_require_an_unshadowed_navigation_import() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let root = tmp.path().join("project");
+    write(
+        &root,
+        "package.json",
+        r#"{"dependencies":{"next":"16.0.0","react":"19.0.0"}}"#,
+    );
+    write(
+        &root,
+        "app/layout.tsx",
+        "export default function Layout({children}) { return <main>{children}</main> }",
+    );
+    write(
+        &root,
+        "app/ok/page.tsx",
+        "export default function Ok(){return <p>OK</p>}",
+    );
+    for (path, import, params, body) in [
+        (
+            "",
+            "{redirect}",
+            "",
+            "const redirect=(s:string)=>s; redirect('/ok');",
+        ),
+        ("param/", "{redirect}", "redirect", "redirect('/ok');"),
+        (
+            "alias/",
+            "{redirect as go}",
+            "",
+            "function go(s:string){return s} go('/ok');",
+        ),
+        ("namespace/", "* as nav", "{nav}", "nav.redirect('/ok');"),
+        (
+            "conditional/",
+            "{redirect}",
+            "props",
+            "if(props.go) redirect('/ok');",
+        ),
+        ("real/", "{redirect as go}", "", "go('/ok');"),
+        (
+            "permanent/",
+            "* as nav",
+            "",
+            "nav.permanentRedirect('/ok');",
+        ),
+    ] {
+        write(
+            &root,
+            &format!("app/{path}page.tsx"),
+            &format!(
+                "import {import} from 'next/navigation'; export default function Home({params}){{ {body} return <p>Hello</p> }}"
+            ),
+        );
+    }
+    let (_, archive) = run_map_with_args(
+        &root,
+        &tmp.path().join("home"),
+        Some("app/layout.tsx"),
+        &["--no-execute"],
+    );
+    let model: Value =
+        serde_json::from_slice(&fs::read(archive.join("source-model.json")).expect("read model"))
+            .expect("parse model");
+    let ids = |key: &str| {
+        model[key]
+            .as_array()
+            .expect("array")
+            .iter()
+            .map(|entry| entry["id"].as_str().expect("id"))
+            .collect::<BTreeSet<_>>()
+    };
+    assert_eq!(
+        ids("screens"),
+        BTreeSet::from([
+            "route:/",
+            "route:/ok",
+            "route:/param",
+            "route:/alias",
+            "route:/namespace",
+            "route:/conditional"
+        ])
+    );
+    assert_eq!(
+        ids("redirectEdges"),
+        BTreeSet::from(["redirect:/real", "redirect:/permanent"])
     );
 }
