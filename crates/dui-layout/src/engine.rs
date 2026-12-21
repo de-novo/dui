@@ -7403,6 +7403,35 @@ fn measure_table_cell_column(
     env: LayoutEnvironment,
     measurer: &mut dyn TextMeasurer,
 ) -> TableColumnMeasure {
+    use sm::StyleProperty as P;
+    let mut measured = measure_table_cell_content(cell, cell_style, env, measurer);
+    // CSS 2 §17.5.2.2: a definite cell width contributes to the minimum
+    // of the entire column. Percentages still depend on the table basis.
+    let font = specified_font_size_of(cell_style, env, env.root_font_size);
+    let length = |prop| non_percent_style_length_px(cell_style.values.get(&prop), env, font);
+    let width = length(P::Width)
+        .unwrap_or_default()
+        .min(length(P::MaxWidth).unwrap_or(f64::INFINITY))
+        .max(length(P::MinWidth).unwrap_or_default());
+    if width > 0. {
+        let extras = cell_horizontal_extras(cell_style, env);
+        let outer = if keyword(&cell_style.values, P::BoxSizing) == Some("border-box") {
+            width.max(extras)
+        } else {
+            width + extras
+        };
+        measured.min_content = measured.min_content.max(outer);
+        measured.max_content = measured.max_content.max(outer);
+    }
+    measured
+}
+
+fn measure_table_cell_content(
+    cell: &sm::Element,
+    cell_style: &ComputedStyle,
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+) -> TableColumnMeasure {
     // Block children need the built formatting context, including flex and grid.
     if !cell
         .children
@@ -7416,11 +7445,11 @@ fn measure_table_cell_column(
     }
     let (_, tokens) = inline_content_for(&cell.children, cell_style, env, measurer);
     let extras = cell_horizontal_extras(cell_style, env);
-    if tokens.iter().any(|token| token.tab.is_some()) {
-        let no_wrap = matches!(
-            keyword(&cell_style.values, sm::StyleProperty::WhiteSpace),
-            Some("pre" | "nowrap")
-        );
+    let no_wrap = matches!(
+        keyword(&cell_style.values, sm::StyleProperty::WhiteSpace),
+        Some("pre" | "nowrap")
+    );
+    if no_wrap || tokens.iter().any(|token| token.tab.is_some()) {
         let column = |min| measure_inline_tokens(&tokens, None, min, no_wrap, 0.0, &[]).0 + extras;
         return TableColumnMeasure {
             min_content: column(true).max(1.0),
@@ -10907,6 +10936,9 @@ fn apply_table_widths(
                 for cell in tree.children(*row)? {
                     if roles.get(&u64::from(cell)) == Some(&TableRole::Cell) {
                         let mut style = tree.style(cell)?.clone();
+                        if style.size.width.into_option().is_some() {
+                            style.size.width = Dimension::auto();
+                        }
                         style.max_size.width = LengthPercentageAuto::auto();
                         tree.set_style(cell, style)?;
                     }
@@ -22837,6 +22869,72 @@ mod tests {
         assert!((head_first.x - body_first.x).abs() < 0.01);
         assert!((head_first.width - body_first.width).abs() < 0.01);
         assert!((body_first.x - foot_first.x).abs() < 0.01);
+    }
+
+    #[test]
+    fn nowrap_cell_keeps_its_entire_line_in_the_table_minimum() {
+        let mut cell = table_cell("value", "td", "alpha beta gamma");
+        cell.style.push(declaration(
+            sm::StyleProperty::WhiteSpace,
+            keyword("nowrap"),
+        ));
+        let mut table = displayed(
+            element(
+                "table",
+                "table",
+                vec![sm::Node::Element(table_row("row", vec![cell]))],
+            ),
+            "table",
+        );
+        table
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(32.)));
+        let tree = layout_test_tree(table);
+        let value = box_by_id(&tree, "value");
+        assert_eq!(value.text_lines.len(), 1);
+        assert!(value.width + 0.01 >= value.text_lines[0].width);
+        assert!(value.width > 32.);
+    }
+
+    #[test]
+    fn auto_tracks_respect_definite_cell_widths_and_align_both_rows() {
+        use sm::StyleProperty as P;
+        for width in [120., 500.] {
+            let mut a = table_cell("a", "th", "A");
+            let mut b = table_cell("b", "th", "B");
+            for (cell, sizing) in [(&mut a, "border-box"), (&mut b, "content-box")] {
+                cell.style.extend([
+                    declaration(P::Width, px(80.)),
+                    declaration(P::PaddingStart, px(8.)),
+                    declaration(P::PaddingEnd, px(8.)),
+                    declaration(P::BoxSizing, keyword(sizing)),
+                    declaration(P::TextAlign, keyword("right")),
+                ]);
+            }
+            let mut table = displayed(
+                element(
+                    "table",
+                    "table",
+                    vec![
+                        sm::Node::Element(table_row("head", vec![a, b])),
+                        sm::Node::Element(table_row(
+                            "body",
+                            vec![table_cell("c", "td", "1"), table_cell("d", "td", "2")],
+                        )),
+                    ],
+                ),
+                "table",
+            );
+            table.style.push(declaration(P::Width, px(width)));
+            let tree = layout_test_tree(table);
+            let a = box_by_id(&tree, "a");
+            let b = box_by_id(&tree, "b");
+            assert!(a.width >= 80. && b.width >= 96.);
+            assert!(a.x + a.width <= b.x + 0.01);
+            assert_eq!(a.width, box_by_id(&tree, "c").width);
+            assert_eq!(b.width, box_by_id(&tree, "d").width);
+            assert!((a.width + b.width - width.max(176.)).abs() < 0.01);
+        }
     }
 
     #[test]
