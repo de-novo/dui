@@ -652,6 +652,7 @@ pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Ve
 pub struct SharedPaintContext {
     images: Rc<RefCell<Images>>,
     // Inline fragment owners can be absent from the layout box hierarchy.
+    scroll_x: RefCell<BTreeMap<String, f64>>,
     clips: BTreeMap<String, Vec<sm::ClipShapeClip>>,
     opacities: BTreeMap<String, f32>,
     pub(crate) styles: BTreeMap<String, BTreeMap<String, crate::RValue>>,
@@ -1496,6 +1497,137 @@ struct Images {
 }
 
 impl SharedPaintContext {
+    fn overflow_x<'a>(&'a self, node: &BoxNode) -> Option<&'a str> {
+        let values = self.styles.get(&node.id)?;
+        keyword(values, "overflowX").or_else(|| keyword(values, "overflow"))
+    }
+
+    fn content_right(&self, node: &BoxNode) -> f64 {
+        let text = node
+            .text_lines
+            .iter()
+            .map(|line| node.x + line.x + line.width);
+        let children = node.children.iter().map(|child| {
+            let border = child.x + child.width;
+            if matches!(
+                self.overflow_x(child),
+                Some("auto" | "scroll" | "hidden" | "clip")
+            ) {
+                border
+            } else {
+                border.max(self.content_right(child))
+            }
+        });
+        text.chain(children).fold(node.x, f64::max)
+    }
+
+    fn scroll_limit(&self, node: &BoxNode) -> f64 {
+        let right = node.x + node.width - node.border.right - node.scrollbar.right;
+        (self.content_right(node) - right).max(0.)
+    }
+
+    pub(crate) fn scroll_card(
+        &self,
+        root: &BoxNode,
+        rect: Rect,
+        zoom: f32,
+        at: Point<Pixels>,
+        delta: Pixels,
+    ) -> bool {
+        rect.contains(&at)
+            && zoom > 0.
+            && self.scroll_horizontal(
+                root,
+                (at - rect.origin) * (1. / zoom),
+                f64::from(f32::from(delta) / zoom),
+            )
+    }
+
+    pub(crate) fn hit<'a>(&self, node: &'a BoxNode, at: Point<Pixels>) -> Option<&'a BoxNode> {
+        let bounds = frame(node);
+        if matches!(
+            self.overflow_x(node),
+            Some("auto" | "scroll" | "hidden" | "clip")
+        ) && (at.x < bounds.left() || at.x >= bounds.right())
+        {
+            return None;
+        }
+        node.children
+            .iter()
+            .rev()
+            .find_map(|child| self.hit(child, at))
+            .or_else(|| bounds.contains(&at).then_some(node))
+    }
+
+    /// Move the deepest proven horizontal scrollport under a layout-space pointer.
+    /// Return false at a boundary so the surrounding map can handle the gesture.
+    pub fn scroll_horizontal(&self, node: &BoxNode, at: Point<Pixels>, delta: f64) -> bool {
+        if delta == 0. || !delta.is_finite() || !frame(node).contains(&at) {
+            return false;
+        }
+        let offset = self
+            .scroll_x
+            .borrow()
+            .get(&node.id)
+            .copied()
+            .unwrap_or_default();
+        let content_at = at + point(px(offset as f32), px(0.));
+        if node
+            .children
+            .iter()
+            .rev()
+            .any(|child| self.scroll_horizontal(child, content_at, delta))
+        {
+            return true;
+        }
+        if !matches!(self.overflow_x(node), Some("auto" | "scroll")) {
+            return false;
+        }
+        let limit = self.scroll_limit(node);
+        let next = (offset - delta).clamp(0., limit);
+        if next == offset {
+            return false;
+        }
+        self.scroll_x.borrow_mut().insert(node.id.clone(), next);
+        true
+    }
+
+    pub(crate) fn scrolled_root(&self, root: &BoxNode) -> BoxNode {
+        fn shift(
+            context: &SharedPaintContext,
+            node: &mut BoxNode,
+            offsets: &mut BTreeMap<String, f64>,
+            inherited: f64,
+        ) {
+            let own = offsets
+                .get_mut(&node.id)
+                .map(|offset| {
+                    *offset = offset.min(context.scroll_limit(node));
+                    *offset
+                })
+                .unwrap_or_default();
+            node.x -= inherited;
+            for line in &mut node.text_lines {
+                line.x -= own;
+                if let Some(marker) = &mut line.marker_symbol {
+                    marker.x -= own;
+                }
+            }
+            for ellipsis in &mut node.inline_ellipses {
+                ellipsis.x -= own;
+            }
+            for child in &mut node.children {
+                shift(context, child, offsets, inherited + own);
+            }
+        }
+        let mut projected = root.clone();
+        let mut offsets = self.scroll_x.borrow_mut();
+        if !offsets.is_empty() {
+            shift(self, &mut projected, &mut offsets, 0.);
+        }
+        projected
+    }
+
     /// Register archive bytes by assetSrc or src. Clones share this model's cache.
     pub fn insert_image_asset(&self, key: String, bytes: Arc<[u8]>) {
         let mut images = self.images.borrow_mut();
@@ -2046,7 +2178,7 @@ pub(crate) fn paint_card(
     window: &mut Window,
     cx: &mut App,
 ) {
-    let mut root = layout.tree.root.clone();
+    let mut root = context.scrolled_root(&layout.tree.root);
     project(&mut root, origin, scale.into());
     SharedPainter {
         context,
@@ -2457,7 +2589,7 @@ pub fn render_shared_tree(
     coverage: GlyphCoverage,
     background: u32,
 ) -> gpui::AnyElement {
-    let tree = tree.clone();
+    let root = context.scrolled_root(&tree.root);
     let styles = context.clone();
     let env = env.clone();
     let canvas = gpui::canvas(
@@ -2470,7 +2602,7 @@ pub fn render_shared_tree(
                 env: &env,
                 coverage: &coverage,
             };
-            painter.paint_box(&tree.root, 1., window, cx);
+            painter.paint_box(&root, 1., window, cx);
         },
     );
     canvas.size_full().into_any_element()
@@ -2866,6 +2998,79 @@ mod tests {
             keyword(&context.styles["shown"], "visibility"),
             Some("visible")
         );
+    }
+
+    #[test]
+    fn horizontal_input_requires_proven_overflow_and_clamps_without_moving_the_port() {
+        let root: BoxNode = serde_json::from_value(
+            json!({"id":"port","kind":"element","x":10,"y":20,"width":390,"height":60,
+            "children":[{"id":"row","kind":"element","x":10,"y":20,"width":760,"height":60}]}),
+        )
+        .expect("scroll fixture");
+        let at = point(px(50.), px(40.));
+        for mode in ["hidden", "clip", "visible", "auto", "scroll"] {
+            let mut context = SharedPaintContext::default();
+            context
+                .styles
+                .entry("port".into())
+                .or_default()
+                .insert("overflowX".into(), Keyword(mode.into()));
+            assert!(!context.scroll_horizontal(&root, point(px(0.), px(0.)), -100.));
+            if !matches!(mode, "auto" | "scroll") {
+                assert!(!context.scroll_horizontal(&root, at, -100.));
+                continue;
+            }
+            assert!(context.scroll_horizontal(&root, at, -500.));
+            let projected = context.scrolled_root(&root);
+            assert_eq!(projected.x, 10.);
+            assert_eq!(projected.children[0].x, -360.);
+            assert!(!context.scroll_horizontal(&root, at, -1.));
+            assert!(context.scroll_horizontal(&root, at, 500.));
+            assert_eq!(context.scrolled_root(&root).children[0].x, 10.);
+        }
+        assert!(!SharedPaintContext::default().scroll_horizontal(&root, at, -1.));
+    }
+
+    #[test]
+    fn nested_horizontal_scroll_chains_at_edges_and_tracks_zoom_and_inspection() {
+        let mut root: BoxNode = serde_json::from_value(json!({
+            "id":"outer","kind":"element","x":0,"y":0,"width":100,"height":40,
+            "children":[{"id":"inner","kind":"element","x":0,"y":0,"width":150,"height":40,
+                "children":[{"id":"late","kind":"element","x":150,"y":0,"width":100,"height":40}]}]
+        }))
+        .expect("nested ports");
+        let mut ctx = SharedPaintContext::default();
+        for id in ["outer", "inner"] {
+            ctx.styles
+                .entry(id.into())
+                .or_default()
+                .insert("overflowX".into(), Keyword("auto".into()));
+        }
+        let other = ctx.clone();
+        let card = Bounds {
+            origin: point(px(20.), px(10.)),
+            size: size(px(200.), px(80.)),
+        };
+        let at = point(px(170.), px(30.));
+        assert!(!ctx.scroll_card(&root, card, 2., point(px(0.), px(0.)), px(-200.)));
+        assert!(ctx.scroll_card(&root, card, 2., at, px(-200.)));
+        let projected = ctx.scrolled_root(&root);
+        assert_eq!(projected.children[0].x, 0.);
+        assert_eq!(projected.children[0].children[0].x, 50.);
+        assert_eq!(
+            ctx.hit(&projected, point(px(75.), px(10.)))
+                .expect("visible")
+                .id,
+            "late"
+        );
+        assert!(ctx.hit(&projected, point(px(120.), px(10.))).is_none());
+        assert_eq!(other.scrolled_root(&root).children[0].children[0].x, 150.);
+        assert!(ctx.scroll_card(&root, card, 2., at, px(-100.)));
+        assert_eq!(ctx.scrolled_root(&root).children[0].x, -50.);
+        assert!(!ctx.scroll_card(&root, card, 2., at, px(-100.)));
+        root.width = 300.;
+        root.children[0].width = 300.;
+        assert_eq!(ctx.scrolled_root(&root).children[0].children[0].x, 150.);
     }
 
     #[test]

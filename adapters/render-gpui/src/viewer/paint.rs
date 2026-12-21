@@ -1,4 +1,4 @@
-use super::{Pos, Rect, Viewer, ui::Palette};
+use super::{Rect, Viewer, ui::Palette};
 use dui_layout::BoxNode;
 use gpui::*;
 use serde_json::json;
@@ -8,14 +8,6 @@ pub fn bounds(node: &BoxNode) -> Rect {
         origin: point(px(node.x as f32), px(node.y as f32)),
         size: size(px(node.width as f32), px(node.height as f32)),
     }
-}
-
-pub fn hit(node: &BoxNode, at: Pos) -> Option<&BoxNode> {
-    node.children
-        .iter()
-        .rev()
-        .find_map(|c| hit(c, at))
-        .or_else(|| bounds(node).contains(&at).then_some(node))
 }
 
 pub fn find<'a>(node: &'a BoxNode, id: &str) -> Option<&'a BoxNode> {
@@ -195,7 +187,8 @@ impl Viewer {
                             );
                             if active
                                 && let Some(id) = &self.node
-                                && let Some(node) = find(&frame.layout.tree.root, id)
+                                && let Some(node) =
+                                    find(&frame.context.scrolled_root(&frame.layout.tree.root), id)
                             {
                                 let local = bounds(node);
                                 let outline_rect = Rect {

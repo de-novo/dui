@@ -317,15 +317,34 @@ fn parse_number(value: Option<String>, name: &str) -> Result<f32, String> {
 }
 
 impl Render for ModelView {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl gpui::IntoElement {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl gpui::IntoElement {
         if let Some(shared) = &self.shared {
-            return div().size_full().child(render_shared_tree(
-                &shared.layout.tree,
-                &shared.context,
-                &self.env,
-                shared.layout.coverage.clone(),
-                shared.background,
-            ));
+            return div()
+                .size_full()
+                .on_scroll(cx.listener(|this, e: &gpui::ScrollEvent, _, cx| {
+                    let delta = e.delta.pixel_delta(px(20.));
+                    let dx = if e.modifiers.shift && delta.x == px(0.) {
+                        delta.y
+                    } else {
+                        delta.x
+                    };
+                    if let Some(shared) = &this.shared
+                        && shared.context.scroll_horizontal(
+                            &shared.layout.tree.root,
+                            e.position,
+                            f64::from(f32::from(dx)),
+                        )
+                    {
+                        cx.notify();
+                    }
+                }))
+                .child(render_shared_tree(
+                    &shared.layout.tree,
+                    &shared.context,
+                    &self.env,
+                    shared.layout.coverage.clone(),
+                    shared.background,
+                ));
         }
         div().size_full().child(render_model_with_bounds(
             &self.model,
