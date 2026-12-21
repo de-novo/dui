@@ -167,6 +167,7 @@ fn dispatch(r: &Value) -> Result<Value, (i32, String)> {
                     let action = if name == "run" {
                         Capture::Run {
                             force: args["force"].as_bool().unwrap_or(false),
+                            inventory: None,
                         }
                     } else {
                         Capture::Replay(path("plan")?, None)

@@ -11,10 +11,58 @@ pub struct NextAppRoute {
     pub boundary_note: Option<String>,
 }
 
+pub const APP_ROUTER_EXTENSIONS: [&str; 4] = ["tsx", "ts", "jsx", "js"];
+
+pub fn is_app_router_page_file(file_name: &str) -> bool {
+    matches!(file_name, "page.tsx" | "page.ts" | "page.jsx" | "page.js")
+}
+
+pub fn is_app_router_layout_file(file_name: &str) -> bool {
+    matches!(
+        file_name,
+        "layout.tsx" | "layout.ts" | "layout.jsx" | "layout.js"
+    )
+}
+
+fn is_intercepting_segment(seg: &str) -> bool {
+    seg.starts_with("(.)") || seg.starts_with("(..)") || seg.starts_with("(...)")
+}
+
+/// If `rel_file` names a Next.js App Router root layout (`app/layout.{tsx,ts,jsx,js}`,
+/// `src/app/layout.{tsx,ts,jsx,js}`, or nested under a workspace member prefix), return
+/// `(app_dir, router_dir)` as forward-slash relative paths (`app_dir` is `""` at project root).
+pub fn parse_app_router_root_layout(rel_file: &str) -> Option<(String, String)> {
+    let normalized = rel_file.replace('\\', "/");
+    let parts: Vec<&str> = normalized.split('/').collect();
+    if parts.len() < 2
+        || parts
+            .iter()
+            .any(|seg| seg.is_empty() || matches!(*seg, "." | ".." | "node_modules"))
+    {
+        return None;
+    }
+    let file_name = *parts.last()?;
+    if !is_app_router_layout_file(file_name) {
+        return None;
+    }
+    let dir_parts = &parts[..parts.len() - 1];
+    if *dir_parts.last()? != "app" {
+        return None;
+    }
+    let router_dir = dir_parts.join("/");
+    let app_parts = if dir_parts.len() >= 2 && dir_parts[dir_parts.len() - 2] == "src" {
+        &dir_parts[..dir_parts.len() - 2]
+    } else {
+        &dir_parts[..dir_parts.len() - 1]
+    };
+    Some((app_parts.join("/"), router_dir))
+}
+
 /// Convert a project-relative Next.js App Router file path into its URL route path.
 /// Supports `app/**/page.{tsx,ts,jsx,js}` and `src/app/**/page.{tsx,ts,jsx,js}`,
-/// strips `(group)` route groups, ignores `_private` folders and parallel `@slots`,
-/// and converts `[param]` / `[...slug]` segments to `:param` / `*slug`.
+/// strips `(group)` route groups, ignores `_private` folders, parallel `@slots`,
+/// and intercepting segments `(.)`/`(..)`/`(...)`, and converts `[param]` / `[...slug]` /
+/// `[[...slug]]` segments to `:param` / `*slug` / `*slug?`.
 pub fn parse_app_router_path(rel_file: &str) -> Option<(String, bool)> {
     let normalized = rel_file.replace('\\', "/");
     let stripped = normalized
@@ -22,27 +70,43 @@ pub fn parse_app_router_path(rel_file: &str) -> Option<(String, bool)> {
         .or_else(|| normalized.strip_prefix("app/"))?;
     let parts: Vec<&str> = stripped.split('/').collect();
     let file_name = *parts.last()?;
-    if !matches!(file_name, "page.tsx" | "page.ts" | "page.jsx" | "page.js") {
+    if !is_app_router_page_file(file_name) {
         return None;
     }
     let dir_segments = &parts[..parts.len() - 1];
     let mut url_segments = Vec::new();
     let mut is_dynamic = false;
     for &seg in dir_segments {
-        if seg.is_empty() || seg.starts_with('_') || seg.starts_with('@') {
+        if seg.is_empty()
+            || seg.starts_with('_')
+            || seg.starts_with('@')
+            || is_intercepting_segment(seg)
+        {
             return None;
         }
-        if seg.starts_with('(') && seg.ends_with(')') {
+        if seg.starts_with('(') && seg.ends_with(')') && seg.len() > 2 {
             // Route group — transparent in URL path
             continue;
         }
-        if let Some(inner) = seg.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+        if let Some(optional_inner) = seg.strip_prefix("[[").and_then(|s| s.strip_suffix("]]")) {
+            let rest = optional_inner.strip_prefix("...")?;
+            if rest.is_empty() {
+                return None;
+            }
             is_dynamic = true;
-            let clean = inner.trim_start_matches('[').trim_end_matches(']');
-            if let Some(rest) = clean.strip_prefix("...") {
+            url_segments.push(format!("*{rest}?"));
+        } else if let Some(inner) = seg.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+            if inner.is_empty() {
+                return None;
+            }
+            is_dynamic = true;
+            if let Some(rest) = inner.strip_prefix("...") {
+                if rest.is_empty() {
+                    return None;
+                }
                 url_segments.push(format!("*{rest}"));
             } else {
-                url_segments.push(format!(":{clean}"));
+                url_segments.push(format!(":{inner}"));
             }
         } else {
             url_segments.push(seg.to_owned());
@@ -124,9 +188,54 @@ mod tests {
             parse_app_router_path("app/docs/[...slug]/page.tsx"),
             Some(("/docs/*slug".into(), true))
         );
+        assert_eq!(
+            parse_app_router_path("src/app/docs/[[...slug]]/page.tsx"),
+            Some(("/docs/*slug?".into(), true))
+        );
+        assert_eq!(
+            parse_app_router_path("app/(marketing)/(landing)/page.js"),
+            Some(("/".into(), false))
+        );
+        assert_eq!(
+            parse_app_router_path("app/redirect/page.ts"),
+            Some(("/redirect".into(), false))
+        );
         assert_eq!(parse_app_router_path("app/layout.tsx"), None);
         assert_eq!(parse_app_router_path("app/_components/page.tsx"), None);
         assert_eq!(parse_app_router_path("app/@modal/login/page.tsx"), None);
+        assert_eq!(parse_app_router_path("app/(.)photo/[id]/page.tsx"), None);
+        assert_eq!(parse_app_router_path("app/(..)feed/page.tsx"), None);
+        assert_eq!(parse_app_router_path("app/(...)about/page.tsx"), None);
+    }
+
+    #[test]
+    fn parses_app_router_root_layout_entries() {
+        assert_eq!(
+            parse_app_router_root_layout("app/layout.tsx"),
+            Some(("".into(), "app".into()))
+        );
+        assert_eq!(
+            parse_app_router_root_layout("src/app/layout.jsx"),
+            Some(("".into(), "src/app".into()))
+        );
+        assert_eq!(
+            parse_app_router_root_layout("apps/web/src/app/layout.tsx"),
+            Some(("apps/web".into(), "apps/web/src/app".into()))
+        );
+        assert_eq!(
+            parse_app_router_root_layout("apps/web/app/layout.js"),
+            Some(("apps/web".into(), "apps/web/app".into()))
+        );
+        assert_eq!(
+            parse_app_router_root_layout("src/app/dashboard/layout.tsx"),
+            None
+        );
+        assert_eq!(parse_app_router_root_layout("app/page.tsx"), None);
+        assert_eq!(
+            parse_app_router_root_layout("node_modules/next/app/layout.tsx"),
+            None
+        );
+        assert_eq!(parse_app_router_root_layout("../app/layout.tsx"), None);
     }
 
     #[test]

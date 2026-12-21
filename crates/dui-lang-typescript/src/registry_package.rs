@@ -45,11 +45,17 @@ pub(crate) struct ComponentStateRule {
     pub(crate) modal_parts: Vec<String>,
     /// Presence role to the export names of the parts that carry it. The `root` role provides the
     /// open or selected-value state to the other parts and renders no element of its own unless
-    /// `root_renders_element` is true; `item` and `subRoot` provide scoped open state; every other
-    /// role is mounted only while that state holds.
+    /// `root_renders_element` is true. Selection roles provide label evidence independently
+    /// of the open state that controls the popup.
     pub(crate) parts: BTreeMap<String, Vec<String>>,
     pub(crate) minimum: [u64; 3],
     pub(crate) maximum_major: u64,
+}
+
+impl ComponentStateRule {
+    pub(crate) fn gates_by_value(&self) -> bool {
+        self.value_prop.is_some() && !self.parts.contains_key("selectionDisplay")
+    }
 }
 
 pub(crate) fn component_state_rules() -> &'static [ComponentStateRule] {

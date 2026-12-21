@@ -40,6 +40,7 @@ dui-layout = { path = "crates/dui-layout" }
 dui-ports = { path = "crates/dui-ports" }
 dui-render-browserless = { path = "crates/dui-render-browserless" }
 dui-storage = { path = "crates/dui-storage" }
+flate2 = "1.1.11"
 miniz_oxide = "0.9.1"
 png = "0.18.1"
 regex = "1.13.2"

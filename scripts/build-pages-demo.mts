@@ -17,6 +17,8 @@ import {
 } from "./prepare-showcase.mts";
 import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
+import { normalizeRoutePath, pruneGraphToScreens } from "./lib/pagesGraph.ts";
+import { pruneSourceModelDoc, type ModelScreen, type SourceModelDoc } from "./lib/pagesModel.ts";
 import { decodeOverview } from "./lib/overview.ts";
 
 const root = process.cwd();
@@ -379,22 +381,65 @@ async function captureOssProject(
   }
 }
 
+function selectKeepScreenIds(
+  screens: ModelScreen[],
+  maxScreens: number,
+  preferredRoutes: Set<string>,
+): Set<string> {
+  const chosen: string[] = [];
+  const chosenSet = new Set<string>();
+  const add = (screen: ModelScreen) => {
+    if (chosen.length >= maxScreens || chosenSet.has(screen.id)) return;
+    chosenSet.add(screen.id);
+    chosen.push(screen.id);
+  };
+  for (const screen of screens) {
+    const norm = normalizeRoutePath(screen.route);
+    if (norm && preferredRoutes.has(norm)) add(screen);
+  }
+  for (const screen of screens) {
+    add(screen);
+  }
+  return chosenSet;
+}
+
 // Capture runs can contain only browser evidence. Map the same sources separately
 // so the GPUI graph always names real model screens and their relationships.
-function exportModel(key: string, args: string[], archiveDir: string, home: string) {
+async function exportModel(
+  key: string,
+  args: string[],
+  archiveDir: string,
+  home: string,
+  options?: { maxScreens?: number; startPath?: string },
+) {
   const adapter = path.join(root, "adapters/render-gpui");
-  const report = JSON.parse(
-    execFileSync(binary, ["map", ...args], {
-      env: { ...process.env, HOME: home },
-      encoding: "utf8",
-    }),
-  );
+  const res = await runCommandAsync(binary, ["map", ...args], {
+    env: { ...process.env, HOME: home },
+    timeoutMs: 300_000,
+  });
+  if (!res.stdout.trim()) {
+    throw new Error(`dui map produced no report for ${key}: ${res.stderr}`);
+  }
+  const report = JSON.parse(res.stdout) as { output?: string; sourceModelError?: string };
+  if (!report.output || report.sourceModelError) {
+    throw new Error(
+      `dui map failed for ${key}: ${report.sourceModelError ?? (res.stderr || res.stdout)}`,
+    );
+  }
   const dest = path.join(archiveDir, key);
   fs.mkdirSync(dest, { recursive: true });
-  const graph = JSON.parse(fs.readFileSync(path.join(report.output, "graph.json"), "utf8"));
+  let graph = JSON.parse(fs.readFileSync(path.join(report.output, "graph.json"), "utf8")) as Record<
+    string,
+    unknown
+  >;
   for (const file of ["source-model.json", "expanded-model.json", "source-inputs.json"]) {
     const source = path.join(report.output, file);
     if (fs.existsSync(source)) fs.copyFileSync(source, path.join(dest, file));
+  }
+  const sourceModelPath = path.join(dest, "source-model.json");
+  const expandedModelPath = path.join(dest, "expanded-model.json");
+  if (!fs.existsSync(sourceModelPath) || !fs.existsSync(expandedModelPath)) {
+    throw new Error(`dui map did not emit source-model.json and expanded-model.json for ${key}`);
   }
   if (key === "workspace" || key === "dispatch") {
     for (const field of ["diff", "comments"]) {
@@ -402,33 +447,72 @@ function exportModel(key: string, args: string[], archiveDir: string, home: stri
       fs.copyFileSync(path.join(adapter, "fixtures/showcase", key, file), path.join(dest, file));
       graph[field] = file;
     }
-  } else {
+  } else if (fs.existsSync(path.join(dest, "graph.json"))) {
     // Browser captures have their own IDs and can include runtime-only screens.
     fs.renameSync(path.join(dest, "graph.json"), path.join(dest, "capture.json"));
   }
+  const expandedDoc = JSON.parse(fs.readFileSync(expandedModelPath, "utf8")) as SourceModelDoc;
+  const totalScreens = expandedDoc.screens?.length ?? 0;
+  if (totalScreens === 0 || (expandedDoc.components?.length ?? 0) === 0) {
+    throw new Error(`Empty expanded-model.json for ${key}`);
+  }
+  let keptScreens = totalScreens;
+  if (options?.maxScreens && totalScreens > options.maxScreens) {
+    const preferredRoutes = new Set<string>(["/"]);
+    const startNorm = normalizeRoutePath(options.startPath);
+    if (startNorm) preferredRoutes.add(startNorm);
+    const capturePath = path.join(dest, "capture.json");
+    if (fs.existsSync(capturePath)) {
+      const captureGraph = JSON.parse(fs.readFileSync(capturePath, "utf8")) as {
+        cells?: Array<{ path?: string }>;
+      };
+      for (const cell of captureGraph.cells ?? []) {
+        const norm = normalizeRoutePath(cell.path);
+        if (norm) preferredRoutes.add(norm);
+      }
+    }
+    const keepScreenIds = selectKeepScreenIds(
+      expandedDoc.screens ?? [],
+      options.maxScreens,
+      preferredRoutes,
+    );
+    const prunedExpanded = pruneSourceModelDoc(expandedDoc, keepScreenIds);
+    const sourceDoc = JSON.parse(fs.readFileSync(sourceModelPath, "utf8")) as SourceModelDoc;
+    const prunedSource = pruneSourceModelDoc(sourceDoc, keepScreenIds);
+    fs.writeFileSync(expandedModelPath, JSON.stringify(prunedExpanded));
+    fs.writeFileSync(sourceModelPath, JSON.stringify(prunedSource));
+    graph = pruneGraphToScreens(graph, prunedExpanded.screens ?? []);
+    keptScreens = prunedExpanded.screens?.length ?? 0;
+  }
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(graph));
   fs.writeFileSync(path.join(dest, "overview.json"), JSON.stringify(decodeOverview(graph)));
+  console.log(`[pages-demo] exported model for ${key}: ${keptScreens}/${totalScreens} screens`);
 }
 
 async function main() {
   fs.copyFileSync(path.join(root, "scripts/install"), path.join(root, "site/install"));
   const demoDir = path.join(root, "site", "demo");
   const archiveDir = path.join(demoDir, "archive");
-  execFileSync(
-    "trunk",
-    [
-      "build",
-      "--release",
-      "--locked",
-      "--cargo-profile",
-      "release-wasm",
-      "--public-url",
-      "./",
-      "--dist",
-      demoDir,
-    ],
-    { cwd: path.join(root, "adapters/render-gpui"), stdio: "inherit" },
-  );
+  if (
+    process.env.DUI_SKIP_TRUNK_BUILD !== "1" ||
+    !fs.existsSync(path.join(demoDir, "index.html"))
+  ) {
+    execFileSync(
+      "trunk",
+      [
+        "build",
+        "--release",
+        "--locked",
+        "--cargo-profile",
+        "release-wasm",
+        "--public-url",
+        "./",
+        "--dist",
+        demoDir,
+      ],
+      { cwd: path.join(root, "adapters/render-gpui"), stdio: "inherit" },
+    );
+  }
   fs.mkdirSync(archiveDir, { recursive: true });
 
   const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "dui-pages-demo-"));
@@ -438,13 +522,13 @@ async function main() {
   const runs: Array<Record<string, unknown>> = [];
 
   try {
-    exportModel(
+    await exportModel(
       "workspace",
       ["adapters/render-gpui/fixtures/workspace", "--entry", "App.tsx"],
       archiveDir,
       tmpHome,
     );
-    exportModel("dispatch", ["examples/dispatch"], archiveDir, tmpHome);
+    await exportModel("dispatch", ["examples/dispatch"], archiveDir, tmpHome);
     runs.push(
       { key: "workspace", project: "Workspace · TSX" },
       { key: "dispatch", project: "Dispatch · HTML + CSS" },
@@ -480,6 +564,16 @@ async function main() {
             subHome,
             repoDir,
           );
+          if (
+            spec.archive.kind === "next-dev" &&
+            !fs.existsSync(path.join(repoDir, spec.staticSubdir, "BUILD_ID"))
+          ) {
+            buildProject(spec, repoDir);
+          }
+          await exportModel(spec.key, [repoDir], archiveDir, subHome, {
+            maxScreens: spec.archive.maxRoutes ?? 10,
+            startPath: spec.archive.startPath || spec.route || "/",
+          });
           console.log(
             `[pages-demo] exported ${spec.key}: ${stats.cells} cells (${stats.verified} verified)`,
           );
@@ -512,6 +606,7 @@ async function main() {
         version: spec.commit.slice(0, 8),
         diffWith: [],
         liveAvailable: false,
+        captureOnly: true,
       });
     }
     installComparisons(archiveDir, runs, filterSet);
@@ -593,7 +688,7 @@ async function main() {
         root,
       );
       fs.rmSync(path.join(currentSiteDir, "dui.json"));
-      exportModel("dui-site", [currentSiteDir], archiveDir, siteHome);
+      await exportModel("dui-site", [currentSiteDir], archiveDir, siteHome);
       if (stats.verified !== stats.cells || stats.cells < 2 * (1 + scenarios.length))
         throw new Error("Incomplete site capture " + JSON.stringify(stats));
       console.log(
@@ -635,7 +730,7 @@ async function main() {
           root,
         );
         fs.rmSync(path.join(baselineSiteDir, "dui.json"));
-        exportModel("dui-site-baseline", [baselineSiteDir], archiveDir, baseHome);
+        await exportModel("dui-site-baseline", [baselineSiteDir], archiveDir, baseHome);
         if (baseStats.verified !== baseStats.cells || baseStats.cells < 2 * (1 + scenarios.length))
           throw new Error("Incomplete baseline capture " + JSON.stringify(baseStats));
         console.log(
@@ -773,6 +868,7 @@ async function main() {
         version: "iPhone simulator + Android emulator",
         diffWith: [],
         liveAvailable: false,
+        captureOnly: true,
       });
     }
 
@@ -806,6 +902,7 @@ async function main() {
         version: "Index store map + simulator capture",
         diffWith: [],
         liveAvailable: false,
+        captureOnly: true,
       });
     }
 
