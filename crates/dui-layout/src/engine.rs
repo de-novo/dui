@@ -10862,6 +10862,7 @@ fn automatic_table_column_widths(
 fn apply_table_widths(
     tree: &mut TaffyTree<LeafContext>,
     plans: &[TableLayoutPlan],
+    roles: &BTreeMap<u64, TableRole>,
 ) -> Result<(), LayoutError> {
     for plan in plans {
         let table_layout = tree
@@ -10894,6 +10895,18 @@ fn apply_table_widths(
             None => automatic_table_column_widths(&plan.columns, assignable_width),
         };
         for row in &plan.rows {
+            // Cell constraints participate in intrinsic sizing. Once the tracks
+            // are assigned, the cell occupies its column. Applying max-width
+            // again as a grid-item cap can clip content at the padding edge.
+            if plan.fixed.is_none() {
+                for cell in tree.children(*row)? {
+                    if roles.get(&u64::from(cell)) == Some(&TableRole::Cell) {
+                        let mut style = tree.style(cell)?.clone();
+                        style.max_size.width = LengthPercentageAuto::auto();
+                        tree.set_style(cell, style)?;
+                    }
+                }
+            }
             let mut style = tree
                 .style(*row)
                 .cloned()
@@ -15740,7 +15753,7 @@ fn layout_impl(
     builder.compute_layout(root, available)?;
     if !builder.tables.is_empty() {
         let plans = builder.tables.clone();
-        apply_table_widths(&mut builder.tree, &plans)?;
+        apply_table_widths(&mut builder.tree, &plans, &builder.table_roles)?;
         builder.compute_layout(root, available)?;
     }
     resolve_container_query_lengths(&mut builder, root, available)?;
@@ -22819,6 +22832,45 @@ mod tests {
         assert!((head_first.x - body_first.x).abs() < 0.01);
         assert!((head_first.width - body_first.width).abs() < 0.01);
         assert!((body_first.x - foot_first.x).abs() < 0.01);
+    }
+
+    #[test]
+    fn auto_cell_fills_its_assigned_column_after_intrinsic_sizing() {
+        let mut cell = table_cell("value", "td", "/");
+        cell.style.extend([
+            declaration(sm::StyleProperty::MaxWidth, px(0.)),
+            declaration(sm::StyleProperty::PaddingStart, px(16.)),
+            declaration(sm::StyleProperty::OverflowX, keyword("hidden")),
+        ]);
+        let mut table = displayed(
+            element(
+                "table",
+                "table",
+                vec![
+                    sm::Node::Element(table_row(
+                        "head",
+                        vec![
+                            table_cell("label", "th", "Page"),
+                            table_cell("count", "th", "Views"),
+                        ],
+                    )),
+                    sm::Node::Element(table_row(
+                        "body",
+                        vec![cell, table_cell("number", "td", "42")],
+                    )),
+                ],
+            ),
+            "table",
+        );
+        table
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(380.)));
+        let tree = layout_test_tree(table);
+        let value = box_by_id(&tree, "value");
+        let label = box_by_id(&tree, "label");
+        assert_eq!(value.width, label.width);
+        assert!(value.width > 16.);
+        assert_eq!(value.x + value.width, box_by_id(&tree, "number").x);
     }
 
     #[test]
