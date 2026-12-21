@@ -19716,10 +19716,10 @@ fn compose_grid_placement_node(node: &mut sm::Node) {
     }
 }
 
-fn inline_text_value(css: &str, raw: &str) -> Option<sm::StyleValue> {
+fn inline_font_or_color_value(css: &str, raw: &str) -> Option<sm::StyleValue> {
     let text = raw.trim();
     match css {
-        "color" => dui_css::value::color(text),
+        "color" | "background-color" => dui_css::value::color(text),
         "font-family" => {
             normalize_font_family_list(text).map(|value| sm::StyleValue::Keyword { value })
         }
@@ -21560,9 +21560,17 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
                 continue;
             };
             let inset = matches!(css, "top" | "bottom" | "left" | "right");
-            let text_property = matches!(css, "font-weight" | "font-family" | "color");
+            // A background shorthand also projects onto Background. Its other
+            // layers and resets require the full shorthand grammar.
+            let font_or_color = matches!(css, "font-weight" | "font-family" | "color")
+                || (css == "background-color"
+                    && declaration
+                        .from
+                        .text
+                        .split_once(':')
+                        .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case(css)));
             if !inset
-                && !text_property
+                && !font_or_color
                 && !matches!(
                     css,
                     "height" | "width" | "min-height" | "max-height" | "min-width" | "max-width"
@@ -21598,8 +21606,8 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
             else {
                 continue;
             };
-            if text_property {
-                if standalone && let Some(value) = inline_text_value(css, &text) {
+            if font_or_color {
+                if standalone && let Some(value) = inline_font_or_color_value(css, &text) {
                     declaration.value = value;
                 }
             } else if let Some(length) = dui_css::value::numeric_length(&text)
