@@ -44,7 +44,7 @@ mod workspace_package;
 mod workspace_scope;
 use dui_core::source_model as m;
 pub use fonts::cached_font_bytes;
-pub use module_exports::{ModuleDefaultExport, ModuleDefaultExports};
+pub use module_exports::{ModuleDefaultExport, ModuleDefaultExports, ModuleDefaultRedirect};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -4382,9 +4382,12 @@ pub fn extract_entries_watched_with_oracle_and_defaults<'a>(
 ) -> Result<(m::SourceModel, LoadStats, ModuleDefaultExports), String> {
     if dependency_structure_changed
         || changed.is_empty()
-        || changed
-            .iter()
-            .any(|p| !(p.ends_with(".ts") || p.ends_with(".tsx")))
+        || changed.iter().any(|p| {
+            !(p.ends_with(".ts")
+                || p.ends_with(".tsx")
+                || p.ends_with(".js")
+                || p.ends_with(".jsx"))
+        })
     {
         previous.models.clear();
         previous.default_exports.clear();
@@ -5062,7 +5065,7 @@ fn extract_in_context_impl<'a>(
                         }
                     }
                 }
-                if file.path.ends_with(".tsx") {
+                if file.path.ends_with(".tsx") || file.path.ends_with(".jsx") {
                     for (name, f) in component_functions_with_defaults(file, &default_candidates) {
                         let id = format!("{}#{name}", file.path);
                         let mut public_names = BTreeMap::new();
@@ -5207,7 +5210,10 @@ fn extract_in_context_impl<'a>(
     let component_render_start = Instant::now();
     let mut render_reused: u64 = 0;
     let mut render_fresh: u64 = 0;
-    for file in files.values().filter(|f| f.path.ends_with(".tsx")) {
+    for file in files
+        .values()
+        .filter(|f| f.path.ends_with(".tsx") || f.path.ends_with(".jsx"))
+    {
         let file_render_start = Instant::now();
         let preview = catalog_preview.as_ref().filter(|p| p.applies(file));
         let messages = message_namespace::Catalog::for_file(&message_catalogs, &files, file);

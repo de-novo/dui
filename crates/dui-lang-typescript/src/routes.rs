@@ -498,7 +498,7 @@ fn eval_node(
     }
 }
 
-fn static_string(files: &Files, file: &File, node: Ast<'_>) -> Option<String> {
+pub(crate) fn static_string(files: &Files, file: &File, node: Ast<'_>) -> Option<String> {
     match eval_node(files, file, node, &StaticEnv::new(), 0) {
         StaticValue::String(value) => Some(value),
         _ => None,
@@ -1017,7 +1017,7 @@ fn jsx_at<'a>(file: &'a File, location: &m::Location) -> Option<Ast<'a>> {
     })
 }
 
-fn internal_route(route: &str) -> bool {
+pub(crate) fn internal_route(route: &str) -> bool {
     route.starts_with('/') && !route.starts_with("//")
 }
 
@@ -1027,6 +1027,9 @@ fn link_key(file: &File, open: Ast<'_>) -> Option<&'static str> {
         return Some("href");
     }
     let (module, exported) = file.bindings.get(name)?;
+    if module == "next/link" && exported == "default" {
+        return Some("href");
+    }
     (matches!(
         module.as_str(),
         "react-router" | "react-router-dom" | "react-router/dom"
@@ -1658,6 +1661,74 @@ fn discover_tanstack_routes(files: &Files, model: &mut m::SourceModel) {
     }
 }
 
+fn collect_next_redirect_calls<'a>(file: &'a File, node: Ast<'a>, out: &mut Vec<Ast<'a>>) {
+    if matches!(
+        node.kind(),
+        "function_declaration" | "function_expression" | "arrow_function" | "method_definition"
+    ) {
+        return;
+    }
+    if crate::module_exports::next_navigation_redirect_name(file, node).is_some() {
+        out.push(node);
+    }
+    for child in children(node) {
+        collect_next_redirect_calls(file, child, out);
+    }
+}
+
+fn discover_next_redirect_edges(files: &Files, model: &mut m::SourceModel) {
+    let mut additions = Vec::new();
+    for component in &model.components {
+        let Some((path, name)) = component.id.rsplit_once('#') else {
+            continue;
+        };
+        let Some(file) = files.get(path) else {
+            continue;
+        };
+        if !file
+            .bindings
+            .values()
+            .any(|(module, _)| module == "next/navigation")
+        {
+            continue;
+        }
+        let Some(function) = file.component_declaration(name) else {
+            continue;
+        };
+        let Some(body) = field(function, "body") else {
+            continue;
+        };
+        let mut calls = Vec::new();
+        collect_next_redirect_calls(file, body, &mut calls);
+        for (index, call) in calls.into_iter().enumerate() {
+            let argument = field(call, "arguments").and_then(first);
+            let to = argument
+                .and_then(|argument| static_string(files, file, argument))
+                .filter(|route| internal_route(route))
+                .map(|route| m::EdgeTarget::Route { route })
+                .unwrap_or_else(|| m::EdgeTarget::Opaque {
+                    expr: edge_text(file, argument),
+                });
+            let root_id = component.root.id();
+            additions.push(m::Edge {
+                id: if index == 0 {
+                    format!("{root_id}:redirect")
+                } else {
+                    format!("{root_id}:redirect.{}", index + 1)
+                },
+                from: root_id.into(),
+                kind: m::EdgeKind::Navigate,
+                to,
+                origin: m::Origin::Syntax,
+                location: file.loc(call),
+            });
+        }
+    }
+    let existing: BTreeSet<String> = model.edges.iter().map(|edge| edge.id.clone()).collect();
+    additions.retain(|edge| !existing.contains(&edge.id));
+    model.edges.extend(additions);
+}
+
 /// Adds React Router object-route screens and imperative navigation edges, then improves
 /// declarative link targets that use the same constant-expression subset.
 pub(crate) fn discover(files: &Files, model: &mut m::SourceModel) {
@@ -1665,6 +1736,7 @@ pub(crate) fn discover(files: &Files, model: &mut m::SourceModel) {
     discover_tanstack_routes(files, model);
     resolve_link_targets(files, model);
     discover_navigate_edges(files, model);
+    discover_next_redirect_edges(files, model);
 }
 
 #[cfg(test)]
@@ -2319,5 +2391,121 @@ export function App() { return <Home />; }
                 .iter()
                 .any(|diagnostic| diagnostic.code == "unresolved-route")
         );
+    }
+
+    #[test]
+    fn next_link_and_navigation_redirects_distinguish_static_and_dynamic_targets() {
+        let project = tempfile::tempdir().expect("fixture");
+        let root = project.path();
+        write(
+            root,
+            "src/app/layout.tsx",
+            r#"import Link from "next/link";
+import { redirect } from "next/navigation";
+const DOCS_URL = "/docs";
+declare const signedIn: boolean;
+declare const dynamicTarget: string;
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  if (!signedIn) {
+    redirect("/login");
+  }
+  return (
+    <div>
+      <Link href="/pricing">Pricing</Link>
+      <Link href={DOCS_URL}>Docs</Link>
+      <Link href={dynamicTarget}>Dynamic</Link>
+      <Link href={`/orders/${dynamicTarget}`}>Template</Link>
+      <a href="/about">About</a>
+      {children}
+    </div>
+  );
+}
+"#,
+        );
+        write(
+            root,
+            "src/app/page.tsx",
+            r#"import { redirect } from "next/navigation";
+export default function Home() {
+  redirect("/dashboard");
+}
+"#,
+        );
+        write(
+            root,
+            "src/app/legacy/page.ts",
+            r#"import { permanentRedirect } from "next/navigation";
+export default function Legacy() {
+  permanentRedirect("/pricing");
+}
+"#,
+        );
+        write(
+            root,
+            "src/app/jump/page.tsx",
+            r#"import { redirect } from "next/navigation";
+export default function Jump({ searchParams }: { searchParams: { next: string } }) {
+  redirect(searchParams.next);
+}
+"#,
+        );
+        let entries = vec![
+            std::path::PathBuf::from("src/app/layout.tsx"),
+            std::path::PathBuf::from("src/app/page.tsx"),
+            std::path::PathBuf::from("src/app/legacy/page.ts"),
+            std::path::PathBuf::from("src/app/jump/page.tsx"),
+        ];
+        let (model, defaults) =
+            crate::extract_entries_with_oracle_and_defaults(root, &entries, None)
+                .expect("extract next entries");
+
+        let route_targets: Vec<&str> = model
+            .edges
+            .iter()
+            .filter_map(|edge| match &edge.to {
+                dui_core::source_model::EdgeTarget::Route { route } => Some(route.as_str()),
+                dui_core::source_model::EdgeTarget::Screen { .. }
+                | dui_core::source_model::EdgeTarget::Opaque { .. } => None,
+            })
+            .collect();
+        assert!(route_targets.contains(&"/pricing"));
+        assert!(route_targets.contains(&"/docs"));
+        assert!(route_targets.contains(&"/about"));
+        assert!(route_targets.contains(&"/login"));
+
+        let opaque_links = model
+            .edges
+            .iter()
+            .filter(|edge| {
+                edge.kind == dui_core::source_model::EdgeKind::Link
+                    && matches!(edge.to, dui_core::source_model::EdgeTarget::Opaque { .. })
+            })
+            .count();
+        assert_eq!(opaque_links, 2);
+
+        assert!(matches!(
+            defaults.get("src/app/page.tsx"),
+            Some(crate::ModuleDefaultExport::Resolved {
+                renderable: false,
+                redirect: Some(crate::ModuleDefaultRedirect::Route { route, evidence, .. }),
+                ..
+            }) if route == "/dashboard" && evidence == "next/navigation:redirect"
+        ));
+        assert!(matches!(
+            defaults.get("src/app/legacy/page.ts"),
+            Some(crate::ModuleDefaultExport::Resolved {
+                renderable: false,
+                redirect: Some(crate::ModuleDefaultRedirect::Route { route, evidence, .. }),
+                ..
+            }) if route == "/pricing" && evidence == "next/navigation:permanentRedirect"
+        ));
+        assert!(matches!(
+            defaults.get("src/app/jump/page.tsx"),
+            Some(crate::ModuleDefaultExport::Resolved {
+                renderable: false,
+                redirect: Some(crate::ModuleDefaultRedirect::Unresolved { evidence, .. }),
+                ..
+            }) if evidence == "next/navigation:redirect"
+        ));
     }
 }

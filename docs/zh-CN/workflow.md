@@ -158,6 +158,8 @@ flowchart LR
 
 网站和源码安装程序选择公开的最高稳定标签，无稳定标签时使用 `main`。发行标签必须与该提交的 Cargo 工作区版本一致。无标签检出的版本为 `X.Y.Z-dev+<commit>`，其 `tag` 为 null；源码归档的版本为 `X.Y.Z-dev`。开发构建可以更新到同版本的稳定标签。三个语言版本的变更日志都将待发布内容记录在 `## [Unreleased] — vX.Y.Z` 下。发布经批准的标签后，将这些条目移到带日期的版本标题下并更新 Unreleased 比较链接。
 
+预构建二进制打包由 `.github/workflows/release.yml` 自动完成。工作流只构建一次 GPUI WebAssembly 查看器（`DUI_EMBED_GPUI_WASM=1`），使用 `scripts/package-release.mts` 为 `aarch64-apple-darwin`、`x86_64-apple-darwin`（两者均带 `--with-desktop` 以包含 `dui-desktop`）和 `x86_64-unknown-linux-gnu` 生成归档，校验 `.sha256` 校验和，并通过 `scripts/generate-homebrew-formula.mts` 生成确定性的 `Formula/dui.rb` 构建产物。维护者在打标签前可通过 `workflow_dispatch` 的 `dry_run: true` 验证打包。推送经批准的 `v*` 标签后，工作流会将 `.tar.gz`、`.sha256` 和 `install.sh` 上传到 GitHub Release；若为稳定标签且配置了 `HOMEBREW_TAP_TOKEN`，还会更新 Homebrew tap 仓库中的 `Formula/dui.rb`。
+
 ## 6. Projects 看板
 
 仓库只有一个看板。进度状态只放在它的 `Status` 字段中。

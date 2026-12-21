@@ -8721,6 +8721,27 @@ pub fn expand_for_layout_feedback(
     expand_model_inner(model, requested_options, true)
 }
 
+fn component_already_composes_layout_chain(
+    model: &sm::SourceModel,
+    component_id: &str,
+    chain: &[String],
+) -> bool {
+    let Some(component) = model.component(component_id) else {
+        return false;
+    };
+    let mut current = &component.root;
+    for layout in chain {
+        let sm::Node::Instance(instance) = current else {
+            return false;
+        };
+        if instance.component != *layout || instance.children.len() != 1 {
+            return false;
+        }
+        current = &instance.children[0];
+    }
+    true
+}
+
 fn expand_model_inner(
     model: &sm::SourceModel,
     requested_options: &ExpandOptions,
@@ -8799,7 +8820,10 @@ fn expand_model_inner(
                 "layout",
                 &target_location,
             )]
-        } else if let Some(chain) = distinct_chains.into_iter().next().filter(|c| !c.is_empty()) {
+        } else if let Some(chain) = distinct_chains.into_iter().next().filter(|chain| {
+            !chain.is_empty()
+                && !component_already_composes_layout_chain(model, &options.component, chain)
+        }) {
             expander.report.notes.push(format!(
                 "composed screen layoutChain: {}",
                 chain.join(" -> ")

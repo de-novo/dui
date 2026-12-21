@@ -4409,6 +4409,9 @@ impl SourceModel {
             let mut nodes = BTreeSet::new();
             let mut seen = BTreeSet::new();
             self.collect_nodes(&screen.component, &mut seen, &mut nodes);
+            for layout in &screen.layout_chain {
+                self.collect_nodes(layout, &mut seen, &mut nodes);
+            }
             for edge in &self.edges {
                 if nodes.contains(edge.from.as_str()) {
                     out.insert(ScreenEdge {

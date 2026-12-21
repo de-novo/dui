@@ -241,6 +241,7 @@ dependencies = [
  "dui-ports",
  "dui-render-browserless",
  "dui-storage",
+ "flate2",
  "png",
  "regex",
  "roxmltree",
