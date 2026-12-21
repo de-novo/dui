@@ -4402,7 +4402,8 @@ impl SourceModel {
     }
 
     /// Screen-to-screen relations: for each screen, the edges whose trigger node is drawn
-    /// on it, following component instances. Pairs are sorted and unique.
+    /// on it, following component instances and enclosing `layout_chain` components.
+    /// Pairs are sorted and unique.
     pub fn screen_edges(&self) -> Vec<ScreenEdge> {
         let mut out = BTreeSet::new();
         for screen in &self.screens {
