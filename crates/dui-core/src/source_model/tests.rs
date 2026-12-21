@@ -2261,19 +2261,38 @@ fn schema_accepts_supported_expression_operators_and_string_builtins() {
         ("binary", "operator", &["-", "*", "/", "%"][..], "**"),
         ("builtin", "name", &["indexOf", "split"][..], "eval"),
     ] {
-        let variant = variants
-            .iter()
-            .find(|v| v["properties"]["kind"]["const"] == kind)
-            .expect("variant");
-        let allowed = variant["properties"][field]["enum"]
-            .as_array()
-            .expect("closed vocabulary");
-        for value in supported {
-            assert!(allowed.contains(&json!(value)), "{kind}: {value}");
+        let mut allowed = std::collections::BTreeSet::new();
+        for variant in variants {
+            let mut variant = variant;
+            let mut seen = std::collections::BTreeSet::new();
+            while let Some(reference) = variant.get("$ref") {
+                let path = reference
+                    .as_str()
+                    .and_then(|r| r.strip_prefix('#'))
+                    .expect("local expression reference");
+                assert!(seen.insert(path), "cyclic expression reference: {path}");
+                variant = schema.pointer(path).expect("dangling expression reference");
+            }
+            if variant["properties"]["kind"]["const"] != kind {
+                continue;
+            }
+            let vocabulary = &variant["properties"][field];
+            let values = match (vocabulary.get("const"), vocabulary.get("enum")) {
+                (Some(value), None) => std::slice::from_ref(value),
+                (None, Some(values)) => values.as_array().expect("enum array").as_slice(),
+                _ => panic!("expected closed vocabulary for {kind}.{field}"),
+            };
+            for value in values {
+                let value = value.as_str().expect("string vocabulary");
+                assert!(allowed.insert(value), "duplicate {kind}.{field}: {value}");
+            }
         }
-        assert!(
-            !allowed.contains(&json!(unsupported)),
-            "{kind}: {unsupported}"
-        );
+        for &value in supported {
+            assert!(allowed.contains(value), "{kind}: {value}");
+        }
+        assert!(!allowed.contains(unsupported), "{kind}: {unsupported}");
+        if kind == "unary" {
+            assert_eq!(allowed, supported.iter().copied().collect());
+        }
     }
 }
