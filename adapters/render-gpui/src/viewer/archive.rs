@@ -1434,7 +1434,7 @@ pub struct Archive {
 
 impl Archive {
     pub fn read(text: &str) -> Result<Self, String> {
-        let model = SourceModel::from_json(text).map_err(|errors| {
+        let mut model = SourceModel::from_json(text).map_err(|errors| {
             errors
                 .first()
                 .map(|e| format!("{} {}", e.pointer, e.message))
@@ -1470,15 +1470,20 @@ impl Archive {
         );
         // The adapter layout and style APIs both resolve the first component.
         // Share document facts and project only the current screen into that position.
+        let screens = std::mem::take(&mut model.screens);
+        let components = std::mem::take(&mut model.components);
+        let _edges = std::mem::take(&mut model.edges);
         let mut metadata = serde_json::to_value(&model).map_err(|e| e.to_string())?;
         for key in ["components", "screens", "edges"] {
             metadata[key] = json!([]);
         }
         let metadata = Rc::new(metadata);
-        let mut cards = vec![];
-        for screen in &model.screens {
-            let component = model
-                .component(&screen.component)
+        let components_by_id: BTreeMap<String, dui_core::source_model::Component> =
+            components.into_iter().map(|c| (c.id.clone(), c)).collect();
+        let mut cards = Vec::with_capacity(screens.len());
+        for screen in &screens {
+            let component = components_by_id
+                .get(&screen.component)
                 .ok_or("Missing screen component")?;
             let loc = &screen.location;
             let mut branch_vals = BTreeMap::new();
