@@ -42,27 +42,63 @@ try {
   );
   const run = (args: string[]) =>
     JSON.parse(execFileSync(bin, args, { env: { ...process.env, HOME: home }, encoding: "utf8" }));
-  const input = join(run(["map", project]).output, "source-model.json");
+  const runDir = run(["map", project]).output;
+  const read = (dir: string, file: string) => JSON.parse(readFileSync(join(dir, file), "utf8"));
+  const report = read(runDir, "report.json");
+  const original = read(runDir, "graph.json");
+  const routesByLocale = ["/", "/about.html"];
+  const locales = ["en", "ko"];
+  const renderTree = Array.from({ length: 10 }, (_, i) => ({
+    id: String(i),
+    tag: "div",
+    rect: { x: 0, y: i, width: 10, height: 1 },
+  }));
+  report.locales = locales;
+  report.screenDiscovery = {
+    ...report.screenDiscovery,
+    routeStates: { rows: routesByLocale.map((path) => ({ path })) },
+  };
+  report.cells = routesByLocale.flatMap((path, index) =>
+    [390, 1440].map((width) => ({
+      path,
+      width,
+      locale: locales[index],
+      status: "unverified",
+      observation: { renderTree },
+    })),
+  );
+  writeFileSync(join(runDir, "report.json"), JSON.stringify(report));
+  const dest = join(root, "locale-products");
+  process.env.DUI_BIN = bin;
+  const { exportCapturedModel } = await import("./build-pages-demo.mts");
+  assert.deepEqual(await exportCapturedModel(runDir, dest, home), { cells: 4, verified: 0 });
+  const graph = read(dest, "graph.json");
+  assert.deepEqual(graph.nodes, original.nodes);
+  assert.deepEqual(graph.edges, original.edges);
+  assert.deepEqual(graph.locales, locales);
+  assert.deepEqual(graph.screenDiscovery, report.screenDiscovery);
+  assert.equal(graph.expandedModel, "expanded-model.json");
+  assert.deepEqual(
+    graph.cells.map((c: { locale: string }) => c.locale),
+    ["en", "en", "ko", "ko"],
+  );
+  assert.deepEqual(graph.cells[0].renderTree, renderTree);
+  assert.equal(graph.sourceInputs, undefined);
+  for (const name of ["snapshot.json", "browserless-next", "source-inputs.json"])
+    assert(!readdirSync(dest).includes(name));
+  assert.deepEqual(graph.viewportModels, [
+    { width: 390, height: 844, expandedModel: "expanded-model.json" },
+    { width: 1440, height: 920, expandedModel: "expanded-model-1440x920.json" },
+  ]);
   for (const [width, height, hidden] of [
     [390, 844, 1],
     [1440, 920, 0],
   ] as const) {
-    const out = join(root, width + ".json");
-    assert.equal(
-      run([
-        "expand",
-        "--all-screens",
-        input,
-        "--width",
-        String(width),
-        "--height",
-        String(height),
-        "--out",
-        out,
-      ]).screens,
-      2,
+    const member = graph.viewportModels.find(
+      (m: { width: number; height: number }) => m.width === width && m.height === height,
     );
-    const expanded = JSON.parse(readFileSync(out, "utf8"));
+    const expanded = read(dest, member.expandedModel);
+    assert.equal(expanded.screens.length, 2);
     for (const component of expanded.components) {
       const buttons: boolean[] = [];
       JSON.stringify(component.root, (_key, node) => {
