@@ -1560,7 +1560,14 @@ impl SharedPaintContext {
         loaded
     }
 
-    fn svg(&self, node: &Value, width: f32, color: Option<u32>, opacity: f32) -> Option<Image> {
+    fn svg(
+        &self,
+        node: &Value,
+        env: &RenderEnv,
+        width: f32,
+        color: Option<u32>,
+        opacity: f32,
+    ) -> Option<Image> {
         let mut images = self.images.borrow_mut();
         let id = node.get("id")?.as_str()?;
         if let Some((w, a, image)) = images.svg.get(id)
@@ -1568,7 +1575,7 @@ impl SharedPaintContext {
         {
             return image.clone();
         }
-        let loaded = serialized_inline_svg(node, color)
+        let loaded = serialized_inline_svg(node, color, env)
             .ok()
             .and_then(|svg| rasterize_svg(&svg, width))
             .and_then(|image| crate::image_with_opacity(image, opacity));
@@ -1670,6 +1677,7 @@ fn paint_image_node(
     let (image, draw) = if model_node.get("tag").and_then(Value::as_str) == Some("svg") {
         let Some(image) = painter.context.svg(
             model_node,
+            painter.env,
             area.size.width.into(),
             color_value(values, "color"),
             opacity,

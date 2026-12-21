@@ -3700,6 +3700,7 @@ fn serialize_svg_node(
     node: &Value,
     out: &mut String,
     depth: usize,
+    env: &RenderEnv,
     text_parent: bool,
     color: Option<u32>,
 ) -> Result<(), String> {
@@ -3789,6 +3790,9 @@ fn serialize_svg_node(
         }
     }
     for declaration in node["style"].as_array().into_iter().flatten() {
+        if !condition_applies(declaration.get("when"), env) {
+            continue;
+        }
         let v = &declaration["value"];
         let key = declaration["property"].as_str().unwrap_or_default();
         let Some(raw) = v["value"].as_str() else {
@@ -3872,6 +3876,7 @@ fn serialize_svg_node(
             child,
             out,
             depth + 1,
+            env,
             matches!(tag, "text" | "tspan" | "title" | "desc"),
             color,
         )?;
@@ -3882,9 +3887,13 @@ fn serialize_svg_node(
     Ok(())
 }
 
-fn serialized_inline_svg(node: &Value, color: Option<u32>) -> Result<String, String> {
+fn serialized_inline_svg(
+    node: &Value,
+    color: Option<u32>,
+    env: &RenderEnv,
+) -> Result<String, String> {
     let mut out = String::new();
-    serialize_svg_node(node, &mut out, 0, false, color)?;
+    serialize_svg_node(node, &mut out, 0, env, false, color)?;
     Ok(out)
 }
 
@@ -4126,7 +4135,7 @@ fn render_image_or_svg_node(
         | RValue::FillLayers(_) => None,
     });
     let serialized_svg = if tag == "svg" {
-        serialized_inline_svg(node, color).ok()
+        serialized_inline_svg(node, color, env).ok()
     } else {
         None
     };
@@ -5761,7 +5770,8 @@ mod tests {
                 }
             }]
         });
-        let serialized = serialized_inline_svg(&svg, Some(0xff0000ff)).expect("serializable svg");
+        let serialized =
+            serialized_inline_svg(&svg, Some(0xff0000ff), &env()).expect("serializable svg");
         assert!(serialized.contains("xmlns=\"http://www.w3.org/2000/svg\""));
         assert!(serialized.contains("stroke-width=\"2.5\""));
         assert!(serialized.contains("color=\"#ff0000\""));
@@ -5820,8 +5830,7 @@ mod tests {
             ],
             vec![text("A&"), el("tspan", &[], vec![text("B")]), text("C")],
         );
-        label["style"] =
-            json!([{"property":"fillPaint","value":{"kind":"color","value":"#00ff00"}}]);
+        label["style"] = json!([{"property":"fillPaint","value":{"kind":"color","value":"#00ff00"}},{"property":"fillPaint","when":{"interaction":"hover"},"value":{"kind":"color","value":"#ff0000"}}]);
         let node = el(
             "svg",
             &[("viewBox", "0 0 64 32")],
@@ -5835,7 +5844,7 @@ mod tests {
                 label,
             ],
         );
-        let svg = serialized_inline_svg(&node, None).expect("serialize");
+        let svg = serialized_inline_svg(&node, None, &env()).expect("serialize");
         assert!(svg.contains("A&amp;<tspan>B</tspan>C"));
         assert!(!svg.contains("fill: blue"));
         let tree = usvg::Tree::from_str(&svg, &svg_options(&svg)).expect("valid svg");
@@ -5859,10 +5868,10 @@ mod tests {
     #[test]
     fn inline_svg_rejects_external_references() {
         let path = json!({"kind":"element","tag":"path","props":{"fill":{"kind":"literal","value":"url(https://example.org/a.svg#shade)"}}});
-        assert!(serialized_inline_svg(&path, None).is_err());
+        assert!(serialized_inline_svg(&path, None, &env()).is_err());
         for key in ["href", "xlink:href", "xlinkHref"] {
             let n = json!({"kind":"element","tag":"use","props":{(key):{"kind":"literal","value":"file:///tmp/icon.svg#path"}}});
-            assert!(serialized_inline_svg(&n, None).is_err());
+            assert!(serialized_inline_svg(&n, None, &env()).is_err());
         }
     }
 
@@ -5877,7 +5886,7 @@ mod tests {
                 "props":{"r":{"kind":"opaque","text":"radius"}}
             }]
         });
-        assert!(serialized_inline_svg(&svg, None).is_err());
+        assert!(serialized_inline_svg(&svg, None, &env()).is_err());
     }
 
     #[test]
