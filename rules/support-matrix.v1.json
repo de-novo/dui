@@ -9968,8 +9968,8 @@
           "total": 8
         },
         "ios": {
-          "supported": 0,
-          "total": 0
+          "supported": 4,
+          "total": 8
         },
         "macos-appkit": {
           "supported": 4,
@@ -10044,8 +10044,8 @@
           "total": 9
         },
         "ios": {
-          "supported": 0,
-          "total": 0
+          "supported": 5,
+          "total": 9
         },
         "macos-appkit": {
           "supported": 5,
@@ -10120,8 +10120,8 @@
           "total": 9
         },
         "ios": {
-          "supported": 0,
-          "total": 0
+          "supported": 5,
+          "total": 9
         },
         "macos-appkit": {
           "supported": 5,
@@ -10196,8 +10196,8 @@
           "total": 11
         },
         "ios": {
-          "supported": 0,
-          "total": 0
+          "supported": 7,
+          "total": 11
         },
         "macos-appkit": {
           "supported": 7,
@@ -17635,8 +17635,8 @@
         "total": 1606
       },
       "ios": {
-        "supported": 3,
-        "total": 1552
+        "supported": 24,
+        "total": 1589
       },
       "macos-appkit": {
         "supported": 570,

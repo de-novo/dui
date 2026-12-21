@@ -58,6 +58,11 @@ fn main() {
     );
     println!(
         "cargo:rerun-if-changed={}",
+        root.join("adapters/browserless-execute/determinism.mjs")
+            .display()
+    );
+    println!(
+        "cargo:rerun-if-changed={}",
         root.join("adapters/browserless-execute/memory-checkpoint.mjs")
             .display()
     );

@@ -31,7 +31,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | `android` | 211/1623 |
 | `gpui` | 377/2259 |
 | `gtk` | 448/1606 |
-| `ios` | 3/1552 |
+| `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
 | `web` | 2475/2663 |
@@ -162,10 +162,10 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `fontOpticalSize` | — | — | yes | no | 0/22 | 0/28 | 0/22 | 0/22 | 0/22 | 0/22 | 33/34 | layout 0/28 |
 | `lineSpacing` | — | — | yes | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | layout 0/27 |
 | `colorScheme` | `all`, `color-scheme` | conservative | no | no | 0/6 | 0/6 | 0/6 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
-| `justifyItems` | `all`, `justify-items`, `place-items` | conservative | yes | no | 0/8 | 4/8 | 4/8 | 0/0 | 4/8 | 4/8 | 7/8 | layout 4/8 |
-| `justifySelf` | `all`, `justify-self`, `place-self` | conservative | yes | no | 0/9 | 5/9 | 5/9 | 0/0 | 5/9 | 5/9 | 8/9 | layout 5/9 |
-| `alignSelf` | `align-self`, `all`, `place-self` | conservative | yes | no | 0/9 | 0/9 | 5/9 | 0/0 | 5/9 | 5/9 | 8/9 | layout 0/9 |
-| `alignContent` | `align-content`, `all`, `place-content` | conservative | yes | no | 0/11 | 0/11 | 7/11 | 0/0 | 7/11 | 7/11 | 10/11 | layout 0/11 |
+| `justifyItems` | `all`, `justify-items`, `place-items` | conservative | yes | no | 0/8 | 4/8 | 4/8 | 4/8 | 4/8 | 4/8 | 7/8 | layout 4/8 |
+| `justifySelf` | `all`, `justify-self`, `place-self` | conservative | yes | no | 0/9 | 5/9 | 5/9 | 5/9 | 5/9 | 5/9 | 8/9 | layout 5/9 |
+| `alignSelf` | `align-self`, `all`, `place-self` | conservative | yes | no | 0/9 | 0/9 | 5/9 | 5/9 | 5/9 | 5/9 | 8/9 | layout 0/9 |
+| `alignContent` | `align-content`, `all`, `place-content` | conservative | yes | no | 0/11 | 0/11 | 7/11 | 7/11 | 7/11 | 7/11 | 10/11 | layout 0/11 |
 | `fillLayers` | `all`, `background`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-repeat`, `background-size` | conservative, paint | no | no | 0/4 | 0/4 | 0/3 | 0/0 | 0/0 | 0/0 | 2/4 | 0/4 |
 | `backgroundClip` | `all`, `background`, `background-clip` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 0/7 |
 | `appearance` | `-webkit-appearance`, `all`, `appearance` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/0 | 0/0 | 0/0 | 7/8 | layout 0/8 |

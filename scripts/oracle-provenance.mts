@@ -1,5 +1,6 @@
 // Comparison evidence is independent of alignment, verification exclusions and scoring.
 import { createHash } from "node:crypto";
+import { compareDeterminismInputs } from "./chrome-reference-determinism.mts";
 import { NEVER_SETTLED_TIME_DEPENDENT, type Json } from "./oracle-alignment.mts";
 
 export type ProvenanceArgs = {
@@ -86,7 +87,9 @@ export function comparisonProvenance(
 ) {
   const screens = (model.screens ?? []).filter((entry: Json) => entry.component === component);
   const screen = screens.length === 1 ? screens[0] : undefined;
+  const determinism = compareDeterminismInputs(model, chrome);
   const candidate = {
+    ...(determinism.model ? { determinism: determinism.model } : {}),
     buildSha256: digest(options["model-build-sha256"]),
     route: model.executedDocument
       ? route(model.executedDocument.url)
@@ -98,6 +101,7 @@ export function comparisonProvenance(
   const animations = referenceStyleAnimations(chrome.settle?.styleAnimations);
   const reference = {
     ...(animations ? { styleAnimations: animations } : {}),
+    ...(determinism.chrome ? { determinism: determinism.chrome } : {}),
     buildSha256: digest(options["chrome-build-sha256"]),
     route: route(chrome.url),
     width: dimension(chrome.viewport?.width),
@@ -111,12 +115,15 @@ export function comparisonProvenance(
   };
   const missing: string[] = [];
   const conflicts: string[] = [];
-  for (const field of Object.keys(candidate) as (keyof typeof candidate)[]) {
+  for (const field of ["buildSha256", "route", "width", "height", "phase"] as const) {
     const a = candidate[field];
     const b = reference[field];
     if (a === null) missing.push("model." + field);
     if (b === null) missing.push("chrome." + field);
     if (a !== null && b !== null && a !== b) conflicts.push(field);
+  }
+  for (const field of determinism.conflicts) {
+    conflicts.push("determinism." + field);
   }
   // Rendering at the reference size does not prove the expansion used that viewport.
   if (renderViewport) {
@@ -137,6 +144,7 @@ export function comparisonProvenance(
     exploratory: status !== "matched",
     model: candidate,
     chrome: reference,
+    determinism,
     missing,
     conflicts,
   };
@@ -146,6 +154,9 @@ export function provenanceSummary(evidence: ReturnType<typeof comparisonProvenan
   return [
     "provenance " + evidence.status,
     ...(evidence.exploratory ? ["exploratory"] : []),
+    ...(evidence.determinism.legacy
+      ? ["reference legacy/unseeded"]
+      : ["determinism " + evidence.determinism.status]),
     ...(evidence.conflicts.length ? ["conflicts " + evidence.conflicts.join(", ")] : []),
     ...(evidence.missing.length ? ["missing " + evidence.missing.join(", ")] : []),
   ].join("; ");

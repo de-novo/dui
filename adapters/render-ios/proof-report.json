@@ -17,18 +17,18 @@
         {
           "viewport": "390x844",
           "png": "adapters/render-ios/build/proof-captures/style.background--color--390x844.png",
-          "sha256": "b7761d2b95c1c0f87d2fa183b965c23d283459d903493e313c455f7df04221d4",
-          "width": 1206,
-          "height": 2622,
+          "sha256": "ac06e83eb13e1646c240639411d3037323023f51f0b1fd3d3cb12c1d83478b3c",
+          "width": 1170,
+          "height": 2532,
           "result": "pass",
           "errors": []
         },
         {
           "viewport": "1440x920",
           "png": "adapters/render-ios/build/proof-captures/style.background--color--1440x920.png",
-          "sha256": "9893f225cf838ae09d5d4b997aa7fec887675d95a47e5aba8ba2818a13ae28fa",
-          "width": 1206,
-          "height": 2622,
+          "sha256": "f899fb2c325b34f5c9189eedc73742ab3b47e6f309809ae301e386af042f1b34",
+          "width": 1170,
+          "height": 2532,
           "result": "pass",
           "errors": []
         }
@@ -41,18 +41,18 @@
         {
           "viewport": "390x844",
           "png": "adapters/render-ios/build/proof-captures/style.height--length@px--390x844.png",
-          "sha256": "39a46e09db61c7e1ef1ca68efe46de941e5daa614098434fbf6c682fe2cf69ad",
-          "width": 1206,
-          "height": 2622,
+          "sha256": "601eeb538f2c7f54dbf0187c671c698625e55bd45bb763537e2cd3c1a696bf1a",
+          "width": 1170,
+          "height": 2532,
           "result": "pass",
           "errors": []
         },
         {
           "viewport": "1440x920",
           "png": "adapters/render-ios/build/proof-captures/style.height--length@px--1440x920.png",
-          "sha256": "39a46e09db61c7e1ef1ca68efe46de941e5daa614098434fbf6c682fe2cf69ad",
-          "width": 1206,
-          "height": 2622,
+          "sha256": "ce60aa7d10ac1f453511fb5fd69525c6432817878f9233d9cb6a21ba60bc83a7",
+          "width": 1170,
+          "height": 2532,
           "result": "pass",
           "errors": []
         }
@@ -65,18 +65,522 @@
         {
           "viewport": "390x844",
           "png": "adapters/render-ios/build/proof-captures/style.width--length@px--390x844.png",
-          "sha256": "cf153e895ceef2f7080d08fda2830987e831f27af545c2af38d9d7e759b40987",
-          "width": 1206,
-          "height": 2622,
+          "sha256": "43149e9cb25c5b7d69d1c9a3dcb264e807df91a8e2d06042e44ff68e234f862c",
+          "width": 1170,
+          "height": 2532,
           "result": "pass",
           "errors": []
         },
         {
           "viewport": "1440x920",
           "png": "adapters/render-ios/build/proof-captures/style.width--length@px--1440x920.png",
-          "sha256": "cf153e895ceef2f7080d08fda2830987e831f27af545c2af38d9d7e759b40987",
-          "width": 1206,
-          "height": 2622,
+          "sha256": "22d316aac1e6e6e2b2ad8cb6ff3c3337e87ff4e89105724c19521089ed5442ea",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.alignContent=center": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.alignContent=center",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.alignContent--center--390x844.png",
+          "sha256": "4e2c9f6041a8252b711121a3b4fdf5b7a3055ed32c49ecb93093ddfe19eebc0e",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.alignContent--center--1440x920.png",
+          "sha256": "4608528026dc189e56369626fa0250647d785350f3ff9dd0ca5fe73fc6bfb5b7",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.alignContent=end": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.alignContent=end",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.alignContent--end--390x844.png",
+          "sha256": "bebcd5e5347cc12b398efb9626874d418d805dfedc008173afb8b53f9103db77",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.alignContent--end--1440x920.png",
+          "sha256": "bebcd5e5347cc12b398efb9626874d418d805dfedc008173afb8b53f9103db77",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.alignContent=spaceAround": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.alignContent=spaceAround",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.alignContent--spaceAround--390x844.png",
+          "sha256": "dcdfdbe34bf51379d755abe5087ab81b7b6366553d2eafd14c6a6faa008d3107",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.alignContent--spaceAround--1440x920.png",
+          "sha256": "dcdfdbe34bf51379d755abe5087ab81b7b6366553d2eafd14c6a6faa008d3107",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.alignContent=spaceBetween": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.alignContent=spaceBetween",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.alignContent--spaceBetween--390x844.png",
+          "sha256": "22676c96cbfdcf00ecc0a824e0e38edf44402c0c402484585468ee20becc1f29",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.alignContent--spaceBetween--1440x920.png",
+          "sha256": "22676c96cbfdcf00ecc0a824e0e38edf44402c0c402484585468ee20becc1f29",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.alignContent=spaceEvenly": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.alignContent=spaceEvenly",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.alignContent--spaceEvenly--390x844.png",
+          "sha256": "10882e03116ea82d0a058364f1f468f980c317dc618f796339eea30a65907ac1",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.alignContent--spaceEvenly--1440x920.png",
+          "sha256": "10882e03116ea82d0a058364f1f468f980c317dc618f796339eea30a65907ac1",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.alignContent=start": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.alignContent=start",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.alignContent--start--390x844.png",
+          "sha256": "b01e846b9c228ed7c85c1543fae3f274bce5adb272e4aa02eddce8134b79f23c",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.alignContent--start--1440x920.png",
+          "sha256": "b01e846b9c228ed7c85c1543fae3f274bce5adb272e4aa02eddce8134b79f23c",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.alignContent=stretch": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.alignContent=stretch",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.alignContent--stretch--390x844.png",
+          "sha256": "6b7807c38a3276346ea5a9bfd97fc0dbe231d76ab6f29437fa18bbd27672e58d",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.alignContent--stretch--1440x920.png",
+          "sha256": "6b7807c38a3276346ea5a9bfd97fc0dbe231d76ab6f29437fa18bbd27672e58d",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.alignSelf=auto": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.alignSelf=auto",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.alignSelf--auto--390x844.png",
+          "sha256": "52691c8e37327ed961f90087dc425120e0600842dbbcbf7f81e68788b19f2264",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.alignSelf--auto--1440x920.png",
+          "sha256": "52691c8e37327ed961f90087dc425120e0600842dbbcbf7f81e68788b19f2264",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.alignSelf=center": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.alignSelf=center",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.alignSelf--center--390x844.png",
+          "sha256": "52691c8e37327ed961f90087dc425120e0600842dbbcbf7f81e68788b19f2264",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.alignSelf--center--1440x920.png",
+          "sha256": "52691c8e37327ed961f90087dc425120e0600842dbbcbf7f81e68788b19f2264",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.alignSelf=end": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.alignSelf=end",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.alignSelf--end--390x844.png",
+          "sha256": "afc6fec8358611b6bc8828061e3a94a7dabca7d30eb1b063ebfbabcb7b4e27c2",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.alignSelf--end--1440x920.png",
+          "sha256": "afc6fec8358611b6bc8828061e3a94a7dabca7d30eb1b063ebfbabcb7b4e27c2",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.alignSelf=start": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.alignSelf=start",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.alignSelf--start--390x844.png",
+          "sha256": "d03325b5ca586e1ec86063d38b6baec58d9f077615711f70c95686ecb98fdb77",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.alignSelf--start--1440x920.png",
+          "sha256": "d03325b5ca586e1ec86063d38b6baec58d9f077615711f70c95686ecb98fdb77",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.alignSelf=stretch": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.alignSelf=stretch",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.alignSelf--stretch--390x844.png",
+          "sha256": "c8aa75f59e88cb3612b8538b1a46c26eb9b577761592ae66b50491eb7e2e286a",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.alignSelf--stretch--1440x920.png",
+          "sha256": "c8aa75f59e88cb3612b8538b1a46c26eb9b577761592ae66b50491eb7e2e286a",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.justifyItems=center": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.justifyItems=center",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.justifyItems--center--390x844.png",
+          "sha256": "1dbefd4caf2b949b33fcf54e5d5f95bcf007ae929e3da2c98495f5e4f156e91f",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.justifyItems--center--1440x920.png",
+          "sha256": "1dbefd4caf2b949b33fcf54e5d5f95bcf007ae929e3da2c98495f5e4f156e91f",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.justifyItems=end": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.justifyItems=end",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.justifyItems--end--390x844.png",
+          "sha256": "a104872185ff29d406df47627f6f0eb6ba849eed129eb20777946ba6b25e8353",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.justifyItems--end--1440x920.png",
+          "sha256": "a104872185ff29d406df47627f6f0eb6ba849eed129eb20777946ba6b25e8353",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.justifyItems=start": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.justifyItems=start",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.justifyItems--start--390x844.png",
+          "sha256": "c05730ff9778928fab95858d0a94c9163699d7839c3e15258084018eafc622df",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.justifyItems--start--1440x920.png",
+          "sha256": "c05730ff9778928fab95858d0a94c9163699d7839c3e15258084018eafc622df",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.justifyItems=stretch": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.justifyItems=stretch",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.justifyItems--stretch--390x844.png",
+          "sha256": "5151b6ce7ccab9b4fd5c8a2199227850811b6a927edb803b3e93e23b397f7dd7",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.justifyItems--stretch--1440x920.png",
+          "sha256": "5151b6ce7ccab9b4fd5c8a2199227850811b6a927edb803b3e93e23b397f7dd7",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.justifySelf=auto": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.justifySelf=auto",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.justifySelf--auto--390x844.png",
+          "sha256": "1dbefd4caf2b949b33fcf54e5d5f95bcf007ae929e3da2c98495f5e4f156e91f",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.justifySelf--auto--1440x920.png",
+          "sha256": "1dbefd4caf2b949b33fcf54e5d5f95bcf007ae929e3da2c98495f5e4f156e91f",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.justifySelf=center": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.justifySelf=center",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.justifySelf--center--390x844.png",
+          "sha256": "1dbefd4caf2b949b33fcf54e5d5f95bcf007ae929e3da2c98495f5e4f156e91f",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.justifySelf--center--1440x920.png",
+          "sha256": "1dbefd4caf2b949b33fcf54e5d5f95bcf007ae929e3da2c98495f5e4f156e91f",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.justifySelf=end": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.justifySelf=end",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.justifySelf--end--390x844.png",
+          "sha256": "a104872185ff29d406df47627f6f0eb6ba849eed129eb20777946ba6b25e8353",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.justifySelf--end--1440x920.png",
+          "sha256": "a104872185ff29d406df47627f6f0eb6ba849eed129eb20777946ba6b25e8353",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.justifySelf=start": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.justifySelf=start",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.justifySelf--start--390x844.png",
+          "sha256": "c05730ff9778928fab95858d0a94c9163699d7839c3e15258084018eafc622df",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.justifySelf--start--1440x920.png",
+          "sha256": "c05730ff9778928fab95858d0a94c9163699d7839c3e15258084018eafc622df",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.justifySelf=stretch": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.justifySelf=stretch",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.justifySelf--stretch--390x844.png",
+          "sha256": "5151b6ce7ccab9b4fd5c8a2199227850811b6a927edb803b3e93e23b397f7dd7",
+          "width": 1170,
+          "height": 2532,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.justifySelf--stretch--1440x920.png",
+          "sha256": "5151b6ce7ccab9b4fd5c8a2199227850811b6a927edb803b3e93e23b397f7dd7",
+          "width": 1170,
+          "height": 2532,
           "result": "pass",
           "errors": []
         }
