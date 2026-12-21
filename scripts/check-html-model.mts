@@ -16,6 +16,7 @@ try {
     }),
   ) as { output: string };
   const model = JSON.parse(readFileSync(join(mapped.output, "source-model.json"), "utf8"));
+  assert.equal(model.environment?.scrollbar, undefined);
   const routes = new Set(model.screens.map((screen: { route?: string }) => screen.route));
   for (const route of ["/", "/about.html", "/#overlay:details-dialog"])
     assert.ok(routes.has(route), `route ${route}`);
@@ -98,6 +99,7 @@ try {
       (m: { width: number; height: number }) => m.width === width && m.height === height,
     );
     const expanded = read(dest, member.expandedModel);
+    assert.equal(expanded.environment.scrollbar.type, "overlay");
     assert.equal(expanded.screens.length, 2);
     for (const component of expanded.components) {
       const buttons: boolean[] = [];

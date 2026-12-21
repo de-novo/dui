@@ -19,6 +19,7 @@ import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
 import { normalizeRoutePath, pruneGraphToScreens } from "./lib/pagesGraph.ts";
 import { pruneSourceModelDoc, type ModelScreen, type SourceModelDoc } from "./lib/pagesModel.ts";
+import { preparePublicModel, assertPublicModel } from "./lib/pagesPublicModel.ts";
 import { decodeOverview } from "./lib/overview.ts";
 
 const root = process.cwd();
@@ -180,6 +181,7 @@ function exportRunToArchive(
   enriched = enrichGraph(runDir),
 ): { cells: number; verified: number } {
   fs.mkdirSync(dest, { recursive: true });
+  assertPublicModel(enriched, [homeDir, runDir]);
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(enriched));
   fs.writeFileSync(path.join(dest, "overview.json"), JSON.stringify(decodeOverview(enriched)));
 
@@ -191,16 +193,22 @@ function exportRunToArchive(
   if (auditRes.stdout.trim()) {
     const audit = JSON.parse(auditRes.stdout);
     delete audit.run; // Absolute path to the build machine's temporary archive.
+    assertPublicModel(audit, [homeDir, runDir]);
     fs.writeFileSync(path.join(dest, "audit.json"), JSON.stringify(audit));
   }
 
   if (fs.existsSync(path.join(runDir, "source-model.json"))) {
-    fs.copyFileSync(path.join(runDir, "source-model.json"), path.join(dest, "source-model.json"));
+    publishModel(
+      path.join(runDir, "source-model.json"),
+      path.join(dest, "source-model.json"),
+      homeDir,
+    );
   }
   if (!enriched.viewportModels && fs.existsSync(path.join(runDir, "expanded-model.json"))) {
-    fs.copyFileSync(
+    publishModel(
       path.join(runDir, "expanded-model.json"),
       path.join(dest, "expanded-model.json"),
+      homeDir,
     );
   }
 
@@ -405,14 +413,15 @@ function selectKeepScreenIds(
 
 // Capture runs can contain only browser evidence. Map the same sources separately
 // so the GPUI graph always names real model screens and their relationships.
+type PagesModelOptions = { maxScreens?: number; startPath?: string; executeAdmin?: boolean };
+
 async function exportModel(
   key: string,
   args: string[],
   archiveDir: string,
   home: string,
-  options?: { maxScreens?: number; startPath?: string },
+  options?: PagesModelOptions,
 ) {
-  const adapter = path.join(root, "adapters/render-gpui");
   const res = await runCommandAsync(binary, ["map", ...args], {
     env: { ...process.env, HOME: home },
     timeoutMs: 300_000,
@@ -426,18 +435,34 @@ async function exportModel(
       `dui map failed for ${key}: ${report.sourceModelError ?? (res.stderr || res.stdout)}`,
     );
   }
+  await exportMappedModel(key, report.output, archiveDir, home, options);
+}
+
+export async function exportMappedModel(
+  key: string,
+  runDir: string,
+  archiveDir: string,
+  home: string,
+  options?: PagesModelOptions,
+) {
+  const adapter = path.join(root, "adapters/render-gpui");
   const dest = path.join(archiveDir, key);
   fs.mkdirSync(dest, { recursive: true });
-  let graph = JSON.parse(fs.readFileSync(path.join(report.output, "graph.json"), "utf8")) as Record<
+  let graph = JSON.parse(fs.readFileSync(path.join(runDir, "graph.json"), "utf8")) as Record<
     string,
     unknown
   >;
-  for (const file of ["source-model.json", "source-inputs.json"]) {
-    const source = path.join(report.output, file);
-    if (fs.existsSync(source)) fs.copyFileSync(source, path.join(dest, file));
+  delete graph.sourceInputs;
+  if (key === "workspace") {
+    fs.copyFileSync(
+      path.join(adapter, "fixtures/showcase/workspace/source-inputs.json"),
+      path.join(dest, "source-inputs.json"),
+    );
+    graph.sourceInputs = "source-inputs.json";
   }
-  const sourceModelPath = path.join(dest, "source-model.json");
-  const expandedModelPath = path.join(report.output, "expanded-model.json");
+  const sourceModelPath = path.join(runDir, "source-model.json");
+  const expansionInput = path.join(runDir, "pages-source-model.json");
+  const expandedModelPath = path.join(runDir, "expanded-model.json");
   if (!fs.existsSync(sourceModelPath) || !fs.existsSync(expandedModelPath)) {
     throw new Error(`dui map did not emit source-model.json and expanded-model.json for ${key}`);
   }
@@ -477,18 +502,28 @@ async function exportModel(
       preferredRoutes,
     );
     const prunedSource = pruneSourceModelDoc(sourceDoc, keepScreenIds);
-    fs.writeFileSync(sourceModelPath, JSON.stringify(prunedSource));
+    fs.writeFileSync(expansionInput, JSON.stringify(prunedSource));
     graph = pruneGraphToScreens(graph, prunedSource.screens ?? []);
     keptScreens = prunedSource.screens?.length ?? 0;
+  } else {
+    // Keep assets and local execution inputs beside the private CLI input.
+    fs.copyFileSync(sourceModelPath, expansionInput);
   }
-  // Keep relative input assets, fonts and ancestry proofs beside the CLI input.
-  // The map run lives in the build's private HOME, outside the published site.
-  const expansionInput = path.join(report.output, "pages-source-model.json");
-  fs.copyFileSync(sourceModelPath, expansionInput);
-  await expandViewports(key, expansionInput, dest, home, keptScreens, graph);
+  publishModel(expansionInput, path.join(dest, "source-model.json"), home);
+  assertPublicModel(graph, [home, runDir]);
+  await expandViewports(key, expansionInput, dest, home, keptScreens, graph, options?.executeAdmin);
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(graph));
   fs.writeFileSync(path.join(dest, "overview.json"), JSON.stringify(decodeOverview(graph)));
   console.log(`[pages-demo] exported model for ${key}: ${keptScreens}/${totalScreens} screens`);
+}
+
+function publishModel(input: string, output: string, home: string, expanded = false) {
+  const model = JSON.parse(fs.readFileSync(input, "utf8"));
+  if (expanded && model.environment?.scrollbar?.type !== "overlay")
+    throw Error("Missing Pages overlay environment");
+  preparePublicModel(model);
+  assertPublicModel(model, [home, path.dirname(input), root, os.homedir()]);
+  fs.writeFileSync(output, JSON.stringify(model));
 }
 
 async function expandViewports(
@@ -498,14 +533,22 @@ async function expandViewports(
   home: string,
   keptScreens: number,
   graph: Record<string, unknown>,
+  executeAdmin = false,
 ) {
-  // Expand sequentially after pruning. Only a single viewport model is resident
-  // in the CLI and no expanded trees need to round-trip through JavaScript.
+  // Only the pinned admin demo may execute its existing local map artifacts.
+  const runDir = path.dirname(expansionInput);
+  const execute =
+    executeAdmin &&
+    key === "next-shadcn-admin" &&
+    ["snapshot.json", "source-inputs.json", "browserless-next"].every((file) =>
+      fs.existsSync(path.join(runDir, file)),
+    );
   const viewportModels = [
     { width: 390, height: 844, expandedModel: "expanded-model.json" },
     { width: 1440, height: 920, expandedModel: "expanded-model-1440x920.json" },
   ];
   for (const { width, height, expandedModel } of viewportModels) {
+    const output = path.join(runDir, "pages-" + expandedModel);
     const result = await runCommandAsync(
       binary,
       [
@@ -517,7 +560,10 @@ async function expandViewports(
         "--height",
         String(height),
         "--out",
-        path.join(dest, expandedModel),
+        output,
+        "--scrollbar",
+        "overlay",
+        ...(execute ? ["--execute"] : []),
       ],
       { env: { ...process.env, HOME: home }, timeoutMs: 300_000 },
     );
@@ -526,6 +572,20 @@ async function expandViewports(
         `Failed to expand ${key} at ${width}×${height}: ${result.stderr || result.stdout}`,
       );
     }
+    if (execute) {
+      const diagnostics = JSON.parse(result.stdout).execution;
+      if (
+        !diagnostics ||
+        ![diagnostics.executed, diagnostics.unverified, diagnostics.staticFallback].every(
+          (n) => Number.isSafeInteger(n) && n >= 0,
+        ) ||
+        diagnostics.unverified > diagnostics.executed ||
+        diagnostics.executed + diagnostics.staticFallback !== keptScreens
+      )
+        throw Error("Invalid Pages execution diagnostics for " + key);
+      console.log("[pages-demo]", key, width, diagnostics);
+    }
+    publishModel(output, path.join(dest, expandedModel), home, true);
   }
   graph.viewportModels = viewportModels;
   graph.expandedModel = viewportModels[0]!.expandedModel;
@@ -631,6 +691,7 @@ async function main() {
             buildProject(spec, repoDir);
           }
           await exportModel(spec.key, [repoDir], archiveDir, subHome, {
+            executeAdmin: spec.key === "next-shadcn-admin",
             maxScreens: spec.archive.maxRoutes ?? 10,
             startPath: spec.archive.startPath || spec.route || "/",
           });
