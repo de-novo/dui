@@ -7,6 +7,7 @@ pub(super) struct Selection {
     selected: Eval,
     matching: bool,
     matches: usize,
+    unknown_item: bool,
     labels: Vec<String>,
     displays: Vec<String>,
 }
@@ -51,7 +52,8 @@ impl Expander<'_> {
                     None => continue,
                     _ => None,
                 }
-            } else if frame.matches == 1
+            } else if !frame.unknown_item
+                && frame.matches == 1
                 && let [label] = frame.labels.as_slice()
             {
                 Some(label)
@@ -104,6 +106,7 @@ impl Expander<'_> {
                 selected,
                 matching: false,
                 matches: 0,
+                unknown_item: false,
                 labels: Vec::new(),
                 displays: Vec::new(),
             });
@@ -124,6 +127,7 @@ impl Expander<'_> {
         let frame = self.selection.as_mut().expect("active selection");
         let previous = frame.matching;
         if let Some(item) = item {
+            frame.unknown_item |= !item.known;
             frame.matching =
                 item.known && frame.selected.known && same_json(&item.value, &frame.selected.value);
             frame.matches += usize::from(frame.matching);

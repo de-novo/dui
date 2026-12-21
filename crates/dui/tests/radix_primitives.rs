@@ -1351,6 +1351,12 @@ export function Partial({suffix}: any) {
     <S.Item value="x"><S.ItemText>Prefix {suffix}</S.ItemText></S.Item>
   </S.Content></S.Root>;
 }
+export function Ambiguous({other}: any) {
+  return <S.Root defaultValue="x"><S.Value/><S.Content>
+    <S.Item value="x"><S.ItemText>First</S.ItemText></S.Item>
+    <S.Item value={other}><S.ItemText>Second</S.ItemText></S.Item>
+  </S.Content></S.Root>;
+}
 export function Duplicate() {
   return <S.Root defaultValue="x"><S.Value/><S.Content>
     <S.Item value="x"><S.ItemText>First</S.ItemText></S.Item>
@@ -1368,7 +1374,7 @@ export function Nested() {
 "#;
     let dir = fixture_with_packages(&[("radix-ui", "1.8.1")], source);
     let model = extract_model(dir.path());
-    for name in ["Partial", "Duplicate"] {
+    for name in ["Partial", "Duplicate", "Ambiguous"] {
         let text = expanded_text(&expand(&model, name, InputValues::default()));
         assert!(text.contains("unresolved selected label"));
         assert!(!text.contains("Prefix") && !text.contains("First") && !text.contains("Second"));
