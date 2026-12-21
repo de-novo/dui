@@ -209,6 +209,15 @@ fn fallback_text_runs(
         return Vec::new();
     }
     let families = shared_text_families(family);
+    let available_families: Vec<String> = families
+        .iter()
+        .filter(|candidate| family_is_available(text_system, candidate))
+        .cloned()
+        .collect();
+    let default_family = available_families
+        .first()
+        .cloned()
+        .unwrap_or_else(|| PLATFORM_SANS_FAMILY.to_owned());
     let mut pieces: Vec<(String, String)> = Vec::new();
     let mut current_family: Option<String> = None;
     let mut current_text = String::new();
@@ -216,7 +225,7 @@ fn fallback_text_runs(
         let selected = if joins_neighboring_glyphs(character) && current_family.is_some() {
             current_family.clone()
         } else {
-            families
+            available_families
                 .iter()
                 .find(|family| font_supports_char(text_system, family, weight, italic, character))
                 .cloned()
@@ -225,7 +234,7 @@ fn fallback_text_runs(
             pieces.push((
                 current_family
                     .clone()
-                    .unwrap_or_else(|| families[0].clone()),
+                    .unwrap_or_else(|| default_family.clone()),
                 std::mem::take(&mut current_text),
             ));
         }
@@ -234,14 +243,20 @@ fn fallback_text_runs(
     }
     if !current_text.is_empty() {
         pieces.push((
-            current_family.unwrap_or_else(|| families[0].clone()),
+            current_family.unwrap_or_else(|| default_family.clone()),
             current_text,
         ));
     }
     pieces
         .into_iter()
         .map(|(family, piece)| {
-            let font = cascading_gpui_font(&family, weight, italic, &families, variant_numeric);
+            let font = cascading_gpui_font(
+                &family,
+                weight,
+                italic,
+                &available_families,
+                variant_numeric,
+            );
             text_run(font, piece.len())
         })
         .collect()
@@ -660,6 +675,22 @@ pub struct SharedPaintContext {
     pub(crate) unresolved_marker_colors: BTreeSet<String>,
 }
 
+// Most boxes only need the tag for painting and the location for inspection.
+// Cloning every ancestor's children here retains overlapping copies of the tree.
+fn paint_node(node: &Value) -> Value {
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    if is_control_tag(tag) || matches!(tag, "svg" | "img") {
+        // Controls read option/descendant text and SVG painting walks its children.
+        return node.clone();
+    }
+    Value::Object(
+        ["tag", "location"]
+            .into_iter()
+            .filter_map(|key| node.get(key).map(|value| (key.to_owned(), value.clone())))
+            .collect(),
+    )
+}
+
 fn collect_shared_styles(
     node: &Value,
     parent_opacity: f32,
@@ -716,7 +747,7 @@ fn collect_shared_styles(
                 context
                     .styles
                     .insert(id.to_owned(), computed.values.clone());
-                context.nodes.insert(id.to_owned(), node.clone());
+                context.nodes.insert(id.to_owned(), paint_node(node));
                 if let Some(color) = node.get("marker").and_then(|marker| marker.get("color")) {
                     match resolve_style_value(
                         color,
@@ -752,7 +783,7 @@ fn collect_shared_styles(
             if let Some(id) = node.get("id").and_then(Value::as_str) {
                 context.opacities.insert(id.into(), parent_opacity);
                 context.styles.insert(id.to_owned(), parent_values.clone());
-                context.nodes.insert(id.to_owned(), node.clone());
+                context.nodes.insert(id.to_owned(), paint_node(node));
             }
         }
         "fragment" => {
@@ -1136,15 +1167,19 @@ fn control_is_styled(node: &Value) -> bool {
         })
 }
 
+fn is_control_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "button" | "input" | "select" | "textarea" | "meter" | "progress"
+    )
+}
+
 /// Whether a form control keeps native-looking chrome: it must be a control element with
 /// no author box styling and an `appearance` that is absent, `auto` or a native keyword.
 /// Everything else is painted as a plain CSS box.
 fn control_native_chrome(node: &Value, values: &BTreeMap<String, crate::RValue>) -> bool {
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
-    if !matches!(
-        tag,
-        "button" | "input" | "select" | "textarea" | "meter" | "progress"
-    ) {
+    if !is_control_tag(tag) {
         return false;
     }
     if control_is_styled(node) {
@@ -2866,6 +2901,24 @@ mod tests {
             keyword(&context.styles["shown"], "visibility"),
             Some("visible")
         );
+    }
+
+    #[test]
+    fn paint_cache_preserves_inspection_and_control_content_without_copying_ancestors() {
+        let location = json!({"file":"app.tsx","line":7,"column":3});
+        let leaf = json!({"kind":"text","id":"leaf","location":location});
+        let select = json!({"kind":"element","id":"control","tag":"select","children":[leaf]});
+        let svg = json!({"kind":"element","id":"icon","tag":"svg","children":[]});
+        let model = json!({"components":[{"root":{"kind":"element","id":"parent","tag":"div",
+            "location":location,"children":[select,svg]}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        assert_eq!(
+            context.nodes["parent"],
+            json!({"tag":"div","location":location})
+        );
+        assert_eq!(context.nodes["leaf"]["location"], location);
+        assert_eq!(context.nodes["control"], select);
+        assert_eq!(context.nodes["icon"], svg);
     }
 
     #[test]
