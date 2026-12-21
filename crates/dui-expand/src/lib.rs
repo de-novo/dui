@@ -7464,6 +7464,18 @@ impl<'a> Expander<'a> {
                 ..root.clone()
             })
         });
+        // A partially known style object may not serialize as a literal. Its
+        // absence from the serialized props must not prove the absence of style.
+        let has_style = resolved.contains_key("style");
+        let mut props = Self::props_model(resolved);
+        if has_style {
+            props
+                .entry("style".into())
+                .or_insert_with(|| sm::Expr::Opaque {
+                    text: "unproven runtime value".into(),
+                    reads: vec![],
+                });
+        }
         vec![sm::Node::Element(sm::Element {
             prop_sources: vec![],
             id: instance_id,
@@ -7472,7 +7484,7 @@ impl<'a> Expander<'a> {
             role_provenance: role_provenance.cloned(),
             module,
             package,
-            props: Self::props_model(resolved),
+            props,
             class_evidence,
             style: resolved_style,
             unresolved_style,

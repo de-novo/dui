@@ -1696,6 +1696,12 @@ fn build_tree(
                         classes = ClassEvidence::Closed(known.clone());
                     }
                 }
+                // A closed instance without a style prop has ruled out inline
+                // overrides from source spreads. Keep source evidence for open
+                // instances and for styles that were only partly evaluated.
+                let style_source = source.filter(|_| {
+                    instance_attrs_closed != Some(true) || element.props.contains_key("style")
+                });
                 let index = elements.len();
                 let empty = if element.children.is_empty() {
                     Tri::Yes
@@ -1723,15 +1729,15 @@ fn build_tree(
                     children_unknown: false,
                     rendered: Tri::Maybe,
                     inline_style_possible: inline_style_possible(element)
-                        || matches!(source, Some(sm::Node::Element(source)) if inline_style_possible(source)),
+                        || matches!(style_source, Some(sm::Node::Element(source)) if inline_style_possible(source)),
                     inline_axis_possible: inline_axis_override_possible(element)
-                        || matches!(source, Some(sm::Node::Element(source)) if inline_axis_override_possible(source)),
+                        || matches!(style_source, Some(sm::Node::Element(source)) if inline_axis_override_possible(source)),
                     inline_logical_size_possible: inline_logical_size_override_possible(element)
-                        || matches!(source, Some(sm::Node::Element(source)) if inline_logical_size_override_possible(source)),
+                        || matches!(style_source, Some(sm::Node::Element(source)) if inline_logical_size_override_possible(source)),
                     inline_container_type_possible: inline_container_property_possible(element, true)
-                        || matches!(source, Some(sm::Node::Element(source)) if inline_container_property_possible(source, true)),
+                        || matches!(style_source, Some(sm::Node::Element(source)) if inline_container_property_possible(source, true)),
                     inline_container_name_possible: inline_container_property_possible(element, false)
-                        || matches!(source, Some(sm::Node::Element(source)) if inline_container_property_possible(source, false)),
+                        || matches!(style_source, Some(sm::Node::Element(source)) if inline_container_property_possible(source, false)),
                     inline_display: element.style.iter().any(|declaration| {
                         declaration.property == sm::StyleProperty::Display
                             && declaration.from.syntax != sm::StyleSyntax::Stylesheet

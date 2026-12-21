@@ -14977,3 +14977,48 @@ fn html_rendering_ua_inherited_resets_stop_parent_bleed_through() {
         "summary must not falsely inherit parent list-style-position inside: {summary:#?}"
     );
 }
+
+#[test]
+fn named_container_uses_evaluated_spread_evidence() {
+    for (spread, closed) in [
+        (json!({"kind":"literal","value":{"title":"example"}}), true),
+        (json!({"kind":"opaque","text":"unknown"}), false),
+        (
+            json!({"kind":"literal","value":{"style":{"containerType":"normal"}}}),
+            false,
+        ),
+    ] {
+        let mut source = generated_source(
+            "
+            .panel { container-type: inline-size; container-name: outer; }
+            .glyph { display: none; }
+            @container outer (width >= 540px) { .glyph { display: block; } }
+        ",
+        );
+        close_static_document(&mut source);
+        let sm::Node::Element(panel) = &mut source.components[0].root else {
+            panic!("panel")
+        };
+        panel.prop_sources = vec![serde_json::from_value(spread).expect("spread")];
+        for (size, expected) in [(539., "none"), (540., "block")] {
+            let expanded = expand_with_container_sizes(
+                &source,
+                Some(900.),
+                BTreeMap::from([("dui-expand/root/0".into(), size)]),
+            );
+            let glyph = target(&expanded.model);
+            let display = style_value(&glyph, sm::StyleProperty::Display);
+            if closed {
+                assert!(
+                    matches!(display, Some(sm::StyleValue::Keyword { value }) if value == expected),
+                    "{display:?}"
+                );
+            } else {
+                assert!(
+                    matches!(display, Some(sm::StyleValue::Unresolved { .. })),
+                    "{display:?}"
+                );
+            }
+        }
+    }
+}
