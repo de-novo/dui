@@ -24826,6 +24826,10 @@ const observer=new IntersectionObserver(entries=>{
     if(!entry.isIntersecting) continue;
     if(entry.intersectionRatio>=0.5){
       entry.target.removeAttribute('no-intersect');
+      if (!entry.target.hasAttribute('style')) {
+        entry.target.style.animationDelay='40ms';
+        entry.target.style.transitionDelay='40ms';
+      }
       order.push(`${entry.target.id}:${entry.target.localName}:${Math.round(entry.boundingClientRect.width)}`);
       full.push(entry.target.id);
       observer.unobserve(entry.target);
@@ -24902,19 +24906,26 @@ for(const el of reveals) observer.observe(el);
 #[test]
 fn observer_reuse_invalidates_on_layout_selector_mutated_subtree_and_uncontained_text() {
     // 1. Attribute selector shifting a later sibling must invalidate reuse and report true shifted y.
-    {
+    for (selector, mutation) in [
+        (
+            r#"[data-shift="on"]"#,
+            "host.setAttribute('data-shift','on');",
+        ),
+        (
+            ".unused",
+            "first.style.animationDelay='40ms';first.style.height='300px';",
+        ),
+    ] {
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
-        write_fixture(
-            root,
-            r#"
+        let script = r#"
 const style=document.createElement('style');
 style.textContent=`
   body { margin: 0; }
   @keyframes fadeIn { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
   .anim { animation: fadeIn 500ms infinite; }
   [no-intersect] { animation: none; opacity: 0; }
-  [data-shift="on"] .later { margin-top: 240px; }
+  SELECTOR .later { margin-top: 240px; }
 `;
 document.head.appendChild(style);
 const host=document.body.appendChild(document.createElement('main'));
@@ -24931,7 +24942,7 @@ const obs=new IntersectionObserver(entries=>{
     if(!e.isIntersecting) continue;
     e.target.removeAttribute('no-intersect');
     if(e.target===first){
-      host.setAttribute('data-shift','on');
+      MUTATION
       obs.unobserve(first);
     }else{
       host.dataset.secondPageTop=String(Math.round(e.boundingClientRect.top+window.scrollY));
@@ -24941,14 +24952,14 @@ const obs=new IntersectionObserver(entries=>{
 });
 obs.observe(first);
 obs.observe(second);
-"#,
-        );
+"#.replace("SELECTOR", selector).replace("MUTATION", mutation);
+        write_fixture(root, &script);
         let path = root.join("report.json");
         let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
         assert_eq!(response["execution"]["status"], "executed", "{stderr}");
         let report = report_json(&path);
         let html = report["html"].as_str().expect("document");
-        // Without shift: 60 + 820 = 880. With `[data-shift="on"] ~ .later { margin-top: 240px }`: 1120.
+        // Each mutation moves the second target from 880 to 1120.
         assert!(
             html.contains(r#"data-second-page-top="1120""#),
             "shifted target must not reuse pre-shift geometry: {html}"

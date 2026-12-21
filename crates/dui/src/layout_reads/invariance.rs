@@ -41,6 +41,7 @@ enum SelectorReach {
 pub(crate) struct SnapshotInvariance {
     pub(crate) contained_subtrees: BTreeSet<String>,
     pub(crate) attributes_complete: bool,
+    pub(crate) animation_preserves_layout: bool,
     pub(crate) layout_attributes: BTreeSet<String>,
     pub(crate) subtree_visual_attributes: BTreeSet<String>,
     pub(crate) layout_classes: BTreeSet<String>,
@@ -52,6 +53,7 @@ impl SnapshotInvariance {
         json!({
             "containedSubtrees": self.contained_subtrees,
             "attributesComplete": self.attributes_complete,
+            "animationPreservesLayout": self.animation_preserves_layout,
             "layoutAttributes": self.layout_attributes,
             "subtreeVisualAttributes": self.subtree_visual_attributes,
             "layoutClasses": self.layout_classes,
@@ -152,6 +154,7 @@ pub(crate) fn build_invariance<'a>(
         }
         None => return inv,
     };
+    inv.animation_preserves_layout = animation_bound != RuleEffect::Layout;
     // Inline styles on elements can also reference `attr(...)`.
     for element in elements {
         for decl in &element.style {
@@ -401,6 +404,7 @@ mod tests {
             [data-shift="on"] ~ .target { margin-top: 240px; }
             [data-flip] ~ .later { transform: translateY(40px); }
             .wrap:has([data-open]) .item { transform: scale(0.9); }
+            [style] .shifted { margin-top: 240px; }
             .tall { height: 200px; }
             "#,
         );
@@ -419,6 +423,8 @@ mod tests {
         assert!(!inv.layout_attributes.contains("no-intersect"));
         assert!(inv.subtree_visual_classes.contains("intersect-fade"));
         assert!(inv.subtree_visual_classes.contains("flipped"));
+        assert!(inv.animation_preserves_layout);
+        assert!(inv.layout_attributes.contains("style"));
         assert!(inv.layout_attributes.contains("data-shift"));
         assert!(inv.layout_attributes.contains("data-flip"));
         assert!(inv.layout_attributes.contains("data-open"));
@@ -441,6 +447,7 @@ mod tests {
         );
         let inv = build_invariance(BTreeSet::new(), Some(&cascade), false, std::iter::empty());
         assert!(inv.attributes_complete);
+        assert!(!inv.animation_preserves_layout);
         assert!(inv.layout_attributes.contains("no-intersect"));
     }
 

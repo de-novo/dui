@@ -3006,6 +3006,7 @@ function processEquivalentRecords(state, records) {
     attributesComplete, layoutAttributes, subtreeVisualAttributes,
     layoutClasses, subtreeVisualClasses,
   } = state;
+  const addedTimings = new Set();
   for (const record of records) {
     if (record.type === 'characterData') {
       const ownerTag = record.target?.parentElement?.localName;
@@ -3066,6 +3067,24 @@ function processEquivalentRecords(state, records) {
         if (subtreeVisual) invalidatedSubtrees.add(target);
         continue;
       }
+      if (attr === 'style' && state.animationPreservesLayout) {
+        // A newly added inline declaration list cannot have removed layout
+        // properties. Inspect the final CSSOM once for the whole synchronous
+        // batch. A delay changes when a transition starts, not its target.
+        if (addedTimings.has(target)) continue;
+        if (record.oldValue !== null) return false;
+        const style = target.style;
+        if (!style.length || style.cssText !== target.getAttribute('style')) return false;
+        for (let i = 0; i < style.length; i++) {
+          const property = style.item(i);
+          // CSSOM may expand animation-delay into start and end longhands.
+          if (property !== 'animation-delay' && property !== 'animation-delay-start' &&
+              property !== 'animation-delay-end' && property !== 'transition-delay') return false;
+        }
+        addedTimings.add(target);
+        invalidatedSubtrees.add(target);
+        continue;
+      }
       if (!isSafeNonPresentationalAttribute(attr)) return false;
       continue;
     }
@@ -3105,6 +3124,7 @@ function saveEquivalentLayout(doc, digest, reply) {
     mutatedContainedRoots: new Set(),
     invalidatedSubtrees: new Set(),
     attributesComplete: inv.attributesComplete === true,
+    animationPreservesLayout: inv.animationPreservesLayout === true,
     layoutAttributes: new Set(Array.isArray(inv.layoutAttributes) ? inv.layoutAttributes : []),
     subtreeVisualAttributes: new Set(Array.isArray(inv.subtreeVisualAttributes) ? inv.subtreeVisualAttributes : []),
     layoutClasses: new Set(Array.isArray(inv.layoutClasses) ? inv.layoutClasses : []),
