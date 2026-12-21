@@ -1,4 +1,5 @@
 // Check static landing pages, archive evidence and the shipped GPUI WebAssembly viewer.
+import { expandedHeading, type HeadingModel } from "./lib/pagesHeading.ts";
 import { assertPublicModel } from "./lib/pagesPublicModel.ts";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import assert from "node:assert/strict";
@@ -22,6 +23,11 @@ const validateModel = new Ajv2020({ strict: false }).compile(
 const siteDir = path.resolve(root, process.env.DUI_SITE_DIR || "site");
 const demoDir = path.join(siteDir, "demo");
 const archiveDir = path.join(demoDir, "archive");
+
+const products = [
+  { path: "/en/products/tea", locale: "en", title: "Green tea" },
+  { path: "/ko/products/rice", locale: "ko", title: "이천 쌀" },
+];
 
 type Entry = {
   key: string;
@@ -131,9 +137,7 @@ function verifyArchives(): Summary[] {
         assert(fs.existsSync(modelPath), `Missing ${name} for GPUI project ${run.key}`);
         const model = JSON.parse(fs.readFileSync(modelPath, "utf8")) as {
           environment?: { scrollbar?: { type: string } };
-          screens?: unknown[];
-          components?: unknown[];
-        };
+        } & HeadingModel;
         assert(
           Array.isArray(model.screens) &&
             model.screens.length > 0 &&
@@ -148,6 +152,14 @@ function verifyArchives(): Summary[] {
         );
         if (name !== "source-model.json")
           assert.equal(model.environment?.scrollbar?.type, "overlay", run.key + "/" + name);
+        if (run.key === "locale-products" && name !== "source-model.json") {
+          for (const product of products)
+            assert.equal(
+              expandedHeading(model, product.path),
+              product.title,
+              name + " " + product.path,
+            );
+        }
         if (name === "expanded-model.json") modelScreens = model.screens.length;
       }
       if (run.key === "workspace" || run.key === "dispatch") {
@@ -157,10 +169,6 @@ function verifyArchives(): Summary[] {
       }
     }
     if (run.key === "locale-products") {
-      const products = [
-        { path: "/en/products/tea", locale: "en", title: "Green tea" },
-        { path: "/ko/products/rice", locale: "ko", title: "이천 쌀" },
-      ];
       assert.deepEqual(
         graph.screenDiscovery?.routeStates?.rows?.map((row) => row.path).sort(),
         products.map((product) => product.path),

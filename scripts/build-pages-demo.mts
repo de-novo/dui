@@ -516,7 +516,15 @@ export async function exportMappedModel(
   }
   publishModel(expansionInput, path.join(dest, "source-model.json"), home);
   assertPublicModel(graph, [home, runDir]);
-  await expandViewports(key, expansionInput, dest, home, keptScreens, graph, options?.executeAdmin);
+  await expandViewports(
+    key,
+    expansionInput,
+    dest,
+    home,
+    keptScreens,
+    graph,
+    options?.executeAdmin ? "next-shadcn-admin" : undefined,
+  );
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(graph));
   fs.writeFileSync(path.join(dest, "overview.json"), JSON.stringify(decodeOverview(graph)));
   console.log(`[pages-demo] exported model for ${key}: ${keptScreens}/${totalScreens} screens`);
@@ -538,13 +546,12 @@ async function expandViewports(
   home: string,
   keptScreens: number,
   graph: Record<string, unknown>,
-  executeAdmin = false,
+  executionTarget?: "next-shadcn-admin" | "locale-products",
 ) {
-  // Only the pinned admin demo may execute its existing local map artifacts.
+  // Only explicitly selected demos may execute their own retained build artifacts.
   const runDir = path.dirname(expansionInput);
   const execute =
-    executeAdmin &&
-    key === "next-shadcn-admin" &&
+    key === executionTarget &&
     ["snapshot.json", "source-inputs.json", "browserless-next"].every((file) =>
       fs.existsSync(path.join(runDir, file)),
     );
@@ -609,6 +616,7 @@ export async function exportCapturedModel(
   dest: string,
   home: string,
   licenseSourceDir?: string,
+  executionTarget?: "locale-products",
 ) {
   const graph = enrichGraph(runDir);
   const input = path.join(runDir, "source-model.json");
@@ -616,7 +624,7 @@ export async function exportCapturedModel(
   const count = model.screens?.length ?? 0;
   if (!count) throw Error("Captured model has no screens");
   fs.mkdirSync(dest, { recursive: true });
-  await expandViewports(path.basename(dest), input, dest, home, count, graph);
+  await expandViewports(path.basename(dest), input, dest, home, count, graph, executionTarget);
   return exportRunToArchive(runDir, dest, home, licenseSourceDir, graph);
 }
 
@@ -772,6 +780,7 @@ async function main() {
         path.join(archiveDir, key),
         home,
         root,
+        key,
       );
       console.log(`[pages-demo] exported ${key}: ${stats.verified}/${stats.cells} verified`);
       runs.push({
