@@ -1882,7 +1882,15 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
         let root = root_buf.as_path();
         let spec = spec_buf.as_path();
         let output = output_buf.as_deref();
-        let mut result = archive::capture(root, spec, output, Capture::Run { force });
+        let mut result = archive::capture(
+            root,
+            spec,
+            output,
+            Capture::Run {
+                force,
+                inventory: None,
+            },
+        );
         if let Some(base_ref) = changed_since {
             let reply_ref = match &mut result {
                 Ok(body) | Err((5, body)) => Some(body),
