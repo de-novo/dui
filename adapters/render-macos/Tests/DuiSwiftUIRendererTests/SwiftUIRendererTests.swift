@@ -616,6 +616,33 @@ final class SwiftUIRendererTests: XCTestCase {
     }
 
     @MainActor
+    func testDefiniteColumnStretchIgnoresOversizedSibling() throws {
+        let result = try renderWithDiagnostics(rootJSON: """
+        {"kind":"element","id":"root","tag":"div","style":[
+          {"property":"display","value":{"kind":"keyword","value":"flex"}},
+          {"property":"direction","value":{"kind":"keyword","value":"column"}},
+          {"property":"width","value":{"kind":"length","value":200,"unit":"px"}},
+          {"property":"height","value":{"kind":"length","value":120,"unit":"px"}}
+        ],"children":[
+          {"kind":"element","id":"wide","tag":"div","style":[
+            {"property":"width","value":{"kind":"length","value":500,"unit":"px"}},
+            {"property":"height","value":{"kind":"length","value":20,"unit":"px"}}
+          ],"children":[]},
+          {"kind":"element","id":"flexible","tag":"div","style":[
+            {"property":"grow","value":{"kind":"number","value":1}}
+          ],"children":[]},
+          {"kind":"element","id":"explicit","tag":"div","style":[
+            {"property":"alignSelf","value":{"kind":"keyword","value":"stretch"}},
+            {"property":"height","value":{"kind":"length","value":20,"unit":"px"}}
+          ],"children":[]}
+        ]}
+        """)
+        XCTAssertEqual(try XCTUnwrap(result.frames["wide"]).width, 500, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(result.frames["flexible"]).width, 200, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(result.frames["explicit"]).width, 200, accuracy: 1)
+    }
+
+    @MainActor
     func testSecondaryAlignmentAlignSelfInFlexAndGrid() throws {
         func flexRoot(alignItems: String, alignSelf: String, explicitHeight: Bool) -> String {
             let heightDecl = explicitHeight ? #"{"property":"height","value":{"kind":"length","value":40,"unit":"px"}},"# : ""

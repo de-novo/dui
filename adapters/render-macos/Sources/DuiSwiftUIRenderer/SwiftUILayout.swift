@@ -213,7 +213,9 @@ struct DuiFlexLayout: Layout {
         var distributedLineGap = lineGap
         var lineCrossSizes = lines.map(\.cross)
         if !wrapping, lines.count == 1, let availableCross {
-            lineCrossSizes[0] = max(lines[0].cross, availableCross)
+            // Oversized content may overflow a definite single line without
+            // expanding the stretch proposal for its siblings.
+            lineCrossSizes[0] = availableCross
         } else if !lines.isEmpty, freeCross > 0 {
             switch alignContent {
             case "center":
