@@ -1,5 +1,5 @@
 {
-  "count": 654,
+  "count": 743,
   "cells": [
     {
       "cell": "style.width=length:px",
@@ -5024,11 +5024,218 @@
       "mapping": "adapter resolves the radius and clips the bottomleft corner to the corresponding rounded rectangle geometry"
     },
     {
+      "cell": "style.justifyItems=start",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifyItems__start.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.justifyItems__start.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.justifyItems__start.1440x920.assert.json"
+      },
+      "mapping": "native grid-cell inline alignment maps justifyItems:start (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.justifyItems=center",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifyItems__center.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.justifyItems__center.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.justifyItems__center.1440x920.assert.json"
+      },
+      "mapping": "native grid-cell inline alignment maps justifyItems:center (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.justifyItems=end",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifyItems__end.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.justifyItems__end.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.justifyItems__end.1440x920.assert.json"
+      },
+      "mapping": "native grid-cell inline alignment maps justifyItems:end (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.justifyItems=stretch",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifyItems__stretch.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.justifyItems__stretch.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.justifyItems__stretch.1440x920.assert.json"
+      },
+      "mapping": "native grid-cell inline alignment maps justifyItems:stretch (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.justifySelf=auto",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__auto.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.justifySelf__auto.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.justifySelf__auto.1440x920.assert.json"
+      },
+      "mapping": "native grid-cell per-child inline alignment maps justifySelf:auto (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.justifySelf=start",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__start.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.justifySelf__start.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.justifySelf__start.1440x920.assert.json"
+      },
+      "mapping": "native grid-cell per-child inline alignment maps justifySelf:start (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.justifySelf=center",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__center.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.justifySelf__center.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.justifySelf__center.1440x920.assert.json"
+      },
+      "mapping": "native grid-cell per-child inline alignment maps justifySelf:center (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.justifySelf=end",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__end.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.justifySelf__end.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.justifySelf__end.1440x920.assert.json"
+      },
+      "mapping": "native grid-cell per-child inline alignment maps justifySelf:end (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.justifySelf=stretch",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__stretch.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.justifySelf__stretch.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.justifySelf__stretch.1440x920.assert.json"
+      },
+      "mapping": "native grid-cell per-child inline alignment maps justifySelf:stretch (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.alignSelf=auto",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__auto.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.alignSelf__auto.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.alignSelf__auto.1440x920.assert.json"
+      },
+      "mapping": "native flex/grid cross-axis per-child alignment maps alignSelf:auto (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.alignSelf=start",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__start.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.alignSelf__start.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.alignSelf__start.1440x920.assert.json"
+      },
+      "mapping": "native flex/grid cross-axis per-child alignment maps alignSelf:start (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.alignSelf=center",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__center.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.alignSelf__center.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.alignSelf__center.1440x920.assert.json"
+      },
+      "mapping": "native flex/grid cross-axis per-child alignment maps alignSelf:center (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.alignSelf=end",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__end.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.alignSelf__end.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.alignSelf__end.1440x920.assert.json"
+      },
+      "mapping": "native flex/grid cross-axis per-child alignment maps alignSelf:end (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.alignSelf=stretch",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__stretch.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.alignSelf__stretch.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.alignSelf__stretch.1440x920.assert.json"
+      },
+      "mapping": "native flex/grid cross-axis per-child alignment maps alignSelf:stretch (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.alignContent=start",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__start.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.alignContent__start.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.alignContent__start.1440x920.assert.json"
+      },
+      "mapping": "native wrapped-flex line distribution maps alignContent:start (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.alignContent=center",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__center.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.alignContent__center.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.alignContent__center.1440x920.assert.json"
+      },
+      "mapping": "native wrapped-flex line distribution maps alignContent:center (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.alignContent=end",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__end.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.alignContent__end.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.alignContent__end.1440x920.assert.json"
+      },
+      "mapping": "native wrapped-flex line distribution maps alignContent:end (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.alignContent=stretch",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__stretch.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.alignContent__stretch.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.alignContent__stretch.1440x920.assert.json"
+      },
+      "mapping": "native wrapped-flex line distribution maps alignContent:stretch (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.alignContent=spaceBetween",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__spaceBetween.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.alignContent__spaceBetween.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.alignContent__spaceBetween.1440x920.assert.json"
+      },
+      "mapping": "native wrapped-flex line distribution maps alignContent:spaceBetween (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.alignContent=spaceAround",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__spaceAround.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.alignContent__spaceAround.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.alignContent__spaceAround.1440x920.assert.json"
+      },
+      "mapping": "native wrapped-flex line distribution maps alignContent:spaceAround (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
+      "cell": "style.alignContent=spaceEvenly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__spaceEvenly.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.alignContent__spaceEvenly.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.alignContent__spaceEvenly.1440x920.assert.json"
+      },
+      "mapping": "native wrapped-flex line distribution maps alignContent:spaceEvenly (and shared dui-layout paints precomputed boxes directly)"
+    },
+    {
       "cell": "style.display=unresolved",
       "fixture": "adapters/render-macos/fixtures/cells/style.display__unresolved.json",
       "checks": {
         "390x844": "adapters/render-macos/fixtures/cells/style.display__unresolved.390x844.assert.json",
         "1440x920": "adapters/render-macos/fixtures/cells/style.display__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.float=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.float__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.float__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.float__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.clear=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.clear__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.clear__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.clear__unresolved.1440x920.assert.json"
       },
       "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
     },
@@ -5137,6 +5344,51 @@
       "checks": {
         "390x844": "adapters/render-macos/fixtures/cells/style.columnGap__unresolved.390x844.assert.json",
         "1440x920": "adapters/render-macos/fixtures/cells/style.columnGap__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.columnCount=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.columnCount__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.columnCount__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.columnCount__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.columnWidth=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.columnWidth__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.columnWidth__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.columnWidth__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.columnFill=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.columnFill__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.columnFill__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.columnFill__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.columnSpan=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.columnSpan__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.columnSpan__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.columnSpan__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.breakInside=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.breakInside__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.breakInside__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.breakInside__unresolved.1440x920.assert.json"
       },
       "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
     },
@@ -5276,6 +5528,15 @@
       "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
     },
     {
+      "cell": "style.aspectRatio=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.aspectRatio__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.aspectRatio__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.aspectRatio__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
       "cell": "style.color=unresolved",
       "fixture": "adapters/render-macos/fixtures/cells/style.color__unresolved.json",
       "checks": {
@@ -5393,6 +5654,15 @@
       "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
     },
     {
+      "cell": "style.captionSide=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.captionSide__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.captionSide__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.captionSide__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
       "cell": "style.verticalAlign=unresolved",
       "fixture": "adapters/render-macos/fixtures/cells/style.verticalAlign__unresolved.json",
       "checks": {
@@ -5416,6 +5686,24 @@
       "checks": {
         "390x844": "adapters/render-macos/fixtures/cells/style.whiteSpace__unresolved.390x844.assert.json",
         "1440x920": "adapters/render-macos/fixtures/cells/style.whiteSpace__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.wordBreak=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.wordBreak__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.wordBreak__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.wordBreak__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.overflowWrap=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.overflowWrap__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.overflowWrap__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.overflowWrap__unresolved.1440x920.assert.json"
       },
       "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
     },
@@ -5789,11 +6077,56 @@
       "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
     },
     {
+      "cell": "style.gridTemplateAreas=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.gridTemplateAreas__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.gridTemplateAreas__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.gridTemplateAreas__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.gridAutoFlow=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.gridAutoFlow__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.gridAutoFlow__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.gridAutoFlow__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.gridAutoColumns=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.gridAutoColumns__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.gridAutoColumns__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.gridAutoColumns__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.gridAutoRows=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.gridAutoRows__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.gridAutoRows__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.gridAutoRows__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
       "cell": "style.gridColumnStart=unresolved",
       "fixture": "adapters/render-macos/fixtures/cells/style.gridColumnStart__unresolved.json",
       "checks": {
         "390x844": "adapters/render-macos/fixtures/cells/style.gridColumnStart__unresolved.390x844.assert.json",
         "1440x920": "adapters/render-macos/fixtures/cells/style.gridColumnStart__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.gridColumnEnd=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.gridColumnEnd__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.gridColumnEnd__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.gridColumnEnd__unresolved.1440x920.assert.json"
       },
       "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
     },
@@ -5812,6 +6145,15 @@
       "checks": {
         "390x844": "adapters/render-macos/fixtures/cells/style.gridRowStart__unresolved.390x844.assert.json",
         "1440x920": "adapters/render-macos/fixtures/cells/style.gridRowStart__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.gridRowEnd=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.gridRowEnd__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.gridRowEnd__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.gridRowEnd__unresolved.1440x920.assert.json"
       },
       "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
     },
@@ -5875,6 +6217,465 @@
       "checks": {
         "390x844": "adapters/render-macos/fixtures/cells/style.lineSpacing__unresolved.390x844.assert.json",
         "1440x920": "adapters/render-macos/fixtures/cells/style.lineSpacing__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.colorScheme=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.colorScheme__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.colorScheme__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.colorScheme__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.justifyItems=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifyItems__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.justifyItems__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.justifyItems__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.justifySelf=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.justifySelf__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.justifySelf__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.alignSelf=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.alignSelf__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.alignSelf__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.alignContent=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.alignContent__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.alignContent__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.fillLayers=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.fillLayers__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.fillLayers__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.fillLayers__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.backgroundClip=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.backgroundClip__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.backgroundClip__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.backgroundClip__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.appearance=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.appearance__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.appearance__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.appearance__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.visibility=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.visibility__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.visibility__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.visibility__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.tabSize=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.tabSize__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.tabSize__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.tabSize__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.listStyleType=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.listStyleType__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.listStyleType__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.listStyleType__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.listStyleImage=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.listStyleImage__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.listStyleImage__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.listStyleImage__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.listStylePosition=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.listStylePosition__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.listStylePosition__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.listStylePosition__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.containerType=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.containerType__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.containerType__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.containerType__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.maxLines=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.maxLines__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.maxLines__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.maxLines__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.blockEllipsis=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.blockEllipsis__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.blockEllipsis__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.blockEllipsis__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.textIndent=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.textIndent__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.textIndent__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.textIndent__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.lineBreakStrategy=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.lineBreakStrategy__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.lineBreakStrategy__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.lineBreakStrategy__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.fieldSizing=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.fieldSizing__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.fieldSizing__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.fieldSizing__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.zoom=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.zoom__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.zoom__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.zoom__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.clipShape=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.clipShape__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.clipShape__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.clipShape__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.scrollbarWidth=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.scrollbarWidth__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.scrollbarWidth__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.scrollbarWidth__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.scrollbarColor=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.scrollbarColor__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.scrollbarColor__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.scrollbarColor__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.scrollbarGutter=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.scrollbarGutter__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.scrollbarGutter__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.scrollbarGutter__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.fontFeatures=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.fontFeatures__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.fontFeatures__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.fontFeatures__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.fontVariationAxes=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.fontVariationAxes__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.fontVariationAxes__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.fontVariationAxes__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.textDecorationColor=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.textDecorationColor__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.textDecorationColor__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.textDecorationColor__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.textDecorationStyle=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.textDecorationStyle__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.textDecorationStyle__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.textDecorationStyle__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.textDecorationThickness=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.textDecorationThickness__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.textDecorationThickness__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.textDecorationThickness__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.textUnderlineOffset=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.textUnderlineOffset__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.textUnderlineOffset__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.textUnderlineOffset__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.textUnderlinePosition=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.textUnderlinePosition__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.textUnderlinePosition__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.textUnderlinePosition__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.textDecorationSkipInk=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.textDecorationSkipInk__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.textDecorationSkipInk__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.textDecorationSkipInk__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.tableLayout=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.tableLayout__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.tableLayout__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.tableLayout__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.borderSpacing=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.borderSpacing__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.borderSpacing__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.borderSpacing__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.replacedContentFit=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.replacedContentFit__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.replacedContentFit__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.replacedContentFit__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.replacedContentPosition=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.replacedContentPosition__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.replacedContentPosition__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.replacedContentPosition__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.inlineTruncation=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.inlineTruncation__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.inlineTruncation__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.inlineTruncation__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.fillPaint=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.fillPaint__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.fillPaint__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.fillPaint__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.fillOpacity=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.fillOpacity__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.fillOpacity__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.fillOpacity__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.strokePaint=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.strokePaint__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.strokePaint__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.strokePaint__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.strokeWidth=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.strokeWidth__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.strokeWidth__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.strokeWidth__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.strokeLineCap=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.strokeLineCap__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.strokeLineCap__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.strokeLineCap__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.strokeLineJoin=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.strokeLineJoin__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.strokeLineJoin__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.strokeLineJoin__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.strokeMiterlimit=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.strokeMiterlimit__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.strokeMiterlimit__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.strokeMiterlimit__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.strokeDashArray=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.strokeDashArray__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.strokeDashArray__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.strokeDashArray__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.strokeDashOffset=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.strokeDashOffset__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.strokeDashOffset__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.strokeDashOffset__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.strokeOpacity=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.strokeOpacity__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.strokeOpacity__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.strokeOpacity__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.outlineColor=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.outlineColor__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.outlineColor__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.outlineColor__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.outlineStyle=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.outlineStyle__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.outlineStyle__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.outlineStyle__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.outlineWidth=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.outlineWidth__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.outlineWidth__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.outlineWidth__unresolved.1440x920.assert.json"
+      },
+      "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
+    },
+    {
+      "cell": "style.outlineOffset=unresolved",
+      "fixture": "adapters/render-macos/fixtures/cells/style.outlineOffset__unresolved.json",
+      "checks": {
+        "390x844": "adapters/render-macos/fixtures/cells/style.outlineOffset__unresolved.390x844.assert.json",
+        "1440x920": "adapters/render-macos/fixtures/cells/style.outlineOffset__unresolved.1440x920.assert.json"
       },
       "mapping": "adapter leaves the property unresolved and draws the required labelled placeholder instead of inventing a value"
     },

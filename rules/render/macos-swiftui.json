@@ -109,6 +109,75 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.alignContent=baseline",
+      "status": "unsupported",
+      "reason": "platform-lacks"
+    },
+    {
+      "cell": "style.alignContent=center",
+      "status": "supported",
+      "mapping": "SwiftUI DuiFlexLayout wrapped-line cross-axis distribution maps alignContent:center; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__center.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.alignContent=center'"
+    },
+    {
+      "cell": "style.alignContent=end",
+      "status": "supported",
+      "mapping": "SwiftUI DuiFlexLayout wrapped-line cross-axis distribution maps alignContent:end; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__end.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.alignContent=end'"
+    },
+    {
+      "cell": "style.alignContent=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignContent=spaceAround",
+      "status": "supported",
+      "mapping": "SwiftUI DuiFlexLayout wrapped-line cross-axis distribution maps alignContent:spaceAround; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__spaceAround.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.alignContent=spaceAround'"
+    },
+    {
+      "cell": "style.alignContent=spaceBetween",
+      "status": "supported",
+      "mapping": "SwiftUI DuiFlexLayout wrapped-line cross-axis distribution maps alignContent:spaceBetween; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__spaceBetween.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.alignContent=spaceBetween'"
+    },
+    {
+      "cell": "style.alignContent=spaceEvenly",
+      "status": "supported",
+      "mapping": "SwiftUI DuiFlexLayout wrapped-line cross-axis distribution maps alignContent:spaceEvenly; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__spaceEvenly.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.alignContent=spaceEvenly'"
+    },
+    {
+      "cell": "style.alignContent=start",
+      "status": "supported",
+      "mapping": "SwiftUI DuiFlexLayout wrapped-line cross-axis distribution maps alignContent:start; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__start.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.alignContent=start'"
+    },
+    {
+      "cell": "style.alignContent=stretch",
+      "status": "supported",
+      "mapping": "SwiftUI DuiFlexLayout wrapped-line cross-axis distribution maps alignContent:stretch; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignContent__stretch.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.alignContent=stretch'"
+    },
+    {
+      "cell": "style.alignContent=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignContent=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only"
+    },
+    {
       "cell": "style.alignItems=baseline",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -145,6 +214,61 @@
     },
     {
       "cell": "style.alignItems=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only"
+    },
+    {
+      "cell": "style.alignSelf=auto",
+      "status": "supported",
+      "mapping": "SwiftUI DuiFlexLayout and grid-cell per-child alignment map alignSelf:auto; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__auto.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.alignSelf=auto'"
+    },
+    {
+      "cell": "style.alignSelf=baseline",
+      "status": "unsupported",
+      "reason": "platform-lacks"
+    },
+    {
+      "cell": "style.alignSelf=center",
+      "status": "supported",
+      "mapping": "SwiftUI DuiFlexLayout and grid-cell per-child alignment map alignSelf:center; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__center.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.alignSelf=center'"
+    },
+    {
+      "cell": "style.alignSelf=end",
+      "status": "supported",
+      "mapping": "SwiftUI DuiFlexLayout and grid-cell per-child alignment map alignSelf:end; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__end.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.alignSelf=end'"
+    },
+    {
+      "cell": "style.alignSelf=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignSelf=start",
+      "status": "supported",
+      "mapping": "SwiftUI DuiFlexLayout and grid-cell per-child alignment map alignSelf:start; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__start.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.alignSelf=start'"
+    },
+    {
+      "cell": "style.alignSelf=stretch",
+      "status": "supported",
+      "mapping": "SwiftUI DuiFlexLayout and grid-cell per-child alignment map alignSelf:stretch; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.alignSelf__stretch.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.alignSelf=stretch'"
+    },
+    {
+      "cell": "style.alignSelf=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignSelf=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only"
     },
@@ -3823,6 +3947,109 @@
     },
     {
       "cell": "style.justifyContent=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only"
+    },
+    {
+      "cell": "style.justifyItems=baseline",
+      "status": "unsupported",
+      "reason": "platform-lacks"
+    },
+    {
+      "cell": "style.justifyItems=center",
+      "status": "supported",
+      "mapping": "SwiftUI grid-cell frame alignment maps justifyItems:center; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifyItems__center.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.justifyItems=center'"
+    },
+    {
+      "cell": "style.justifyItems=end",
+      "status": "supported",
+      "mapping": "SwiftUI grid-cell frame alignment maps justifyItems:end; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifyItems__end.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.justifyItems=end'"
+    },
+    {
+      "cell": "style.justifyItems=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifyItems=start",
+      "status": "supported",
+      "mapping": "SwiftUI grid-cell frame alignment maps justifyItems:start; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifyItems__start.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.justifyItems=start'"
+    },
+    {
+      "cell": "style.justifyItems=stretch",
+      "status": "supported",
+      "mapping": "SwiftUI grid-cell frame alignment maps justifyItems:stretch; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifyItems__stretch.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.justifyItems=stretch'"
+    },
+    {
+      "cell": "style.justifyItems=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifyItems=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only"
+    },
+    {
+      "cell": "style.justifySelf=auto",
+      "status": "supported",
+      "mapping": "SwiftUI grid-cell frame alignment maps justifySelf:auto; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__auto.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.justifySelf=auto'"
+    },
+    {
+      "cell": "style.justifySelf=baseline",
+      "status": "unsupported",
+      "reason": "platform-lacks"
+    },
+    {
+      "cell": "style.justifySelf=center",
+      "status": "supported",
+      "mapping": "SwiftUI grid-cell frame alignment maps justifySelf:center; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__center.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.justifySelf=center'"
+    },
+    {
+      "cell": "style.justifySelf=end",
+      "status": "supported",
+      "mapping": "SwiftUI grid-cell frame alignment maps justifySelf:end; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__end.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.justifySelf=end'"
+    },
+    {
+      "cell": "style.justifySelf=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifySelf=start",
+      "status": "supported",
+      "mapping": "SwiftUI grid-cell frame alignment maps justifySelf:start; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__start.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.justifySelf=start'"
+    },
+    {
+      "cell": "style.justifySelf=stretch",
+      "status": "supported",
+      "mapping": "SwiftUI grid-cell frame alignment maps justifySelf:stretch; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly",
+      "fixture": "adapters/render-macos/fixtures/cells/style.justifySelf__stretch.json",
+      "check": "python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.justifySelf=stretch'"
+    },
+    {
+      "cell": "style.justifySelf=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifySelf=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only"
     },

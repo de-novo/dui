@@ -29,8 +29,15 @@ def load_results(path: Path | None) -> dict[str, bool]:
 
 
 def mapping_for(cell: str, renderer: str) -> str:
-    prop = cell.split("=", 1)[0].removeprefix("style.")
+    prop, value = (cell.split("=", 1) + [""])[:2]
+    prop = prop.removeprefix("style.")
     if renderer == "swiftui":
+        if prop in {"justifyItems", "justifySelf"}:
+            return f"SwiftUI grid-cell frame alignment maps {prop}:{value}; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly"
+        if prop == "alignSelf":
+            return f"SwiftUI DuiFlexLayout and grid-cell per-child alignment map alignSelf:{value}; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly"
+        if prop == "alignContent":
+            return f"SwiftUI DuiFlexLayout wrapped-line cross-axis distribution maps alignContent:{value}; SwiftUISharedLayoutView paints precomputed dui-layout boxes directly"
         if prop in {"width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight"}:
             return f"adapter resolves scalar width/height constraint values for {prop}, then SwiftUI .frame(width:height:) sizes the element; SwiftUI drawing primitives paint the result"
         if prop.startswith("padding"):
@@ -42,6 +49,12 @@ def mapping_for(cell: str, renderer: str) -> str:
         if prop in {"left", "right", "top", "bottom"}:
             return f"SwiftUI .offset applies relative-position {prop} after native layout"
         return f"SwiftUI native frame/padding/stack layout positions the element; SwiftUI Shape/Canvas painting renders {prop}"
+    if prop in {"justifyItems", "justifySelf"}:
+        return f"AppKit NSGridView cell xPlacement and Auto Layout constraints map {prop}:{value}; SharedLayoutView paints precomputed dui-layout boxes directly"
+    if prop == "alignSelf":
+        return f"AppKit DuiFlexContainerView and NSGridView per-child cross-axis placement map alignSelf:{value}; SharedLayoutView paints precomputed dui-layout boxes directly"
+    if prop == "alignContent":
+        return f"AppKit DuiFlexContainerView wrapped-line cross-axis distribution maps alignContent:{value}; SharedLayoutView paints precomputed dui-layout boxes directly"
     if prop in {"width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight"}:
         return f"AppKit NSLayoutConstraint width/height anchors constrain {prop}; layer-backed NSView drawing paints the result"
     if prop.startswith("padding"):
@@ -73,6 +86,14 @@ def main() -> int:
     platform = f"macos-{args.renderer}"
     rows = []
     for cell in rendercells.CELLS:
+        if cell in {
+            "style.justifyItems=baseline",
+            "style.justifySelf=baseline",
+            "style.alignSelf=baseline",
+            "style.alignContent=baseline",
+        }:
+            rows.append({"cell": cell, "status": "unsupported", "reason": "platform-lacks"})
+            continue
         item = attempted.get(cell)
         if item is None:
             rows.append({"cell": cell, "status": "unsupported", "reason": "not-implemented"})

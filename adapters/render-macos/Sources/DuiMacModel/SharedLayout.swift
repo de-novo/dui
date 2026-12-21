@@ -191,15 +191,26 @@ public final class SharedLayoutView: NSView {
     public var model: SourceModel
     public var tree: SharedLayoutTree
     public var environment: RenderEnvironment
+    public var unresolvedLabels: Bool
     private var resolver: NativeStyleResolver
     private var context: SharedStyleContext
     private var nativeControls: [String: NSView] = [:]
+    private let diagnosticsStore: DuiDiagnosticStore?
     public private(set) var paintedMissingGlyphCount = 0
+    public private(set) var diagnosticIssues: [String: [String]] = [:]
 
-    public init(model: SourceModel, tree: SharedLayoutTree, environment: RenderEnvironment) {
+    public init(
+        model: SourceModel,
+        tree: SharedLayoutTree,
+        environment: RenderEnvironment,
+        unresolvedLabels: Bool = true,
+        diagnosticsStore: DuiDiagnosticStore? = nil
+    ) {
         self.model = model
         self.tree = tree
         self.environment = environment
+        self.unresolvedLabels = unresolvedLabels
+        self.diagnosticsStore = diagnosticsStore
         let rootFontSize = model.documentStyle?.rootFontSize.map { $0.value * ($0.unit == "rem" ? 16 : 1) } ?? 16
         resolver = NativeStyleResolver(model: model, environment: environment, rootFontSize: rootFontSize)
         context = SharedStyleContext()
@@ -236,6 +247,7 @@ public final class SharedLayoutView: NSView {
             inherited = resolver.resolvedStyle(declarations: document.body?.style ?? [], parent: inherited)
         }
         var styles: [String: NativeResolvedStyle] = [:]
+        var collectedIssues: [String: [String]] = [:]
         func walk(_ node: ModelNode, parent: NativeResolvedStyle) {
             var style = parent
             switch node {
@@ -243,18 +255,39 @@ public final class SharedLayoutView: NSView {
                 style = resolver.resolvedStyle(declarations: element.style, unresolvedStyle: element.unresolvedStyle, parent: parent)
                 style = nativeApplyUserAgentDefaults(style: style, tag: element.tag, role: element.role)
                 style = nativeAnnotateDecorationDetailsUnsupported(style: style)
+                style = nativeAnnotateSecondaryAlignmentUnsupported(style: style, direction: nil, parentDirection: nil, sharedLayout: true, rendererName: "macOS")
                 element.children.forEach { walk($0, parent: style) }
             case .layer(let layer):
-                style = nativeAnnotateDecorationDetailsUnsupported(style: resolver.resolvedStyle(declarations: layer.style, parent: parent))
+                style = resolver.resolvedStyle(declarations: layer.style, parent: parent)
+                style = nativeAnnotateDecorationDetailsUnsupported(style: style)
+                style = nativeAnnotateSecondaryAlignmentUnsupported(style: style, direction: nil, parentDirection: nil, sharedLayout: true, rendererName: "macOS")
                 layer.children.forEach { walk($0, parent: style) }
             case .fragment(let fragment):
                 fragment.children.forEach { walk($0, parent: style) }
             case .text, .placeholder, .unsupported:
                 break
             }
+            if !style.issues.isEmpty {
+                collectedIssues[node.id] = style.issues.map(\.detail)
+            }
             styles[node.id] = style
         }
         if let component { walk(component.root, parent: inherited) }
+        func collectBoxUnresolved(_ box: SharedLayoutBox) {
+            if !box.unresolved.isEmpty {
+                var list = collectedIssues[box.id] ?? []
+                let existingProps = Set((styles[box.id]?.issues ?? []).map(\.property))
+                for entry in box.unresolved where !existingProps.contains(entry) {
+                    let detail = "unresolved: \(entry): layout box unresolved"
+                    if !list.contains(detail) { list.append(detail) }
+                }
+                if !list.isEmpty { collectedIssues[box.id] = list }
+            }
+            box.children.forEach(collectBoxUnresolved)
+        }
+        collectBoxUnresolved(tree.root)
+        diagnosticIssues = collectedIssues
+        diagnosticsStore?.replace(collectedIssues)
         context = SharedStyleContext(styles: styles, nodes: nodes, elementNodes: elements)
     }
 
@@ -399,7 +432,7 @@ public final class SharedLayoutView: NSView {
         if !isNative {
             drawElementBorder(frame, style: style)
         }
-        drawDecorationIssueOutline(frame, style: self.style(for: box.id))
+        drawIssueOutline(frame, style: self.style(for: box.id), box: box)
         cg.restoreGState()
     }
 
@@ -460,13 +493,14 @@ public final class SharedLayoutView: NSView {
         }
     }
 
-    private func drawDecorationIssueOutline(_ rect: CGRect, style: NativeResolvedStyle) {
-        let properties: Set<String> = [
+    private func drawIssueOutline(_ rect: CGRect, style: NativeResolvedStyle, box: SharedLayoutBox) {
+        let alwaysFlaggedProperties: Set<String> = [
             "textDecorationColor", "textDecorationStyle", "textDecorationThickness",
             "textUnderlineOffset", "textUnderlinePosition", "textDecorationSkipInk",
         ]
-        guard rect.width > 1, rect.height > 1,
-              style.issues.contains(where: { $0.unrenderable && properties.contains($0.property) }) else { return }
+        let hasAlwaysFlagged = style.issues.contains(where: { $0.unrenderable && alwaysFlaggedProperties.contains($0.property) })
+        let hasVisibleIssue = hasAlwaysFlagged || (unresolvedLabels && (!style.issues.isEmpty || !box.unresolved.isEmpty))
+        guard rect.width > 1, rect.height > 1, hasVisibleIssue else { return }
         let path = NSBezierPath(rect: rect.insetBy(dx: 0.5, dy: 0.5))
         NSColor(red: 217 / 255, green: 119 / 255, blue: 6 / 255, alpha: 1).setStroke()
         path.lineWidth = 1
