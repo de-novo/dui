@@ -6988,6 +6988,127 @@ mod tests {
     }
 
     #[test]
+    fn named_column_caption_reaches_a_stable_display_with_overlay_scrollbars() {
+        use dui_layout::{
+            DeterministicTextMeasurer, LayoutInput, layout_model_with_inline_containment,
+        };
+        let node = |id, tag, children| sm::Node::Element(element(id, tag, children));
+        let panel = node(
+            "panel",
+            "section",
+            vec![node("long", "b", vec![]), node("short", "i", vec![])],
+        );
+        let sibling = node("sibling", "aside", vec![node("unknown", "input", vec![])]);
+        let root = node(
+            "html",
+            "html",
+            vec![node(
+                "body",
+                "body",
+                vec![node("column", "main", vec![panel, sibling])],
+            )],
+        );
+        let mut model: sm::SourceModel = serde_json::from_value(json!({
+            "schemaVersion":1,"extractor":{"name":"dui-lang-html","version":"1"},
+            "files":[{"path":"test","language":"html","sha256":"0".repeat(64)},{"path":"compiled.css","language":"css","sha256":"0".repeat(64)}],
+            "components":[{"id":"root","name":"root","location":location(),"root":root}]
+        }))
+        .expect("fixture");
+        let css = dui_css::StylesheetFile::parse(
+            "compiled.css",
+            "
+            body { margin: 0; overflow-x: hidden; }
+            main { display:flex; flex-direction:column; container-type:inline-size }
+            section { display:flex; container-type:inline-size; container-name:panel }
+            aside { display:flex }
+            b { display:none } i { display:inline }
+            @container panel (width >= 540px) { b {display:block} i {display:none} }
+        "
+            .into(),
+        )
+        .expect("compiled sheet");
+        model.built_css_cascade = Some(dui_css::parse_file(&css).model);
+        for (width, height, expected, overlay) in [
+            (390., 844., ["none", "inline"], true),
+            (390., 844., ["none", "inline"], false),
+            (1440., 920., ["block", "none"], true),
+            (1440., 920., ["block", "none"], false),
+        ] {
+            let mut options = dui_expand::ExpandOptions {
+                component: "root".into(),
+                values: Default::default(),
+                viewport: Some(dui_expand::Viewport {
+                    width,
+                    height: Some(height),
+                    initial_font_size: 16.,
+                    color_scheme: None,
+                    media: Default::default(),
+                }),
+                root_font_size: None,
+                settled_execution: true,
+                proven_container_inline_sizes: Default::default(),
+            };
+            options.values.environment.scrollbar = overlay.then_some(sm::ScrollbarEnvironment {
+                kind: sm::ScrollbarType::Overlay,
+                auto_thickness: None,
+                thin_thickness: None,
+            });
+            for round in 0..2 {
+                let expanded = dui_expand::expand_model(&model, &options).expect("expand");
+                let model = &expanded.model;
+                let root = &model.components[0].root;
+                let cascade = model.built_css_cascade.as_ref();
+                let index = measurement_elements_with_report(
+                    root,
+                    cascade,
+                    Some(&expanded.report.built_css_cascade),
+                    None,
+                );
+                let input = LayoutInput {
+                    component: "root".into(),
+                    width,
+                    height,
+                    root_font_size: None,
+                    font_scale: None,
+                    zoom: None,
+                    color_scheme: None,
+                };
+                let (tree, facts) = layout_model_with_inline_containment(
+                    model,
+                    &input,
+                    &mut DeterministicTextMeasurer::default(),
+                    &index.inline_containment,
+                )
+                .expect("layout");
+                for (tag, display) in ["b", "i"].into_iter().zip(expected) {
+                    let caption = index
+                        .elements
+                        .values()
+                        .find(|entry| entry.element.tag == tag)
+                        .expect("caption");
+                    let value = style_value(caption.element, sm::StyleProperty::Display);
+                    if round == 0 || !overlay {
+                        assert!(
+                            matches!(value, Some(sm::StyleValue::Unresolved { .. })),
+                            "{value:?}"
+                        );
+                    } else {
+                        assert!(
+                            matches!(value, Some(sm::StyleValue::Keyword { value }) if value == display),
+                            "{tag} {value:?}"
+                        );
+                    }
+                }
+                let sizes = proven_container_inline_sizes(index, &tree, &facts, false, cascade);
+                if round == 1 {
+                    assert_eq!(sizes, options.proven_container_inline_sizes);
+                }
+                options.proven_container_inline_sizes = sizes;
+            }
+        }
+    }
+
+    #[test]
     fn column_query_width_isolates_only_descendants_of_distinct_items() {
         use sm::StyleProperty as P;
         let isolated = |layout: &str,
