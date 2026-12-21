@@ -164,7 +164,15 @@ enum Action {
     CopyLocation(String),
 }
 
+#[derive(Default)]
+struct InspectorFocus {
+    controls: Vec<(FocusHandle, std::rc::Rc<std::cell::Cell<Pixels>>)>,
+    visible: usize,
+    scroll: ScrollHandle,
+}
+
 pub struct Viewer {
+    inspector_focus: std::cell::RefCell<InspectorFocus>,
     projects: Vec<ProjectBundle>,
     active_project: usize,
     archive: Archive,
@@ -255,6 +263,7 @@ impl Viewer {
             error,
             env,
             focus,
+            inspector_focus: Default::default(),
             camera: Camera::default(),
             overview: None,
             area: Rect::default(),
@@ -608,7 +617,17 @@ impl Viewer {
     }
 
     fn action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
-        window.focus(&self.focus, cx);
+        if !matches!(
+            action,
+            Action::SlotValue(..)
+                | Action::ListCount(..)
+                | Action::SaveValueSet(_)
+                | Action::ApplyValueSet(_)
+                | Action::State(_)
+                | Action::Overlay(_)
+        ) {
+            window.focus(&self.focus, cx);
+        }
         match action {
             Action::Zoom(f) => self.camera.zoom_at(self.area.center(), f),
             Action::Fit => {
@@ -759,6 +778,38 @@ impl Viewer {
             return;
         }
         let key = stroke.key.as_str();
+        if !self.searching && self.selected.is_some() && self.tab == InspectorTab::Inspect {
+            let nav = self.inspector_focus.borrow();
+            let controls = &nav.controls[..nav.visible];
+            let current = controls
+                .iter()
+                .position(|(handle, _)| handle.is_focused(window));
+            if key == "tab" && !controls.is_empty() {
+                let n = controls.len();
+                let index = if stroke.modifiers.shift {
+                    (current.unwrap_or(0) + n - 1) % n
+                } else {
+                    current.map_or(0, |i| (i + 1) % n)
+                };
+                let (handle, center) = &controls[index];
+                let bounds = nav.scroll.bounds();
+                let y = center.get();
+                let top = bounds.top() + px(40.);
+                let bottom = bounds.bottom() - px(26.);
+                if top < bottom {
+                    let mut offset = nav.scroll.offset();
+                    offset.y += y.clamp(top, bottom) - y;
+                    nav.scroll.set_offset(offset);
+                }
+                window.focus(handle, cx);
+                cx.notify();
+                return;
+            }
+            // GPUI dispatches the focused pill's click on key release.
+            if current.is_some() && matches!(key, "enter" | "space") {
+                return;
+            }
+        }
         if self.searching {
             match key {
                 "escape" => {

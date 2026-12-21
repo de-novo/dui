@@ -43,6 +43,7 @@ Saved source-model archives also emit an additive, schema-v1-validated `expanded
 
 In the single GPUI viewer (native desktop and browser WebAssembly), selecting a screen opens interactive controls in the **Inspect** tab that re-project and re-layout the selected screen synchronously in memory with zero network calls and zero application handler execution ([#359](https://github.com/de-novo/dui/issues/359)):
 
+- **Keyboard**: Tab and Shift+Tab move through the selected screen’s inspector controls. Enter or Space activates the focused control. Escape closes the inspector. Arrow keys still navigate screens.
 - **Declared states & overlays**: switch any declared `source-inputs.json` state or declared `<dialog>` / overlay on the selected screen without inventing states on screens that declare none.
 - **Slots & declared state toggles**: toggle proven boolean states (such as `isOpen` or `showFilter`), declared enum values, branch-backed scalar values, and `Node` / `Outlet` slot presence (`present` renders an explicit placeholder; `empty` omits it). Unknown or unproven types never receive invented values and stay explicit placeholders.
 - **List counts (`0`, `1`, `many`)**: for each `Node::List` on the selected screen, toggle between `0` (empty), `1` (single), and `many` (3 items). When the list's item type or referenced `ItemSchema` is known, deterministic mock items are synthesized strictly from the declared field types; unknown item types and unknown fields stay explicit placeholders.

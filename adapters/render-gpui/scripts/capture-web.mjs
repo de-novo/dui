@@ -269,7 +269,7 @@ async function exerciseMap(call, initial) {
   await key("ArrowRight", "ArrowRight");
   await check("arrow", (s) => s.selected === 1);
   await key("Tab", "Tab");
-  await check("tab", (s) => s.selected === 2);
+  await check("inspect focus", (s) => s.selected === 1);
   await key("Escape", "Escape");
   await check("close", (s) => s.selected === null && s.zoom === initial.zoom);
   await click(width - 48, 32);
@@ -600,33 +600,64 @@ try {
   fs.mkdirSync(path.dirname(output), { recursive: true });
   if (process.argv.includes("--value-sets")) {
     const status = () => evaluate(call, "JSON.parse(document.documentElement.dataset.duiGpui)");
-    const dispatch = async (command, value) => {
-      await evaluate(call, `window.__duiGpuiDispatch(${JSON.stringify(command)}, ${JSON.stringify(value)})`);
-      await delay(400);
-      return status();
-    };
     const frame = async (index) => {
       const result = await call("Page.captureScreenshot", { format: "png" });
       fs.writeFileSync(output.replace(/\.png$/, `-${index}.png`), Buffer.from(result.data, "base64"));
     };
-    await dispatch("select", "0");
+    const mobile = width < 760;
+    const tap = async (x, y, touch = mobile) => {
+      if (touch) {
+        await call("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+        await call("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      } else {
+        for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) {
+          await call("Input.dispatchMouseEvent", {
+            type, x, y, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1,
+          });
+        }
+      }
+      await delay(220);
+      return status();
+    };
+    const key = async (key, modifiers = 0) => {
+      for (const type of ["keyDown", "keyUp"]) {
+        await call("Input.dispatchKeyEvent", { type, key, modifiers, code: key === " " ? "Space" : key });
+        await delay(85);
+      }
+      return status();
+    };
+    const scroll = async () => {
+      if (!mobile) return;
+      await call("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 180, y: 706 }] });
+      for (let y = 696; y >= 606; y -= 10) {
+        await call("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 180, y }] });
+        await delay(30);
+      }
+      await delay(200);
+      await call("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await delay(450);
+    };
+    const select = () => tap(initial.pan[0] + initial.zoom * 195, initial.pan[1] + initial.zoom * 330);
+    const initial = state;
+    await select();
     await frame(0);
     const requests = await evaluate(call, "performance.getEntriesByType('resource').length");
-    const opened = await dispatch("slot", "isOpen=true");
-    assert.equal(opened.slotDetails.find((slot) => slot.name === "isOpen").current, true);
+    const opened = await tap(mobile ? 89 : 1189, mobile ? 669 : 311);
+    assert.equal(opened.slots[1], true);
     await frame(1);
-    await dispatch("slot", "Pass=Weekend pass");
+    const pass = await tap(mobile ? 135 : 1235, mobile ? 608 : 248, !mobile);
+    assert.equal(pass.slots[0], "Weekend pass");
+    await scroll();
     await frame(2);
     for (const [index, count] of ["0", "1", "many"].entries()) {
-      const changed = await dispatch("list", "0=" + count);
+      const changed = await tap((mobile ? 278 : 1322) + index * 36, mobile ? 616 : 380);
       assert.equal(changed.lists[0].count, count);
       await frame(3 + index);
     }
-    const saved = await dispatch("saveSet", "Weekend");
-    assert.equal(saved.activeValueSet, "weekend");
+    const saved = await tap(mobile ? 344 : 1385, mobile ? 654 : 420);
+    assert.equal(saved.activeValueSet, "set-1");
     await frame(6);
-    await dispatch("slot", "isOpen=false");
-    await dispatch("list", "0=0");
+    await tap(mobile ? 278 : 1322, mobile ? 616 : 380);
     await frame(7);
     assert.equal(await evaluate(call, "performance.getEntriesByType('resource').length"), requests);
     await call("Page.reload");
@@ -636,22 +667,41 @@ try {
       if (Date.now() > reloadDeadline) throw new Error("viewer reload timed out");
       await delay(100);
     }
-    const reloaded = await dispatch("select", "0");
-    assert.equal(reloaded.savedValueSets[0].id, "weekend");
+    const reloaded = await select();
+    assert.equal(reloaded.savedValueSets[0].id, "set-1");
     const beforeApply = await evaluate(call, "performance.getEntriesByType('resource').length");
-    const restored = await dispatch("applySet", "weekend");
-    assert.equal(restored.activeValueSet, "weekend");
+    await scroll();
+    const restored = await tap(mobile ? 160 : 1240, mobile ? 692 : 460);
+    assert.equal(restored.activeValueSet, "set-1");
     assert.equal(restored.lists[0].itemCount, 3);
     assert.equal(restored.slotDetails.find((slot) => slot.name === "isOpen").current, true);
     assert.equal(await evaluate(call, "performance.getEntriesByType('resource').length"), beforeApply);
     await frame(8);
     state.valueSetVerification = restored;
-    if (width < 760) {
-      await call("Input.dispatchMouseEvent", {
-        type: "mouseWheel", x: 185, y: 640, deltaX: 0, deltaY: 130,
-      });
-      await delay(400);
-    }
+    const deleted = await tap(mobile ? 365 : 1411, mobile ? 692 : 460);
+    assert.equal(deleted.savedValueSets.length, 0);
+    await frame(9);
+    await key("Escape");
+    await select();
+    await key("Tab");
+    assert.equal((await key("Enter")).slots[0], "Day pass");
+    for (let i = 0; i < 3; i++) await key("Tab");
+    await frame(10);
+    assert.equal((await key("Enter")).slots[1], false);
+    for (let i = 0; i < 2; i++) await key("Tab");
+    assert.equal((await key(" ")).lists[0].count, "0");
+    for (let i = 0; i < 3; i++) await key("Tab");
+    await frame(11);
+    assert.equal((await key("Enter")).savedValueSets.length, 1);
+    await key("Tab", 8);
+    assert.equal((await key("Enter")).lists[0].count, "many");
+    await key("Tab");
+    await key("Tab");
+    assert.equal((await key(" ")).lists[0].count, "0");
+    await frame(12);
+    await key("Tab");
+    assert.equal((await key("Enter")).savedValueSets.length, 0);
+    await frame(13);
   }
   const screenshot = await call("Page.captureScreenshot", {
     format: "png",

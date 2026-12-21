@@ -120,8 +120,39 @@ impl Viewer {
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let p = Palette::new(self.dark());
-        div()
+        let mut button = div();
+        let inspector = matches!(
+            action,
+            Action::SlotValue(..)
+                | Action::ListCount(..)
+                | Action::SaveValueSet(_)
+                | Action::ApplyValueSet(_)
+                | Action::DeleteValueSet(_)
+                | Action::State(_)
+                | Action::Overlay(_)
+        );
+        if inspector {
+            let mut nav = self.inspector_focus.borrow_mut();
+            let index = nav.visible;
+            nav.visible += 1;
+            if nav.controls.len() == index {
+                nav.controls.push((cx.focus_handle(), Default::default()));
+            }
+            let center = nav.controls[index].1.clone();
+            button = button.on_children_prepainted(move |children, _, _| {
+                if let Some(label) = children.first() {
+                    center.set(label.center().y);
+                }
+            });
+        }
+        button
             .id(id)
+            .when(inspector, |button| {
+                let nav = self.inspector_focus.borrow();
+                button
+                    .track_focus(&nav.controls[nav.visible - 1].0)
+                    .focus(|style| style.border_2().border_color(rgb(p.text)))
+            })
             .cursor_pointer()
             .flex()
             .items_center()
@@ -236,9 +267,10 @@ impl Viewer {
         let card = &self.archive.cards[i];
         let mut body = div()
             .id(("details", i))
+            .track_scroll(&self.inspector_focus.borrow().scroll)
             .flex()
             .flex_col()
-            .gap(px(if self.small(window) { 8. } else { 10. }))
+            .gap(px(if self.small(window) { 6. } else { 10. }))
             .p(px(14.))
             .overflow_y_scroll();
 
@@ -1003,6 +1035,7 @@ impl Viewer {
 
 impl Render for Viewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.inspector_focus.get_mut().visible = 0;
         let small = self.small(window);
         let p = Palette::new(self.dark());
         if self.area != self.map_area(window) {

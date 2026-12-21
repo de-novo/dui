@@ -54,6 +54,14 @@ export function connect(dispatch) {
   search.addEventListener("input", () => filter(search.value));
   document.addEventListener("keydown", (event) => {
     if (event.isComposing || composition || event.ctrlKey || event.metaKey || event.altKey) return;
+    // Keep Tab in the GPUI inspector while the canvas owns keyboard input.
+    // Escape closes the inspector and restores native traversal.
+    if (event.key === "Tab" && state.tab === "inspect" && state.selected != null &&
+        (state.slotDetails?.length || state.lists?.length || state.states?.length || state.overlays?.length) &&
+        (event.target === map || event.target === document.body || event.target.matches?.("canvas"))) {
+      event.preventDefault();
+      return;
+    }
     // Other native fields keep every key, including "/" and digits.
     const editing = event.target !== search && event.target.matches?.("input, select");
     if (editing) {
