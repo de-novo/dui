@@ -509,6 +509,17 @@ impl<'a> Check<'a> {
                     previous = Some(state.time_ms);
                 }
             }
+            if let Some(determinism) = document.determinism.as_ref() {
+                let pointer = "/executedDocument/determinism";
+                if determinism.schema_version == 0 {
+                    self.error(
+                        format!("{pointer}/schemaVersion"),
+                        "determinism schema version must be positive",
+                    );
+                }
+                self.non_empty(format!("{pointer}/locale"), &determinism.locale);
+                self.non_empty(format!("{pointer}/timezone"), &determinism.timezone);
+            }
         }
 
         for (index, file) in model.files.iter().enumerate() {

@@ -24,7 +24,15 @@ export type ChromiumPage = {
   call: (method: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>;
 };
 
-export async function withChromiumPage<T>(verify: (page: ChromiumPage) => Promise<T>): Promise<T> {
+export type ChromiumLaunchOptions = {
+  lang?: string;
+  extraArgs?: string[];
+};
+
+export async function withChromiumPage<T>(
+  verify: (page: ChromiumPage) => Promise<T>,
+  options: ChromiumLaunchOptions = {},
+): Promise<T> {
   const chromeBin = findChrome();
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "dui-viewer-verify-"));
   const chrome = spawn(
@@ -40,6 +48,8 @@ export async function withChromiumPage<T>(verify: (page: ChromiumPage) => Promis
       "--disable-dev-shm-usage",
       "--remote-debugging-port=0",
       `--user-data-dir=${userDataDir}`,
+      ...(options.lang ? [`--lang=${options.lang}`] : []),
+      ...(options.extraArgs ?? []),
     ],
     { stdio: ["ignore", "ignore", "pipe"] },
   );

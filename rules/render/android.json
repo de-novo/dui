@@ -151,7 +151,7 @@
     {
       "cell": "style.alignContent=baseline",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof",
+      "reason": "platform-lacks",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -291,7 +291,7 @@
     {
       "cell": "style.alignSelf=baseline",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof",
+      "reason": "platform-lacks",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -5027,7 +5027,7 @@
     {
       "cell": "style.justifyItems=baseline",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof",
+      "reason": "platform-lacks",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -5090,7 +5090,7 @@
     {
       "cell": "style.justifySelf=baseline",
       "status": "unsupported",
-      "reason": "no-official-renderer-proof",
+      "reason": "platform-lacks",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },

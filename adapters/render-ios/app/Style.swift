@@ -164,6 +164,119 @@ func swiftUIAnnotateDecorationDetailsUnsupported(style input: SwiftUIResolvedSty
     return style
 }
 
+let swiftUISecondaryJustifyItemsSupported: Set<String> = ["start", "center", "end", "stretch"]
+let swiftUISecondaryJustifySelfSupported: Set<String> = ["auto", "start", "center", "end", "stretch"]
+let swiftUISecondaryAlignSelfSupported: Set<String> = ["auto", "start", "center", "end", "stretch"]
+let swiftUISecondaryAlignContentSupported: Set<String> = [
+    "start", "center", "end", "stretch", "spaceBetween", "spaceAround", "spaceEvenly",
+]
+
+private func swiftUIAlignmentValueText(_ value: StyleValue) -> String {
+    switch value {
+    case .keyword(let keyword): return keyword
+    case .number(let number): return String(number)
+    case .length(let length): return "\(length.value)\(length.unit)"
+    case .color(let color): return color
+    case .clamp: return "clamp"
+    case .tracks: return "tracks"
+    case .transforms: return "transforms"
+    case .fillLayers: return "fillLayers"
+    case .token(let token, _): return token
+    case .unresolved(let text, _, _): return text
+    }
+}
+
+func swiftUIAnnotateSecondaryAlignmentUnsupported(
+    style input: SwiftUIResolvedStyle,
+    direction: String?,
+    sharedLayout: Bool
+) -> SwiftUIResolvedStyle {
+    var style = input
+    func add(_ property: String, _ text: String, _ reason: String) {
+        if !style.issues.contains(where: { $0.property == property && $0.text == text && $0.unrenderable }) {
+            style.issues.append(RenderIssue(property: property, text: text, reason: reason, unrenderable: true))
+        }
+    }
+
+    if let value = style.values["justifyItems"] {
+        if case .keyword(let keyword) = value {
+            if keyword == "baseline" {
+                add(
+                    "justifyItems",
+                    keyword,
+                    sharedLayout
+                        ? "inline-axis baseline alignment is not supported by dui-layout or iOS"
+                        : "SwiftUI grid-cell alignment has no inline baseline sharing"
+                )
+            } else if !swiftUISecondaryJustifyItemsSupported.contains(keyword) {
+                add("justifyItems", keyword, "unknown inline-alignment keyword")
+            } else if !sharedLayout, direction != "grid" {
+                add("justifyItems", keyword, "SwiftUI native layout only supports justifyItems on grid containers")
+            }
+        } else {
+            add("justifyItems", swiftUIAlignmentValueText(value), "unknown inline-alignment keyword")
+        }
+    }
+
+    if let value = style.values["justifySelf"] {
+        if case .keyword(let keyword) = value {
+            if keyword == "baseline" {
+                add(
+                    "justifySelf",
+                    keyword,
+                    sharedLayout
+                        ? "inline-axis baseline alignment is not supported by dui-layout or iOS"
+                        : "SwiftUI grid-cell alignment has no inline baseline sharing"
+                )
+            } else if !swiftUISecondaryJustifySelfSupported.contains(keyword) {
+                add("justifySelf", keyword, "unknown inline self-alignment keyword")
+            }
+        } else {
+            add("justifySelf", swiftUIAlignmentValueText(value), "unknown inline self-alignment keyword")
+        }
+    }
+
+    if let value = style.values["alignSelf"] {
+        if case .keyword(let keyword) = value {
+            if keyword == "baseline" {
+                add(
+                    "alignSelf",
+                    keyword,
+                    sharedLayout
+                        ? "cross-axis baseline alignment is not proven in the iOS renderer"
+                        : "SwiftUI custom flex layout has no shared cross-axis baseline placement"
+                )
+            } else if !swiftUISecondaryAlignSelfSupported.contains(keyword) {
+                add("alignSelf", keyword, "unknown cross self-alignment keyword")
+            }
+        } else {
+            add("alignSelf", swiftUIAlignmentValueText(value), "unknown cross self-alignment keyword")
+        }
+    }
+
+    if let value = style.values["alignContent"] {
+        if case .keyword(let keyword) = value {
+            if keyword == "baseline" {
+                add(
+                    "alignContent",
+                    keyword,
+                    sharedLayout
+                        ? "line baseline distribution is not supported by dui-layout or iOS"
+                        : "SwiftUI custom flex line distribution has no baseline line alignment"
+                )
+            } else if !swiftUISecondaryAlignContentSupported.contains(keyword) {
+                add("alignContent", keyword, "unknown line-distribution alignment keyword")
+            } else if !sharedLayout, direction != "row" && direction != "column" {
+                add("alignContent", keyword, "SwiftUI native layout only supports alignContent on flex containers")
+            }
+        } else {
+            add("alignContent", swiftUIAlignmentValueText(value), "unknown line-distribution alignment keyword")
+        }
+    }
+
+    return style
+}
+
 enum SwiftUILengthAxis {
     case horizontal
     case vertical

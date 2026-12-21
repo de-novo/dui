@@ -34,6 +34,15 @@ Compose 렌더러는 추가된 schema-v1 페인팅 필드를 직접 소비한다
 
 Compose에는 임의 shader paint에 대한 정확한 일반 반복 또는 space/round tile 모드가 없고, cover/contain sizing에 필요한 intrinsic gradient ratio가 없으며, expanded-model 렌더러에는 project 또는 URL image reference의 오프라인 이미지 바이트가 없다. 이러한 입력은 근사하지 않는다. 레이어는 렌더링하지 않고 소유 요소는 dashed unresolved-property outline과 count badge를 유지한다.
 
+## 보조 정렬 (`Secondary alignment`)
+
+`adapters/render-android`는 지원하지 않는 키워드를 위장하지 않고 두 렌더링 모드 모두에서 `justifyItems`, `justifySelf`, `alignSelf`, `alignContent`를 구현한다:
+
+- **Shared-layout 모드(`SharedLayout.kt`)**: `justifyItems`(`start`, `center`, `end`, `stretch`), `justifySelf`(`auto`, `start`, `center`, `end`, `stretch`), `alignSelf`(`auto`, `start`, `center`, `end`, `stretch`), `alignContent`(`start`, `center`, `end`, `stretch`, `spaceBetween`, `spaceAround`, `spaceEvenly`)에 대해 미리 계산된 `dui-layout` 기하를 그대로 그린다.
+- **네이티브 Compose 모드(`Native.kt`, `SecondaryAlignment.kt`)**: `justifyItems`와 `justifySelf`는 `GridContent` 셀 `Box` 정렬(및 `block` `Column` 가로 정렬)로, `alignSelf`는 `RowScope`/`ColumnScope` `Modifier.align`과 `DuiFlexLayout`/`GridContent` 개별 자식 배치로, `alignContent`는 `DuiFlexLayout` 교차축 줄 분배(`start`, `center`, `end`, `stretch`, `spaceBetween`, `spaceAround`, `spaceEvenly`)로 매핑한다.
+- **명시적 미지원 / fallback 마커**: 네 속성의 `baseline`(`style.justifyItems=baseline`, `style.justifySelf=baseline`, `style.alignSelf=baseline`, `style.alignContent=baseline`), 알 수 없는 키워드, 비키워드 값, 비 flex 컨테이너(`grid` 등)의 네이티브 `alignContent`, `overlay` 컨테이너의 네이티브 `justifyItems`는 `unrenderable` 이슈를 보고한다(`rules/render/android.json`에서 `baseline`은 `platform-lacks`). `unresolved` 선언은 그대로 `unresolved`로 유지된다.
+- **증명 상태**: `fixtures/cells.json`의 픽스처와 `tools/check.py`의 픽셀 assertion이 구현된 모든 보조 정렬 값을 격리 검증하며, Android 에뮬레이터 캡처로 증명되기 전까지 `rules/render/android.json`에서는 `no-official-renderer-proof`로 유지된다.
+
 ## 명령
 
 ```sh

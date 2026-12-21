@@ -11,8 +11,9 @@ pub mod workspace;
 
 pub use cache::{CacheEntry, CacheInputKind, CacheInputs, CacheOutcome, evaluate_cache};
 pub use capture::{
-    Cell, CellKey, CellStatus, CoverageSummary, Edge, EdgeEndpoint, EdgeSource, Evidence,
-    ImageBlob, Run, RunAggregate, RunEnvironment, RunKind, Screen, ScreenOrigin, State,
+    ApiResponseEvidence, ApiResponseProvenance, Cell, CellKey, CellStatus, CoverageSummary, Edge,
+    EdgeEndpoint, EdgeSource, Evidence, ImageBlob, ResponseBodyDigest, Run, RunAggregate,
+    RunEnvironment, RunKind, Screen, ScreenOrigin, State,
 };
 pub use review::{Comment, CommentStatus, CommentTarget};
 pub use workspace::{Commit, Project, Worktree};

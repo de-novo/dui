@@ -7898,6 +7898,233 @@
       "cell": "when.minWidth",
       "status": "unsupported",
       "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifyItems=start",
+      "status": "supported",
+      "mapping": "shared dui-layout computes justifyItems:start inline placement and IOSSharedLayoutView paints the precomputed boxes; SwiftUINativeModelView mirrors grid-cell placement",
+      "fixture": "adapters/render-ios/fixtures/style.justifyItems=start.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.justifyItems=start"
+    },
+    {
+      "cell": "style.justifyItems=center",
+      "status": "supported",
+      "mapping": "shared dui-layout computes justifyItems:center inline placement and IOSSharedLayoutView paints the precomputed boxes; SwiftUINativeModelView mirrors grid-cell placement",
+      "fixture": "adapters/render-ios/fixtures/style.justifyItems=center.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.justifyItems=center"
+    },
+    {
+      "cell": "style.justifyItems=end",
+      "status": "supported",
+      "mapping": "shared dui-layout computes justifyItems:end inline placement and IOSSharedLayoutView paints the precomputed boxes; SwiftUINativeModelView mirrors grid-cell placement",
+      "fixture": "adapters/render-ios/fixtures/style.justifyItems=end.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.justifyItems=end"
+    },
+    {
+      "cell": "style.justifyItems=stretch",
+      "status": "supported",
+      "mapping": "shared dui-layout computes justifyItems:stretch inline placement and IOSSharedLayoutView paints the precomputed boxes; SwiftUINativeModelView mirrors grid-cell placement",
+      "fixture": "adapters/render-ios/fixtures/style.justifyItems=stretch.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.justifyItems=stretch"
+    },
+    {
+      "cell": "style.justifyItems=baseline",
+      "status": "unsupported",
+      "reason": "platform-lacks"
+    },
+    {
+      "cell": "style.justifyItems=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifyItems=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifyItems=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only"
+    },
+    {
+      "cell": "style.justifySelf=auto",
+      "status": "supported",
+      "mapping": "shared dui-layout computes justifySelf:auto inline override and IOSSharedLayoutView paints the precomputed boxes; SwiftUINativeModelView mirrors per-cell placement",
+      "fixture": "adapters/render-ios/fixtures/style.justifySelf=auto.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.justifySelf=auto"
+    },
+    {
+      "cell": "style.justifySelf=start",
+      "status": "supported",
+      "mapping": "shared dui-layout computes justifySelf:start inline override and IOSSharedLayoutView paints the precomputed boxes; SwiftUINativeModelView mirrors per-cell placement",
+      "fixture": "adapters/render-ios/fixtures/style.justifySelf=start.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.justifySelf=start"
+    },
+    {
+      "cell": "style.justifySelf=center",
+      "status": "supported",
+      "mapping": "shared dui-layout computes justifySelf:center inline override and IOSSharedLayoutView paints the precomputed boxes; SwiftUINativeModelView mirrors per-cell placement",
+      "fixture": "adapters/render-ios/fixtures/style.justifySelf=center.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.justifySelf=center"
+    },
+    {
+      "cell": "style.justifySelf=end",
+      "status": "supported",
+      "mapping": "shared dui-layout computes justifySelf:end inline override and IOSSharedLayoutView paints the precomputed boxes; SwiftUINativeModelView mirrors per-cell placement",
+      "fixture": "adapters/render-ios/fixtures/style.justifySelf=end.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.justifySelf=end"
+    },
+    {
+      "cell": "style.justifySelf=stretch",
+      "status": "supported",
+      "mapping": "shared dui-layout computes justifySelf:stretch inline override and IOSSharedLayoutView paints the precomputed boxes; SwiftUINativeModelView mirrors per-cell placement",
+      "fixture": "adapters/render-ios/fixtures/style.justifySelf=stretch.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.justifySelf=stretch"
+    },
+    {
+      "cell": "style.justifySelf=baseline",
+      "status": "unsupported",
+      "reason": "platform-lacks"
+    },
+    {
+      "cell": "style.justifySelf=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifySelf=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifySelf=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only"
+    },
+    {
+      "cell": "style.alignSelf=auto",
+      "status": "supported",
+      "mapping": "shared dui-layout computes alignSelf:auto cross-axis override and IOSSharedLayoutView paints the precomputed boxes; DuiFlexLayout mirrors per-child cross alignment",
+      "fixture": "adapters/render-ios/fixtures/style.alignSelf=auto.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.alignSelf=auto"
+    },
+    {
+      "cell": "style.alignSelf=start",
+      "status": "supported",
+      "mapping": "shared dui-layout computes alignSelf:start cross-axis override and IOSSharedLayoutView paints the precomputed boxes; DuiFlexLayout mirrors per-child cross alignment",
+      "fixture": "adapters/render-ios/fixtures/style.alignSelf=start.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.alignSelf=start"
+    },
+    {
+      "cell": "style.alignSelf=center",
+      "status": "supported",
+      "mapping": "shared dui-layout computes alignSelf:center cross-axis override and IOSSharedLayoutView paints the precomputed boxes; DuiFlexLayout mirrors per-child cross alignment",
+      "fixture": "adapters/render-ios/fixtures/style.alignSelf=center.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.alignSelf=center"
+    },
+    {
+      "cell": "style.alignSelf=end",
+      "status": "supported",
+      "mapping": "shared dui-layout computes alignSelf:end cross-axis override and IOSSharedLayoutView paints the precomputed boxes; DuiFlexLayout mirrors per-child cross alignment",
+      "fixture": "adapters/render-ios/fixtures/style.alignSelf=end.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.alignSelf=end"
+    },
+    {
+      "cell": "style.alignSelf=stretch",
+      "status": "supported",
+      "mapping": "shared dui-layout computes alignSelf:stretch cross-axis override and IOSSharedLayoutView paints the precomputed boxes; DuiFlexLayout mirrors per-child cross alignment",
+      "fixture": "adapters/render-ios/fixtures/style.alignSelf=stretch.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.alignSelf=stretch"
+    },
+    {
+      "cell": "style.alignSelf=baseline",
+      "status": "unsupported",
+      "reason": "platform-lacks"
+    },
+    {
+      "cell": "style.alignSelf=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignSelf=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignSelf=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only"
+    },
+    {
+      "cell": "style.alignContent=start",
+      "status": "supported",
+      "mapping": "shared dui-layout computes alignContent:start wrapped-line distribution and IOSSharedLayoutView paints the precomputed boxes; DuiFlexLayout mirrors wrapped-line distribution",
+      "fixture": "adapters/render-ios/fixtures/style.alignContent=start.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.alignContent=start"
+    },
+    {
+      "cell": "style.alignContent=center",
+      "status": "supported",
+      "mapping": "shared dui-layout computes alignContent:center wrapped-line distribution and IOSSharedLayoutView paints the precomputed boxes; DuiFlexLayout mirrors wrapped-line distribution",
+      "fixture": "adapters/render-ios/fixtures/style.alignContent=center.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.alignContent=center"
+    },
+    {
+      "cell": "style.alignContent=end",
+      "status": "supported",
+      "mapping": "shared dui-layout computes alignContent:end wrapped-line distribution and IOSSharedLayoutView paints the precomputed boxes; DuiFlexLayout mirrors wrapped-line distribution",
+      "fixture": "adapters/render-ios/fixtures/style.alignContent=end.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.alignContent=end"
+    },
+    {
+      "cell": "style.alignContent=stretch",
+      "status": "supported",
+      "mapping": "shared dui-layout computes alignContent:stretch wrapped-line distribution and IOSSharedLayoutView paints the precomputed boxes; DuiFlexLayout mirrors wrapped-line distribution",
+      "fixture": "adapters/render-ios/fixtures/style.alignContent=stretch.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.alignContent=stretch"
+    },
+    {
+      "cell": "style.alignContent=baseline",
+      "status": "unsupported",
+      "reason": "platform-lacks"
+    },
+    {
+      "cell": "style.alignContent=spaceBetween",
+      "status": "supported",
+      "mapping": "shared dui-layout computes alignContent:spaceBetween wrapped-line distribution and IOSSharedLayoutView paints the precomputed boxes; DuiFlexLayout mirrors wrapped-line distribution",
+      "fixture": "adapters/render-ios/fixtures/style.alignContent=spaceBetween.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.alignContent=spaceBetween"
+    },
+    {
+      "cell": "style.alignContent=spaceAround",
+      "status": "supported",
+      "mapping": "shared dui-layout computes alignContent:spaceAround wrapped-line distribution and IOSSharedLayoutView paints the precomputed boxes; DuiFlexLayout mirrors wrapped-line distribution",
+      "fixture": "adapters/render-ios/fixtures/style.alignContent=spaceAround.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.alignContent=spaceAround"
+    },
+    {
+      "cell": "style.alignContent=spaceEvenly",
+      "status": "supported",
+      "mapping": "shared dui-layout computes alignContent:spaceEvenly wrapped-line distribution and IOSSharedLayoutView paints the precomputed boxes; DuiFlexLayout mirrors wrapped-line distribution",
+      "fixture": "adapters/render-ios/fixtures/style.alignContent=spaceEvenly.json",
+      "check": "python3 adapters/render-ios/tools/prove.py --cell style.alignContent=spaceEvenly"
+    },
+    {
+      "cell": "style.alignContent=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignContent=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignContent=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only"
     }
   ]
 }

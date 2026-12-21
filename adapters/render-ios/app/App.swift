@@ -90,6 +90,7 @@ final class RenderController: ObservableObject {
             frameExport = control.frameExport ?? false
             frameStore.clear()
             sharedDiagnostics.paintedMissingGlyphCount = 0
+            sharedDiagnostics.issues = [:]
             model = decoded
         } catch {
             writeReady(control, ok: false, error: "fixture decode failed: \(error)")
@@ -119,6 +120,7 @@ final class RenderController: ObservableObject {
         var payload: [String: Any] = ["nonce": control.nonce, "cell": control.cell, "ok": ok, "error": error as Any]
         if sharedTree != nil {
             payload["paintedMissingGlyphs"] = sharedDiagnostics.paintedMissingGlyphCount
+            payload["issues"] = sharedDiagnostics.issues
         }
         if control.glyphCoverageProbe == true {
             payload["measuredMissingGlyphs"] = measuredMissingGlyphCount
@@ -141,8 +143,10 @@ struct RootView: View {
                     model: model,
                     tree: tree,
                     environment: controller.environment,
-                    diagnostics: controller.sharedDiagnostics
+                    diagnostics: controller.sharedDiagnostics,
+                    unresolvedLabels: controller.unresolvedLabels
                 )
+                .frame(width: tree.viewport.width, height: tree.viewport.height, alignment: .topLeading)
             } else if let model = controller.model {
                 SwiftUINativeModelView(
                     model: model,
