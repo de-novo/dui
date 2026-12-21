@@ -29,11 +29,15 @@ jobs:
     name: Build GPUI WebAssembly viewer
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ inputs.tag || github.sha }}
           persist-credentials: false
+      - id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Use the latest stable Rust toolchain
         run: |
           rustup update stable --no-self-update
@@ -91,7 +95,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ needs.build-gpui-viewer.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -179,7 +183,7 @@ jobs:
 
   release:
     name: Assemble formula and publish release
-    needs: package
+    needs: [build-gpui-viewer, package]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -187,7 +191,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ needs.build-gpui-viewer.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -247,43 +251,7 @@ jobs:
             fi
           done
 
-          publish="false"
-          if [ "$EVENT_NAME" = "push" ] && [ "$REF_TYPE" = "tag" ] && [[ "$REF_NAME" == v* ]]; then
-            tag="$REF_NAME"
-            publish="true"
-          elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DRY_RUN" = "false" ]; then
-            if [ -z "$INPUT_TAG" ] || [[ "$INPUT_TAG" != v* ]] || ! git rev-parse -q --verify "refs/tags/$INPUT_TAG" >/dev/null; then
-              echo "dry_run=false requires an existing v* git tag in inputs.tag" >&2
-              exit 1
-            fi
-            if [ "$(git rev-parse "refs/tags/$INPUT_TAG^{commit}")" != "$(git rev-parse HEAD)" ]; then
-              echo "Checked out HEAD does not match refs/tags/$INPUT_TAG" >&2
-              exit 1
-            fi
-            tag="$INPUT_TAG"
-            publish="true"
-          elif [ -n "$INPUT_TAG" ] && [[ "$INPUT_TAG" == v* ]]; then
-            tag="$INPUT_TAG"
-          else
-            tag="v$version"
-          fi
-
-          if [ "$publish" = "true" ] && [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] && [ "$tag" != "v$version" ]; then
-            echo "Release tag $tag does not match packaged version v$version" >&2
-            exit 1
-          fi
-
-          prerelease="false"
-          if [[ "$tag" == *-* ]]; then
-            prerelease="true"
-          fi
-
-          {
-            echo "version=$version"
-            echo "tag=$tag"
-            echo "publish=$publish"
-            echo "prerelease=$prerelease"
-          } >> "$GITHUB_OUTPUT"
+          node scripts/release-assets.mts "$version"
       - name: Generate and syntax-check Homebrew formula
         env:
           RELEASE_VERSION: ${{ steps.assets.outputs.version }}
@@ -312,12 +280,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.assets.outputs.tag }}
-          PRERELEASE: ${{ steps.assets.outputs.prerelease }}
+          CHANNEL: ${{ steps.assets.outputs.channel }}
         run: |
           set -euo pipefail
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            create_args=(release create "$RELEASE_TAG" --title "$RELEASE_TAG" --generate-notes)
-            if [ "$PRERELEASE" = "true" ]; then
+            create_args=(release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" --generate-notes)
+            if [ "$CHANNEL" != "stable" ]; then
               create_args+=(--prerelease)
             fi
             gh "${create_args[@]}"
@@ -327,7 +295,7 @@ jobs:
             dist/assets/*.tar.gz.sha256 \
             dist/assets/install.sh
       - name: Update Homebrew tap repository (when configured)
-        if: steps.assets.outputs.publish == 'true' && steps.assets.outputs.prerelease == 'false'
+        if: steps.assets.outputs.publish == 'true' && steps.assets.outputs.channel == 'stable'
         env:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           TAP_REPO: ${{ vars.HOMEBREW_TAP_REPO || 'de-novo/homebrew-tap' }}

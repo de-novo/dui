@@ -13,6 +13,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { installer as renderInstaller } from "./release-assets.mts";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -486,7 +487,7 @@ try {
   });
   const digest = createHash("sha256").update(readFileSync(archive)).digest("hex");
   writeFileSync(archive + ".sha256", digest + "  " + filename + "\n");
-  const installer = readFileSync("scripts/install.sh.in", "utf8").replace("@VERSION@", version);
+  const installer = renderInstaller(version);
   writeFileSync(join(stage, "install.sh"), installer, { mode: 0o755 });
   renameSync(archive, join(out, filename));
   renameSync(archive + ".sha256", join(out, filename + ".sha256"));

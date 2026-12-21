@@ -124,7 +124,7 @@ main() {
     else
         case ${0##*/} in
             bash|sh|dash|-bash|-sh)
-                source_dir="https://github.com/de-novo/dui/releases/download/v$version" ;;
+                source_dir="https://github.com/de-novo/dui/releases/download/@TAG@" ;;
             *) source_dir=$(dirname "$0") ;;
         esac
     fi
