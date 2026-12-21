@@ -670,6 +670,19 @@ fn expr_uses_only_identifier(file: &File, expr: Option<Ast<'_>>, name: &str) -> 
         .is_some_and(|node| node.kind() == "identifier" && file.text(node) == name)
 }
 
+fn contains_bootstrap_exit(node: Ast<'_>) -> bool {
+    match node.kind() {
+        "return_statement" | "throw_statement" => true,
+        "arrow_function"
+        | "function_expression"
+        | "function_declaration"
+        | "method_definition"
+        | "generator_function"
+        | "generator_function_declaration" => false,
+        _ => children(node).into_iter().any(contains_bootstrap_exit),
+    }
+}
+
 fn subtree_has_mount_call(
     file: &File,
     node: Ast<'_>,
@@ -777,15 +790,26 @@ impl<'a, 'b> MountCollector<'a, 'b> {
         let mut root_vars = parent_roots.clone();
         let mutated = reassigned_names(self.file, block);
 
+        // Block function declarations shadow outer helpers even before their declaration.
+        let statements = children(block);
+        if block.kind() != "program" {
+            for stmt in &statements {
+                if stmt.kind() == "function_declaration"
+                    && let Some(name) = self.file.name(*stmt, "name")
+                {
+                    shadowed.insert(name.to_owned());
+                }
+            }
+        }
         let mut exit = None;
-        for stmt in children(block) {
+        for stmt in statements {
             if exit.is_some()
                 && subtree_has_mount_call(self.file, stmt, self.bindings, &shadowed, &root_vars)
             {
                 self.saw_conditional_or_unproven = exit;
                 return;
             }
-            if crate::contains_return(stmt) || stmt.kind() == "throw_statement" {
+            if contains_bootstrap_exit(stmt) {
                 exit = Some(self.file.loc(stmt));
             }
             match stmt.kind() {
@@ -838,13 +862,6 @@ impl<'a, 'b> MountCollector<'a, 'b> {
                         }
                     }
                 }
-                "function_declaration" => {
-                    if block.kind() != "program"
-                        && let Some(name) = self.file.name(stmt, "name")
-                    {
-                        shadowed.insert(name.to_owned());
-                    }
-                }
                 "expression_statement" => {
                     let Some(expr) = first(stmt) else {
                         continue;
@@ -868,6 +885,21 @@ impl<'a, 'b> MountCollector<'a, 'b> {
                         && callee.kind() == "identifier"
                     {
                         let fn_name = self.file.text(callee);
+                        // Skipping a shadowed mount helper alone would let the entry's
+                        // single-component fallback invent a screen.
+                        if shadowed.contains(fn_name)
+                            && let Some(&outer) = self.local_fns.get(fn_name)
+                            && subtree_has_mount_call(
+                                self.file,
+                                outer,
+                                self.bindings,
+                                parent_shadowed,
+                                parent_roots,
+                            )
+                        {
+                            self.saw_conditional_or_unproven = Some(self.file.loc(expr));
+                            return;
+                        }
                         if !shadowed.contains(fn_name)
                             && !call_stack.iter().any(|seen| seen == fn_name)
                             && let Some(&fn_node) = self.local_fns.get(fn_name)
@@ -1514,7 +1546,7 @@ pub(crate) fn discover_mounted_root<'a>(
 
     if let Some(location) = collector.saw_conditional_or_unproven {
         return Discovery::Unresolved {
-            reason: "bootstrap mount occurs in conditional or non-linear control flow".into(),
+            reason: "bootstrap mount has ambiguous bindings or non-linear control flow".into(),
             location,
         };
     }

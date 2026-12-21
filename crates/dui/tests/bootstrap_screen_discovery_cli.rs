@@ -187,6 +187,10 @@ fn bootstrap_exits_guard_only_mounts_reached_through_later_calls() {
     for (body, expected) in [
         ("return; mount();", 0),
         ("if (!enabled) return; mount();", 0),
+        ("mount(); function mount() {}", 0),
+        ("function mount() {} mount();", 0),
+        ("if (!enabled) throw new Error(); mount();", 0),
+        ("function unrelated() { throw new Error(); } mount();", 1),
         ("mount();", 1),
         ("function unrelated() { return; } mount();", 1),
         ("mount(); if (!enabled) return; unrelated();", 1),
@@ -208,6 +212,10 @@ boot();"#
         assert_eq!(report["screenDiscovery"]["declared"], expected, "{body}");
         if expected == 0 {
             assert!(
+                model["screens"].as_array().is_none_or(Vec::is_empty),
+                "{body}"
+            );
+            assert!(
                 model["diagnostics"]
                     .as_array()
                     .expect("diagnostics")
@@ -216,7 +224,7 @@ boot();"#
                 "{body}"
             );
         } else {
-            assert_eq!(model["screens"][0]["name"], "App", "{body}");
+            assert_eq!(model["screens"][0]["component"], "main.tsx#App", "{body}");
         }
     }
 }
