@@ -28769,4 +28769,91 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn flex_align_self_inherits_auto_and_overrides_container_align_items() {
+        use sm::StyleProperty as P;
+        for (container, child_value, expected_y, expected_height, explicit_height) in [
+            ("end", "auto", 56.0, 24.0, Some(24.0)),
+            ("end", "start", 0.0, 24.0, Some(24.0)),
+            ("start", "center", 28.0, 24.0, Some(24.0)),
+            ("start", "end", 56.0, 24.0, Some(24.0)),
+            ("start", "stretch", 0.0, 80.0, None),
+        ] {
+            let mut child = element("child", "div", vec![]);
+            child.style = vec![
+                declaration(P::Width, px(32.0)),
+                declaration(P::AlignSelf, keyword(child_value)),
+            ];
+            if let Some(height) = explicit_height {
+                child.style.push(declaration(P::Height, px(height)));
+            }
+            let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+            root.style = vec![
+                declaration(P::Display, keyword("flex")),
+                declaration(P::Direction, keyword("row")),
+                declaration(P::Width, px(160.0)),
+                declaration(P::Height, px(80.0)),
+                declaration(P::AlignItems, keyword(container)),
+            ];
+            let tree = layout_test_tree(root);
+            let box_node = box_by_id(&tree, "child");
+            assert!(
+                (box_node.y - expected_y).abs() < 0.01,
+                "alignItems:{container} alignSelf:{child_value} expected y={expected_y}, got {box_node:?}"
+            );
+            assert!(
+                (box_node.height - expected_height).abs() < 0.01,
+                "alignItems:{container} alignSelf:{child_value} expected height={expected_height}, got {box_node:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn flex_align_content_distributes_wrapped_lines() {
+        use sm::StyleProperty as P;
+        for (value, expected_y0, expected_y1, explicit_height, expected_height) in [
+            ("start", 0.0, 24.0, Some(24.0), 24.0),
+            ("center", 36.0, 60.0, Some(24.0), 24.0),
+            ("end", 72.0, 96.0, Some(24.0), 24.0),
+            ("stretch", 0.0, 60.0, None, 60.0),
+            ("spaceBetween", 0.0, 96.0, Some(24.0), 24.0),
+            ("spaceAround", 18.0, 78.0, Some(24.0), 24.0),
+            ("spaceEvenly", 24.0, 72.0, Some(24.0), 24.0),
+        ] {
+            let mut child_a = element("a", "div", vec![]);
+            child_a.style = vec![declaration(P::Width, px(100.0))];
+            let mut child_b = element("b", "div", vec![]);
+            child_b.style = vec![declaration(P::Width, px(100.0))];
+            if let Some(height) = explicit_height {
+                child_a.style.push(declaration(P::Height, px(height)));
+                child_b.style.push(declaration(P::Height, px(height)));
+            }
+            let mut root = element(
+                "root",
+                "div",
+                vec![sm::Node::Element(child_a), sm::Node::Element(child_b)],
+            );
+            root.style = vec![
+                declaration(P::Display, keyword("flex")),
+                declaration(P::Direction, keyword("row")),
+                declaration(P::Wrap, keyword("wrap")),
+                declaration(P::Width, px(160.0)),
+                declaration(P::Height, px(120.0)),
+                declaration(P::AlignContent, keyword(value)),
+            ];
+            let tree = layout_test_tree(root);
+            let box_a = box_by_id(&tree, "a");
+            let box_b = box_by_id(&tree, "b");
+            assert!(
+                (box_a.y - expected_y0).abs() < 0.01 && (box_b.y - expected_y1).abs() < 0.01,
+                "alignContent:{value} expected y=({expected_y0}, {expected_y1}), got a={box_a:?} b={box_b:?}"
+            );
+            assert!(
+                (box_a.height - expected_height).abs() < 0.01
+                    && (box_b.height - expected_height).abs() < 0.01,
+                "alignContent:{value} expected height={expected_height}, got a={box_a:?} b={box_b:?}"
+            );
+        }
+    }
 }
