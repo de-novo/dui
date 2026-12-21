@@ -1,4 +1,6 @@
 // Check static landing pages, archive evidence and the shipped GPUI WebAssembly viewer.
+import { assertPublicModel } from "./lib/pagesPublicModel.ts";
+import { Ajv2020 } from "ajv/dist/2020.js";
 import assert from "node:assert/strict";
 import { projects } from "./prepare-showcase.mts";
 import { checkCanvas } from "./showcase-canvas.mts";
@@ -14,6 +16,9 @@ import { launchChrome } from "../adapters/render-gpui/scripts/chromium.mts";
 import { withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
 
 const root = process.cwd();
+const validateModel = new Ajv2020({ strict: false }).compile(
+  JSON.parse(fs.readFileSync(path.join(root, "schemas/source-model.v1.schema.json"), "utf8")),
+);
 const siteDir = path.resolve(root, process.env.DUI_SITE_DIR || "site");
 const demoDir = path.join(siteDir, "demo");
 const archiveDir = path.join(demoDir, "archive");
@@ -90,15 +95,42 @@ function verifyArchives(): Summary[] {
       }>;
     };
     const capturePath = path.join(dir, "capture.json");
+    assertPublicModel(graph, [root, os.homedir()]);
+    for (const name of ["capture.json", "audit.json", "overview.json"]) {
+      const file = path.join(dir, name);
+      if (fs.existsSync(file))
+        assertPublicModel(JSON.parse(fs.readFileSync(file, "utf8")), [root, os.homedir()]);
+    }
+    for (const name of [
+      "snapshot.json",
+      "browserless-next",
+      "browserless-dom.json",
+      "executed-document.json",
+    ])
+      assert(!fs.existsSync(path.join(dir, name)), run.key + "/" + name);
+    const inputs = path.join(dir, "source-inputs.json");
+    if (run.key === "workspace")
+      assert.deepEqual(
+        fs.readFileSync(inputs),
+        fs.readFileSync(
+          path.join(root, "adapters/render-gpui/fixtures/showcase/workspace/source-inputs.json"),
+        ),
+      );
+    else assert(!fs.existsSync(inputs), run.key);
     const cells: NonNullable<typeof graph.cells> = fs.existsSync(capturePath)
       ? JSON.parse(fs.readFileSync(capturePath, "utf8")).cells
       : (graph.cells ?? []);
     let modelScreens: number | undefined;
     if (!run.captureOnly) {
-      for (const name of ["source-model.json", "expanded-model.json"]) {
+      for (const name of [
+        "source-model.json",
+        "expanded-model.json",
+        "expanded-model-1440x920.json",
+      ]) {
         const modelPath = path.join(dir, name);
         assert(fs.existsSync(modelPath), `Missing ${name} for GPUI project ${run.key}`);
         const model = JSON.parse(fs.readFileSync(modelPath, "utf8")) as {
+          environment?: { scrollbar?: { type: string } };
           screens?: unknown[];
           components?: unknown[];
         };
@@ -109,6 +141,13 @@ function verifyArchives(): Summary[] {
             model.components.length > 0,
           run.key + "/" + name,
         );
+        assertPublicModel(model, [root, os.homedir()]);
+        assert(
+          validateModel(model),
+          run.key + "/" + name + " " + JSON.stringify(validateModel.errors?.slice(0, 2)),
+        );
+        if (name !== "source-model.json")
+          assert.equal(model.environment?.scrollbar?.type, "overlay", run.key + "/" + name);
         if (name === "expanded-model.json") modelScreens = model.screens.length;
       }
       if (run.key === "workspace" || run.key === "dispatch") {
@@ -496,6 +535,7 @@ async function verifyContent(port: number, layoutOnly: boolean) {
 }
 
 type State = {
+  viewport: [number, number];
   ready: boolean;
   loading?: boolean;
   renderer: string;
@@ -519,10 +559,12 @@ async function verifyDemo(port: number, width: number, height: number) {
   try {
     const errors = page.errors;
     const requests = new Set<string>();
+    let archiveRequests = 0;
     page.ws.addEventListener("message", (event) => {
       const { method, params } = JSON.parse(String(event.data));
       if (method === "Network.requestWillBeSent") {
         const file = new URL(params.request.url).pathname;
+        if (file.startsWith("/demo/archive/")) archiveRequests++;
         requests.add(file);
         if (/\.png$/i.test(file)) errors.push(file);
       }
@@ -648,6 +690,33 @@ async function verifyDemo(port: number, width: number, height: number) {
     await waitFor((s) => !s.filter && s.visible === initial.cards);
     await key("ArrowRight", "ArrowRight");
     await waitFor((s) => s.selection?.route === "/orders" && !s.selection.error);
+    async function checkViewports(projectKey: string, loaded: State, route?: string) {
+      const companion = "/demo/archive/" + projectKey + "/expanded-model-1440x920.json";
+      assert(requests.has(companion), projectKey + " must preload both viewport models");
+      const before = archiveRequests;
+      assert.deepEqual(loaded.viewport, [390, 844]);
+      for (const [w, h] of [
+        [1440, 920],
+        [390, 844],
+      ]) {
+        await evaluate(page, 'window.__duiGpuiDispatch("viewport","")');
+        await waitFor(
+          (s) =>
+            s.activeProject === projectKey &&
+            s.viewport[0] === w &&
+            s.viewport[1] === h &&
+            s.painted > 0 &&
+            (!route || (s.selection?.route === route && !s.selection.error)),
+        );
+        if (w === 1440 && ossKeys.has(projectKey)) await capture(projectKey + "-wide");
+        assert.equal(
+          archiveRequests,
+          before,
+          projectKey + " fetched an archive during a viewport switch",
+        );
+      }
+    }
+    await checkViewports("workspace", initial, "/orders");
     await capture("inspect");
     for (const [code, tab] of [
       ["2", "diff"],
@@ -690,6 +759,7 @@ async function verifyDemo(port: number, width: number, height: number) {
         !requests.has("/demo/archive/" + projectKey + "/source-model.json"),
         `${projectKey} must not fall back to source-model.json`,
       );
+      await checkViewports(projectKey, loaded);
       projectStates[projectKey] = { cards: loaded.cards, painted: loaded.painted };
       if (ossKeys.has(projectKey) && (!checkedOssScreenshot || evidence)) {
         await capture(projectKey, !checkedOssScreenshot);

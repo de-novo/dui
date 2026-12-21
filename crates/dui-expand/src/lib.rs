@@ -2623,6 +2623,7 @@ struct ElementInput<'a> {
 #[derive(Clone, Default)]
 pub(crate) struct DomFacts {
     attrs_closed: bool,
+    style_complete: bool,
     host: Option<String>,
 }
 
@@ -5804,6 +5805,19 @@ impl<'a> Expander<'a> {
         (!operations.is_empty()).then_some(sm::StyleValue::Transforms { operations })
     }
 
+    fn complete_scalar_style(object: &RuntimeObject) -> bool {
+        object.closed
+            && object.fields.values().all(|value| {
+                matches!(
+                    value,
+                    RuntimeValue::Undefined
+                        | RuntimeValue::Null
+                        | RuntimeValue::String(_)
+                        | RuntimeValue::Number(_)
+                )
+            })
+    }
+
     fn apply_runtime_style_object(
         &self,
         style: &mut Vec<sm::StyleDeclaration>,
@@ -5816,16 +5830,7 @@ impl<'a> Expander<'a> {
         let mut background_values = background_input
             .as_ref()
             .map(|input| dui_css::cascade::compose_background(input));
-        let complete_scalar_object = object.closed
-            && object.fields.values().all(|value| {
-                matches!(
-                    value,
-                    RuntimeValue::Undefined
-                        | RuntimeValue::Null
-                        | RuntimeValue::String(_)
-                        | RuntimeValue::Number(_)
-                )
-            });
+        let complete_scalar_object = Self::complete_scalar_style(object);
         if complete_scalar_object {
             unresolved.retain(|item| item.syntax != sm::StyleSyntax::Inline);
         }
@@ -7415,6 +7420,12 @@ impl<'a> Expander<'a> {
             instance_id.clone(),
             DomFacts {
                 attrs_closed,
+                style_complete: attrs_closed
+                    && match resolved.get("style") {
+                        None => true,
+                        Some(RuntimeValue::Object(object)) => Self::complete_scalar_style(object),
+                        _ => false,
+                    },
                 host: None,
             },
         );

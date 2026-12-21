@@ -3407,11 +3407,36 @@ impl<'a> Context<'a> {
         // content-box inline size this proof is about; an inline-edge (vertical)
         // indicator unknown is already ruled out because every caller requires the
         // engine's axis-aware `inline_size_input_proven` fact first.
+        // Only the engine's independent auto-width column stretch proof
+        // permits unresolved block limits here. A detached grid or a ratio
+        // can couple the axes, and general geometry reads still need height.
+        use sm::StyleProperty as P;
+        let independent_stretch = self.container_width_input_proven(id)
+            && self
+                .fact(id)
+                .is_some_and(|fact| !fact.inline_size_contained)
+            && keyword_is_auto(style_value(&element, P::Width))
+            && style_value(&element, P::AspectRatio).is_none()
+            && self
+                .elements
+                .get(id)
+                .and_then(|item| item.parent.as_deref())
+                .and_then(|parent| self.elements.get(parent))
+                .is_some_and(|parent| {
+                    matches!(
+                        keyword_or_initial(parent.element, P::Display, ""),
+                        Some("flex")
+                    ) && matches!(
+                        keyword_or_initial(parent.element, P::Direction, "row"),
+                        Some("column" | "column-reverse")
+                    ) && keyword_or_initial(parent.element, P::Wrap, "nowrap") == Some("nowrap")
+                });
         unknowns.iter().all(|(property, _)| {
             matches!(
                 property,
                 Some(sm::StyleProperty::ScrollbarWidth | sm::StyleProperty::ScrollbarGutter)
-            )
+            ) || (independent_stretch
+                && matches!(property, Some(P::Height | P::MinHeight | P::MaxHeight)))
         })
     }
 
@@ -3454,6 +3479,53 @@ impl<'a> Context<'a> {
         false
     }
 
+    /// Flexbox §9.4: the cross size of a stretched item in a definite
+    /// single-line column comes from the line, not from its siblings' contents.
+    /// Restrict this to a direct query-container read. The engine's auto-width
+    /// proof checks alignment, margins, clamps and scrollbar feedback. An
+    /// unknown on the sibling itself or above the column still participates.
+    fn column_isolates_inline_read(&mut self, id: &str, unknown: &str) -> bool {
+        use sm::StyleProperty as P;
+        let Some(item) = self.elements.get(id) else {
+            return false;
+        };
+        let Some(parent) = item.parent.clone() else {
+            return false;
+        };
+        let Some(column) = self.elements.get(&parent) else {
+            return false;
+        };
+        if !self.container_width_input_proven(id)
+            || !self.container_width_input_proven(&parent)
+            || self.fact(id).is_some_and(|fact| fact.inline_size_contained)
+            || !keyword_is_auto(style_value(item.element, P::Width))
+            || self.proven_display_type(&parent).as_deref() != Some("flex")
+            || !matches!(
+                keyword_or_initial(column.element, P::Direction, "row"),
+                Some("column" | "column-reverse")
+            )
+            || keyword_or_initial(column.element, P::Wrap, "nowrap") != Some("nowrap")
+        {
+            return false;
+        }
+        let Some(sibling) = self.child_below(&self.chain(unknown), &parent) else {
+            return false;
+        };
+        let Some(node) = self.boxes.get(&parent).copied() else {
+            return false;
+        };
+        sibling != id
+            && sibling != unknown
+            && self.in_flow(&sibling)
+            && matches!(
+                self.proven_display_type(&sibling).as_deref(),
+                Some("block" | "flex" | "flow-root")
+            )
+            && node.children.iter().any(|child| child.id == sibling)
+            && node.children.iter().any(|child| child.id == id)
+            && self.container_width_own_proven(&parent, node)
+    }
+
     /// Boxes inside an inline-size container cannot change its inline size when the
     /// layout input proof holds (CSS Containment 2 §3.2). Other unknown boxes use the
     /// same dependency predicate as `knownBoxes`; a container whose own only unknown is
@@ -3476,7 +3548,9 @@ impl<'a> Context<'a> {
             {
                 continue;
             }
-            if self.unknown_affects_read_axis(&unknown, id, taint, DependencyAxis::InlineSize) {
+            if self.unknown_affects_read_axis(&unknown, id, taint, DependencyAxis::InlineSize)
+                && (taint != Taint::LayoutScope || !self.column_isolates_inline_read(id, &unknown))
+            {
                 return true;
             }
         }
@@ -6936,6 +7010,228 @@ mod tests {
         assert_eq!(metric(resize, "contentWidth"), 44.0);
         assert_eq!(metric(resize, "paddingLeft"), 2.0);
         assert_eq!(metric(resize, "borderWidth"), 50.0);
+    }
+
+    #[test]
+    fn named_column_caption_reaches_a_stable_display_with_overlay_scrollbars() {
+        use dui_layout::{
+            DeterministicTextMeasurer, LayoutInput, layout_model_with_inline_containment,
+        };
+        let node = |id, tag, children| sm::Node::Element(element(id, tag, children));
+        let mut panel = node(
+            "panel",
+            "section",
+            vec![node("long", "b", vec![]), node("short", "i", vec![])],
+        );
+        if let sm::Node::Element(panel) = &mut panel {
+            unresolved_style(panel, sm::StyleProperty::Height, "height", "unknown");
+        }
+        let sibling = node("sibling", "aside", vec![node("unknown", "input", vec![])]);
+        let root = node(
+            "html",
+            "html",
+            vec![node(
+                "body",
+                "body",
+                vec![node("column", "main", vec![panel, sibling])],
+            )],
+        );
+        let mut model: sm::SourceModel = serde_json::from_value(json!({
+            "schemaVersion":1,"extractor":{"name":"dui-lang-html","version":"1"},
+            "files":[{"path":"test","language":"html","sha256":"0".repeat(64)},{"path":"compiled.css","language":"css","sha256":"0".repeat(64)}],
+            "components":[{"id":"root","name":"root","location":location(),"root":root}]
+        }))
+        .expect("fixture");
+        let css = dui_css::StylesheetFile::parse(
+            "compiled.css",
+            "
+            body { margin: 0; overflow-x: hidden; }
+            main { display:flex; flex-direction:column; container-type:inline-size }
+            section { display:flex; container-type:inline-size; container-name:panel }
+            aside { display:flex }
+            b { display:none } i { display:inline }
+            @container panel (width >= 540px) { b {display:block} i {display:none} }
+        "
+            .into(),
+        )
+        .expect("compiled sheet");
+        model.built_css_cascade = Some(dui_css::parse_file(&css).model);
+        for (width, height, expected, overlay) in [
+            (390., 844., ["none", "inline"], true),
+            (390., 844., ["none", "inline"], false),
+            (1440., 920., ["block", "none"], true),
+            (1440., 920., ["block", "none"], false),
+        ] {
+            let mut options = dui_expand::ExpandOptions {
+                component: "root".into(),
+                values: Default::default(),
+                viewport: Some(dui_expand::Viewport {
+                    width,
+                    height: Some(height),
+                    initial_font_size: 16.,
+                    color_scheme: None,
+                    media: Default::default(),
+                }),
+                root_font_size: None,
+                settled_execution: true,
+                proven_container_inline_sizes: Default::default(),
+            };
+            options.values.environment.scrollbar = overlay.then_some(sm::ScrollbarEnvironment {
+                kind: sm::ScrollbarType::Overlay,
+                auto_thickness: None,
+                thin_thickness: None,
+            });
+            for round in 0..2 {
+                let expanded = dui_expand::expand_model(&model, &options).expect("expand");
+                let model = &expanded.model;
+                let root = &model.components[0].root;
+                let cascade = model.built_css_cascade.as_ref();
+                let index = measurement_elements_with_report(
+                    root,
+                    cascade,
+                    Some(&expanded.report.built_css_cascade),
+                    None,
+                );
+                let input = LayoutInput {
+                    component: "root".into(),
+                    width,
+                    height,
+                    root_font_size: None,
+                    font_scale: None,
+                    zoom: None,
+                    color_scheme: None,
+                };
+                let (tree, facts) = layout_model_with_inline_containment(
+                    model,
+                    &input,
+                    &mut DeterministicTextMeasurer::default(),
+                    &index.inline_containment,
+                )
+                .expect("layout");
+                let panel = index
+                    .elements
+                    .values()
+                    .find(|entry| entry.element.tag == "section")
+                    .expect("panel");
+                assert!(matches!(
+                    style_value(panel.element, sm::StyleProperty::Height),
+                    Some(sm::StyleValue::Unresolved { .. })
+                ));
+                for (tag, display) in ["b", "i"].into_iter().zip(expected) {
+                    let caption = index
+                        .elements
+                        .values()
+                        .find(|entry| entry.element.tag == tag)
+                        .expect("caption");
+                    let value = style_value(caption.element, sm::StyleProperty::Display);
+                    if round == 0 || !overlay {
+                        assert!(
+                            matches!(value, Some(sm::StyleValue::Unresolved { .. })),
+                            "{value:?}"
+                        );
+                    } else {
+                        assert!(
+                            matches!(value, Some(sm::StyleValue::Keyword { value }) if value == display),
+                            "{tag} {value:?}"
+                        );
+                    }
+                }
+                let sizes = proven_container_inline_sizes(index, &tree, &facts, false, cascade);
+                if round == 1 {
+                    assert_eq!(sizes, options.proven_container_inline_sizes);
+                }
+                options.proven_container_inline_sizes = sizes;
+            }
+        }
+    }
+
+    #[test]
+    fn column_query_width_isolates_only_descendants_of_distinct_items() {
+        use sm::StyleProperty as P;
+        let isolated = |layout: &str,
+                        direction: &str,
+                        wrap: &str,
+                        parent_proven: bool,
+                        item_proven: bool,
+                        unknown: &str| {
+            let mut item = element("item", "div", vec![]);
+            display(&mut item, "block");
+            keyword_style(&mut item, P::ContainerType, "container-type", "inline-size");
+            let mut sibling = element(
+                "sibling",
+                "div",
+                vec![sm::Node::Element(element("input", "input", vec![]))],
+            );
+            display(&mut sibling, "block");
+            let mut parent = element(
+                "parent",
+                "div",
+                vec![sm::Node::Element(item), sm::Node::Element(sibling)],
+            );
+            display(&mut parent, layout);
+            keyword_style(
+                &mut parent,
+                P::ContainerType,
+                "container-type",
+                "inline-size",
+            );
+            keyword_style(&mut parent, P::Direction, "flex-direction", direction);
+            if wrap == "unknown" {
+                unresolved_style(&mut parent, P::Wrap, "flex-wrap", "unknown");
+            } else {
+                keyword_style(&mut parent, P::Wrap, "flex-wrap", wrap);
+            }
+            let root = sm::Node::Element(parent);
+            let children =
+                ["item", "sibling"].map(|id| test_box(id, "div", 0., 0., 200., 50., vec![]));
+            let tree = BoxTree {
+                component: "root".into(),
+                viewport: dui_layout::Size2 {
+                    width: 200.,
+                    height: 100.,
+                },
+                root: test_box("parent", "div", 0., 0., 200., 100., children.into()),
+            };
+            let mut parent_fact = fact(layout);
+            parent_fact.inline_size_input_proven = parent_proven;
+            let mut item_fact = fact("block");
+            item_fact.inline_size_input_proven = item_proven;
+            let facts = LayoutFacts::from([
+                ("parent".into(), parent_fact),
+                ("item".into(), item_fact),
+                ("sibling".into(), fact("block")),
+            ]);
+            let mut ctx = measurement_context(
+                measurement_elements_with_report(&root, None, None, None),
+                &tree,
+                &facts,
+                false,
+                None,
+            );
+            ctx.unknowns.clear();
+            ctx.unknowns.insert(
+                unknown.into(),
+                ("unknown intrinsic size".into(), Taint::LayoutScope),
+            );
+            assert!(ctx.unknown_affects_read(unknown, "item", Taint::LayoutScope));
+            !ctx.container_width_dependency_unknown("item")
+        };
+        assert!(isolated("flex", "column", "nowrap", true, true, "input"));
+        for (layout, direction, wrap, parent, item, unknown) in [
+            ("flex", "row", "nowrap", true, true, "input"),
+            ("flex", "column", "wrap", true, true, "input"),
+            ("flex", "column", "unknown", true, true, "input"),
+            ("grid", "column", "nowrap", true, true, "input"),
+            ("table", "column", "nowrap", true, true, "input"),
+            ("flex", "column", "nowrap", false, true, "input"),
+            ("flex", "column", "nowrap", true, false, "input"),
+            ("flex", "column", "nowrap", true, true, "sibling"),
+        ] {
+            assert!(
+                !isolated(layout, direction, wrap, parent, item, unknown),
+                "{layout} {direction} {wrap} {unknown}"
+            );
+        }
     }
 
     #[test]
