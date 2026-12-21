@@ -1180,7 +1180,7 @@ impl Render for Viewer {
                     && let Some(pos) = this.visible.iter().position(|id| *id == i)
                     && let Ok(frame) = &this.archive.cards[i].frame
                 {
-                    let rect = this.camera.rect(pos, this.viewport());
+                    let rect = this.card_rects()(pos);
                     if frame.context.scroll_card(
                         &frame.layout.tree.root,
                         rect,
